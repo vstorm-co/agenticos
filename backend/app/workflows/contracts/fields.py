@@ -10,8 +10,14 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_OPTIONS = 50
+MAX_FIELD_FILES = 20
+"""The most files one `files` field takes."""
 
-InputFieldType = Literal["text", "string_list", "number", "integer", "boolean", "date", "choice"]
+InputFieldType = Literal[
+    "text", "string_list", "number", "integer", "boolean", "date", "choice", "file", "files"
+]
+FILE_FIELD_TYPES = frozenset({"file", "files"})
+"""Fields an App task fills with its own input files; nothing else can (#3712)."""
 
 
 class InputField(BaseModel):

@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import type { RecordRead } from "@/types/tables";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { isRecordGone, isRevisionConflict, useRecordMutation } from "./use-record-mutation";
+import {
+  cellProblem,
+  isRecordGone,
+  isRevisionConflict,
+  useRecordMutation,
+} from "./use-record-mutation";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 
@@ -68,6 +73,48 @@ describe("useRecordMutation", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("reads every agent column's fill again after a write that can start one", async () => {
+    // Codex on #3959: a fill the write started stayed hidden behind an idle status.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidated = vi.spyOn(client, "invalidateQueries");
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "r1", revision: 1 });
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
+    vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRecordMutation("t1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    const fills = () =>
+      invalidated.mock.calls.filter(
+        ([filters]) => JSON.stringify(filters?.queryKey) === JSON.stringify(qk.tables.fills("t1")),
+      ).length;
+
+    await result.current.create.mutateAsync({ values: { c1: "Ada" } });
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "Grace" });
+    expect(fills()).toBe(2);
+    await result.current.remove.mutateAsync({ recordId: "r1", expectedRevision: 2 });
+    expect(fills()).toBe(2);
+  });
+
+  it("reads an edited record's history again, so its activity shows the edit", async () => {
+    // Codex on #3959: the record page's activity kept the history from before the edit.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidated = vi.spyOn(client, "invalidateQueries");
+    vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
+    const { result } = renderHook(() => useRecordMutation("t1"), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "Grace" });
+
+    expect(invalidated.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(
+      qk.tables.revisions("t1", "r1"),
+    );
+  });
+
   it("updates a record successfully", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
     const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });
@@ -101,13 +148,32 @@ describe("useRecordMutation", () => {
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(422, "invalid"));
     const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });
 
-    result.current.update.mutate({
-      recordId: "r1",
-      data: { expected_revision: 1, values: {} },
-    });
+    await expect(result.current.commit({ id: "r1", revision: 1 }, {})).rejects.toThrow();
+    await waitFor(() => expect(toastError).toHaveBeenCalled());
+  });
 
-    await waitFor(() => expect(result.current.update.isError).toBe(true));
-    expect(toastError).toHaveBeenCalled();
+  it("leaves a refused value to a caller that shows it beside the cell", async () => {
+    const refused = new ApiError(422, "Phone: no", {
+      error: {
+        code: "INVALID_RECORD",
+        message: "Phone: no",
+        details: { fields: [{ field: "values.c1", message: 'A phone number cannot contain "#"' }] },
+      },
+    });
+    vi.mocked(apiClient.patch).mockRejectedValue(refused);
+    const { result } = renderHook(() => useRecordMutation("t1"), { wrapper });
+
+    const failure = await result.current
+      .commit({ id: "r1", revision: 1 }, { c1: "1#2" }, { inline: true })
+      .catch((error: unknown) => error);
+    expect(cellProblem(failure, "c1")).toBe('A phone number cannot contain "#"');
+    expect(cellProblem(failure, "c2")).toBeNull();
+    await Promise.resolve();
+    expect(toastError).not.toHaveBeenCalled();
+
+    // Without `inline` there is nowhere else to say it.
+    await result.current.commit({ id: "r1", revision: 1 }, { c1: "1#2" }).catch(() => undefined);
+    await waitFor(() => expect(toastError).toHaveBeenCalledTimes(1));
   });
 
   it("deletes a record successfully", async () => {

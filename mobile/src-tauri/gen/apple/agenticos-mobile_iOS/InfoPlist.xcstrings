@@ -146,35 +146,6 @@
         }
       }
     },
-    "NSPhotoLibraryUsageDescription": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To offer the photo you just took when you open a chat."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aby po otwarciu czatu zaproponować zdjęcie zrobione przed chwilą."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Um beim Öffnen eines Chats das gerade aufgenommene Foto anzubieten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para ofrecerte la foto que acabas de hacer al abrir un chat."
-          }
-        }
-      }
-    },
     "New chat": {
       "extractionState": "manual",
       "localizations": {

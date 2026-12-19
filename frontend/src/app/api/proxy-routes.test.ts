@@ -14,6 +14,7 @@ import * as adminSettings from "./admin/settings/[[...path]]/route";
 import * as adminStats from "./admin/stats/route";
 import * as adminSystem from "./admin/system/route";
 import * as adminUserPasswordReset from "./admin/users/[userId]/password-reset/route";
+import * as adminUserEmailConfirmation from "./admin/users/[userId]/email-confirmation/route";
 import * as adminUserDetail from "./admin/users/[userId]/detail/route";
 import * as adminUser from "./admin/users/[userId]/route";
 import * as adminUsers from "./admin/users/route";
@@ -23,15 +24,20 @@ import * as apiKeys from "./api-keys/[[...path]]/route";
 import * as assistant from "./assistant/[[...path]]/route";
 import * as approvals from "./approvals/[[...path]]/route";
 import * as apps from "./apps/[[...path]]/route";
+import * as appTasks from "./app-tasks/[[...path]]/route";
 import * as audit from "./audit/[[...path]]/route";
 import * as catalog from "./catalog/[[...path]]/route";
 import * as phone from "./phone/[[...path]]/route";
 import * as channels from "./channels/[[...path]]/route";
+import * as contentReports from "./content-reports/[[...path]]/route";
+import * as myBlocks from "./users/me/blocks/[[...path]]/route";
+import * as myAiProcessing from "./users/me/ai-processing/[[...path]]/route";
 import * as personalModelKeys from "./personal-model-keys/[[...path]]/route";
 import * as codingAccounts from "./coding-accounts/[[...path]]/route";
 import * as subscriptionAccounts from "./subscription-accounts/[[...path]]/route";
 import * as context from "./context/[[...path]]/route";
 import * as conversations from "./conversations/[[...path]]/route";
+import * as fileInfo from "./files/[id]/info/route";
 import * as datasets from "./datasets/[[...path]]/route";
 import * as authoring from "./authoring/[[...path]]/route";
 import * as evalRuns from "./eval-runs/[[...path]]/route";
@@ -43,6 +49,8 @@ import * as improvements from "./improvements/[[...path]]/route";
 import * as kb from "./kb/[[...path]]/route";
 import * as knowledgeGaps from "./knowledge-gaps/[[...path]]/route";
 import * as serviceConnections from "./service-connections/[[...path]]/route";
+import * as connectedAccounts from "./connected-accounts/[[...path]]/route";
+import * as myConnectedAccounts from "./me/connected-accounts/[[...path]]/route";
 import * as mcpConnections from "./mcp-connections/[[...path]]/route";
 import * as mcpOauth from "./mcp-oauth/[[...path]]/route";
 import * as memory from "./memory/[[...path]]/route";
@@ -90,6 +98,7 @@ import * as rag from "./rag/[[...path]]/route";
 import * as ratings from "./ratings/[[...path]]/route";
 import * as roles from "./roles/[[...path]]/route";
 import * as runs from "./runs/[[...path]]/route";
+import * as runRequests from "./run-requests/[[...path]]/route";
 import * as triggerTemplates from "./trigger-templates/[[...path]]/route";
 import * as sandboxConnections from "./sandbox-connections/[[...path]]/route";
 import * as sandboxWorkspaces from "./sandbox-workspaces/[[...path]]/route";
@@ -114,6 +123,8 @@ import * as workflowRuns from "./workflow-runs/[[...path]]/route";
 import * as workflows from "./workflows/[[...path]]/route";
 import * as userLocale from "./users/me/locale/route";
 import * as userPreferences from "./users/me/preferences/route";
+import * as userSecurityActivity from "./users/me/security-activity/route";
+import * as preConfirmation from "./users/me/pre-confirmation/[[...path]]/route";
 import * as consoleExperience from "./users/me/console-experience/route";
 import * as sidebarPromotions from "./users/me/sidebar-promotions/route";
 import * as desktopDismissal from "./users/me/sidebar-promotions/desktop-dismissal/route";
@@ -149,10 +160,14 @@ const MOUNTED: [string, Record<string, unknown>][] = [
   ["assistant", assistant],
   ["approvals", approvals],
   ["apps", apps],
+  ["app-tasks", appTasks],
   ["audit", audit],
   ["browser-sign-ins", browserSignIns],
   ["catalog", catalog],
   ["channels", channels],
+  ["content-reports", contentReports],
+  ["users/me/blocks", myBlocks],
+  ["users/me/ai-processing", myAiProcessing],
   ["context", context],
   ["conversations", conversations],
   ["datasets", datasets],
@@ -253,6 +268,23 @@ describe("the proxied route mounts", () => {
     );
     expect(response.status).toBe(401);
   });
+  it("mounts the address confirmation override as a session-authenticated write only", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(adminUserEmailConfirmation)).toEqual(["PUT"]);
+    const response = await adminUserEmailConfirmation.PUT(
+      new NextRequest("http://localhost/api/admin/users/user-1/email-confirmation", {
+        method: "PUT",
+      }),
+    );
+    expect(response.status).toBe(401);
+  });
+  it("limits an attachment's state to session-authenticated reads", async () => {
+    const { NextRequest } = await import("next/server");
+    expect(Object.keys(fileInfo)).toEqual(["GET"]);
+    const response = await fileInfo.GET(new NextRequest("http://localhost/api/files/f1/info"));
+    expect(response.status).toBe(401);
+  });
+
   it("limits organization currency to session-authenticated reads", async () => {
     const { NextRequest } = await import("next/server");
     expect(Object.keys(orgCurrency)).toEqual(["GET"]);
@@ -334,6 +366,17 @@ describe("the proxied route mounts", () => {
     expect(response.status).toBe(401);
   });
 
+  it("mounts a queued run's outcome as a read-only forwarder that refuses an unauthenticated request", async () => {
+    const { NextRequest } = await import("next/server");
+
+    expect(Object.keys(runRequests)).toEqual(["GET"]);
+    const response = await runRequests.GET(
+      new NextRequest("http://localhost:3000/api/run-requests/r1"),
+    );
+
+    expect(response.status).toBe(401);
+  });
+
   it("mounts one forwarder per file rather than sharing an instance", () => {
     // Each `platformProxy()` call closes over nothing but the request, so two
     // mounts are independent - and a shared instance would be a shared
@@ -367,6 +410,18 @@ it("coding accounts forwards only credential operations and requires a session",
   expect(Object.keys(codingAccounts).sort()).toEqual(["DELETE", "GET", "PATCH", "POST"]);
   const response = await codingAccounts.GET(
     new NextRequest("http://localhost:3000/api/coding-accounts"),
+  );
+  expect(response.status).toBe(401);
+});
+
+it.each([
+  ["connected-accounts", connectedAccounts],
+  ["me/connected-accounts", myConnectedAccounts],
+] as const)("mounts the account wizard and lifecycle proxy at %s", async (name, route) => {
+  const { NextRequest } = await import("next/server");
+  expect(Object.keys(route).sort()).toEqual(["DELETE", "GET", "POST"]);
+  const response = await route.GET(
+    new NextRequest(`http://localhost:3000/api/${name}/setup/google`),
   );
   expect(response.status).toBe(401);
 });
@@ -524,6 +579,57 @@ it("forwards authenticated promotion decisions and fixed snoozes with the client
         expect(await new Response(fetch.mock.calls[0]?.[1]?.body).json()).toEqual({});
       fetch.mockClear();
     }
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("exposes own security activity only as an authenticated read and preserves its query", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  expect(Object.keys(userSecurityActivity)).toEqual(["GET"]);
+  const history = { items: [], total: 0 };
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(history));
+  try {
+    const request = new NextRequest("http://localhost/api/users/me/security-activity?limit=20");
+    expect((await userSecurityActivity.GET(request)).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+
+    request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+    const response = await userSecurityActivity.GET(request);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(history);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/api\/v1\/users\/me\/security-activity\?limit=20$/),
+      expect.objectContaining({
+        method: "GET",
+        headers: expect.objectContaining({ Authorization: "Bearer own-session" }),
+      }),
+    );
+  } finally {
+    fetch.mockRestore();
+  }
+});
+
+it("exposes the pre-confirmation review as an authenticated read and its actions", async () => {
+  const { NextRequest } = await import("next/server");
+  const { ACCESS_TOKEN_COOKIE } = await import("@/lib/session-cookie");
+  expect(Object.keys(preConfirmation)).toEqual(["GET", "POST"]);
+  const fetch = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 204 }));
+  try {
+    const path = "http://localhost/api/users/me/pre-confirmation/routine/r-1/resume";
+    const request = new NextRequest(path, { method: "POST" });
+    expect((await preConfirmation.POST(request)).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+
+    request.cookies.set(ACCESS_TOKEN_COOKIE, "own-session");
+    expect((await preConfirmation.POST(request)).status).toBe(204);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/api\/v1\/users\/me\/pre-confirmation\/routine\/r-1\/resume$/),
+      expect.objectContaining({ method: "POST" }),
+    );
   } finally {
     fetch.mockRestore();
   }

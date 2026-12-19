@@ -10,9 +10,11 @@ from uuid import UUID
 
 from pydantic import ConfigDict, Field, JsonValue, field_validator
 
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.mcp_app import McpAppRead
 from app.schemas.mention import MentionKind
+from app.schemas.message_reaction import ReactionGroup
 
 if TYPE_CHECKING:
     from app.db.models.user import User
@@ -52,6 +54,7 @@ class HistorySource(BaseSchema):
     conversation_id: UUID
     limit: int
     exclude_message_id: UUID | None = None
+    answering_agent_id: UUID | None = None
 
 
 class LocalMessageFileSource(BaseSchema):
@@ -227,6 +230,14 @@ class ToolCallComplete(BaseSchema):
 class ToolCallRead(ToolCallBase):
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description=(
+            "How the agent's author hid this call from the people using it. Null for a "
+            "public call. A reader who may not view the agent's configuration never "
+            "receives a private call, and receives a redacted one without its result"
+        ),
+    )
     """Schema for reading a tool call (API response)."""
 
     id: UUID
@@ -244,6 +255,19 @@ class ToolCallRead(ToolCallBase):
     mcp_app: McpAppRead | None = Field(
         default=None,
         description="The page the call's MCP server shows with it, where its connection shows pages.",
+    )
+    approval_id: UUID | None = Field(
+        default=None, description="The approval that let this gated call run, if one did."
+    )
+    decided_via: Literal["click", "standing", "plan"] | None = Field(
+        default=None,
+        description=(
+            "How that approval was given: a person's click on the call, a conversation's "
+            "standing consent, or a click on a plan listing it. Null for an ungated call"
+        ),
+    )
+    plan_approval_id: UUID | None = Field(
+        default=None, description="The plan's own approval, when `decided_via` is `plan`."
     )
 
 
@@ -312,6 +336,15 @@ class MessageCreate(MessageBase):
             "Whether `cost_usd` is a floor. True when the turn reached a model with no "
             "price entry, whose request the ledger books at zero. Null means not "
             "recorded, not exact."
+        ),
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Null "
+            "for a whole answer."
         ),
     )
     context_used_tokens: int | None = Field(
@@ -462,6 +495,16 @@ class MessageRead(MessageBase, TimestampSchema):
             "same claim as `false`."
         ),
     )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Why this answer is only part of what was asked: `request_limit` or "
+            "`tool_calls_limit` when the run wrapped up at a limit, `goal_unmet` when its "
+            "goal was not reached, `unverified` when a required check did not run. Absent "
+            "for a whole answer and on every message written before this was recorded."
+        ),
+    )
     context_used_tokens: int | None = Field(
         default=None,
         description=(
@@ -477,6 +520,10 @@ class MessageRead(MessageBase, TimestampSchema):
         default=None,
         description="The version number behind agent_version_id - a UUID names nothing to a reader",
     )
+    run_step_names: list[str] = Field(
+        default_factory=list,
+        description="Up to 64 recent tool calls for a question missing its reply. Names do not imply success.",
+    )
     run_status: str | None = Field(
         default=None,
         description=(
@@ -489,6 +536,15 @@ class MessageRead(MessageBase, TimestampSchema):
     run_error: str | None = Field(
         default=None,
         description="The safe failure explanation for a failed run, never a raw provider exception",
+    )
+    run_waiting_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a run waiting for approval did not continue once its calls were decided, "
+            "as a code: `ask_all_owner_lost_configuration` when the person who turned on "
+            "asking about every tool may no longer view the agent's configuration. A plain "
+            "string, so a value added later never breaks an older reader"
+        ),
     )
     run_started_at: datetime | None = Field(
         default=None, description="The parent run start shared by transcript and sidebar timers"
@@ -530,6 +586,10 @@ class MessageRead(MessageBase, TimestampSchema):
         default=None,
         description="Aggregate counts {likes: N, dislikes: N}",
     )
+    reactions: list[ReactionGroup] = Field(
+        default_factory=list,
+        description="Emoji people put on this message, grouped, as the reader sees them",
+    )
     author: MessageAuthor | None = Field(
         default=None,
         description=(
@@ -560,11 +620,22 @@ class ConversationCreate(ConversationBase):
     )
 
 
+ConversationWorkStatus = Literal["todo", "in_progress", "done"]
+"""Where the work a chat holds stands, for everyone who reads it."""
+
+WorkStatusFilter = Literal["none", "todo", "in_progress", "done"]
+"""A listing narrowed to one status; `none` is the chats nobody gave one."""
+
+
 class ConversationUpdate(BaseSchema):
     """Schema for updating a conversation."""
 
     title: str | None = Field(default=None, max_length=255)
     is_archived: bool | None = None
+    work_status: ConversationWorkStatus | None = Field(
+        default=None,
+        description="To do, In progress or Done for everyone who reads it; null clears it",
+    )
 
 
 class ConversationAgent(BaseSchema):
@@ -606,6 +677,9 @@ class ConversationRead(ConversationBase, TimestampSchema):
         default=None, description="The project this chat was started in, if any"
     )
     is_archived: bool = False
+    work_status: ConversationWorkStatus | None = Field(
+        default=None, description="To do, In progress or Done; null while nobody set one"
+    )
     origin: Literal["api", "workflow", "routine"] | None = Field(
         default=None,
         description="`api` for organization-key runs, `workflow` for private agent-step threads, `routine` for read-only shared routine histories; null otherwise",

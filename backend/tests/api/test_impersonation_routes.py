@@ -38,6 +38,7 @@ class _Account:
         self.full_name = None
         self.is_active = True
         self.is_app_admin = is_app_admin
+        self.email_verified_at = datetime.now(UTC)
         self.avatar_url = None
         self.avatar_color = None
         self.onboarding_completed_at = None

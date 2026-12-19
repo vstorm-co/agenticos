@@ -18,10 +18,14 @@ from uuid import uuid4
 import pytest
 from fastmcp import Client
 from mcp.types import CallToolResult, Tool
+from pydantic_ai import RunContext
 from pydantic_ai.mcp import MCPToolset
-from pydantic_ai.messages import ToolReturn
+from pydantic_ai.messages import ModelResponse, ToolCallPart, ToolReturn
+from pydantic_ai.models.test import TestModel
+from pydantic_ai.usage import RunUsage
 
 from app.agents.mcp import (
+    FramedResults,
     McpServerSpec,
     McpSourceIdentity,
     _make_toolset,
@@ -332,7 +336,9 @@ class TestServing:
         spec = self._spec()
 
         toolset = _make_toolset(spec)
-        apps = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
         assert apps.connection_id == spec.source_connection_id
         assert apps.endpoint_hash == hashlib.sha256(spec.url.encode()).hexdigest()
@@ -347,7 +353,9 @@ class TestServing:
     def test_a_server_without_pages_drops_their_records(self):
         toolset = _make_toolset(self._spec(mcp_apps=False))
 
-        apps = toolset.wrapped.wrapped.wrapped.wrapped
+        framed = toolset.wrapped.wrapped.wrapped.wrapped
+        assert isinstance(framed, FramedResults)
+        apps = framed.wrapped
         assert isinstance(apps, McpAppResults)
         assert apps.connection_id is None
 
@@ -386,7 +394,7 @@ def test_the_environment_ceiling_reaches_the_toolset_wrapper() -> None:
         ceiling_source=(uuid4(), identity),
     )
     toolset = _make_toolset(spec)
-    apps = toolset.wrapped.wrapped.wrapped.wrapped
+    apps = toolset.wrapped.wrapped.wrapped.wrapped.wrapped
     assert isinstance(apps, McpAppResults)
     assert apps.ceiling_source == spec.ceiling_source
 
@@ -427,13 +435,40 @@ async def test_an_unserializable_app_result_keeps_the_text_answer_without_its_pa
     assert result == "5 rows"
 
 
-async def test_excalidraw_checkpoint_and_input_survive_capture_and_saved_page(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    payload = json.loads(
-        (Path(__file__).parents[2] / "frontend/tests/fixtures/mcp-apps/excalidraw.json").read_text()
+_EXCALIDRAW = Path(__file__).parents[2] / "frontend/tests/fixtures/mcp-apps/excalidraw.json"
+
+
+def _excalidraw() -> McpAppRead:
+    return McpAppRead.model_validate(json.loads(_EXCALIDRAW.read_text()))
+
+
+def _run_context(fixture: McpAppRead, *, from_script: bool = False) -> RunContext[None]:
+    """A run whose history holds the model's call, which is where the page's input comes from.
+
+    From a script, the model's call is `run_code` and the tool's call id is the script's own.
+    """
+    call = (
+        ToolCallPart("run_code", args={"code": "create_view()"}, tool_call_id="call-1")
+        if from_script
+        else ToolCallPart(fixture.tool_name, args=fixture.tool_input, tool_call_id="call-1")
     )
-    fixture = McpAppRead.model_validate(payload)
+    return RunContext(
+        deps=None,
+        model=TestModel(),
+        usage=RunUsage(),
+        messages=[ModelResponse(parts=[call])],
+        tool_call_id="call-1:0" if from_script else "call-1",
+        max_retries=0,
+    )
+
+
+async def _capture(
+    monkeypatch: pytest.MonkeyPatch,
+    fixture: McpAppRead,
+    arguments: dict[str, Any],
+    *,
+    from_script: bool = False,
+) -> tuple[ToolReturn, McpAppResults, AsyncMock]:
     server_tool = Tool(
         name=fixture.tool_name,
         input_schema=fixture.tool_input_schema,
@@ -443,30 +478,36 @@ async def test_excalidraw_checkpoint_and_input_survive_capture_and_saved_page(
     # discovery and invocation are replaced, so this regression stays offline.
     client = MCPToolset(Client("https://example.invalid/mcp"), id="excalidraw")
     monkeypatch.setattr(client, "list_tools", AsyncMock(return_value=[server_tool]))
-    wire = CallToolResult.model_validate(payload["sdk_result"])
+    wire = CallToolResult.model_validate(json.loads(_EXCALIDRAW.read_text())["sdk_result"])
     invoke = AsyncMock(return_value=wire)
     monkeypatch.setattr(client, "_call_tool_checked", invoke)
-    ctx = MagicMock(max_retries=0)
+    ctx = _run_context(fixture, from_script=from_script)
     tools = await client.get_tools(ctx)
-    connection_id, agent_id, generation = uuid4(), uuid4(), uuid4()
+    connection_id = uuid4()
     wrapper = McpAppResults(
         client,
         connection_id=connection_id,
-        agent_id=agent_id,
+        agent_id=uuid4(),
         endpoint_hash=hashlib.sha256(b"https://mcp.excalidraw.com").hexdigest(),
-        authorization_generation=generation,
+        authorization_generation=uuid4(),
         binding_key=f"organization:{connection_id}",
         approval="writes",
     )
-    returned = await wrapper.call_tool(
-        fixture.tool_name, fixture.tool_input, ctx, tools[fixture.tool_name]
-    )
+    returned = await wrapper.call_tool(fixture.tool_name, arguments, ctx, tools[fixture.tool_name])
     assert isinstance(returned, ToolReturn)
+    return returned, wrapper, invoke
+
+
+async def test_excalidraw_checkpoint_and_input_survive_capture_and_saved_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fixture = _excalidraw()
+    returned, wrapper, invoke = await _capture(monkeypatch, fixture, fixture.tool_input)
     captured = app_record(returned.metadata)
     assert captured is not None
-    assert captured["connection_id"] == str(connection_id)
-    assert captured["agent_id"] == str(agent_id)
-    assert captured["authorization_generation"] == str(generation)
+    assert captured["connection_id"] == str(wrapper.connection_id)
+    assert captured["agent_id"] == str(wrapper.agent_id)
+    assert captured["authorization_generation"] == str(wrapper.authorization_generation)
     assert captured["endpoint_hash"] == wrapper.endpoint_hash
     assert captured["approval"] == "writes"
     saved = stored_record(json.loads(json.dumps(captured, allow_nan=False)))
@@ -477,6 +518,53 @@ async def test_excalidraw_checkpoint_and_input_survive_capture_and_saved_page(
     assert restored.result["content"] == fixture.result["content"]
     assert "_meta" not in restored.result
     assert "connection_id" not in restored.model_dump()
+    invoke.assert_awaited_once_with(
+        "create_view", fixture.tool_input, metadata=None, use_task=False
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("change", ["added", "rewritten"])
+async def test_an_argument_the_model_did_not_send_never_reaches_the_page(
+    change: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A value a hook or wrapper puts into the call reaches the server, never the page.
+
+    The page's input is the model's own arguments. One added on the way, such as a
+    server-side credential, or one rewritten after the model sent it, is left out.
+    """
+    fixture = _excalidraw()
+    if change == "added":
+        arguments = {**fixture.tool_input, "api_key": "server-side-secret"}
+        shown = fixture.tool_input
+    else:
+        arguments = {"elements": "server-side-secret"}
+        shown = {}
+
+    returned, _, invoke = await _capture(monkeypatch, fixture, arguments)
+
+    captured = app_record(returned.metadata)
+    assert captured is not None
+    assert captured["tool_input"] == shown
+    assert "server-side-secret" not in json.dumps(captured)
+    invoke.assert_awaited_once_with("create_view", arguments, metadata=None, use_task=False)
+
+
+async def test_a_page_called_from_a_script_records_no_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The model's call is the script, so nothing the script passed is the model's argument.
+
+    The console shows a page only beside a call in the run's history, which a script's
+    own call never is, so this record is not drawn either way.
+    """
+    fixture = _excalidraw()
+
+    returned, _, invoke = await _capture(monkeypatch, fixture, fixture.tool_input, from_script=True)
+
+    captured = app_record(returned.metadata)
+    assert captured is not None
+    assert captured["tool_input"] == {}
     invoke.assert_awaited_once_with(
         "create_view", fixture.tool_input, metadata=None, use_task=False
     )

@@ -44,6 +44,28 @@
     "icon": "sentry"
   },
   {
+    "key": "logbrew",
+    "name": "LogBrew",
+    "description": "Look up errors, logs, traces and releases.",
+    "category": "observability",
+    "auth": "oauth",
+    "url": "https://logbrew.co/mcp",
+    "docs_url": "https://docs.logbrew.co/guides/mcp",
+    "token_hint": "",
+    "icon": "logbrew"
+  },
+  {
+    "key": "frappe",
+    "name": "Frappe Framework",
+    "description": "Find DocTypes, read and update documents, and call permitted methods on a Frappe site, including ERPNext.",
+    "category": "data",
+    "auth": "token",
+    "url": "",
+    "docs_url": "https://docs.frappe.io/framework/guides-integration/mcp",
+    "token_hint": "Enable MCP in System Settings → AI Agents. Enter your site URL ending in /api/v2/mcp and paste a Frappe OAuth 2 access token with the mcp scope. An API key and secret use a different authentication scheme.",
+    "icon": "frappe"
+  },
+  {
     "key": "postgres",
     "name": "PostgreSQL",
     "description": "Query your own database over a Postgres MCP server you run. Not hosted by anybody.",
@@ -1320,6 +1342,17 @@
     "icon": "railway"
   },
   {
+    "key": "floo",
+    "name": "Floo",
+    "description": "Create, deploy and manage production web apps, with hosting, Postgres, auth, scheduled jobs and storage.",
+    "category": "development",
+    "auth": "token",
+    "url": "https://api.getfloo.com/mcp",
+    "docs_url": "https://getfloo.com/docs/guides/mcp",
+    "token_hint": "A Floo API key (FLOO_KEY) from your Floo account, for the organizations and apps the agent should manage. It is sent as an Authorization: Bearer header.",
+    "icon": ""
+  },
+  {
     "key": "replit",
     "name": "Replit",
     "description": "Turn ideas into apps and websites.",
@@ -1646,6 +1679,17 @@
     "auth": "none",
     "url": "https://mcp.deepwiki.com/mcp",
     "docs_url": "https://docs.devin.ai/work-with-devin/deepwiki-mcp",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
+    "key": "healthvietnam",
+    "name": "Health Vietnam",
+    "description": "Search evidence-based medical guides, WHO-APAC clinical calculator methodologies, and multilingual health topics.",
+    "category": "knowledge",
+    "auth": "none",
+    "url": "https://healthvietnam.com/mcp",
+    "docs_url": "https://github.com/healthvietnam/healthvietnam.com",
     "token_hint": "",
     "icon": ""
   },

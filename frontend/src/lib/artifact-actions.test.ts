@@ -9,7 +9,9 @@ import {
   sameRun,
   showValue,
   startedRun,
+  stillGoing,
 } from "./artifact-actions";
+import { appTaskFileFixture, appTaskFixture } from "@/test-utils/app-task";
 import type { ActionFieldType, ArtifactActionField, ArtifactActionView } from "@/types/artifact";
 
 function field(
@@ -47,6 +49,19 @@ describe("resolveAction", () => {
   it("matches nothing when a tier is ambiguous, and does not fall through", () => {
     const twin = action("44444444-dddd", "Another", "Mail it");
     expect(resolveAction([a, twin, b], "mail it")).toBeNull();
+  });
+
+  it("matches an agent by its id before any label", () => {
+    const agent: ArtifactActionView = {
+      kind: "agent",
+      workflow_id: null,
+      agent_id: "55555555-eeee",
+      name: "Reviewer",
+      label: "55555555-EEEE",
+      fields: [],
+    };
+    expect(resolveAction([a, agent], "55555555-eeee")).toBe(agent);
+    expect(resolveAction([a, agent], "reviewer")).toBe(agent);
   });
 
   it("matches nothing it was not given", () => {
@@ -185,6 +200,12 @@ describe("what is posted to the page", () => {
       id: "r1",
       event: "progress",
       ...run,
+      task_id: null,
+      files: [],
+      delivering: false,
+      delivery_error: null,
+      questions: [],
+      results: [],
     });
     expect(progress("n1", "r1", startedRun("pending"))).toMatchObject({
       status: "pending",
@@ -200,7 +221,135 @@ describe("what is posted to the page", () => {
   });
 });
 
+describe("a run in an App task", () => {
+  const run = startedRun("completed");
+  run.finished = true;
+  const file = { id: "r1", name: "summary.md", content_type: "text/markdown", size: 12 };
+
+  it("carries its task, its delivered files and whether they are still being saved", () => {
+    const delivering = { ...run, task_id: "t1", files: [file], delivering: true };
+    expect(progress("n1", "r1", delivering)).toMatchObject({
+      task_id: "t1",
+      files: [file],
+      delivering: true,
+      delivery_error: null,
+    });
+    expect(startedRun("queued", "t1")).toMatchObject({
+      task_id: "t1",
+      files: [],
+      delivering: false,
+    });
+  });
+
+  it("is waited on until it finishes and its files are saved", () => {
+    expect(stillGoing(startedRun("running"))).toBe(true);
+    expect(stillGoing({ ...run, delivering: true })).toBe(true);
+    expect(stillGoing(run)).toBe(false);
+    expect(sameRun({ ...run, delivering: true }, run)).toBe(false);
+  });
+});
+
+describe("file fields", () => {
+  const one = field("file", { name: "contract" });
+  const many = field("files", { name: "contract" });
+  const current = appTaskFileFixture({ id: "f1" });
+  const second = appTaskFileFixture({ id: "f2" });
+  const replaced = appTaskFileFixture({ id: "f0", superseded_in: 2 });
+  const elsewhere = appTaskFileFixture({ id: "f9", field: "other" });
+  const task = appTaskFixture({ inputs: [replaced, current, second, elsewhere] });
+  const kinds = (target: ArtifactActionField, value: unknown, open = task) =>
+    inputProblems([target], { contract: value }, open).map((problem) => problem.kind);
+
+  it("takes the open task's current inputs for that field", () => {
+    expect(kinds(one, "f1")).toEqual([]);
+    expect(kinds(many, ["f1", "f2"])).toEqual([]);
+  });
+
+  it("refuses a file of another field, a replaced one, or one the task does not have", () => {
+    expect(kinds(one, "f9")).toEqual(["file"]);
+    expect(kinds(one, "f0")).toEqual(["file"]);
+    expect(kinds(one, "nope")).toEqual(["file"]);
+    expect(kinds(one, ["f1"])).toEqual(["file"]);
+    expect(kinds(many, "f1")).toEqual(["file"]);
+    expect(kinds(many, [])).toEqual(["file"]);
+    expect(kinds(many, ["f1", "f1"])).toEqual(["file"]);
+    expect(kinds(many, ["f1", 2])).toEqual(["file"]);
+    expect(kinds(many, [, "f1"])).toEqual(["file"]);
+    expect(
+      kinds(
+        many,
+        Array.from({ length: 21 }, () => "f1"),
+      ),
+    ).toEqual(["file"]);
+  });
+
+  it("fits nothing with no task open", () => {
+    expect(inputProblems([one], { contract: "f1" })).toEqual([{ field: "contract", kind: "file" }]);
+  });
+});
+
+describe("an agent's run (#3898)", () => {
+  it("tells the page its questions' wording and the names of the files it presented", () => {
+    const run = {
+      ...startedRun("awaiting_answer"),
+      questions: [
+        {
+          tool_call_id: "c1",
+          questions: [
+            {
+              question: "Which quarter?",
+              header: "Quarter",
+              options: [{ label: "Q1", description: "Jan-Mar" }, { label: "Q2" }],
+              multi_select: true,
+              allow_custom: false,
+            },
+            { question: "Anything else?", allow_custom: true },
+          ],
+        },
+      ],
+      results: [
+        {
+          origin: { kind: "project" as const, project_id: "p1" },
+          path: "out/summary.pdf",
+          name: "summary.pdf",
+          size: 12,
+        },
+        {
+          origin: { kind: "agent" as const, workspace_id: "w1" },
+          path: "a.csv",
+          name: "a.csv",
+          size: null,
+        },
+      ],
+    };
+    const posted = progress("n1", "r1", run);
+    expect(posted.questions).toEqual([
+      {
+        question: "Which quarter?",
+        header: "Quarter",
+        options: [
+          { label: "Q1", description: "Jan-Mar" },
+          { label: "Q2", description: null },
+        ],
+        multi_select: true,
+      },
+      { question: "Anything else?", header: null, options: [], multi_select: false },
+    ]);
+    // Where a file is kept never reaches the page: an index and its name.
+    expect(posted.results).toEqual([
+      { id: "0", name: "summary.pdf", size: 12 },
+      { id: "1", name: "a.csv", size: 0 },
+    ]);
+  });
+});
+
 describe("consolePath", () => {
+  it("opens an agent's run in its conversation, and nowhere else", () => {
+    expect(consolePath("/chat?id=c-1")).toBe("/chat?id=c-1");
+    expect(consolePath("/chat?id=c1&next=https://evil")).toBeNull();
+    expect(consolePath("/chat")).toBeNull();
+  });
+
   it("accepts only a path to a run in this console", () => {
     expect(consolePath("/workflows/w-1/runs/r_2?org=o-1")).toBe("/workflows/w-1/runs/r_2?org=o-1");
     expect(consolePath("/workflows/w1/runs/r1")).toBe("/workflows/w1/runs/r1");

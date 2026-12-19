@@ -6,7 +6,7 @@ Contains database operations for RAGDocument entities.
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Self, cast
+from typing import Any, Literal, Self, cast
 from uuid import UUID
 
 from sqlalchemy import (
@@ -24,6 +24,7 @@ from sqlalchemy import (
     text,
     tuple_,
     union_all,
+    values,
 )
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
@@ -36,10 +37,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import BadRequestError
 from app.db.base import Base
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
-from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
 from app.db.models.sync_source import SyncSource
 from app.db.vector_tables import VECTOR_TABLE_PREFIX, VectorWriterKind, validate_collection_name
+from app.repositories import rag_document_picture as document_picture_repo
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +72,7 @@ class IngestionCounts:
     processing: int
     indexed: int
     failed: int
+    parsing: int = 0
 
 
 @dataclass(frozen=True)
@@ -146,6 +149,19 @@ def _unfiled_of(tenant: UUID | None) -> ColumnElement[bool]:
     return and_(RAGDocument.knowledge_base_id.is_(None), tag)
 
 
+async def uploaded_bytes(db: AsyncSession, scope: CollectionScope) -> int:
+    """Serialize uploads before measuring original files in this base's scope."""
+    await db.execute(
+        select(KnowledgeBase.id)
+        .where(KnowledgeBase.id == scope.knowledge_base_id)
+        .with_for_update(key_share=True)
+    )
+    total = await db.scalar(
+        select(func.sum(RAGDocument.filesize)).where(in_collection_scope(scope))
+    )
+    return total or 0
+
+
 async def get_by_id(db: AsyncSession, doc_id: UUID) -> RAGDocument | None:
     """Get a RAG document by ID."""
     return await db.get(RAGDocument, doc_id)
@@ -205,6 +221,11 @@ async def get_for_kb(
     skip: int = 0,
     limit: int = 50,
     filename: str | None = None,
+    name_contains: str | None = None,
+    parser: str | None = None,
+    status: str | None = None,
+    sort_by: Literal["filename", "parser", "status"] | None = None,
+    direction: Literal["asc", "desc"] = "asc",
 ) -> tuple[list[RAGDocument], int]:
     """Page through documents linked to a Knowledge Base. Returns (rows, total).
 
@@ -214,7 +235,29 @@ async def get_for_kb(
     base = select(RAGDocument).where(RAGDocument.knowledge_base_id == kb_id)
     if filename is not None:
         base = base.where(RAGDocument.filename == filename)
+    if name_contains:
+        base = base.where(RAGDocument.filename.icontains(name_contains, autoescape=True))
+    parsed_with = RAGDocument.ingestion_config["pdf_parser"].as_string()
+    if parser:
+        base = base.where(
+            parsed_with.is_(None) if parser == "unrecorded" else parsed_with == parser
+        )
+    shown_status = case((RAGDocument.parse_state == "parsing", "parsing"), else_=RAGDocument.status)
+    if status == "missing_pictures":
+        base = base.where(
+            shown_status == DocumentStatus.DONE,
+            RAGDocument.ingestion_warnings["image_description"]["failed"].as_integer() > 0,
+        )
+    elif status:
+        base = base.where(shown_status == status)
     total = (await db.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
+    if sort_by:
+        key = {
+            "filename": func.lower(RAGDocument.filename),
+            "parser": parsed_with,
+            "status": shown_status,
+        }[sort_by]
+        base = base.order_by((key.desc() if direction == "desc" else key.asc()).nulls_last())
     rows = (
         (
             await db.execute(
@@ -306,6 +349,70 @@ async def create(
     return doc
 
 
+async def start_parse(db: AsyncSession, doc_id: UUID, *, dispatch: UUID) -> RAGDocument | None:
+    """Mark a stored original as parsing by `dispatch`, unless it is not stored or already parsing.
+
+    Conditional in the statement, so two clicks cannot both queue a parse. The
+    previous snapshot is unlinked from the row here; the caller removes its file.
+    """
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.STORED,
+            or_(
+                RAGDocument.parse_state.is_(None),
+                RAGDocument.parse_state != ParseState.PARSING,
+            ),
+        )
+        .values(
+            parse_state=ParseState.PARSING,
+            parse_dispatch=dispatch,
+            error_message=None,
+            parsed_content_path=None,
+            parse_pictures=None,
+        )
+        .returning(RAGDocument)
+        .execution_options(synchronize_session="fetch")
+    )
+    return result.scalar_one_or_none()
+
+
+async def settle_parse(
+    db: AsyncSession,
+    doc_id: UUID,
+    *,
+    dispatch: UUID,
+    state: ParseState,
+    parsed_content_path: str | None = None,
+    pictures: list[dict[str, object]] | None = None,
+    error_message: str | None = None,
+) -> bool:
+    """End a preview parse, if the row is still a stored original waiting on this one.
+
+    False when it is not - deleted, indexed, or parsed again by another job
+    meanwhile - and the caller then owns the snapshot it wrote.
+    """
+    result = await db.execute(
+        sql_update(RAGDocument)
+        .where(
+            RAGDocument.id == doc_id,
+            RAGDocument.status == DocumentStatus.STORED,
+            RAGDocument.parse_state == ParseState.PARSING,
+            RAGDocument.parse_dispatch == dispatch,
+        )
+        .values(
+            parse_state=state,
+            parsed_content_path=parsed_content_path,
+            parse_pictures=pictures,
+            error_message=error_message,
+        )
+        .returning(RAGDocument.id)
+        .execution_options(synchronize_session="fetch")
+    )
+    return result.scalar_one_or_none() is not None
+
+
 async def update_status(
     db: AsyncSession,
     doc_id: UUID,
@@ -318,6 +425,10 @@ async def update_status(
     ingestion_attempt: int | None = None,
     expected_attempt: int | None = None,
     ingestion_config: dict[str, object] | None = None,
+    ingestion_warnings: dict[str, object] | None = None,
+    clear_ingestion_warnings: bool = False,
+    unless_parsing: bool = False,
+    only_processing: bool = False,
 ) -> RAGDocument | None:
     """Update the processing status of a RAG document.
 
@@ -338,6 +449,15 @@ async def update_status(
     .settle_delivery` gives the delivery sweep. Returns `None`, the same as
     a document that no longer exists, when the row has already moved past
     `expected_attempt`.
+
+    `unless_parsing`, with `expected_attempt`, also refuses a row a preview
+    parse holds: the parse's admission does not bump the attempt, and both of
+    its settlements need a stored original, so a row taken for indexing while
+    parsing would keep saying so after both jobs ended.
+
+    `ingestion_warnings` is written like the other fields, only when given; a
+    caller that means "none" says so with `clear_ingestion_warnings`, because
+    `None` already means "leave it".
     """
     if expected_attempt is not None:
         values: dict[str, Any] = {"status": status}
@@ -353,9 +473,22 @@ async def update_status(
             values["ingestion_attempt"] = ingestion_attempt
         if ingestion_config is not None:
             values["ingestion_config"] = ingestion_config
+        if clear_ingestion_warnings:
+            values["ingestion_warnings"] = None
+        elif ingestion_warnings is not None:
+            values["ingestion_warnings"] = ingestion_warnings
+        claim = [RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt]
+        if only_processing:
+            claim.append(RAGDocument.status == DocumentStatus.PROCESSING)
+        if unless_parsing:
+            claim.append(
+                or_(
+                    RAGDocument.parse_state.is_(None), RAGDocument.parse_state != ParseState.PARSING
+                )
+            )
         result = await db.execute(
             sql_update(RAGDocument)
-            .where(RAGDocument.id == doc_id, RAGDocument.ingestion_attempt == expected_attempt)
+            .where(*claim)
             .values(**values)
             .execution_options(synchronize_session="fetch")
         )
@@ -380,6 +513,10 @@ async def update_status(
         doc.ingestion_attempt = ingestion_attempt
     if ingestion_config is not None:
         doc.ingestion_config = ingestion_config
+    if clear_ingestion_warnings:
+        doc.ingestion_warnings = None
+    elif ingestion_warnings is not None:
+        doc.ingestion_warnings = ingestion_warnings
     await db.flush()
     return doc
 
@@ -469,20 +606,55 @@ async def discard_failed(
     the column exists: `a/readme.md` and `b/readme.md` in one bucket share a
     basename, and matching by name would delete the other file's row.
     """
-    result = cast(
-        CursorResult[Any],
-        await db.execute(
-            sql_delete(RAGDocument).where(
-                RAGDocument.collection_name == collection_name,
-                in_collection_scope(scope) if scope is not None else _unfiled_of(organization_id),
-                RAGDocument.source_path == source_path,
-                RAGDocument.status == DocumentStatus.ERROR,
-                RAGDocument.vector_document_id.is_(None),
-            )
-        ),
+    where = _failed_attempts(
+        collection_name=collection_name,
+        source_path=source_path,
+        organization_id=organization_id,
+        scope=scope,
     )
+    result = cast(CursorResult[Any], await db.execute(sql_delete(RAGDocument).where(where)))
     await db.flush()
     return int(result.rowcount or 0)
+
+
+async def failed_attempt_pictures(
+    db: AsyncSession,
+    *,
+    collection_name: str,
+    source_path: str,
+    organization_id: UUID | None,
+    scope: CollectionScope | None,
+) -> list[str]:
+    """The stored pictures of the attempts `discard_failed` would drop, read before it does.
+
+    A failed attempt can have described and kept its pictures before its embedding failed.
+    """
+    return await document_picture_repo.storage_paths_where(
+        db,
+        _failed_attempts(
+            collection_name=collection_name,
+            source_path=source_path,
+            organization_id=organization_id,
+            scope=scope,
+        ),
+    )
+
+
+def _failed_attempts(
+    *,
+    collection_name: str,
+    source_path: str,
+    organization_id: UUID | None,
+    scope: CollectionScope | None,
+) -> ColumnElement[bool]:
+    """The rows `discard_failed` retires; its docstring says why each condition is there."""
+    return and_(
+        RAGDocument.collection_name == collection_name,
+        in_collection_scope(scope) if scope is not None else _unfiled_of(organization_id),
+        RAGDocument.source_path == source_path,
+        RAGDocument.status == DocumentStatus.ERROR,
+        RAGDocument.vector_document_id.is_(None),
+    )
 
 
 async def get_settled_for_sync_source(
@@ -643,6 +815,9 @@ async def get_claimants(db: AsyncSession, doc_ids: list[UUID]) -> set[UUID]:
 # Two bind parameters a pair: well under asyncpg's 32767 whatever a listing holds.
 CLAIM_BATCH = 1000
 
+# `rag_documents.filename` is `String(255)`.
+FILENAME_LENGTH = 255
+
 
 async def claim_listed(
     db: AsyncSession,
@@ -682,6 +857,49 @@ async def claim_listed(
                 .with_for_update(key_share=True),
             )
             .on_conflict_do_nothing()
+        )
+    await db.flush()
+
+
+def storable_filename(name: str) -> bool:
+    """Whether `name` fits the filename column: no longer than it, and no NUL byte Postgres text refuses."""
+    return len(name) <= FILENAME_LENGTH and "\x00" not in name
+
+
+async def refresh_names(
+    db: AsyncSession,
+    *,
+    sync_source_id: UUID,
+    scope: CollectionScope,
+    names: dict[str, str],
+) -> None:
+    """Give the rows a source claims the names the source now reports, by stored document id.
+
+    `names` maps `vector_document_id` to the file's current name. Only rows the
+    knowledge base holds and the source claims are touched, and only when the
+    name differs, so an unchanged folder writes nothing. A name longer than the
+    column is left out: renaming a row to it would fail the statement, and the
+    sync's own ingest path refuses such a file for the same reason. So is a name
+    with a NUL byte, which Postgres text cannot hold (`storable_filename`).
+    """
+    pairs = sorted((doc, name) for doc, name in names.items() if storable_filename(name))
+    for start in range(0, len(pairs), CLAIM_BATCH):
+        renamed = values(column("doc", String), column("name", String), name="renamed").data(
+            pairs[start : start + CLAIM_BATCH]
+        )
+        await db.execute(
+            sql_update(RAGDocument)
+            .where(
+                RAGDocument.vector_document_id == renamed.c.doc,
+                in_collection_scope(scope),
+                RAGDocument.filename.is_distinct_from(renamed.c.name),
+                exists().where(
+                    RAGDocumentClaim.rag_document_id == RAGDocument.id,
+                    RAGDocumentClaim.sync_source_id == sync_source_id,
+                ),
+            )
+            .values(filename=renamed.c.name)
+            .execution_options(synchronize_session=False)
         )
     await db.flush()
 
@@ -797,10 +1015,13 @@ async def _count_by_status(db: AsyncSession, scope: ColumnElement[bool]) -> Inge
             func.count().filter(RAGDocument.status == DocumentStatus.PROCESSING),
             func.count().filter(RAGDocument.status == DocumentStatus.DONE),
             func.count().filter(RAGDocument.status == DocumentStatus.ERROR),
+            func.count().filter(RAGDocument.parse_state == ParseState.PARSING),
         ).where(scope)
     )
-    processing, indexed, failed = result.one()
-    return IngestionCounts(processing=int(processing), indexed=int(indexed), failed=int(failed))
+    processing, indexed, failed, parsing = result.one()
+    return IngestionCounts(
+        processing=int(processing), indexed=int(indexed), failed=int(failed), parsing=int(parsing)
+    )
 
 
 async def delete_by_collection(db: AsyncSession, collection_name: str) -> list[str]:
@@ -815,13 +1036,15 @@ async def delete_by_collection(db: AsyncSession, collection_name: str) -> list[s
     has to unlink; a `NULL` one (nothing was stored) is dropped. The bulk delete
     used to return only a rowcount, so the files were orphaned on disk (#1265).
     """
+    where = RAGDocument.collection_name == collection_name
+    pictures = await document_picture_repo.storage_paths_where(db, where)
     result = await db.execute(
         sql_delete(RAGDocument)
-        .where(RAGDocument.collection_name == collection_name)
+        .where(where)
         .returning(RAGDocument.storage_path, RAGDocument.parsed_content_path)
     )
     await db.flush()
-    return [path for row in result.all() for path in row if path]
+    return [path for row in result.all() for path in row if path] + pictures
 
 
 async def delete_by_knowledge_base(db: AsyncSession, kb_id: UUID) -> list[str]:
@@ -871,11 +1094,25 @@ async def is_present(db: AsyncSession, doc_id: UUID) -> bool:
     return await db.scalar(select(RAGDocument.id).where(RAGDocument.id == doc_id)) is not None
 
 
+async def is_parsing(db: AsyncSession, doc_id: UUID) -> bool:
+    """Whether a preview parse holds the row now, read past the session's identity map."""
+    state = await db.scalar(select(RAGDocument.parse_state).where(RAGDocument.id == doc_id))
+    return state == ParseState.PARSING
+
+
 async def processing_among(db: AsyncSession, doc_ids: Sequence[UUID]) -> set[UUID]:
-    """Which of these documents are still `processing` - a job may yet parse them."""
+    """Which of these documents a job may yet parse: `processing`, or a preview parse queued.
+
+    A previewed upload stays `stored` while its `parse-document` job waits, so
+    its scratch copy is protected by `parse_state` rather than by the status.
+    """
     result = await db.execute(
         select(RAGDocument.id).where(
-            RAGDocument.id.in_(doc_ids), RAGDocument.status == DocumentStatus.PROCESSING
+            RAGDocument.id.in_(doc_ids),
+            or_(
+                RAGDocument.status == DocumentStatus.PROCESSING,
+                RAGDocument.parse_state == ParseState.PARSING,
+            ),
         )
     )
     return set(result.scalars().all())
@@ -1047,6 +1284,12 @@ async def mark_unindexed(db: AsyncSession, collection_name: str) -> None:
 
 
 async def _delete_returning(db: AsyncSession, where: ColumnElement[bool]) -> DeletedDocuments:
+    # Read first: the picture rows go with their documents, and their paths with
+    # them. The documents are locked before the read, so an ingestion keeping a
+    # picture either committed it already and is read here, or waits on its
+    # parent's key and fails once the parent is gone, before its bytes are saved.
+    await db.execute(select(RAGDocument.id).where(where).with_for_update())
+    pictures = await document_picture_repo.storage_paths_where(db, where)
     result = await db.execute(
         sql_delete(RAGDocument)
         .where(where)
@@ -1059,7 +1302,10 @@ async def _delete_returning(db: AsyncSession, where: ColumnElement[bool]) -> Del
     await db.flush()
     rows = result.all()
     return DeletedDocuments(
-        storage_paths=[path for original, parsed, _ in rows for path in (original, parsed) if path],
+        storage_paths=[
+            *(path for original, parsed, _ in rows for path in (original, parsed) if path),
+            *pictures,
+        ],
         vector_document_ids=[doc_id for _, _, doc_id in rows if doc_id],
     )
 
@@ -1097,7 +1343,12 @@ async def stored_vector_ids_at_clear(
 
 
 async def hold_for_vector_write(
-    db: AsyncSession, document_id: UUID, *, collection: str, knowledge_base_id: UUID | None
+    db: AsyncSession,
+    document_id: UUID,
+    *,
+    collection: str,
+    knowledge_base_id: UUID | None,
+    refresh: tuple[str, int] | None = None,
 ) -> VectorWriterKind | None:
     """Hold the tracking row through the chunk commit, or refuse a cleared document.
 
@@ -1108,16 +1359,21 @@ async def hold_for_vector_write(
     in any other state refuses it: a last holder's teardown fails another
     tenant's rows under the name it drops (`mark_unindexed`, #2568).
     """
-    result = await db.execute(
-        select(RAGDocument.writer_kind)
-        .where(
-            RAGDocument.id == document_id,
-            RAGDocument.collection_name == collection,
-            RAGDocument.knowledge_base_id == knowledge_base_id,
-            RAGDocument.status == DocumentStatus.PROCESSING,
-        )
-        .with_for_update(read=True, key_share=True)
+    statement = select(RAGDocument.writer_kind).where(
+        RAGDocument.id == document_id,
+        RAGDocument.collection_name == collection,
+        RAGDocument.knowledge_base_id == knowledge_base_id,
+        RAGDocument.status == DocumentStatus.PROCESSING,
     )
+    if refresh is not None:
+        # Serialize in-place replacements and keep the attempt current until
+        # the new chunks commit. A duplicate upload owns its own vector id.
+        vector_id, attempt = refresh
+        statement = statement.where(
+            RAGDocument.vector_document_id == vector_id,
+            RAGDocument.ingestion_attempt == attempt,
+        )
+    result = await db.execute(statement.with_for_update(read=refresh is None, key_share=True))
     kind = result.scalar_one_or_none()
     return VectorWriterKind(kind) if kind is not None else None
 

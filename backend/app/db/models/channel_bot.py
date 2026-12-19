@@ -9,11 +9,12 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
     true,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, TimestampMixin
@@ -46,7 +47,8 @@ class ChannelBot(Base, TimestampMixin):
     # Envelope produced by app.core.vault.seal, bound to organization_id - the
     # column name predates the vault and is kept so a rename is not smuggled
     # into a security change.
-    token_encrypted: Mapped[str] = mapped_column(String(1000), nullable=False)
+    # Text: a Google Chat bot's token is a service account key, past any short limit.
+    token_encrypted: Mapped[str] = mapped_column(Text, nullable=False)
     # Which vault master key sealed the token, so a staged rotation can tell
     # which rows it has already moved.
     secret_key_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -80,6 +82,19 @@ class ChannelBot(Base, TimestampMixin):
     # The token Mattermost gives a slash command when it is created, which every
     # `/agent` request carries (#2084). Sealed like the rest; Mattermost bots only.
     command_token_encrypted: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # A WhatsApp bot's Cloud API registration (#2076): the business phone number
+    # it answers on and the WhatsApp Business Account that owns it. Identifiers,
+    # not credentials - the System User access token is `token_encrypted` and the
+    # Meta app secret every webhook is signed with is `webhook_secret_encrypted`.
+    # The verify token answers Meta's one-off subscription handshake; it is sealed
+    # like the rest, at `secret_key_version`. NULL on other platforms.
+    whatsapp_phone_number_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    whatsapp_account_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    whatsapp_verify_token_encrypted: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    # The utility template a WhatsApp bot answers in once the customer's 24-hour
+    # window has closed: `{name, language, body[, button]}` (`whatsapp_templates.to_stored`).
+    # Read back through `stored_template`, so a malformed value reads as none.
+    whatsapp_late_template: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
 
     # The emoji the bot reacts to a question with the moment it arrives (#2084),
     # by the platform's own name for it - `eyes`. Null reacts with nothing.
@@ -184,6 +199,11 @@ class ChannelBot(Base, TimestampMixin):
     def has_command_token(self) -> bool:
         """Whether `/agent` requests can be verified - never the token itself."""
         return self.command_token_encrypted is not None
+
+    @property
+    def has_whatsapp_verify_token(self) -> bool:
+        """Whether Meta's subscription handshake can be answered - never the token."""
+        return self.whatsapp_verify_token_encrypted is not None
 
     @property
     def has_slack_app_token(self) -> bool:

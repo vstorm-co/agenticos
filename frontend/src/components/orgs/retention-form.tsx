@@ -3,18 +3,11 @@
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { getErrorMessage } from "@/lib/api-error";
 import { AlertTriangle } from "lucide-react";
 
-import {
-  RetentionTable,
-  RETENTION_ROW,
-  RETENTION_NAME,
-  RETENTION_INPUT,
-  RETENTION_EFFECTIVE,
-} from "./retention-table";
-
-import { Button, Input } from "@/components/ui";
+import { Button, Input, NativeSelect } from "@/components/ui";
 import {
   RETENTION_CLASSES,
   type RetentionClass,
@@ -22,7 +15,7 @@ import {
   type RetentionPolicy,
 } from "@/lib/retention-api";
 import { useTranslations } from "next-intl";
-import { Label } from "@/components/ui/label";
+import { SettingsRow } from "@/components/settings/settings-section";
 
 interface RetentionFormProps {
   policy: RetentionPolicy;
@@ -34,17 +27,17 @@ interface RetentionFormProps {
 /**
  * One row per class: what was asked for, and what the deployment makes of it.
  *
- * The second column is the reason this is not six inputs. A ceiling cuts a
- * longer period and the audit floor raises a shorter one, so the number that
- * sweeps is frequently not the number in the box beside it - and a page that
+ * The line under each class is the reason this is not seven bare inputs. A
+ * ceiling cuts a longer period and the audit floor raises a shorter one, so the
+ * number that sweeps is frequently not the number in the box beside it - and a page that
  * showed only one of the two would be a page somebody argues with (#1420).
  *
- * An empty box is ambiguous, and the form resolves it by what was typed rather
- * than by what it looks like. Cleared by the person, it means "keep for ever" and
- * sends `null`; never touched, it means this class has no opinion and is left out
- * of the request entirely - because `null` and absent are different answers on
- * the wire, and sending `null` for every empty box made opening the page and
- * saving one row override every deployment default with "for ever".
+ * Each class picks a period from a list - the deployment's default, for ever, or a
+ * common length - and **Custom** opens a box for any number of days. The default
+ * is offered only while the class has no period of its own: `null` (for ever) and
+ * absent (the deployment's default) are different answers on the wire, and a row
+ * nobody touched is left out of the request entirely, so opening the page and
+ * saving one row never overrides the others (#1420).
  */
 export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionFormProps) {
   const t = useTranslations("pages.retention");
@@ -59,6 +52,8 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
   // apart. Sending `null` for every empty box turned opening the page and saving
   // one row into overriding every default with "for ever" (#1420 review).
   const [touched, setTouched] = useState<ReadonlySet<RetentionClass>>(new Set());
+  // Rows showing the days box: chosen as Custom, or holding a period no preset names.
+  const [custom, setCustom] = useState<ReadonlySet<RetentionClass>>(new Set());
 
   // A save answers with the resolved policy, so the boxes follow what the server
   // stored rather than what was typed at it. An identical background read must
@@ -69,11 +64,39 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
     setShown(policy.requested);
     setDraft(asText(policy.requested));
     setTouched(new Set());
+    setCustom(new Set());
   }
 
   const edit = (name: RetentionClass, value: string) => {
     setDraft((current) => ({ ...current, [name]: value }));
     setTouched((current) => new Set(current).add(name));
+  };
+
+  const choiceOf = (name: RetentionClass): string => {
+    if (custom.has(name)) return CUSTOM;
+    if (!touched.has(name) && policy.requested[name] === undefined) return DEFAULT;
+    const raw = draft[name]?.trim() ?? "";
+    if (raw === "") return FOREVER;
+    return PRESETS.includes(Number(raw)) ? raw : CUSTOM;
+  };
+
+  const choose = (name: RetentionClass, choice: string) => {
+    setCustom((current) => {
+      const next = new Set(current);
+      if (choice === CUSTOM) next.add(name);
+      else next.delete(name);
+      return next;
+    });
+    if (choice === DEFAULT) {
+      // Back to "no opinion": only reachable while the class never had a period.
+      setDraft((current) => ({ ...current, [name]: "" }));
+      setTouched((current) => {
+        const next = new Set(current);
+        next.delete(name);
+        return next;
+      });
+    } else if (choice === FOREVER) edit(name, "");
+    else if (choice !== CUSTOM) edit(name, choice);
   };
 
   const dirty = [...touched].some((name) => {
@@ -98,13 +121,18 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
     }
   };
 
-  useUnsavedChanges(`org-retention:${guardId}`, {
+  const discard = () => {
+    setDraft(asText(policy.requested));
+    setTouched(new Set());
+    setCustom(new Set());
+  };
+  useUnsavedChanges(`org-retention:${guardId}`, { dirty, save: submit, discard });
+  // The settings page's save bar saves it; Enter in a box still submits the form.
+  const inBar = useSettingsDraft(`org-retention:${guardId}`, {
     dirty,
+    saving: isSaving,
     save: submit,
-    discard: () => {
-      setDraft(asText(policy.requested));
-      setTouched(new Set());
-    },
+    discard,
   });
 
   return (
@@ -114,67 +142,100 @@ export function RetentionForm({ policy, isSaving, saved, onSave }: RetentionForm
         event.preventDefault();
         void submit();
       }}
-      className="flex min-h-0 flex-1 flex-col"
     >
       {policy.conflicts.length > 0 ? (
-        <p className="border-destructive/40 text-destructive m-4 flex items-start gap-2 rounded-md border p-3 text-xs">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          {t("conflictingBounds", { classes: policy.conflicts.join(", ") })}
-        </p>
+        <SettingsRow>
+          <p className="border-destructive/40 text-destructive flex items-start gap-2 rounded-md border p-3 text-xs">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {t("conflictingBounds", {
+              classes: policy.conflicts.map((name) => t(`classes.${name}`)).join(", "),
+            })}
+          </p>
+        </SettingsRow>
       ) : null}
-
-      <RetentionTable>
-        {RETENTION_CLASSES.map((name) => (
-          <tr key={name} className={RETENTION_ROW}>
-            <th scope="row" className={RETENTION_NAME}>
-              {t(`classes.${name}`)}
-            </th>
-            <td className={RETENTION_INPUT}>
-              <Label
-                className="text-muted-foreground text-xs @3xl/retention:hidden"
-                htmlFor={`retention-${guardId}-${name}`}
-              >
-                {t("keepForDays")}
-              </Label>
-              <Input
-                id={`retention-${guardId}-${name}`}
-                aria-describedby={`retention-${guardId}-${name}-effective`}
-                disabled={isSaving}
-                type="number"
-                min={1}
-                inputMode="numeric"
-                className="h-9 w-28"
-                aria-label={t(`classes.${name}`)}
-                placeholder={t("forEver")}
-                value={draft[name] ?? ""}
-                onChange={(event) => edit(name, event.target.value)}
-              />
-            </td>
-            <td className={RETENTION_EFFECTIVE} id={`retention-${guardId}-${name}-effective`}>
-              <span className="mr-2 font-medium @3xl/retention:hidden">{t("whatSweeps")}</span>
-              {describe(policy, name, t)}
-            </td>
-          </tr>
-        ))}
-      </RetentionTable>
-
-      <div className="space-y-3 border-t p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isSaving || !dirty}>
-            {isSaving ? t("saving") : t("save")}
-          </Button>
-          {saved && !dirty ? (
-            <span role="status" className="text-muted-foreground text-xs">
-              {t("saved")}
-            </span>
-          ) : null}
+      {RETENTION_CLASSES.map((name) => {
+        const choice = choiceOf(name);
+        const id = `retention-${guardId}-${name}`;
+        return (
+          <SettingsRow
+            key={name}
+            label={t(`classes.${name}`)}
+            htmlFor={id}
+            description={describe(policy, name, t)}
+            descriptionId={`${id}-effective`}
+            control={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {choice === CUSTOM && (
+                  <span className="flex items-center gap-2">
+                    <Input
+                      name={name}
+                      aria-label={t("customDays", { class: t(`classes.${name}`) })}
+                      disabled={isSaving}
+                      type="number"
+                      min={1}
+                      required
+                      inputMode="numeric"
+                      className="h-10 w-24"
+                      value={draft[name] ?? ""}
+                      onChange={(event) => edit(name, event.target.value)}
+                    />
+                    <span className="text-muted-foreground text-sm">{t("daysUnit")}</span>
+                  </span>
+                )}
+                <NativeSelect
+                  id={id}
+                  aria-describedby={`${id}-effective`}
+                  disabled={isSaving}
+                  className="w-44 max-w-full"
+                  value={choice}
+                  onChange={(event) => choose(name, event.target.value)}
+                >
+                  {(choice === DEFAULT || policy.requested[name] === undefined) && (
+                    <option value={DEFAULT}>{t("deploymentPeriod")}</option>
+                  )}
+                  <option value={FOREVER}>{t("keepForEver")}</option>
+                  {PRESETS.map((days) => (
+                    <option key={days} value={String(days)}>
+                      {t(`preset.d${days}`)}
+                    </option>
+                  ))}
+                  <option value={CUSTOM}>{t("customPeriod")}</option>
+                </NativeSelect>
+              </div>
+            }
+          />
+        );
+      })}
+      <SettingsRow>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {(!inBar || (saved && !dirty)) && (
+            <div className="flex items-center gap-3">
+              {!inBar && (
+                <Button type="submit" disabled={isSaving || !dirty}>
+                  {isSaving ? t("saving") : t("save")}
+                </Button>
+              )}
+              {saved && !dirty ? (
+                <span role="status" className="text-muted-foreground text-[13px]">
+                  {t("saved")}
+                </span>
+              ) : null}
+            </div>
+          )}
+          <p className="text-muted-foreground max-w-2xl flex-1 basis-64 text-[13px] leading-5">
+            {t("hardDeleteNotice")}
+          </p>
         </div>
-
-        <p className="text-muted-foreground text-xs">{t("hardDeleteNotice")}</p>
-      </div>
+      </SettingsRow>
     </form>
   );
 }
+
+const DEFAULT = "default";
+const FOREVER = "forever";
+const CUSTOM = "custom";
+/** The common periods, in days: a month, a quarter, half a year, one, two and five years. */
+const PRESETS: readonly number[] = [30, 90, 180, 365, 730, 1825];
 
 /** The stored periods as the text the inputs hold; for ever is an empty box. */
 function asText(requested: RetentionDays): Record<string, string> {
@@ -196,7 +257,11 @@ function describe(
   if (effective === null || effective === undefined) return t("keptForEver");
   if (name === "audit") return t("atLeastDays", { days: effective });
   const ceiling = policy.ceilings[name];
-  if (typeof ceiling === "number" && ceiling === effective) {
+  const requested = policy.requested[name];
+  if (
+    ceiling === effective &&
+    (requested === null || (requested !== undefined && requested > effective))
+  ) {
     return t("cappedByDeployment", { days: effective });
   }
   return t("afterDays", { days: effective });

@@ -119,6 +119,16 @@ class TestTheRefusalsSurfaceAsStatus:
 
 
 class TestTheFiltersReachTheService:
+    @pytest.mark.parametrize(
+        ("query", "expected"), [("", None), ("&partial=true", True), ("&partial=false", False)]
+    )
+    async def test_the_partial_switch_arrives_as_the_list_route_reads_it(self, query, expected):
+        service = _service()
+        async with _client(OrgRoleName.OWNER.value, service) as client:
+            response = await client.get(f"/api/v1/runs/export?{_RANGE}{query}")
+        assert response.status_code == 200
+        assert service.export_runs.await_args.kwargs["filters"].partial is expected
+
     async def test_run_filters_arrive_as_named(self):
         service = _service()
         agent_id, version_id = uuid4(), uuid4()

@@ -314,6 +314,41 @@ async def test_an_upsert_creates_then_updates_the_same_record(engine: AsyncEngin
     assert row.revision == 2
 
 
+async def test_filter_value_from_manual_trigger_reaches_the_query(engine: AsyncEngine):
+    member, table = await _world(engine)
+    ctx = AuthContext(user_id=member[0].id, organization_id=member[1].id, role="owner")
+    column = str(table.columns[0].id)
+    async with async_sessionmaker(engine)() as db:
+        for address in ("one@x", "two@x"):
+            await VirtualTableService(db).create_record(
+                ctx, table.id, RecordCreate(external_id=address, values={column: address})
+            )
+        await db.commit()
+    entry = _node("trigger.manual")
+    query = _node(
+        "table.record.query",
+        {
+            **_pin(table),
+            "filters": [{"column_id": column, "op": "eq"}],
+        },
+    )
+    output = _node("core.output")
+    graph = WorkflowGraph(
+        entry_node_id=entry.id,
+        nodes=(entry, query, output),
+        edges=_chain(entry, query, output),
+        bindings=(
+            _bind(query, "filters/0/value", _ref(entry, "payload", "thread_id")),
+            _bind(output, "structured", _ref(query)),
+        ),
+    )
+    run = await drive(await _run(engine, member, graph, {"thread_id": "two@x"}))
+    assert run.status == WorkflowRunStatus.SUCCEEDED.value
+    assert run.output is not None
+    (listed,) = run.output["structured"]["records"]
+    assert listed["fields"]["Email"] == "two@x"
+
+
 async def test_a_record_is_found_updated_and_listed(engine: AsyncEngine):
     member, table = await _world(engine)
     async with async_sessionmaker(engine)() as db:

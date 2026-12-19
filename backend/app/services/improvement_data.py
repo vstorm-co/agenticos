@@ -135,15 +135,18 @@ def measurement(
     *,
     evidence_inputs: Collection[str],
     evidence_run_ids: Collection[UUID],
+    evidence_hashes: Collection[str] = (),
     already_excluded: Sequence[UUID] = (),
 ) -> ImprovementMeasurement:
     """Separate learning questions from untouched, gradable measurement questions.
 
     Provenance alone is insufficient: hand-entered, imported and generated
     copies of a source question must not become a fresh test of that question.
+    `evidence_hashes` are `input_hash`es of questions a change learned from that
+    belong to no evidence run or conversation, such as another dataset's.
     Training cases still run so the next round can learn how their results changed.
     """
-    hashes = {input_hash(text) for text in evidence_inputs}
+    hashes = {input_hash(text) for text in evidence_inputs} | set(evidence_hashes)
     hashes.update(input_hash(case.input) for case in cases if case.partition == "train")
     source_ids = set(evidence_run_ids)
     train: list[UUID] = []

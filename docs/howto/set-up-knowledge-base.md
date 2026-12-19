@@ -10,7 +10,9 @@ recipe.
 
 **Knowledge → New**. Give it a name a person would recognise — it is what
 somebody picks from a list later — and a scope, which decides whether it is
-yours or the organization's.
+yours or the organization's. You can rename it or change its description later
+from its page: **More actions → Edit details**. A rename changes nothing that is
+indexed.
 
 !!! danger "The embedding model is frozen at creation"
 

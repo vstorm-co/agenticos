@@ -587,6 +587,7 @@ def _account_package_round_trip(keys: dict[str, uuid.UUID]) -> None:
                         ).scalar_one()
                         == 0
                     )
+        _alembic("upgrade", "head")
         _alembic("check")
     finally:
         engine.dispose()

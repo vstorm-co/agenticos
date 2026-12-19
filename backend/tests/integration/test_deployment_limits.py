@@ -17,12 +17,15 @@ import pytest
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.agents.spec import AgentSpec
+from app.api import deps
+from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.main import app
 from app.repositories import member_repo
 from app.schemas.organization import OrganizationCreate
 from app.services.agent_registry import AgentRegistryService
@@ -249,7 +252,7 @@ class TestATransitionIntoOwnership:
     """
 
     async def test_an_account_at_its_ceiling_cannot_be_handed_another_organization(
-        self, db
+        self, db, client
     ) -> None:
         owner, colleague = await _user(db), await _user(db)
         await _org(db, colleague, personal=True)
@@ -265,10 +268,21 @@ class TestATransitionIntoOwnership:
         await db.flush()
         await _limits(db, max_organizations_per_user=1)
 
-        with pytest.raises(BadRequestError) as refusal:
-            await MemberService(db).transfer_ownership(org.id, colleague.id, owner.id)
+        app.dependency_overrides[deps.get_db_session] = lambda: db
+        app.dependency_overrides[deps.get_current_user] = lambda: owner
+        app.dependency_overrides[deps.require_recent_sign_in] = lambda: None
+        response = await client.post(
+            f"{settings.API_V1_STR}/orgs/{org.id}/transfer-ownership",
+            json={"new_owner_user_id": str(colleague.id)},
+        )
 
-        assert refusal.value.details == {"limit": 1, "owned": 1}
+        assert response.status_code == 400
+        error = response.json()["error"]
+        assert error["code"] == "BAD_REQUEST"
+        assert error["message"] == (
+            "The new owner already owns as many organizations as this deployment allows"
+        )
+        assert error["details"] == {"limit": 1}
 
     async def test_a_transfer_below_the_ceiling_still_works(self, db) -> None:
         owner, colleague = await _user(db), await _user(db)
@@ -285,7 +299,7 @@ class TestATransitionIntoOwnership:
         await db.flush()
         await _limits(db, max_organizations_per_user=3)
 
-        await MemberService(db).transfer_ownership(org.id, colleague.id, owner.id)
+        await MemberService(db).transfer_ownership(org.id, colleague.id, ctx=_ctx(org, owner))
 
         rows = await member_repo.get(db, organization_id=org.id, user_id=colleague.id)
         assert rows is not None and rows.role == OrgRoleName.OWNER.value

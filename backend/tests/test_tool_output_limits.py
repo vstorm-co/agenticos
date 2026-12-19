@@ -44,7 +44,7 @@ from app.agents.capabilities.tool_output_limits import (
 )
 from app.agents.capabilities.tool_output_limits._capability import (
     _action,
-    _build_store,
+    build_store,
     readable_return,
 )
 from tests.workspaces import ShellFailing, document_workspace
@@ -150,7 +150,32 @@ class TestActionMapping:
         assert isinstance(action.then.then, Truncate)
 
 
+class _Routing(WrapperWorkspace):
+    """A routing workspace that keeps spills on the executor that wrote them."""
+
+    def __init__(self, inner: Workspace) -> None:
+        super().__init__(inner)
+        self.spills: dict[str, bytes] = {}
+
+    async def write_overflow(self, path: str, data: bytes, *, spill_log: list[str] | None) -> str:
+        handle = f"executor-1:{path}"
+        self.spills[handle] = data
+        return handle
+
+    async def read_overflow(self, handle: str) -> bytes:
+        return self.spills[handle]
+
+
 class TestStore:
+    async def test_a_packed_handle_wins_over_a_routed_read_and_spills_still_route(self):
+        routing = _Routing(document_workspace())
+        store = WorkspaceOverflowStore(routing)
+        spilled = await store.write("run-1/call-1.0", b"spilled")
+        routing.spills["pack/abc"] = b"routed copy"
+        store.packed["pack/abc"] = "packed text"
+        assert await store.read("pack/abc") == b"packed text"
+        assert await store.read(spilled) == b"spilled"
+
     async def test_a_spill_reads_back_by_the_handle_it_returned(self):
         store = WorkspaceOverflowStore(document_workspace())
         handle = await store.write("run-1/call-1.0", b"payload\nsecond line")
@@ -200,28 +225,28 @@ class TestStore:
 
 class TestBuildStore:
     async def test_no_workspace_falls_back_to_an_in_memory_one(self):
-        store = _build_store(None)
+        store = build_store(None)
         handle = await store.write("k", b"kept")
         assert await store.read(handle) == b"kept"
 
     def test_a_workspace_is_used_as_given(self):
         workspace = document_workspace()
-        assert _build_store(workspace).workspace is workspace
+        assert build_store(workspace).workspace is workspace
 
     def test_the_in_memory_fallback_records_no_handles(self):
         """A document discarded with the run leaves nothing to delete, so tracking
         its spills would offer the prune paths that no longer exist."""
-        assert _build_store(None, ["polluted"]).spill_log is None
+        assert build_store(None, ["polluted"]).spill_log is None
 
     def test_a_bound_workspace_records_into_the_run_log(self):
         log: list[str] = []
-        assert _build_store(document_workspace(), log).spill_log is log
+        assert build_store(document_workspace(), log).spill_log is log
 
 
 class TestReduction:
     async def test_a_small_return_passes_through_untouched(self):
         limits = build_limits(
-            ToolOutputLimitsConfig(threshold=10_000), workspace=document_workspace()
+            ToolOutputLimitsConfig(threshold=10_000), store=build_store(document_workspace())
         )
         out = await limits.after_tool_execute(
             _run_context(), call=_call(), tool_def=_tool_def(), args={}, result="small"
@@ -231,7 +256,7 @@ class TestReduction:
     async def test_a_page_of_forty_thousand_characters_arrives_whole_by_default(self):
         """At the old 10,000 a fetched page arrived as a preview to page through,
         which read as the tool being broken; an ordinary page now passes as it is."""
-        limits = build_limits(ToolOutputLimitsConfig(), workspace=document_workspace())
+        limits = build_limits(ToolOutputLimitsConfig(), store=build_store(document_workspace()))
         page = "x" * 40_000
         out = await limits.after_tool_execute(
             _run_context(), call=_call(), tool_def=_tool_def(), args={}, result=page
@@ -242,7 +267,7 @@ class TestReduction:
     async def test_a_full_fetch_arrives_whole_with_its_url_and_title(self):
         """`web_fetch` returns up to 50,000 characters of content by default, and
         the URL, title and truncation marker come on top of it."""
-        limits = build_limits(ToolOutputLimitsConfig(), workspace=document_workspace())
+        limits = build_limits(ToolOutputLimitsConfig(), store=build_store(document_workspace()))
         fetched = {
             "url": "https://example.com/" + "a" * 500,
             "title": "A long page",
@@ -264,7 +289,7 @@ class TestReduction:
         return as it was; left unset, what is kept follows the threshold."""
         config = ToolOutputLimitsConfig(action="truncate", threshold=10_000)
         assert config.max_chars == 10_000
-        limits = build_limits(config, workspace=document_workspace())
+        limits = build_limits(config, store=build_store(document_workspace()))
         out = await limits.after_tool_execute(
             _run_context(), call=_call(), tool_def=_tool_def(), args={}, result="z" * 15_000
         )
@@ -278,7 +303,9 @@ class TestReduction:
         """An MCP page arrives as `{"title": ..., "text": "..."}`. Spilled as
         compact JSON it was one line, and every `read_tool_result` answered "1
         matching line, output capped"; its text is now what is paged."""
-        limits = build_limits(ToolOutputLimitsConfig(threshold=500), workspace=document_workspace())
+        limits = build_limits(
+            ToolOutputLimitsConfig(threshold=500), store=build_store(document_workspace())
+        )
         page = {
             "metadata": {"type": "block"},
             "title": "VstormPedia",
@@ -306,7 +333,8 @@ class TestReduction:
 
     async def test_an_oversized_return_is_spilled_and_reads_back_in_full(self):
         limits = build_limits(
-            ToolOutputLimitsConfig(action="spill", threshold=500), workspace=document_workspace()
+            ToolOutputLimitsConfig(action="spill", threshold=500),
+            store=build_store(document_workspace()),
         )
         payload = "x" * 5_000
         out = await limits.after_tool_execute(
@@ -320,7 +348,7 @@ class TestReduction:
     async def test_a_spill_the_workspace_refuses_degrades_to_truncation(self):
         limits = build_limits(
             ToolOutputLimitsConfig(action="spill", threshold=500, max_chars=200),
-            workspace=_refusing(),
+            store=build_store(_refusing()),
         )
         out = await limits.after_tool_execute(
             _run_context(), call=_call(), tool_def=_tool_def(), args={}, result="y" * 5_000
@@ -333,7 +361,7 @@ class TestBuildLimits:
     def test_the_configuration_reaches_the_capability(self):
         limits = build_limits(
             ToolOutputLimitsConfig(threshold=42_000, over_tokens=True, strip_ansi=True),
-            workspace=document_workspace(),
+            store=build_store(document_workspace()),
         )
         assert limits.over_tokens is True
         assert limits.strip_ansi is True
@@ -368,7 +396,7 @@ class TestMetering:
         capability = MeteredToolOutputLimits(
             wrapped=build_limits(
                 ToolOutputLimitsConfig(action="summarize", threshold=500),
-                workspace=document_workspace(),
+                store=build_store(document_workspace()),
             )
         )
 

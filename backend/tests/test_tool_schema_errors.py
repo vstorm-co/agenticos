@@ -154,7 +154,8 @@ async def test_a_schema_timeout_reaches_the_agent_without_dispatching_the_tool(
     assert envelope.error.recovery == "rediscover_tools"
     assert "time budget" in envelope.error.message
     assert envelope.error.id in caplog.text
-    assert "aaaa" not in envelope.model_dump_json()
+    # The random correlation ID can contain the same four hex digits.
+    assert "aaaa" not in envelope.model_dump_json(exclude={"error": {"id"}})
 
 
 async def test_overlapping_schema_branches_produce_one_actionable_correction() -> None:

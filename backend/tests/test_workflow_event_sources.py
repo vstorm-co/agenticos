@@ -13,11 +13,13 @@ from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundErr
 from app.core.permissions import AuthContext
 from app.db.models.workflow import Workflow, WorkflowVersion
 from app.db.models.workflow_exposure import WorkflowExposure
+from app.repositories import member_repo
 from app.schemas.workflow import WorkflowPublish
 from app.schemas.workflow_exposure import WebhookAdmitted, WebhookSkipped, WorkflowExposureUpdate
 from app.services import workflow_exposure as module
 from app.services.workflow_exposure import WorkflowExposureService
 from app.services.workflow_registry import WorkflowRegistryService
+from app.workflows.contracts.io import Binding, LiteralValue, NodeOutputRef
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.validate import validate_graph
@@ -335,7 +337,7 @@ async def test_source_work_with_a_deleted_publisher_has_no_execution_identity(
     ctx, _, _, exposure = publisher
     exposure.execution_principal_user_id = None
     lookup = AsyncMock()
-    monkeypatch.setattr(module.member_repo, "get_active", lookup)
+    monkeypatch.setattr(member_repo, "get_active", lookup)
     with pytest.raises(AuthorizationError, match="can no longer run"):
         await WorkflowExposureService(MagicMock()).receive_source_delivery(
             exposure.id,
@@ -356,7 +358,9 @@ async def test_queued_source_delivery_cannot_run_a_missing_or_unrelated_pinned_v
     ctx, workflow, version, exposure = publisher
     version.workflow_id = uuid4()
     monkeypatch.setattr(
-        module.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="owner"))
+        member_repo,
+        "get_active",
+        AsyncMock(return_value=SimpleNamespace(role="owner", role_perms=None)),
     )
     monkeypatch.setattr(
         module.user_repo,
@@ -407,6 +411,71 @@ async def test_source_publish_reports_revoked_access_on_the_config_field(
         }
     ]
     source_api.require_use.assert_awaited_once_with(ctx, exposure.source_id, lock=True)
+
+
+async def test_shared_webhook_ignores_a_disabled_responder_group(publisher, source_api):
+    ctx, _, _, _ = publisher
+    source = _node("trigger.webhook", {"source_id": str(uuid4())})
+    output = _node("core.output")
+    old = _node("data.map").model_copy(update={"disabled": True})
+    respond = _node("webhook.respond").model_copy(update={"disabled": True})
+    graph = WorkflowGraph(
+        entry_node_id=source.id,
+        nodes=(source, output, old, respond),
+        edges=(_edge(source, output), _edge(old, respond)),
+    )
+    await validate_graph(MagicMock(), ctx, graph)
+
+
+@pytest.mark.parametrize("kind", ["trigger.gmail", "trigger.outlook"])
+@pytest.mark.parametrize("path", [(), ("attachments",)])
+def test_mail_only_fetches_attachments_for_enabled_consumers(kind, path):
+    source = _node(kind)
+    step = _node("data.map")
+    output = _node("core.output")
+    trailing = _node("data.map").model_copy(update={"disabled": True})
+    graph = WorkflowGraph(
+        entry_node_id=source.id,
+        nodes=(source, output, step, trailing),
+        edges=(_edge(source, output), _edge(step, trailing)),
+        bindings=(
+            Binding(
+                target_node_id=step.id,
+                target_field="source",
+                source=NodeOutputRef(node_id=source.id, port="out", field_path=path),
+            ),
+        ),
+    )
+    assert module._reads_attachments(graph, source.id)
+    parked = step.model_copy(update={"disabled": True})
+    assert not module._reads_attachments(
+        graph.model_copy(update={"nodes": (source, output, parked, trailing)}), source.id
+    )
+
+
+async def test_multi_trigger_error_names_the_original_binding(publisher, source_api):
+    ctx, _, _, _ = publisher
+    source = _node("trigger.manual")
+    other = _node("trigger.webhook")
+    output = _node("core.output")
+    old = _node("data.map").model_copy(update={"disabled": True})
+    graph = WorkflowGraph(
+        entry_node_id=source.id,
+        nodes=(source, output, other, old),
+        edges=(_edge(source, output),),
+        bindings=(
+            Binding(target_node_id=old.id, target_field="source", source=LiteralValue(value={})),
+            Binding(
+                target_node_id=output.id,
+                target_field="text",
+                source=NodeOutputRef(node_id=source.id, port="out", field_path=("obsolete",)),
+            ),
+        ),
+    )
+    with pytest.raises(GraphValidationError) as refused:
+        await validate_graph(MagicMock(), ctx, graph)
+    assert refused.value.details is not None
+    assert [issue["field"] for issue in refused.value.details["fields"]] == ["bindings.1"]
 
 
 async def test_shared_response_validation_follows_the_selected_branch(publisher, source_api):

@@ -149,7 +149,7 @@ class TestWhatItReports:
                     "openai",
                     "text-embedding-3-small",
                     None,
-                    {"pdf_parser": "docling", "docling_connection_id": str(uuid.uuid4())},
+                    {"pdf_parser": "docling", "parser_connection_id": str(uuid.uuid4())},
                 ),
                 ("bare", "openai", "text-embedding-3-small", None, {"pdf_parser": "docling"}),
             ]
@@ -348,6 +348,53 @@ class TestCapabilityDestinations:
         assert "fixed provider endpoints" in row[3]
         assert "independently authorized" in row[3]
         assert "sandbox" not in row[3]
+
+    @pytest.mark.parametrize(
+        "allowed",
+        [
+            None,
+            ["read_current_project_file"],
+            ["read_project_file"],
+            ["import_project_files_into_knowledge_base"],
+        ],
+    )
+    async def test_project_files_follow_the_platform_binding(
+        self, allowed: list[str] | None
+    ) -> None:
+        db = _db(
+            [
+                ("retired", 2, {"capabilities": [{"id": "projects"}]}),
+                ("other", 3, {"mcp_servers": [{"account": "personal"}]}),
+                (
+                    "limited",
+                    4,
+                    {
+                        "mcp_servers": [
+                            {
+                                "account": "platform",
+                                "allowed_tools": ["search_projects", "list_projects"],
+                            }
+                        ]
+                    },
+                ),
+            ],
+            [
+                (
+                    "writer",
+                    "prod",
+                    1,
+                    {"mcp_servers": [{"account": "platform", "allowed_tools": allowed}]},
+                )
+            ],
+        )
+        section = await _capability_destinations(db)
+        assert len(section.rows) == 2
+        assert section.rows[0][:3] == [
+            "agent writer",
+            "environment prod v1",
+            "AgenticOS MCP (project tools)",
+        ]
+        assert "workspace service" in section.rows[0][3]
 
     def test_every_registered_capability_is_classified(self) -> None:
         """A new capability fails here rather than leaving the inventory short."""

@@ -2,16 +2,14 @@ package co.vstorm.agenticos
 
 import android.Manifest
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.ContentUris
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.MediaStore
 import android.util.Size
 import android.util.TypedValue
@@ -24,11 +22,15 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.ActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import app.tauri.PermissionState
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
@@ -37,27 +39,17 @@ import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import java.io.File
 
 /** How many recent photos the sheet's strip shows. */
 private const val RECENT = 24
-/** A photo this new is offered on opening the chat, as WhatsApp offers it. */
-private const val FRESH_MS = 5 * 60 * 1000L
-/** How long the offer stays up before it goes by itself. */
-private const val OFFER_MS = 10_000L
-private const val STORE = "agenticos.attach"
 
-/**
- * Photos and files into a message, the phone's way (#2097): the composer's
- * "+" opens this sheet - the camera, the photo and file pickers, and a strip
- * of the latest photos to tick - and opening the chat offers a photo taken a
- * moment ago.
- *
- * Drawn here, natively, not by the console: the console is a page of a
- * server, and the gallery stays the phone's. The page is handed only the
- * photos the person taps, in `SharedFiles`' shape.
- */
+@InvokeArg
+class AttachArgs {
+    var source: String? = null
+}
+
+/** The composer already chose a source. Only older consoles need the native source sheet. */
 @TauriPlugin(
     permissions = [
         Permission(strings = [Manifest.permission.READ_MEDIA_IMAGES], alias = "photos"),
@@ -70,7 +62,6 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
     /** Set while the sheet hands over to a picker or the camera, so its dismissal does not answer. */
     private var handingOver = false
     private var photo: File? = null
-    private val main = Handler(Looper.getMainLooper())
 
     private val photosAlias: String
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) "photos" else "storage"
@@ -95,23 +86,21 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve(if (uris.isEmpty()) JSObject() else SharedFiles.collect(activity, uris))
     }
 
-    /** The newest photos, newest first: their URIs and when each was added. */
-    private fun recent(limit: Int): List<Pair<Uri, Long>> {
+    /** URIs of the newest photos, newest first. */
+    private fun recent(limit: Int): List<Uri> {
         if (!mayReadPhotos()) return emptyList()
-        val found = mutableListOf<Pair<Uri, Long>>()
+        val found = mutableListOf<Uri>()
         activity.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_ADDED),
+            arrayOf(MediaStore.Images.Media._ID),
             null,
             null,
             "${MediaStore.Images.Media.DATE_ADDED} DESC",
         )?.use { cursor ->
             val id = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
-            val added = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_ADDED)
             while (cursor.moveToNext() && found.size < limit) {
                 found.add(
-                    ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id)) to
-                        cursor.getLong(added) * 1000,
+                    ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cursor.getLong(id)),
                 )
             }
         }
@@ -147,7 +136,16 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
 
     @Command
     fun openSheet(invoke: Invoke) {
-        activity.runOnUiThread { showSheet(invoke) }
+        val source = invoke.parseArgs(AttachArgs::class.java).source
+        activity.runOnUiThread {
+            when (source) {
+                "camera" -> takePhoto(invoke)
+                "photos" -> pickPhotos(invoke)
+                "files" -> pickFiles(invoke)
+                null -> showSheet(invoke)
+                else -> invoke.reject("Unknown attachment source")
+            }
+        }
     }
 
     private fun showSheet(invoke: Invoke) {
@@ -210,12 +208,12 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         action(R.string.attach_photos, R.drawable.ic_attach_photos) {
             handingOver = true
             dialog.dismiss()
-            pick(invoke, "image/*")
+            pickPhotos(invoke)
         }
         action(R.string.attach_files, R.drawable.ic_attach_files) {
             handingOver = true
             dialog.dismiss()
-            pick(invoke, "*/*")
+            pickFiles(invoke)
         }
         root.addView(
             TextView(activity).apply {
@@ -231,7 +229,7 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         val strip = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         val photos = recent(RECENT)
         if (photos.isNotEmpty()) {
-            for ((uri, _) in photos) {
+            for (uri in photos) {
                 val tile = FrameLayout(activity)
                 val image = ImageView(activity).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
@@ -315,12 +313,28 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread { showSheet(invoke) }
     }
 
-    private fun pick(invoke: Invoke, type: String) {
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-            .setType(type)
+    private fun pickPhotos(invoke: Invoke) {
+        // AndroidX falls back to the system document picker where Photo Picker is unavailable.
+        val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+        launch(invoke, PickMultipleVisualMedia(10).createIntent(activity, request), "picked")
+    }
+
+    private fun pickFiles(invoke: Invoke) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .setType("*/*")
             .addCategory(Intent.CATEGORY_OPENABLE)
             .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        startActivityForResult(invoke, Intent.createChooser(intent, null), "picked")
+        launch(invoke, intent, "picked")
+    }
+
+    private fun launch(invoke: Invoke, intent: Intent, callback: String) {
+        try {
+            startActivityForResult(invoke, intent, callback)
+        } catch (error: ActivityNotFoundException) {
+            invoke.reject("No app can open this picker", error)
+        } catch (error: SecurityException) {
+            invoke.reject("Picker access denied", error)
+        }
     }
 
     @ActivityCallback
@@ -354,7 +368,7 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
             .putExtra(MediaStore.EXTRA_OUTPUT, uri)
             .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivityForResult(invoke, intent, "photographed")
+        launch(invoke, intent, "photographed")
     }
 
     @PermissionCallback
@@ -362,7 +376,7 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         if (getPermissionState("camera") == PermissionState.GRANTED) {
             takePhoto(invoke)
         } else {
-            invoke.resolve(JSObject())
+            invoke.reject("Camera permission denied")
         }
     }
 
@@ -370,8 +384,14 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
     private fun photographed(invoke: Invoke, result: ActivityResult) {
         val file = photo
         photo = null
-        if (result.resultCode != Activity.RESULT_OK || file == null || !file.exists() || file.length() == 0L) {
+        if (result.resultCode != Activity.RESULT_OK) {
+            file?.delete()
             invoke.resolve(JSObject())
+            return
+        }
+        if (file == null || !file.exists() || file.length() == 0L) {
+            file?.delete()
+            invoke.reject("Camera returned no photo")
             return
         }
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
@@ -379,86 +399,4 @@ class AttachPlugin(private val activity: Activity) : Plugin(activity) {
         file.delete()
     }
 
-    // -- the offer of a photo just taken -------------------------------------
-
-    /**
-     * Offer the newest photo if it is a few minutes old and has not been
-     * offered before: a card above the composer, gone by itself after a few
-     * seconds. Answers with the photo if the person adds it, with nothing
-     * otherwise - and with nothing at once when there is no such photo, or
-     * no permission to look (it is never asked for here).
-     */
-    @Command
-    fun offerRecent(invoke: Invoke) {
-        val (uri, added) = recent(1).firstOrNull() ?: return invoke.resolve(JSObject())
-        val store = activity.getSharedPreferences(STORE, Context.MODE_PRIVATE)
-        if (System.currentTimeMillis() - added > FRESH_MS || store.getString("offered", null) == uri.toString()) {
-            invoke.resolve(JSObject())
-            return
-        }
-        store.edit().putString("offered", uri.toString()).apply()
-        activity.runOnUiThread { showOffer(invoke, uri) }
-    }
-
-    private fun showOffer(invoke: Invoke, uri: Uri) {
-        val content = activity.findViewById<FrameLayout>(android.R.id.content)
-        var answered = false
-        lateinit var card: MaterialCardView
-        fun answer(take: Boolean) {
-            if (answered) return
-            answered = true
-            card.animate().alpha(0f).translationY(dp(16).toFloat()).setDuration(160).withEndAction {
-                content.removeView(card)
-            }
-            if (take) resolve(invoke, listOf(uri)) else invoke.resolve(JSObject())
-        }
-        card = MaterialCardView(activity).apply {
-            radius = dp(18).toFloat()
-            cardElevation = dp(6).toFloat()
-            alpha = 0f
-            translationY = dp(16).toFloat()
-        }
-        val row = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(10), dp(12), dp(10))
-        }
-        val image = ImageView(activity).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            setImageBitmap(thumbnail(uri))
-            contentDescription = activity.getString(R.string.attach_photo)
-        }
-        rounded(image, 10)
-        row.addView(image, LinearLayout.LayoutParams(dp(52), dp(52)))
-        row.addView(
-            TextView(activity).apply {
-                text = activity.getString(R.string.attach_offer)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setPadding(dp(12), 0, dp(8), 0)
-            },
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
-        )
-        row.addView(
-            MaterialButton(activity, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
-                text = activity.getString(R.string.attach_offer_dismiss)
-                setOnClickListener { answer(false) }
-            },
-        )
-        row.addView(
-            MaterialButton(activity).apply {
-                text = activity.getString(R.string.attach_add)
-                setOnClickListener { answer(true) }
-            },
-        )
-        card.addView(row)
-        content.addView(
-            card,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
-                // Above the composer, whatever the keyboard and the gesture bar take.
-                setMargins(dp(12), 0, dp(12), dp(132))
-            },
-        )
-        card.animate().alpha(1f).translationY(0f).setDuration(200)
-        main.postDelayed({ answer(false) }, OFFER_MS)
-    }
 }

@@ -36,6 +36,24 @@ def test_catalog_agent_pin_keeps_its_owner_and_published_version() -> None:
     assert set(workflow_omissions(content).values()) == {("graph", "nodes", 0, "config", "agent")}
 
 
+def test_a_live_agent_pin_names_only_its_agent_and_keeps_following_live_on_export() -> None:
+    agent = uuid4()
+    step = node("agent.run", {"agent": {"agent_id": str(agent), "follow_live": True}})
+    content = WorkflowContent(
+        name="Review", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+    )
+
+    pins = workflow_pins(content)
+
+    assert [(pin.kind, pin.source_id, pin.parent_id) for pin in pins] == [
+        (BundleResourceKind.AGENT, agent, None)
+    ]
+    # Only the agent is omitted from the exported graph; `follow_live` stays in it.
+    omitted = workflow_omissions(content)
+    assert set(omitted.values()) == {("graph", "nodes", 0, "config", "agent")}
+    assert all(path[-1] == "agent_id" for path in omitted)
+
+
 def test_inline_specs_and_table_bindings_have_owned_references() -> None:
     context, table = uuid4(), uuid4()
     step = node(
@@ -152,6 +170,66 @@ def test_settings_references_and_local_bindings_are_separate_from_resource_ids()
     (pin,) = workflow_pins(content)
     assert pin.path == ("settings", "error_workflow_id") and pin.source_id == error
     assert workflow_omissions(content) == {}
+
+
+@pytest.mark.parametrize(
+    "kind", ["table.record.query", "table.record.exists", "trigger.table_record"]
+)
+def test_filtered_steps_export_the_table_and_version_without_treating_columns_as_resources(
+    kind: str,
+) -> None:
+    from app.schemas.resource_bundle import BundleContentLayer, BundleDestination, BundleResource
+    from app.services.portability.contracts import references_for
+    from app.services.portability.mapping import rebind_definition
+
+    table, column, literal = uuid4(), uuid4(), uuid4()
+    condition = {"column_id": str(column), "op": "eq", "value": str(literal)}
+    step = node(
+        kind, {"table": {"table_id": str(table), "schema_version": 2}, "filters": [condition]}
+    )
+    content = WorkflowContent(
+        name="Lookup", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+    )
+    assert [(ref.target, ref.path[-1]) for ref, _ in references_for(content)] == [
+        (f"table/{table}", "table_id"),
+        (f"table/{table}", "schema_version"),
+    ]
+    assert content.graph is not None
+    assert content.graph.nodes[0].config["filters"] == [condition]
+    resource = BundleResource(
+        key="workflow/lookup",
+        kind=BundleResourceKind.WORKFLOW,
+        name="Lookup",
+        definition=content.model_dump(mode="json"),
+        included=frozenset({BundleContentLayer.DEFINITION}),
+        references=tuple(ref for ref, _ in references_for(content)),
+    )
+    rebound = rebind_definition(
+        resource,
+        {f"table/{table}": BundleDestination(id=table, version_number=3)},
+        omit=workflow_omissions(content),
+    )
+    restored = WorkflowContent.model_validate(rebound.definition)
+    assert restored.graph is not None
+    assert restored.graph.nodes[0].config["filters"] == [condition]
+    assert restored.graph.nodes[0].config["table"] == {"table_id": str(table), "schema_version": 3}
+
+
+@pytest.mark.parametrize("column", ["bad-column", 42])
+def test_export_rejects_malformed_filter_ids_without_revealing_their_value(column: object) -> None:
+    from app.core.exceptions import BadRequestError
+
+    step = node(
+        "table.record.query", {"filters": [{"column_id": column, "op": "eq", "value": "private"}]}
+    )
+    content = WorkflowContent(
+        name="Invalid", graph=WorkflowGraph(entry_node_id=step.id, nodes=(step,))
+    )
+    with pytest.raises(BadRequestError, match=r"step 1 \(table\.record\.query\)") as error:
+        workflow_pins(content)
+    assert error.value.details == {"node_id": str(step.id), "field": "graph.nodes.0.config"}
+    assert "private" not in str(error.value)
+    assert "bad-column" not in str(error.value)
 
 
 def test_malformed_resource_ids_are_domain_errors_without_leaking_input() -> None:
@@ -415,7 +493,7 @@ def test_python_action_resource_inventory_refuses_unknown_binding_schemas(action
 def test_column_scoped_action_tables_cannot_leak_source_column_ids(nested: bool) -> None:
     from app.core.exceptions import BadRequestError
 
-    config = {
+    config: dict[str, object] = {
         "table": {"table_id": str(uuid4()), "schema_version": 1, "column_ids": [str(uuid4())]}
     }
     step = (

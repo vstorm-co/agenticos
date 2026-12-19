@@ -296,7 +296,7 @@ export function AgentDesignPreview({ variant, build }: { variant: Variant; build
                 aria-current={selected === section.id ? "page" : undefined}
                 onClick={() => setSelected(section.id)}
                 className={cn(
-                  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm",
+                  "flex min-h-10 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm",
                   selected === section.id
                     ? "bg-foreground/8 font-medium"
                     : "text-muted-foreground hover:bg-muted",

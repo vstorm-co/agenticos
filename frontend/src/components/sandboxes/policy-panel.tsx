@@ -14,6 +14,7 @@ import {
 import { useSandboxPolicy } from "@/hooks";
 import type { SandboxConnectionRecord, SandboxRuntime } from "@/lib/sandbox-connections-api";
 import { useTranslations } from "next-intl";
+import { formatBytes } from "@/lib/utils";
 import { DIALOG_FORM } from "@/lib/dialog-sizes";
 
 interface PolicyPanelProps {
@@ -181,6 +182,13 @@ export function PolicyPanel({ connection, onOpenChange }: PolicyPanelProps) {
                   value={policy.max_sessions_per_tenant?.toString() ?? "—"}
                   source={t("sandboxdMaxSessionsPer")}
                 />
+                {policy.max_read_bytes != null && policy.max_read_bytes > 0 && (
+                  <Fact
+                    label={t("fileTransfer")}
+                    value={formatBytes(policy.max_read_bytes)}
+                    source={t("sandboxdMaxReadBytes")}
+                  />
+                )}
                 <Fact
                   label={t("idleTimeout")}
                   value={timeout(policy.idle_timeout)}

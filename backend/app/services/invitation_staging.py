@@ -31,6 +31,15 @@ _KEY = "invitation:stage:{handle}"
 # mid-login would strand the invitee. Shorter than the invitation's own lifetime
 # either way, and the accept re-checks that - so a stale handle costs a re-click
 # of the link, not a lost invitation.
+#
+# Counted from the handle's last use rather than from its staging: every peek -
+# the sign-in and sign-up pages naming the organization, the registration's
+# admission, a provider sign-in - starts it again. A sign-up spread over a form,
+# an email round trip and a two-step setup is a series of uses, each well inside
+# the window, where one fixed half hour from the click lost the invitation. The
+# window itself stays short because it is what bounds the store: a caller holding
+# one live token mints at most the staging rate limit times this many handles, and
+# keeps alive only as many as the preview's own rate limit lets it touch.
 _TTL_SECONDS = 1800
 
 
@@ -39,8 +48,8 @@ class InvitationStagingService:
 
     Example:
         handle = await service.stage(token)
-        token = await service.peek(handle)    # registration admission, non-consuming
-        token = await service.redeem(handle)  # acceptance, then None on any replay
+        token = await service.peek(handle)    # admission, preview, acceptance: non-consuming
+        token = await service.redeem(handle)  # once accepted, then None on any replay
     """
 
     def __init__(self, redis: RedisClient) -> None:
@@ -55,11 +64,16 @@ class InvitationStagingService:
     async def peek(self, handle: str) -> str | None:
         """The staged token for a handle without consuming it, or None if unknown.
 
-        For the registration admission check, which needs the invitation to admit
-        the new account but must leave the handle intact for the acceptance that
-        follows sign-in.
+        For the registration admission check, the sign-in pages' preview and the
+        acceptance, which need the invitation but must leave the handle intact for
+        whatever follows. A live handle's lifetime starts again here: see
+        `_TTL_SECONDS`.
         """
-        return await self.redis.get(_KEY.format(handle=handle))
+        key = _KEY.format(handle=handle)
+        token = await self.redis.get(key)
+        if token is not None:
+            await self.redis.expire(key, _TTL_SECONDS)
+        return token
 
     async def redeem(self, handle: str) -> str | None:
         """Consume a handle and return its token, or None if it is unknown.

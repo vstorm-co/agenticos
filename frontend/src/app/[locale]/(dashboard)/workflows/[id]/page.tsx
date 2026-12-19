@@ -22,8 +22,10 @@ import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ResourceIcon, ResourceIconPicker } from "@/components/ui/resource-icon";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { visibilityAccess } from "@/components/sharing/audience-chip";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
-import { LiveRun, LiveRunStop, StaleRun, WorkflowCanvas } from "@/components/workflows/canvas";
+import { LiveRun, WorkflowCanvas } from "@/components/workflows/canvas";
+import { EditorRunControls } from "@/components/workflows/runs/editor-run-controls";
 import {
   ConflictBanner,
   DebugRun,
@@ -32,6 +34,7 @@ import {
   WorkflowSettingsForm,
   RunButton,
   VersionHistory,
+  WorkflowSummary,
   useRestoreVersion,
 } from "@/components/workflows/editor";
 import { TriggerPanel } from "@/components/workflows/triggers";
@@ -163,14 +166,9 @@ export default function WorkflowEditorPage({ params }: PageProps) {
   const [triggersOpen, setTriggersOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
-  // The test run started from Run, shown on the canvas until the next edit.
+  // The test run started from Run or Continue, shown on the canvas until it is hidden.
   const [liveRunId, setLiveRunId] = useState<string | null>(null);
-  // That run once an edit ended its overlay: its page stays one click away.
-  const [staleRunId, setStaleRunId] = useState<string | null>(null);
-  const startedRun = (runId: string) => {
-    setStaleRunId(null);
-    setLiveRunId(runId);
-  };
+  const startedRun = (runId: string) => setLiveRunId(runId);
   // A past run whose data "Debug in editor" brings into the draft.
   const [debugRunId, setDebugRunId] = useUrlState("debug");
 
@@ -262,6 +260,7 @@ export default function WorkflowEditorPage({ params }: PageProps) {
           )
         }
         breadcrumbs={[{ label: t("title"), href: ROUTES.WORKFLOWS }, { label: workflow.name }]}
+        access={visibilityAccess(workflow.visibility, (key) => t(`visibility.${key}`))}
         badges={statusBadge}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -272,7 +271,15 @@ export default function WorkflowEditorPage({ params }: PageProps) {
               onChange={(active) => actions.setActive.mutate({ id: workflow.id, active })}
             />
 
-            {/* Looked at now and then, not on every visit: kept one click away. */}
+            <EditorRunControls key={workflow.id} workflowId={workflow.id} />
+            {editing && (
+              <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
+            )}
+            {editing && (
+              <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
+            )}
+            {/* Looked at now and then, not on every visit: kept one click away, last
+                in the row like every page's menu. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label={t("moreActions")}>
@@ -324,43 +331,24 @@ export default function WorkflowEditorPage({ params }: PageProps) {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            {/* The run Run started, while it goes: one click stops it. */}
-            {editing && liveRunId !== null && <LiveRunStop runId={liveRunId} />}
-            {editing && (
-              <RunButton workflowId={workflow.id} catalog={nodes} onStarted={startedRun} />
-            )}
-            {editing && (
-              <PublishDialog workflow={workflow} catalog={nodes} publish={publish.mutateAsync} />
-            )}
           </div>
         }
       />
       {canEdit && <ConflictBanner workflowId={workflow.id} />}
       <div data-workflow-editor className={WORKFLOW_EDITOR_CANVAS}>
         <div className="relative min-w-0 flex-1">
-          {liveRunId === null ? (
+          {/* Keep the same canvas (and viewport) as the overlay opens, changes run or closes. */}
+          <LiveRun
+            workflowId={workflow.id}
+            runId={liveRunId}
+            catalog={nodes}
+            onClose={() => setLiveRunId(null)}
+            onContinued={startedRun}
+          >
             <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
-          ) : (
-            <LiveRun
-              workflowId={workflow.id}
-              runId={liveRunId}
-              onClose={() => setLiveRunId(null)}
-              onStale={() => {
-                setStaleRunId(liveRunId);
-                setLiveRunId(null);
-              }}
-            >
-              <WorkflowCanvas workflow={workflow} catalog={nodes} readOnly={!editing} />
-            </LiveRun>
-          )}
-          {liveRunId === null && staleRunId !== null && (
-            <StaleRun
-              workflowId={workflow.id}
-              runId={staleRunId}
-              onClose={() => setStaleRunId(null)}
-            />
-          )}
+          </LiveRun>
         </div>
+        <WorkflowSummary workflow={workflow} catalog={nodes} editing={editing} />
       </div>
       <NodeEditorDialog workflowId={workflow.id} catalog={nodes} readOnly={!editing} />
       {canEdit && <StepDataFeed workflowId={workflow.id} />}

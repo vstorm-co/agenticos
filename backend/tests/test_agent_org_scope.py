@@ -255,8 +255,11 @@ class TestPersistUserTurnOrgScope:
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
             patch(
-                "app.services.agent.member_repo.get",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="member")),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id", AsyncMock(return_value=_user())
             ),
             patch("app.services.agent.ProjectService.check_can_start", new=allowed),
         ):
@@ -294,7 +297,10 @@ class TestPersistUserTurnOrgScope:
         with (
             patch("app.services.agent.get_db_context", _fake_db_context),
             patch("app.services.agent.ConversationService", return_value=service),
-            patch("app.services.agent.member_repo.get", new=AsyncMock(return_value=membership)),
+            patch(
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=membership),
+            ),
             pytest.raises(refusal),
         ):
             await persist_user_turn(
@@ -705,6 +711,33 @@ class TestPersistAssistantTurnRecordsWhatItCost:
         written = service.add_message.await_args.kwargs["data"]
         assert (written.input_tokens, written.output_tokens) == (1200, 300)
         assert written.cost_usd == Decimal("0.0125")
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("reason", ["request_limit", None])
+    async def test_why_an_answer_is_partial_is_written_to_the_message(self, reason):
+        from decimal import Decimal
+
+        from app.services.agent import persist_assistant_turn
+        from app.services.usage_report import UsageReport
+
+        service = self._conv_service()
+
+        with (
+            patch("app.services.agent.get_db_context", _fake_db_context),
+            patch("app.services.agent.ConversationService", return_value=service),
+        ):
+            await persist_assistant_turn(
+                str(uuid.uuid4()),
+                "answered",
+                "gpt-4.1",
+                [],
+                organization_id=uuid.uuid4(),
+                usage=UsageReport(
+                    input_tokens=1, output_tokens=1, cost_usd=Decimal(0), partial_reason=reason
+                ),
+            )
+
+        assert service.add_message.await_args.kwargs["data"].partial_reason == reason
 
     @pytest.mark.anyio
     async def test_a_call_an_organization_server_served_is_stored_against_it(self):

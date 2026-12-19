@@ -85,6 +85,8 @@
 :root[data-shell] :is(aside, nav, [role="tablist"], button, [data-titlebar]) {
   -webkit-user-select: none;
   user-select: none;
+  /* Nor does a long press on it offer to copy or share a link, as Safari's does. */
+  -webkit-touch-callout: none;
 }
 
 /* The arrow over navigation, as on every native sidebar; links in content keep
@@ -108,6 +110,12 @@
 /* Sign-in has no sidebar to reserve the traffic lights' space. Keep its brand
    on the same title row, beyond the native controls, including before sign-in. */
 :root[data-shell="macos"][data-shell-window="main"] [data-auth-titlebar] {
+  padding-inline-start: 6.5rem;
+}
+
+/* A strip across the top of the window (an announcement) sits under the
+   native controls: its text starts beyond them. */
+:root[data-shell="macos"][data-shell-window="main"] [data-shell-strip] {
   padding-inline-start: 6.5rem;
 }
 

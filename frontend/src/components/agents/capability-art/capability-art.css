@@ -57,54 +57,17 @@
   --f-disp: inherit;
 }
 :root.dark .cap-art {
-  /* Lit a step above the dark card rather than sunk into it: at the card's own
-     lightness the scenes read as muddy shapes in the dark (2026-10-15). */
-  --bg: oklch(21% 0.0025 265);
-  --fg: oklch(94.5% 0.003 265);
-  --card: oklch(25.5% 0.0025 265);
-  --muted: oklch(29.5% 0.0025 265);
-  --mfg: oklch(74% 0.006 265);
-  --line: oklch(31.5% 0.003 265);
-  --line2: oklch(40% 0.003 265);
-  --ok: oklch(72% 0.11 155);
-  --bad: oklch(68% 0.15 25);
-  --sun: oklch(80% 0.13 85);
-  --brand: oklch(70% 0.14 290);
-  --sL: 41%;
-  --sC: 0.045;
-  --s2L: 48%;
-  --s2C: 0.06;
-  --aL: 66%;
-  --aC: 0.09;
-  --dL: 84%;
-  --dC: 0.07;
-  --nT: 58%;
-  --nL: 50%;
-  --nR: 44%;
-  --cT: 74%;
-  --cL: 64%;
-  --cR: 56%;
-  --cC: 0.1;
-  --qT: 60%;
-  --qL: 52%;
-  --qR: 46%;
-  --qC: 0.045;
-  --kT: 22%;
-  --kL: 17%;
-  --kR: 14%;
-  --edge: oklch(100% 0 0 / 0.08);
-  --shade: oklch(0% 0 0 / 0.22);
-  --glass: oklch(100% 0 0 / 0.09);
-  --glassB: oklch(100% 0 0 / 0.22);
-  --gL: 48%;
-  --gC: 0.12;
-  --gInk: oklch(96% 0.01 265);
-  --grid: oklch(30% 0.004 265);
-  --grid2: oklch(27.5% 0.003 265);
-  --term: oklch(16% 0.004 265);
-  --termFg: oklch(90% 0.005 265);
-  --termOk: oklch(78% 0.12 155);
-  --shadow: 0 1px 2px oklch(0% 0 0 / 0.3);
+  /* The light scene on a pastel panel, dimmed a step: the dark palette turned
+     the dioramas into olive and brown slabs nobody could read (2026-12-03).
+     Only the panel and the edges change; the surfaces keep the light values. */
+  --sL: 82%;
+  --sC: 0.05;
+  --s2L: 74%;
+  --s2C: 0.065;
+  --edge: oklch(20% 0.01 265 / 0.18);
+}
+:root.dark .cap-art .stage > svg {
+  filter: brightness(0.92);
 }
 .cap-art .stage {
   --ink: var(--fg);
@@ -639,14 +602,6 @@
 .cap-art .v-B polygon.ict,
 .cap-art .v-B polygon.iqt {
   stroke: oklch(100% 0 0 / 0.55);
-}
-:root.dark .cap-art .v-B polygon.int,
-:root.dark .cap-art .v-B polygon.ict,
-:root.dark .cap-art .v-B polygon.iqt {
-  stroke: oklch(100% 0 0 / 0.1);
-}
-:root.dark .cap-art .ishb {
-  fill: oklch(5% 0.02 var(--h) / 0.6);
 }
 @media (prefers-reduced-motion: reduce) {
   .cap-art .stage * {

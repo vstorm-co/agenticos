@@ -48,6 +48,7 @@ from app.agents.capabilities.image_generation._toolset import (
     GeneratedImage,
     parse_generated_image,
 )
+from app.agents.capabilities.knowledge._toolset import DocumentPicture, parse_document_picture
 from app.agents.capabilities.text_to_speech._toolset import (
     GeneratedSpeech,
     parse_generated_speech,
@@ -71,11 +72,13 @@ stops being one the same day.
 """
 
 _MEDIA_PAYLOADS: tuple[
-    Callable[[str], GeneratedImage | GeneratedSpeech | GeneratedVideo | None], ...
+    Callable[[str], GeneratedImage | GeneratedSpeech | GeneratedVideo | DocumentPicture | None],
+    ...,
 ] = (
     parse_generated_image,
     parse_generated_speech,
     parse_generated_video,
+    parse_document_picture,
 )
 """What a result naming a generated file looks like: each tool's own parser.
 

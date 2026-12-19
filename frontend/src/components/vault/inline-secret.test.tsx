@@ -33,7 +33,7 @@ vi.mock("@/hooks", () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  held.permissions = [Perm.secretsEdit];
+  held.permissions = [Perm.secretsEdit, Perm.secretsCreate];
   held.error = null;
 });
 
@@ -50,6 +50,23 @@ function mount(suggestedName: string, disabled = false) {
 }
 
 describe("the inline vault form's button", () => {
+  it("opens the Vault for AWS credentials", () => {
+    render(
+      <InlineSecret
+        kind="aws_credentials"
+        purpose="bedrock"
+        suggestedName="Amazon Bedrock"
+        onCreated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /open the vault/i })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    expect(screen.queryByRole("button", { name: /add a key/i })).toBeNull();
+  });
+
   it("names the key it would store", () => {
     mount("OpenAI");
 
@@ -70,22 +87,23 @@ describe("the inline vault form's button", () => {
 
 describe("who is offered the form at all", () => {
   /**
-   * The write is `POST /secrets`, which is `Perm.SECRETS_EDIT` and nothing else -
+   * The write is `POST /secrets`, which is `Perm.SECRETS_CREATE` and nothing else -
    * the same permission whichever page rendered this. So the check lives here
    * rather than at seven call sites, six of which had forgotten it (#361), and a
    * caller who cannot make the write is told so instead of finding out from a
    * 403 after pasting a key in.
    */
 
-  it("offers it to a caller holding secrets:edit", () => {
+  it("offers it to a caller holding only secrets:create", () => {
+    held.permissions = [Perm.secretsCreate];
     mount("OpenAI");
 
     expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeInTheDocument();
     expect(screen.queryByText(/permission you do not hold/)).toBeNull();
   });
 
-  it("offers no form, and says why, without it", () => {
-    held.permissions = [];
+  it("offers no form to a caller who can only edit", () => {
+    held.permissions = [Perm.secretsEdit];
     mount("OpenAI");
 
     expect(screen.queryByRole("button", { name: "Add a key: OpenAI" })).toBeNull();
@@ -110,7 +128,7 @@ describe("who is offered the form at all", () => {
 describe("a surface that has gone read-only under an open form", () => {
   /**
    * `disabled` is what a caller passes when its own form may no longer be
-   * written to - a dialog mid-save (`ingestion-dialog.tsx` passes `isSaving`,
+   * written to - a dialog mid-save (`edit-kb-dialog.tsx` passes `saving`,
    * `create-kb-dialog.tsx` passes `isSubmitting`), a panel somebody may only
    * read. It gated the button that *opens* this form and nothing else, so a
    * form already open kept an enabled Save and stored an organization-wide

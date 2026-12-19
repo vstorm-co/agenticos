@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import type { Translate } from "@/lib/agent-step-captions";
 
+import { ContextHelp } from "@/components/ui/context-help";
 import { MarkdownModeToggle } from "@/components/ui/markdown-mode-toggle";
 import { FileContent } from "./file-content";
 import { FileIcon } from "./file-icon";
@@ -31,12 +32,7 @@ import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
 export interface ViewerFile {
   /** What it is called. The header leads with this. */
   name: string;
-  /**
-   * Where it sits, shown only when it says more than the name does.
-   *
-   * The header used to print this unconditionally, which for a file at a workspace
-   * root meant the name twice - once as the title and once in monospace underneath.
-   */
+  /** Its location, when the origin provides one. */
   path?: string | null;
   /** What the origin says it is, where it knows. A name is only a suggestion. */
   mimeType?: string | null;
@@ -77,7 +73,8 @@ interface FileViewerProps {
    * A knowledge base document's *parsed* text is the example and the reason this
    * exists: what the ingestion pipeline extracted, beside what a human sees, is the
    * comparison that dialog is for - and it is ingestion, which nothing else here
-   * knows or should learn about.
+   * knows or should learn about. A tab valued `preview` takes the place of the
+   * file's own preview, for a surface that shows the file better than this does.
    */
   extraTabs?: ViewerTab[];
   onClose: () => void;
@@ -135,12 +132,19 @@ export function FileViewer({ file, access, navigation, extraTabs = [], onClose }
     }
   }
 
+  const ownPreview = extraTabs.find((tab) => tab.value === "preview");
   const tabs: ViewerTab[] = [
-    { value: "preview", label: t("preview"), content: null },
-    ...(hasSourceView(kind) ? [{ value: "source", label: t("source"), content: null }] : []),
-    ...extraTabs,
+    ownPreview ?? { value: "preview", label: t("preview"), content: null },
+    ...(ownPreview === undefined && hasSourceView(kind)
+      ? [{ value: "source", label: t("source"), content: null }]
+      : []),
+    ...extraTabs.filter((tab) => tab !== ownPreview),
   ];
   const extra = extraTabs.find((tab) => tab.value === view);
+  const position = strip && t("fileOfTotal", { index: strip.index + 1, total: strip.names.length });
+  const description = [describe(file, kind, t, tTime, locale), position]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -149,60 +153,43 @@ export function FileViewer({ file, access, navigation, extraTabs = [], onClose }
           spreadsheet and a 200-character line of source all want the room, and prose
           does not suffer from having it. */}
       <DialogContent onKeyDown={onKeyDown} className={DIALOG_WINDOW}>
-        {/* Two rows, not four. The header used to stack a title, a metadata line
-            and the path, with the tabs and the actions on a fourth - four bands of
-            chrome above the file somebody opened the dialog to look at. The path
-            belongs *in* the title, where it says which of two files called
-            `mockup.html` this is; what kind of file it is belongs at the end of
-            that same line, opposite the name. `pr-10` keeps it clear of the close
-            button in the corner. */}
-        <DialogHeader className="gap-0 pr-10">
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-3">
-            <DialogTitle className="flex min-w-0 flex-1 basis-full items-baseline gap-2 text-base sm:basis-auto">
-              <FileIcon
-                name={file.name}
-                mimeType={file.mimeType}
-                className="text-muted-foreground h-4 w-4 shrink-0 self-center"
+        <DialogHeader className="flex-row items-center gap-2 pe-9">
+          <DialogTitle className="flex min-w-0 flex-1 items-center gap-2 text-start text-base">
+            <FileIcon
+              name={file.name}
+              mimeType={file.mimeType}
+              className="text-muted-foreground size-4 shrink-0"
+            />
+            <span className="min-w-0 truncate" title={file.name}>
+              {file.name}
+            </span>
+          </DialogTitle>
+          <DialogDescription className="sr-only">{description}</DialogDescription>
+          <div className="flex shrink-0 items-center gap-1">
+            {extraTabs.length === 0 && hasSourceView(kind) && (
+              <MarkdownModeToggle
+                mode={view === "source" ? "source" : "preview"}
+                onChange={setView}
               />
-              <span className="min-w-0 truncate">{file.name}</span>
+            )}
+            <ContextHelp>
+              <p>{description}</p>
               {showsPath(file.path) && (
-                <span className="text-muted-foreground truncate font-mono text-xs font-normal">
+                <p className="text-muted-foreground mt-1 font-mono text-xs wrap-anywhere select-text">
                   {file.path}
-                </span>
+                </p>
               )}
-            </DialogTitle>
-
-            {/* Beside the name, not beside the tabs. It sat with them and read as
-                a fourth tab that did nothing - cramped against `Source`, on a
-                baseline the underlined triggers do not share, and fine only on
-                the files that happen to have no tabs at all. Still exactly one
-                `DialogDescription`, because Radix wires `aria-describedby` to it
-                wherever it sits and two would be one sentence read twice. */}
-            <div className="flex max-w-full min-w-0 items-center gap-2">
-              {extraTabs.length === 0 && hasSourceView(kind) && (
-                <MarkdownModeToggle
-                  mode={view === "source" ? "source" : "preview"}
-                  onChange={setView}
-                />
-              )}
-              <DialogDescription className="truncate text-xs">
-                {describe(file, kind, t, tTime, locale)}
-                {strip !== null &&
-                  ` · ${t("fileOfTotal", { index: strip.index + 1, total: strip.names.length })}`}
-              </DialogDescription>
-              {/* In the title's row, opposite the name: a band of its own put a
-                  lone button between the name and the file. */}
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={download}
-                className="h-8 w-8 p-0"
-                aria-label={t("download")}
-                title={t("download")}
-              >
-                <Download className="h-4 w-4" />
-              </Button>
-            </div>
+            </ContextHelp>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={download}
+              className="size-8 p-0"
+              aria-label={t("download")}
+              title={t("download")}
+            >
+              <Download className="size-4" aria-hidden />
+            </Button>
           </div>
         </DialogHeader>
 
@@ -242,7 +229,7 @@ export function FileViewer({ file, access, navigation, extraTabs = [], onClose }
 }
 
 /**
- * Whether the path is worth a line of its own.
+ * Whether the path distinguishes this file from its name alone.
  *
  * It is not when the file is at the root: `/report.csv` beside a title reading
  * `report.csv` is the name twice, differing by a slash. It is when there are folders

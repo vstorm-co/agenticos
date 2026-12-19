@@ -64,7 +64,7 @@ from uuid import UUID, uuid4
 
 from pydantic_ai.agent import EventStreamHandler
 from pydantic_ai.exceptions import UsageLimitExceeded
-from pydantic_ai.messages import AgentStreamEvent
+from pydantic_ai.messages import AgentStreamEvent, ModelMessagesTypeAdapter
 from pydantic_ai.tools import RunContext
 from subagents_pydantic_ai import (
     SubAgentConfig,
@@ -99,7 +99,10 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     ResumedDelegation,
     SubagentRuntime,
+    partial_reason_of,
 )
+from app.db.models.agent_run import PartialReason
+from app.services.tool_visibility import DelegationStamp, nested_stamp
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +236,8 @@ class ActingDelegate:
     # How deep the delegate is, so work it hands on - a coding agent's task -
     # streams one level inside its panel rather than beside it.
     depth: int
+    hidden: DelegationStamp = field(default_factory=DelegationStamp)
+    """The delegate's stamp, which work it hands on inherits when its call is hidden."""
 
 
 def acting_delegate() -> ActingDelegate | None:
@@ -255,6 +260,7 @@ def acting_delegate() -> ActingDelegate | None:
         task_id=delegation.public_id,
         agent_id=delegation.agent_id,
         depth=delegation.depth,
+        hidden=delegation.hidden,
     )
 
 
@@ -355,6 +361,12 @@ class Delegation:
     :attr:`public_id`, so the continuation reopens the panel that was left waiting
     rather than opening a second one beside it (agenticos#173)."""
 
+    hidden: DelegationStamp = field(default_factory=DelegationStamp)
+    """The stamp every frame carries when the call that opened it is hidden.
+
+    See :func:`~app.services.tool_visibility.delegation_stamp`.
+    """
+
     specialist: SpecialistDefinition | None = None
     """The definition of the specialist a one-shot `delegate` invented for *this* one.
 
@@ -424,6 +436,7 @@ class Delegation:
                 # a delegation the run's own agent started.
                 parent_task_id=self.parent_task_id,
                 specialist=specialist,
+                **self.hidden,
             )
         )
 
@@ -555,6 +568,7 @@ class DelegationJournal:
         tool_args: dict[str, Any],
         tool_call_id: str | None,
         specialist: SpecialistDefinition | None = None,
+        hidden: DelegationStamp | None = None,
     ) -> Delegation:
         """Open a delegation, deciding the one thing the model does not get to.
 
@@ -583,6 +597,8 @@ class DelegationJournal:
         the whole definition off the call's own arguments and hands it here so the
         delegation owns its copy rather than sharing a name-keyed store with any
         same-named sibling (agenticos#292); see :attr:`Delegation.specialist`.
+        `hidden` is the stamp of the call that opened it, when its author hid that call;
+        inside a hidden delegation it is the enclosing one's (:func:`nested_stamp`).
         """
         self._running += 1
         enclosing = _CURRENT.get()
@@ -599,6 +615,10 @@ class DelegationJournal:
             carried_started_at=self.runtime.stash.already_started(tool_call_id),
             stable_id=None if resumed is None else resumed.task_id,
             specialist=specialist,
+            hidden=nested_stamp(
+                DelegationStamp() if enclosing is None else enclosing.hidden,
+                hidden or DelegationStamp(),
+            ),
             agent_id=delegate.agent_id if delegate is not None else None,
             agent_version_id=delegate.agent_version_id if delegate is not None else None,
         )
@@ -677,8 +697,24 @@ class DelegationJournal:
                 messages=[] if history is None else without_ephemeral(list(json.loads(history))),
                 spent=self._carried_for_park(delegation),
                 started_at=self._span_start(delegation, handle),
+                # A suspension without a result leaves the handle no usage, and then
+                # nothing is carried: a guessed count would grant or refuse a limit.
+                run_counts=(
+                    None
+                    if handle is None or handle.usage is None
+                    else self.runtime.stash.live.snapshot(handle.run_id, handle.usage)
+                ),
             )
         )
+
+    def _partial_reason(self, handle: TaskHandle) -> PartialReason | None:
+        """Why this delegate's completed answer is partial, from its own messages and records."""
+        messages = (
+            []
+            if handle.message_history is None
+            else ModelMessagesTypeAdapter.validate_python(json.loads(handle.message_history))
+        )
+        return partial_reason_of(messages, handle.run_id, self.runtime.stash.live)
 
     def _carried_for_park(self, delegation: Delegation) -> DelegationSpend:
         """Everything this delegation has spent so far, both attributions, for the resume.
@@ -865,7 +901,10 @@ class DelegationJournal:
         await delegation.ensure_started(public, sink, self._definition_for(delegation))
         await sink(
             SubagentAwaitingApproval(
-                task_id=public, subagent=delegation.name, depth=delegation.depth
+                task_id=public,
+                subagent=delegation.name,
+                depth=delegation.depth,
+                **delegation.hidden,
             )
         )
 
@@ -989,6 +1028,7 @@ class DelegationJournal:
                 cache_read_tokens=billed.cache_read_tokens,
                 cache_write_tokens=billed.cache_write_tokens,
                 cost_is_partial=billed.has_unpriced_models,
+                partial_reason=(self._partial_reason(handle) if status == "completed" else None),
                 loop_stopped=handle is not None and isinstance(handle.exception, ToolLoopStopped),
                 agent_id=delegation.agent_id,
                 agent_version_id=delegation.agent_version_id,
@@ -1016,6 +1056,7 @@ class DelegationJournal:
                     input_tokens=spent.input_tokens,
                     output_tokens=spent.output_tokens,
                     error=error,
+                    **delegation.hidden,
                 )
             )
         return True
@@ -1053,7 +1094,12 @@ class DelegationJournal:
         # panel beside the one this delegation left waiting for a person.
         # `delegation.task_id` above stays the library's - the live handle's key.
         public = delegation.stable_id or task_id
-        labels = FrameLabels(task_id=public, subagent=delegation.name, depth=delegation.depth)
+        labels = FrameLabels(
+            task_id=public,
+            subagent=delegation.name,
+            depth=delegation.depth,
+            hidden=delegation.hidden,
+        )
 
         screen = self.runtime.output_screen
 
@@ -1067,7 +1113,7 @@ class DelegationJournal:
                 fresh = await screen.for_run(delegate_ctx)
                 events = fresh.wrap_run_event_stream(delegate_ctx, stream=events)
             async for event in events:
-                frame = frame_for(event, labels)
+                frame = frame_for(event, labels, delegate_ctx.deps)
                 if frame is not None:
                     await sink(frame)
 

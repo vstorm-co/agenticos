@@ -13,7 +13,7 @@ const WIDTHS = {
   sources: { min: 360, max: 420, initial: 400, step: 16 },
 } as const;
 
-/** Dock in the available chat width; narrow chats and explicit expansion use the full screen. */
+/** Dock in the available chat width; narrow chats use the full screen. */
 export function BrowserPanelFrame({
   children,
   label,
@@ -22,7 +22,7 @@ export function BrowserPanelFrame({
   layout = "browser",
   sizing = "wide",
 }: {
-  children: (layout: { fullscreen: boolean; toggleFullscreen: () => void }) => ReactNode;
+  children: ReactNode;
   label?: string;
   contained?: boolean;
   panelId?: string;
@@ -50,7 +50,6 @@ export function BrowserPanelFrame({
   const bounded = (width: number) => Math.min(maxWidth, Math.max(limits.min, width));
   const [width, setWidth] = useState<number>(limits.initial);
   const visibleWidth = Math.min(width, maxWidth);
-  const [fullscreen, setFullscreen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const style: CSSProperties & { "--browser-panel-width": string } = {
     "--browser-panel-width":
@@ -61,7 +60,6 @@ export function BrowserPanelFrame({
       ref={panel}
       id={panelId ?? id}
       aria-label={label ?? t("browserHeading")}
-      data-browser-panel={fullscreen ? "fullscreen" : "docked"}
       style={style}
       className={cn(
         "bg-card fixed inset-0 z-50 flex min-h-0 min-w-0 flex-col",
@@ -71,14 +69,13 @@ export function BrowserPanelFrame({
         !contained && FULLSCREEN_SAFE,
         contained && "absolute",
         // Docked beside the chat it sits below the console's own header, which clears both.
-        !fullscreen &&
-          !contained &&
+        !contained &&
           (layout === "browser"
             ? "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l @min-[900px]/browser-layout:pt-0 @min-[900px]/browser-layout:pb-0"
             : "@min-[900px]/sources-layout:relative @min-[900px]/sources-layout:inset-auto @min-[900px]/sources-layout:z-20 @min-[900px]/sources-layout:h-full @min-[900px]/sources-layout:w-(--browser-panel-width) @min-[900px]/sources-layout:shrink-0 @min-[900px]/sources-layout:border-l @min-[900px]/sources-layout:pt-0 @min-[900px]/sources-layout:pb-0"),
       )}
     >
-      {!fullscreen && !contained && (
+      {!contained && (
         <Separator
           decorative={false}
           orientation="vertical"
@@ -135,7 +132,7 @@ export function BrowserPanelFrame({
       {dragging && (
         <div data-native-browser-blocked className="fixed inset-0 z-40 cursor-col-resize" />
       )}
-      {children({ fullscreen, toggleFullscreen: () => setFullscreen((current) => !current) })}
+      {children}
     </aside>
   );
 }

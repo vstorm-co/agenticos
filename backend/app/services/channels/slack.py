@@ -56,6 +56,7 @@ from app.services.channels.base import (
     thread_key,
 )
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.i18n import phrase
 from app.services.channels.notification_send import NotificationRateLimited, retry_after_seconds
 from app.services.channels.slack_answer import SlackNativeAnswer, feedback_block
 
@@ -103,7 +104,7 @@ def _button(choice: ChannelChoice, index: int) -> dict[str, Any]:
         "type": "button",
         "action_id": f"aos_{index}",
         "text": {"type": "plain_text", "text": choice.label[:_BUTTON_LABEL]},
-        "value": choice.value,
+        **({"url": choice.url} if choice.url else {"value": choice.value}),
     }
     if choice.style is not None:
         button["style"] = choice.style
@@ -181,7 +182,7 @@ class SlackAdapter(ChannelAdapter):
         kwargs: dict[str, Any] = {"channel": channel, "text": msg.text}
         if thread_ts:
             kwargs["thread_ts"] = thread_ts
-            await self._working(bot_token, channel, thread_ts)
+            await self._working(bot_token, channel, thread_ts, msg.locale)
         response = await self._web(bot_token).chat_postMessage(**kwargs)
         posted = response.get("ts")
         return str(posted) if posted else None
@@ -199,7 +200,7 @@ class SlackAdapter(ChannelAdapter):
         if not thread_ts:
             return None
         client = self._web(bot_token)
-        await self._working(bot_token, channel, thread_ts)
+        await self._working(bot_token, channel, thread_ts, incoming.locale)
         try:
             response = await client.chat_startStream(
                 channel=channel,
@@ -216,7 +217,9 @@ class SlackAdapter(ChannelAdapter):
             return None
         # A plan is headed by what it is for: the question, as the asker put it.
         title = incoming.text.strip().splitlines()[0][:80] if steps == "plan" else None
-        return SlackNativeAnswer(client, channel=channel, handle=str(handle), plan_title=title)
+        return SlackNativeAnswer(
+            client, channel=channel, handle=str(handle), plan_title=title, locale=incoming.locale
+        )
 
     async def offer_feedback(
         self, bot_token: str, msg: OutgoingMessage, handle: str, run_id: str, *, bot_id: str
@@ -227,7 +230,7 @@ class SlackAdapter(ChannelAdapter):
             channel=channel,
             ts=handle,
             text=msg.text,
-            blocks=[{"type": "markdown", "text": msg.text}, feedback_block(run_id)],
+            blocks=[{"type": "markdown", "text": msg.text}, feedback_block(run_id, msg.locale)],
         )
 
     async def ask_feedback_comment(
@@ -240,7 +243,7 @@ class SlackAdapter(ChannelAdapter):
         if press.trigger_id is None:
             return
         await self._web(bot_token).views_open(
-            trigger_id=press.trigger_id, view=feedback_comment_view(run_id)
+            trigger_id=press.trigger_id, view=feedback_comment_view(run_id, press.locale)
         )
 
     async def react_to_message(
@@ -283,16 +286,17 @@ class SlackAdapter(ChannelAdapter):
             channel=channel, timestamp=incoming.message_id, name=reaction
         )
 
-    async def _working(self, bot_token: str, channel: str, thread_ts: str) -> None:
+    async def _working(self, bot_token: str, channel: str, thread_ts: str, locale: str) -> None:
         """Say "is thinking…" in Slack's assistant pane while the agent works (#2067).
 
         Only an assistant thread has that status, and Slack clears it when the
         answer is posted; anywhere else the call is refused, which is the
-        ordinary case and not worth a log line beyond debug.
+        ordinary case and not worth a log line beyond debug. Slack puts the bot's
+        name before it, so the phrase is a predicate in the sender's language.
         """
         try:
             await self._web(bot_token).assistant_threads_setStatus(
-                channel_id=channel, thread_ts=thread_ts, status="is thinking…"
+                channel_id=channel, thread_ts=thread_ts, status=phrase("status.thinking", locale)
             )
         except Exception:
             logger.debug("No assistant status for %s:%s", channel, thread_ts, exc_info=True)
@@ -1123,7 +1127,9 @@ class SlackAdapter(ChannelAdapter):
             )
         return found
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a Slack file with the bot token.
 
         Slack's file URLs are private: an unauthenticated GET answers 200 with an

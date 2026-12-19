@@ -153,13 +153,16 @@ function PeriodMenu({ period, onChange }: { period: Period; onChange: (period: P
         <Button
           variant="outline"
           size="sm"
-          className="group/period h-9 gap-1.5"
+          // A calendar alone on a phone, where the label put the control on a
+          // row of its own; the name still carries the chosen window.
+          className="group/period h-9 gap-1.5 max-sm:w-9 max-sm:px-0"
           aria-label={t("period.label")}
+          title={label}
         >
           <CalendarRange className="size-3.5" aria-hidden />
-          {label}
+          <span className="max-sm:hidden">{label}</span>
           <ChevronDown
-            className="text-muted-foreground size-3.5 transition-transform duration-[var(--duration-fast)] group-data-[state=open]/period:rotate-180 motion-reduce:transition-none"
+            className="text-muted-foreground size-3.5 transition-transform duration-[var(--duration-fast)] group-data-[state=open]/period:rotate-180 motion-reduce:transition-none max-sm:hidden"
             aria-hidden
           />
         </Button>

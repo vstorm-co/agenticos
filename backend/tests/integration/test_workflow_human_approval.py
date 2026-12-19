@@ -24,12 +24,13 @@ from app.core.exceptions import (
     NotFoundError,
     ValidationError,
 )
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, Perm
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.notification import Notification
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.db.models.workflow import Workflow
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_run import NodeAttempt, NodeRun, NodeRunStatus, WorkflowRunStatus
 from app.repositories import workflow_approval as approval_repo
@@ -756,15 +757,14 @@ class TestWhoDecides:
         with pytest.raises(NotFoundError):
             await _decide(seeded, (await _request(seeded)).id, approved=True, ctx=stranger)
 
-    async def test_a_step_naming_nobody_tells_whoever_may_decide_in_its_own_organization(
+    async def test_a_step_naming_nobody_tells_the_runner_in_its_own_organization(
         self, engine: AsyncEngine
     ):
-        """It used to tell nobody: the run waited where only Activity showed it."""
         elsewhere = await seed_run(engine, Graph().graph)
         seeded = await seed_run(engine, Graph().graph)
-        admin = await _another_member(seeded, role="admin")
-        member = await _another_member(seeded, role="member")
-        outsider = await _another_member(elsewhere, role="admin")
+        await _another_member(seeded, role="admin")
+        await _another_member(seeded, role="member")
+        await _another_member(elsewhere, role="admin")
         await drive(seeded)
 
         async with seeded.factory() as db:
@@ -780,13 +780,11 @@ class TestWhoDecides:
                 .all()
             )
         told = {row.recipient_user_id for row in rows}
-        assert {seeded.principal.id, admin.user_id} <= told
-        assert member.user_id not in told
-        assert outsider.user_id not in told and elsewhere.principal.id not in told
+        assert told == {seeded.principal.id}
         assert {row.organization_id for row in rows} == {seeded.org.id}
         assert {row.context_url for row in rows} == {f"/runs?tab=approvals&org={seeded.org.id}"}
 
-    async def test_an_app_admin_among_the_members_is_told_whatever_their_role(
+    async def test_an_app_admin_is_not_notified_about_another_members_assignment(
         self, engine: AsyncEngine
     ):
         seeded = await seed_run(engine, Graph().graph)
@@ -808,7 +806,71 @@ class TestWhoDecides:
                 .scalars()
                 .all()
             )
-        assert told == ["Approval needed: Send the refund?"]
+        assert told == []
+
+    @pytest.mark.parametrize("triggered_by", ["webhook", "schedule"])
+    async def test_an_unattended_run_assigns_the_workflow_owner(
+        self, engine: AsyncEngine, wakes, triggered_by: str
+    ):
+        seeded = await seed_run(engine, Graph().graph, triggered_by=triggered_by)
+        owner = await _another_member(seeded, role="member")
+        async with seeded.factory() as db:
+            await db.execute(
+                update(Workflow)
+                .where(Workflow.id == seeded.run.workflow_id)
+                .values(owner_user_id=owner.user_id)
+            )
+            await db.commit()
+        await drive(seeded)
+        request = await _request(seeded)
+        assert request.approver_user_ids == [str(owner.user_id)]
+        unrelated = await _another_member(seeded, role="member")
+        key = AuthContext(
+            user_id=owner.user_id,
+            organization_id=seeded.org.id,
+            role="member",
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.WORKFLOWS_VIEW}),
+        )
+        async with seeded.factory() as db:
+            service = WorkflowApprovalService(db)
+            mine = await service.queue(owner, statuses=[], decidable=True)
+            assert [(item.id, item.can_decide) for item in mine.items] == [(request.id, True)]
+            # The run view asks for its own run's steps only (#3938).
+            here = await service.queue(owner, statuses=[], workflow_run_id=seeded.run.id)
+            assert [item.id for item in here.items] == [request.id]
+            elsewhere = await service.queue(owner, statuses=[], workflow_run_id=uuid.uuid4())
+            assert elsewhere.total == 0
+            assert (await service.queue(unrelated, statuses=[])).total == 0
+            with pytest.raises(AuthorizationError):
+                await service.queue(key, statuses=[])
+        with pytest.raises(NotFoundError):
+            await _decide(seeded, request.id, approved=True, ctx=unrelated)
+        with pytest.raises(AuthorizationError):
+            await _decide(seeded, request.id, approved=True, ctx=key)
+        decided = await _decide(seeded, request.id, approved=True, ctx=owner)
+        assert decided.decided_by_user_id == owner.user_id
+
+    async def test_an_unattended_run_with_no_owner_uses_the_organization_queue(
+        self, engine: AsyncEngine
+    ):
+        seeded = await seed_run(engine, Graph().graph, triggered_by="webhook")
+        admin = await _another_member(seeded, role="admin")
+        member = await _another_member(seeded, role="member")
+        async with seeded.factory() as db:
+            await db.execute(
+                update(Workflow)
+                .where(Workflow.id == seeded.run.workflow_id)
+                .values(owner_user_id=None)
+            )
+            await db.commit()
+        await drive(seeded)
+        request = await _request(seeded)
+        assert request.approver_user_ids == []
+        async with seeded.factory() as db:
+            service = WorkflowApprovalService(db)
+            assert (await service.queue(admin, statuses=[], decidable=True)).total == 1
+            assert (await service.queue(member, statuses=[], decidable=True)).total == 0
 
     async def test_named_approvers_are_told_and_must_be_members(self, engine: AsyncEngine):
         seeded = await seed_run(engine, Graph().graph)
@@ -848,7 +910,7 @@ class TestTheQueue:
         assert (item.workflow_name, item.title, item.approver_user_ids) == (
             "Graph",
             "Send the refund?",
-            [],
+            [seeded.principal.id],
         )
 
         await _decide(seeded, item.id, approved=False)
@@ -1358,9 +1420,10 @@ class TestTheRunSaysWhoDecided:
     async def test_a_rejection_by_someone_with_no_name_reads_their_email(
         self, engine: AsyncEngine, wakes
     ):
-        shape = Graph()
-        seeded = await seed_run(engine, shape.graph)
-        approver = await _another_member(seeded)
+        org_setup = await seed_run(engine, Graph().graph)
+        approver = await _another_member(org_setup)
+        shape = Graph(approvers=[str(approver.user_id)])
+        seeded = await seed_run(engine, shape.graph, member=(org_setup.principal, org_setup.org))
         await drive(seeded)
         await _decide(seeded, (await _request(seeded)).id, approved=False, ctx=approver)
 
@@ -1371,9 +1434,10 @@ class TestTheRunSaysWhoDecided:
         assert (step["status"], step["decided_by_name"]) == ("rejected", email)
 
     async def test_a_decider_whose_account_is_gone_is_not_named(self, engine: AsyncEngine, wakes):
-        shape = Graph()
-        seeded = await seed_run(engine, shape.graph)
-        former = await _another_member(seeded)
+        org_setup = await seed_run(engine, Graph().graph)
+        former = await _another_member(org_setup)
+        shape = Graph(approvers=[str(former.user_id)])
+        seeded = await seed_run(engine, shape.graph, member=(org_setup.principal, org_setup.org))
         await drive(seeded)
         await _decide(seeded, (await _request(seeded)).id, approved=True, ctx=former)
         async with seeded.factory() as db:
@@ -1391,9 +1455,10 @@ class TestTheRunSaysWhoDecided:
     async def test_a_decider_who_left_the_organization_is_still_named(
         self, engine: AsyncEngine, wakes
     ):
-        shape = Graph()
-        seeded = await seed_run(engine, shape.graph)
-        former = await _another_member(seeded)
+        org_setup = await seed_run(engine, Graph().graph)
+        former = await _another_member(org_setup)
+        shape = Graph(approvers=[str(former.user_id)])
+        seeded = await seed_run(engine, shape.graph, member=(org_setup.principal, org_setup.org))
         await drive(seeded)
         await _decide(seeded, (await _request(seeded)).id, approved=True, ctx=former)
         async with seeded.factory() as db:

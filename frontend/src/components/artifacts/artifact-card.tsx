@@ -1,5 +1,6 @@
 "use client";
 
+import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
 import { Archive, ArchiveRestore, Globe, MoreHorizontal, Trash2, Users } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -17,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui";
+import { StatusRing } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { Artifact } from "@/types/artifact";
@@ -34,8 +36,9 @@ export interface ArtifactCardActions {
  * so a report that has been through seven drafts looks it. Who can reach it is
  * never implicit: a badge for an organization-wide page and another for one with
  * a public link, because "who else is reading this" is the first thing to know
- * about a report before forwarding it. An archived page serves nothing, so it
- * says so instead of drawing a page that would not load.
+ * about a report before forwarding it. Whether it is served is the ring round
+ * the page, as on the agents gallery: green while it is, dashed once archived -
+ * and an archived page draws no page that would not load.
  *
  * The whole card is the link to the page and the menu sits outside it, for the
  * reason `AgentCard` gives. `actions` is passed only to a member who may change
@@ -70,20 +73,28 @@ export function ArtifactCard({
         className="focus-visible:ring-ring absolute inset-0 rounded-2xl outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: artifact.title })}
       />
-      <DocPeek
-        sheets={version - 1}
-        badge={version > 0 ? t("versionBadge", { version }) : undefined}
-        className="pointer-events-none h-40"
-        paperClassName="p-0"
+      {/* Drawn inside the page's edge: the card clips anything outside it. */}
+      <StatusRing
+        tone={archived ? "off" : "live"}
+        label={archived ? t("archivedBadge") : t("statusPublished")}
+        shape="tile"
+        className="pointer-events-none flex w-full rounded-t-2xl rounded-b-none -outline-offset-2"
       >
-        {artifact.current_version !== null && !archived && (
-          <ArtifactThumbnail
-            artifactId={artifact.id}
-            title={artifact.title}
-            versionId={artifact.current_version.id}
-          />
-        )}
-      </DocPeek>
+        <DocPeek
+          sheets={version - 1}
+          badge={version > 0 ? t("versionBadge", { version }) : undefined}
+          className="h-40 w-full"
+          paperClassName="p-0"
+        >
+          {artifact.current_version !== null && !archived && (
+            <ArtifactThumbnail
+              artifactId={artifact.id}
+              title={artifact.title}
+              versionId={artifact.current_version.id}
+            />
+          )}
+        </DocPeek>
+      </StatusRing>
       <div className="pointer-events-none relative flex flex-1 flex-col gap-1.5 p-5">
         <span className="text-foreground line-clamp-2 text-base font-semibold break-words">
           {artifact.title}
@@ -92,12 +103,6 @@ export function ArtifactCard({
           {artifact.name}
         </span>
         <span className="mt-auto flex flex-wrap items-center gap-1.5 border-t pt-4">
-          {archived && (
-            <Badge variant="outline" className="gap-1">
-              <Archive className="h-3 w-3" />
-              {t("archivedBadge")}
-            </Badge>
-          )}
           {artifact.environment_name !== null && (
             <Badge variant="outline" title={t("environmentBadge")} className="pointer-events-auto">
               {artifact.environment_name}
@@ -132,15 +137,17 @@ export function ArtifactCard({
           </span>
           {actions && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={ta("moreActionsFor", { name: artifact.title })}
-                  className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
-              </DropdownMenuTrigger>
+              <IconTooltip label={ta("moreActionsFor", { name: artifact.title })}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={ta("moreActionsFor", { name: artifact.title })}
+                    className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+              </IconTooltip>
               <DropdownMenuContent align="end">
                 {archived ? (
                   <DropdownMenuItem onSelect={actions.onRestore}>

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -35,7 +35,9 @@ describe("SkillContent", () => {
     });
     mount();
 
-    expect(await screen.findByText("Ask for the receipt first.")).toBeVisible();
+    // Looked up and asserted in one step: the markdown renderer replaces its
+    // loading fallback's paragraph, so an element found earlier can be detached.
+    await waitFor(() => expect(screen.getByText("Ask for the receipt first.")).toBeVisible());
     expect(apiClient.get).toHaveBeenCalledWith("/skills/s1/versions/v3");
     expect(screen.getByText("How returns work")).toBeVisible();
     expect(screen.getByText("policy.md")).toBeVisible();

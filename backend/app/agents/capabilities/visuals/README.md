@@ -1,9 +1,10 @@
 # Visuals
 
-Exposes four tools. `draw` puts a drawing in the conversation - an SVG diagram,
+`draw` puts a drawing in the conversation - an SVG diagram,
 a Mermaid flow, or a whole HTML document for anything interactive, `<canvas>` and
-three.js included. `revise_visual` changes one by exact replacements, and
-`read_visual` reads one back as it now is. `preview_visual` renders a fresh copy
+three.js included. `revise_visual` changes one by exact replacements.
+`list_visuals` lists drawing and revision IDs by title, and `read_visual` reads
+one back with its revisions applied. `preview_visual` renders a fresh copy
 for the model, with a screenshot and bounded runtime diagnostics, before it is
 saved as an App.
 
@@ -11,7 +12,7 @@ saved as an App.
 
 | File | Holds |
 |---|---|
-| `_toolset.py` | `VisualsToolset`: the three tools and their prompts, `content_problem` (what is refused before anybody sees it), and rebuilding a visual from its call and its revisions |
+| `_toolset.py` | `VisualsToolset`, its tools and their prompts, and validation and resolution for visuals |
 | `_capability.py` | The `Visuals` dataclass: the toolset, and the instruction naming the conversation's earlier visuals |
 | `__init__.py` | The registry entry and exports |
 
@@ -23,8 +24,8 @@ The frame, the library set and the document a visual becomes are
 The drawing is the `content` argument of the call. The console reads it while it
 streams - `tool_call_delta` - and posts it into a frame, so it grows on screen as
 it is written. The transcript stores the call with its arguments, so a reload and
-a shared thread draw it again from there. There is no table of visuals and no
-copy of the bytes anywhere else.
+a shared thread draw it again from there. The visual index stores metadata for
+discovery surfaces such as the dashboard. The transcript stores the drawing source.
 
 The frame is one fixed page on the content origin
 (`/api/v1/artifact-content/visual-frame`), served with the very policy an app's
@@ -39,14 +40,17 @@ done it replaces its whole document with the finished one, which is the only way
 an import map and module scripts behave as they will once the same bytes are
 saved as an app.
 
-## Why earlier visuals are named, not replayed
+## How the model finds earlier visuals
 
-An earlier turn reaches the model as its text alone, so the drawings of earlier
-turns are not in its context - which is right, since one can be megabytes and it
-would be paid for on every later request. The capability's instruction names them
-instead, by id and title, once per run; `read_visual` brings one back when the
-model needs its text to revise it. The ids are the provider's tool-call ids,
-looked up within the run's own conversation and nowhere else.
+Startup instructions name the 20 latest drawings and revisions in the conversation.
+`list_visuals` lists all completed drawings and revisions by ID and title. The run
+keeps each completed draw's source and each revision's edits until the run ends.
+That lets the model find and read drawings after compaction, even before the
+transcript is saved. The provider's tool-call IDs are scoped to the run's conversation.
+
+`read_visual` retrieves one drawing's source with its revisions applied. An unknown
+ID tells the model to use `list_visuals` when the conversation has drawings, or to
+continue without one when the conversation is empty.
 
 ## Deliberately not side-effecting
 

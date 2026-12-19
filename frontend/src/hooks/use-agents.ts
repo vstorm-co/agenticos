@@ -19,11 +19,13 @@ import { useCapabilityGuide } from "./use-capability-guide";
 import type { Visibility } from "@/types/sharing";
 import type {
   Agent,
+  AgentCallerList,
   AgentCeiling,
   AgentDetail,
   AgentDraftDiscard,
   AgentDraftUpdate,
   AgentList,
+  AgentPublished,
   AgentSpec,
   AgentVersion,
   AgentVersionDetail,
@@ -41,6 +43,12 @@ import type {
 export interface PromoteSpecialist {
   specialist: SpecialistSpec;
   fallbackModelProfileId: string | null;
+}
+
+/** What publishing sends: an optional note, and the callers to move onto the new version. */
+export interface PublishRequest {
+  note?: string | null;
+  updateCallers?: string[];
 }
 
 /**
@@ -382,9 +390,11 @@ export function useAgent(agentId: string | null) {
   // Dictation readiness too: it reads the published version's speech-to-text
   // override, which the publish may just have changed.
   const invalidateEnvironments = useCallback(
-    () =>
+    (republished: string[] = []) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: qk.environments.list(agentId ?? "") }),
+        ...[agentId ?? "", ...republished].map((id) =>
+          queryClient.invalidateQueries({ queryKey: qk.environments.list(id) }),
+        ),
         invalidateSpeechSettings(queryClient),
       ]),
     [queryClient, agentId],
@@ -468,14 +478,25 @@ export function useAgent(agentId: string | null) {
   }, [agentId, tErrors]);
 
   const publish = useMutation({
-    mutationFn: (note: string | null) =>
-      apiClient.post<{ version: number }>(`/agents/${agentId}/publish`, { note }),
+    mutationFn: ({ note = null, updateCallers = [] }: PublishRequest = {}) =>
+      apiClient.post<AgentPublished>(`/agents/${agentId}/publish`, {
+        note,
+        ...(updateCallers.length > 0 && { update_callers: updateCallers }),
+      }),
     onSuccess: async (version) => {
+      const moved = version.callers_updated ?? [];
       await invalidate();
-      await invalidateEnvironments();
+      await invalidateEnvironments(moved.map((caller) => caller.agent_id));
       // A publication ends the assistant's cycle: its suggestions were for the draft just frozen.
       await queryClient.invalidateQueries({ queryKey: qk.authoring.all() });
-      toastDone(t("publishedVersion", { version: version.version }));
+      toastDone(
+        moved.length > 0
+          ? t("publishedVersionWithCallers", {
+              version: version.version,
+              callers: moved.map((caller) => caller.name).join(", "),
+            })
+          : t("publishedVersion", { version: version.version }),
+      );
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
@@ -665,6 +686,19 @@ export function useDelegationTree(agentId: string | null, { enabled = true } = {
 }
 
 /**
+ * The agents whose published version pins this one - what publishing can move
+ * along with it. Under `qk.agents`, so a publish that moves them refetches it.
+ */
+export function useAgentCallers(agentId: string | null, { enabled = true } = {}) {
+  const { data, isError } = useQuery({
+    queryKey: qk.agents.callers(agentId ?? ""),
+    queryFn: () => apiClient.get<AgentCallerList>(`/agents/${agentId}/callers`),
+    enabled: enabled && !!agentId,
+  });
+  return { callers: data ?? null, failed: isError };
+}
+
+/**
  * One version with the spec it froze.
  *
  * Fetched per version rather than with the list: the list is a timeline, and a
@@ -720,7 +754,7 @@ export function usePromptVariables() {
  * dropped whenever a sandbox connection changes.
  */
 export function useCapabilityCatalog() {
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: qk.agents.capabilityCatalog(),
     queryFn: () => apiClient.get<CapabilityCatalog>("/agents/capabilities"),
     staleTime: 60_000,
@@ -736,7 +770,7 @@ export function useCapabilityCatalog() {
       }),
     [data, guide],
   );
-  return { capabilities, isLoading, isFetching, refetch };
+  return { capabilities, isLoading, isFetching, refetch, error };
 }
 
 /**

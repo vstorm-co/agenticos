@@ -128,7 +128,7 @@ function RoutingControls() {
         <button onClick={() => workspace.openPanel("browser")}>Browser tab</button>
         <button onClick={() => workspace.openPanel("desktop")}>Desktop tab</button>
       </div>
-      <button onClick={() => workspace.showVisual("visual", false)}>Show visual</button>
+      <button onClick={() => workspace.showVisual("visual")}>Show visual</button>
     </>
   );
 }

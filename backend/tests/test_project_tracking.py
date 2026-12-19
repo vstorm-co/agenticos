@@ -1,12 +1,15 @@
 """Cloning a tracker cannot activate previously disabled table authority."""
 
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, role_perms_of
+from app.db.models.project import Project
+from app.services import task_access
 from app.services.project_tracking import ProjectTrackingService, _with_task_table
 
 
@@ -58,6 +61,31 @@ def test_collection_creation_permissions_are_required():
         ProjectTrackingService._can_create(
             AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
         )
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+async def test_tracker_review_needs_edit_on_the_project_board(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    permissions = role_perms_of("builder")
+    del permissions[Perm.TABLES_EDIT]
+    ctx = AuthContext(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=tuple(permissions.items()),
+    )
+    project = Project(id=uuid4(), organization_id=ctx.organization_id)
+    monkeypatch.setattr(task_access.task_repo, "for_scope", AsyncMock(return_value=None))
+    service = ProjectTrackingService(MagicMock())
+    monkeypatch.setattr(service.projects, "get", AsyncMock(return_value=project))
+    get_agent = AsyncMock()
+    monkeypatch.setattr(service.agents, "get", get_agent)
+    with pytest.raises(AuthorizationError, match="task board"):
+        await service.review(ctx, project.id, agent_id=uuid4(), version_id=uuid4())
+    get_agent.assert_not_awaited()
 
 
 def test_tracker_adds_only_table_operations_to_a_restricted_platform_connection():

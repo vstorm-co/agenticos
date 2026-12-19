@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { DOCS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { SectionCard } from "@/components/settings/settings-section";
 import {
   MCP_CLIENT_NAME,
   MCP_CLIENTS,
@@ -57,33 +58,34 @@ export function McpConnect() {
   const url = `${apiUrl}/mcp`;
 
   return (
-    <section
-      className="bg-card border-foreground/[0.07] shadow-card rounded-2xl border"
-      data-tour="mcp-connect"
-    >
-      <header className="border-foreground/[0.06] border-b px-5 py-4 sm:px-6">
-        <div className="space-y-1">
-          <h2 className="text-foreground text-sm font-semibold">{t("title")}</h2>
-          <p className="text-muted-foreground max-w-2xl text-xs leading-5">{t("why")}</p>
-        </div>
-        <a
-          href={DOCS.MCP_SERVER}
-          target="_blank"
-          rel="noreferrer"
-          className="text-muted-foreground hover:text-foreground mt-2 inline-flex items-center gap-1 text-xs underline underline-offset-2"
-        >
-          <BookOpen className="h-3.5 w-3.5" aria-hidden />
-          {t("docs")}
-        </a>
-      </header>
-      <div className="space-y-5 p-5 sm:p-6">
+    // The walkthrough lights the whole card, not only its header.
+    <div data-tour="mcp-connect">
+      <SectionCard
+        framed
+        title={t("title")}
+        description={
+          <>
+            {t("why")}{" "}
+            <a
+              href={DOCS.MCP_SERVER}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground inline-flex items-center gap-1 underline underline-offset-2"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden />
+              {t("docs")}
+            </a>
+          </>
+        }
+        contentClassName="space-y-5"
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold">{t("serverUrl")}</h3>
+            <h3 className="text-sm font-medium">{t("serverUrl")}</h3>
             <CopyCode code={url} />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold" id="mcp-auth">
+            <h3 className="text-sm font-medium" id="mcp-auth">
               {t("signIn")}
             </h3>
             <div
@@ -99,7 +101,7 @@ export function McpConnect() {
                   aria-checked={auth === choice}
                   onClick={() => setAuth(choice)}
                   className={cn(
-                    "touch:min-h-11 touch-manipulation rounded-md px-3 py-1.5 text-xs font-medium",
+                    "touch-hit touch:min-h-10 touch-manipulation rounded-md px-3 py-1.5 text-xs font-medium",
                     auth === choice ? "bg-background shadow-sm" : "text-muted-foreground",
                   )}
                 >
@@ -107,9 +109,9 @@ export function McpConnect() {
                 </button>
               ))}
             </div>
-            <p className="text-muted-foreground text-xs">
-              {t(auth === "browser" ? "browserHint" : "keyHint")}
-            </p>
+            {auth === "key" && (
+              <p className="text-muted-foreground text-[13px] leading-5">{t("keyHint")}</p>
+            )}
           </div>
         </div>
         <Tabs value={client} onValueChange={chooseClient}>
@@ -148,13 +150,15 @@ export function McpConnect() {
             const snippet = mcpSnippet(client, auth, url);
             return (
               <TabsContent key={client} value={client} className="space-y-2 pt-2">
-                <p className="text-muted-foreground text-xs">{t(`note.${client}.${auth}`)}</p>
+                <p className="text-muted-foreground text-[13px] leading-5">
+                  {t(`note.${client}.${auth}`)}
+                </p>
                 {snippet && <CopyCode code={snippet} />}
               </TabsContent>
             );
           })}
         </Tabs>
-      </div>
-    </section>
+      </SectionCard>
+    </div>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { ListChecks, RefreshCw } from "lucide-react";
+import { RefreshCw, Search, SearchX } from "lucide-react";
 import { DocumentIcon as Files } from "@/components/icons/product-icons";
 
-import { use, useEffect, useRef, useState } from "react";
+import { use, useCallback, useEffect, useRef, useState } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 
 import { ROUTES } from "@/lib/constants";
@@ -12,6 +12,7 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Button,
   ConfirmDialog,
   Tabs,
@@ -23,19 +24,19 @@ import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
 import { ErrorState } from "@/components/states";
 import { KBDetailSkeleton } from "@/components/rag/kb-detail-skeleton";
 import { KBDetailHeader } from "@/components/rag/kb-detail-header";
-import { KBStatsStrip } from "@/components/rag/kb-stats-strip";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { UploadProgressList } from "@/components/rag/upload-progress-list";
 import { DocumentsTable } from "@/components/rag/documents-table";
 import { SyncSourcesSection } from "@/components/rag/sync-sources-section";
-import { FileViewer } from "@/components/kb/file-viewer";
-import { EmbeddingDialog } from "@/components/kb/embedding-dialog";
-import { IngestionDialog } from "@/components/kb/ingestion-dialog";
-import { IngestionPanel } from "@/components/kb/ingestion-panel";
+import { KBDocumentViewer } from "@/components/kb/document-viewer";
+import { KBSearchTab } from "@/components/rag/search-tab";
+import { EditKBDialog } from "@/components/kb/edit-kb-dialog";
 import { UploadOverrideDialog } from "@/components/kb/upload-override-dialog";
+import { ParsePreviewDialog, useStagedUploads } from "@/components/kb/parse-preview-dialog";
 import { KnowledgeGapsPanel } from "@/components/knowledge-gaps/knowledge-gaps-panel";
 import { gapStatus } from "@/lib/knowledge-gap-status";
 import { useKBDetail, usePermissions, usePollWhileIngesting, useUrlState } from "@/hooks";
+import { useParseDocuments } from "@/hooks/use-knowledge-bases";
 import { useUrlOverlay } from "@/hooks/use-url-state";
 import { overrideSize } from "@/lib/ingestion-config";
 import type { SyncSourceRead } from "@/lib/rag-api";
@@ -47,12 +48,12 @@ interface KBDetailPageProps {
 }
 
 /** Which section of a knowledge base is on screen. `?tab=` from the start (#939). */
-type KBTab = "documents" | "ingestion" | "sync" | "gaps";
+type KBTab = "documents" | "search" | "sync" | "gaps";
 
 /** `gaps` only for a caller who may see it: a link naming it otherwise opens the documents. */
 function parseTab(value: string | null, maySeeGaps: boolean): KBTab {
   if (value === "gaps") return maySeeGaps ? value : "documents";
-  return value === "ingestion" || value === "sync" ? value : "documents";
+  return value === "sync" || value === "search" ? value : "documents";
 }
 
 export default function KBDetailPage({ params }: KBDetailPageProps) {
@@ -83,8 +84,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     kb,
     documents,
     documentsTotal,
-    hasMoreDocuments,
-    ingestion,
+    documentQuery,
     ingestionPending,
     syncSources,
     orgIntegrations,
@@ -92,20 +92,21 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
     sectionFailures,
     isLoading,
     loadFailed,
-    isLoadingMoreDocs,
     isUploading,
     uploadProgress,
     error,
     refresh,
     refreshIngestion,
-    loadMoreDocuments,
-    updateIngestion,
-    updateEmbeddings,
+    documentsPage,
+    documentsPageSize,
+    goToDocumentsPage,
+    updateKnowledgeBase,
     uploadDocument,
     deleteDocument,
     retryDocument,
     deleteCollection,
     createSyncSource,
+    checkSyncSource,
     updateSyncSource,
     cloneSyncSource,
     triggerSyncSource,
@@ -114,9 +115,13 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
   // The same per-resource decision as the write routes, including grants.
   const mayEdit = kb?.can_edit === true;
+  const collectionTotal =
+    documentQuery?.name_contains || documentQuery?.parser || documentQuery?.status
+      ? (kb?.document_count ?? 0)
+      : documentsTotal;
+  const { can } = usePermissions();
   // A topic is made of people's questions, which the server shows only to a
   // member who reads every run.
-  const { can } = usePermissions();
   const maySeeGaps = can(Perm.runsView);
   const tab = parseTab(tabParam, maySeeGaps);
 
@@ -129,8 +134,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   // dismissed and reopened does not close the newer one.
   const wizardSession = useRef(0);
   const [viewerDoc, setViewerDoc] = useState<KBDocument | null>(null);
-  const [ingestionOpen, setIngestionOpen] = useState(false);
-  const [embeddingOpen, setEmbeddingOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [overrideOpen, setOverrideOpen] = useState(false);
   /**
    * What a destructive control has asked for and not yet been granted.
@@ -178,9 +182,20 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
    * Not the collection's total, and it cannot be: no response this page makes
    * carries one. The strip below says which of the two it is showing.
    */
-  const loadedVectors = documents.reduce((sum, doc) => sum + doc.chunk_count, 0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /**
+   * Files added here are stored first and shown in the upload preview, where they
+   * are parsed, compared with what they became, and only then indexed. Each one
+   * carries the departures and the organizational unit pending when it arrived.
+   */
+  const staged = useStagedUploads(
+    useCallback(
+      (file: File) => uploadDocument(file, uploadOverride, uploadUnit, { index: false }),
+      [uploadDocument, uploadOverride, uploadUnit],
+    ),
+  );
 
   useEffect(() => {
     refresh();
@@ -188,17 +203,16 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
   // The loaded documents alone stop the poll as soon as their page has settled,
   // which a large batch does long before the rest of it (#2486).
-  usePollWhileIngesting(documents, refreshIngestion, ingestionPending);
+  const parseDocuments = useParseDocuments(id);
+  usePollWhileIngesting(
+    documents,
+    refreshIngestion,
+    ingestionPending || documents.some((doc) => doc.parse_state === "parsing"),
+  );
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = (files: FileList | null) => {
     if (!mayEdit || !files || files.length === 0) return;
-    for (const file of Array.from(files)) {
-      try {
-        await uploadDocument(file, uploadOverride, uploadUnit);
-      } catch {
-        /* toast handled in hook */
-      }
-    }
+    void staged.add(Array.from(files));
   };
 
   if (isLoading && !kb) return <KBDetailSkeleton tab={tab} showGaps={maySeeGaps} />;
@@ -218,6 +232,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
   return (
     <FileDropZone
       collectionName={kb.name}
+      disabled={!mayEdit}
       onFiles={handleFiles}
       className="flex min-h-0 flex-1 flex-col"
     >
@@ -226,8 +241,11 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         type="file"
         multiple
         className="hidden"
-        onChange={(e) => handleFiles(e.target.files)}
-        disabled={isUploading}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = "";
+        }}
+        disabled={!mayEdit || isUploading}
       />
 
       <div data-tour="kb-header">
@@ -237,21 +255,12 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           isLoading={isLoading}
           isUploading={isUploading}
           onRefresh={() => refresh()}
-          onEditSettings={() => setIngestionOpen(true)}
+          onEdit={() => setEditOpen(true)}
           onUploadWithSettings={() => setOverrideOpen(true)}
           onChooseFiles={() => fileInputRef.current?.click()}
           onDelete={() => setDeletingCollection(true)}
         />
       </div>
-
-      <KBStatsStrip
-        scope={kb.scope}
-        isDefault={kb.is_default}
-        documentsTotal={documentsTotal}
-        loadedVectors={loadedVectors}
-        hasMoreDocuments={hasMoreDocuments}
-        ingestion={ingestion}
-      />
 
       {/* Reached only with a `kb` in hand, so this is a refresh that failed, with
           the sections below still showing the last good answer. */}
@@ -317,12 +326,9 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         </div>
       )}
 
-      <UploadProgressList uploads={uploadProgress} />
+      {staged.items.length === 0 && <UploadProgressList uploads={uploadProgress} />}
 
-      {/* Under the stats strip and the override banner, which describe the
-          collection rather than any one section and stay above it (#939).
-
-          One `Tabs` root around the strip *and* the panels: a trigger points at
+      {/* One `Tabs` root around the strip *and* the panels: a trigger points at
           its panel with `aria-controls`, so a root that closed after the list
           left those references dangling and the visible section with no
           `role="tabpanel"` and no relationship to the tab that chose it. */}
@@ -331,14 +337,24 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         onValueChange={(next) => setTab(next as KBTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList data-tour="kb-tabs">
-          <TabsTrigger value="documents" data-tour="kb-tab-documents">
+        <TabsList
+          className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
+          data-tour="kb-tabs"
+        >
+          <TabsTrigger
+            aria-description={t("documentCount", { count: collectionTotal })}
+            value="documents"
+            data-tour="kb-tab-documents"
+          >
             <Files className="size-4 shrink-0" aria-hidden />
             {t("documents")}
+            <Badge variant="secondary" aria-hidden className="shrink-0 px-1.5 tabular-nums">
+              {collectionTotal}
+            </Badge>
           </TabsTrigger>
-          <TabsTrigger value="ingestion" data-tour="kb-tab-ingestion">
-            <ListChecks className="size-4 shrink-0" aria-hidden />
-            {t("howDocumentsAreRead")}
+          <TabsTrigger value="search" data-tour="kb-tab-search">
+            <Search className="size-4 shrink-0" aria-hidden />
+            {t("search")}
           </TabsTrigger>
           <TabsTrigger value="sync" data-tour="kb-tab-sync">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
@@ -346,6 +362,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
           </TabsTrigger>
           {maySeeGaps && (
             <TabsTrigger value="gaps" data-tour="kb-tab-gaps">
+              <SearchX className="size-4 shrink-0" aria-hidden />
               {tGaps("tab")}
             </TabsTrigger>
           )}
@@ -353,29 +370,29 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
 
         <TabsContent value="documents" className="flex min-h-0 flex-1 flex-col">
           <DocumentsTable
+            key={`${id}:${documentsPage}`}
+            onParse={parseDocuments}
             kbId={id}
             documents={documents}
             documentsTotal={documentsTotal}
-            hasMoreDocuments={hasMoreDocuments}
+            query={documentQuery}
+            onQuery={(next) => void goToDocumentsPage(0, next)}
+            page={documentsPage}
+            pageSize={documentsPageSize}
             isLoading={isLoading}
-            isLoadingMoreDocs={isLoadingMoreDocs}
             mayEdit={mayEdit}
-            onLoadMore={() => loadMoreDocuments()}
+            onPage={(page) => void goToDocumentsPage(page)}
             onPreview={setViewerDoc}
             onRemove={setRemovingDocument}
-            onRetry={(doc) => retryDocument(doc.id, uploadOverride)}
+            onRetry={(doc) =>
+              retryDocument(doc.id, doc.status === "done" ? "pictures" : uploadOverride)
+            }
             onChooseFiles={() => fileInputRef.current?.click()}
           />
         </TabsContent>
 
-        <TabsContent value="ingestion" className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col" data-tour="kb-ingestion">
-            <IngestionPanel
-              kb={kb}
-              onEdit={mayEdit ? () => setIngestionOpen(true) : undefined}
-              onEditEmbeddings={mayEdit ? () => setEmbeddingOpen(true) : undefined}
-            />
-          </div>
+        <TabsContent value="search" className="flex min-h-0 flex-1 flex-col">
+          <KBSearchTab kbId={kb.id} collectionName={kb.collection_name} />
         </TabsContent>
 
         <TabsContent value="sync" className="flex min-h-0 flex-1 flex-col">
@@ -426,7 +443,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         open={deletingCollection}
         onOpenChange={setDeletingCollection}
         title={t("deleteCollectionTitle", { name: kb.name })}
-        description={t("deleteCollectionWarning", { count: documentsTotal })}
+        description={t("deleteCollectionWarning", { count: collectionTotal })}
         confirmLabel={t("delete")}
         destructive
         loading={confirmBusy}
@@ -494,28 +511,44 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         />
       )}
 
-      <FileViewer
-        kbId={id}
-        doc={viewerDoc}
-        open={viewerDoc !== null}
-        onClose={() => setViewerDoc(null)}
-      />
+      {viewerDoc !== null && (
+        <KBDocumentViewer
+          kbId={kb.id}
+          kbName={kb.name}
+          doc={viewerDoc}
+          onClose={() => setViewerDoc(null)}
+          mayEdit={mayEdit}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
+          onIndexed={() => {
+            setViewerDoc(null);
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
+      )}
 
-      <IngestionDialog
-        open={ingestionOpen}
-        onOpenChange={setIngestionOpen}
-        config={kb.ingestion_config}
-        knowledgeBaseName={kb.name}
-        deploymentOnly={kb.scope === "app"}
-        onSave={updateIngestion}
-      />
+      {editOpen && <EditKBDialog kb={kb} onOpenChange={setEditOpen} onSave={updateKnowledgeBase} />}
 
-      <EmbeddingDialog
-        open={embeddingOpen}
-        onOpenChange={setEmbeddingOpen}
-        kb={kb}
-        onSave={updateEmbeddings}
-      />
+      {staged.items.length > 0 && (
+        <ParsePreviewDialog
+          kbId={kb.id}
+          kbName={kb.name}
+          items={staged.items}
+          progress={uploadProgress}
+          onRemove={(item) => {
+            staged.remove(item.key);
+            if (item.documentId !== undefined) void deleteDocument(item.documentId);
+          }}
+          onClose={staged.clear}
+          readOnly={!mayEdit}
+          onOpenSettings={mayEdit ? () => setEditOpen(true) : undefined}
+          onIndexed={(indexed) => {
+            for (const { key } of indexed) staged.remove(key);
+            void refresh();
+            void refreshIngestion();
+          }}
+        />
+      )}
 
       <UploadOverrideDialog
         open={overrideOpen}
@@ -550,6 +583,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             setCreatingSource(false);
           }
         }}
+        onCheck={checkSyncSource}
         onSubmit={async (data) => {
           setCreatingSource(true);
           try {

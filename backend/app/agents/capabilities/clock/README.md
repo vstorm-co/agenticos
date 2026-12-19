@@ -18,12 +18,26 @@ Every conversation pays for that, or skips it and gets the wrong answer.
 
 As instructions, the agent simply knows. There is nothing to skip.
 
-## Why it is resolved per request
+## Why it is resolved per run
 
 `get_instructions` returns a callable, not a string. A string would be built
 once when the agent was assembled, so a conversation open for an hour would
 keep telling the model the minute it started with - the same class of bug,
 quieter.
+
+The callable answers once per run, not once per request. A platform run's line
+is its stored start (`AgentDeps.run_started_at`, from the run's row), so a run
+that parks on an approval or a question and is rebuilt on resume - possibly in
+another process - sends the same instructions as before it parked. Anything
+else is keyed on the model run id.
+
+The instructions head the provider's prompt cache, so a line that changed every
+second rewrote the cache from that point on every step: a 36-minute run
+cache-wrote 5.6M tokens and read back 1.5M. Frozen for the run, every request
+after the first reads the cached prefix. The next message in the conversation
+is a new run and reads the time again. For the run-id fallback the last 64
+runs are remembered, so a long-lived agent instance does not grow without
+bound.
 
 ## Configuration
 

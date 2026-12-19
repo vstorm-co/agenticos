@@ -1,3 +1,5 @@
+import { webcrypto } from "node:crypto";
+import { IDBFactory } from "fake-indexeddb";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -7,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMembers } from "./use-members";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
+import { readThrough, wipeDeviceCache } from "@/lib/offline/device-cache";
+import { permissionsOf } from "@/test-utils/role-catalog";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
 import type { OrganizationMember, User } from "@/types";
@@ -102,12 +106,21 @@ describe("useMembers", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     // The keys the permissions hook and the deployment admin's pages read under.
     const permissions = qk.organizations.permissions("org-1");
+    const fallback = qk.organizations.permissions("current");
     const adminList = qk.admin.organizations({ limit: "50" });
     const adminDetail = qk.admin.organizationDetail("org-1");
     const formerOwner = qk.admin.userDetail("u-me");
     const newOwner = qk.admin.userDetail("u-0");
     const bystander = qk.admin.userDetail("u-1");
-    for (const key of [permissions, adminList, adminDetail, formerOwner, newOwner, bystander]) {
+    for (const key of [
+      permissions,
+      fallback,
+      adminList,
+      adminDetail,
+      formerOwner,
+      newOwner,
+      bystander,
+    ]) {
       client.setQueryData(key, {});
     }
     const { result } = renderHook(() => useMembers("org-1"), {
@@ -125,6 +138,7 @@ describe("useMembers", () => {
       new_owner_user_id: "u-0",
     });
     expect(client.getQueryData(permissions)).toBeUndefined();
+    expect(client.getQueryData(fallback)).toBeUndefined();
     expect(client.getQueryState(adminList)?.isInvalidated).toBe(true);
     expect(client.getQueryState(adminDetail)?.isInvalidated).toBe(true);
     expect(client.getQueryState(formerOwner)?.isInvalidated).toBe(true);
@@ -133,11 +147,46 @@ describe("useMembers", () => {
     expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
   });
 
+  it.for(["during", "after"])(
+    "cannot restore cached Owner permissions if the network drops %s a transfer",
+    async (when, { onTestFinished }) => {
+      vi.stubGlobal("indexedDB", new IDBFactory());
+      vi.stubGlobal("crypto", webcrypto);
+      vi.stubGlobal("__AGENTICOS_SHELL__", {
+        platform: "android",
+        version: "0.1.0",
+        window: "main",
+        vibrancy: false,
+      });
+      useAuthStore.setState({ user: { id: "user-1" } as User });
+      onTestFinished(() => {
+        wipeDeviceCache();
+        vi.unstubAllGlobals();
+        useAuthStore.setState({ user: null });
+      });
+      const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+      await readThrough("permissions", async () => permissionsOf("owner"));
+      await vi.waitFor(async () =>
+        expect((await readThrough("permissions", offline)).role).toBe("owner"),
+      );
+      vi.mocked(apiClient.get).mockResolvedValue({ items: [member(0)], total: 1 });
+      if (when === "during") vi.mocked(apiClient.post).mockImplementationOnce(offline);
+      else vi.mocked(apiClient.post).mockResolvedValueOnce(undefined);
+      const { result } = renderHook(() => useMembers("org-1"), { wrapper });
+      await act(async () => {
+        expect(await result.current.transferOwnership("u-0")).toBe(when === "after");
+      });
+      await expect(readThrough("permissions", offline)).rejects.toBeInstanceOf(TypeError);
+    },
+  );
+
   it("shows the server's reason when a transfer is refused", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [member(0)], total: 1 });
     const reason = "The new owner already owns as many organizations as this deployment allows";
     vi.mocked(apiClient.post).mockRejectedValue(
-      new ApiError(400, reason, { error: { code: "BAD_REQUEST", message: reason } }),
+      new ApiError(400, reason, {
+        error: { code: "BAD_REQUEST", message: reason, details: { limit: 1 } },
+      }),
     );
     const { result } = renderHook(() => useMembers("org-1"), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
@@ -197,4 +246,31 @@ describe("useMembers", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
+});
+
+it("refreshes holder counts on assignment and removal while the catalog is still fresh", async () => {
+  const client = new QueryClient();
+  const key = qk.organizations.roleCatalog("org-1");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [member(1)], total: 1 });
+  vi.mocked(apiClient.patch).mockResolvedValue({
+    ...member(1),
+    role: "custom",
+    custom_role_id: "auditor",
+  });
+  vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+  const { result } = renderHook(() => useMembers("org-1"), { wrapper });
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+  client.setQueryData(key, { roles: [{ holder_count: 0 }] });
+  await act(async () => {
+    await result.current.changeRole("u-1", "custom:auditor");
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  client.setQueryData(key, { roles: [{ holder_count: 1 }] });
+  await act(async () => {
+    await result.current.removeMember("u-1");
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });

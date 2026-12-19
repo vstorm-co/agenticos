@@ -6,6 +6,8 @@ is guarded here is its contract: it round-trips, it refuses contradictions, and
 it never carries a secret.
 """
 
+import copy
+import json
 import uuid
 from dataclasses import replace
 from decimal import Decimal
@@ -15,13 +17,14 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import ToolOutput
 from pydantic_ai._run_context import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import RequestUsage, RunUsage
@@ -29,6 +32,7 @@ from pydantic_ai_harness import CodeMode
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities import all_capabilities, load_builtins
+from app.agents.capabilities._integration import NativeIntegration
 from app.agents.capabilities.approval._capability import ApprovalGate
 from app.agents.capabilities.budget import BudgetScope, SpendLimit
 from app.agents.capabilities.compaction import ReportContextSize
@@ -39,8 +43,6 @@ from app.agents.factory import (
     _AUDIENCE_AWARE,
     DEFAULT_MAX_STEPS,
     BuiltAgent,
-    OutputSchemaRetry,
-    _fits_schema,
     answer_text,
     build_agent,
 )
@@ -62,6 +64,7 @@ from app.agents.spec import (
 from app.agents.tool_repair import CountedRepair
 from app.core.exceptions import BadRequestError
 from app.core.secret_kinds import ApiKeySecret
+from app.services.integrations.catalog import PRODUCTS
 
 
 @pytest.fixture(autouse=True)
@@ -102,9 +105,15 @@ class TestSpecContract:
             name="Support Copilot",
             description="Answers from the product wiki.",
             instructions="Cite your sources.",
+            skip_document_text_companions=True,
             capabilities=[{"id": "knowledge", "config": {"default_top_k": 8}}],
         )
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_existing_specs_keep_document_text_companions_by_default(self):
+        spec = AgentSpec.from_yaml("name: Support Copilot\n")
+
+        assert spec.skip_document_text_companions is False
 
     def test_several_accounts_of_one_server_round_trip(self):
         """Two of the organization's Outlook connections and each person's own
@@ -145,6 +154,7 @@ class TestSpecContract:
 
         assert spec.model_dump(mode="json")["mcp_servers"] == stored
         assert "tool_approval" not in spec.to_yaml()
+        assert "tool_ui_visibility" not in spec.to_yaml()
 
     def test_per_tool_mcp_approval_is_stored_sorted_and_only_where_decided(self):
         """Sorted because JSONB reorders keys and the Builder compares what it saved
@@ -167,6 +177,45 @@ class TestSpecContract:
             ("search", "never"),
         ]
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_hidden_mcp_tools_are_stored_sorted_and_only_where_hidden(self):
+        """`public` is the same statement as no entry, so a binding that shows every
+        call stores none and keeps its fingerprint."""
+        ref = {"account": "organization", "connection_id": str(uuid.uuid4())}
+        shown = {"search": "public", "fetch": "private", "create": "redacted"}
+        spec = AgentSpec(name="x", mcp_servers=[{**ref, "tool_ui_visibility": shown}])
+
+        (dumped,) = spec.model_dump(mode="json")["mcp_servers"]
+        assert list(dumped["tool_ui_visibility"].items()) == [
+            ("create", "redacted"),
+            ("fetch", "private"),
+        ]
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+        everyone = AgentSpec(name="x", mcp_servers=[{**ref, "tool_ui_visibility": {"a": "public"}}])
+        assert "tool_ui_visibility" not in everyone.model_dump(mode="json")["mcp_servers"][0]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        "binding",
+        [
+            {"account": "platform", "tool_ui_visibility": {"list_agents": "private"}},
+            {
+                "account": "personal",
+                "catalog_key": "notion",
+                "tool_ui_visibility": {"search": "redacted"},
+            },
+            {
+                "account": "organization",
+                "connection_id": str(uuid.uuid4()),
+                "tool_ui_visibility": {"search": "hidden"},
+            },
+        ],
+    )
+    def test_who_sees_mcp_calls_is_refused_where_it_is_not_a_choice(self, binding):
+        """The platform's server and a personal account act as the person asking,
+        who sees what was done in their name; and only the three visibilities exist."""
+        with pytest.raises(ValidationError):
+            AgentSpec(name="x", mcp_servers=[binding])
 
     @pytest.mark.security
     def test_the_platform_server_releases_only_the_tools_it_names(self):
@@ -379,7 +428,24 @@ class TestFactory:
             resources={"kb_collection_names": ["kb_1"]},
         )
         assert built.model_label == "GPT-4.1 (prod)"
+        assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
+
+    def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
+        """The clock reads the run's start from its deps, so it must arrive there
+        from the runner and survive the clone a delegate is handed."""
+        from datetime import UTC, datetime
+
+        started = datetime(2026, 7, 27, 9, 0, tzinfo=UTC)
+        built = build_agent(
+            AgentSpec(name="Support", capabilities=[{"id": "clock"}]),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            run_started_at=started,
+        )
+
+        assert built.deps.run_started_at == started
+        assert built.deps.clone_for_subagent().run_started_at == started
 
     def test_the_workflows_an_agent_binds_reach_page_publishing(self):
         """A page's actions are checked against what the spec binds, never what the model
@@ -432,6 +498,19 @@ class TestFactory:
         built = self._audience_agent(audience=audience)
         assert built.deps.audience == audience
 
+    @pytest.mark.parametrize("capability", sorted(PRODUCTS))
+    @pytest.mark.parametrize("private", [False, True])
+    def test_native_only_agents_keep_their_actual_audience(
+        self, capability: str, private: bool
+    ) -> None:
+        """Native tools must work in private chat without borrowing a memory capability's gate."""
+        audience = RunAudience(
+            user_id=uuid.uuid4(),
+            room_key=None if private else "room:slack:C1",
+        )
+        built = self._audience_agent(capability=capability, audience=audience)
+        assert built.deps.audience is audience
+
     def test_every_capability_that_reads_the_audience_is_listed_as_needing_one(self):
         """`_AUDIENCE_AWARE` is a hand-kept list and its failure is silent.
 
@@ -443,7 +522,8 @@ class TestFactory:
         wants.
 
         So the check is over the source: whichever packages read the field are
-        exactly the ones the factory gives it to.
+        exactly the ones the factory gives it to. Native products import the
+        shared implementation rather than reading the audience in their package.
         """
         load_builtins()
         readers = {
@@ -455,6 +535,8 @@ class TestFactory:
                     import_module(definition.builder.__module__).__file__ or ""
                 ).parent.glob("*.py")
             )
+            or getattr(import_module(definition.builder.__module__), "NativeIntegration", None)
+            is NativeIntegration
         }
 
         assert readers == set(_AUDIENCE_AWARE)
@@ -984,6 +1066,7 @@ class TestStoppingToolLoops:
     def test_a_spec_written_before_it_existed_loads_with_it_on(self):
         spec = AgentSpec.from_yaml("name: Clerk\ninstructions: Answer briefly.\n")
         assert spec.loop_guard == LoopGuardSpec(enabled=True, repeats=4, cycles=3)
+        assert spec.loop_guard.within_response is False
         assert AgentSpec.from_yaml(spec.to_yaml()) == spec
 
     def test_the_factory_attaches_it_with_the_agents_thresholds_and_not_when_off(self):
@@ -994,7 +1077,7 @@ class TestStoppingToolLoops:
             return [one for one in attached if isinstance(one, LoopGuard)]
 
         (guard,) = guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(repeats=6, cycles=2)))
-        assert (guard.repeats, guard.cycles) == (6, 2)
+        assert (guard.repeated_result_threshold, guard.alternating_calls_threshold) == (6, 2)
         assert guards(AgentSpec(name="Clerk", loop_guard=LoopGuardSpec(enabled=False))) == []
 
     @pytest.mark.parametrize("field", [{"repeats": 1}, {"cycles": 11}, {"other": 1}])
@@ -1517,10 +1600,94 @@ class TestAStructuredAnswer:
             organization_id=uuid.uuid4(),
         )
         answer = built.agent.output_type[0]
-        assert isinstance(answer, ToolOutput)
-        assert answer.strict is strict
+        if strict is None:
+            # Unmarked, so Pydantic AI picks the mode - and the provider's strictness.
+            assert not isinstance(answer, ToolOutput)
+        else:
+            assert isinstance(answer, ToolOutput)
+            assert answer.strict is strict
 
-    def test_a_non_strict_draft7_tuple_is_still_validated_locally(self):
+    def test_building_the_agent_leaves_the_specs_schema_untouched(self):
+        """A parked run digests the spec's schema; the resume must see the same bytes (#3946)."""
+        schema = {
+            "type": "object",
+            "required": ["score"],
+            "properties": {"score": {"type": "integer"}},
+            "additionalProperties": False,
+        }
+        spec = AgentSpec(name="Scorer", output_schema=schema)
+        before = copy.deepcopy(spec.model_dump(mode="json"))
+        built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+        assert spec.model_dump(mode="json") == before
+        assert spec.output_schema is not None
+        assert set(spec.output_schema) == {"type", "required", "properties", "additionalProperties"}
+        # The model is still offered the named, described answer.
+        offered = TypeAdapter(built.agent.output_type[0]).json_schema()
+        assert offered["title"] == "answer"
+        assert offered["properties"] == schema["properties"]
+
+    @pytest.mark.anyio
+    async def test_a_model_that_cannot_force_the_answer_tool_while_thinking_answers_natively(
+        self,
+    ):
+        """Pinned to a tool, a thinking model got it unforced, answered in prose and failed.
+
+        Anthropic, Bedrock and OpenAI reasoning models cannot force a tool call while
+        they think: Pydantic AI then offers the `answer` tool unforced, the model ends
+        its turn in text, each turn spends an output retry, and the run fails with
+        `UnexpectedModelBehavior` - Bedrock refuses the request outright. Left
+        unmarked, the schema goes out as the provider's native JSON schema output.
+        """
+        seen: list[ModelRequestParameters] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(info.model_request_parameters)
+            return ModelResponse(parts=[TextPart('{"score": 87, "tier": "hot"}')])
+
+        thinking = ModelProfile(
+            supports_thinking=True,
+            thinking_always_enabled=True,
+            supports_json_schema_output=True,
+            forced_tool_choice_disables_thinking=True,
+        )
+        built = build_agent(
+            AgentSpec(name="Scorer", output_schema=_SCORE),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond, profile=thinking)):
+            result = await built.agent.run("Score this lead", deps=built.deps)
+
+        assert result.output == {"score": 87, "tier": "hot"}
+        assert [params.output_mode for params in seen] == ["native"]
+        assert seen[0].output_object is not None
+        assert seen[0].output_object.json_schema["required"] == ["score"]
+
+    @pytest.mark.anyio
+    async def test_a_model_that_can_force_the_answer_tool_still_calls_it(self):
+        seen: list[ModelRequestParameters] = []
+
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen.append(info.model_request_parameters)
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name=info.output_tools[0].name, args={"score": 3})]
+            )
+
+        built = build_agent(
+            AgentSpec(name="Scorer", output_schema=_SCORE),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            result = await built.agent.run("Score this lead", deps=built.deps)
+
+        assert result.output == {"score": 3}
+        assert [(params.output_mode, params.allow_text_output) for params in seen] == [
+            ("tool", False)
+        ]
+
+    @pytest.mark.anyio
+    async def test_a_non_strict_draft7_tuple_is_still_validated(self):
         schema = {
             "$schema": "http://json-schema.org/draft-07/schema#",
             **_shaped(
@@ -1530,15 +1697,34 @@ class TestAStructuredAnswer:
                 }
             ),
         }
-        validate = _fits_schema(schema)
-        assert validate({"field": [1, "ab"]}) == {"field": [1, "ab"]}
-        with pytest.raises(OutputSchemaRetry, match="field/1"):
-            validate({"field": [1, "too long"]})
+        answers = iter([{"field": [1, "too long"]}, {"field": [1, "ab"]}])
 
-    def test_a_parked_run_passes_the_schema_check_untouched(self):
-        """What a parked run ends with is not an answer, and is handed on untouched."""
-        parked = DeferredToolRequests()
-        assert _fits_schema(_SCORE)(parked) is parked
+        def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return ModelResponse(
+                parts=[ToolCallPart(tool_name=info.output_tools[0].name, args=next(answers))]
+            )
+
+        built = build_agent(
+            AgentSpec(name="Pair", output_schema=schema),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+        )
+        with built.agent.override(model=FunctionModel(respond)):
+            result = await built.agent.run("Pair them", deps=built.deps)
+
+        assert result.output == {"field": [1, "ab"]}
+        assert result.usage.requests == 2
+
+    def test_building_leaves_the_specs_own_schema_untouched(self):
+        """A parked run's provenance digests the stored schema, byte for byte."""
+        schema = {"$defs": {"n": {"type": "integer"}}, **_shaped({"$ref": "#/$defs/n"})}
+        stored = json.dumps(schema)
+        spec = AgentSpec(name="Counter", output_schema=schema)
+
+        built = build_agent(spec, _model_spec(), organization_id=uuid.uuid4())
+
+        assert json.dumps(spec.output_schema) == stored
+        assert built.recorder.relaxed_output_schema == []
 
     def test_a_free_text_agent_answers_in_text(self):
         built = build_agent(AgentSpec(name="Writer"), _model_spec(), organization_id=uuid.uuid4())
@@ -1833,6 +2019,15 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     with pytest.raises(BadRequestError, match="agent identity"):
         build_agent(spec, _model_spec(), organization_id=uuid.uuid4(), routine_action_check=policy)
     agent_id = uuid.uuid4()
+    with pytest.raises(BadRequestError, match="invocation namespace"):
+        build_agent(
+            spec,
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            agent_id=agent_id,
+            resources={"routine_behavior_namespace": None},
+            routine_action_check=policy,
+        )
     built = build_agent(
         spec,
         _model_spec(),
@@ -1846,4 +2041,78 @@ async def test_routine_tool_policy_is_bound_to_the_exact_agent_and_published_spe
     assert gate.routine_policy is not None
     tool = ToolDefinition(name="send", parameters_json_schema={})
     assert (await gate.routine_policy(tool)).required
-    policy.assert_awaited_once_with(agent_id, spec, tool)
+    policy.assert_awaited_once_with(agent_id, spec, tool, namespace="root")
+
+
+class TestUnattendedApproval:
+    """What a gated call does when nobody follows the run (#3959). Optional, so free."""
+
+    def test_a_spec_stored_before_the_field_existed_keeps_waiting(self):
+        stored = {
+            "spec_version": 16,
+            "name": "Support",
+            "instructions": "Be brief.",
+            "capabilities": [],
+            "mcp_servers": [],
+            "budget": None,
+        }
+
+        assert AgentSpec.model_validate(stored).unattended_approval == "wait"
+
+    def test_carrying_on_survives_a_yaml_round_trip(self):
+        spec = AgentSpec(name="Support", unattended_approval="continue")
+
+        assert AgentSpec.from_yaml(spec.to_yaml()) == spec
+
+    def test_anything_else_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Support", unattended_approval="sometimes")
+
+
+class TestTheHourlyBreaker:
+    """A share of the agent's month per clock hour, for runs nobody follows (#3959)."""
+
+    @staticmethod
+    def _limits(spec: AgentSpec, *, hourly: bool):
+        from app.agents.factory import _spend_limits
+
+        async def spent() -> Decimal:
+            return Decimal(0)
+
+        return _spend_limits(
+            spec,
+            agent_period_spend=spent,
+            org_period_spend=None,
+            org_monthly_budget_usd=None,
+            agent_hour_spend=spent if hourly else None,
+        )
+
+    def test_it_is_ten_percent_of_the_month_and_narrower_than_it(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        hour, month = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=True)
+
+        assert (hour.scope, hour.limit_usd) == (BudgetScope.HOUR, Decimal(10))
+        assert month.scope is BudgetScope.AGENT
+
+    def test_the_share_is_the_spec_s_to_change(self):
+        [hour, _] = self._limits(
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 25}), hourly=True
+        )
+
+        assert hour.limit_usd == Decimal("12.5")
+
+    def test_a_followed_run_or_an_uncapped_agent_has_none(self):
+        from app.agents.capabilities.budget import BudgetScope
+
+        followed = self._limits(AgentSpec(name="Ops", budget={"monthly_usd": 100}), hourly=False)
+        uncapped = self._limits(AgentSpec(name="Ops"), hourly=True)
+
+        assert [limit.scope for limit in followed] == [BudgetScope.AGENT]
+        assert uncapped == []
+
+    def test_a_share_outside_one_to_a_hundred_percent_is_refused(self):
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 0})
+        with pytest.raises(ValidationError):
+            AgentSpec(name="Ops", budget={"monthly_usd": 50, "hourly_percent": 101})

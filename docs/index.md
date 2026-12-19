@@ -1,8 +1,7 @@
 <div class="agenticos-hero" markdown>
 
-![AgenticOS](assets/logo-animated.svg){ .agenticos-hero__mark }
-
-<p class="agenticos-hero__name">AgenticOS</p>
+![AgenticOS](assets/logo-light.svg#only-light){ .agenticos-hero__mark }
+![AgenticOS](assets/logo-dark.svg#only-dark){ .agenticos-hero__mark }
 
 <p class="agenticos-hero__tagline">
 Open-source, self-hosted AI agent platform for your company's AI teammates. Build, run and govern agents on your own servers and models: shared chat, RAG, skills, a real browser, MCP, budgets, approvals and an audit trail.
@@ -222,7 +221,7 @@ live stays readable, so *what did this agent look like in March* has an answer.
 ## Check it
 
 Publish it and it runs the same way in every surface: the console's chat, a
-hosted page, an embedded widget, the HTTP API, Slack, Teams, Telegram, Mattermost, Discord, Matrix.
+hosted page, an embedded widget, the HTTP API, Slack, Teams, Telegram, Mattermost, Discord, Matrix, WhatsApp.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/agents/$AGENT_ID/run \
@@ -246,7 +245,7 @@ came from.
 | **[Knowledge](file-processing.md)** | Retrieval over your documents with three PDF parsers, your own chunking, OCR and image description — per collection, overridable per upload. Google Drive and S3 sync |
 | **[Skills](skills.md)** | Written know-how the agent loads only when it decides it is relevant |
 | **[Governance](governance.md)** | Monthly budgets, human approval, an audit trail, per-agent alerts |
-| **[Surfaces](channels.md)** | Web chat, a hosted page with no login, an embeddable widget, the HTTP API, a raw WebSocket for your own frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix — one runner behind all of them |
+| **[Surfaces](channels.md)** | Web chat, a hosted page with no login, an embeddable widget, the HTTP API, a raw WebSocket for your own frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix, WhatsApp — one runner behind all of them |
 | **[Secrets](secrets.md)** | Sealed per organization. No response, log line or audit entry ever carries a plaintext key |
 
 [The full list of features →](features.md)

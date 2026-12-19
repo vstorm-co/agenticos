@@ -2,19 +2,19 @@ Subject: A change of email address was requested on your [[app_name]] account
 
 Hi [[name]],
 
-Somebody asked to move this [[app_name]] account to:
+Somebody asked to move this [[app_name]] account to a new address.
 
-[[new_email]]
+New address: [[new_email]]
 
-Nothing has changed yet. Your account still uses this address, and it will keep
-using it unless that link is confirmed from the new address.
+Nothing has changed yet. Your account still uses this address, and it will keep using it unless the link sent to the new address is confirmed.
 
-If you did not ask for this, cancel it here. The link works without signing
-in, for [[expires_in]]:
+If you did not ask for this, cancel it. The link works without signing in, for [[expires_in]].
 
+Cancel this change:
 [[cancel_url]]
 
-Then change your password and tell whoever administers this deployment.
-Somebody may have your session.
+Then change your password and tell whoever administers this deployment. Somebody may have your session.
 
-- The [[app_name]] Team
+--
+You received this because it is the current address of a [[app_name]] account.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

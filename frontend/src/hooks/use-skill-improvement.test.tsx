@@ -67,3 +67,48 @@ it("reads the agents again once an attempt is applied or forked, since both move
 
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["agents"] });
 });
+
+it("prices and starts a search with its options and the agent that answers", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue([]);
+  vi.mocked(apiClient.post).mockResolvedValue({ id: "s1" });
+  const { result } = renderHook(() => useSkillImprovements("k1", { forkId: "f1", fromRun: null }), {
+    wrapper,
+  });
+  const search = {
+    mode: "search" as const,
+    search: { budget_usd: "2", grading_model_profile_id: null },
+    search_agent_id: "a1",
+  };
+
+  await result.current.estimate.mutateAsync(search);
+  await result.current.start.mutateAsync({ budgetUsd: "5", search });
+
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/k1/improvements/estimate", {
+    fork_id: "f1",
+    ...search,
+  });
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/k1/improvements", {
+    fork_id: "f1",
+    ...search,
+    budget_usd: "5",
+  });
+});
+
+it("prices and starts step by step without any search option", async () => {
+  vi.mocked(apiClient.get).mockResolvedValue([]);
+  vi.mocked(apiClient.post).mockResolvedValue({ id: "s1" });
+  const { result } = renderHook(() => useSkillImprovements("k1", { forkId: null, fromRun: null }), {
+    wrapper,
+  });
+
+  await result.current.estimate.mutateAsync(null);
+  await result.current.start.mutateAsync({ budgetUsd: "5" });
+
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/k1/improvements/estimate", {
+    fork_id: null,
+  });
+  expect(apiClient.post).toHaveBeenCalledWith("/skills/k1/improvements", {
+    fork_id: null,
+    budget_usd: "5",
+  });
+});

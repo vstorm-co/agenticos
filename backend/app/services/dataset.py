@@ -58,6 +58,7 @@ from app.repositories import (
     personal_data_repo,
     promotion_gate_repo,
     resource_grant_repo,
+    run_outcome_repo,
     user_repo,
 )
 from app.schemas.dataset import (
@@ -97,6 +98,7 @@ logger = logging.getLogger(__name__)
 
 # The most cases one dataset holds. The export cap, so every version of every
 # dataset can always be exported whole.
+from app.services.authz import PrincipalService
 from app.services.improvement_data import case_partition
 
 MAX_CASES = MAX_EXPORT_ROWS
@@ -198,7 +200,7 @@ def proposals_hidden_from(ctx: AuthContext) -> str | None:
     A draft from chats paraphrases what somebody else asked an agent, which only
     a reader of runs may see - the same gate drafting from chats takes.
     """
-    return None if ctx.has(Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
+    return None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else CaseOrigin.CONVERSATION.value
 
 
 def redact_credentials(text: str | None) -> tuple[str | None, int]:
@@ -308,7 +310,7 @@ type RunNeed = Literal["runs:view", "datasets:run"]
 def _run_needs(ctx: AuthContext, *, may_run: bool) -> list[RunNeed]:
     """What the caller lacks to run a dataset: starting an eval or scoring needs both."""
     needs: list[RunNeed] = []
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         needs.append("runs:view")
     if not may_run:
         needs.append("datasets:run")
@@ -431,7 +433,10 @@ class DatasetService:
         return names
 
     async def read(self, ctx: AuthContext, dataset_id: UUID) -> DatasetRead:
-        dataset = await self.get(ctx, dataset_id)
+        return await self.describe(ctx, await self.get(ctx, dataset_id))
+
+    async def describe(self, ctx: AuthContext, dataset: Dataset) -> DatasetRead:
+        """Serialize the row already authorized for this read or write."""
         can_edit = await self._can_edit(ctx, dataset)
         pending = (await self._pending(ctx, [dataset.id])).get(dataset.id, 0) if can_edit else 0
         stats = await self._stats(ctx, [dataset])
@@ -480,10 +485,9 @@ class DatasetService:
         that run's question - read from the run, so the question itself never
         travels in a URL. A run the caller may not read narrows to nothing.
 
-        Scoped like every shared resource: a role reaching the whole organization
-        lists everything, anyone else their own, the org-visible ones and those
-        shared with them - the set :func:`resolve_access` admits one row at a
-        time. `can_edit` costs one grant query for the page, not one per row.
+        Apply the role's view scope and explicit grants before counting and paging.
+        The shared tab narrows that set to rows shared by others. `can_edit` costs
+        one grant query for the page, not one per row.
         """
         asking = None
         if asked_by_run is not None:
@@ -517,12 +521,12 @@ class DatasetService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
-            edit_scope=ctx.scope_for(Perm.DATASETS_EDIT) if editable else None,
+            edit_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_EDIT) if editable else None,
             edit_ids=edit_ids,
-            run_scope=ctx.scope_for(Perm.DATASETS_RUN) if runnable else None,
+            run_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_RUN) if runnable else None,
             run_ids=run_ids,
             search=search,
             judge_id=judge_id,
@@ -565,7 +569,7 @@ class DatasetService:
         kept no question. Redacted as a case's input is when it is stored, so a
         question holding a credential still finds the case taken from it.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return None
         question = await conversation_repo.question_of_run(
             self.db, run_id=run_id, organization_id=ctx.organization_id
@@ -624,7 +628,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": dataset.name},
         )
-        return await self.read(ctx, dataset.id)
+        return await self.describe(ctx, dataset)
 
     async def update(self, ctx: AuthContext, dataset_id: UUID, data: DatasetUpdate) -> DatasetRead:
         """Update dataset metadata and helper settings without changing its case version."""
@@ -708,7 +712,7 @@ class DatasetService:
             target_id=str(dataset.id),
             details={"name": updated.name, "fields": sorted(update_data)},
         )
-        return await self.read(ctx, updated.id)
+        return await self.describe(ctx, updated)
 
     async def delete(self, ctx: AuthContext, dataset_id: UUID) -> None:
         """Delete a dataset with every version and case it held.
@@ -857,7 +861,7 @@ class DatasetService:
         origin. Source and conversation links protect a revision from an older writer;
         the upgrade requires old writers to stop before its backfill runs.
         """
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return set()
         readable = await ConversationService(self.db).readable(
             ctx,
@@ -884,13 +888,15 @@ class DatasetService:
         conversation can be probed.
         """
         message = await conversation_repo.get_message_by_id(self.db, message_id)
-        if message is None or (not ctx.has(Perm.RUNS_VIEW) and ctx.user_id is None):
+        if message is None or (
+            not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and ctx.user_id is None
+        ):
             raise NotFoundError(message="Message not found")
         try:
             conversation = await ConversationService(self.db).get_conversation(
                 message.conversation_id,
                 organization_id=ctx.organization_id,
-                user_id=None if ctx.has(Perm.RUNS_VIEW) else ctx.subject_id,
+                user_id=None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else ctx.subject_id,
                 ctx=ctx,
                 include_favourite=False,
             )
@@ -1258,11 +1264,23 @@ class DatasetService:
             noted_by=(
                 None
                 if note is None or case.source_run_id is None
-                else await message_rating_repo.noter_of(
-                    self.db, case.source_run_id, note, organization_id=ctx.organization_id
-                )
+                else await self._noter_of(ctx, case.source_run_id, note)
             ),
         )
+
+    async def _noter_of(self, ctx: AuthContext, run_id: UUID, note: str) -> UUID | None:
+        """Who wrote a case's note: a comment on the run's answer, or its `bad` outcome."""
+        rater = await message_rating_repo.noter_of(
+            self.db, run_id, note, organization_id=ctx.organization_id
+        )
+        if rater is not None:
+            return rater
+        outcome = (
+            await run_outcome_repo.bad_notes_for_runs(
+                self.db, [run_id], organization_id=ctx.organization_id
+            )
+        ).get(run_id)
+        return outcome[1] if outcome is not None and outcome[0] == note.strip() else None
 
     async def _held_case(
         self, ctx: AuthContext, dataset: Dataset, case_id: UUID
@@ -1563,7 +1581,7 @@ class DatasetService:
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise missing
-        reads_every_run = ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL
+        reads_every_run = PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
         try:
             conversation = await ConversationService(self.db).get_conversation(
                 message.conversation_id,
@@ -1635,6 +1653,22 @@ class DatasetService:
             self.db, message_ids=[turn.id for turn in reply], organization_id=ctx.organization_id
         )
         noted = next((notes[turn.id] for turn in reversed(reply) if turn.id in notes), None)
+        if noted is None:
+            # What came of the answer later says what was wrong with it, when
+            # nobody said so on the answer itself.
+            outcomes = await run_outcome_repo.bad_notes_for_runs(
+                self.db,
+                list({turn.run_id for turn in reply if turn.run_id is not None}),
+                organization_id=ctx.organization_id,
+            )
+            noted = next(
+                (
+                    outcomes[run]
+                    for turn in reversed(reply)
+                    if (run := turn.run_id) is not None and run in outcomes
+                ),
+                None,
+            )
         shown = earlier[:asked][-MAX_HISTORY_TURNS:] if with_history else []
         speakers = await self._speakers(
             [*shown, earlier[asked]],

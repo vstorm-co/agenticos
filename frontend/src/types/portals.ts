@@ -1,3 +1,4 @@
+import type { ConnectedAccount } from "@/types/mirage";
 /**
  * Types for trigger portals, mirroring the backend's `PortalRead`.
  *
@@ -30,6 +31,8 @@ export interface PortalPreset {
 
 /** One connectable service and the events it fires an agent on. */
 export interface PortalCatalogEntry {
+  connection_choices?: ConnectedAccount[];
+  native_provider?: "google" | "microsoft" | "slack" | "imap" | "odoo" | null;
   key: string;
   name: string;
   description: string;
@@ -65,6 +68,8 @@ export interface PortalCatalogEntry {
   poll_interval_minutes: number | null;
   /** Whether the grant covers every webhook scope - create vs re-authorize. */
   connection_covers_webhook_scopes: boolean;
+  /** Whether the grant holds the scopes the portal's workflow steps change mail with. */
+  connection_covers_write_scopes: boolean;
   /**
    * Why connecting cannot start yet, or null when it can. Three reasons, and the
    * count matters: the card used to choose its sentence with a two-way ternary,

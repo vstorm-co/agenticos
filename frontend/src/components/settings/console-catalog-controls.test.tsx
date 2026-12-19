@@ -76,7 +76,7 @@ it("does not fetch choices until explicitly choosing an allow-list and saves an 
   const view = mount();
   expect(env.mcpRead).toHaveBeenLastCalledWith("", "", "", 0, false);
   expect(env.skillRead).toHaveBeenLastCalledWith(false);
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   await userEvent.click(screen.getByRole("combobox", { name: "MCP gallery" }));
   await userEvent.click(screen.getByRole("option", { name: "Choose entries" }));
   expect(env.mcpRead).toHaveBeenLastCalledWith("", "", "", 0, true);
@@ -102,7 +102,7 @@ it("keeps selected keys across pages and searches, and supports removal and disc
   await userEvent.click(screen.getByRole("button", { name: "Remove GitHub" }));
   await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(screen.getByRole("button", { name: "Remove retired" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 });
 it.each(["all", "available", "inherit"] as const)("saves %s distinctly", async (mode) => {
   const view = mount("mcp_gallery", { mode: "allow-list", keys: [] });
@@ -193,5 +193,5 @@ it("discards a catalog draft through the navigation guard before leaving", async
   await act(() => useUnsavedChangesStore.getState().answer("discard"));
   expect(proceed).toHaveBeenCalledOnce();
   expect(screen.getByRole("checkbox", { name: "GitHub" })).not.toBeChecked();
-  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
 });

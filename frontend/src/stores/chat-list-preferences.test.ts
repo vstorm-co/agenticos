@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import { useChatListPreferencesStore as store } from "./chat-sidebar-store";
 beforeEach(() => {
-  store.setState({ groupedByUser: {} });
+  store.setState({ groupedByUser: {}, expandedByUser: {} });
   localStorage.removeItem("chat-list-preferences");
 });
 it("defaults to grouped without carrying another signed-in user's choice", () => {
@@ -20,4 +20,14 @@ it("restores a user's grouping choice across reloads", async () => {
   localStorage.setItem("chat-list-preferences", saved!);
   await store.persist.rehydrate();
   expect(store.getState().groupedByUser.alice).toBe(false);
+});
+it("keeps the list open until somebody folds it, and keeps that per account", async () => {
+  expect(store.getState().expandedByUser.alice ?? true).toBe(true);
+  store.getState().setExpanded("alice", false);
+  expect(store.getState().expandedByUser.bob ?? true).toBe(true);
+  const saved = localStorage.getItem("chat-list-preferences");
+  store.setState({ expandedByUser: {} });
+  localStorage.setItem("chat-list-preferences", saved!);
+  await store.persist.rehydrate();
+  expect(store.getState().expandedByUser.alice).toBe(false);
 });

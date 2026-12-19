@@ -98,7 +98,7 @@ describe("the per-person spend breakdown", () => {
 
     // Data-borne, not chrome: the names and figures came from the response.
     expect(await screen.findByText("Katarzyna Nowak")).toBeVisible();
-    expect(screen.getByText("$1.1000")).toBeVisible();
+    expect(screen.getByText("$1.10")).toBeVisible();
     // No display name stored - the email identifies the person instead.
     expect(screen.getByText("j.wisniewski@example.com")).toBeVisible();
     expect(screen.getByText("pages.runs.perPersonDisclosure")).toBeVisible();

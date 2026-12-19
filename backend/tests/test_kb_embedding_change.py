@@ -195,6 +195,23 @@ class TestAMoveNeedsProof:
         assert updated.await_args.kwargs["name"] == "Renamed"
         identified.assert_not_awaited()
 
+    async def test_a_base_whose_model_left_the_catalog_can_still_be_renamed(
+        self, service, monkeypatch, updated, identified
+    ) -> None:
+        """Editing metadata survives a retired model and preserves its embedding settings."""
+        kb = _keyed(embedding_model="text-embedding-retired")
+        _hold(monkeypatch, service, kb)
+
+        await service.update(
+            kb.id, KnowledgeBaseUpdate(name="Renamed", description="Kept"), ctx=_ctx()
+        )
+
+        assert updated.await_args.kwargs["name"] == "Renamed"
+        assert updated.await_args.kwargs["description"] == "Kept"
+        assert updated.await_args.kwargs["set_embedding_base_url"] is False
+        assert updated.await_args.kwargs["clear_embedding_secret"] is False
+        identified.assert_not_awaited()
+
     async def test_restating_what_the_base_already_has_is_not_a_move(
         self, service, monkeypatch, updated, identified, audit
     ) -> None:
@@ -713,14 +730,14 @@ async def test_member_can_edit_chunking_with_retained_keyed_docling_connection(
     from app.services.ingestion_config import IngestionConfig, IngestionConfigService
     from app.services.service_connection import ServiceConnectionService
 
-    config = IngestionConfig(pdf_parser="docling", docling_connection_id=ENDPOINT)
+    config = IngestionConfig(pdf_parser="docling", parser_connection_id=ENDPOINT)
     kb = _custom(ingestion_config=config.model_dump(mode="json"))
     _hold(monkeypatch, service, kb)
     for method in (
         "resolved_image_model",
         "check_llamaparse_secret",
         "check_ocr_endpoint",
-        "check_docling_connection",
+        "check_parser_connection",
     ):
         monkeypatch.setattr(IngestionConfigService, method, AsyncMock())
     visible = AsyncMock(

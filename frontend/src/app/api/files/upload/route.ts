@@ -3,6 +3,7 @@ import { bffRefusal } from "@/lib/server-api";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/session-cookie";
 
 const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:8000";
+const ORG_HEADER = "X-Organization-Id";
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,10 +14,15 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
 
-    const response = await fetch(`${BACKEND_URL}/api/v1/files/upload`, {
+    // The query names the agent the file is for, which decides how it is read. The
+    // organization header names the organization that agent and reader are found in;
+    // a member of several organizations without it is refused rather than guessed (#3989).
+    const organizationId = request.headers.get(ORG_HEADER);
+    const response = await fetch(`${BACKEND_URL}/api/v1/files/upload${request.nextUrl.search}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        ...(organizationId ? { [ORG_HEADER]: organizationId } : {}),
       },
       body: formData,
     });

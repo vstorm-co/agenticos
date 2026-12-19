@@ -240,6 +240,30 @@ async def update(
     return org
 
 
+async def lock_mcp_field_templates(db: AsyncSession, org_id: UUID) -> Organization | None:
+    """Refresh after taking the lock. Authentication may already have loaded this row."""
+    org = await get_by_id_for_update(db, org_id)
+    if org is not None:
+        await db.refresh(org, attribute_names=["mcp_field_templates"])
+    return org
+
+
+async def set_mcp_field_templates(
+    db: AsyncSession, org: Organization, templates: dict[str, JsonValue]
+) -> None:
+    org.mcp_field_templates = templates or None
+    await db.flush()
+
+
+async def set_member_setup(
+    db: AsyncSession, org: Organization, *, policy: dict[str, JsonValue] | None
+) -> Organization:
+    org.member_setup = policy
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_required_mfa(db: AsyncSession, org: Organization, *, required: bool) -> Organization:
     org.require_mfa = required
     await db.flush()
@@ -317,6 +341,16 @@ async def stop_proactivity_on(
     )
 
 
+async def set_max_agents_per_chat(
+    db: AsyncSession, org: Organization, *, limit: int
+) -> Organization:
+    """Write how many agents may take part in one console chat."""
+    org.max_agents_per_chat = limit
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
 async def set_welcome_dm(
     db: AsyncSession, org: Organization, *, enabled: bool, text: str | None
 ) -> Organization:
@@ -367,6 +401,14 @@ async def set_chat_approval_waiver(
     argument and so cannot express a boolean somebody deliberately set to false.
     """
     org.chat_may_waive_approvals = allowed
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def set_routine_trust(db: AsyncSession, org: Organization, *, allowed: bool) -> Organization:
+    """Allow or forbid routines here trusting their agent, for the reason above."""
+    org.routines_may_trust_agent = allowed
     await db.flush()
     await db.refresh(org)
     return org
@@ -433,6 +475,22 @@ async def set_speech_settings(
 
 
 async def delete(db: AsyncSession, org: Organization) -> None:
+    from app.db.models.deployment_settings import DeploymentSettings
+
+    # Clear both sides of the custom default before the organization's
+    # cascade reaches the restricted role reference.
+    await db.execute(
+        sql_update(DeploymentSettings)
+        .where(
+            DeploymentSettings.default_organization_id == org.id,
+            DeploymentSettings.default_organization_custom_role_id.is_not(None),
+        )
+        .values(
+            default_organization_id=None,
+            default_organization_role="member",
+            default_organization_custom_role_id=None,
+        )
+    )
     await db.delete(org)
     await db.flush()
 
@@ -706,6 +764,16 @@ async def set_currency(
 ) -> Organization:
     org.currency = currency
     org.reporting_quote = reporting_quote
+    await db.flush()
+    await db.refresh(org)
+    return org
+
+
+async def set_attachment_reader(
+    db: AsyncSession, org: Organization, *, reader: str, connection_id: UUID | None
+) -> Organization:
+    org.attachment_reader = reader
+    org.attachment_reader_connection_id = connection_id
     await db.flush()
     await db.refresh(org)
     return org

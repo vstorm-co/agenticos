@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, Boxes, FileText, Laptop } from "lucide-react";
+import { useId } from "react";
 
 import { CapabilityDetail } from "@/components/agents/capability-settings";
 import {
@@ -28,6 +29,8 @@ interface WorkspaceSectionProps {
   definition: CapabilityCatalogEntry | undefined;
   binding: CapabilityBindingSpec | undefined;
   onChange: (binding: CapabilityBindingSpec) => void;
+  skipDocumentTextCompanions?: boolean;
+  onSkipDocumentTextCompanionsChange?: (skip: boolean) => void;
   /** Forwarded to the panel, where the switch now lives - see `CapabilityDetail`. */
   onToggleEnabled?: () => void;
   /** Whether the caller may edit the spec at all - see `CapabilityDetail`. */
@@ -91,11 +94,14 @@ export function WorkspaceSection({
   definition,
   binding,
   onChange,
+  skipDocumentTextCompanions = false,
+  onSkipDocumentTextCompanionsChange,
   onToggleEnabled,
   readOnly,
   disabled,
 }: WorkspaceSectionProps) {
   const t = useTranslations("agents");
+  const attachmentTextId = useId();
   const { connections, error: connectionsError } = useSandboxConnections();
 
   // A deployment that did not register the capability has nothing to configure,
@@ -246,6 +252,31 @@ export function WorkspaceSection({
               onCheckedChange={(checked) => setConfig({ include_execute: checked })}
             />
           </div>
+          {backend === "state" ? (
+            <p className="text-muted-foreground text-xs">
+              {t(
+                skipDocumentTextCompanions
+                  ? "filesSkipAttachmentTextHint"
+                  : "filesAttachmentTextHint",
+              )}
+            </p>
+          ) : !readOnly && onSkipDocumentTextCompanionsChange ? (
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+              <div className="min-w-0">
+                <Label htmlFor={attachmentTextId}>{t("skipAttachmentText")}</Label>
+                <p id={`${attachmentTextId}-hint`} className="text-muted-foreground text-xs">
+                  {t("skipAttachmentTextHint")}
+                </p>
+              </div>
+              <Switch
+                id={attachmentTextId}
+                aria-describedby={`${attachmentTextId}-hint`}
+                checked={skipDocumentTextCompanions}
+                disabled={disabled}
+                onCheckedChange={onSkipDocumentTextCompanionsChange}
+              />
+            </div>
+          ) : null}
         </div>
       )}
     </div>

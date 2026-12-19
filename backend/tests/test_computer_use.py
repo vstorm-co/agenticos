@@ -1971,6 +1971,19 @@ class TestPublishingADesktopInTheSandbox:
             "connection."
         ]
 
+    async def test_a_boxd_sandbox_is_refused(self, monkeypatch: pytest.MonkeyPatch):
+        """Its runtime names a snapshot, not the desktop computer use drives."""
+        self._connection(monkeypatch, kind="boxd")
+        spec = self._spec(
+            {"id": "computer_use", "config": {"desktop": "sandbox"}}, self._on(runtime="desktop")
+        )
+
+        assert await self._problems(spec) == [
+            "Computer use's desktop needs the 'desktop' runtime, and the boxd connection "
+            "'Local sandbox' runs no runtime of ours. Put the sandbox on a sandbox service "
+            "connection."
+        ]
+
     async def test_a_connection_this_organization_does_not_have_is_left_to_the_sandbox_check(
         self, monkeypatch: pytest.MonkeyPatch
     ):

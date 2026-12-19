@@ -43,6 +43,16 @@ class OnboardingUpdate(BaseSchema):
     completed: Literal[True] | None = None
 
 
+class MemberSetupPolicy(BaseSchema):
+    """The organization's optional steps and handoff for invited members."""
+
+    model_config = ConfigDict(extra="forbid")
+    hide_models: bool = False
+    hide_first_task: bool = False
+    start_agent_id: UUID | None = None
+    default_model_profile_id: UUID | None = None
+
+
 class OnboardingAgent(BaseSchema):
     id: UUID
     name: str
@@ -80,6 +90,10 @@ class OnboardingRead(BaseSchema):
     can_configure_model: bool
     support_email: str | None
     agents: list[OnboardingAgent]
+    hide_member_models: bool = False
+    hide_member_first_task: bool = False
+    member_start_agent_id: UUID | None = None
+    member_starter_ready: bool = False
     setup_agent: OnboardingAgent | None = Field(
         default=None,
         description="An accessible shipped draft offering setup guidance only; not a runnable published agent",

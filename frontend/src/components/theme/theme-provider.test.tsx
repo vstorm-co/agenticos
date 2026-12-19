@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ThemeProvider } from "./theme-provider";
 import * as commands from "@/lib/desktop/commands";
+import * as chrome from "@/lib/mobile/chrome";
 import * as shell from "@/lib/desktop/shell";
 import { useThemeStore } from "@/stores/theme-store";
 import { useMotionStore } from "@/stores/motion-store";
@@ -222,6 +223,56 @@ describe("the look", () => {
     quiet.mockClear();
     render(<ThemeProvider>{null}</ThemeProvider>);
     expect(quiet).not.toHaveBeenCalled();
+  });
+
+  it("dresses the iPhone app's status bar, keyboard and sheets in the chosen theme", () => {
+    window.__AGENTICOS_SHELL__ = {
+      platform: "ios",
+      version: "0.2.0",
+      window: "main",
+      vibrancy: false,
+    };
+    const set = vi.spyOn(chrome, "setInterfaceStyle").mockResolvedValue();
+    const desktop = vi.spyOn(commands, "setAppearance").mockResolvedValue();
+    useThemeStore.setState({ theme: "dark" });
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    expect(set).toHaveBeenLastCalledWith("dark");
+
+    act(() => useThemeStore.setState({ theme: "system" }));
+    expect(set).toHaveBeenLastCalledWith("system");
+    expect(desktop).not.toHaveBeenCalled();
+  });
+
+  it("reports a phone whose chrome would not follow the theme", async () => {
+    window.__AGENTICOS_SHELL__ = {
+      platform: "ios",
+      version: "0.2.0",
+      window: "main",
+      vibrancy: false,
+    };
+    const refusal = new Error("refused");
+    vi.spyOn(chrome, "setInterfaceStyle").mockRejectedValue(refusal);
+    const report = vi.spyOn(shell, "reportShellFailure").mockImplementation(() => {});
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    await vi.waitFor(() =>
+      expect(report).toHaveBeenCalledWith(
+        "could not dress the phone's chrome in the chosen theme",
+        refusal,
+      ),
+    );
+  });
+
+  it("leaves the phone's chrome alone everywhere but the iPhone app", () => {
+    const set = vi.spyOn(chrome, "setInterfaceStyle").mockResolvedValue();
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    window.__AGENTICOS_SHELL__ = {
+      platform: "android",
+      version: "0.2.0",
+      window: "main",
+      vibrancy: false,
+    };
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    expect(set).not.toHaveBeenCalled();
   });
 
   it("follows a choice made in another window of the same origin", () => {

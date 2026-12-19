@@ -2,7 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { MarkdownContent } from "./markdown-content.impl";
+import { MediaSurfaceContext } from "@/lib/generated-media";
+import { useOrgStore } from "@/stores/org-store";
+import { MarkdownContent, pictureAddress } from "./markdown-content.impl";
 
 function markdown(content: string, onCiteClick?: (index: number) => void) {
   return render(<MarkdownContent content={content} onCiteClick={onCiteClick} />);
@@ -23,6 +25,13 @@ function markdown(content: string, onCiteClick?: (index: number) => void) {
  * is read out of the highlighter's token tree rather than assumed to be a string.
  */
 describe("rendering an answer", () => {
+  it("puts no syntax-tree node on the page as an attribute", () => {
+    const { container } = markdown(
+      "## Heading\n\nText with `code` and [a link](https://example.com).\n\n- item\n\n> quote\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```py\nx = 1\n```\n\n---",
+    );
+    expect(container.querySelectorAll("[node]")).toHaveLength(0);
+  });
+
   it("renders the usual Markdown furniture", () => {
     markdown(
       [
@@ -58,6 +67,27 @@ describe("rendering an answer", () => {
 
     expect(screen.getByRole("columnheader", { name: "name" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "Acme" })).toBeInTheDocument();
+  });
+
+  it("breaks a table cell's lines where a parser wrote <br>, and shows other HTML as text", () => {
+    markdown(
+      [
+        "| Date of<br>change | Ver-<br/>sion | Note |",
+        "| --- | --- | --- |",
+        "| 27 Feb | 2 | <b>bold</b> <br > |",
+      ].join("\n"),
+    );
+
+    const header = screen.getByRole("columnheader", { name: /^Date of\s*change$/ });
+    expect(header.querySelector("br")).not.toBeNull();
+    expect(header).not.toHaveTextContent("<br>");
+    expect(
+      screen.getByRole("columnheader", { name: /^Ver-\s*sion$/ }).querySelector("br"),
+    ).not.toBeNull();
+    const note = screen.getAllByRole("cell")[2]!;
+    expect(note).toHaveTextContent("<b>bold</b>");
+    expect(note.querySelector("b")).toBeNull();
+    expect(note.querySelector("br")).not.toBeNull();
   });
 
   it("keeps a figure on one line and a sentence free to wrap", () => {
@@ -228,14 +258,56 @@ describe("rendering an answer", () => {
     expect(container.querySelector("pre")).toHaveTextContent("print(1)");
   });
 
+  it("keeps live text in one node without restarting animations on replay", () => {
+    const text = "A series of tool results. ".repeat(100);
+    const { container, rerender } = render(<MarkdownContent content={text} streaming />);
+    const paragraph = container.querySelector("p")!;
+    expect(paragraph.childNodes).toHaveLength(1);
+    expect(container.querySelector(".stream-word")).toBeNull();
+    rerender(<MarkdownContent content={text + "done"} />);
+    expect(container.querySelector("p")).toBe(paragraph);
+    expect(paragraph).toHaveTextContent("done");
+    rerender(<MarkdownContent content="Setup" streaming="replay" />);
+    expect(container.querySelector(".stream-word")).toHaveTextContent("Setup");
+  });
+
   it("calls an unlabelled block text rather than leaving the header blank", () => {
     markdown("```\nsome output\n```");
 
     expect(screen.getByText("text")).toBeInTheDocument();
   });
 
+  it.each(["", "text", "plaintext"])("keeps a %s fence on one grid as it streams", (lang) => {
+    const diagram = "  Etap 1 ───┐\n            │\n  Etap 2 ◀──┘";
+    const start = "```" + lang + "\n" + diagram;
+    const { container, rerender } = render(<MarkdownContent content={start} streaming />);
+    const block = container.querySelector("pre");
+    const code = block?.querySelector("code");
+    expect(block).toHaveClass("overflow-x-auto", "whitespace-pre", "markdown-text-diagram");
+    expect(code).toHaveClass("block");
+    expect(code).not.toHaveClass("bg-foreground/8");
+    expect(code).not.toHaveClass("box-decoration-clone");
+    expect(code?.textContent).toBe(diagram + "\n");
+    rerender(<MarkdownContent content={start + "\n```"} />);
+    expect(container.querySelector("pre code")?.textContent).toBe(diagram + "\n");
+  });
+
+  it("keeps indented text unboxed and copies its exact whitespace", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    try {
+      const { container } = markdown("    heading\n      one   two\n\n      three");
+      const block = container.querySelector("pre code");
+      expect(block).not.toHaveClass("rounded");
+      expect(block?.parentElement).not.toHaveClass("markdown-text-diagram");
+      await userEvent.click(screen.getByRole("button", { name: /copy/i }));
+      expect(writeText).toHaveBeenCalledWith("heading\n  one   two\n\n  three\n");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("styles an inline code span differently from a block", () => {
-    // Inline code has no language class; that absence is what tells them apart.
     markdown("Use `npm install` first.");
 
     expect(screen.getByText("npm install")).toHaveClass("bg-foreground/8");
@@ -465,6 +537,64 @@ describe("images, and who is reading them", () => {
     render(<MarkdownContent content="![](https://attacker.test/px.png)" inertImages />);
 
     expect(screen.getByRole("link", { name: /not loaded/i })).toBeInTheDocument();
+  });
+});
+
+describe("document pictures", () => {
+  const id = "0b9c3a52-6f0e-4c1d-9a7b-2f1e0d3c4b5a";
+
+  it("draws a picture reference from the organization's knowledge base", () => {
+    useOrgStore.setState({ activeOrgId: "org-1" });
+    const { container } = render(<MarkdownContent content={`![The pump](picture:${id})`} />);
+
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/rag/pictures/${id}?organization_id=org-1`,
+    );
+  });
+
+  it("shows a hosted visitor the caption, since they cannot read the knowledge base", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![The pump](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("The pump")).toBeInTheDocument();
+  });
+
+  it("names an uncaptioned picture to a hosted visitor as an image not loaded", () => {
+    const { container } = render(
+      <MediaSurfaceContext.Provider value={{ kind: "hosted", publicKey: "pk" }}>
+        <MarkdownContent content={`![](picture:${id})`} />
+      </MediaSurfaceContext.Provider>,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).not.toContain("picture:");
+  });
+
+  it("writes an image out as its caption and address where links are inert", () => {
+    const { container } = render(
+      <MarkdownContent content="![a chart](https://example.test/chart.png)" inertLinks />,
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.textContent).toContain("a chart (https://example.test/chart.png)");
+  });
+
+  it("leaves other addresses and a missing organization alone", () => {
+    expect(pictureAddress("https://example.test/a.png", "org-1")).toBe(
+      "https://example.test/a.png",
+    );
+    expect(pictureAddress(`picture:${id}`, null)).toBe(`/api/rag/pictures/${id}`);
+  });
+
+  it("still sanitizes a script address", () => {
+    const { container } = render(<MarkdownContent content="[x](javascript:alert(1))" />);
+
+    expect(container.querySelector("a")?.getAttribute("href") ?? "").not.toContain("javascript");
   });
 });
 

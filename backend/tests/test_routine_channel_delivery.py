@@ -44,10 +44,13 @@ class _Fired:
             status=RunStatus.COMPLETED.value,
             conversation_id=self.run_chat,
             routine_policy={} if chat_mode is None else {"chat_mode": chat_mode},
+            partial_reason=None,
         )
-        self.answer = SimpleNamespace(id=uuid.uuid4(), role="assistant", guardrail_refused=False)
+        self.answer = SimpleNamespace(
+            id=uuid.uuid4(), role="assistant", guardrail_refused=False, role_perms=None
+        )
         self.run_messages: list[SimpleNamespace] = [
-            SimpleNamespace(id=uuid.uuid4(), role="user", guardrail_refused=False),
+            SimpleNamespace(id=uuid.uuid4(), role="user", guardrail_refused=False, role_perms=None),
             self.answer,
         ]
         self.agent = _agent(name="Nightly")
@@ -90,6 +93,7 @@ async def _fire(
     with (
         patch("app.services.agent_trigger.agent_trigger_repo") as repo,
         patch("app.services.agent_trigger.member_repo") as members,
+        patch("app.services.authz.principals.member_repo", new=members),
         patch("app.services.agent_trigger.conversation_repo") as conversations,
         patch("app.services.agent_trigger.record_audit", new=AsyncMock()),
         patch("app.services.agent_trigger.ConversationService") as access,
@@ -253,8 +257,29 @@ async def test_a_run_admitted_before_chat_modes_stores_its_answer_without_a_send
     target = uuid.uuid4()
     trigger = _trigger(answer_to="conversation", delivery_conversation_id=target)
 
-    await _fire(fired, trigger, session=_session(target), bot=_bot("telegram"))
+    with patch(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+    ) as account:
+        await _fire(fired, trigger, session=_session(target), bot=_bot("telegram"))
 
+    account.assert_any_await(fired.service.db, trigger.created_by_user_id, refresh=True)
     fired.messages.assert_awaited_once()
     fired.enqueue.assert_not_awaited()
     assert trigger.last_delivery_status == "delivered"
+
+
+async def test_a_legacy_run_cannot_deliver_after_its_recipient_is_deactivated() -> None:
+    fired = _Fired(chat_mode=None)
+    target = uuid.uuid4()
+    trigger = _trigger(answer_to="conversation", delivery_conversation_id=target)
+
+    with patch(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=False, is_app_admin=False)),
+    ):
+        await _fire(fired, trigger, session=_session(target), bot=_bot("telegram"))
+
+    fired.messages.assert_not_awaited()
+    fired.enqueue.assert_not_awaited()
+    assert trigger.last_delivery_status == "unavailable"

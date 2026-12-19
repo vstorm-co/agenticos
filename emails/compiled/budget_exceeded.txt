@@ -2,13 +2,16 @@ Subject: [[agent_name]] stopped on its budget
 
 [[agent_name]] in [[org_name]] stopped mid-run because a spending limit was reached.
 
-[[reason]]
+Limit: [[reason]]
+Spent by this run: [[reported_spent]]
 
-The run spent [[reported_spent]] before it was stopped. Nothing was charged past the
-limit - enforcement happens before each model request, not after.
+Nothing was charged past the limit. Enforcement happens before each model request, not after.
 
-Raise the limit on the agent, or leave it and the agent resumes when the period
-rolls over:
+Raise the limit on the agent, or leave it and the agent resumes when the period rolls over.
+
+Open the agent:
 [[run_url]]
 
-- The [[app_name]] Team
+--
+You received this because you get budget alerts for this agent. They can be turned off in your [[app_name]] notification settings.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

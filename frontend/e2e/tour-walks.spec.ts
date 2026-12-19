@@ -78,7 +78,11 @@ test("an organization's tour opens each settings tab it describes", async ({ pag
       await expect(page.getByRole("button", { name: "Edit workspace", exact: true })).toBeVisible();
     const tab = tabFor[title];
     if (tab)
-      await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("data-state", "active");
+      await expect(
+        page
+          .getByRole("navigation", { name: "Organizations", exact: true })
+          .getByRole("link", { name: tab, exact: true }),
+      ).toHaveAttribute("aria-current", "page");
   });
   expect(seen).toEqual(
     expect.arrayContaining(["Name and face", "Budget and approvals", "Proactivity", "Voice"]),

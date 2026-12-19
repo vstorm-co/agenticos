@@ -199,9 +199,10 @@ describe("FLOWS", () => {
   });
 
   it("gates each create on the permission that performs it", () => {
-    expect(FLOWS["create-agent"].permission).toBe(Perm.agentsEdit);
-    expect(FLOWS["create-skill"].permission).toBe(Perm.skillsEdit);
-    expect(FLOWS["create-kb"].permission).toBe(Perm.collectionsEdit);
+    expect(FLOWS["create-agent"].permission).toBe(Perm.agentsCreate);
+    expect(FLOWS["create-skill"].permission).toBe(Perm.skillsCreate);
+    expect(FLOWS["create-kb"].permission).toBe(Perm.collectionsCreate);
+    expect(FLOWS["create-event-source"].permission).toBe(Perm.eventSourcesCreate);
     expect(FLOWS["create-mcp"].permission).toBe(Perm.connectionsManage);
     // Anyone may create an organization, so its offer carries no permission.
     expect(FLOWS["create-org"].permission).toBeUndefined();
@@ -291,6 +292,7 @@ describe("flowForPage", () => {
     expect(flowForPage(ROUTES.MCP_SERVERS)).toBe("create-mcp");
     expect(flowForPage(ROUTES.ROUTINES)).toBe("create-routine");
     expect(flowForPage(ROUTES.EVENT_SOURCES)).toBe("create-event-source");
+    expect(flowForPage(ROUTES.SETTINGS_MEMORY)).toBe("create-memory");
     expect(flowForPage(ROUTES.DATASETS)).toBe("create-dataset");
     expect(flowForPage(ROUTES.WORKFLOWS)).toBe("create-workflow");
     expect(flowForPage(ROUTES.ORGS)).toBe("create-org");
@@ -367,7 +369,7 @@ describe("explore-chat", () => {
     expect(fork?.opensFlow).toBe("create-agent");
     // Gated on the permission that create needs, and shown only when there is no
     // published agent to chat with.
-    expect(fork?.permission).toBe(Perm.agentsEdit);
+    expect(fork?.permission).toBe(Perm.agentsCreate);
     expect(fork?.include?.({ ...EMPTY, hasPublishedAgent: true }, allow)).toBe(false);
     expect(fork?.include?.({ ...EMPTY, hasPublishedAgent: false }, allow)).toBe(true);
   });
@@ -379,7 +381,7 @@ describe("explore-chat", () => {
   });
 
   it("does not hand off to create-agent a reader who could not publish one", () => {
-    // The built-in Member role holds `agents:edit` and not `agents:publish`. Taking
+    // The built-in Member role holds `agents:create` and not `agents:publish`. Taking
     // the hand-off, create-agent's publish step and the whole chat tail after it are
     // permission-filtered away, so the walk ends on an unpublished draft and never
     // returns to the chat run this fork exists to unblock. Without publish the fork
@@ -394,10 +396,10 @@ describe("explore-chat", () => {
   });
 
   it("drops the build-an-agent fork for a reader who cannot create one", () => {
-    // No `agents:edit`, so the fork that would open create-agent is not offered —
+    // No `agents:create`, so the fork that would open create-agent is not offered —
     // the reader gets the descriptive tour, not a flow they could not run.
-    const canButNotAgentsEdit = (permission: Permission) => permission !== Perm.agentsEdit;
-    const ids = stepsForFlow(FLOWS["explore-chat"], EMPTY, canButNotAgentsEdit, NO_CHOICES).map(
+    const canButNotAgentsCreate = (permission: Permission) => permission !== Perm.agentsCreate;
+    const ids = stepsForFlow(FLOWS["explore-chat"], EMPTY, canButNotAgentsCreate, NO_CHOICES).map(
       (s) => s.id,
     );
     expect(ids).not.toContain("flow-chat-needs-agent");
@@ -438,28 +440,25 @@ describe("stepsForFlow", () => {
     expect(ids).not.toContain("flow-agent-model-add");
   });
 
-  it("does not walk a caller who cannot manage connections to add a model", () => {
-    // Adding a model is connections:manage; a builder without it would be led to
+  it("does not walk a caller who cannot manage models to add a model", () => {
+    // Adding a model is models:manage; an editor without it would be led to
     // a control the server hides. The step drops rather than dead-ending them.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.connectionsManage;
-    const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotConnections, NO_CHOICES).map(
+    const canButNotModels = (permission: Permission) => permission !== Perm.modelsManage;
+    const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotModels, NO_CHOICES).map(
       (step) => step.id,
     );
     expect(ids).not.toContain("flow-agent-model-add");
   });
 
   it("shows the model dead-end step only when the org has none and the caller cannot add one", () => {
-    // No model and no connections:manage: neither add (permission) nor pick (state)
+    // No model and no models:manage: neither add (permission) nor pick (state)
     // would show, so a bare walk would reach Publish with no model. The
     // informational step stands in, rather than the reader being led there in
     // silence.
-    const canButNotConnections = (permission: Permission) => permission !== Perm.connectionsManage;
-    const stranded = stepsForFlow(
-      FLOWS["create-agent"],
-      EMPTY,
-      canButNotConnections,
-      NO_CHOICES,
-    ).map((s) => s.id);
+    const canButNotModels = (permission: Permission) => permission !== Perm.modelsManage;
+    const stranded = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotModels, NO_CHOICES).map(
+      (s) => s.id,
+    );
     expect(stranded).toContain("flow-agent-model-none");
     expect(stranded).not.toContain("flow-agent-model-add");
     expect(stranded).not.toContain("flow-agent-model-pick");
@@ -470,12 +469,9 @@ describe("stepsForFlow", () => {
     expect(canAdd).not.toContain("flow-agent-model-none");
 
     // With a model already, neither the add nor the dead-end shows — just the pick.
-    const stocked = stepsForFlow(
-      FLOWS["create-agent"],
-      STOCKED,
-      canButNotConnections,
-      NO_CHOICES,
-    ).map((s) => s.id);
+    const stocked = stepsForFlow(FLOWS["create-agent"], STOCKED, canButNotModels, NO_CHOICES).map(
+      (s) => s.id,
+    );
     expect(stocked).toContain("flow-agent-model-pick");
     expect(stocked).not.toContain("flow-agent-model-none");
   });
@@ -506,9 +502,9 @@ describe("stepsForFlow", () => {
   });
 
   it("hides the knowledge fork from a caller who could not create a base", () => {
-    // No `collections:edit` and no base to attach, so the whole section drops
+    // No `collections:create` and no base to attach, so the whole section drops
     // rather than asking about a create the server would refuse.
-    const canButNotCollections = (permission: Permission) => permission !== Perm.collectionsEdit;
+    const canButNotCollections = (permission: Permission) => permission !== Perm.collectionsCreate;
     const ids = stepsForFlow(FLOWS["create-agent"], EMPTY, canButNotCollections, NO_CHOICES).map(
       (s) => s.id,
     );
@@ -624,12 +620,12 @@ describe("stepsForFlow", () => {
 });
 
 describe("a fork that is the flow's last step", () => {
-  it("is reachable: agents:edit plus collections:edit ends create-agent on a question", () => {
+  it("is reachable: agents:create plus collections:create ends create-agent on a question", () => {
     // The store advances a fork with a blind `index + 1`, on the claim that a
     // question is never a flow's last step. It can be. create-agent's tail — the
     // limits, the publish and the first chat run — is gated on `agents:publish`,
     // and the roles catalog is a per-organization matrix rather than a fixed set,
-    // so a role holding `agents:edit` and `collections:edit` and nothing else is
+    // so a role holding `agents:create` and `collections:create` and nothing else is
     // one an owner can build. Its walk ends on the knowledge fork, and Skip there
     // used to step past the end, clamp back onto the answered question, and offer
     // the same Skip again until the reader closed the coach.
@@ -639,7 +635,7 @@ describe("a fork that is the flow's last step", () => {
     // the walk when nothing follows. If a future flow edit gives this caller a step
     // after the fork, this test is the place that says the shape changed.
     const can = (permission: Permission) =>
-      permission === Perm.agentsEdit || permission === Perm.collectionsEdit;
+      permission === Perm.agentsCreate || permission === Perm.collectionsCreate;
     const steps = stepsForFlow(FLOWS["create-agent"], EMPTY, can, NO_CHOICES);
 
     expect(steps[steps.length - 1]?.id).toBe("flow-agent-knowledge-ask");
@@ -725,9 +721,18 @@ it("only offers project tracker publication when every required permission and c
   const state = { ...EMPTY, hasRunnableAgent: true };
   const flow = FLOWS["create-project-tracker"];
   expect(stepsForFlow(flow, state, allow, {})).toHaveLength(1);
-  for (const permission of [Perm.agentsPublish, Perm.tablesCreate]) {
+  for (const permission of [Perm.agentsPublish, Perm.tablesCreate, Perm.tablesEdit]) {
     expect(stepsForFlow(flow, state, (p) => p !== permission, {})).toHaveLength(0);
   }
   expect(stepsForFlow(flow, { ...state, hasRoomForAgent: false }, allow, {})).toHaveLength(0);
   expect(stepsForFlow(flow, EMPTY, allow, {})).toHaveLength(0);
+});
+
+it("guides a project editor to the import dialog before reviewing mappings", () => {
+  expect(flowForPage(ROUTES.PROJECTS)).toBe("import-project");
+  expect(FLOWS["import-project"].permission).toBe(Perm.projectsCreate);
+  expect(FLOWS["import-project"].steps).toMatchObject([
+    { target: "projects-import", signal: { kind: "opened" } },
+    { target: "project-import-dialog", inOverlay: true },
+  ]);
 });

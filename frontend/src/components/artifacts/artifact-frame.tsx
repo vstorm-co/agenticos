@@ -4,16 +4,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
+import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui";
+import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
 import {
   useArtifactActions,
   useAskingGate,
   type AskingGate,
+  type OpenTask,
+  type AgentRunView,
   type PausedRun,
 } from "@/hooks/use-artifact-actions";
+import { presentedFileAccess } from "@/lib/presented-file";
 import { useArtifactData, useArtifactReasons, useArtifactView } from "@/hooks/use-artifacts";
 import type { ArtifactTheme } from "@/types/artifact";
 import { cn } from "@/lib/utils";
@@ -306,6 +312,12 @@ export interface DataBridge {
   actions: ArtifactActionView[];
   /** Runs the page started that now wait on someone. */
   paused: PausedRun[];
+  /** Agent runs the page started, with their questions and presented files (#3898). */
+  agentRuns: AgentRunView[];
+  /** An agent run's questions were answered. */
+  answered: (runId: string) => void;
+  /** The person closed an agent run's card. */
+  dismiss: (runId: string) => void;
 }
 
 /** What a view that carries no actions offers: the same list every time. */
@@ -366,6 +378,22 @@ interface ArtifactFrameProps {
    * are not read again - the page has them.
    */
   fetchReasons?: boolean;
+  /** The App task open beside the page (#3712): its runs, answers and files are the page's. */
+  task?: OpenTask | null;
+  /** A run of the task moved, so what the console shows of it is read again. */
+  onTaskRun?: (taskId: string) => void;
+  onAutomaticTask?: (taskId: string) => void;
+}
+
+/** The fields the page's actions take files in: the only ones it may ask the person files for. */
+function fileFieldsOf(actions: readonly ArtifactActionView[]): ReadonlySet<string> {
+  return new Set(
+    actions.flatMap((action) =>
+      action.fields
+        .filter((field) => field.type === "file" || field.type === "files")
+        .map((field) => field.name),
+    ),
+  );
 }
 
 /**
@@ -395,6 +423,9 @@ export function ArtifactFrame({
   onBridge,
   fetchReasons = false,
   theme,
+  task = null,
+  onAutomaticTask,
+  onTaskRun,
 }: ArtifactFrameProps) {
   const t = useTranslations("artifacts");
   const ts = useTranslations("states");
@@ -441,21 +472,38 @@ export function ArtifactFrame({
   const { subscribes, onLoad } = useDataBridge(frame, nonce, payload, data.dataUpdatedAt);
 
   const actions = view.data?.actions ?? NO_ACTIONS;
+  const actionsEnabled = view.data?.actions_enabled === true;
   const run = useArtifactActions({
     artifactId,
     frame,
     nonce,
     versionId: view.data?.version.id ?? "",
-    enabled: view.data?.actions_enabled === true,
+    enabled: actionsEnabled,
     actions,
+    asking,
+    task,
+    onTaskRun,
+  });
+  const fileFields = useMemo(() => fileFieldsOf(actions), [actions]);
+  const taskBridge = useAppTaskBridge({
+    frame,
+    nonce,
+    enabled: actionsEnabled,
+    open: task,
+    automatic: onAutomaticTask
+      ? { artifactId, workflows: actions, select: onAutomaticTask }
+      : undefined,
+    fileFields,
     asking,
   });
   const { onLoad: onRunLoad } = run;
+  const { onLoad: onTaskLoad } = taskBridge;
   const loaded = useCallback(() => {
     onLoad();
     onRunLoad();
+    onTaskLoad();
     setLoadedNonce(nonce);
-  }, [onLoad, onRunLoad, nonce]);
+  }, [onLoad, onRunLoad, onTaskLoad, nonce]);
 
   const { refetch: refetchData } = data;
   const { refetch: refetchView } = view;
@@ -490,10 +538,10 @@ export function ArtifactFrame({
   // One object per change of either, and the callback read from a ref: a caller
   // passing an inline `onBridge` that stores the bridge in state would otherwise
   // re-render, hand a new callback, and be called again, forever.
-  const { paused } = run;
+  const { paused, agentRuns, answered, dismiss } = run;
   const bridge = useMemo<DataBridge>(
-    () => ({ refresh, status, actions, paused }),
-    [refresh, status, actions, paused],
+    () => ({ refresh, status, actions, paused, agentRuns, answered, dismiss }),
+    [refresh, status, actions, paused, agentRuns, answered, dismiss],
   );
   const report = useRef(onBridge);
   useEffect(() => {
@@ -535,6 +583,27 @@ export function ArtifactFrame({
         onCancel={run.cancel}
         onConfirm={() => void run.confirm()}
       />
+      <AppTaskFileDialog
+        request={taskBridge.choosing}
+        onDone={(files) => {
+          if (taskBridge.choosing !== null) taskBridge.finishChoosing(taskBridge.choosing, files);
+        }}
+      />
+      {taskBridge.opening?.presented && (
+        <FileViewer
+          file={{
+            name: taskBridge.opening.filename,
+            path: taskBridge.opening.presented.path,
+            size: taskBridge.opening.byte_size,
+            modifiedAt: taskBridge.opening.created_at,
+          }}
+          access={presentedFileAccess(
+            taskBridge.opening.presented,
+            taskBridge.opening.presented.path,
+          )}
+          onClose={taskBridge.closeOpening}
+        />
+      )}
     </>
   );
 }

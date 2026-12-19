@@ -27,6 +27,18 @@ async def get(
     return result.scalar_one_or_none()
 
 
+async def workspace_kind(
+    db: AsyncSession, connection_id: UUID, *, organization_id: UUID
+) -> str | None:
+    """The committed provider kind, bypassing a previously resolved ORM identity."""
+    return await db.scalar(
+        select(SandboxConnection.kind).where(
+            SandboxConnection.id == connection_id,
+            SandboxConnection.organization_id == organization_id,
+        )
+    )
+
+
 async def get_default(db: AsyncSession, *, organization_id: UUID) -> SandboxConnection | None:
     result = await db.execute(
         select(SandboxConnection).where(

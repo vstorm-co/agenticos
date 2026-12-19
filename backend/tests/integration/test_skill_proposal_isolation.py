@@ -13,7 +13,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.organization import Organization
 from app.db.models.user import User
-from app.services.agent_runner import AgentRunnerService
+from app.services.agent_runner import AdmittedAs, AgentRunnerService
 from app.services.skill_workspace import SkillChange
 
 pytestmark = pytest.mark.anyio
@@ -41,6 +41,7 @@ async def test_failed_proposal_flush_leaves_terminal_run_and_session_usable(db):
     prepared = SimpleNamespace(
         workspace=MagicMock(),
         project_workspace=None,
+        admitted_as=AdmittedAs(),
         spec=AgentSpec(name="Test"),
         materialised_skills=MagicMock(),
         ctx=ctx,

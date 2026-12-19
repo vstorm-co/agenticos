@@ -294,8 +294,8 @@ pub fn set_window_preferences(app: AppHandle, preferences: WindowView) -> Result
 }
 
 #[tauri::command]
-pub fn notify(app: AppHandle, notice: Notice) -> Result<(), String> {
-    notify::show(&app, notice)
+pub async fn notify(app: AppHandle, notice: Notice) -> Result<(), String> {
+    notify::show(&app, notice).await
 }
 
 /// What is waiting for this person, on the Dock icon and beside the tray icon.

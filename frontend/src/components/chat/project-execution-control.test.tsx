@@ -78,11 +78,10 @@ it("keeps project files visible and optional command pins collapsed", async () =
   await userEvent.click(automatic);
   expect(useWorkOnStore.getState().executionFor("chat")).toBeNull();
 });
-it("explains the configured workspace without project choices outside a project", () => {
+it("draws nothing outside a project, where there is nothing to choose", () => {
   env.project.data = null;
-  render(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
-  expect(screen.getByText(/uses its configured workspace/)).toBeVisible();
-  expect(screen.queryByRole("radio")).toBeNull();
+  const { container } = render(<ProjectExecutionControl agentCapabilities={["sandbox"]} />);
+  expect(container).toBeEmptyDOMElement();
 });
 it("ignores another project draft and preserves local folder consent", () => {
   useConversationStore.setState({ currentConversationId: null, pendingProjectId: "new-project" });

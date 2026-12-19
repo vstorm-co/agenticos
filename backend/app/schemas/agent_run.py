@@ -7,25 +7,12 @@ from uuid import UUID
 
 from pydantic import AliasPath, Field, model_validator
 
+from app.agents.failures import still_waiting_reason
+from app.db.models.agent_run import PartialReason
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import MessageRead
 from app.schemas.eval_run import EvalCaseLinkRead
-
-
-class ChatAskerRead(BaseSchema):
-    """The chat account that asked, for a run that ran as the binding's publisher.
-
-    Unverified: the name is what the account's owner typed on the platform.
-    """
-
-    platform: str
-    name: str = Field(
-        description="The display name, else the handle with an `@`, else the platform's user id"
-    )
-    bot_name: str | None = Field(
-        default=None,
-        description="The bot the chat reached the agent through; null once its binding is gone",
-    )
+from app.schemas.run_outcome import RunOutcomeRead
 
 
 class VoiceChainRead(BaseSchema):
@@ -89,6 +76,9 @@ class AgentRunRead(BaseSchema):
     agent_id: UUID
     agent_version_id: UUID | None = None
     user_id: UUID | None = None
+    trigger_id: UUID | None = Field(
+        default=None, description="The routine (schedule or event trigger) that fired this run"
+    )
     initiated_by_publisher_fallback: bool | None = Field(
         default=None,
         description="True when user_id is the publisher's authority, not the person who asked; null if unavailable",
@@ -146,6 +136,16 @@ class AgentRunRead(BaseSchema):
     cost_is_partial: bool = Field(
         description="True when a model in this run had no price - the cost is a floor"
     )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        description=(
+            "Set on a completed run whose answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. When several apply, the first listed wins. Null when "
+            "the answer is whole, and always null on a run that did not complete"
+        ),
+    )
     tool_args_repaired: int = Field(
         default=0,
         description=(
@@ -167,13 +167,8 @@ class AgentRunRead(BaseSchema):
     logfire_url: str | None = Field(
         default=None,
         description=(
-            "Where this run's trace can be read. Sent on the single-run read only: "
-            "resolving it needs the version's stored spec, because an agent may "
-            "redirect its traces to a client's own project, and a list of fifty "
-            "runs has no use for fifty trace links. Null when no organization and "
-            "project slug are configured - a `LOGFIRE_TOKEN` is a write credential "
-            "and carries neither, so the absence is a configuration fact rather "
-            "than a promise this schema is failing to keep"
+            "Link to this run's Logfire project, on the single-run read only. Null "
+            "when the project or trace ID is unknown."
         ),
     )
     prev_run_id: UUID | None = Field(
@@ -212,6 +207,13 @@ class AgentRunRead(BaseSchema):
             "the single-run read only"
         ),
     )
+    outcomes: list[RunOutcomeRead] = Field(
+        default_factory=list,
+        description=(
+            "What came of the run, as reported after it ended, the latest observed first. "
+            "Sent on the single-run read only"
+        ),
+    )
     origin: RunOriginRead | None = Field(
         default=None,
         description=(
@@ -228,7 +230,27 @@ class AgentRunRead(BaseSchema):
             "and a client should not resume it itself. Never true for an API key"
         ),
     )
-    error: str | None = None
+    error: str | None = Field(
+        default=None, description="Why the run failed or ended early. Null for a run still waiting"
+    )
+    waiting_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why a run waiting for approval did not continue once its calls were decided, "
+            "as a code: `ask_all_owner_lost_configuration`. A plain string, so a value "
+            "added later never breaks an older reader"
+        ),
+    )
+    undelivered_reason: str | None = Field(
+        default=None,
+        description=(
+            "Why the run's answer did not reach the person, when it did not: "
+            "`window_no_template` (a WhatsApp customer's 24-hour window had closed and the "
+            "bot has no late-answer template) or `window_template_failed` (the template "
+            "could not be sent). A plain string, so a value added later never breaks an "
+            "older reader. Null once delivered, and for every run delivered at once"
+        ),
+    )
     conversation_id: UUID | None = Field(
         default=None,
         description=(
@@ -281,6 +303,15 @@ class AgentRunRead(BaseSchema):
             "delegation left to reach is worse than no handle."
         ),
     )
+
+    @model_validator(mode="after")
+    def _a_waiting_reason_is_not_a_failure(self) -> AgentRunRead:
+        """Move the code a parked run keeps in `agent_runs.error` out of `error`."""
+        reason = still_waiting_reason(self.status, self.error)
+        if reason is not None:
+            self.waiting_reason = reason
+            self.error = None
+        return self
 
     @model_validator(mode="after")
     def _no_delegation_handle_without_a_delegation(self) -> AgentRunRead:
@@ -377,6 +408,26 @@ class RunTranscript(BaseSchema):
     )
     items: list[RunTranscriptMessage]
     total: int
+
+
+class ChatAskerRead(BaseSchema):
+    """The chat account that asked, for a run that ran as the binding's publisher.
+
+    Unverified: the name is what the account's owner typed on the platform.
+    """
+
+    platform: str
+    name: str = Field(
+        description="The display name, else the handle with an `@`, else the platform's user id"
+    )
+    bot_name: str | None = Field(
+        default=None,
+        description="The bot the chat reached the agent through; null once its binding is gone",
+    )
+    handle: str | None = Field(
+        default=None,
+        description="The account's handle, or a WhatsApp customer's masked number",
+    )
 
 
 class ApprovalRead(BaseSchema):
@@ -485,9 +536,14 @@ class ApprovalRead(BaseSchema):
             "How it was decided, which is not the same question as what was "
             "decided. `click` is somebody reading the arguments and pressing a "
             "button; `standing` is a conversation that had waived approvals in "
-            "advance, by the account `decided_by_user_id` names. Both are "
+            "advance, by the account `decided_by_user_id` names; `plan` is that "
+            "person's click on a plan listing this exact call. All are "
             "`approved`, and the record is only a record if it says which"
         ),
+    )
+    plan_approval_id: UUID | None = Field(
+        default=None,
+        description="The plan approval this call ran under, when `decided_via` is `plan`.",
     )
     note: str | None = None
     created_at: datetime | None = None
@@ -689,6 +745,13 @@ class CostSummary(BaseSchema):
         default=None, description="Start of the window these figures cover"
     )
     to_date: datetime | None = Field(default=None, description="End of it, or null for 'up to now'")
+    window_cost_usd: Decimal = Field(
+        description="Organization spend in the selected window, including ingestion, direct workflow charges and retained costs from deleted runs."
+    )
+    window_retained_usd: Decimal = Field(
+        description="Part of window_cost_usd retained by month after run deletion. "
+        "A partial month includes all retained charges for that month and can overstate the total."
+    )
     month_to_date_usd: Decimal
     partial_run_count: int = Field(
         default=0,

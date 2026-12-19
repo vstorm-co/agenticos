@@ -20,13 +20,14 @@ export interface GeneratedImagePayload {
 export function parseGeneratedImage(
   result: string,
   surface: MediaSurface = SESSION_SURFACE,
+  organizationId?: string | null,
 ): GeneratedImagePayload | null {
   try {
     const p = JSON.parse(result);
     if (p && typeof p === "object" && p.kind === "generated_image") {
       return {
         prompt: String(p.prompt ?? ""),
-        url: generatedMediaUrl(p, surface),
+        url: generatedMediaUrl(p, surface, organizationId),
       };
     }
   } catch {

@@ -5,13 +5,16 @@ The collection carries a `require(...)` gate; one project's routes delegate to
 would refuse a member a project somebody shared with them.
 """
 
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.api.deps import (
+    AppTaskSvc,
     Auth,
+    PortabilitySvc,
     ProjectExecutionReadinessSvc,
     ProjectResourceSvc,
     ProjectSvc,
@@ -20,10 +23,11 @@ from app.api.deps import (
     require,
 )
 from app.api.public_api import PUBLIC
-from app.api.routes.v1._workspace_bytes import file_response
+from app.api.routes.v1._workspace_bytes import UploadPart, file_response
 from app.core.config import settings
 from app.core.permissions import Perm
 from app.db.models.project_resource import ProjectResourceKind
+from app.schemas.app_task import AppTaskList
 from app.schemas.conversation import ProjectChatList
 from app.schemas.project import (
     ProjectCreate,
@@ -49,10 +53,68 @@ from app.schemas.project_tracking import (
     ProjectTrackingRead,
     ProjectTrackingReview,
 )
-from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing
+from app.schemas.resource_bundle import (
+    BundleDocumentCreate,
+    BundleDownloadCreate,
+    BundleImportCreate,
+    BundleImportRead,
+    BundlePreview,
+    BundleResourceKind,
+)
+from app.schemas.workspace import WorkspaceFileRead, WorkspaceListing, WorkspaceUploadProgress
 from app.services.sandbox_workspace import owner_label, stored_ceiling
 
 router = APIRouter(dependencies=[PUBLIC])
+
+
+@router.post(
+    "/bundle-import-preview",
+    response_model=BundlePreview,
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
+)
+async def preview_project_bundle(
+    data: BundleDocumentCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Review a selectable resource bundle before importing a private project."""
+    return await service.preview_project(ctx, data.text)
+
+
+@router.post(
+    "/bundle-import",
+    response_model=BundleImportRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
+)
+async def import_project_bundle(
+    data: BundleImportCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Create a private project and its reviewed dependencies without publishing."""
+    return await service.import_project(ctx, data)
+
+
+@router.get("/{project_id}/export-preview", response_model=BundlePreview)
+async def preview_project_export(
+    project_id: UUID, service: PortabilitySvc, ctx: Auth, published: bool = False
+) -> Any:
+    """List accessible project dependencies before selecting portable content."""
+    return await service.export_resource(
+        ctx, BundleResourceKind.PROJECT, project_id, metadata_only=True, published=published
+    )
+
+
+@router.post("/{project_id}/bundle-export", response_class=Response)
+async def download_project_bundle(
+    project_id: UUID, data: BundleDownloadCreate, service: PortabilitySvc, ctx: Auth
+) -> Any:
+    """Download the project configuration and selected linked definitions."""
+    content = await service.download_project(ctx, project_id, data)
+    return Response(
+        content=content,
+        media_type="application/json" if data.file_format == "json" else "application/yaml",
+        headers={
+            "Content-Disposition": f'attachment; filename="project-{project_id}.{data.file_format}"'
+        },
+    )
 
 
 @router.get("", response_model=ProjectList, dependencies=[Depends(require(Perm.PROJECTS_VIEW))])
@@ -72,7 +134,7 @@ async def list_projects(
     "",
     response_model=ProjectRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require(Perm.PROJECTS_EDIT))],
+    dependencies=[Depends(require(Perm.PROJECTS_CREATE))],
 )
 async def create_project(data: ProjectCreate, service: ProjectSvc, ctx: Auth) -> Any:
     """Create a project; it is private to its creator unless an audience is named."""
@@ -124,6 +186,35 @@ async def list_project_chats(
     """
     items, total = await service.chats(ctx, project_id, skip=skip, limit=limit)
     return ProjectChatList(items=items, total=total)
+
+
+@router.get("/{project_id}/tasks", response_model=AppTaskList)
+async def list_project_tasks(
+    project_id: UUID,
+    service: AppTaskSvc,
+    ctx: Auth,
+    status: list[str] = Query(default_factory=list, description="Only tasks in these statuses"),
+    workflow_id: UUID | None = Query(None, description="Only tasks with a run of this workflow"),
+    since: datetime | None = Query(None, description="Active at or after"),
+    until: datetime | None = Query(None, description="Active before"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+) -> Any:
+    """The Project's Workflow runs, grouped into the App tasks they were submitted for.
+
+    Only runs submitted for this Project: never a member's personal tasks, nor work
+    for another Project that used the same App or workflow.
+    """
+    return await service.list_for_project(
+        ctx,
+        project_id,
+        statuses=status,
+        workflow_id=workflow_id,
+        since=since,
+        until=until,
+        skip=skip,
+        limit=limit,
+    )
 
 
 @router.get("/{project_id}/files", response_model=WorkspaceListing)
@@ -185,6 +276,14 @@ async def upload_project_file(
     # a chunked upload with no Content-Length would otherwise get.
     data = await file.read(settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1)
     return {"path": await service.add_file(ctx, project_id, path=target, data=data)}
+
+
+@router.post("/{project_id}/files/parts", response_model=WorkspaceUploadProgress)
+async def upload_project_part(
+    project_id: UUID, service: ProjectSvc, ctx: Auth, part: UploadPart
+) -> Any:
+    """Upload a large original to a sandboxd project in ordered 8 MiB slices."""
+    return await service.add_file_part(ctx, project_id, part)
 
 
 @router.post("/{project_id}/folders", status_code=status.HTTP_201_CREATED, response_model=None)
@@ -252,7 +351,7 @@ async def move_project_workspace(
     """Queue a verified copy to a different sandbox. Writes and new runs wait until it ends.
 
     Transfers preserve user files and empty folders, with a limit of 10,000 entries,
-    64 MiB per file and 1 GiB total. Symbolic links must be removed first. The old
+    100 MiB per file, subject to the project quota. Symbolic links must be removed first. The old
     workspace remains selected on failure; the target is activated only after verification.
     """
     return await service.queue(ctx, project_id, data)

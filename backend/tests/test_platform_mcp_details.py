@@ -136,13 +136,17 @@ async def test_draft_nodes_can_be_found_without_loading_configurations(api: Magi
     api.request.return_value = {
         "draft_revision": 7,
         "draft_graph": {
+            "bindings": [
+                {"target_node_id": str(ID), "target_field": "url"},
+                {"target_node_id": str(OTHER), "target_field": "output"},
+            ],
             "nodes": [
                 {
                     "id": str(ID),
                     "definition_id": "http.request",
                     "config": {"url": "https://example.com"},
                 }
-            ]
+            ],
         },
     }
     tools = functions(api)
@@ -151,6 +155,7 @@ async def test_draft_nodes_can_be_found_without_loading_configurations(api: Magi
     assert "config" not in result["items"][0]
     node = await tools["get_workflow_definition_node"](OTHER, ID)
     assert node["draft_revision"] == 7 and node["node"]["config"]["url"] == "https://example.com"
+    assert node["bindings"] == [{"target_node_id": str(ID), "target_field": "url"}]
     with pytest.raises(ToolError, match="not found"):
         await tools["get_workflow_definition_node"](OTHER, OTHER)
     api.request.return_value = {"draft_revision": 0, "draft_graph": None}

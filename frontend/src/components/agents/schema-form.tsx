@@ -4,7 +4,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronRight, Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
+import { Cloud, Container, Eye, EyeOff, Globe, Laptop, Network } from "lucide-react";
 
 import {
   Checkbox,
@@ -20,6 +20,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
+import { ToolBudgetsEditor, type ToolChoice } from "@/components/agents/tool-budgets-editor";
 import { BrandIcon, type BrandName } from "@/components/icons/brand-icon";
 import { useModelProviders } from "@/hooks";
 import { ProviderIcon } from "@/components/vault/provider-icon";
@@ -68,6 +69,8 @@ interface SchemaFormProps {
   copyFor?: FieldCopyFor;
   /** Restore incompatible choices if the user switches back in this editor session. */
   rememberConditionalValues?: boolean;
+  /** The tools a budget field may name, where the form is for an agent that has some. */
+  toolChoices?: readonly ToolChoice[];
 }
 
 /**
@@ -99,6 +102,7 @@ export function SchemaForm({
   errors,
   copyFor,
   rememberConditionalValues,
+  toolChoices,
 }: SchemaFormProps) {
   const lastEdit = useRef<{
     value: Record<string, unknown>;
@@ -141,6 +145,7 @@ export function SchemaForm({
       disabled={disabled}
       error={errors?.[key]}
       copy={copyFor?.(key) ?? null}
+      toolChoices={toolChoices}
       onChange={(fieldValue) => set(key, fieldValue)}
     />
   );
@@ -206,7 +211,6 @@ function AdvancedFields({ open, children }: { open: boolean; children: React.Rea
   return (
     <NativeDisclosure className="group" open={open}>
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-        <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
         {t("advancedSettings")}
       </summary>
       <div className="mt-3 space-y-4">{children}</div>
@@ -223,6 +227,7 @@ interface SchemaFieldProps {
   disabled?: boolean;
   error?: string;
   copy: FieldCopy | null;
+  toolChoices?: readonly ToolChoice[];
   onChange: (value: unknown) => void;
 }
 
@@ -235,6 +240,7 @@ function SchemaField({
   disabled,
   error,
   copy,
+  toolChoices,
   onChange,
 }: SchemaFieldProps) {
   const t = useTranslations("agents");
@@ -287,31 +293,44 @@ function SchemaField({
   // A list is edited as text and stored as an array, so the text is state of its
   // own. Deriving it from the array instead would re-render the separator away
   // the moment it is typed, leaving a field nobody can put a second entry in.
-  const [listText, setListText] = useState(() => (Array.isArray(value) ? value.join(", ") : ""));
+  // An omitted list shows its schema default: the backend applies it, and a blank
+  // box would read as no filter at all.
+  const [listText, setListText] = useState(() => {
+    const shown = Array.isArray(value) ? value : Array.isArray(fallback) ? fallback : [];
+    return shown.join(kind === "lineList" ? "\n" : ", ");
+  });
   const errorId = `${id}-error`;
   const invalid =
     error === undefined ? undefined : { "aria-invalid": true, "aria-describedby": errorId };
 
+  const heading = (
+    <Label htmlFor={id} title={property["x-hint"]}>
+      {label}
+      {required && <span className="text-muted-foreground"> *</span>}
+      {property["x-hint"] !== undefined && (
+        <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      )}
+    </Label>
+  );
+  // Prose is edited in the Markdown editor, whose Preview shares the label's row.
+  const prose = kind === "string" && multiline;
+
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <Label htmlFor={id} title={property["x-hint"]}>
-          {label}
-          {required && <span className="text-muted-foreground"> *</span>}
-          {property["x-hint"] !== undefined && (
-            <span className="sr-only">{`. ${property["x-hint"]}`}</span>
+      {!prose && (
+        <div className="flex items-center justify-between gap-3">
+          {heading}
+          {kind === "boolean" && (
+            <Switch
+              id={id}
+              checked={value === undefined ? fallback === true : value === true}
+              onCheckedChange={onChange}
+              disabled={disabled}
+              {...invalid}
+            />
           )}
-        </Label>
-        {kind === "boolean" && (
-          <Switch
-            id={id}
-            checked={value === undefined ? fallback === true : value === true}
-            onCheckedChange={onChange}
-            disabled={disabled}
-            {...invalid}
-          />
-        )}
-      </div>
+        </div>
+      )}
 
       {kind === "suggested" && (
         <>
@@ -491,9 +510,36 @@ function SchemaField({
           // absent list is "no restriction", where `[]` is a list of nothing.
           onChange={(event) => {
             setListText(event.target.value);
-            onChange(parseList(event.target.value));
+            onChange(parseList(event.target.value) ?? clearedList(fallback));
           }}
           {...invalid}
+        />
+      )}
+
+      {kind === "lineList" && (
+        <Textarea
+          id={id}
+          rows={4}
+          value={listText}
+          placeholder={t("onePerLine")}
+          disabled={disabled}
+          spellCheck={false}
+          className="font-mono text-base md:text-xs"
+          onChange={(event) => {
+            setListText(event.target.value);
+            onChange(parseLines(event.target.value) ?? clearedList(fallback));
+          }}
+          {...invalid}
+        />
+      )}
+
+      {kind === "toolBudgets" && (
+        <ToolBudgetsEditor
+          id={id}
+          value={isBudgetMap(value) ? value : undefined}
+          choices={toolChoices ?? []}
+          disabled={disabled}
+          onChange={onChange}
         />
       )}
 
@@ -514,6 +560,7 @@ function SchemaField({
         <MarkdownEditor
           id={id}
           label={label}
+          toolbar={heading}
           rows={10}
           value={typeof value === "string" ? value : typeof fallback === "string" ? fallback : ""}
           disabled={disabled}
@@ -662,8 +709,10 @@ type FieldKind =
   | "enum"
   | "suggested"
   | "stringList"
+  | "lineList"
   | "choiceList"
-  | "modelProfile";
+  | "modelProfile"
+  | "toolBudgets";
 
 /**
  * The values a field suggests without restricting itself to them.
@@ -688,6 +737,7 @@ function suggestions(property: JsonSchemaProperty): string[] | null {
  */
 function resolveKind(property: JsonSchemaProperty): FieldKind {
   if (property["x-widget"] === "model-profile") return "modelProfile";
+  if (property["x-widget"] === "tool-budgets") return "toolBudgets";
   // Before the enum check: a field carrying suggestions is an *open* string
   // that happens to know the usual answers, and rendering it as a closed
   // select would forbid the unusual one it exists to allow.
@@ -696,7 +746,9 @@ function resolveKind(property: JsonSchemaProperty): FieldKind {
   // for a closed set of values is a way to type one the backend will refuse.
   if (enumChoices(property) !== null) return "enum";
   if (listChoices(property) !== null) return "choiceList";
-  if (isStringList(property)) return "stringList";
+  // A path or a pattern can hold a space or a comma, so a field that says it is
+  // edited a line at a time must not be split on either.
+  if (isStringList(property)) return property["x-textarea"] === true ? "lineList" : "stringList";
 
   const candidates = property.anyOf
     ? property.anyOf.map((entry) => entry.type)
@@ -752,9 +804,37 @@ function isStringList(property: JsonSchemaProperty): boolean {
   return branch.type === "array" && branch.items?.type === "string";
 }
 
+/** A stored map of tool id to number, which is all the per-tool budget field holds. */
+function isBudgetMap(value: unknown): value is Record<string, number> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((entry) => typeof entry === "number")
+  );
+}
+
 /** The entries typed into a list field, or `undefined` when it is blank. */
 function parseList(text: string): string[] | undefined {
   const entries = text.split(/[\s,]+/).filter((entry) => entry !== "");
+  return entries.length === 0 ? undefined : entries;
+}
+
+/**
+ * What a cleared list field stores. Nothing, unless the schema gives it a default:
+ * the backend would apply that default again to an omitted list while the box
+ * showed none, so the member's choice is sent as the empty list the server answers.
+ */
+function clearedList(fallback: unknown): string[] | undefined {
+  return Array.isArray(fallback) && fallback.length > 0 ? [] : undefined;
+}
+
+/** The entries typed one per line, or `undefined` when it is blank. */
+function parseLines(text: string): string[] | undefined {
+  const entries = text
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
   return entries.length === 0 ? undefined : entries;
 }
 

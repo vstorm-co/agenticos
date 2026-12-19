@@ -152,7 +152,7 @@ export function SpeechKeyField({
           <SelectTrigger id={id}>
             <SelectValue placeholder={t("speechKey.choose")} />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent empty={t("noKeysYet")}>
             {keys.map((key) => (
               <SelectItem key={key.id} value={key.id} textValue={key.name}>
                 <ProviderRow provider={provider} name={key.name} hint={key.hint} />

@@ -2,17 +2,17 @@
 
 import Link from "next/link";
 import type { ApprovalMode } from "@/stores/chat-controls-store";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import { locksAskAll, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useId, useMemo, useRef, useState, useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Check, Cpu, HelpCircle, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
+import { Check, Cpu, CircleHelp, Settings2, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { RememberedApprovals } from "./remembered-approvals";
-import { ChatComposerControls } from "./chat-layout";
-import { useMainChat } from "./main-chat-context";
+import { ChatComposerControls, type ConversationMenu } from "./chat-layout";
+import { useMinimalComposer } from "./main-chat-context";
 import { ChatModelPicker } from "./chat-model-picker";
 import { WorkOn, ConversationNotifications } from "./work-on";
 import { YourConnections } from "./your-connections";
@@ -33,17 +33,24 @@ import { useShell } from "@/hooks/use-shell";
 import { isDesktopShell } from "@/lib/desktop/shell";
 
 /** Offered in this order: what the agent says, then looser, then tighter. */
-const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_all", "ask_all"];
+const APPROVAL_MODES: readonly ApprovalMode[] = ["follow_agent", "approve_everything", "ask_all"];
 
 /** The three answers to "how much do I want to be asked", server-side names. */
 export type { ApprovalMode } from "@/stores/chat-controls-store";
 
 interface ChatControlsProps {
-  settingsOnly?: boolean;
   /** One compact entry point above a narrow main chat. */
   floating?: boolean;
-  approvalDisabled?: boolean;
+  /** The main chat's readings of what this conversation has used. */
   usageSlot?: ReactNode;
+  /** The readings in a few characters, beside the closed Usage row. */
+  usageSummary?: ReactNode;
+  /** The main chat's open conversation, heading the ⋯ panel with its actions. */
+  conversation?: ConversationMenu;
+  /** Opens the chat's workspace from the ⋯ on a phone. */
+  onOpenWorkspace?: () => void;
+  /** A reading is near its limit. */
+  attention?: boolean;
   agentCapabilities?: readonly string[] | null;
   /** The model profile this conversation runs on, or null for the agent's own. */
   onModelProfileChange?: (profileId: string | null) => void;
@@ -87,17 +94,19 @@ interface ChatControlsProps {
  *   permission and no ceiling.
  */
 export function ChatControls({
-  settingsOnly = false,
   floating = false,
-  approvalDisabled = false,
   usageSlot,
+  usageSummary,
+  conversation,
+  onOpenWorkspace,
+  attention = false,
   onModelProfileChange,
   onApprovalModeChange,
   agentModel = null,
   agentCapabilities = null,
 }: ChatControlsProps) {
   const t = useTranslations("chat.controls");
-  const mainChat = useMainChat();
+  const minimalComposer = useMinimalComposer();
   const panel = useRef<HTMLDivElement>(null);
   const tCommon = useTranslations("common");
   const waiverHintId = useId();
@@ -110,6 +119,7 @@ export function ChatControls({
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const { agents } = useAgents();
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
+  const askAllLocked = locksAskAll(selectedAgent);
   const personalModel = selectedAgent?.personal_model_key === true;
   const personalHarness = selectedAgent?.personal_coding_harness ?? null;
   // What the agent reaches, kept apart from the model it runs on: the folder,
@@ -136,7 +146,7 @@ export function ChatControls({
     modelProfileId: profileId,
     approvalMode,
     update: savePreferences,
-  } = useSavedChatControls(mayWaive);
+  } = useSavedChatControls(mayWaive, askAllLocked);
   const setProfileId = (modelProfileId: string | null) => savePreferences({ modelProfileId });
   const setApprovalMode = (approvalMode: ApprovalMode) => savePreferences({ approvalMode });
   useEffect(() => {
@@ -155,14 +165,15 @@ export function ChatControls({
   }, [selectedProfile, agentModel, t]);
   const hasOverride = profileId !== null || approvalMode !== "follow_agent";
 
-  if (mainChat)
+  if (minimalComposer)
     return (
       <ChatComposerControls
-        settingsOnly={settingsOnly || floating}
         floating={floating}
-        approvalDisabled={approvalDisabled}
-        onApprovalModeChange={onApprovalModeChange}
         usageSlot={usageSlot}
+        usageSummary={usageSummary}
+        conversation={conversation}
+        onOpenWorkspace={onOpenWorkspace}
+        attention={attention}
         desktop={desktop}
         harnesses={harnesses}
         agentCapabilities={agentCapabilities}
@@ -235,7 +246,7 @@ export function ChatControls({
             type="button"
             aria-label={tCommon("close")}
             onClick={() => setOpen(false)}
-            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
+            className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit flex size-8 items-center justify-center rounded-lg outline-none focus-visible:ring-2"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -341,7 +352,9 @@ export function ChatControls({
                     // approvals here" is a fact worth reading, where a menu that is
                     // one item shorter for some people is a menu nobody can reason
                     // about. The reason is said beneath it.
-                    const offered = mode !== "approve_all" || mayWaive;
+                    const offered =
+                      (mode !== "approve_everything" || mayWaive) &&
+                      (mode !== "ask_all" || !askAllLocked);
                     return (
                       <button
                         key={mode}
@@ -351,6 +364,7 @@ export function ChatControls({
                         aria-label={t(`mode.${mode}`)}
                         aria-describedby={`${waiverHintId}-${mode}`}
                         disabled={!offered}
+                        title={mode === "ask_all" && askAllLocked ? t("askAllLocked") : undefined}
                         onClick={() => {
                           setApprovalMode(mode);
                           onApprovalModeChange?.(mode);
@@ -387,6 +401,11 @@ export function ChatControls({
                     );
                   })}
                 </div>
+                {askAllLocked && (
+                  <p className="text-muted-foreground mt-2 text-xs leading-relaxed">
+                    {t("askAllLocked")}
+                  </p>
+                )}
                 {can(Perm.approvalsDecide) && <RememberedApprovals />}
                 {!mayWaive && (
                   <div className="text-muted-foreground mt-2 space-y-2 text-xs leading-relaxed">
@@ -426,7 +445,7 @@ export function ChatControls({
                     }}
                     className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs transition-colors"
                   >
-                    <HelpCircle className="h-3.5 w-3.5" aria-hidden />
+                    <CircleHelp className="h-3.5 w-3.5" aria-hidden />
                     {tOnboarding("pageHelp")}
                   </button>
                 </div>

@@ -1,11 +1,13 @@
 """Each organization's AI Architect: always there, ready to talk (#2063).
 
-Nobody has to install it. The first time anybody in an organization opens the
-console, the widget asks for the assistant and it is installed: an ordinary agent
-from the *Architect* template, shared with the whole organization, bound to
-the platform's own MCP server, and published on the organization's first model.
-An organization with no model yet gets it as a draft, and the widget says so - an
-administrator connects a model, and the next look publishes it.
+Nobody has to install it. A new organization is created with it and with the
+AgenticOS agent beside it (:meth:`AssistantService.seed`); one created before
+that gets both the first time anybody opens the console and the widget asks for
+the assistant. Each is an ordinary agent from its shipped template, shared with
+the whole organization, bound to the platform's own MCP server, and published on
+the organization's first model. An organization with no model yet has them as
+drafts, and the widget says so - an administrator connects a model, and the
+next look publishes them.
 
 It is installed as the organization's owner, because the person who happens to
 open the console first may not be allowed to create agents. Who may talk to it is
@@ -26,9 +28,10 @@ from app.core.exceptions import (
     AppException,
     AuthorizationError,
     BadRequestError,
+    ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent, AgentStatus
 from app.db.models.agent_run import RunStatus
 from app.db.models.organization_assistant import OrganizationAssistant
@@ -40,17 +43,21 @@ from app.repositories import (
     credential_repo,
     member_repo,
     organization_assistant_repo,
+    organization_repo,
     skill_repo,
 )
-from app.repositories.agent_run import RunFilters
+from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.schemas.assistant import (
     AssistantConfigurationRead,
     AssistantRead,
     AssistantSignals,
+    AssistantStatus,
     AssistantUpdate,
 )
 from app.services import agent_templates, skill_library
 from app.services.agent_registry import AgentRegistryService, slugify
+from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.model_profile import choosable_for_others
 from app.services.sandbox_connection import SandboxConnectionService
 from app.services.skills import LibraryRefresh, SkillService
@@ -85,7 +92,7 @@ class AssistantService:
 
     async def configuration(self, ctx: AuthContext) -> AssistantConfigurationRead:
         """Read only an existing row; install and refresh are separate explicit changes."""
-        if not ctx.has(Perm.ORG_SETTINGS):
+        if not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             raise AuthorizationError(
                 message="Reading assistant configuration requires org:settings"
             )
@@ -96,70 +103,97 @@ class AssistantService:
             installed=True, agent_id=row.agent_id, enabled=row.enabled, greeting=row.greeting
         )
 
-    async def state(self, ctx: AuthContext) -> AssistantRead:
-        """The organization's assistant as the widget needs it, installing it first.
+    async def seed(self, organization_id: UUID) -> None:
+        """Install the AgenticOS agent in a brand-new organization.
 
-        Never refuses a member: an assistant that cannot be installed - the
-        organization is at its agent ceiling - is reported as `unavailable`, so
-        the widget can say so rather than every page load erroring.
+        The Architect is off by default (2026-12-10): a new organization gets no
+        Architect agent until an administrator switches it on in its settings.
+        AgenticOS starts as a draft, since a new organization has no model yet:
+        the first shared one publishes it on the next console open, or the first
+        task's preparation publishes it on the model chosen there. One that cannot
+        be installed - the deployment's agent ceiling - is logged and left for the
+        console's next look, so it never refuses the organization itself.
         """
-        can_configure = ctx.has(Perm.ORG_SETTINGS)
-        can_use = ctx.has(Perm.AGENTS_RUN)
+        from app.services.shipped_agents import ShippedAgentService
+
+        installer = await self._installer(organization_id)
+        try:
+            async with self.db.begin_nested():
+                await organization_assistant_repo.lock_for_install(self.db, organization_id)
+                await ShippedAgentService(self.db).starter(installer)
+        except AppException as exc:
+            _log_install_failure(
+                exc,
+                "Could not install shipped agent %s in %s",
+                agent_templates.STARTER_TEMPLATE,
+                organization_id,
+            )
+
+    async def state(self, ctx: AuthContext) -> AssistantRead:
+        """The organization's assistant as the widget needs it, never installing it.
+
+        Refreshes and publishes the shipped agents already there, AgenticOS above
+        all, on every console open. An organization that never switched the
+        Architect on reads `disabled` with no agent. Never refuses a member: an
+        assistant whose refresh fails is still reported as it stands.
+        """
+        return await self._state(ctx, install=False)
+
+    async def install(self, ctx: AuthContext) -> AssistantRead:
+        """Install the Architect if it is not there yet, then read it as `state` does.
+
+        An installation that cannot go through - the organization is at its agent
+        ceiling - is reported as `unavailable` rather than refused.
+        """
+        return await self._state(ctx, install=True)
+
+    async def _state(self, ctx: AuthContext, *, install: bool) -> AssistantRead:
+        can_configure = PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
+        can_use = PrincipalService.holds(ctx, Perm.AGENTS_RUN)
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        installed: tuple[OrganizationAssistant, Agent] | None = None
         try:
             # A savepoint, so a failed first install leaves nothing behind: the
             # gallery skills and the sandbox connection it set up before the agent
             # was refused would otherwise commit with the request that reports
             # the assistant unavailable.
             async with self.db.begin_nested():
-                row, agent = await self._installed(ctx.organization_id)
+                # Versions reference their publisher. Pin the installer and org
+                # before taking any agent row that account deletion could touch.
+                installer = await self._installer(ctx.organization_id, lock_user=True)
+                await organization_repo.hold_key_share(self.db, ctx.organization_id)
+                if install or await organization_assistant_repo.get(self.db, ctx.organization_id):
+                    installed = await self._installed(ctx.organization_id, installer=installer)
         except AppException as exc:
             _log_install_failure(exc, "Could not install the assistant in %s", ctx.organization_id)
-            return AssistantRead(
-                status="unavailable",
-                agent_id=None,
-                name=_template().name,
-                greeting=None,
-                can_use=can_use,
-                can_configure=can_configure,
-            )
-        # The console asks on every install, including organizations created by
-        # older releases. One tenant lock serializes installs and refreshes.
+            return self._absent("unavailable", can_use=can_use, can_configure=can_configure)
+        # The console asks on every open, including organizations created by
+        # older releases. The install lock also serializes these refreshes.
+        await self._refresh_starter(installer)
+        if installed is None:
+            return self._absent("disabled", can_use=can_use, can_configure=can_configure)
+        row, agent = installed
         from app.services.shipped_agents import ShippedAgentService
 
-        installer = await self._installer(ctx.organization_id)
-        shipped = ShippedAgentService(self.db)
-        for key in (TEMPLATE_KEY, agent_templates.STARTER_TEMPLATE):
-            try:
-                async with self.db.begin_nested():
-                    await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
-                    if key == TEMPLATE_KEY:
-                        agent = await shipped.refresh(
-                            installer,
-                            agent,
-                            key,
-                            legacy_instructions_fingerprint=row.instructions_fingerprint,
-                        )
-                        if row.enabled and agent.current_version_id is None:
-                            agent = await self._publish_when_possible(ctx.organization_id, agent)
-                    else:
-                        starter = await shipped.starter(installer)
-                        if (
-                            starter.shipped_template is not None
-                            and starter.status != AgentStatus.ARCHIVED.value
-                            and starter.current_version_id is None
-                        ):
-                            await self._publish_when_possible(ctx.organization_id, starter)
-            except AppException as exc:
-                # A missing model/service may block a refresh, but must not hide
-                # the existing assistant. The next console open retries it.
-                _log_install_failure(
-                    exc, "Could not refresh shipped agent %s in %s", key, ctx.organization_id
+        try:
+            async with self.db.begin_nested():
+                agent = await ShippedAgentService(self.db).refresh(
+                    installer,
+                    agent,
+                    TEMPLATE_KEY,
+                    legacy_instructions_fingerprint=row.instructions_fingerprint,
                 )
-                agent = await self.registry.get(installer, row.agent_id)
+        except AppException as exc:
+            # A missing model/service may block a refresh, but must not hide
+            # the existing assistant. The next console open retries it.
+            _log_install_failure(
+                exc, "Could not refresh shipped agent %s in %s", TEMPLATE_KEY, ctx.organization_id
+            )
+            agent = await self.registry.get(installer, row.agent_id)
         if row.enabled and agent.current_version_id is None:
             try:
                 async with self.db.begin_nested():
-                    agent = await self._publish_when_possible(ctx.organization_id, agent)
+                    agent = await self._publish_when_possible(installer, agent)
             except AppException as exc:
                 # Publish refusing the draft - a binding this deployment cannot
                 # serve - leaves it waiting, not every console load erroring.
@@ -169,6 +203,27 @@ class AssistantService:
                 agent = await self.registry.get(installer, row.agent_id)
         return self._read(row, agent, can_use=can_use, can_configure=can_configure)
 
+    async def _refresh_starter(self, installer: AuthContext) -> None:
+        """Keep AgenticOS on its shipped template and publish its draft once it can."""
+        from app.services.shipped_agents import ShippedAgentService
+
+        try:
+            async with self.db.begin_nested():
+                starter = await ShippedAgentService(self.db).starter(installer)
+                if (
+                    starter.shipped_template is not None
+                    and starter.status != AgentStatus.ARCHIVED.value
+                    and starter.current_version_id is None
+                ):
+                    await self._publish_when_possible(installer, starter)
+        except AppException as exc:
+            _log_install_failure(
+                exc,
+                "Could not refresh shipped agent %s in %s",
+                agent_templates.STARTER_TEMPLATE,
+                installer.organization_id,
+            )
+
     async def signals(self, ctx: AuthContext) -> AssistantSignals:
         """What the widget's bubble may speak to, read the way each listing reads it.
 
@@ -177,13 +232,12 @@ class AssistantService:
         Each is asked through the same scope its own page uses, so the bubble never
         speaks to something its page would not show.
         """
-        pending = 0
-        if ctx.has(Perm.APPROVALS_DECIDE):
-            _rows, pending = await agent_run_repo.list_approvals(
-                self.db, organization_id=ctx.organization_id, limit=1
-            )
+        # Same reach as GET /approvals and the Inbox count (F-851).
+        _, pending = await ApprovalService(self.db).list_approvals(
+            ctx, filters=ApprovalFilters(outside_live_calls=True), limit=1
+        )
         failed_run_id = None
-        if ctx.has(Perm.RUNS_VIEW) and ctx.user_id is not None:
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW) and ctx.user_id is not None:
             runs, _total = await agent_run_repo.list_runs(
                 self.db,
                 organization_id=ctx.organization_id,
@@ -197,23 +251,40 @@ class AssistantService:
             failed_run_id = runs[0].id if runs else None
         return AssistantSignals(
             pending_approvals=pending,
-            has_agents=ctx.has(Perm.AGENTS_VIEW) and await self.registry.any_visible(ctx),
+            has_agents=PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
+            and await self.registry.any_visible(ctx),
             failed_run_id=failed_run_id,
         )
 
     async def update(self, ctx: AuthContext, data: AssistantUpdate) -> AssistantRead:
-        """Change how the assistant greets people, or switch it off.
+        """Change how the assistant greets people, or switch it on or off.
+
+        Switching on an organization's Architect that was never installed installs
+        it, which is how one gets an Architect now that it is off by default. Any
+        other change to one that is not installed has nothing to change.
 
         Only what the organization decides about it as its assistant. Its name,
         model, knowledge and the rest of its spec are the agent's, edited and
         published in the Builder like any agent's - one place for them, rather
         than a second form here that wrote the same draft.
         """
+        if await organization_assistant_repo.get(self.db, ctx.organization_id) is None:
+            if data.enabled is not True:
+                raise NotFoundError(
+                    message="The Architect is not installed; switch it on to install it"
+                )
+            installed = await self.install(ctx)
+            if installed.status == "unavailable":
+                raise ConflictError(
+                    message="The Architect could not be installed in this organization"
+                )
         row, agent = await self._installed(ctx.organization_id)
         own = writable(data, over=OrganizationAssistant)
         if own:
             row = await organization_assistant_repo.update(self.db, row=row, update_data=own)
-        return self._read(row, agent, can_use=ctx.has(Perm.AGENTS_RUN), can_configure=True)
+        return self._read(
+            row, agent, can_use=PrincipalService.holds(ctx, Perm.AGENTS_RUN), can_configure=True
+        )
 
     async def refresh(
         self,
@@ -230,7 +301,7 @@ class AssistantService:
         A missing or archived assistant is left alone. The guide is an ordinary
         shared skill: refreshing it reaches all agents bound to that copy.
         """
-        if not ctx.has(Perm.ORG_SETTINGS):
+        if not PrincipalService.holds(ctx, Perm.ORG_SETTINGS):
             raise AuthorizationError(
                 message="Changing the Architect requires organization settings access"
             )
@@ -325,14 +396,17 @@ class AssistantService:
             instructions=plan, guide=guide_plan, published_version=number, detail=detail
         )
 
-    async def _installed(self, organization_id: UUID) -> tuple[OrganizationAssistant, Agent]:
+    async def _installed(
+        self, organization_id: UUID, *, installer: AuthContext | None = None
+    ) -> tuple[OrganizationAssistant, Agent]:
         """The assistant's row and agent, installing both if this is the first look."""
         row = await organization_assistant_repo.get(self.db, organization_id)
         if row is None:
             await organization_assistant_repo.lock_for_install(self.db, organization_id)
             row = await organization_assistant_repo.get(self.db, organization_id)
         if row is None:
-            agent = await self._install(organization_id)
+            installer = installer or await self._installer(organization_id)
+            agent = await self._install(installer)
             row = await organization_assistant_repo.create(
                 self.db,
                 organization_id=organization_id,
@@ -398,9 +472,9 @@ class AssistantService:
             detail="workflow guidance and skills updated; other draft changes preserved",
         )
 
-    async def _install(self, organization_id: UUID) -> Agent:
+    async def _install(self, installer: AuthContext) -> Agent:
         template = _template()
-        installer = await self._installer(organization_id)
+        organization_id = installer.organization_id
         name = template.name
         if await agent_repo.get_by_slug(self.db, slugify(name), organization_id=organization_id):
             # Somebody already has an agent by that name; the assistant takes the
@@ -450,7 +524,7 @@ class AssistantService:
         )
         return agent
 
-    async def _publish_when_possible(self, organization_id: UUID, agent: Agent) -> Agent:
+    async def _publish_when_possible(self, installer: AuthContext, agent: Agent) -> Agent:
         """Publish the draft on the organization's first chat model, once it has one.
 
         A text-to-speech or embedding profile is not one (#2487), and neither is a
@@ -466,7 +540,9 @@ class AssistantService:
         to one, waits for somebody who may change the organization's settings to
         publish it in the Builder.
         """
-        profiles = await credential_repo.list_profiles(self.db, organization_id=organization_id)
+        profiles = await credential_repo.list_profiles(
+            self.db, organization_id=installer.organization_id
+        )
         by_id = {profile.id: profile for profile in profiles}
         choosable = {
             profile.id: profile for profile in profiles if choosable_for_others(profile, by_id)
@@ -474,7 +550,6 @@ class AssistantService:
         drafted = AgentSpec.model_validate(agent.draft_spec).model_profile_id
         if not choosable or (drafted is not None and drafted not in choosable):
             return agent
-        installer = await self._installer(organization_id)
         selected = drafted
         if selected is None:
             # Before the lock: this runs on every console open until the
@@ -503,13 +578,26 @@ class AssistantService:
         await self.registry.publish(installer, agent.id, note="Installed")
         return await self.registry.get(installer, agent.id)
 
-    async def _installer(self, organization_id: UUID) -> AuthContext:
+    async def _installer(self, organization_id: UUID, *, lock_user: bool = False) -> AuthContext:
         """The organization's owner, whom the assistant is installed and published as."""
-        owner_id = await member_repo.first_owner_id(self.db, organization_id=organization_id)
-        if owner_id is None:  # pragma: no cover - every organization has an owner
+        owner_id = await member_repo.first_owner_id(
+            self.db, organization_id=organization_id, lock_user=lock_user
+        )
+        if owner_id is None:
             raise NotFoundError(message="This organization has no owner")
-        return AuthContext(
-            user_id=owner_id, organization_id=organization_id, role=OrgRoleName.OWNER
+        return PrincipalService(self.db).for_provisioning_owner(
+            organization_id=organization_id, owner_id=owner_id
+        )
+
+    @staticmethod
+    def _absent(status: AssistantStatus, *, can_use: bool, can_configure: bool) -> AssistantRead:
+        return AssistantRead(
+            status=status,
+            agent_id=None,
+            name=_template().name,
+            greeting=None,
+            can_use=can_use,
+            can_configure=can_configure,
         )
 
     @staticmethod

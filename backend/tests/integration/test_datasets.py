@@ -17,15 +17,18 @@ import csv
 import io
 import time
 import uuid
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.api import deps
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -34,7 +37,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.exceptions import ValidationError as InvalidCaseError
-from app.core.permissions import AuthContext, OrgRoleName, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
@@ -45,8 +48,10 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import GrantLevel, ResourceGrant
 from app.db.models.skill import Skill
 from app.db.models.user import User
+from app.main import app
 from app.repositories import dataset_repo, project_repo
 from app.repositories._visibility import reached_by_scope, shared_with_caller, visible_to_caller
+from app.schemas.api_key import ApiKeyCreate
 from app.schemas.dataset import (
     AnswerAs,
     DatasetCaseContent,
@@ -61,6 +66,7 @@ from app.schemas.dataset import (
 from app.services import dataset as dataset_service
 from app.services import dataset_files
 from app.services.access import _scope_allows
+from app.services.api_key import ApiKeyService
 from app.services.conversation import ConversationService
 from app.services.dataset import DatasetService
 from app.services.dataset_files import COLUMNS
@@ -668,6 +674,96 @@ async def test_a_rated_down_answer_becomes_a_case_linked_to_its_run(db) -> None:
     assert case.counter_example == "You have 90 days."
     assert case.reference_answer is None
     assert case.note == "Wrong refund window"
+
+
+@pytest.fixture
+async def dataset_http(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> AsyncIterator[AsyncClient]:
+    async def session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, session)
+    monkeypatch.setitem(app.dependency_overrides, deps.get_redis, lambda: MagicMock())
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        yield client
+
+
+async def _dataset_key(db: AsyncSession, owner: AuthContext, *scopes: Perm) -> dict[str, str]:
+    issued = await ApiKeyService(db).create(
+        owner, ApiKeyCreate(name="File rated answers", scopes=list(scopes))
+    )
+    return {"Authorization": f"Bearer {issued.key}"}
+
+
+async def test_an_organization_key_files_a_rated_answer_once(
+    db: AsyncSession, dataset_http: AsyncClient
+) -> None:
+    owner = await _owner(db)
+    colleague = await _member(db, Organization(id=owner.organization_id), OrgRoleName.MEMBER)
+    run, answer = await _rated_down_turn(db, colleague)
+    service = DatasetService(db)
+    dataset = await service.create(owner, DatasetCreate(name="Refund counterexamples"))
+    headers = await _dataset_key(db, owner, Perm.DATASETS_EDIT, Perm.RUNS_VIEW)
+    url = f"{settings.API_V1_STR}/datasets/{dataset.id}/cases/from-message"
+
+    filed = await dataset_http.post(url, headers=headers, json={"message_id": str(answer.id)})
+    repeated = await dataset_http.post(url, headers=headers, json={"message_id": str(answer.id)})
+    console_only = await dataset_http.get(url.removesuffix("/from-message"), headers=headers)
+
+    assert filed.status_code == 201, filed.text
+    case = filed.json()
+    assert case["source_run_id"] == str(run.id)
+    assert case["source_message_id"] == str(answer.id)
+    assert case["counter_example"] == "You have 90 days."
+    assert case["note"] == "Wrong refund window"
+    assert repeated.status_code == 409, repeated.text
+    assert repeated.json()["error"]["details"]["case_id"] == case["case_id"]
+    assert console_only.status_code == 403
+    assert "API keys are not accepted" in console_only.json()["error"]["message"]
+    assert (await service.read(owner, dataset.id)).case_count == 1
+
+
+@pytest.mark.security
+async def test_filing_a_case_with_a_key_requires_access_to_both_resources(
+    db: AsyncSession, dataset_http: AsyncClient
+) -> None:
+    owner = await _owner(db)
+    colleague = await _member(db, Organization(id=owner.organization_id), OrgRoleName.MEMBER)
+    outsider = await _owner(db)
+    _, answer = await _rated_down_turn(db, colleague)
+    _, foreign_answer = await _rated_down_turn(db, outsider)
+    service = DatasetService(db)
+    dataset = await service.create(owner, DatasetCreate(name="Refund counterexamples"))
+    foreign_dataset = await service.create(outsider, DatasetCreate(name="Outside"))
+    prefix = f"{settings.API_V1_STR}/datasets"
+    suffix = "cases/from-message"
+    body = {"message_id": str(answer.id)}
+
+    read_only = await _dataset_key(db, owner, Perm.DATASETS_VIEW, Perm.RUNS_VIEW)
+    edit_only = await _dataset_key(db, owner, Perm.DATASETS_EDIT)
+    allowed = await _dataset_key(db, owner, Perm.DATASETS_EDIT, Perm.RUNS_VIEW)
+
+    no_edit = await dataset_http.post(
+        f"{prefix}/{dataset.id}/{suffix}", headers=read_only, json=body
+    )
+    no_read = await dataset_http.post(
+        f"{prefix}/{dataset.id}/{suffix}", headers=edit_only, json=body
+    )
+    wrong_destination = await dataset_http.post(
+        f"{prefix}/{foreign_dataset.id}/{suffix}", headers=allowed, json=body
+    )
+    wrong_source = await dataset_http.post(
+        f"{prefix}/{dataset.id}/{suffix}",
+        headers=allowed,
+        json={"message_id": str(foreign_answer.id)},
+    )
+
+    assert no_edit.status_code == 403, no_edit.text
+    assert no_edit.json()["error"]["details"]["permission"] == Perm.DATASETS_EDIT.value
+    assert no_read.status_code == wrong_destination.status_code == wrong_source.status_code == 404
+    assert (await service.read(owner, dataset.id)).case_count == 0
+    assert (await service.read(outsider, foreign_dataset.id)).case_count == 0
 
 
 async def test_a_question_added_without_asking_for_its_history_keeps_none(db) -> None:
@@ -1462,6 +1558,55 @@ async def _every_shape(db, owner: AuthContext) -> list[Dataset]:
     return rows
 
 
+@pytest.mark.security
+@pytest.mark.parametrize("scope", list(Scope))
+async def test_custom_view_scope_limits_rows_counts_and_shared_tabs(
+    db: AsyncSession, scope: Scope
+) -> None:
+    owner = await _owner(db)
+    rows = await _every_shape(db, owner)
+    ctx = AuthContext(
+        organization_id=owner.organization_id,
+        user_id=owner.user_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.DATASETS_VIEW, scope),) if scope is not Scope.NONE else (),
+    )
+    granted = rows[3]  # Somebody else's private dataset.
+    db.add(
+        ResourceGrant(
+            organization_id=ctx.organization_id,
+            subject_user_id=ctx.subject_id,
+            resource_type="dataset",
+            resource_id=granted.id,
+            level=GrantLevel.EDIT.value,
+        )
+    )
+    await db.flush()
+    expected = {
+        row.id for row in rows if row.id == granted.id or _scope_allows(scope, row, ctx.subject_id)
+    }
+    service = DatasetService(db)
+    page = await service.list_readable(ctx)
+    assert page.total == len(expected)
+    assert {row.id for row in page.items} == expected
+    first = await service.list_readable(ctx, limit=1)
+    assert first.total == len(expected)
+    assert len(first.items) == 1
+    assert first.items[0].id in expected
+
+    shared = await service.list_readable(ctx, shared_with_me=True)
+    shared_ids = {
+        row.id
+        for row in rows
+        if row.id in expected
+        and row.owner_user_id != ctx.subject_id
+        and (row.visibility == "org" or row.id == granted.id)
+    }
+    assert {row.id for row in shared.items} == shared_ids
+    assert shared.total == len(shared_ids)
+
+
 async def _admitted(db, owner: AuthContext, predicate: ColumnElement[bool]) -> set[uuid.UUID]:
     return set(
         await db.scalars(
@@ -1511,6 +1656,7 @@ async def test_the_visible_predicate_admits_what_a_shared_scope_or_a_grant_does(
             Dataset.visibility,
             Dataset.id,
             user_id=owner.user_id,
+            scope=Scope.SHARED,
             shared_ids=granted,
         ),
     )
@@ -2059,3 +2205,39 @@ async def test_a_skills_test_set_keeps_every_question_held_out(db) -> None:
 
     assert refused.value.details["fields"][0]["field"] == "improvement_holdout_share"
     assert stored is not None and stored.improvement_partition == "holdout"
+
+
+@pytest.mark.security
+async def test_dataset_write_responses_do_not_require_or_grant_read_access(
+    db: AsyncSession, dataset_http: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await _owner(db)
+    prefix = f"{settings.API_V1_STR}/datasets"
+
+    def use_only(perm: Perm, scope: Scope) -> None:
+        caller = AuthContext(
+            user_id=owner.user_id,
+            organization_id=owner.organization_id,
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((perm, scope),),
+        )
+        monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: caller)
+
+    use_only(Perm.DATASETS_CREATE, Scope.ALL)
+    created = await dataset_http.post(prefix, json={"name": "weekly", "visibility": "private"})
+    assert created.status_code == 201, created.text
+    dataset_id = uuid.UUID(created.json()["id"])
+    url = f"{prefix}/{dataset_id}"
+    assert (await dataset_http.get(url)).status_code == 404
+    use_only(Perm.DATASETS_EDIT, Scope.OWN)
+    edited = await dataset_http.patch(url, json={"description": "Every Friday"})
+    assert edited.status_code == 200 and edited.json()["description"] == "Every Friday"
+    scored = await dataset_http.put(f"{url}/scoring", json={"checks": {"enabled": False}})
+    assert scored.status_code == 200, scored.text
+    assert (await dataset_http.get(url)).status_code == 404
+    await db.commit()
+    db.expire_all()
+    saved = await DatasetService(db).read(owner, dataset_id)
+    assert saved.description == "Every Friday"
+    assert not saved.scoring.checks.enabled

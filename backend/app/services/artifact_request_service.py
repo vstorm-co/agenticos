@@ -83,6 +83,8 @@ from app.services.artifact_requests import (
     names_of,
     widens,
 )
+from app.services.authz import PrincipalService
+from app.services.member_directory import visible_member_emails
 from app.services.sharing import Deferred, ShareChange, SharingService
 from app.services.virtual_tables.tables import TableSource
 
@@ -506,13 +508,15 @@ class ArtifactRequestService:
             asked = request.requested_subjects or {}
             user_ids.update(UUID(item["user_id"]) for item in asked.get("people", []))
             group_ids.update(UUID(item["group_id"]) for item in asked.get("groups", []))
-        emails = await member_repo.get_emails_for_users(
-            self.db, organization_id=artifact.organization_id, user_ids=sorted(user_ids)
-        )
+        emails = await visible_member_emails(self.db, ctx, user_ids=sorted(user_ids))
         group_names = await group_repo.get_names(
             self.db, organization_id=artifact.organization_id, group_ids=sorted(group_ids)
         )
-        names = await names_of(self.db, [request.requester_user_id for request in requests])
+        names = (
+            await names_of(self.db, [request.requester_user_id for request in requests])
+            if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+            else {}
+        )
         # A request made under a membership that has ended cannot be approved, so it is
         # not offered: one lookup for every requester, `version` requests aside.
         memberships = await member_repo.get_active_ids(
@@ -527,7 +531,7 @@ class ArtifactRequestService:
                 kind=ShareRequestKind(request.kind),
                 status=ShareRequestStatus(request.status),
                 requester_user_id=request.requester_user_id,
-                requester_name=names[request.requester_user_id],
+                requester_name=names.get(request.requester_user_id),
                 version_id=request.version_id,
                 version_number=versions.get(request.version_id) if request.version_id else None,
                 query_fingerprint=request.query_fingerprint,

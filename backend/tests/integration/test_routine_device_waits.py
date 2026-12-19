@@ -13,7 +13,7 @@ from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_trigger import AgentTrigger
-from app.db.models.organization import Organization
+from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.routine_device_wait import RoutineDeviceWait
 from app.db.models.session import Session
 from app.db.models.user import User
@@ -21,14 +21,15 @@ from app.repositories import agent_trigger_repo, personal_data_repo, retention_r
 from app.repositories import routine_device_wait as repo
 from app.schemas.local_target import LocalTarget
 from app.schemas.personal_data import RoutineDeviceWaitExport
-from app.services.routine_actions import activation_intent
+from app.services.authz import PrincipalService
+from app.services.routine_access import RoutineAccessService
 from app.services.routine_devices import (
     RoutineActivationObsolete,
     RoutineDeviceOffline,
     RoutineLocalConsentRequired,
     admit_activation,
 )
-from tests.routine_source_support import reviewed_sources
+from app.services.routine_sources import activation_intent
 
 pytestmark = pytest.mark.anyio
 
@@ -91,7 +92,16 @@ async def world(db: AsyncSession, *, event: bool = False) -> World:
     )
     db.add(trigger)
     await db.flush()
-    policy = reviewed_sources(trigger, spec=spec, version_id=version.id)
+    # Reviewed as the console saves it, so admission has nothing to refresh. The
+    # membership is only the reviewer's; each test decides whether one remains.
+    member = OrganizationMember(organization_id=org.id, user_id=user.id, role=OrgRoleName.OWNER)
+    db.add(member)
+    await db.flush()
+    policy = await RoutineAccessService(db).initial(
+        AuthContext(user_id=user.id, organization_id=org.id, role=OrgRoleName.OWNER), trigger
+    )
+    trigger.approved_sources = policy.model_dump(mode="json")
+    await db.delete(member)
     await db.flush()
     ctx = AuthContext(
         routine_source_policy_id=policy.id,
@@ -318,7 +328,7 @@ async def test_queue_and_minute_worker_keep_one_activation_until_device_returns(
 
     w = await world(db, event=True)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -371,7 +381,7 @@ async def test_queue_coalesces_scheduled_waits_but_does_not_resurrect_a_cancelle
 
     w = await world(db)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -398,7 +408,7 @@ async def test_three_dead_dispatches_stop_the_routine_and_keep_only_one_incident
 
     w = await world(db, event=True)
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )
@@ -450,7 +460,7 @@ async def test_readiness_race_rolls_back_the_empty_run_but_keeps_the_committed_a
     job = await db.get(BackgroundJob, job_id)
     activation = UUID(job.payload["activation_id"])
     await db.commit()
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, agent_id))
     )
@@ -572,7 +582,7 @@ async def test_fire_never_executes_a_wait_with_stale_or_unavailable_local_author
         w.trigger.local_target = None
     await db.flush()
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(service.sources, "require_current", AsyncMock())
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
@@ -642,7 +652,6 @@ async def test_device_wait_sweep_never_replays_or_spends_model_work_before_readi
     from unittest.mock import AsyncMock
 
     from app.db.models.background_job import BackgroundJob
-    from app.db.models.organization import OrganizationMember
     from app.services import agent_trigger as module
     from app.services.agent_trigger import AgentTriggerService
 
@@ -791,7 +800,7 @@ async def test_an_event_on_an_ended_session_can_reach_the_rebinding_worker(
     w.device.expires_at = datetime.now(UTC) - timedelta(seconds=1)
     await db.flush()
     service = AgentTriggerService(db)
-    monkeypatch.setattr(service, "_creator_context", AsyncMock(return_value=w.ctx))
+    monkeypatch.setattr(PrincipalService, "for_trigger_fire", AsyncMock(return_value=w.ctx))
     monkeypatch.setattr(
         service.agents, "get", AsyncMock(return_value=await db.get(Agent, w.trigger.agent_id))
     )

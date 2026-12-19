@@ -1,19 +1,53 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { AlertTriangle, ArrowLeft, Download, Folder, Info, Search, Trash2 } from "lucide-react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+  type DragEvent,
+  type ReactNode,
+} from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ChevronRight,
+  Download,
+  Folder,
+  FolderInput,
+  Loader2,
+  Info,
+  Search,
+  Trash2,
+} from "lucide-react";
 
 import {
   ProjectEntryActions,
   PROJECT_PATH_DRAG,
 } from "@/components/projects/project-entry-actions";
 import { FileContent, FileIcon, PathTree } from "@/components/files";
-import { Badge, BlankPeek, Button, DocPeek, Input, Skeleton } from "@/components/ui";
+import { toast } from "sonner";
+import { readProjectDrop, type ProjectUpload } from "@/lib/project-drop";
+import {
+  Badge,
+  BlankPeek,
+  Button,
+  Checkbox,
+  DocPeek,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  Skeleton,
+} from "@/components/ui";
 import { treeOf, type WorkspaceTreeNode } from "@/lib/workspace-tree";
 import { hasSourceView, readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { useWorkspaceFiles } from "@/hooks";
 import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { cn, formatBytes } from "@/lib/utils";
 import { workspaceFileAccess, type FileSource } from "@/lib/workspace-files";
 import type { WorkspaceFile, WorkspaceFiles } from "@/lib/sandbox-workspaces-api";
@@ -28,12 +62,18 @@ const WorkspaceGraph = dynamic(() =>
 /** Reserve the action column so revealing controls never shifts or truncates the name. */
 const FILE_ACTIONS_CLASS =
   "pointer-events-none flex w-16 touch:w-24 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-[var(--duration-fast)] group-hover/file:pointer-events-auto group-hover/file:opacity-100 group-focus-within/file:pointer-events-auto group-focus-within/file:opacity-100 touch:pointer-events-auto touch:opacity-100";
+const PROJECT_FILE_ACTIONS = "max-sm:w-auto touch:max-sm:w-auto";
+const FILE_NAME = "min-w-0 flex-1 truncate text-[13px]";
+const PROJECT_FILE_NAME = "max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal";
 
 interface WorkspaceExplorerProps {
   workspaceId: string;
 }
 
+export type FolderState = [Set<string> | null, Dispatch<SetStateAction<Set<string> | null>>];
+
 interface FileExplorerProps {
+  folders?: FolderState;
   source: FileSource;
   files: WorkspaceFiles | null;
   isLoading: boolean;
@@ -43,7 +83,7 @@ interface FileExplorerProps {
   /** Offered on every file and folder when given; a workspace an agent keeps has none. */
   onRemove?: (path: string) => void;
   onMove?: (source: string, destination: string) => Promise<void>;
-  onUpload?: (files: File[], folder: string) => void;
+  onUpload?: (files: ProjectUpload[], folder: string) => void;
   renderEditor?: (path: string) => ReactNode;
 }
 
@@ -84,11 +124,13 @@ function countFiles(nodes: TreeNode[]): number {
  */
 const OPEN_ALL_UP_TO = 200;
 
-function initiallyOpen(nodes: TreeNode[]): Set<string> {
+function initiallyOpen(nodes: TreeNode[], project: boolean): Set<string> {
   const open = new Set<string>();
   const walk = (items: TreeNode[], deep: boolean) => {
     for (const node of items) {
       if (!node.isDir) continue;
+      // Chat attachments can fill the project tree before a reader opens any files.
+      if (project && node.path === "uploads") continue;
       open.add(node.path);
       if (deep) walk(node.children, deep);
     }
@@ -137,11 +179,14 @@ export function FileExplorer({
   onMove,
   onUpload,
   renderEditor,
+  folders: folderState,
 }: FileExplorerProps) {
   const t = useTranslations("sandboxes.workspaces");
   const tc = useTranslations("common");
   const ts = useTranslations("states");
   const tg = useTranslations("wikiGraph");
+  const tf = useTranslations("files");
+  const tm = useTranslations("projects.fileManager");
   const [graphView, setGraphView] = useState(false);
   const {
     ref: readerRef,
@@ -154,6 +199,10 @@ export function FileExplorer({
   // A path rather than the row: the listing is refetched, and a held row would go
   // on rendering a file that has been overwritten since.
   const [selected, setSelected] = useState<string | null>(null);
+  // The folder the reading pane lists while no file is open, "" for the top,
+  // once somebody clicks the top of the tree: a pane saying "pick a file" beside
+  // the folder they had just clicked showed nothing of what they asked to see.
+  const [folder, setFolder] = useState<string | null>(null);
   const [asSource, setAsSource] = useState(false);
   // Every file opens on its preview. Held across a selection, having looked at
   // one page's markup opened every file after it as markup too.
@@ -167,7 +216,8 @@ export function FileExplorer({
   // the box was cleared. `null` until the reader touches a folder, so the first
   // render already shows what `initiallyOpen` wants rather than opening it a
   // frame later.
-  const [open, setOpen] = useState<Set<string> | null>(null);
+  const localFolders = useState<Set<string> | null>(null);
+  const [open, setOpen] = folderState ?? localFolders;
 
   // Memoised, because it is the dependency of the two memos below: `?? []` builds a
   // fresh array on every render, which would recompute both of them every time.
@@ -183,14 +233,38 @@ export function FileExplorer({
     [all, query],
   );
   const tree = useMemo(() => treeOf(all), [all]);
-  const opened = useMemo(() => open ?? initiallyOpen(tree), [open, tree]);
+  const opened = useMemo(
+    () => open ?? initiallyOpen(tree, source.kind === "project"),
+    [open, tree, source.kind],
+  );
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const draggedPath = useRef<string | null>(null);
+  const [checked, setChecked] = useState(new Set<string>());
+  const pending = useRef(new Set<string>());
+  const [moving, setMoving] = useState(new Set<string>());
+  const paths = matches.map((file) => file.path);
+  const selection = paths.filter((path) => checked.has(path));
+  const sourcesFor = (path: string) => (checked.has(path) ? selection : [path]);
+  const renderCheckbox = (path: string) => (
+    <Checkbox
+      aria-label={tf("selectNamed", { name: path })}
+      checked={checked.has(path)}
+      disabled={moving.has(path)}
+      onCheckedChange={(value) =>
+        setChecked((previous) => {
+          const next = new Set(previous);
+          if (value) next.add(path);
+          else next.delete(path);
+          return next;
+        })
+      }
+    />
+  );
   useEffect(() => {
     if (!dropTarget || opened.has(dropTarget)) return;
     const timer = setTimeout(() => setOpen(new Set([...opened, dropTarget])), 600);
     return () => clearTimeout(timer);
-  }, [dropTarget, opened]);
+  }, [dropTarget, opened, setOpen]);
 
   const leaveTarget = (event: DragEvent<HTMLElement>) => {
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))
@@ -213,7 +287,11 @@ export function FileExplorer({
     const external = onUpload && event.dataTransfer.types.includes("Files");
     if (!internal && !external) return;
     const origin = draggedPath.current;
-    if (internal && origin && moveDestination(origin, folder) === null) {
+    if (
+      internal &&
+      origin &&
+      sourcesFor(origin).every((path) => moveDestination(path, folder) === null)
+    ) {
       event.stopPropagation();
       event.dataTransfer.dropEffect = "none";
       setDropTarget(null);
@@ -234,44 +312,57 @@ export function FileExplorer({
   };
   walkFolders(tree);
   async function moveEntry(origin: string, destination: string) {
-    if (onMove) {
+    if (!onMove || pending.current.has(origin)) return;
+    pending.current.add(origin);
+    setMoving(new Set(pending.current));
+    try {
       await onMove(origin, destination);
-      const normalized = (value: string) => segments(value).join("/");
-      if (
-        selected &&
-        (normalized(selected) === normalized(origin) ||
-          normalized(selected).startsWith(normalized(origin) + "/"))
-      ) {
-        setSelected(destination + normalized(selected).slice(normalized(origin).length));
-      }
-      setOpen(
-        new Set([
-          ...Array.from(opened, (path) => {
-            const current = normalized(path),
-              from = normalized(origin);
-            return current === from || current.startsWith(from + "/")
-              ? normalized(destination) + current.slice(from.length)
-              : path;
-          }),
-          ...segments(destination)
-            .slice(0, -1)
-            .map((_, i) =>
-              segments(destination)
-                .slice(0, i + 1)
-                .join("/"),
-            ),
-        ]),
-      );
+      const from = segments(origin).join("/");
+      const remap = (path: string) => {
+        const current = segments(path).join("/");
+        return current === from || current.startsWith(from + "/")
+          ? destination + current.slice(from.length)
+          : path;
+      };
+      // A newer preview or folder toggle wins while this request is in flight.
+      setSelected((current) => current && remap(current));
+      setFolder((current) => current && remap(current));
+      setChecked((previous) => new Set([...previous].filter((path) => remap(path) === path)));
+      setOpen((previous) => {
+        const next = new Set(Array.from(previous ?? opened, remap));
+        const parts = segments(destination);
+        for (let i = 1; i < parts.length; i++) next.add(parts.slice(0, i).join("/"));
+        return next;
+      });
+    } finally {
+      pending.current.delete(origin);
+      setMoving(new Set(pending.current));
     }
   }
+
+  function moveTo(origins: string[], folder: string) {
+    for (const origin of origins) {
+      const destination = moveDestination(origin, folder);
+      if (destination === null) continue;
+      // The project's mutation scope serializes writes. Each failure leaves its
+      // source checked so the reader can choose another destination for it.
+      void moveEntry(origin, destination).catch(() => {
+        /* Mutation owns the error toast. */
+      });
+    }
+  }
+
   const dropIn = (event: DragEvent<HTMLElement>, folder: string) => {
     if (!event.dataTransfer) return;
     if (onUpload && event.dataTransfer.types.includes("Files")) {
       event.preventDefault();
       event.stopPropagation();
       setDropTarget(null);
-      const files = Array.from(event.dataTransfer.files);
-      if (files.length > 0) onUpload(files, folder);
+      void readProjectDrop(
+        event.dataTransfer,
+        (files) => onUpload(files, folder),
+        () => toast.error(tm("folderReadFailed")),
+      );
       return;
     }
     if (!onMove || !event.dataTransfer.types.includes(PROJECT_PATH_DRAG)) return;
@@ -279,19 +370,22 @@ export function FileExplorer({
     event.stopPropagation();
     setDropTarget(null);
     const origin = event.dataTransfer.getData(PROJECT_PATH_DRAG);
-    const destination = moveDestination(origin, folder);
-    if (destination === null) return;
-    void moveEntry(origin, destination).catch(() => {
-      /* Mutation owns the error toast. */
-    });
+    moveTo(sourcesFor(origin), folder);
   };
-  const actions = (node: TreeNode) =>
-    onMove ? (
+  const renderEntryActions = (path: string, isDir: boolean) =>
+    moving.has(path) ? (
+      <Loader2 className="size-4 animate-spin" aria-hidden />
+    ) : onMove ? (
       <ProjectEntryActions
-        path={node.path}
+        path={path}
         folders={folders}
         onMove={moveEntry}
         onRemove={onRemove}
+        onDownload={
+          isDir || source.kind !== "project"
+            ? undefined
+            : () => void workspaceFileAccess(source, path).download()
+        }
       />
     ) : null;
 
@@ -333,6 +427,12 @@ export function FileExplorer({
         files !== null && (
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             {toolbar}
+            {moving.size > 0 && (
+              <span role="status" className="inline-flex items-center gap-1">
+                <Loader2 className="size-3 animate-spin" aria-hidden />
+                {tm("moving", { count: moving.size })}
+              </span>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -391,48 +491,115 @@ export function FileExplorer({
           role="presentation"
           onDragOver={(event) => hoverTarget(event, "")}
           onDragLeave={(event) => {
-            if (event.target === event.currentTarget) leaveTarget(event);
+            if (dropTarget === "" || event.target === event.currentTarget) leaveTarget(event);
           }}
           onDrop={(event) => dropIn(event, "")}
           className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[20rem_1fr]"
         >
           <div
             className={cn(
-              "border-border bg-card flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto rounded-xl border p-3",
+              "border-border bg-card flex min-h-0 min-w-0 flex-col gap-1 overflow-y-auto rounded-xl border px-2 pb-2",
               chosen !== null && "hidden lg:flex",
             )}
           >
-            <div className="relative">
-              <Search
-                className="text-muted-foreground absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2"
-                aria-hidden
-              />
-              <Input
-                disabled={isLoading}
-                value={query}
-                aria-label={t("searchLabel")}
-                placeholder={t("searchPlaceholder")}
-                onChange={(event) => setQuery(event.target.value)}
-                className="h-8 pl-7 text-base md:text-xs"
-              />
-            </div>
+            <div className="bg-card border-border sticky top-0 z-10 shrink-0 space-y-1 border-b pt-2 pb-1">
+              <div className="relative">
+                <Search
+                  className="text-muted-foreground absolute top-1/2 left-2 h-3.5 w-3.5 -translate-y-1/2"
+                  aria-hidden
+                />
+                <Input
+                  disabled={isLoading}
+                  value={query}
+                  aria-label={t("searchLabel")}
+                  placeholder={t("searchPlaceholder")}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setChecked(new Set());
+                  }}
+                  className="border-border bg-background/50 touch:min-h-11 h-8 rounded-lg pl-7 text-base md:text-[13px]"
+                />
+              </div>
 
-            {(onMove || onUpload) && (
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                onDragOver={(event) => hoverTarget(event, "")}
-                onDragLeave={leaveTarget}
-                onDrop={(event) => dropIn(event, "")}
-                className={cn(
-                  "text-muted-foreground hover:bg-accent/60 flex items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] font-medium transition-colors duration-[var(--duration-fast)]",
-                  dropTarget === "" && "bg-accent text-foreground ring-border ring-1",
-                )}
-              >
-                <Folder className="size-4 shrink-0" aria-hidden />
-                {tc("filesRoot")}
-              </button>
-            )}
+              {(onMove || onUpload) && (
+                <div
+                  role="group"
+                  aria-label={tc("filesRoot")}
+                  className={cn(
+                    "text-muted-foreground flex min-h-8 items-center gap-2 rounded-md ps-2 pe-1 text-xs",
+                    dropTarget === "" && "bg-accent text-foreground ring-border ring-1",
+                  )}
+                >
+                  {onMove && paths.length > 0 && (
+                    <Checkbox
+                      aria-label={tf("selectAll")}
+                      title={tf("selectAll")}
+                      checked={
+                        selection.length === paths.length ||
+                        (selection.length > 0 && "indeterminate")
+                      }
+                      onCheckedChange={(value) => setChecked(new Set(value ? paths : []))}
+                    />
+                  )}
+                  {selection.length === 0 || dropTarget === "" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelected(null);
+                        setFolder("");
+                      }}
+                      className="hover:text-foreground touch:min-h-11 flex min-h-8 min-w-0 flex-1 items-center gap-2 rounded-md pe-1 text-start font-medium"
+                    >
+                      <span className="truncate">{tc("filesRoot")}</span>
+                      {paths.length > 0 && (
+                        <span aria-hidden className="ms-auto font-normal tabular-nums">
+                          {paths.length}
+                        </span>
+                      )}
+                    </button>
+                  ) : (
+                    <>
+                      <span role="status" className="min-w-0 truncate font-medium tabular-nums">
+                        {tf("selectedCount", { count: selection.length })}
+                      </span>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="ms-auto h-7 min-w-0 gap-1.5 px-2 text-xs"
+                            disabled={selection.every((path) => moving.has(path))}
+                          >
+                            <FolderInput aria-hidden className="size-3.5" />
+                            <span className="truncate">{tm("move")}</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          align="end"
+                          className="max-h-72 max-w-72 overflow-y-auto"
+                        >
+                          {["", ...folders].map((target) => (
+                            <DropdownMenuItem
+                              key={target}
+                              disabled={selection.every(
+                                (path) =>
+                                  moving.has(path) || moveDestination(path, target) === null,
+                              )}
+                              onSelect={() => moveTo(selection, target)}
+                            >
+                              <Folder className="size-4 shrink-0" aria-hidden />
+                              <span className="truncate" title={target}>
+                                {target || tm("root")}
+                              </span>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
             {isLoading ? (
               <div className="space-y-1" aria-hidden>
                 {[0, 1, 2, 3].map((row) => (
@@ -448,20 +615,12 @@ export function FileExplorer({
                 <FileList
                   source={source}
                   files={matches}
+                  renderLeading={onMove ? renderCheckbox : undefined}
                   selected={selected}
                   onSelect={choose}
                   onRemove={onRemove}
                   renderActions={
-                    onMove
-                      ? (file) => (
-                          <ProjectEntryActions
-                            path={file.path}
-                            folders={folders}
-                            onMove={moveEntry}
-                            onRemove={onRemove}
-                          />
-                        )
-                      : undefined
+                    onMove ? (file) => renderEntryActions(file.path, false) : undefined
                   }
                   showFullPath
                 />
@@ -481,7 +640,7 @@ export function FileExplorer({
                 rowInteractions={
                   onMove || onUpload
                     ? (node) => ({
-                        draggable: Boolean(onMove),
+                        draggable: Boolean(onMove) && !moving.has(node.path),
                         onDragStart: (event) => {
                           event.stopPropagation();
                           draggedPath.current = node.path;
@@ -525,10 +684,13 @@ export function FileExplorer({
                     return next;
                   })
                 }
+                renderFileLeading={onMove ? (node) => renderCheckbox(node.path) : undefined}
                 renderFile={(node) => (
                   <>
                     <FileIcon name={node.label} className="text-muted-foreground size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-[13px]">{node.label}</span>
+                    <span className={cn(FILE_NAME, source.kind === "project" && PROJECT_FILE_NAME)}>
+                      {node.label}
+                    </span>
                   </>
                 )}
                 /* Outside the button that opens the file: the download does not
@@ -538,7 +700,7 @@ export function FileExplorer({
                   <div
                     className={cn(
                       FILE_ACTIONS_CLASS,
-                      source.kind !== "project" && "touch:w-40 w-32",
+                      source.kind === "project" ? PROJECT_FILE_ACTIONS : "touch:w-40 w-32",
                     )}
                   >
                     <span className="text-muted-foreground shrink-0 text-xs">
@@ -549,18 +711,23 @@ export function FileExplorer({
                       type="button"
                       aria-label={tc("downloadNamed", { name: node.path })}
                       onClick={() => void workspaceFileAccess(source, node.path).download()}
-                      className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+                      className={cn(
+                        "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]",
+                        source.kind === "project" && (onMove ? "max-sm:hidden" : "touch:size-11"),
+                      )}
                     >
                       <Download className="h-3.5 w-3.5" aria-hidden />
                     </button>
                     {onMove
-                      ? actions(node)
+                      ? renderEntryActions(node.path, false)
                       : onRemove && <RemoveButton path={node.path} onRemove={onRemove} />}
                   </div>
                 )}
                 renderFolderMeta={(node) =>
                   onMove ? (
-                    <div className={FILE_ACTIONS_CLASS}>{actions(node)}</div>
+                    <div className={cn(FILE_ACTIONS_CLASS, PROJECT_FILE_ACTIONS)}>
+                      {renderEntryActions(node.path, true)}
+                    </div>
                   ) : onRemove ? (
                     <RemoveButton path={node.path} onRemove={onRemove} />
                   ) : null
@@ -586,6 +753,27 @@ export function FileExplorer({
                 <Skeleton className="h-24 w-32 rounded-xl" />
                 <Skeleton className="h-5 w-32" />
               </div>
+            ) : chosen === null && folder !== null ? (
+              <FolderContents
+                path={childrenOf(tree, folder) === null ? "" : folder}
+                nodes={childrenOf(tree, folder) ?? tree}
+                rootLabel={source.kind === "project" ? tc("filesRoot") : t("allFiles")}
+                onOpenFolder={(path) => {
+                  setFolder(path);
+                  // Opened in the tree as well, so the two panes agree on where the reader is.
+                  setOpen(
+                    new Set([
+                      ...opened,
+                      ...segments(path).map((_, index) =>
+                        segments(path)
+                          .slice(0, index + 1)
+                          .join("/"),
+                      ),
+                    ]),
+                  );
+                }}
+                onOpenFile={choose}
+              />
             ) : chosen === null || kind === null ? (
               // An empty page on the desk, waiting - the same paper the file cards
               // draw, so the pane reads as "a document goes here".
@@ -602,7 +790,7 @@ export function FileExplorer({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="lg:hidden"
+                      className="touch:size-11 lg:hidden"
                       aria-label={t("folders")}
                       onClick={() => {
                         if (readerExpanded) toggleReader();
@@ -616,16 +804,10 @@ export function FileExplorer({
                       className="text-muted-foreground h-4 w-4 shrink-0"
                     />
                     <span
-                      className="min-w-0 flex-1 truncate text-sm font-medium"
+                      className="min-w-0 flex-1 truncate text-sm font-medium max-sm:line-clamp-2 max-sm:wrap-anywhere max-sm:whitespace-normal"
                       title={chosen.path}
                     >
                       {chosen.path}
-                    </span>
-                    <span data-tour="workspace-fullscreen" className="shrink-0">
-                      <WorkspaceFullscreenButton
-                        expanded={readerExpanded}
-                        onToggle={toggleReader}
-                      />
                     </span>
                   </div>
                   <span className="text-muted-foreground shrink-0 text-xs">
@@ -680,6 +862,7 @@ interface FileListProps {
   onSelect: (path: string) => void;
   onRemove?: (path: string) => void;
   showFullPath?: boolean;
+  renderLeading?: (path: string) => ReactNode;
   renderActions?: (file: WorkspaceFile) => ReactNode;
 }
 
@@ -691,7 +874,7 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
       type="button"
       aria-label={tc("removeNamed", { name: path })}
       onClick={() => onRemove(path)}
-      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+      className="text-muted-foreground hover:text-destructive hover:bg-destructive/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden />
     </button>
@@ -705,6 +888,96 @@ function RemoveButton({ path, onRemove }: { path: string; onRemove: (path: strin
  * selecting a file reads it, and a 50 MB archive is a file somebody wants a copy of
  * without paying to load it first.
  */
+
+/** What a folder of the tree holds, or `null` once it is gone (moved or removed). */
+function childrenOf(nodes: TreeNode[], path: string): TreeNode[] | null {
+  let level = nodes;
+  for (const name of segments(path)) {
+    const next = level.find((node) => node.isDir && node.label === name);
+    if (next === undefined) return null;
+    level = next.children;
+  }
+  return level;
+}
+
+/**
+ * One folder's contents in the reading pane, with the way back up above them:
+ * what a click on a folder, or on the top of the tree, is asking to see.
+ */
+function FolderContents({
+  path,
+  nodes,
+  rootLabel,
+  onOpenFolder,
+  onOpenFile,
+}: {
+  path: string;
+  nodes: TreeNode[];
+  rootLabel: string;
+  onOpenFolder: (path: string) => void;
+  onOpenFile: (path: string) => void;
+}) {
+  const t = useTranslations("sandboxes.workspaces");
+  const crumbs = segments(path);
+  const crumb =
+    "hover:text-foreground min-w-0 truncate rounded-md px-1 py-0.5 aria-[current=location]:text-foreground aria-[current=location]:font-medium";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="border-border text-muted-foreground flex min-w-0 items-center gap-0.5 border-b px-3 py-2.5 text-[13px]">
+        <button
+          type="button"
+          className={crumb}
+          aria-current={crumbs.length === 0 ? "location" : undefined}
+          onClick={() => onOpenFolder("")}
+        >
+          {rootLabel}
+        </button>
+        {crumbs.map((name, index) => (
+          <Fragment key={crumbs.slice(0, index + 1).join("/")}>
+            <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+            <button
+              type="button"
+              className={crumb}
+              aria-current={index === crumbs.length - 1 ? "location" : undefined}
+              onClick={() => onOpenFolder(crumbs.slice(0, index + 1).join("/"))}
+            >
+              {name}
+            </button>
+          </Fragment>
+        ))}
+      </div>
+      {nodes.length === 0 ? (
+        <p className="text-muted-foreground m-auto p-6 text-sm">{t("folderEmpty")}</p>
+      ) : (
+        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1 overflow-y-auto p-3">
+          {nodes.map((node) => (
+            <li key={node.path}>
+              <button
+                type="button"
+                onClick={() => (node.isDir ? onOpenFolder(node.path) : onOpenFile(node.path))}
+                className="hover:bg-accent/60 flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-center"
+              >
+                {node.isDir ? (
+                  <Folder className="text-muted-foreground size-9" strokeWidth={1.4} aria-hidden />
+                ) : (
+                  <FileIcon name={node.label} className="text-muted-foreground size-9" />
+                )}
+                <span className="line-clamp-2 w-full text-xs break-all">{node.label}</span>
+                {node.isDir && " "}
+                {node.isDir && (
+                  <span className="text-muted-foreground text-[11px] tabular-nums">
+                    {t("fileCount", { count: countFiles(node.children) })}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function FileList({
   source,
   files,
@@ -712,6 +985,7 @@ function FileList({
   onSelect,
   onRemove,
   showFullPath,
+  renderLeading,
   renderActions,
 }: FileListProps) {
   const tc = useTranslations("common");
@@ -725,6 +999,7 @@ function FileList({
             file.path === selected ? "bg-accent" : "hover:bg-accent/60",
           )}
         >
+          {renderLeading?.(file.path)}
           <button
             type="button"
             onClick={() => onSelect(file.path)}
@@ -741,14 +1016,20 @@ function FileList({
                 test has to match. */}
             <span
               className={cn(
-                "min-w-0 flex-1 truncate text-[13px]",
+                FILE_NAME,
+                source.kind === "project" && PROJECT_FILE_NAME,
                 showFullPath && "font-mono text-xs",
               )}
             >
               {showFullPath ? file.path : (file.path.split("/").pop() ?? file.path)}
             </span>
           </button>
-          <div className={cn(FILE_ACTIONS_CLASS, source.kind !== "project" && "touch:w-40 w-32")}>
+          <div
+            className={cn(
+              FILE_ACTIONS_CLASS,
+              source.kind === "project" ? PROJECT_FILE_ACTIONS : "touch:w-40 w-32",
+            )}
+          >
             <span className="text-muted-foreground shrink-0 text-xs">
               {source.kind !== "project" && (file.size == null ? "—" : formatBytes(file.size))}
             </span>
@@ -756,7 +1037,10 @@ function FileList({
               type="button"
               aria-label={tc("downloadNamed", { name: file.path })}
               onClick={() => void workspaceFileAccess(source, file.path).download()}
-              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch:size-11 flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]"
+              className={cn(
+                "text-muted-foreground hover:text-foreground hover:bg-foreground/5 touch-hit flex size-7 shrink-0 items-center justify-center rounded-md focus-visible:outline-offset-[-2px]",
+                source.kind === "project" && (renderActions ? "max-sm:hidden" : "touch:size-11"),
+              )}
             >
               <Download className="h-3.5 w-3.5" />
             </button>

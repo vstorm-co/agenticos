@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -24,6 +23,7 @@ import { useOrganizations } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
 import { useTextToSpeechProviders } from "@/hooks/use-model-providers";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { submitFailure } from "@/lib/api-error";
 import type { Organization, OrganizationTextToSpeech } from "@/types";
 
@@ -109,10 +109,10 @@ export function OrgTextToSpeechSettings({
     }
   };
   useUnsavedChanges(`org-tts:${org.id}`, { dirty, save, discard: reset });
+  const inBar = useSettingsDraft(`org-tts:${org.id}`, { dirty, saving, save, discard: reset });
 
   return (
     <ServiceCard
-      icon={Volume2}
       title={t("tts.title")}
       description={t("tts.description")}
       collapsible
@@ -248,14 +248,16 @@ export function OrgTextToSpeechSettings({
             orgVisibleOnly
           />
         )}
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-          <Button variant="ghost" disabled={!dirty || saving} onClick={reset}>
-            {t("cancel")}
-          </Button>
-          <Button disabled={!dirty || saving} onClick={() => void save()}>
-            {t("save")}
-          </Button>
-        </div>
+        {!inBar && (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+            <Button variant="ghost" disabled={!dirty || saving} onClick={reset}>
+              {t("cancel")}
+            </Button>
+            <Button disabled={!dirty || saving} onClick={() => void save()}>
+              {t("save")}
+            </Button>
+          </div>
+        )}
       </fieldset>
     </ServiceCard>
   );

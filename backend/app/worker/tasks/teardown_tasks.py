@@ -132,7 +132,8 @@ async def _vector_store() -> AsyncGenerator[PgVectorStore]:
     from app.services.rag.vectorstore import PgVectorStore
 
     rag_settings = settings.rag
-    engine = create_async_engine(settings.DATABASE_URL)
+    # A statement's values can be personal data: keep them out of error logs.
+    engine = create_async_engine(settings.DATABASE_URL, hide_parameters=True)
     try:
         yield PgVectorStore(
             settings=rag_settings,
@@ -383,6 +384,20 @@ async def sweep_teardown_reservations() -> dict[str, int]:
     if dropped:
         logger.warning("teardown_reservation_sweep dropped %d stuck reservation(s)", dropped)
     return {"swept": len(stale), "dropped": dropped}
+
+
+async def sweep_page_uploads() -> dict[str, int]:
+    """Retire unsubmitted hosted files and queue storage cleanup in one transaction."""
+    from app.db.session import get_worker_db_context
+    from app.repositories import chat_file_repo
+
+    async with get_worker_db_context() as db:
+        paths = await chat_file_repo.expire_page_uploads(
+            db, cutoff=datetime.now(UTC) - timedelta(hours=24), limit=_MAX_PATHS_PER_JOB
+        )
+        if paths:
+            await queue_external_state_cleanup(db, [], [], required_paths=paths)
+    return {"removed": len(paths)}
 
 
 async def sweep_rag_scratch() -> dict[str, int]:

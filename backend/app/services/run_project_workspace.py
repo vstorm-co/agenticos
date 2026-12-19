@@ -29,6 +29,8 @@ from pydantic_ai_backends import FileInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
+from app.core.blocking import run_blocking
+from app.core.config import settings
 from app.core.exceptions import (
     AppException,
     AuthorizationError,
@@ -40,8 +42,9 @@ from app.core.permissions import AuthContext
 from app.db.models.project import Project
 from app.db.session import get_db_context
 from app.repositories import agent_workspace as workspace_repo
-from app.services.access import member_context
+from app.schemas.presented_file import PresentedFile, PresentedFileOrigin, PresentedFileResult
 from app.services.api_key import ApiKeyService
+from app.services.authz import PrincipalService
 from app.services.channels.attachments import workspace_snapshot
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import (
@@ -49,9 +52,11 @@ from app.services.sandbox_workspace import (
     SandboxWorkspaceService,
     WorkspaceFlushFailure,
     browsable,
+    hidden_from_browser,
 )
+from app.services.virtual_tables.imports import project_csv_metadata
 
-MAX_TRANSFER_BYTES = 8 * 1024 * 1024
+MAX_TRANSFER_BYTES = 100 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -84,8 +89,10 @@ class ProjectRunAuthority:
                 )
             original = replace(
                 original,
-                role=current.role,
-                is_app_admin=current.is_app_admin,
+                is_app_admin=original.is_app_admin and current.is_app_admin,
+                deployment_admin_granted=(
+                    original.deployment_admin_granted and current.deployment_admin_granted
+                ),
                 key_scopes=(
                     current.key_scopes
                     if original.key_scopes is None
@@ -95,10 +102,17 @@ class ProjectRunAuthority:
                 ),
                 key_internal=original.key_internal and current.key_internal,
             )
-        member = await member_context(db, organization_id=original.organization_id, user_id=user_id)
+        member = await PrincipalService(db).for_member(
+            organization_id=original.organization_id, user_id=user_id
+        )
         if member is None:
             raise AuthorizationError(message="Your organization membership is no longer active")
-        return replace(original, role=member.role, is_app_admin=member.is_app_admin)
+        # The flag only narrows here: a key without the deployment-admin scope carries
+        # none, and the user row must not hand it back; a revoked flag still drops.
+        return replace(
+            PrincipalService.with_current_role(original, member),
+            is_app_admin=original.is_app_admin and member.is_app_admin,
+        )
 
     async def project(self, db: AsyncSession, project_id: UUID) -> tuple[AuthContext, Project]:
         ctx = await self.actor(db, admitted=project_id == self.conversation_project_id)
@@ -146,9 +160,11 @@ class RunProjectWorkspace(Workspace):
         run_id: UUID | None = None,
         conversation_id: UUID | None = None,
         filesystem_binding_id: UUID | None = None,
+        agent_workspace_id: UUID | None = None,
     ) -> None:
         super().__init__(original or Workspace(_UnavailableWorkspace()))
         self.original = original
+        self.agent_workspace_id = agent_workspace_id
         self.ctx = ctx
         self.require_project = require_project
         self.audience = audience
@@ -246,6 +262,7 @@ class RunProjectWorkspace(Workspace):
             open_agent_executor=shared_executor if self.open_agent_executor is not None else None,
             agent_execution_available=self.agent_execution_available,
             admitted_actor=self.admitted_actor,
+            agent_workspace_id=self.agent_workspace_id,
         )
         selected.restore(
             self.project_id,
@@ -350,16 +367,8 @@ class RunProjectWorkspace(Workspace):
         self._require_open()
         project_id = self._require_selection()
         await self._initialize_staging()
-        if self.execution_target == "agent" and self.environment_project_directory is not None:
-            async with self._open_agent():
-                binding_id = self._filesystem_binding()
-                if binding_id is not None:
-                    await self.environment_project_directory(
-                        binding_id,
-                        project_id,
-                        self.project_generation,
-                        self._lifecycle_owner.agent_workspace,
-                    )
+        # Direct file tools use the project's own workspace. Only a command in
+        # the agent's executor needs the desktop mount prepared in run().
         async with get_db_context() as db:
             try:
                 ctx, project = await self._project(db, project_id)
@@ -600,6 +609,25 @@ class RunProjectWorkspace(Workspace):
             }
         )
 
+    async def csv_header(self, path: str, delimiter: str | None) -> str:
+        """Inspect only the active project's export under the run's live authority."""
+        project_id = self._require_selection()
+        async with self._open() as workspace:
+            relative = await self._file_path(workspace, path)
+            metadata = await workspace.stat(relative)
+            if (
+                metadata.is_dir
+                or metadata.size is None
+                or metadata.size > settings.TABLES_MAX_IMPORT_BYTES
+            ):
+                raise BadRequestError(
+                    message="Choose a CSV file with a known size within the table import limit.",
+                    details={"path": path},
+                )
+            data = await workspace.read_bytes(relative)
+        summary = await run_blocking(project_csv_metadata, data, delimiter)
+        return json.dumps({"project_id": str(project_id), "path": relative, **summary})
+
     async def read_file(self, path: str) -> str:
         project_id = self._require_selection()
         async with self._open() as workspace:
@@ -656,6 +684,74 @@ class RunProjectWorkspace(Workspace):
                 sha256(data).digest()
             )
         return json.dumps({"path": relative, "namespace": "project", "saved": True})
+
+    async def present(self, path: str, *, project: bool = False) -> str:
+        """Name an existing file for a chat card, without copying or changing it (#3686).
+
+        `project` looks in the selected project's files, as the project file tools
+        do; otherwise the file is where the generic file tools read it - the
+        selected executor, the project's runtime or the agent's own workspace. The
+        answer is only a reference: whoever opens the card reads the file through
+        that origin's own routes, with their own access.
+
+        Raises:
+            AuthorizationError: If no project is selected, or it is no longer the
+                run's to read.
+            BadRequestError: If the path is a folder, or its workspace is not one
+                the console can address.
+            FileNotFoundError: If nothing is there.
+        """
+        self._require_open()
+        if project or self.execution_target == "project":
+            project_id = self._require_selection()
+            async with self._open() as workspace:
+                relative = await self._file_path(workspace, path)
+                entry = await workspace.stat(relative)
+            origin = PresentedFileOrigin(kind="project", project_id=project_id)
+        else:
+            async with self._open_agent_files() as workspace:
+                relative = await workspace.resolve(path)
+                entry = await workspace.stat(relative)
+                inside = workspace.paths.relpath(relative, await workspace.working_dir())
+            # The console reads a workspace through its listing, which starts at the
+            # working directory and leaves the platform's and toolchains' folders
+            # out. A file anywhere else - `/tmp/report.pdf` - would be a card whose
+            # Download can never find it.
+            inside = inside.replace("\\", "/")
+            if inside == ".." or inside.startswith("../") or hidden_from_browser(inside):
+                raise BadRequestError(
+                    message="Only files in the workspace's own folders can be shown as cards. Copy it into the workspace, for example under outputs/, and present that path.",
+                    details={"path": path},
+                )
+            opened = self._lifecycle_owner.agent_workspace
+            workspace_id = (
+                opened.row_id
+                if self.open_agent_executor is not None and opened is not None
+                else self.agent_workspace_id
+            )
+            if workspace_id is None:
+                raise BadRequestError(
+                    message="Files in this workspace cannot be shown as cards. Save the result in a project, then present it from there.",
+                    details={},
+                )
+            origin = PresentedFileOrigin(kind="agent", workspace_id=workspace_id)
+        if entry.is_dir:
+            raise BadRequestError(
+                message="That path is a folder. Present the files inside it one by one.",
+                details={"path": path},
+            )
+        return PresentedFileResult(
+            presented_file=PresentedFile(
+                origin=origin,
+                path=relative,
+                name=posixpath.basename(relative.replace("\\", "/")) or relative,
+                size=entry.size,
+            ),
+            note=(
+                "Shown under your answer as a card with Open and Download. It is the "
+                "stored file itself; do not copy it or link it again."
+            ),
+        ).model_dump_json()
 
     async def select_execution(self, target: Literal["agent", "project"]) -> str:
         """Select a command target without moving or copying files."""
@@ -790,12 +886,12 @@ class RunProjectWorkspace(Workspace):
         metadata = await workspace.stat(path)
         if metadata.is_dir or metadata.size is None or not 0 <= metadata.size <= MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="Transfer one file of known size, at most 8 MiB.", details={}
+                message="Transfer one file of known size, at most 100 MiB.", details={}
             )
         data = await workspace.read_bytes(path)
         if len(data) > MAX_TRANSFER_BYTES:
             raise BadRequestError(
-                message="The file grew beyond the 8 MiB transfer limit.", details={}
+                message="The file grew beyond the 100 MiB transfer limit.", details={}
             )
         return data
 

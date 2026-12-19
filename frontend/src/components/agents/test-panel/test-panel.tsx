@@ -20,7 +20,6 @@ import {
 } from "@/lib/test-panel-state";
 import type { ChatPrompt } from "@/components/chat/chat-container";
 import { cn } from "@/lib/utils";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
 import { ChatScope } from "@/stores";
 import type { AgentEnvironment, AgentSpec } from "@/types/agents";
@@ -191,7 +190,6 @@ export function TestPanel({
       <header className="flex flex-col gap-2 border-b px-3 py-2.5">
         <div className="flex items-center gap-1.5">
           <h2 className="mr-auto hidden text-sm font-semibold sm:block">{t("testPanel")}</h2>
-          <WorkspaceFullscreenButton expanded={expanded} onToggle={toggleFullscreen} />
           {choices.length > 1 && (
             <Button
               variant={compare === null ? "ghost" : "secondary"}

@@ -80,7 +80,6 @@ from app.repositories import (
     context_repo,
     knowledge_base_repo,
     knowledge_gap_repo,
-    member_repo,
     personal_data_repo,
 )
 from app.repositories import background_job as background_job_repo
@@ -119,6 +118,14 @@ from app.schemas.knowledge_gap import (
     TopicStatusLiteral,
 )
 from app.services.access import AGENT, CONTEXT, resolve_access
+from app.services.authz import (
+    Action,
+    AuthorizationService,
+    Decision,
+    KnowledgeBaseTarget,
+    Principal,
+    PrincipalService,
+)
 from app.services.background_jobs import enqueue
 from app.services.collection_access import readable_kb, writable_kb
 from app.services.context import ContextService
@@ -127,6 +134,7 @@ from app.services.embedding_resolution import ResolvedEmbeddings, embeddings_for
 from app.services.improvement_data import input_hash
 from app.services.ml import pii
 from app.services.model_profile import ModelProfileService
+from app.services.rag.activity import capture_calls
 from app.services.rag.vectorstore import BaseVectorStore, embedder_for
 from app.services.rag_document import RAGDocumentService
 from app.services.system_agent_runner import SystemAgentRunner
@@ -263,13 +271,48 @@ def _held_to_quote(price: Decimal | None, quoted_usd: Decimal) -> None:
         )
 
 
+def _runs_view_required() -> AuthorizationError:
+    return AuthorizationError(
+        message="Knowledge gaps are read from people's questions, which takes runs:view",
+        details={"required": [Perm.RUNS_VIEW.value]},
+    )
+
+
 def _require_runs_view(ctx: AuthContext) -> None:
     """Refuse a caller who may not read every run: a topic is made of people's questions."""
-    if ctx.scope_for(Perm.RUNS_VIEW) < Scope.ALL:
-        raise AuthorizationError(
-            message="Knowledge gaps are read from people's questions, which takes runs:view",
-            details={"required": [Perm.RUNS_VIEW.value]},
-        )
+    if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) < Scope.ALL:
+        raise _runs_view_required()
+
+
+def _kb_not_found(knowledge_base_id: UUID) -> NotFoundError:
+    return NotFoundError(
+        message="Knowledge base not found", details={"knowledge_base_id": knowledge_base_id}
+    )
+
+
+class _InactiveClassificationMember(AuthorizationError):
+    """An outstanding direct check stops quietly when its requester is gone."""
+
+    message = "Checking answers requires an active organization membership"
+
+
+def _require_classification_decision(decision: Decision, knowledge_base_id: UUID) -> None:
+    if decision.allowed:
+        return
+    match decision.reason:
+        case "no_active_member":
+            raise _InactiveClassificationMember()
+        case "runs_view":
+            raise _runs_view_required()
+        case "session_required":
+            raise AuthorizationError(
+                message="Checking answers runs as you, so start it signed in as yourself",
+                details={"knowledge_base_id": knowledge_base_id},
+            )
+        case "kb_not_found":
+            raise _kb_not_found(knowledge_base_id)
+        case _:
+            raise ValueError(f"Unknown classification denial: {decision.reason}")
 
 
 def _distinct(queries: list[str], *, keep: int) -> list[str]:
@@ -696,10 +739,7 @@ class KnowledgeGapService:
             and await (writable_kb if edit else readable_kb)(self.db, ctx, kb)
         )
         if kb is None or not allowed:
-            raise NotFoundError(
-                message="Knowledge base not found",
-                details={"knowledge_base_id": knowledge_base_id},
-            )
+            raise _kb_not_found(knowledge_base_id)
         return kb
 
     async def _agents(self, ctx: AuthContext, ids: list[UUID]) -> dict[UUID, KnowledgeGapAgent]:
@@ -1696,7 +1736,7 @@ class KnowledgeGapService:
             name=f"group-knowledge-gaps-{kb.id}",
         )
 
-    async def classify(self, ctx: AuthContext, knowledge_base_id: UUID) -> None:
+    async def classify(self, principal: Principal, knowledge_base_id: UUID) -> None:
         """Have a model read a knowledge base's recent answers for questions it could not answer.
 
         Every refusal is made here, before anything runs: the check reads
@@ -1718,13 +1758,18 @@ class KnowledgeGapService:
             NotFoundError: For a knowledge base the caller may not change.
             SystemAgentUnavailableError: The classifier cannot run for this caller.
         """
-        _require_runs_view(ctx)
-        if ctx.api_key_id is not None or current_impersonator() is not None:
-            raise AuthorizationError(
-                message="Checking answers runs as you, so start it signed in as yourself",
-                details={"knowledge_base_id": knowledge_base_id},
-            )
-        kb = await self._knowledge_base(ctx, knowledge_base_id, edit=True)
+        request = await AuthorizationService(self.db).authorize(
+            principal,
+            Action.REQUEST_GAP_CLASSIFICATION,
+            KnowledgeBaseTarget(knowledge_base_id=knowledge_base_id, row=None),
+        )
+        _require_classification_decision(request, knowledge_base_id)
+        # The worker rebuilds membership without the request's admin bypass, so
+        # readiness and KB access must use that same job authority before enqueue.
+        job = await PrincipalService(self.db).direct_job_facts(
+            organization_id=principal.organization_id, user_id=principal.subject_id
+        )
+        ctx, kb = await self._classification_access(job, knowledge_base_id)
         await SystemAgentRunner(self.db).require_runnable(
             ctx, key=KNOWLEDGE_GAP_CLASSIFIER.key, agent_id=kb.gap_classifier_agent_id
         )
@@ -1741,18 +1786,18 @@ class KnowledgeGapService:
             dedupe_active=True,
         )
 
-    async def acting_as(self, *, organization_id: UUID, user_id: UUID) -> AuthContext | None:
-        """Who a check runs as: the person who asked for it, with their role as it is now.
-
-        None when they are no longer an active member, so a check never outlives
-        the access that asked for it.
-        """
-        membership = await member_repo.get_active(
-            self.db, organization_id=organization_id, user_id=user_id
+    async def _classification_access(
+        self, principal: Principal, knowledge_base_id: UUID
+    ) -> tuple[AuthContext, KnowledgeBase]:
+        """Check execution authority and retain the same context and target for the classifier."""
+        authz = AuthorizationService(self.db)
+        kb = await knowledge_base_repo.get_by_id(self.db, knowledge_base_id)
+        decision = await authz.authorize(
+            principal, Action.CLASSIFY_GAPS, KnowledgeBaseTarget(knowledge_base_id, kb)
         )
-        if membership is None:
-            return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+        _require_classification_decision(decision, knowledge_base_id)
+        assert kb is not None, "CLASSIFY_GAPS checked the knowledge base"
+        return authz.classification_context(principal), kb
 
     async def improvement_estimate(
         self,
@@ -1851,6 +1896,24 @@ class KnowledgeGapService:
         )
         return agent, version, None if priced is None else priced * steps(spec)
 
+    async def classify_direct_batch(
+        self,
+        *,
+        organization_id: UUID,
+        user_id: UUID,
+        knowledge_base_id: UUID,
+        message_ids: list[UUID] | None = None,
+    ) -> tuple[int, int]:
+        """Rebuild the direct job's authority for this batch; a departed member stops the check."""
+        principal = await PrincipalService(self.db).direct_job_facts(
+            organization_id=organization_id, user_id=user_id
+        )
+        try:
+            ctx, kb = await self._classification_access(principal, knowledge_base_id)
+        except _InactiveClassificationMember:
+            return 0, 0
+        return await self._classify_authorized_batch(ctx, kb, message_ids=message_ids)
+
     async def classify_batch(
         self,
         ctx: AuthContext,
@@ -1886,6 +1949,23 @@ class KnowledgeGapService:
         """
         _require_runs_view(ctx)
         kb = await self._knowledge_base(ctx, knowledge_base_id, edit=True)
+        return await self._classify_authorized_batch(
+            ctx,
+            kb,
+            message_ids=message_ids,
+            eval_run_ids=eval_run_ids,
+            improvement_run_id=improvement_run_id,
+        )
+
+    async def _classify_authorized_batch(
+        self,
+        ctx: AuthContext,
+        kb: KnowledgeBase,
+        *,
+        message_ids: list[UUID] | None,
+        eval_run_ids: list[UUID] | None = None,
+        improvement_run_id: UUID | None = None,
+    ) -> tuple[int, int]:
         candidates = await self._candidates(
             ctx, kb.id, message_ids=message_ids, eval_run_ids=eval_run_ids
         )
@@ -2142,7 +2222,10 @@ class KnowledgeGapService:
             )
             return 0
 
-        vectors = await self._embed(kb.collection_name, resolved, misses)
+        async with capture_calls(
+            "topic_embedding", organization_id=organization_id, knowledge_base_id=kb.id
+        ):
+            vectors = await self._embed(kb.collection_name, resolved, misses)
         stored = await knowledge_gap_repo.topics_in_space(
             self.db,
             kb.id,

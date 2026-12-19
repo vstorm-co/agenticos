@@ -19,7 +19,12 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from app.core.audit import chain_hash, record_audit
 from app.repositories import audit_log_repo
-from app.schemas.audit import AuditEntryList, AuditEntryRead
+from app.schemas.audit import (
+    AccountActivityList,
+    AccountActivityRead,
+    AuditEntryList,
+    AuditEntryRead,
+)
 from app.services.exporting import (
     MAX_EXPORT_ROWS,
     ExportResult,
@@ -121,6 +126,29 @@ class ChainVerification:
     first_break: ChainBreak | None
 
 
+ACCOUNT_ACTIONS: tuple[str, ...] = (
+    "session.signed_in",
+    "session.revoked",
+    "session.revoked_all",
+    "session.refresh_token_reused",
+    "session.pairing_code_issued",
+    "session.device_paired",
+    "user.password_changed",
+    "user.password_reset",
+    "user.email_change_requested",
+    "user.email_change_cancelled",
+    "user.email_changed",
+    "user.email_verified",
+    "user.credentials_revoked",
+    "channel.account_linked",
+    "channel.account_unlinked",
+    "mcp_connection.created",
+    "mcp_connection.updated",
+    "mcp_connection.deleted",
+)
+"""What happens to an account rather than in an organization, which its own list shows."""
+
+
 class AuditService:
     """The audit trail of one organization, read for whoever may see it.
 
@@ -169,6 +197,64 @@ class AuditService:
             ],
             total=total,
         )
+
+    async def account_activity(
+        self, user_id: UUID, *, skip: int = 0, limit: int = 50
+    ) -> AccountActivityList:
+        """What happened to this person's account, newest first, with where sign-ins came from."""
+        rows, total = await audit_log_repo.list_account_activity(
+            self.db, actions=ACCOUNT_ACTIONS, user_id=user_id, skip=skip, limit=limit
+        )
+        return self._activity(rows, total, with_addresses=True)
+
+    async def member_account_activity(
+        self,
+        ctx: AuthContext,
+        *,
+        user_id: UUID | None = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> AccountActivityList:
+        """What happened to the accounts of this organization's current members.
+
+        The action, when and how, and nothing from the entry's details: an
+        account's entries can name what it holds in other organizations. Nor
+        where a sign-in came from, which is the person's own to see.
+        """
+        rows, total = await audit_log_repo.list_account_activity(
+            self.db,
+            actions=ACCOUNT_ACTIONS,
+            user_id=user_id,
+            organization_id=ctx.organization_id,
+            skip=skip,
+            limit=limit,
+        )
+        return self._activity(rows, total, with_addresses=False)
+
+    @staticmethod
+    def _activity(
+        rows: list[tuple[AppAdminAuditLog, UUID, str | None]],
+        total: int,
+        *,
+        with_addresses: bool,
+    ) -> AccountActivityList:
+        items = []
+        for entry, about, email in rows:
+            details = entry.details or {}
+            how = details.get("method") or details.get("platform")
+            items.append(
+                AccountActivityRead(
+                    id=entry.id,
+                    user_id=about,
+                    user_email=email,
+                    action=entry.action,
+                    method=how if isinstance(how, str) else None,
+                    by_administrator=entry.impersonator_user_id is not None,
+                    ip_address=entry.ip_address if with_addresses else None,
+                    created_at=entry.created_at,
+                )
+            )
+        return AccountActivityList(items=items, total=total)
 
     async def export(
         self,

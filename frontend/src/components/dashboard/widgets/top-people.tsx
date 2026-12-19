@@ -23,9 +23,8 @@ const ROWS = 6;
 /**
  * The names under the adoption count - who actually used this, and what it
  * cost them. The one card on the page that answers with people rather than
- * totals, which is why it carries its own disclosure: the gate is `runs:view`,
- * held by builder and operator as well as the stewards, and somebody listed
- * here deserves to know how far the list reaches.
+ * totals, which is why its description says how far the list reaches: the
+ * gate is `runs:view`, held by builder and operator as well as the stewards.
  *
  * Ordered by runs. Sorted by cost the same rows would read as a league table,
  * and the question is adoption.
@@ -67,9 +66,12 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
               <thead>
                 <tr className="text-muted-foreground border-foreground/8 border-b text-xs">
                   <th className="py-1.5 text-left font-medium">{t("columns.person")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("columns.runs")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("columns.cost")}</th>
-                  <th className="py-1.5 text-right font-medium">{t("columns.lastRun")}</th>
+                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.runs")}</th>
+                  <th className="py-1.5 pl-3 text-right font-medium">{t("columns.cost")}</th>
+                  {/* Not on a phone, where four columns cut the name to "ow…". */}
+                  <th className="py-1.5 pl-3 text-right font-medium max-sm:hidden">
+                    {t("columns.lastRun")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -79,7 +81,8 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                         a face, the name, and the address under it when there is
                         one. A bare name cannot tell two colleagues apart, which
                         is the one thing a card of names owes its reader. */}
-                    <td className="max-w-0 py-1.5 pr-2">
+                    {/* The width left over goes to the name, which truncates last. */}
+                    <td className="w-full max-w-0 py-1.5 pr-2">
                       {/* The runs behind the count beside it. Every row on this
                           page can reach its own slice now that Activity's
                           facets travel in the URL (#768). */}
@@ -94,13 +97,13 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
                         <MemberIdentity member={person} />
                       </Link>
                     </td>
-                    <td className="text-foreground py-1.5 text-right tabular-nums">
+                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
                       {person.runs}
                     </td>
-                    <td className="text-foreground py-1.5 text-right tabular-nums">
+                    <td className="text-foreground py-1.5 pl-3 text-right tabular-nums">
                       {formatMoney(Number(person.cost_usd), locale)}
                     </td>
-                    <td className="text-muted-foreground py-1.5 text-right">
+                    <td className="text-muted-foreground py-1.5 pl-3 text-right max-sm:hidden">
                       {timeAgo(person.last_run_at, tTime, locale)}
                     </td>
                   </tr>
@@ -108,14 +111,9 @@ export function TopPeopleWidget({ title, hint, period, seeAll, options }: Dashbo
               </tbody>
             </table>
           </div>
-          <div className="text-muted-foreground space-y-1 text-xs">
-            {others > 0 ? <p>{t("others", { count: others })}</p> : null}
-            {/* On screen rather than behind the header's info icon, like the
-                sandbox card's missing figure. This is the one card that answers
-                with colleagues' names, and who else can see it is not a detail
-                a reader should have to hover to find. */}
-            <p>{t("disclosure")}</p>
-          </div>
+          {others > 0 ? (
+            <p className="text-muted-foreground text-xs">{t("others", { count: others })}</p>
+          ) : null}
         </div>
       )}
     </WidgetFrame>

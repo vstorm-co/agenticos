@@ -22,7 +22,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Literal
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic_ai.messages import (
@@ -68,6 +68,7 @@ def _run(
         channel_identity_id=channel_identity_id,
         user_id=user_id,
         initiated_by_publisher_fallback=publisher_fallback,
+        partial_reason=None,
     )
 
 
@@ -87,6 +88,7 @@ def _session() -> AsyncMock:
     proved against a database in `tests/integration/test_transcript_savepoint.py`.
     """
     db = AsyncMock()
+    db.scalar.return_value = None
     db.begin_nested = MagicMock(side_effect=_noop_savepoint)
     return db
 
@@ -576,6 +578,38 @@ class TestWritingTheTranscript:
             "\n---\nAttached file: raport.csv",
         )
 
+    async def test_a_turn_that_waited_on_a_read_moves_the_history_revision(
+        self, conversations, files
+    ):
+        """The read may settle while the model answers, when no message held the
+        file yet: this run's checkpoint would keep "still being read" for good
+        (Codex on #3991). Another turn's files leave the revision alone."""
+        from app.services.attachments import STILL_BEING_READ
+
+        conversations.forget_history_from_message = AsyncMock()
+        attachment = MagicMock(id=uuid.uuid4(), user_id=uuid.uuid4())
+
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt="Read it",
+            answer="Not ready yet.",
+            attachments=[attachment],
+            attachment_context=f"\n---\nAttached file: scan.pdf\n{STILL_BEING_READ}",
+        )
+        conversations.forget_history_from_message.assert_awaited_once_with(
+            ANY, conversations.create_message.return_value.id
+        )
+
+        conversations.forget_history_from_message.reset_mock()
+        await TranscriptService(_session()).record(
+            _run(),
+            prompt="Read it",
+            answer="Done.",
+            attachments=[attachment],
+            attachment_context="\n---\nAttached file: scan.pdf\nIts text follows.",
+        )
+        conversations.forget_history_from_message.assert_not_awaited()
+
     async def test_a_file_with_no_caption_still_gets_a_turn_to_hang_off(self, conversations, files):
         """Somebody drops an image and says nothing. That is a turn, and its body
         names what arrived: a blank user message reads as somebody sending
@@ -638,6 +672,24 @@ class TestWritingTheTranscript:
         )
         assert (answer["role"], answer["content"], answer["run_id"]) == ("assistant", "two", run.id)
         assert answer["model_name"] == "gpt-4.1"
+
+    async def test_the_answer_row_carries_why_the_run_is_partial(self, conversations):
+        run = _run()
+        run.partial_reason = "goal_unmet"
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="half")
+
+        prompt, answer = (call.kwargs for call in conversations.create_message.await_args_list)
+        assert answer["partial_reason"] == "goal_unmet"
+        assert prompt.get("partial_reason") is None
+
+    async def test_a_run_that_did_not_complete_leaves_the_answer_row_whole(self, conversations):
+        run = _run()
+        run.partial_reason = None
+
+        await TranscriptService(_session()).record(run, prompt="ask", answer="stopped")
+
+        assert conversations.create_message.await_args_list[-1].kwargs["partial_reason"] is None
 
     async def test_a_resumed_turn_records_only_its_own_cache_split(self, conversations):
         """The row is cumulative across a park, so the continuation is written
@@ -1043,6 +1095,17 @@ class TestWhatAScriptCalled:
         assert kept["calls"][0]["result"] == "found"
         # A failure keeps the notice a direct call's row would, never the vendor's text.
         assert "sk-1" not in kept["calls"][1]["result"]
+
+    def test_a_hidden_call_keeps_its_stamp_for_the_reader_to_apply(self):
+        hidden = _made(1)
+        hidden.call.ui_visibility = "private"
+        public = _made(2)
+        public.call.ui_visibility = "public"
+
+        kept = script_calls_record([hidden, public])
+
+        assert kept is not None
+        assert [c.get("ui_visibility") for c in kept["calls"]] == ["private", None]
 
     def test_a_script_that_settled_nothing_keeps_nothing(self):
         assert script_calls_record([]) is None

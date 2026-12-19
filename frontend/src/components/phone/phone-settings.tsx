@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useOrgStore } from "@/stores";
 import { useTranslations } from "next-intl";
 import { ErrorState } from "@/components/states";
-import { Button } from "@/components/ui";
 import { SectionCard } from "@/components/settings/settings-section";
 import { usePhoneCalls, usePhoneSettings } from "@/hooks/use-phone";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -27,7 +26,7 @@ function PhoneSettingsContent({ administration }: { administration: boolean }) {
     return <ErrorState cta={{ label: t("refresh"), onClick: () => void query.refetch() }} />;
   const data = query.data;
   return (
-    <SectionCard title={t("title")} description={t("description")}>
+    <SectionCard framed title={t("title")} description={t("description")}>
       <div className="space-y-6">
         {administration && can(Perm.channelsManage) ? (
           <PhoneRouting
@@ -54,30 +53,19 @@ function PhoneSettingsContent({ administration }: { administration: boolean }) {
             }
           />
         ) : null}
-        <h3 className="text-sm font-medium">{t("recentCalls")}</h3>
+        {/* Calls in progress poll on their own; recent calls appear once there are any. */}
         {calls.error ? (
           <ErrorState cta={{ label: t("refresh"), onClick: () => void calls.refetch() }} />
         ) : calls.data?.length ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {calls.data.map((call) => (
-              <PhoneReceiptCard key={call.id} call={call} />
-            ))}
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">
-            {calls.isLoading ? t("loading") : t("noCalls")}
-          </p>
-        )}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            void query.refetch();
-            void calls.refetch();
-          }}
-        >
-          {t("refresh")}
-        </Button>
+          <section className="space-y-3">
+            <h3 className="text-sm font-medium">{t("recentCalls")}</h3>
+            <div className="grid gap-3 md:grid-cols-2">
+              {calls.data.map((call) => (
+                <PhoneReceiptCard key={call.id} call={call} />
+              ))}
+            </div>
+          </section>
+        ) : null}
       </div>
     </SectionCard>
   );

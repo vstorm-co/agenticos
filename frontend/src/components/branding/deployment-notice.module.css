@@ -1,64 +1,73 @@
+/* A strip across the whole window, like the offline and impersonation strips
+   beside it: edge to edge, a hairline under it, no card and no page margins. */
 .notice {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  padding: 4px 8px 4px 16px;
+  border-block-end: 1px solid var(--color-border);
   color: var(--color-foreground);
-  background: var(--color-card);
+  background: color-mix(in oklab, var(--color-brand) 7%, var(--color-background));
+  font-size: 13px;
+  line-height: 1.45;
   flex-shrink: 0;
 }
 .mark {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
   flex-shrink: 0;
-  border-radius: 9px;
   color: var(--color-brand);
-  background: color-mix(in oklab, var(--color-brand) 8%, transparent);
 }
 .notice[data-level="warning"] {
   border-color: color-mix(in oklab, var(--color-warning) 30%, var(--color-border));
-  background: color-mix(in oklab, var(--color-warning) 4%, var(--color-card));
+  background: color-mix(in oklab, var(--color-warning) 12%, var(--color-background));
 }
 .notice[data-level="warning"] .mark {
   color: var(--color-warning-ink);
-  background: color-mix(in oklab, var(--color-warning) 12%, transparent);
 }
 .notice[data-level="critical"] {
   border-color: color-mix(in oklab, var(--color-destructive) 30%, var(--color-border));
-  background: color-mix(in oklab, var(--color-destructive) 4%, var(--color-card));
+  background: color-mix(in oklab, var(--color-destructive) 10%, var(--color-background));
 }
 .notice[data-level="critical"] .mark {
   color: var(--color-destructive-ink);
-  background: color-mix(in oklab, var(--color-destructive) 10%, transparent);
 }
 .content {
-  min-width: 0;
+  display: flex;
   flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+  padding-block: 6px;
 }
 .label {
-  margin-bottom: 3px;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--color-muted-foreground);
+  font-weight: 600;
+}
+/* On a phone the label would take a line of its own; the mark says it, and a
+   screen reader still hears it. */
+@media (max-width: 767px) {
+  .label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .message {
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  font-size: 13px;
-  line-height: 1.65;
-  align-self: center;
 }
 .dismiss {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   flex-shrink: 0;
   color: var(--color-muted-foreground);
 }

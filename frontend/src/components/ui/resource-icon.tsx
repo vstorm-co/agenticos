@@ -29,11 +29,11 @@ export function ResourceIcon({
       aria-hidden="true"
       data-resource-icon={icon ?? kind}
       className={cn(
-        "bg-muted text-muted-foreground border-foreground/5 inline-flex size-10 shrink-0 items-center justify-center rounded-xl border",
+        "bg-muted text-muted-foreground border-foreground/5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl border sm:size-10",
         className,
       )}
     >
-      <Mark className="size-5" aria-hidden="true" />
+      <Mark className="size-4 sm:size-5" aria-hidden="true" />
     </span>
   );
 }
@@ -77,7 +77,7 @@ export function ResourceIconPicker({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0 rounded-xl p-0"
+          className="size-10 shrink-0 rounded-xl p-0 sm:size-11"
           aria-label={t("change")}
           disabled={disabled || saving}
         >

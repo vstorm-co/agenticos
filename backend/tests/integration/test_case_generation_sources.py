@@ -119,6 +119,7 @@ async def test_the_agent_is_described_by_its_published_spec_and_its_own_tool_nam
     assert material.agent.instructions == "Answer about orders."
     assert [(tool.name, tool.writes) for tool in material.agent.tools] == [
         ("search_handbook", False),
+        ("view_picture", False),
         ("publish_artifact", True),
         ("read_artifact", False),
         ("list_artifacts", False),

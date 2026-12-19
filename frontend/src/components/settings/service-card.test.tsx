@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Brain } from "lucide-react";
 import { expect, it, vi } from "vitest";
 import { Switch } from "@/components/ui";
 import { ServiceCard } from "./service-card";
@@ -11,7 +10,7 @@ it("exposes the exact service title as a heading and disclosure, with its switch
     <ServiceCard
       title="Memory"
       description="Configure model and budget"
-      icon={Brain}
+
       collapsible
       action={<Switch aria-label="Enable memory" checked={false} onCheckedChange={change} />}
     >
@@ -46,7 +45,7 @@ it("supports controlled disclosures without letting its own state override the p
     <ServiceCard
       title="Voice"
       description="Audio"
-      icon={Brain}
+
       action={<span>Enabled</span>}
       collapsible
       open={false}
@@ -62,7 +61,7 @@ it("supports controlled disclosures without letting its own state override the p
     <ServiceCard
       title="Voice"
       description="Audio"
-      icon={Brain}
+
       action={<span>Enabled</span>}
       collapsible
       open
@@ -76,7 +75,7 @@ it("supports controlled disclosures without letting its own state override the p
 
 it("opens when a settings deep link arrives without discarding its draft", () => {
   const view = render(
-    <ServiceCard title="Voice" description="Audio" icon={Brain} action={null} collapsible>
+    <ServiceCard title="Voice" description="Audio" action={null} collapsible>
       <input aria-label="Model" defaultValue="saved" />
     </ServiceCard>,
   );
@@ -84,7 +83,7 @@ it("opens when a settings deep link arrives without discarding its draft", () =>
     <ServiceCard
       title="Voice"
       description="Audio"
-      icon={Brain}
+
       action={null}
       collapsible
       defaultOpen
@@ -98,13 +97,13 @@ it("opens when a settings deep link arrives without discarding its draft", () =>
 it("keeps noncollapsible content visible and does not offer an empty disclosure", () => {
   render(
     <>
-      <ServiceCard title="Open form" description="Visible" icon={Brain} action={null}>
+      <ServiceCard title="Open form" description="Visible" action={null}>
         <input aria-label="Provider" />
       </ServiceCard>
       <ServiceCard
         title="Disabled welcome"
         description="Enable it first"
-        icon={Brain}
+
         action={null}
         collapsible
       />
@@ -117,7 +116,7 @@ it("keeps noncollapsible content visible and does not offer an empty disclosure"
 
 it("reveals and focuses an invalid required field before the form reports its error", () => {
   render(
-    <ServiceCard title="Model" description="Provider" icon={Brain} action={null} collapsible>
+    <ServiceCard title="Model" description="Provider" action={null} collapsible>
       <input aria-label="Required model" required defaultValue="" />
     </ServiceCard>,
   );
@@ -134,7 +133,7 @@ it("keeps status and body actions independent from the disclosure", async () => 
     <ServiceCard
       title="Indexing"
       description="Model settings"
-      icon={Brain}
+
       collapsible
       defaultOpen
       action={<Switch aria-label="Enable indexing" defaultChecked />}
@@ -163,19 +162,18 @@ it("keeps status and body actions independent from the disclosure", async () => 
   expect(screen.getByRole("button", { name: "Save draft" })).toBeVisible();
 });
 
-it("supports Admin heading hierarchy and compact responsive actions without a second focus boundary", async () => {
+it("keeps compact responsive actions outside the heading without a second focus boundary", async () => {
   const action = vi.fn();
   render(
     <ServiceCard
       title="Deployment access"
       description="Account policy"
-      icon={Brain}
-      headingLevel={3}
+
       responsiveAction
       action={<button onClick={action}>Choose audience</button>}
     />,
   );
-  const heading = screen.getByRole("heading", { name: "Deployment access", level: 3 });
+  const heading = screen.getByRole("heading", { name: "Deployment access", level: 2 });
   const control = screen.getByRole("button", { name: "Choose audience" });
   expect(heading).not.toContainElement(control);
   expect(control.closest('[data-slot="service-action"]')).toHaveClass(
@@ -187,4 +185,15 @@ it("supports Admin heading hierarchy and compact responsive actions without a se
   await userEvent.keyboard("{Enter}");
   expect(action).toHaveBeenCalledOnce();
   expect(screen.queryByRole("button", { name: "Deployment access" })).toBeNull();
+});
+
+it("shows its description under the title, with no icon tile beside it", () => {
+  render(
+    <ServiceCard title="Dictation" description="Accept compressed audio" action={null}>
+      <input aria-label="Codec" />
+    </ServiceCard>,
+  );
+  const heading = screen.getByRole("heading", { name: "Dictation" });
+  expect(screen.getByText("Accept compressed audio")).toBeVisible();
+  expect(heading.closest("header")?.querySelector("svg")).toBeNull();
 });

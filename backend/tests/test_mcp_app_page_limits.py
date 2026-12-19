@@ -1,6 +1,7 @@
 """Rotating a signed page address cannot multiply upstream sessions or byte reservations."""
 
 import asyncio
+from collections.abc import Iterator
 from contextlib import AsyncExitStack
 from datetime import timedelta
 from unittest.mock import AsyncMock
@@ -18,10 +19,12 @@ pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
 @pytest.fixture(autouse=True)
-def clean_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+def clean_limits(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     rate_limit.configure(None)
     monkeypatch.setattr(rate_limit, "_mcp_page_floor", rate_limit.LocalWindows())
     monkeypatch.setattr(rate_limit, "_mcp_page_active", 0)
+    yield
+    rate_limit.configure(None)
 
 
 def address(identity: tuple[UUID, UUID, UUID], *, expired: bool = False) -> str:

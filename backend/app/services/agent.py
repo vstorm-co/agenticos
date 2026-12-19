@@ -21,12 +21,17 @@ from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AppException, AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.exceptions import (
+    AppException,
+    AuthorizationError,
+    BadRequestError,
+    DatabaseError,
+    NotFoundError,
+)
 from app.db.models.agent_run import RunStatus
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
-from app.repositories import agent_run_repo, member_repo
+from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.schemas.conversation import (
     ConversationCreate,
@@ -38,6 +43,8 @@ from app.schemas.conversation import (
     ToolCallCreate,
 )
 from app.schemas.mention import Mentionable
+from app.services.authz import PrincipalService
+from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
 from app.services.transcript import STOPPED_TOOL_RESULT, what_arrived
@@ -192,13 +199,12 @@ async def _project_to_start_in(
         raise BadRequestError(
             message="That is not a project id", details={"project_id": project_id}
         ) from exc
-    membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
-    if membership is None:
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user.id)
+    if ctx is None:
         raise AuthorizationError(
             message="You are not a member of this organization",
             details={"org_id": str(organization_id)},
         )
-    ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)
     return (await ProjectService(db).check_can_start(ctx, requested)).id
 
 
@@ -213,6 +219,8 @@ async def persist_user_turn(
     reply_to: str | None = None,
     mentions: Sequence[Mentionable] = (),
     client_message_id: str | None = None,
+    participant_agent_ids: Sequence[UUID] = (),
+    retry_of: str | None = None,
 ) -> PersistedPrompt:
     """Resolve the conversation, persist the user message, and link any uploaded files.
 
@@ -233,6 +241,9 @@ async def persist_user_turn(
     used to leave the one blank user turn left in the product (#750). A typed
     message is never replaced.
 
+    Console participants reserve their seats in the same transaction as the
+    prompt. A failed reservation refuses the turn before any agent can answer.
+
     Raises:
         BadRequestError: If `requested_conversation_id` is not a UUID, or a
             file in `file_ids` is not one, or is already attached to a message.
@@ -252,6 +263,52 @@ async def persist_user_turn(
             message="Invalid client message id",
             details={"field": "client_message_id"},
         )
+    if retry_of is not None:
+        # A retry reuses the saved prompt. Its files and link to the original
+        # run must stay on that row, even when a different participant answers.
+        if not requested_conversation_id:
+            raise BadRequestError(message="Retry requires the original conversation")
+        conversation_id = _conversation_uuid(requested_conversation_id)
+        async with get_db_context() as db:
+            service = ConversationService(db)
+            thread = await service.get_conversation(
+                conversation_id,
+                organization_id=organization_id,
+                user_id=user.id,
+                for_write=True,
+                turn=True,
+                include_favourite=False,
+            )
+            if thread.is_archived:
+                raise BadRequestError(message="Conversation is archived")
+            try:
+                original = await service.get_message(_message_uuid(retry_of))
+            except NotFoundError as exc:
+                raise BadRequestError(
+                    message="Retry requires your original message in this conversation"
+                ) from exc
+            if (
+                original.conversation_id != conversation_id
+                or original.author_user_id != user.id
+                or original.role != "user"
+                or original.content != user_message.strip()
+            ):
+                raise BadRequestError(
+                    message="Retry requires your original message in this conversation"
+                )
+            if participant_agent_ids:
+                await ChatParticipantService(db).reserve(
+                    conversation_id=conversation_id,
+                    organization_id=organization_id,
+                    agent_ids=participant_agent_ids,
+                )
+            return PersistedPrompt(
+                conversation_id=str(conversation_id),
+                newly_created=False,
+                message_id=original.id,
+                for_model=await service.model_text(original, thread),
+                reply=await service.reply_quoted(original),
+            )
     newly_created = False
     message_id: UUID | None = None
     for_model: str | None = None
@@ -328,6 +385,12 @@ async def persist_user_turn(
                 organization_id=organization_id,
                 user_id=user.id,
             )
+            if participant_agent_ids:
+                await ChatParticipantService(db).reserve(
+                    conversation_id=UUID(current_conversation_id),
+                    organization_id=organization_id,
+                    agent_ids=participant_agent_ids,
+                )
             message_id = user_msg.id
             if replied is not None:
                 reply = await conv_service.reply_quoted(user_msg)
@@ -354,6 +417,8 @@ async def persist_user_turn(
         # not something to log and carry on from.
         raise
     except SQLAlchemyError as e:
+        if participant_agent_ids:
+            raise DatabaseError(message="The chat could not reserve its agents. Try again.") from e
         # The only thing swallowed here, and the only thing the promise above
         # was ever about: the database was briefly unavailable. Everything else
         # - a signature that no longer binds, an attribute that moved - is a
@@ -502,6 +567,9 @@ async def persist_assistant_turn(
                     # request, and rendered identically to one measured exactly
                     # (#772).
                     cost_is_partial=None if usage is None else usage.cost_is_partial,
+                    # Kept on the row: a reopened chat draws its badge from here, and
+                    # the run it came from may have been deleted by retention.
+                    partial_reason=None if usage is None else usage.partial_reason,
                     # Only the token count. The window it is a share of belongs to
                     # whichever model answers next, and the chat lets somebody
                     # switch that between turns - a share stored against a model
@@ -535,6 +603,7 @@ async def persist_assistant_turn(
                         tool_id=tc.get("tool_id"),
                         presentation_kind=tc.get("presentation_kind")
                         or ("draft" if tc["tool_name"] in draft_tools else None),
+                        ui_visibility=tc.get("ui_visibility"),
                         mcp_app=tc.get("mcp_app"),
                         script_calls=tc.get("script_calls"),
                     )

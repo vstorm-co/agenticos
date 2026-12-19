@@ -63,7 +63,7 @@ from collections.abc import Callable, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import UUID
 
 from fastapi import WebSocket
@@ -78,11 +78,12 @@ from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.repositories import chat_file_repo, conversation_repo, embed_visitor_repo
 from app.schemas.agent_embed import EmbedVariable, PageConfig, WidgetConfig
-from app.services.access import publisher_context
 from app.services.agent_runner import AgentIteration, AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.embed_generated_media import signed_media_result
 from app.services.run_stream import RunFrames
+from app.services.tool_visibility import view_frame
 
 logger = logging.getLogger(__name__)
 
@@ -280,6 +281,8 @@ _ALWAYS = frozenset(
         "model_request_start",
         "part_start",
         "text_delta",
+        # Carries no content: it takes back what this socket already sent.
+        "response_replaced",
         "final_result",
         "complete",
         "error",
@@ -680,18 +683,9 @@ class EmbedSession:
     async def _files(self, db: AsyncSession, attached: Sequence[UUID]) -> list[ChatFile]:
         """The rows behind the ids this frame named, narrowed to ones it may use.
 
-        Two conditions, and between them they are what stops a frame from
-        attaching a file that is not this visitor's to attach. The row must belong
-        to the member who published this embed - which is who `accept_upload`
-        attributes an upload to, and is the owner the repository read is scoped
-        by (#706) - and it must not already hang off a message, so a file cannot
-        be replayed into a second turn or into somebody else's thread.
-
-        That is proportionate rather than complete, and the reason it is enough is
-        the id: `uuid4` is 122 random bits, so "an id from another visitor" is a
-        value nobody can produce without having been handed it. Anything narrower
-        would need a column recording which visitor uploaded what, which is a row
-        that exists to re-state what the message it ends up on already says.
+        Match the publisher, organization and page. Only a file awaiting a
+        message is eligible. A visitor still needs the unguessable file ID
+        returned by the upload endpoint.
 
         A dropped id is logged and the turn goes ahead. The alternative is refusing
         somebody their answer over a stale id in a composer. A page whose
@@ -705,7 +699,13 @@ class EmbedSession:
             if self.embed.owner_user_id is None
             else await chat_file_repo.get_many(db, attached, user_id=self.embed.owner_user_id)
         )
-        usable = [row for row in rows if row.message_id is None]
+        usable = [
+            row
+            for row in rows
+            if row.message_id is None
+            and row.source_embed_id == self.embed.id
+            and row.organization_id == self.embed.organization_id
+        ]
         if len(usable) != len(attached):
             logger.info(
                 "embed_attachment_refused",
@@ -735,11 +735,10 @@ class EmbedSession:
         """The role this run carries: the member who published the widget.
 
         One line, because the rule and its `viewer` fallback are the same ones a
-        channel binding answers with - see `access.publisher_context`, which is
+        channel binding answers with - see `PrincipalService.for_public_surface`, which is
         where the reasoning lives so the two cannot drift apart (#640).
         """
-        return await publisher_context(
-            db,
+        return await PrincipalService(db).for_public_surface(
             organization_id=self.embed.organization_id,
             publisher_user_id=self.embed.owner_user_id,
         )
@@ -794,7 +793,15 @@ class EmbedSession:
         and continuing to write after that hands the visitor a stream with a hole
         in it and no `error` frame to explain it. So the first timeout ends the
         connection, and the run settles the way it does for a closed tab.
+
+        A visitor is never the agent's author, so a call the author hid is shown
+        as everyone but the author sees it (:mod:`app.services.tool_visibility`),
+        before the operator's choices narrow it further.
         """
+        shown = view_frame(kind, payload, may_see_hidden=False)
+        if not isinstance(shown, dict):
+            return
+        payload = cast(dict[str, Any], shown)
         if kind == "tool_result" and "sources" in self.shows:
             names = source_names(payload.get("content"))
             if names:
@@ -1742,14 +1749,18 @@ WIDGET_JS = r"""(function () {
       var token = window.AgenticOSToken;
       if (token) url += "?token=" + encodeURIComponent(token);
       socket = new WebSocket(url);
-      // The dashboard's own frame vocabulary, of which this reads seven: the
+      // The dashboard's own frame vocabulary, of which this reads a few: the
       // answer as it streams, the steps the agent takes ("tool_call", without
       // their arguments), the documents it drew on when the operator shows them,
       // and the frames that end a turn. The reasoning is ignored on purpose.
       socket.onmessage = function (event) {
         var frame = JSON.parse(event.data);
         var data = frame.data || {};
-        if (frame.type === "model_request_start") { current(); return; }
+        if (frame.type === "model_request_start") { var r = current(); r.mark = r.answer.length; return; }
+        if (frame.type === "response_replaced") {
+          if (turn) { turn.answer = turn.answer.slice(0, turn.mark || 0); draw(turn, true); }
+          return;
+        }
         if (frame.type === "tool_call") { step(current(), data); return; }
         if (frame.type === "tool_result") {
           var chip = turn && turn.chips[data.tool_call_id];

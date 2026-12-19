@@ -23,22 +23,24 @@ import type { Project } from "@/types/projects";
 export function ProjectCard({ project }: { project: Project }) {
   const t = useTranslations("projects");
   return (
-    <ResourceCard className="min-h-52 p-0">
+    <ResourceCard className="min-h-52 p-0 max-sm:min-h-0">
       <Link
         href={ROUTES.PROJECT_DETAIL(project.id)}
-        className="flex h-full flex-1 flex-col rounded-[inherit] p-5 focus-visible:outline-offset-[-2px]"
+        className="flex h-full flex-1 flex-col rounded-[inherit] p-3.5 focus-visible:outline-offset-[-2px] sm:p-5"
       >
         <ResourceCardHeader>
           <ProjectAvatar name={project.name} size="lg" />
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="line-clamp-2 font-semibold break-words">{project.name}</p>
+            <h3 className="line-clamp-2 font-semibold break-words">{project.name}</h3>
             <AudienceChip visibility={project.visibility} groups={project.shared_groups} />
           </div>
         </ResourceCardHeader>
-        <ResourceCardDescription className="my-4 line-clamp-2">
-          {project.description}
-        </ResourceCardDescription>
-        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs">
+        {project.description && (
+          <ResourceCardDescription className="my-3 line-clamp-2 sm:my-4">
+            {project.description}
+          </ResourceCardDescription>
+        )}
+        <ResourceCardFooter className="text-muted-foreground border-0 pt-0 text-xs max-sm:mt-3">
           <span className="flex items-center gap-1">
             <MessageSquare className="size-3.5" aria-hidden />
             {t("chatCount", { count: project.chat_count })}

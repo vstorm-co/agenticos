@@ -282,8 +282,9 @@ It is stamped the `schedule` surface, so *how is this agent used* can tell an
 unattended run from a person's. Each fire is its own run in Activity, and its
 answers accumulate in one run-log conversation the trigger opens once — eagerly,
 the moment the trigger is created, so it is a clickable item before it has ever
-fired. A trigger can also post each answer to a Teams channel or group chat its
-organization's bot is in ([Microsoft Teams](https://vstorm-co.github.io/agenticos/channels/#microsoft-teams)).
+fired. A trigger can also have its agent's Teams bot post each answer to a team
+channel, or to a group chat its creator is in
+([Microsoft Teams](https://vstorm-co.github.io/agenticos/channels/#microsoft-teams)).
 
 ### Two ways to fire
 
@@ -368,6 +369,19 @@ correctly:
 | `loop_stopped` | kept repeating the same tool calls after it was warned, and was [stopped](https://vstorm-co.github.io/agenticos/governance/#step-limits) |
 | `cancelled` | was stopped: the composer's stop button, a socket that went away, a delegation cancelled from above. On every surface, not only the streaming one |
 | `awaiting_approval` | parked on an approval, and is **resumable** — its message history is stored, so the decision applies to the conversation it belongs to |
+
+A run with status `completed` may still carry a **partial reason**: its answer
+is not all that was asked. The reasons, in order of precedence:
+
+| Partial reason | The run completed, but |
+|---|---|
+| `request_limit` | it reached its step limit and answered with what it had |
+| `tool_calls_limit` | it reached its tool-call budget and answered with what it had |
+| `goal_unmet` | the [completion check](https://vstorm-co.github.io/agenticos/reference/capabilities/#completion-check) never accepted the answer |
+| `unverified` | the answer is unchecked: the edits were not tested, or the judge could not run |
+
+The console shows it as a **Partial** badge. It is a mark on a completed run, not
+a status of its own.
 
 A run that parks *inside a delegation* stores one level per agent, each with its
 own conversation, so approving continues the delegate that stopped rather than
@@ -487,6 +501,14 @@ A request that **failed** is an entry in that waterfall like any other, streamed
 not. It carries the exception's class and never its message, since a provider SDK
 puts the failing URL — and therefore a key in its query string — in that string.
 
+A response whose stream **ended before the provider's final event** is marked
+`incomplete`. The run acts on it as if it were whole, and its status says
+completed, so this mark is where a cut-short answer shows. Each entry also names
+the request step it answered and which attempt it was. When a fallback or a retry
+tried the step first, the entry lists those attempts — the model, whether it raised
+or its response was rejected, and the exception's class — and a response a later
+attempt replaced is marked `replaced`.
+
 ---
 
 ## Three more, because they are easy to confuse
@@ -578,6 +600,10 @@ A third kind sits below the inline one: a **dynamic specialist**, invented by th
 model at run time under
 [`allow_dynamic`](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation).
 
+The brief the model writes for it reaches the specialist as the user's request,
+below the platform's own instructions, never as its system prompt
+([instruction authority](https://vstorm-co.github.io/agenticos/security/#instruction-authority)).
+
 It is a specialist that is not even written down in a parent's spec, and it is
 persisted nowhere — keeping one would mean publishing an agent, and publishing is a
 person's action.
@@ -625,6 +651,18 @@ finds out.
 The cost of that is paid in the Builder, which compares each pin against what the
 delegate publishes now and offers to move it.
 
+The publish dialog lists the agents that pin the one you are publishing.
+Select the callers you want to move. They are republished in the same
+transaction with the new version pinned, and their drafts take the same change.
+Callers you may not republish keep their pin. The dialog counts callers you
+may not see without naming them.
+
+Through the API, `GET /api/v1/agents/{agent_id}/callers` lists them, and
+`update_callers` on `POST /api/v1/agents/{agent_id}/publish` names the ones to
+move. If one caller refuses, nothing is published. A caller whose default
+environment is pinned gets a new version, but that environment stays where it
+is, the same as for any other publish.
+
 See the [`subagents` capability](https://vstorm-co.github.io/agenticos/reference/capabilities/#delegation) for the
 ceilings and the tools, and
 [Permissions](https://vstorm-co.github.io/agenticos/permissions/#delegation-is-not-a-privilege-boundary) for who may
@@ -636,7 +674,7 @@ delegate to what.
 
 Evaluation uses code-defined helpers for grading, generating cases and proposing improvements. They are configured with the dataset, and do not appear as agents to create or edit in the agent catalog. Architect and AgenticOS assistants remain ordinary product agents.
 
-A dataset's **Grading** tab chooses the grading model, instructions, criteria and pass mark. **Settings** chooses the model and instructions for case generation and agent improvement, using the same model picker and Markdown editor as Agent Builder. Instructions initially come from the code-defined defaults. Changes require `datasets:edit`; adding a model also requires `connections:manage`.
+A dataset's **Grading** tab chooses the grading model, instructions, criteria and pass mark. **Settings** chooses the model and instructions for case generation and agent improvement, using the same model picker and Markdown editor as Agent Builder. Instructions initially come from the code-defined defaults. Changes require `datasets:edit`; adding a model also requires `models:manage`.
 
 Queued generations, authoring requests and improvement sessions keep their admitted model and instructions. Editing settings affects later work. Historical helper identities and published versions remain in storage for run attribution, budgets and old pins; they do not consume the deployment's user-agent allowance.
 

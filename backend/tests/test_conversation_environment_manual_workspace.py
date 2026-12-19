@@ -76,6 +76,8 @@ def case(monkeypatch):
         environment_id=uuid4(), organization_id=ctx.organization_id, revision=1
     )
     db = AsyncMock()
+    db.begin_nested = MagicMock(return_value=MagicMock())
+    db.scalar.return_value = connection.kind
     service = workspaces.SandboxWorkspaceService(db)
     claim = AsyncMock(return_value=resolved)
     monkeypatch.setattr(ConversationEnvironmentService, "claim", claim)

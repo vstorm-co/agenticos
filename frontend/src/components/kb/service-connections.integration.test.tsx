@@ -33,6 +33,8 @@ function service(overrides: Partial<ServiceConnectionRecord> = {}): ServiceConne
     is_active: true,
     secret_id: null,
     requires_key: false,
+    model: null,
+    price_per_million_tokens: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: null,
     ...overrides,
@@ -52,6 +54,7 @@ const SHARED = service({
 /** Who is asking, and what is registered. The section keys on `connections:manage`. */
 function serve({
   manage,
+  manageBudgets = false,
   appAdmin = false,
   services = [OWN, SHARED],
   estimate = { calls: 3, max_calls: 6, knowledge_bases: 1 },
@@ -59,6 +62,7 @@ function serve({
 }: {
   secrets?: { id: string; name: string; hint: string; purpose: string }[];
   manage: boolean;
+  manageBudgets?: boolean;
   appAdmin?: boolean;
   services?: ServiceConnectionRecord[];
   estimate?: { calls: number; max_calls: number; knowledge_bases: number } | "pending" | "error";
@@ -69,7 +73,10 @@ function serve({
         organization_id: "org-1",
         role: manage ? "admin" : "member",
         is_app_admin: appAdmin,
-        permissions: manage ? [{ permission: "connections:manage", scope: "all" }] : [],
+        permissions: [
+          ...(manage ? [{ permission: "connections:manage", scope: "all" }] : []),
+          ...(manageBudgets ? [{ permission: "budgets:manage", scope: "all" }] : []),
+        ],
       };
     if (path === "/orgs/org-1/integrations") return { items: [], total: 0 };
     if (path === "/orgs/org-1/integrations/connectors") return { items: [], total: 0 };
@@ -280,6 +287,7 @@ describe("ServiceConnections", () => {
           base_url: "https://gw.example/v1",
           secret_id: "sec-1",
           requires_key: true,
+          model: null,
         }),
       ],
     });
@@ -332,6 +340,125 @@ describe("ServiceConnections", () => {
     );
   });
 
+  it("registers a keyed embedding endpoint with the price it charges", async () => {
+    serve({ manage: true, manageBudgets: true });
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await screen.findByText("GPU box");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+    // An Ollama is keyless and bills nobody, so it is asked no price.
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.type(screen.getByLabelText("Name"), "Gateway");
+    await userEvent.click(screen.getByLabelText("API style"));
+    await userEvent.click(await screen.findByRole("option", { name: "OpenAI-compatible" }));
+    await userEvent.type(screen.getByLabelText("Address"), "https://gw.example/v1");
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.click(screen.getByLabelText("Vault key"));
+    await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
+    await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0.02");
+    await userEvent.click(screen.getByRole("button", { name: "Register" }));
+
+    await waitFor(() =>
+      expect(apiClient.post).toHaveBeenCalledWith("/service-connections", {
+        name: "Gateway",
+        kind: "embedding",
+        provider: "openai_compatible",
+        base_url: "https://gw.example/v1",
+        secret_id: "sec-1",
+        price_per_million_tokens: "0.02",
+      }),
+    );
+  });
+
+  it.each([
+    ["0.02", "0.02"],
+    ["", null],
+  ])("saves a price edit of %j without a test", async (typed, sent) => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+      model: null,
+      price_per_million_tokens: "0.500000",
+    });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    const price = screen.getByLabelText("Price (USD per 1M tokens)");
+    expect(price).toHaveValue(0.5);
+    // The stored "0.500000" read back as 0.5 is no change.
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+
+    await userEvent.clear(price);
+    if (typed) await userEvent.type(price, typed);
+    expect(screen.queryByRole("button", { name: "Test" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        price_per_million_tokens: sent,
+      }),
+    );
+  });
+
+  it("adds a price to a connection that had none", async () => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+      model: null,
+    });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    await userEvent.type(screen.getByLabelText("Price (USD per 1M tokens)"), "0");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        price_per_million_tokens: "0",
+      }),
+    );
+  });
+
+  it("offers pricing again after selecting a replacement for a deleted vault key", async () => {
+    const gateway = service({ provider: "openai_compatible", requires_key: true, secret_id: null });
+    serve({ manage: true, manageBudgets: true, services: [gateway] });
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    await userEvent.click(screen.getByLabelText("Vault key"));
+    await userEvent.click(await screen.findByRole("option", { name: /Gateway key/ }));
+    expect(screen.getByLabelText("Price (USD per 1M tokens)")).toBeVisible();
+  });
+
+  it("a connection manager without budget authority can rename a priced connection", async () => {
+    const gateway = service({
+      provider: "openai_compatible",
+      secret_id: "sec-1",
+      requires_key: true,
+      model: null,
+      price_per_million_tokens: "0.5",
+    });
+    serve({ manage: true, services: [gateway] });
+    vi.mocked(apiClient.patch).mockResolvedValue(gateway);
+    render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+    await userEvent.click(await screen.findByRole("button", { name: "Edit GPU box" }));
+    expect(screen.queryByLabelText("Price (USD per 1M tokens)")).toBeNull();
+    expect(screen.getByLabelText("Address")).toBeDisabled();
+    expect(screen.getByLabelText("Vault key")).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText("Name"));
+    await userEvent.type(screen.getByLabelText("Name"), "Renamed gateway");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/service-connections/ls-1", {
+        name: "Renamed gateway",
+      }),
+    );
+  });
+
   describe("a Docling connection", () => {
     const secrets = [
       { id: "sec-1", name: "Gateway key", hint: "abcd", purpose: "openai_compatible" },
@@ -344,9 +471,7 @@ describe("ServiceConnections", () => {
       await screen.findByText("GPU box");
       await userEvent.click(screen.getByRole("button", { name: "Add server" }));
       await userEvent.click(screen.getByLabelText("Kind"));
-      await userEvent.click(
-        await screen.findByRole("option", { name: "Document parser (Docling)" }),
-      );
+      await userEvent.click(await screen.findByRole("option", { name: "Document parser" }));
       await userEvent.type(screen.getByLabelText("Address"), "http://docling:5001");
     }
 
@@ -364,7 +489,7 @@ describe("ServiceConnections", () => {
 
       await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
 
-      expect(await screen.findByText(/Docling Serve 1\.39\.0/)).toBeVisible();
+      expect(await screen.findByText(/version 1\.39\.0/)).toBeVisible();
       expect(apiClient.post).toHaveBeenCalledWith("/service-connections/test", {
         kind: "document_parser",
         provider: "docling",
@@ -405,7 +530,7 @@ describe("ServiceConnections", () => {
       });
       expect(screen.queryByRole("button", { name: "Tested" })).toBeNull();
       expect(screen.getByRole("button", { name: "Test connection" })).toBeVisible();
-      expect(screen.queryByText(/Docling Serve 1\.39\.0/)).toBeNull();
+      expect(screen.queryByText(/version 1\.39\.0/)).toBeNull();
     });
 
     it("keeps offering the Test after one that did not pass", async () => {
@@ -425,9 +550,7 @@ describe("ServiceConnections", () => {
       await screen.findByText("GPU box");
       await userEvent.click(screen.getByRole("button", { name: "Add server" }));
       await userEvent.click(screen.getByLabelText("Kind"));
-      await userEvent.click(
-        await screen.findByRole("option", { name: "Document parser (Docling)" }),
-      );
+      await userEvent.click(await screen.findByRole("option", { name: "Document parser" }));
       await userEvent.type(screen.getByLabelText("Address"), "http://docling:5001");
       await userEvent.click(screen.getByLabelText("Vault key"));
       await userEvent.click(await screen.findByRole("option", { name: /Docling key/ }));
@@ -460,6 +583,83 @@ describe("ServiceConnections", () => {
     });
   });
 
+  describe("a vision model connection", () => {
+    async function openVisionDialog() {
+      serve({ manage: true, secrets: [] });
+      render(<KnowledgeIntegrations targets={[]} />, { wrapper });
+      await screen.findByText("GPU box");
+      await userEvent.click(screen.getByRole("button", { name: "Add server" }));
+      await userEvent.click(screen.getByLabelText("Kind"));
+      await userEvent.click(await screen.findByRole("option", { name: "Document parser" }));
+      await userEvent.click(screen.getByLabelText("API style"));
+      await userEvent.click(
+        await screen.findByRole("option", { name: "Vision model (OpenAI-compatible)" }),
+      );
+      await userEvent.type(screen.getByLabelText("Name"), "OCR model");
+      await userEvent.type(screen.getByLabelText("Address"), "http://vllm:8000/v1");
+    }
+
+    it("asks for the model before it registers or tests", async () => {
+      await openVisionDialog();
+
+      expect(screen.getByRole("button", { name: "Register" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Test connection" })).toBeDisabled();
+
+      await userEvent.type(screen.getByLabelText("Model"), "rednote-hilab/dots.ocr");
+      expect(screen.getByRole("button", { name: "Register" })).toBeEnabled();
+    });
+
+    it("tests the model it names, and says when the server does not serve it", async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ outcome: "model_missing", version: null });
+      await openVisionDialog();
+      await userEvent.type(screen.getByLabelText("Model"), "rednote-hilab/dots.ocr");
+
+      await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
+
+      expect(
+        await screen.findByText("The server answered, but it does not serve this model."),
+      ).toBeVisible();
+      expect(apiClient.post).toHaveBeenCalledWith("/service-connections/test", {
+        kind: "document_parser",
+        provider: "openai_vision",
+        base_url: "http://vllm:8000/v1",
+        model: "rednote-hilab/dots.ocr",
+      });
+    });
+
+    it("names what a wrong server is not, in the style's own words", async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ outcome: "wrong_server", version: null });
+      await openVisionDialog();
+      await userEvent.type(screen.getByLabelText("Model"), "qwen");
+
+      await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
+
+      expect(
+        await screen.findByText(
+          "Something answered, but not as an OpenAI-compatible model server.",
+        ),
+      ).toBeVisible();
+    });
+
+    it("registers the model with the connection", async () => {
+      vi.mocked(apiClient.post).mockResolvedValueOnce({ id: "v-1" });
+      await openVisionDialog();
+      await userEvent.type(screen.getByLabelText("Model"), " rednote-hilab/dots.ocr ");
+
+      await userEvent.click(screen.getByRole("button", { name: "Register" }));
+
+      await waitFor(() =>
+        expect(apiClient.post).toHaveBeenCalledWith("/service-connections", {
+          name: "OCR model",
+          kind: "document_parser",
+          provider: "openai_vision",
+          base_url: "http://vllm:8000/v1",
+          model: "rednote-hilab/dots.ocr",
+        }),
+      );
+    });
+  });
+
   it("shows a Test refusal about the stored key under the key picker", async () => {
     vi.mocked(apiClient.post).mockRejectedValueOnce(
       new ApiError(400, "That key could not be unsealed", {
@@ -480,7 +680,7 @@ describe("ServiceConnections", () => {
     await screen.findByText("GPU box");
     await userEvent.click(screen.getByRole("button", { name: "Add server" }));
     await userEvent.click(screen.getByLabelText("Kind"));
-    await userEvent.click(await screen.findByRole("option", { name: "Document parser (Docling)" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Document parser" }));
     await userEvent.type(screen.getByLabelText("Address"), "http://docling:5001");
 
     await userEvent.click(screen.getByRole("button", { name: "Test connection" }));
@@ -671,6 +871,7 @@ describe("ServiceConnections", () => {
         base_url: "https://gw.example/v1",
         secret_id: "sec-0",
         requires_key: true,
+        model: null,
       });
       serve({ manage: true, services: [gateway] });
       vi.mocked(apiClient.post).mockResolvedValue(passed);

@@ -15,7 +15,14 @@ import { ownsAScope } from "@/components/workflows/palette/scope";
 import { clientUuid } from "@/lib/ids";
 import { initialNodeConfig, isTrigger, triggerNodeOf } from "@/lib/workflows/triggers";
 
-import { NODE_HEIGHT, NODE_WIDTH, cardHeight, stepFootprint, type Footprint } from "./node-size";
+import {
+  NODE_HEIGHT,
+  NODE_WIDTH,
+  cardHeight,
+  endsTheFlow,
+  stepFootprint,
+  type Footprint,
+} from "./node-size";
 import { autoBindings, isConnectionValid, isErrorPort } from "./graph-adapter";
 import { currentScopeId, scopedGraph } from "./scope-view";
 
@@ -150,21 +157,19 @@ function footprintsFor(
   definitions: Map<string, NodeDefinition | null>,
   definition: NodeDefinition,
 ): { footprint: (node: NodeInstance) => Footprint; own: Footprint } {
+  const added: NodeInstance = {
+    id: "",
+    definition_id: definition.id,
+    definition_version: definition.version,
+    config: {},
+    layout: { x: 0, y: 0 },
+  };
   return {
-    footprint: (node) => stepFootprint(node, definitions.get(node.id) ?? null, graph.bindings),
+    footprint: (node) => stepFootprint(node, definitions.get(node.id) ?? null, graph),
+    // A step just added leads nowhere yet: it is measured with its "Add step" row.
     own: {
       width: NODE_WIDTH,
-      height: cardHeight(
-        {
-          id: "",
-          definition_id: definition.id,
-          definition_version: definition.version,
-          config: {},
-          layout: { x: 0, y: 0 },
-        },
-        definition,
-        [],
-      ),
+      height: cardHeight(added, definition, [], true, endsTheFlow(added, definition, [])),
     },
   };
 }

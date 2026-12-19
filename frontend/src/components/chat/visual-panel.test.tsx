@@ -11,6 +11,7 @@ import {
   useVisualStreamStore,
 } from "@/stores/visual-stream-store";
 import type { ChatMessage, ToolCall } from "@/types";
+import { Perm } from "@/types/permissions";
 
 const frames: VisualFrameProps[] = [];
 const observerConstructor = globalThis.IntersectionObserver;
@@ -100,10 +101,9 @@ vi.mock("./visual-save-dialog", () => ({
 const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("sonner", async (original) => ({ ...(await original<typeof import("sonner")>()), toast }));
 
-// Saving publishes an app, which `artifacts:edit` decides.
-const canPublish = vi.fn(() => true);
+const canPublish = vi.fn<(permission: string) => boolean>(() => true);
 vi.mock("@/hooks/use-permissions", () => ({
-  usePermissions: () => ({ can: () => canPublish() }),
+  usePermissions: () => ({ can: canPublish }),
 }));
 
 const SVG = '<svg viewBox="0 0 10 10"><rect/></svg>';
@@ -159,13 +159,14 @@ describe("TurnVisuals", () => {
     vi.stubGlobal("IntersectionObserver", observerConstructor);
     show([call()]);
     expect(screen.queryByTestId("frame")).toBeNull();
-    expect(screen.getByText("Flow")).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "Flow" })).toBeInTheDocument();
   });
   beforeEach(() => {
     frames.length = 0;
     useVisualStreamStore.setState({ args: {} });
     useVisualImagesStore.setState({ images: {} });
     useSavedVisualsStore.setState({ saved: {} });
+    canPublish.mockReturnValue(true);
     vi.clearAllMocks();
   });
 
@@ -193,9 +194,10 @@ describe("TurnVisuals", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("shows a finished drawing under its title alone", () => {
+  it("shows a finished drawing named by its title, with no line of text under it", () => {
     show([call()]);
-    expect(screen.getByText("Flow")).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: "Flow" })).toBeInTheDocument();
+    expect(screen.queryByText("Flow")).toBeNull();
     expect(screen.queryByText("SVG")).toBeNull();
     expect(lastFrame()).toMatchObject({
       done: true,
@@ -204,6 +206,21 @@ describe("TurnVisuals", () => {
       height: 400,
       zoom: 1,
     });
+  });
+
+  it("keeps its actions and zoom in a row under the drawing, never over it", () => {
+    show([call()]);
+    const bar = document.querySelector("[data-visual-bar]") as HTMLElement;
+    const frame = screen.getByTestId("frame");
+    expect(frame).not.toContainElement(bar);
+    expect(frame.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Seen only while the drawing is pointed at, or a button in it is focused.
+    const row = within(bar).getByRole("button", { name: "Show code" }).parentElement!;
+    expect(row).toHaveClass("opacity-0", "group-hover/visual:opacity-100");
+    expect(row).toHaveClass("has-[:focus-visible]:opacity-100");
+    for (const name of ["Show code", "Open side panel", "Zoom in", "Zoom out"]) {
+      expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    }
   });
 
   it("zooms the preview and full screen each on their own", () => {
@@ -223,7 +240,7 @@ describe("TurnVisuals", () => {
     expect(lastFrame().zoom).toBe(0.5);
     expect(zoomOut).toBeDisabled();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     expect(lastFrame()).toMatchObject({ fill: true, zoom: 1 });
     const fullZoomIn = screen.getAllByRole("button", { name: "Zoom in" }).at(-1)!;
     for (let step = 0; step < 6; step += 1) fireEvent.click(fullZoomIn);
@@ -311,15 +328,46 @@ describe("TurnVisuals", () => {
     expect(screen.getByText("Drawing…")).toBeInTheDocument();
   });
 
-  it("names the visual a finished revision changed", () => {
+  it("shows a finished revision as the drawing it now is", () => {
     const revision = call({
       id: "r1",
       name: "revise_visual",
       args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<circle/>" }] },
     });
     show([revision], { known: [call(), revision] });
-    expect(screen.getByText("Revision of Flow")).toBeInTheDocument();
+    expect(screen.queryByText(/Revision of/)).toBeNull();
     expect(lastFrame().content).toContain("<circle/>");
+  });
+
+  it("shows only the revision of a drawing the same turn revised", () => {
+    const revision = call({
+      id: "r1",
+      name: "revise_visual",
+      args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<circle/>" }] },
+    });
+    show([call(), revision]);
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
+    expect(lastFrame().content).toContain("<circle/>");
+  });
+
+  it("hides the drawing as soon as the revision names it, before its edits arrive", () => {
+    useVisualStreamStore.setState({ args: { r1: '{"visual_id": "d1", "edits": [' } });
+    const revision = call({ id: "r1", name: "revise_visual", args: {}, status: "pending" });
+    show([call(), revision]);
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
+    expect(screen.getByText("Revising…")).toBeInTheDocument();
+  });
+
+  it("keeps the drawing when its revision failed", () => {
+    const revision = call({
+      id: "r1",
+      name: "revise_visual",
+      args: { visual_id: "d1", edits: [] },
+      status: "error",
+    });
+    show([call(), revision]);
+    expect(screen.getAllByRole("figure")).toHaveLength(1);
+    expect(lastFrame().content).toBe(SVG);
   });
 
   it("says when a revision's visual is not in the loaded conversation", () => {
@@ -394,27 +442,30 @@ describe("TurnVisuals", () => {
     );
   });
 
-  it("downloads a PNG from the full-screen visual", async () => {
+  it("downloads a PNG from the opened visual", async () => {
     downloadSvgPng.mockResolvedValueOnce(undefined);
     const user = userEvent.setup();
     show([call()]);
-    await user.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Open side panel" }));
     await user.click(screen.getByRole("button", { name: "Download" }));
     await user.click(screen.getByRole("menuitem", { name: "PNG — image for slides" }));
     expect(downloadSvgPng).toHaveBeenCalledWith("Flow", SVG);
   });
 
-  it("opens full screen from the button, and closes it", () => {
+  it("opens the workspace from the button, and closes it", () => {
     show([call()]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     expect(screen.getByTestId("full-frame")).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.queryByTestId("full-frame")).toBeNull();
   });
 
-  it("opens full screen from a tap on the preview, as a phone does", () => {
-    show([call()]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" }).at(-1)!);
+  it("opens the workspace from a tap on the preview, as a phone does", () => {
+    const view = show([call()]);
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
+    const tap = view.container.querySelector<HTMLButtonElement>('button[aria-hidden="true"]');
+    expect(tap).not.toBeNull();
+    fireEvent.click(tap!);
     expect(screen.getByTestId("full-frame")).toBeInTheDocument();
   });
 
@@ -422,9 +473,11 @@ describe("TurnVisuals", () => {
     const onCompose = vi.fn();
     show([call()], { onCompose });
 
+    expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
     act(() => lastFrame().onError?.("boom"));
     act(() => lastFrame().onError?.("boom"));
-    expect(screen.getByText("The drawing reported an error")).toBeInTheDocument();
+    // A button over the drawing, not a banner under it: the turn already heard.
+    expect(screen.queryByText("The drawing reported an error")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fix it" }));
     expect(onCompose).toHaveBeenLastCalledWith(
       "The visual “Flow” (d1) reported these errors:\nboom\nPlease fix it.",
@@ -449,7 +502,7 @@ describe("TurnVisuals", () => {
   });
 
   it("offers a reload when the drawing stops responding", () => {
-    show([call()]);
+    show([call()], { onCompose: vi.fn() });
     act(() => lastFrame().onError?.("x"));
     act(() => lastFrame().onStall?.());
     expect(
@@ -457,10 +510,11 @@ describe("TurnVisuals", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(screen.getByTestId("frame")).toBeInTheDocument();
-    expect(screen.queryByText("The drawing reported an error")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
   });
 
-  it("saves to Apps, and offers to update the app a base was saved as", () => {
+  it("lets a member with edit alone update a saved app", () => {
+    canPublish.mockImplementation((permission) => permission === Perm.artifactsEdit);
     useSavedVisualsStore.setState({
       saved: { d1: { artifactId: "a", name: "flow", version: 1, url: "/apps/a" } },
     });
@@ -469,18 +523,34 @@ describe("TurnVisuals", () => {
       name: "revise_visual",
       args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<g/>" }] },
     });
-    show([call(), revision], { known: [call(), revision] });
-
+    const { unmount } = show([call()]);
     expect(screen.getByRole("link", { name: "Saved · v1" })).toHaveAttribute("href", "/apps/a");
-    const buttons = screen.getAllByRole("button", { name: "Update the app" });
-    fireEvent.click(buttons[1]!);
+    unmount();
+
+    // A later turn revising it: the revision updates the app its base was saved as.
+    show([revision], { known: [call(), revision] });
+    fireEvent.click(screen.getByRole("button", { name: "Update the app" }));
     expect(screen.getByTestId("save-dialog")).toHaveTextContent("r1:flow");
+  });
+
+  it("does not offer an update to a member who may only create apps", () => {
+    canPublish.mockImplementation((permission) => permission === Perm.artifactsCreate);
+    useSavedVisualsStore.setState({
+      saved: { d1: { artifactId: "a", name: "flow", version: 1, url: "/apps/a" } },
+    });
+    const revision = call({
+      id: "r1",
+      name: "revise_visual",
+      args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<g/>" }] },
+    });
+    show([revision], { known: [call(), revision] });
+    expect(screen.queryByRole("button", { name: "Update the app" })).toBeNull();
   });
 
   it("does not offer to save where there is no conversation", () => {
     show([call()], { conversationId: null });
     expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
   });
 
   it("opens the save dialog for a new app", () => {
@@ -606,7 +676,7 @@ describe("on the server", () => {
   it("lets go of the page when the panel goes", () => {
     const { unmount } = show([call()]);
     unmount();
-    expect(screen.queryByText("Flow")).toBeNull();
+    expect(screen.queryByRole("figure", { name: "Flow" })).toBeNull();
   });
 });
 
@@ -720,9 +790,9 @@ describe("follow-ups", () => {
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
   });
 
-  it("closes full screen to show a request made there", () => {
+  it("closes the workspace to show a request made there", () => {
     show([call()], { onSend: vi.fn() });
-    fireEvent.click(screen.getAllByRole("button", { name: "Full screen" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
     const full = frames.filter((frame) => frame.fill).at(-1)!;
     act(() => full.onFollowUp?.("Plan this stop"));
 

@@ -77,6 +77,11 @@ def all_but(permission: Perm) -> str:
     return f"test:all-but:{permission.value}"
 
 
+def exactly(permissions: tuple[Perm, ...]) -> str:
+    """Name of a role holding these permissions and nothing else."""
+    return "test:exactly:" + "+".join(permission.value for permission in permissions)
+
+
 @pytest.fixture
 def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
     """Install the two isolating roles for every permission in the catalog.
@@ -93,6 +98,10 @@ def synthetic_roles(monkeypatch: pytest.MonkeyPatch) -> None:
             all_but(permission),
             {other: Scope.ALL for other in Perm if other is not permission},
         )
+    for call in CALLS:
+        if call.also:
+            held = (call.permission, *call.also)
+            monkeypatch.setitem(ROLE_PERMS, exactly(held), dict.fromkeys(held, Scope.ALL))
 
 
 class _Absent:
@@ -123,6 +132,7 @@ class _Absent:
 
 _SERVICE_DEPS = (
     deps.get_agent_registry_service,
+    deps.get_agent_presence_service,
     deps.get_portability_service,
     # The org-wide `GET /triggers` and `POST /triggers/readiness` are the gated trigger
     # routes, so past their gate the stub answers 404 like the rest; the per-agent
@@ -146,6 +156,10 @@ _SERVICE_DEPS = (
     deps.get_mcp_connection_service,
     deps.get_secret_service,
     deps.get_openai_codex_service,
+    # Authorizing a Dropbox app is a secret written another way: renewing one in
+    # place is the secret service's rotation, per-secret `secrets:edit` and grants
+    # included, and the callback is bound to whoever started it by its state.
+    deps.get_dropbox_authorization_service,
     deps.get_chatgpt_plan_service,
     deps.get_knowledge_base_service,
     deps.get_collection_access_service,
@@ -217,6 +231,12 @@ class Call:
     path: str
     permission: Perm
     body: dict[str, Any] | None = None
+    also: tuple[Perm, ...] = ()
+    """Further permissions the route demands together with `permission`."""
+
+    alternatives: tuple[Perm, ...] = ()
+    """Any of these permissions also suffices on a require_any route."""
+
     query: str = ""
     """Appended verbatim, so it carries its own `?` - there is no route here that
     needs one twice and no reason for this to guess."""
@@ -271,7 +291,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/solutions/install",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "installation_key": "trial",
             "expected_manifest_hash": "0" * 64,
@@ -284,20 +304,20 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/solutions/prepare",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={"name": "trial", "contexts": [{"key": "policy", "data": {"name": "Policy"}}]},
     ),
     Call(
         "POST",
         "/solutions/install-plan",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "plan_id": "00000000-0000-4000-8000-000000000001",
             "installation_key": "trial",
             "expected_manifest_hash": "0" * 64,
         },
     ),
-    Call("GET", "/solutions/installations/{installation_key}", Perm.AGENTS_EDIT),
+    Call("GET", "/solutions/installations/{installation_key}", Perm.AGENTS_CREATE),
     Call("GET", "/approvals/consents", Perm.APPROVALS_DECIDE),
     Call("DELETE", "/approvals/{approval_id}/consent", Perm.APPROVALS_DECIDE),
     Call("GET", "/api-keys/scopes", Perm.API_KEYS_CREATE),
@@ -312,6 +332,7 @@ CALLS: tuple[Call, ...] = (
     Call("GET", "/assistant/configuration", Perm.ORG_SETTINGS),
     Call("POST", "/assistant/install", Perm.ORG_SETTINGS),
     Call("GET", "/agents/capabilities", Perm.AGENTS_VIEW),
+    Call("GET", "/agents/presence", Perm.AGENTS_VIEW),
     Call("GET", "/agents/capabilities/mirage/backends", Perm.AGENTS_VIEW),
     Call("GET", "/agents/prompt-variables", Perm.AGENTS_VIEW),
     Call("GET", "/agents/templates", Perm.AGENTS_VIEW),
@@ -319,20 +340,26 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/agents/templates/install",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={"key": "healthcare/procedure-assistant"},
     ),
     Call("GET", "/agents/mcp-catalog", Perm.AGENTS_VIEW),
     Call("GET", "/agents", Perm.AGENTS_VIEW),
     # How close the organization is to its agent limit: only a caller who can
     # create an agent has a use for it.
-    Call("GET", "/agents/ceiling", Perm.AGENTS_EDIT),
-    Call("GET", "/agents/import-destinations", Perm.AGENTS_EDIT, query="?kind=agent"),
-    Call("POST", "/agents/import-preview", Perm.AGENTS_EDIT, body={"text": "{}"}),
+    Call("GET", "/agents/ceiling", Perm.AGENTS_CREATE),
+    Call(
+        "GET",
+        "/agents/import-destinations",
+        Perm.AGENTS_CREATE,
+        alternatives=(Perm.WORKFLOWS_CREATE, Perm.PROJECTS_CREATE),
+        query="?kind=agent",
+    ),
+    Call("POST", "/agents/import-preview", Perm.AGENTS_CREATE, body={"text": "{}"}),
     Call(
         "POST",
         "/agents/import",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "operation_id": str(_SOME_ID),
             "bundle": {
@@ -342,9 +369,9 @@ CALLS: tuple[Call, ...] = (
             "choices": {},
         },
     ),
-    Call("POST", "/agents", Perm.AGENTS_EDIT, body={"spec": _SPEC}),
+    Call("POST", "/agents", Perm.AGENTS_CREATE, body={"spec": _SPEC}),
     # A system agent is an agent too, so it is gated like `create`.
-    Call("POST", "/agents/system", Perm.AGENTS_EDIT, body={"kind": "judge", "name": "Grader"}),
+    Call("POST", "/agents/system", Perm.AGENTS_CREATE, body={"kind": "judge", "name": "Grader"}),
     # Promoting a specialist creates an agent, so it is gated like `create` - and
     # this is where "a specialist created inside someone else's run does not become
     # their agent" is enforced: a caller without `agents:edit` is refused before the
@@ -352,7 +379,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/agents/promote",
-        Perm.AGENTS_EDIT,
+        Perm.AGENTS_CREATE,
         body={
             "specialist": {
                 "name": "invoice-parser",
@@ -375,6 +402,14 @@ CALLS: tuple[Call, ...] = (
     # named in the query - a role gate refused the Viewer whose one run grant is
     # exactly what lets them create the trigger there.
     Call("GET", "/runs", Perm.RUNS_VIEW),
+    Call("GET", "/runs/rag", Perm.RUNS_VIEW),
+    Call(
+        "GET",
+        "/runs/rag/export",
+        Perm.RUNS_VIEW,
+        query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
+    ),
+    Call("GET", "/runs/rag/{call_id}", Perm.RUNS_VIEW),
     Call(
         "GET",
         "/runs/export",
@@ -382,6 +417,15 @@ CALLS: tuple[Call, ...] = (
         query="?started_from=2020-01-01T00:00:00&started_to=2020-01-02T00:00:00",
     ),
     Call("GET", "/runs/{run_id}", Perm.RUNS_VIEW),
+    Call("GET", "/runs/{run_id}/outcomes", Perm.RUNS_VIEW),
+    Call(
+        "POST",
+        "/runs/{run_id}/outcomes",
+        Perm.RUNS_VIEW,
+        body={"label": "deal_won", "verdict": "good"},
+        # A report becomes evidence Improve acts on, so a read-only key may not file one.
+        also=(Perm.AGENTS_RUN,),
+    ),
     Call(
         "GET",
         "/approvals/export",
@@ -398,7 +442,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/import/preview",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"format": "zip"},
         upload=True,
         upload_field="files",
@@ -406,8 +450,16 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/import",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"format": "zip", "fingerprint": "a" * 64},
+        upload=True,
+        upload_field="files",
+    ),
+    Call(
+        "POST",
+        "/skills/with-files",
+        Perm.SKILLS_CREATE,
+        body={"skill": '{"name":"refunds","description":"How refunds work"}'},
         upload=True,
         upload_field="files",
     ),
@@ -419,24 +471,36 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/skills/gallery/install",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"keys": ["healthcare/consent-explainer"]},
     ),
     Call(
         "POST",
         "/skills",
-        Perm.SKILLS_EDIT,
+        Perm.SKILLS_CREATE,
         body={"name": "refunds", "description": "How refunds work"},
     ),
     Call("GET", "/context", Perm.CONTEXT_VIEW),
     Call(
         "POST",
         "/context",
-        Perm.CONTEXT_EDIT,
+        Perm.CONTEXT_CREATE,
         body={"name": "glossary", "description": "What the words mean"},
     ),
+    Call(
+        "POST",
+        "/memory/claims/shared",
+        Perm.CONTEXT_EDIT,
+        body={"statement": "Atlas is a client"},
+    ),
+    Call(
+        "POST",
+        "/memory/notes/shared",
+        Perm.CONTEXT_EDIT,
+        body={"name": "handoff.md", "content": "Atlas handoff"},
+    ),
     Call("GET", "/datasets", Perm.DATASETS_VIEW),
-    Call("POST", "/datasets", Perm.DATASETS_EDIT, body={"name": "refund questions"}),
+    Call("POST", "/datasets", Perm.DATASETS_CREATE, body={"name": "refund questions"}),
     # A knowledge gap is made of people's questions, so every route reads them
     # only with runs:view; which collection, agent and dataset is the service's.
     Call("GET", "/knowledge-gaps", Perm.RUNS_VIEW),
@@ -477,6 +541,9 @@ CALLS: tuple[Call, ...] = (
     ),
     Call("GET", "/tables", Perm.TABLES_VIEW),
     Call("POST", "/tables", Perm.TABLES_CREATE, body={"name": "orders"}),
+    Call("GET", "/tables/templates", Perm.TABLES_VIEW),
+    Call("GET", "/tables/pages", Perm.TABLES_VIEW, query="?search=plan"),
+    Call("POST", "/workflows/check-expression", Perm.WORKFLOWS_VIEW, body={"expression": "source"}),
     Call("GET", "/workflows/node-catalog", Perm.WORKFLOWS_VIEW),
     Call("GET", "/workflows/summary", Perm.WORKFLOWS_VIEW, query="?from=2020-01-01&to=2020-01-07"),
     Call("GET", "/workflows", Perm.WORKFLOWS_VIEW),
@@ -547,7 +614,7 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/providers/model-profiles",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         # A model names the vault secret it is keyed by; there is no second key
         # store to leave it out and fall back on.
         body={
@@ -560,11 +627,13 @@ CALLS: tuple[Call, ...] = (
     Call(
         "PATCH",
         "/providers/model-profiles/{profile_id}",
-        Perm.CONNECTIONS_MANAGE,
+        Perm.MODELS_MANAGE,
         body={"secret_id": "00000000-0000-0000-0000-000000000001"},
     ),
-    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.CONNECTIONS_MANAGE),
+    Call("DELETE", "/providers/model-profiles/{profile_id}", Perm.MODELS_MANAGE),
     Call("GET", "/audit", Perm.AUDIT_READ),
+    Call("GET", "/audit/member-accounts", Perm.ORG_DELETE),
+    Call("GET", "/audit/member-accounts/{user_id}", Perm.AUDIT_READ),
     Call(
         "GET",
         "/audit/export",
@@ -578,6 +647,22 @@ CALLS: tuple[Call, ...] = (
     # decision - the permission the catalog names for MCP servers, which used
     # to be advertised in the matrix and checked nowhere.
     Call("GET", "/mcp-connections", Perm.MCP_MANAGE),
+    Call(
+        "PUT",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        body={
+            "name": "Helpdesk",
+            "url": "https://helpdesk.example/mcp",
+            "personal_fields": [{"name": "KEY", "label": "Key", "header": "X-API-Key"}],
+        },
+    ),
+    Call(
+        "DELETE",
+        "/mcp-connections/templates/{slug}",
+        Perm.MCP_MANAGE,
+        query="?revision=" + "a" * 64,
+    ),
     Call(
         # Declared above `/{connection_id}`, which would otherwise read the
         # literal segment as a malformed UUID and answer 422 before the gate.
@@ -645,11 +730,11 @@ CALLS: tuple[Call, ...] = (
     # per-resource route hands the decision to the service, which resolves the
     # caller's scope and grants against the row - `readable_kb`/`writable_kb`.
     Call("GET", "/kb", Perm.COLLECTIONS_VIEW),
-    Call("POST", "/kb", Perm.COLLECTIONS_EDIT, body={"name": "Docs", "scope": "org"}),
+    Call("POST", "/kb", Perm.COLLECTIONS_CREATE, body={"name": "Docs", "scope": "org"}),
     Call(
         "POST",
         "/kb/embedding-probe",
-        Perm.COLLECTIONS_EDIT,
+        Perm.COLLECTIONS_CREATE,
         body={
             "embedding_endpoint_id": "00000000-0000-0000-0000-000000000001",
             "embedding_model": "m",
@@ -670,6 +755,16 @@ CALLS: tuple[Call, ...] = (
         Perm.CONNECTIONS_MANAGE,
         body={"name": "Drive", "connector_type": "gdrive", "config": {"folder_id": "abc"}},
     ),
+    Call(
+        "POST",
+        "/org/integrations/check",
+        Perm.CONNECTIONS_MANAGE,
+        body={
+            "connector_type": "sharepoint",
+            "config": {},
+            "secret_id": "00000000-0000-0000-0000-000000000001",
+        },
+    ),
     Call("DELETE", "/org/integrations/{source_id}", Perm.CONNECTIONS_MANAGE),
     Call("POST", "/org/integrations/{source_id}/trigger", Perm.CONNECTIONS_MANAGE),
     Call("GET", "/org/integrations/{source_id}/logs", Perm.CONNECTIONS_MANAGE),
@@ -682,29 +777,47 @@ CALLS: tuple[Call, ...] = (
     Call(
         "POST",
         "/secrets/openai-chatgpt",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "My plan",
             "callback_url": "http://127.0.0.1:1455/auth/callback?code=c&state=s",
         },
     ),
-    Call("GET", "/secrets/kinds", Perm.SECRETS_VIEW),
-    Call("GET", "/secrets/purposes", Perm.SECRETS_VIEW),
+    Call("GET", "/secrets/kinds", Perm.SECRETS_VIEW, alternatives=(Perm.SECRETS_CREATE,)),
+    Call("GET", "/secrets/purposes", Perm.SECRETS_VIEW, alternatives=(Perm.SECRETS_CREATE,)),
     Call("GET", "/secrets", Perm.SECRETS_VIEW),
     Call("GET", "/secrets/references", Perm.SECRETS_VIEW),
     Call(
         "POST",
         "/secrets",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "Weather API",
             "value": {"kind": "api_key", "api_key": "not-a-real-key"},
         },
     ),
+    Call("GET", "/secrets/dropbox/redirect-uri", Perm.SECRETS_CREATE),
+    Call(
+        "POST",
+        "/secrets/dropbox/held",
+        Perm.SECRETS_CREATE,
+        body={"hold": "h" * 43, "hold_id": "i" * 22, "name": "Dropbox"},
+    ),
+    Call(
+        "POST",
+        "/secrets/dropbox/authorize",
+        Perm.SECRETS_CREATE,
+        body={
+            "browser_nonce": "n" * 43,
+            "app_key": "abcdefghij12345",
+            "app_secret": "app-secret-value",
+            "name": "Dropbox",
+        },
+    ),
     Call(
         "POST",
         "/secrets/openai-codex",
-        Perm.SECRETS_EDIT,
+        Perm.SECRETS_CREATE,
         body={
             "name": "ChatGPT",
             "callback_url": "http://localhost:1455/auth/callback?code=c&state=s",
@@ -807,10 +920,10 @@ CALLS: tuple[Call, ...] = (
     # What an agent proposed changing about a skill. Reading one is reading a
     # candidate version of the organization's own instructions, so whoever may
     # read it is exactly whoever may accept it.
-    Call("GET", "/skill-changes", Perm.SKILLS_EDIT),
-    Call("GET", "/skill-changes/{proposal_id}", Perm.SKILLS_EDIT),
-    Call("POST", "/skill-changes/{proposal_id}/apply", Perm.SKILLS_EDIT, body={"revision": 1}),
-    Call("POST", "/skill-changes/{proposal_id}/discard", Perm.SKILLS_EDIT, body={"revision": 1}),
+    Call("GET", "/skill-changes", Perm.RUNS_VIEW, alternatives=(Perm.SKILLS_EDIT,)),
+    Call("GET", "/skill-changes/{proposal_id}", Perm.RUNS_VIEW),
+    Call("POST", "/skill-changes/{proposal_id}/apply", Perm.RUNS_VIEW, body={"revision": 1}),
+    Call("POST", "/skill-changes/{proposal_id}/discard", Perm.RUNS_VIEW, body={"revision": 1}),
     Call("GET", "/context-changes", Perm.CONTEXT_EDIT),
     Call("GET", "/context-changes/{proposal_id}", Perm.CONTEXT_EDIT),
     Call("POST", "/context-changes/{proposal_id}/apply", Perm.CONTEXT_EDIT, body={"revision": 1}),
@@ -824,6 +937,8 @@ _READ_ONLY_POSTS = frozenset(
     {
         "/solutions/plan",
         "/triggers/readiness",
+        # Parsing editor input reads no workflow and writes nothing.
+        "/workflows/check-expression",
         # An embedding test sends a few stored chunks out and stores nothing.
         "/kb/embedding-probe",
         "/service-connections/{service_id}/probe",
@@ -833,6 +948,30 @@ _READ_ONLY_POSTS = frozenset(
 WRITE_CALLS: tuple[Call, ...] = tuple(
     call for call in CALLS if call.method != "GET" and call.path not in _READ_ONLY_POSTS
 )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("call", [call for call in CALLS if call.alternatives], ids=str)
+@pytest.mark.usefixtures("synthetic_roles")
+async def test_any_one_alternative_permission_suffices(
+    call: Call, as_role: ClientFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    allowed = (call.permission, *call.alternatives)
+    for permission in allowed:
+        async with as_role(only(permission)) as client:
+            response = await _send(client, call)
+            if call.path in {"/secrets/kinds", "/secrets/purposes"}:
+                assert response.status_code == 200 and response.json()["items"]
+            elif call.path == "/skill-changes" and permission == Perm.SKILLS_EDIT:
+                assert response.status_code == 200
+                assert response.json() == {"items": [], "total": 0}
+            else:
+                # The service stand-in answers 404 once the permission check succeeds.
+                assert response.status_code == 404
+    other = tuple(permission for permission in Perm if permission not in allowed)
+    monkeypatch.setitem(ROLE_PERMS, exactly(other), dict.fromkeys(other, Scope.ALL))
+    async with as_role(exactly(other)) as client:
+        assert (await _send(client, call)).status_code == 403
 
 
 class TestEachRouteDemandsItsOwnPermission:
@@ -845,7 +984,7 @@ class TestEachRouteDemandsItsOwnPermission:
     """
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_missing_only_that_permission_is_refused(
         self, call: Call, as_role: ClientFactory
@@ -858,7 +997,7 @@ class TestEachRouteDemandsItsOwnPermission:
         )
 
     @pytest.mark.security
-    @pytest.mark.parametrize("call", CALLS, ids=str)
+    @pytest.mark.parametrize("call", [call for call in CALLS if not call.alternatives], ids=str)
     @pytest.mark.usefixtures("synthetic_roles")
     async def test_a_caller_holding_only_that_permission_gets_through(
         self, call: Call, as_role: ClientFactory
@@ -868,12 +1007,27 @@ class TestEachRouteDemandsItsOwnPermission:
         422 is excluded as well: a request the app rejects as malformed never
         reached the gate, and would make this test pass for the wrong reason.
         """
-        async with as_role(only(call.permission)) as client:
+        role = exactly((call.permission, *call.also)) if call.also else only(call.permission)
+        async with as_role(role) as client:
             response = await _send(client, call)
 
         assert response.status_code not in (403, 422), (
             f"{call} refused a caller holding {call.permission.value}"
         )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("call", [call for call in CALLS if call.also], ids=str)
+    @pytest.mark.usefixtures("synthetic_roles")
+    async def test_a_caller_missing_a_further_permission_is_refused(
+        self, call: Call, as_role: ClientFactory
+    ) -> None:
+        for permission in call.also:
+            async with as_role(all_but(permission)) as client:
+                response = await _send(client, call)
+
+            assert response.status_code == 403, (
+                f"{call} admitted a caller holding every permission except {permission.value}"
+            )
 
 
 class TestViewersCannotWrite:
@@ -986,6 +1140,18 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
     why they cannot do something.
     """
 
+    @pytest.fixture(autouse=True)
+    def no_custom_roles(self) -> Iterator[None]:
+        """An organization that has defined none, so the catalog reads no rows."""
+        roles = SimpleNamespace(
+            held=AsyncMock(return_value=None),
+            list_roles=AsyncMock(return_value=[]),
+            may_manage=AsyncMock(return_value=False),
+        )
+        app.dependency_overrides[deps.get_custom_role_service] = lambda: roles
+        yield
+        app.dependency_overrides.pop(deps.get_custom_role_service, None)
+
     @pytest.mark.parametrize("role", list(OrgRoleName), ids=lambda role: role.value)
     async def test_every_role_can_read_its_own_permissions(
         self, role: OrgRoleName, as_role: ClientFactory
@@ -1017,7 +1183,7 @@ class TestPermissionIntrospectionIsOpenToEveryMember:
 _PLATFORM_PREFIXES = (
     "/agents",
     # Organization API keys. Issuing gates on `api_keys:create`; listing and
-    # revoking act on the caller's own keys unless they hold `api_keys:manage`,
+    # revoking act on the caller's own keys unless they hold `api_keys:view` or `api_keys:revoke`,
     # which the service decides per row.
     "/api-keys",
     # The organization's AI Architect (#2063): reading it is every member's,
@@ -1182,7 +1348,7 @@ def _required_permissions(route: RouteContext) -> frozenset[Perm]:
 RESOURCE_AWARE_SERVICES = (
     deps.get_sharing_service,
     # Listing and revoking API keys act on the caller's own unless they hold
-    # `api_keys:manage`; the service decides per key, and answers a key that is
+    # `api_keys:revoke`; the service decides per key, and answers a key that is
     # somebody else's as missing.
     deps.get_api_key_service,
     deps.get_oauth_server_service,
@@ -1541,6 +1707,7 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
                 "platform_call": False,
@@ -1558,6 +1725,7 @@ class TestReadingWhatARunIsParkedOn:
                 "account": None,
                 "can_remember": False,
                 "subagent_name": None,
+                "subagent_agent_id": None,
                 "content_hidden": False,
                 "always_asks": False,
                 "platform_call": False,
@@ -1680,6 +1848,7 @@ class TestResumeAnswersWithWhatTheContinuationDid:
             conversation_id=uuid4(),
             status="awaiting_approval",
             cost_usd=Decimal("0.02"),
+            partial_reason=None,
             input_tokens=13,
             output_tokens=7,
             cache_read_tokens=9,
@@ -1736,7 +1905,9 @@ class TestResumeAnswersWithWhatTheContinuationDid:
         # And what the call the approver decided returned. It is not a step - the
         # caller drew that one before the run parked - so it arrives separately and
         # updates it, rather than putting the same command in the turn twice.
-        assert response.json()["settled"] == [{"tool_call_id": "call-0", "result": "read 6 sheets"}]
+        assert response.json()["settled"] == [
+            {"tool_call_id": "call-0", "result": "read 6 sheets", "ui_visibility": None}
+        ]
         assert response.json()["conversation_id"] == str(run.conversation_id)
         # The cache split, so the resumed turn's cost can be read like any other (#2170).
         assert (response.json()["cache_read_tokens"], response.json()["cache_write_tokens"]) == (
@@ -1755,6 +1926,7 @@ class TestAContinuationSaysWhereItsAnswerGoes:
             status="completed",
             cost_usd=Decimal("0"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=0,
             output_tokens=0,
             cache_read_tokens=0,
@@ -2200,6 +2372,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # httpOnly-cookie handle so it never rides the sign-in round trip. It
         # returns nothing but the handle and refuses a forged token uniformly.
         ("POST", f"{V1}/invitations/stage"),
+        # What that staged handle stands for: the organization, the role and
+        # whether the invited address has an account, so the console can open
+        # sign-up instead of sign-in. Read with the handle alone, peeked not spent.
+        ("GET", f"{V1}/invitations/staged"),
         # Bearer-token surfaces where the token is in the URL, not a header.
         # A share link is a capability: whoever holds the token is the audience,
         # which is the whole point of being able to send it to somebody.
@@ -2253,6 +2429,11 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # the capability, as for the link itself, and its policy lets only the
         # origins the artifact names frame it.
         ("GET", f"{V1}/artifact-embed/{{public_key}}"),
+        # An owner enables one workflow for visitors. Status and downloads
+        # additionally require the receipt for the visitor's own task.
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/state"),
+        ("POST", f"{V1}/artifact-embed/{{public_key}}/tasks/files/{{file_id}}"),
         # Avatars, rendered by `<img src>` in contexts that have no session -
         # an invitation email, a public share. An id, and a picture the owner
         # uploaded to be seen.
@@ -2309,6 +2490,16 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # against the issuer's published keys, this bot's app id as audience and
         # the activity's own service before anything in the body is used.
         ("POST", f"{V1}/teams/{{bot_id}}/messages"),
+        # WhatsApp (#2076): the POST is believed only after Meta's HMAC-SHA256 over
+        # the raw body under the bot's own app secret, and refuses every request
+        # for a bot with no secret; the GET is Meta's subscription handshake and
+        # answers only to the bot's stored verify token, compared in constant time.
+        ("GET", f"{V1}/whatsapp/{{bot_id}}/webhook"),
+        ("POST", f"{V1}/whatsapp/{{bot_id}}/webhook"),
+        # Google Chat: every event carries a Google-signed ID token, verified
+        # against Google's published keys with this bot's own endpoint as audience
+        # and Chat's service account as subject before anything in the body is read.
+        ("POST", f"{V1}/google-chat/{{bot_id}}/events"),
         # An event trigger's inbound webhook. Same arrangement as Slack: GitHub
         # and the email relay sign the body with the trigger's own secret, and the
         # service verifies that HMAC against the trigger named in the path. A
@@ -2552,6 +2743,7 @@ class TestAQuestionTheRunParkedOn:
             status="completed",
             cost_usd=Decimal("0.01"),
             cost_is_partial=False,
+            partial_reason=None,
             input_tokens=3,
             output_tokens=2,
         )

@@ -1,8 +1,10 @@
 "use client";
 
+import { markdownAsText } from "@/lib/markdown-text";
 import { CornerUpLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { jumpToMessage } from "@/lib/jump-to-message";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 import type { MessageReply } from "@/types";
@@ -15,7 +17,7 @@ const EXCERPT_CHARS = 280;
 
 /** A message as one short line, the way the server quotes it. */
 export function replyExcerpt(text: string): string {
-  const flat = text.split(/\s+/).filter(Boolean).join(" ");
+  const flat = markdownAsText(text).split(/\s+/).filter(Boolean).join(" ");
   return flat.length <= EXCERPT_CHARS ? flat : `${flat.slice(0, EXCERPT_CHARS)}…`;
 }
 
@@ -30,24 +32,6 @@ function useQuotedAuthor(reply: MessageReply, agents: readonly NamedAgent[]) {
   const sender = reply.sender;
   if (sender === undefined || sender.user_id === me) return { mine: true, name: "" };
   return { mine: false, name: sender.name };
-}
-
-/** Scroll to the quoted message and light it for a moment, so the eye finds it. */
-function jumpTo(messageId: string): void {
-  const target = document.querySelector<HTMLElement>(
-    `[data-message-id="${CSS.escape(messageId)}"]`,
-  );
-  if (!target) return;
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
-  if (reducedMotion) return;
-  target.animate?.(
-    [
-      { backgroundColor: "var(--reply-flash, rgb(127 127 127 / 0.14))" },
-      { backgroundColor: "transparent" },
-    ],
-    { duration: 1400, easing: "ease-out" },
-  );
 }
 
 /**
@@ -80,7 +64,7 @@ export function ReplyQuote({
     >
       <button
         type="button"
-        onClick={() => jumpTo(reply.messageId)}
+        onClick={() => jumpToMessage(reply.messageId)}
         title={t("jump")}
         className={cn(
           "border-foreground/20 hover:border-foreground/40 focus-visible:ring-ring block w-full min-w-0 border-l-2 py-1 pl-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",

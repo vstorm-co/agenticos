@@ -1,5 +1,5 @@
 ---
-source_sha: "440298f33516"
+source_sha: "d4b284a854cc"
 ---
 
 # Sandbox { #the-sandbox }
@@ -54,10 +54,14 @@ flowchart LR
 
 `sandboxd` to serwer z [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 dostarczany jako `ghcr.io/vstorm-co/sandboxd`; backend rozmawia z nim po HTTP,
-z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`
-i `e2b` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
+z tokenem w `SANDBOXD_TOKEN`. Pozostałe backendy sandboksa — połączenia `daytona`,
+`e2b` i `boxd` oraz `state` — to usługi hostowane i dokument w Postgresie i żaden z nich
 nie ma nic wspólnego z powyższym; własny komputer osoby też nie (zobacz
 [Poza sandboxd](#beyond-sandboxd)).
+
+`sandboxd` może też działać na osobnej maszynie, z dala od API i bazy danych,
+jako drugie połączenie obok lokalnego:
+[Uruchamianie sandboxów na osobnej maszynie](howto/remote-sandbox.md).
 
 ### Pliki projektu na żywo w sandboxie agenta { #live-project-files-in-the-agent-sandbox }
 
@@ -580,7 +584,7 @@ Co się trzyma:
 - żadnej sieci, chyba że runtime o nią prosi, a robią to oba dostarczane runtime'y;
 - 2 CPU, 512 procesów i 64 MiB `tmpfs` pod `/tmp` na sandbox, plus
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) na każde polecenie oraz
-  `SANDBOXD_MAX_READ_BYTES` (8 MiB) na każdy odczyt;
+  `SANDBOXD_MAX_READ_BYTES` (100 MiB w Compose) na każdy odczyt;
 - `SANDBOXD_SANDBOX_UID: 10001` — sandbox działa jako użytkownik
   nieuprzywilejowany, a nie jako root, i każdy plik zapisany przez agenta należy
   na hoście do tego uid. **Musi to być własny uid usługi**: otwarcie sesji robi
@@ -726,7 +730,7 @@ Plik, którego nie da się przeczytać po rozpoczęciu pobierania, jest pomijany
 wymieniony, z powodem podanym przez host, w `NOT-INCLUDED.txt` w głównym folderze
 zipa (`_NOT-INCLUDED.txt`, jeśli folder ma plik o tej nazwie). To plik usunięty po
 wylistowaniu albo większy niż własny limit odczytu hosta (`SANDBOXD_MAX_READ_BYTES`,
-domyślnie 8 MiB). Jeśli host przestanie odpowiadać albo po wylistowaniu pliki urosną
+domyślnie 100 MiB w Compose). Jeśli host przestanie odpowiadać albo po wylistowaniu pliki urosną
 ponad limit bajtów, strumień się zatrzymuje, a pobrany plik jest niekompletny i się
 nie otworzy.
 
@@ -810,6 +814,39 @@ Lokalna walidacja OpenShift 5.0.0 objęła również Kubernetes BatchSandbox, Se
 
  Cofnięcie migracji `0317_opensandbox_connections.py` jest odrzucane, dopóki istnieją połączenia OpenSandbox lub nazwy runtime dłuższe niż 64 znaki.
 
+**Połączenie boxd.** Połączenie sandboksa rodzaju `boxd` uruchamia każdą
+przestrzeń roboczą we własnej maszynie [boxd](https://boxd.sh/?ref=agenticos),
+maszynie wirtualnej z Linuksem i własnym dyskiem, na własnym koncie boxd
+organizacji. Utwórz klucz API dla organizacji boxd, zapisz go w sejfie i wybierz
+`boxd` w **Ustawienia → Sandboksy → Połączenia**. Domyślne środowisko połączenia
+wskazuje snapshot boxd, z którego startują nowe maszyny; puste oznacza domyślny
+obraz boxd. Każde utworzenie, podłączenie i usunięcie odbywa się tym kluczem,
+nigdy kluczem `BOXD_API_KEY` z procesu wdrożenia ani poświadczeniem maszyny boxd,
+w której działa samo wdrożenie, więc maszyny każdej organizacji działają i są
+rozliczane w jej własnej organizacji boxd.
+
+Każda maszyna powstaje jako izolowana: nie ma drogi do innych maszyn boxd
+organizacji i nie przechowuje żadnego poświadczenia boxd. AgenticOS odmawia
+podłączenia się do maszyny, która nie jest izolowana, i jej usunięcia, więc
+zmieniony identyfikator nie skieruje agenta na inną maszynę. Maszyny mają nazwy
+`agenticos-` z losowym sufiksem. Domyślny snapshot zapisz z maszyny, która nie
+należy do żadnej nazwanej sieci boxd: maszyna utworzona ze snapshotu zachowuje
+sieci maszyny, z której go zapisano, a AgenticOS odrzuca maszynę w sieci, więc
+każda tura na tym połączeniu kończy się błędem.
+
+Maszyna zachowuje pliki między turami; gdy jest bezczynna, ustawienia
+organizacji boxd usypiają ją lub hibernują, a następne polecenie ją budzi.
+Kolejna tura łączy się z zapisaną maszyną. Tak jak w OpenSandbox brakująca
+maszyna jest odrzucana, a jej identyfikator zostaje, zamiast zastąpienia go pustą
+maszyną; zatrzymana maszyna jest uruchamiana ponownie. Maszyna przestrzeni o
+zakresie `run` jest usuwana po zakończeniu przebiegu, a usunięcie rozmowy usuwa
+jej maszynę przez opisaną wyżej kolejkę usuwania.
+
+Pulpit sandboksa dla obsługi komputera nie jest dostępny na tym połączeniu,
+ponieważ jego środowisko wskazuje snapshot, a nie środowisko `desktop`. Narzędzia
+agenta czytają i zapisują pliki; panel Pliki w konsoli i panele sesji sandboxd
+nie opisują tego dostawcy.
+
 **Własny komputer osoby.** W [aplikacji desktopowej](desktop.md#work-on-this-computer)
 czat może pracować w folderze na komputerze, na którym działa. Narzędzia sięgają
 go przez połączenie aplikacji z serwerem, a to aplikacja - nie ten serwer -
@@ -863,10 +900,10 @@ Przejęcie sterowania, faktyczne ręczne wejście i oddanie sterowania są aktyw
 
 Pulpit zachowywany w sandboxie wymaga kontenerowego executora o zakresie konwersacji, użytkownika, agenta lub projektu. Istniejące pulpity o czasie życia jednego uruchomienia, korzystające z efemerycznych executorów run/channel, zachowują dotychczasową fabrykę uruchomienia i nie mogą być otwierane ręcznie między uruchomieniami. End i wygaśnięcie bezczynności zamykają własny widok oraz sesję sterowania; nie niszczą współdzielonego daemona ani kontenera workspace, których cykl życia zależy od osobnej konfiguracji. Własne konteksty przeglądarki i oddzielne pulpity E2B są usuwane.
 
-Zachowany prywatny pulpit Docker może utrzymywać osobną [ścieżkę plików
-projektu](projects.pl.md#what-an-agent-gets-in-a-project) po zakończeniu runu agenta.
-Pierwsze rzeczywiste narzędzie projektu może przygotować pulpit. Operacje na plikach nie
-przedłużają bezczynności; zakończenie środowiska cofa dostęp do ścieżki.
+Prywatny pulpit Docker może zachować własną [ścieżkę do plików projektu](projects.pl.md#what-an-agent-gets-in-a-project)
+po zakończeniu pracy agenta. Polecenie w środowisku agenta może przygotować pulpit.
+Narzędzia do obsługi plików projektu działają bez otwierania pulpitu. Dostęp do plików
+nie wydłuża czasu bezczynności. Zamknięcie sesji pulpitu cofa dostęp do ścieżki.
 
 ## Stan po uśpieniu przeglądarki i pulpitu { #state-after-browser-and-desktop-sleep }
 

@@ -30,7 +30,7 @@ rename.
 | Knowledge base | Documents an agent searches and cites | `collection` |
 | Knowledge gap | A topic of questions a knowledge base could not answer, grouped by meaning; Improve counts them as **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | A page an agent publishes, such as a report or a small dashboard | `artifact` |
-| Architect | The assistant in the corner of every page, which can build agents with you | `platform-assistant` |
+| Architect | The optional assistant in the corner of every page, off by default, which can build agents with you | `platform-assistant` |
 | System agent | An agent the platform runs itself, such as a judge, the gap drafter or the gap classifier; listed apart under **System agents** | `kind` other than `agent` |
 | Authoring assistant | Suggests changes to an agent, a skill or a context file from rated-down answers; a person decides each | `authoring` |
 | Suggestion | One proposed change to a draft, accepted, edited or dismissed on its own | `spec_proposal_hunk` |
@@ -43,7 +43,7 @@ rename.
 | In the console | What it is | In the API and spec |
 |---|---|---|
 | Chat | The web conversation with an agent | `conversation` |
-| Channel | Slack, Telegram, Mattermost, Discord or Matrix, where people reach an agent | `channel_bot` |
+| Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix or WhatsApp, where people reach an agent | `channel_bot` |
 | Routine | An agent running on its own, on a schedule or an event | `trigger` |
 | Eval suite | A dataset an agent is held to, run on a schedule, on publish or promotion, or after a change | `eval_suite` |
 | Run | One time an agent answered, with its cost and steps | `agent_run` |
@@ -66,6 +66,8 @@ rename.
 | Group | A department or team that agents, skills and knowledge are shared with | `group` |
 | Lead | A group member who manages who else is in it | `is_lead` |
 | Approval | A tool call waiting for a person to allow it | `approval` |
+| Routine access | What a routine may reach and, per tool, Run freely, Ask first or Off | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
+| Trust the agent | A schedule that follows its agent's sources without a new review | `mode: trust_agent`, `routines_may_trust_agent` |
 | Budget | A spending limit that stops runs when it is reached | `budget` |
 | Guardrails | Checks that redact or block what flows through a run | `guardrails` |
 | Vault | Where keys and tokens are stored, sealed and never shown again | `secret` |
@@ -126,6 +128,26 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Ask the user | `ask_user` |
 | Drafts | `drafts` |
 | Web browser | `browser_use` |
+| Word | `word` |
+| IMAP mail | `imap_mail` |
+| Odoo Contacts | `odoo_contacts` |
+| Odoo CRM | `odoo_crm` |
+| Odoo Sales | `odoo_sales` |
+| Odoo Invoicing | `odoo_accounting` |
+| Odoo Inventory | `odoo_inventory` |
+| Odoo Projects | `odoo_projects` |
+| Slack | `slack` |
+| Teams | `teams` |
+| Excel | `excel` |
+| OneDrive / SharePoint | `microsoft_files` |
+| Outlook Calendar | `outlook_calendar` |
+| Outlook mail | `outlook_mail` |
+| Google Slides | `google_slides` |
+| Google Sheets | `google_sheets` |
+| Google Docs | `google_docs` |
+| Google Drive | `google_drive` |
+| Google Calendar | `google_calendar` |
+| Gmail | `gmail` |
 | Chat channel lookup | `channel_tools` |
 | Connected chat apps | `channel_actions` |
 | Telephone calls | `phone_calls` |
@@ -146,7 +168,6 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Memory | `memory_files` |
 | Mirage (virtual terminal) | `mirage` |
 | Planning | `planning` |
-| Projects | `projects` |
 | Work while tools run | `background_tools` |
 | Background topics | `background_tasks` |
 | Watch a command | `monitor` |
@@ -157,6 +178,9 @@ in [Capabilities](https://vstorm-co.github.io/agenticos/reference/capabilities/)
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Require verification | `require_verification` |
+| Completion check | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

@@ -99,6 +99,28 @@ export function useAdminUsers() {
   );
 
   /**
+   * Mark an account's address confirmed, or no longer confirmed. Unconfirming
+   * makes the person's next sign-in link the first confirmation again.
+   */
+  const setEmailConfirmation = useCallback(
+    async (userId: string, confirmed: boolean) => {
+      try {
+        await apiClient.put(`/admin/users/${userId}/email-confirmation`, { confirmed });
+        const at = confirmed ? new Date().toISOString() : null;
+        setUsers((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, email_verified_at: at } : u)),
+        );
+        toast.success(t(confirmed ? "emailMarkedConfirmed" : "emailMarkedUnconfirmed"));
+      } catch (error) {
+        toast.error(
+          error instanceof ApiError ? getErrorMessage(error, tError) : t("failedUpdateUser"),
+        );
+      }
+    },
+    [t, tError],
+  );
+
+  /**
    * Start acting as a user, from here.
    *
    * The BFF swaps this browser's access cookie for the impersonation's, so the
@@ -137,6 +159,7 @@ export function useAdminUsers() {
     fetchUsers,
     updateUser,
     deleteUser,
+    setEmailConfirmation,
     impersonateUser,
   };
 }

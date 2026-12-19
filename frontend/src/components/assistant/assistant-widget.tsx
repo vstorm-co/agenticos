@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 
 import type { ChatPrompt } from "@/components/chat/chat-container";
 import { useShell } from "@/hooks/use-shell";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isDesktopShell } from "@/lib/desktop/shell";
 import { useAssistant } from "@/hooks/use-assistant";
 import { useAssistantSignals } from "@/hooks/use-assistant-signals";
@@ -21,8 +22,9 @@ import {
 } from "@/lib/assistant-bubbles";
 import { useRouter } from "@/lib/locale-navigation";
 import { ChatScope, useOrgStore } from "@/stores";
-import { useArchitectAskStore } from "@/stores/architect-ask-store";
 import type { AssistantState } from "@/types/assistant";
+import { Perm } from "@/types/permissions";
+import { useConnectsModel } from "@/components/chat/model-setup-card";
 
 import { AssistantBubble } from "./assistant-bubble";
 import { architectName, AssistantLauncher, WidgetRoot } from "./assistant-launcher";
@@ -159,6 +161,10 @@ function ConversationWidget({
     return () => clearTimeout(timer);
   }, [open, docked, touched, dock]);
 
+  const { can } = usePermissions();
+  // Asked to connect the model only by somebody who can; anybody else learns it
+  // in the window, beside whom to contact.
+  const connects = useConnectsModel(assistant.can_configure) === true;
   const failedRun = signals.failedRunId !== preferences.seenRun ? signals.failedRunId : null;
   const bubble = bubbleFor(
     pathname,
@@ -167,6 +173,7 @@ function ConversationWidget({
       pendingApprovals: signals.pendingApprovals > approvalsHeard ? signals.pendingApprovals : 0,
       failedRun: failedRun !== null,
       noAgents: signals.noAgents,
+      builds: can(Perm.agentsEdit) && can(Perm.agentsPublish),
     },
     visits,
   );
@@ -197,35 +204,10 @@ function ConversationWidget({
     setEverOpened(true);
   };
 
-  const [draft, setDraft] = useState<{ id: number; text: string } | null>(null);
-  const ask = (text: string, asDraft = false) => {
+  const ask = (text: string) => {
     openWindow();
-    if (asDraft) setDraft((last) => ({ id: (last?.id ?? 0) + 1, text }));
-    else setPrompt((last) => ({ id: (last?.id ?? 0) + 1, text }));
+    setPrompt((last) => ({ id: (last?.id ?? 0) + 1, text }));
   };
-
-  // Asked from elsewhere in the console - "Make an agent of this" in a chat. Each
-  // ask once: taken out of the store so a widget mounted later does not repeat
-  // it, and the ref for an effect that runs twice before the store has caught up.
-  const answeredAsk = useRef<number | null>(null);
-  useEffect(() => {
-    let active = true;
-    const receive = () => {
-      const { request, answered } = useArchitectAskStore.getState();
-      if (!active || request === null || request.id === answeredAsk.current) return;
-      answeredAsk.current = request.id;
-      if (request.openOnly) openWindow();
-      else ask(request.text, request.draft);
-      answered(request.id);
-    };
-    const unsubscribe = useArchitectAskStore.subscribe(receive);
-    // A request can precede the widget's first mount. Consume it after subscribing.
-    queueMicrotask(receive);
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  });
 
   const followLink = (link: ConsoleLink) => {
     // On a phone the full-screen window steps aside so the page can be seen.
@@ -245,7 +227,6 @@ function ConversationWidget({
             agentId={agentId}
             open={open}
             prompt={prompt}
-            draft={draft}
             page={{ path: pageOf(pathname) }}
             tipsOff={preferences.off}
             onTipsOff={(off) => {
@@ -261,7 +242,7 @@ function ConversationWidget({
         </ChatScope>
       )}
 
-      {speaking && assistant.status === "needs_model" && (
+      {speaking && assistant.status === "needs_model" && connects && (
         <button
           type="button"
           onClick={openWindow}
@@ -284,8 +265,10 @@ function ConversationWidget({
             heard();
             setSetAside(pathname);
           }}
+          // Once per event: a failed run or a batch of approvals left to fade
+          // has been said, and is not raised again on the next page.
           onFade={() => {
-            if (bubble === "approvals") setApprovalsHeard(signals.pendingApprovals);
+            heard();
             setSetAside(pathname);
           }}
           name={architectName(assistant, t("defaultName"))}

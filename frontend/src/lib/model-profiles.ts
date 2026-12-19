@@ -21,6 +21,13 @@ export function catalogModelName(id: string, name?: string): string {
   return separator < 0 ? display : display.slice(separator + 2).trim() || model;
 }
 
+/** A context window the way catalogs print it: 200K, 1M. */
+export function contextWindowLabel(tokens: number): string {
+  return tokens >= 1_000_000
+    ? `${Math.round(tokens / 1_000_000)}M`
+    : `${Math.round(tokens / 1000)}K`;
+}
+
 /** Match the picker’s catalog spelling while respecting a saved custom label. */
 export function modelName(
   profile: Pick<ModelProfile, "label" | "provider" | "model">,
@@ -73,6 +80,27 @@ export function usableForAgents(
   profile: Pick<ModelProfile, "chat_capable" | "missing_key">,
 ): boolean {
   return runsAgents(profile) && hasKey(profile);
+}
+
+/** How many fallbacks a run tries; mirrors `MAX_FALLBACK_DEPTH` on the server. */
+const MAX_FALLBACK_DEPTH = 3;
+
+/**
+ * Whether the platform may put this profile in an agent nobody chose it for,
+ * such as the starter setup prepares: usable, and no run on it can reach one
+ * person's subscription - neither the profile nor its first three fallbacks.
+ * Mirrors `choosable_for_others`, which refuses anything else (#2535, #2545).
+ * `profiles` is the organization's own; a fallback id not among them is
+ * skipped by a run, so it is no risk here either.
+ */
+export function choosableForOthers(
+  profile: Pick<ModelProfile, "chat_capable" | "missing_key" | "signs_in" | "fallback_profile_ids">,
+  profiles: readonly Pick<ModelProfile, "id" | "signs_in">[],
+): boolean {
+  if (!usableForAgents(profile) || profile.signs_in === true) return false;
+  return !profile.fallback_profile_ids
+    .slice(0, MAX_FALLBACK_DEPTH)
+    .some((id) => profiles.find((candidate) => candidate.id === id)?.signs_in === true);
 }
 
 /** The agents a refused delete named, how many are archived, and how many more the caller cannot see. */

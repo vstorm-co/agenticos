@@ -14,7 +14,7 @@ export function CatalogLoading({
   kind,
   rows = 3,
 }: {
-  kind: "document" | "resource" | "project" | "agent" | "group";
+  kind: "document" | "resource" | "project" | "agent";
   rows?: number;
 }) {
   const t = useTranslations("states");
@@ -23,10 +23,7 @@ export function CatalogLoading({
       role="status"
       aria-busy="true"
       aria-label={t("loading")}
-      className={cn(
-        "grid grid-cols-1 gap-3 xl:grid-cols-3",
-        kind === "group" ? "sm:grid-cols-2" : "md:grid-cols-2",
-      )}
+      className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
     >
       {Array.from({ length: rows }, (_, index) => (
         <ResourceCard

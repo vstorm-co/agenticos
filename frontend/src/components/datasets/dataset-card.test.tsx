@@ -74,4 +74,32 @@ describe("DatasetCard", () => {
     expect(screen.queryByText("v0")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it.each([
+    ["live", "Grading configured", {}],
+    [
+      "draft",
+      "Needs grading",
+      {
+        // Nothing switched on to score with, so no eval can grade a case yet.
+        scoring: {
+          ...DEFAULT_SCORING,
+          checks: { ...DEFAULT_SCORING.checks, enabled: false },
+          trajectory: { ...DEFAULT_SCORING.trajectory, enabled: false },
+        },
+      },
+    ],
+    ["draft", "No cases yet", { case_count: 0 }],
+  ] as const)(
+    "rings its icon %s and reads out %s instead of printing it",
+    (tone, label, overrides) => {
+      const { container } = render(
+        <DatasetCard dataset={{ ...DATASET, ...overrides }} onDelete={vi.fn()} />,
+      );
+      const ring = container.querySelector(`[data-status-ring="${tone}"]`);
+      expect(ring).not.toBeNull();
+      expect(screen.getByText(label)).toHaveClass("status-ring-word");
+      expect(ring?.contains(screen.getByText(label))).toBe(true);
+    },
+  );
 });

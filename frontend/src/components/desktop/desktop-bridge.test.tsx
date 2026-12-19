@@ -16,6 +16,8 @@ const env = vi.hoisted(() => ({
   can: true,
   pending: 0,
   unread: 0,
+  unreadArgs: [] as unknown[],
+  approvalsOptions: undefined as unknown,
   approvals: [] as unknown[],
   decide: { mutate: vi.fn() },
   inbox: [] as unknown[],
@@ -42,10 +44,16 @@ vi.mock("@/hooks/use-assistant-signals", () => ({
   useAssistantSignals: () => ({ pendingApprovals: env.pending }),
 }));
 vi.mock("@/hooks/use-notifications", () => ({
-  useUnreadNotificationCount: () => ({ count: env.unread }),
+  useUnreadNotificationCount: (...args: unknown[]) => {
+    env.unreadArgs = args;
+    return { count: env.unread };
+  },
 }));
 vi.mock("@/hooks/use-runs", () => ({
-  useApprovals: () => ({ approvals: env.approvals, decide: env.decide }),
+  useApprovals: (options: unknown) => {
+    env.approvalsOptions = options;
+    return { approvals: env.approvals, decide: env.decide };
+  },
 }));
 vi.mock("@/hooks/use-desktop", () => ({
   useShellEvent: (event: string, handler: (payload: unknown) => void) =>
@@ -169,6 +177,12 @@ describe("DesktopBridge", () => {
         expect.any(Error),
       ),
     );
+  });
+
+  it("keeps reading approvals and the inbox while the window is hidden in the tray", () => {
+    mount();
+    expect(env.approvalsOptions).toEqual({ enabled: true, refetchInBackground: true });
+    expect(env.unreadArgs).toEqual([true, true]);
   });
 
   it("counts what is waiting on the badge", () => {

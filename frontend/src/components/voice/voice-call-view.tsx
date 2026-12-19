@@ -38,8 +38,14 @@ export function showVoiceApproval(): void {
   card.querySelector<HTMLElement>("[data-voice-approve]")?.focus({ preventScroll: true });
 }
 
-/** A row in the agent's column of the conversation, under its avatar's gutter. */
-function AgentRow({ children }: { children: ReactNode }) {
+/**
+ * A row in the agent's column of the conversation: under its avatar's gutter
+ * where the captions keep one, or at the column's edge where the page draws
+ * its turns full width with the face above them (`/chat`), so a tool step or
+ * an approval does not start a face's width to the right of the answer.
+ */
+function AgentRow({ flush, children }: { flush: boolean; children: ReactNode }) {
+  if (flush) return <div className="py-2">{children}</div>;
   return (
     <div className="flex gap-2 py-2 sm:gap-4">
       <div className="w-8 shrink-0 sm:w-9" />
@@ -102,6 +108,7 @@ export function VoiceCallFeed({
   if (call.phase === "idle") return null;
   const live = callActive(session);
   const view = viewState(call);
+  const flush = renderTurn !== undefined;
   return (
     <div data-testid="voice-call-feed">
       <VoiceCaptions
@@ -116,7 +123,7 @@ export function VoiceCallFeed({
       />
       {live && view === "thinking" && renderThinking?.()}
       {live && view === "thinking" && !renderThinking && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <span
             role="status"
             className="bg-foreground/[0.04] inline-flex items-center gap-1.5 rounded-full py-1 pr-3.5 pl-1.5"
@@ -127,7 +134,7 @@ export function VoiceCallFeed({
         </AgentRow>
       )}
       {live && view === "tool" && call.tool !== null && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <div
             aria-busy="true"
             className="bg-card flex items-center gap-2.5 rounded-xl border px-3 py-2 text-[13px]"
@@ -146,12 +153,12 @@ export function VoiceCallFeed({
         </AgentRow>
       )}
       {call.settled && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <VoiceApprovalSettled settled={call.settled} />
         </AgentRow>
       )}
       {approval && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <VoiceApprovalCard
             approval={approval}
             now={now}
@@ -161,7 +168,7 @@ export function VoiceCallFeed({
         </AgentRow>
       )}
       {live && questions && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <QuestionPrompt
             key={questions.id}
             questions={toAskUserQuestions(questions.questions)}
@@ -170,7 +177,7 @@ export function VoiceCallFeed({
         </AgentRow>
       )}
       {live && call.approvalUnavailable && (
-        <AgentRow>
+        <AgentRow flush={flush}>
           <VoiceApprovalUnavailable
             tool={call.approvalUnavailable.tool}
             args={call.approvalUnavailable.args}

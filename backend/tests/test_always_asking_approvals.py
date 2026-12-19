@@ -1,11 +1,4 @@
-"""A tool that always asks: nothing decided in advance may answer for its call.
-
-`share_memory` widens who may read a fact, so it is marked
-`always_requires_approval`. The spec cannot waive that, and neither may the two
-decisions a person makes before a call exists - "Approve everything" on the
-session and a remembered "Always allow this tool". The card has to show what
-would be shared, and only to somebody who may read the run it came from.
-"""
+"""Only full, personal web chat consent can preapprove a mandatory call."""
 
 import uuid
 from typing import Any
@@ -26,7 +19,7 @@ from app.agents.capabilities.approval import (
 from app.agents.capabilities.memory_files._approval import describe_share
 from app.agents.deps import AgentDeps
 from app.agents.spec import AgentSpec
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus, ToolApproval
 from app.repositories.agent_run import ApprovalRow
@@ -60,7 +53,18 @@ def _channel(**kwargs: Any) -> ApprovalChannel:
 
 
 class TestChannel:
-    async def test_approve_everything_does_not_answer_an_always_asking_call(self) -> None:
+    async def test_full_chat_consent_covers_a_mandatory_capability(self) -> None:
+        channel = _channel()
+        person = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=channel.organization_id,
+            role=OrgRoleName.OWNER.value,
+        )
+        channel.full_chat_consent = person
+        assert isinstance(await channel(_request(always_asks=True)), ApprovalGranted)
+        assert channel.requested[0].tool_consented_by == person.user_id
+
+    async def test_legacy_waiver_does_not_answer_an_always_asking_call(self) -> None:
         channel = _channel(standing_consent_by=uuid.uuid4())
 
         decision = await channel(_request(always_asks=True))
@@ -479,3 +483,31 @@ class TestTheDescriberReadsWhatTheToolReads:
             )
 
         assert scopes.call_args.kwargs["allow_personal"] is False
+
+
+class TestAnAgentNeverDecides:
+    """An agent hands an approval to a person; its run credential never decides one (#3904)."""
+
+    @pytest.mark.parametrize("approved", [True, False])
+    async def test_a_run_credential_is_refused_with_the_queue_s_link(
+        self, mock_db_session, approved: bool
+    ) -> None:
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.OWNER.value,
+            api_key_id=uuid.uuid4(),
+            key_internal=True,
+        )
+        approval_id = uuid.uuid4()
+        with (
+            patch("app.services.approvals.agent_run_repo.get_approval") as read,
+            pytest.raises(AuthorizationError, match="a person has to decide") as refused,
+        ):
+            await ApprovalService(mock_db_session).decide(ctx, approval_id, approved=approved)
+
+        read.assert_not_called()
+        assert refused.value.details["approval_id"] == str(approval_id)
+        assert refused.value.details["url"].endswith(
+            f"/runs?tab=approvals&org={ctx.organization_id}"
+        )

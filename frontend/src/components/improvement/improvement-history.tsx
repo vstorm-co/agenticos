@@ -3,11 +3,11 @@
 import { useMoney } from "@/components/providers/currency-provider";
 
 import Link from "next/link";
-import { History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ErrorState, LoadingState } from "@/components/states";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { useImprovements } from "@/hooks/use-improvements";
 import { getErrorMessage } from "@/lib/api-error";
 import { isActive } from "@/lib/improvement-steps";
@@ -88,11 +88,10 @@ export function ImprovementHistory({ agentId }: { agentId: string }) {
   return (
     <Card data-tour="agent-improvement-history">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <History className="h-4 w-4" aria-hidden />
-          {t("title")}
-        </CardTitle>
-        <CardDescription>{t("description")}</CardDescription>
+        <div className="flex items-center gap-1">
+          <CardTitle>{t("title")}</CardTitle>
+          <ContextHelp>{t("description")}</ContextHelp>
+        </div>
       </CardHeader>
       <CardContent>
         {isLoading ? (

@@ -45,7 +45,7 @@ SignupMode = Literal["open", "invite_only", "closed"]
 
 NoticeLevel = Literal["info", "warning", "critical"]
 
-DefaultOrganizationRole = Literal["admin", "builder", "operator", "member", "viewer"]
+DefaultOrganizationRole = Literal["admin", "builder", "operator", "member", "viewer", "custom"]
 """The roles a new account may join the default organization with.
 
 Every role but `owner`: a setting that made each new colleague an owner of the
@@ -187,6 +187,15 @@ class DeploymentSettingsRead(BrandingRead):
     announcement_level: NoticeLevel = "info"
     max_organizations_per_user: int | None = None
     max_agents_per_organization: int | None = None
+    max_single_file_mb: int | None = None
+    upload_ceiling_mb: int
+    chat_upload_ceiling_mb: int
+    stored_workspace_bytes: int
+    max_project_files_mb: int | None = None
+    max_chat_files_mb: int | None = None
+    max_knowledge_base_files_mb: int | None = None
+    email_confirmation_required: bool = False
+    """Whether an account must confirm its address before it can sign in or use the API."""
     notify_impersonated_users: bool = False
     """Whether somebody is emailed when an administrator acts as them.
 
@@ -199,6 +208,8 @@ class DeploymentSettingsRead(BrandingRead):
     default_organization_id: UUID | None = None
     """The organization every new account joins, or null for none (#2156)."""
     default_organization_role: DefaultOrganizationRole = "member"
+    default_organization_custom_role_id: UUID | None = None
+    """The default organization's custom role, when the role is `custom`."""
     dictation_compressed_audio: bool = False
     """Whether dictation accepts WebM, Ogg and MP4 as well as raw PCM (#1797).
 
@@ -248,6 +259,7 @@ class DeploymentSettingsUpdate(BaseSchema):
     require_mfa: bool | None = None
     password_sign_in_enabled: bool | None = None
     signup_mode: SignupMode | None = None
+    email_confirmation_required: bool | None = None
     allowed_email_domains: list[str] | None = Field(default=None, max_length=MAX_ALLOWED_DOMAINS)
 
     announcement: str | None = Field(default=None, max_length=500)
@@ -266,6 +278,17 @@ class DeploymentSettingsUpdate(BaseSchema):
     max_organizations_per_user: int | None = Field(default=None, ge=1, le=10_000)
     max_agents_per_organization: int | None = Field(default=None, ge=1, le=10_000)
 
+    # Empty fields reset to the built-in limits. A zero total disables that quota.
+    max_single_file_mb: int | None = Field(default=None, ge=1, le=100)
+    max_project_files_mb: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    max_chat_files_mb: int | None = Field(
+        default=None,
+        ge=0,
+        le=2_147_483_647,
+        description="Total attachments per chat in MiB. Null follows the project limit. Zero removes the quota.",
+    )
+    max_knowledge_base_files_mb: int | None = Field(default=None, ge=0, le=2_147_483_647)
+
     notify_impersonated_users: bool | None = None
     dictation_compressed_audio: bool | None = None
 
@@ -274,6 +297,8 @@ class DeploymentSettingsUpdate(BaseSchema):
     personal_organizations: bool | None = None
     default_organization_id: UUID | None = None
     default_organization_role: DefaultOrganizationRole | None = None
+    default_organization_custom_role_id: UUID | None = None
+    """With the role `custom`: one of the default organization's custom roles."""
 
     # The three bounds retention resolves against (#1420). Mappings with holes
     # rather than integers, because "unset" and "keep for ever" are different

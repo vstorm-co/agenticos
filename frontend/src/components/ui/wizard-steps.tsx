@@ -61,7 +61,7 @@ function StepTrigger({
       data-tour={step.tourId}
       aria-disabled={step.disabled || undefined}
       className={cn(
-        "focus-visible:ring-ring block min-h-11 w-full rounded-md text-left focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-ring block min-h-10 w-full rounded-md text-left focus-visible:ring-2 focus-visible:outline-none",
         step.disabled && "cursor-not-allowed opacity-60",
       )}
       onClick={() => {
@@ -91,7 +91,7 @@ export function WizardSteps({
   if (compact) {
     return (
       <div className="mt-2 flex items-center justify-center gap-2.5">
-        <ol className={cn("flex items-center gap-1.5", onSelect ? "h-11" : "h-5")}>
+        <ol className={cn("flex items-center gap-1.5", onSelect ? "h-10" : "h-5")}>
           {steps.map((step, i) => {
             const active = i === currentIdx;
             return (
@@ -238,7 +238,7 @@ export function WizardNav({
         // Some callers can cancel their operation; writes that must settle
         // explicitly disable cancellation along with their dialog's dismissal.
         disabled={backDisabled || (busy && backIsStep)}
-        className="text-foreground/65 hover:text-foreground touch:min-h-11 touch:min-w-11 inline-flex items-center gap-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+        className="text-foreground/65 hover:text-foreground touch-hit inline-flex items-center gap-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
       >
         {backIsStep && <ArrowLeft className="h-4 w-4" />}
         {backLabel}
@@ -248,7 +248,7 @@ export function WizardNav({
         type="button"
         onClick={onNext}
         disabled={nextDisabled || busy}
-        className="bg-foreground text-background hover:bg-foreground/90 disabled:bg-foreground/30 touch:min-h-11 touch:min-w-11 inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed"
+        className="bg-foreground text-background hover:bg-foreground/90 disabled:bg-foreground/30 touch-hit inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed"
       >
         {busy ? (
           <>

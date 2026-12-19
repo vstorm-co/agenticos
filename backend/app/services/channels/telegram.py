@@ -826,7 +826,9 @@ class TelegramAdapter(ChannelAdapter):
 
         return found
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a file: `getFile` for the path, then the file API for the bytes.
 
         Two requests because that is Telegram's design - a `file_id` is not a URL
@@ -850,7 +852,13 @@ class TelegramAdapter(ChannelAdapter):
         """
         keyboard = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text=choice.label, callback_data=choice.value)]
+                [
+                    InlineKeyboardButton(
+                        text=choice.label,
+                        url=choice.url,
+                        callback_data=None if choice.url else choice.value,
+                    )
+                ]
                 for choice in prompt.choices
             ]
         )

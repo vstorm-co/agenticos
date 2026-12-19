@@ -244,6 +244,14 @@ export function resolveFieldType(
   for (const part of fieldPath) {
     const resolved = unwrapOptional(resolveRef(current, defs), defs);
     if (isDynamic(resolved)) return ANY_SCHEMA;
+    if (
+      resolved["type"] === "array" &&
+      /^(?:0|[1-9][0-9]{0,8})$/.test(part) &&
+      isObject(resolved["items"])
+    ) {
+      current = resolved["items"];
+      continue;
+    }
     const properties = resolved["properties"];
     if (!isObject(properties) || !isObject(properties[part])) return UNKNOWN;
     current = properties[part] as JsonSchema;
@@ -266,14 +274,83 @@ export function outputFieldNames(
   const schema = portSchema(definition, portId, "output");
   if (schema === UNKNOWN || schema === null) return [];
   const defs = defsOf(schema);
+  const field = resolveFieldType(definition, portId, fieldPath);
+  if (field === UNKNOWN || field === null) return [];
+  const resolved = unwrapOptional(field, defs);
+  if (resolved["type"] === "array" && isObject(resolved["items"])) return ["0"];
+  const properties = resolved["properties"];
+  return isObject(properties) ? Object.keys(properties) : [];
+}
+
+/** The schema node for each step of `fieldPath` under `schema`, or null where it is not declared. */
+function walkFields(schema: JsonSchema, fieldPath: readonly string[]): JsonSchema | null {
+  const defs = defsOf(schema);
   let current: JsonSchema = schema;
   for (const part of fieldPath) {
     const properties = unwrapOptional(resolveRef(current, defs), defs)["properties"];
-    if (!isObject(properties) || !isObject(properties[part])) return [];
+    if (!isObject(properties) || !isObject(properties[part])) return null;
     current = properties[part] as JsonSchema;
   }
-  const properties = unwrapOptional(resolveRef(current, defs), defs)["properties"];
+  return current;
+}
+
+/**
+ * What a field says about itself: the `description` the catalog gives it, on the field
+ * or on the model it refers to. Null when the schema does not declare the field or
+ * gives it no description.
+ */
+function describeField(schema: JsonSchema, fieldPath: readonly string[]): string | null {
+  const field = walkFields(schema, fieldPath);
+  if (field === null) return null;
+  for (const candidate of [field, resolveRef(field, defsOf(schema))]) {
+    const description = candidate["description"];
+    if (typeof description === "string" && description.trim() !== "") return description.trim();
+  }
+  return null;
+}
+
+/** The description of a field of an output port, or null. */
+export function outputFieldDescription(
+  definition: NodeDefinition,
+  portId: string,
+  fieldPath: readonly string[],
+): string | null {
+  const schema = portSchema(definition, portId, "output");
+  return schema === UNKNOWN || schema === null ? null : describeField(schema, fieldPath);
+}
+
+/** The names a step's input offers under `fieldPath`: the properties of its `input_schema`. */
+export function inputFieldNames(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): string[] {
+  if (definition.input_schema === null) return [];
+  const schema = definition.input_schema;
+  const field = walkFields(schema, fieldPath);
+  if (field === null) return [];
+  const defs = defsOf(schema);
+  const properties = unwrapOptional(resolveRef(field, defs), defs)["properties"];
   return isObject(properties) ? Object.keys(properties) : [];
+}
+
+/** The declared type of a field of a step's input, or UNKNOWN. */
+export function inputFieldType(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): ResolvedType {
+  if (definition.input_schema === null) return UNKNOWN;
+  const field = walkFields(definition.input_schema, fieldPath);
+  return field === null ? UNKNOWN : resolveRef(field, defsOf(definition.input_schema));
+}
+
+/** The description of a field of a step's input, or null. */
+export function inputFieldDescription(
+  definition: NodeDefinition,
+  fieldPath: readonly string[],
+): string | null {
+  return definition.input_schema === null
+    ? null
+    : describeField(definition.input_schema, fieldPath);
 }
 
 /**

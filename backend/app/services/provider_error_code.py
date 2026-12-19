@@ -25,7 +25,8 @@ def error_code(body: str) -> str | None:
     """The provider's own error code from its JSON error body, or None."""
     try:
         payload = json.loads(body)
-    except ValueError:
+    # Nested past the parser's recursion limit is no more readable.
+    except ValueError, RecursionError:
         return None
     if not isinstance(payload, dict):
         return None

@@ -99,6 +99,7 @@ async def transfer(monkeypatch):
         AsyncMock(return_value=SimpleNamespace(is_active=True, name="Cloud")),
     )
     db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = None
     service = ProjectWorkspaceTransferService(db)
     monkeypatch.setattr(service, "context", AsyncMock(return_value=ctx))
     monkeypatch.setattr(service, "_progress", AsyncMock())
@@ -183,6 +184,28 @@ async def test_failures_never_activate_or_retire_the_source(transfer, monkeypatc
     transfer.workspaces.retire_project_source.assert_not_awaited()
 
 
+async def test_moving_to_files_checks_the_storage_ceiling_even_without_a_quota(
+    transfer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module.settings, "SANDBOX_STATE_MAX_BYTES", 1)
+    payload = transfer.payload.model_copy(
+        update={"target_backend": "state", "target_connection_id": None}
+    )
+    with pytest.raises(BadRequestError, match="too large for stored files"):
+        await transfer.service.run(payload, attempt=1)
+    assert not await transfer.target.exists("notes")
+    transfer.workspaces.retire_project_source.assert_not_awaited()
+
+
+async def test_project_limit_refuses_a_large_transfer_before_copying(transfer):
+    transfer.db.scalar.return_value = 1
+    await transfer.source.write_bytes("large.bin", b"x" * 1024**2)
+    with pytest.raises(BadRequestError, match="1 MiB"):
+        await transfer.service.run(transfer.payload, attempt=1)
+    assert not await transfer.target.exists("large.bin")
+    transfer.workspaces.retire_project_source.assert_not_awaited()
+
+
 async def test_retry_after_activation_does_not_copy_again(transfer):
     transfer.project.workspace_generation = project_move_generation(transfer.payload.transfer_id, 1)
     transfer.job.result = {"copied_files": 2, "total_files": 2, "copied_bytes": 20}
@@ -191,9 +214,12 @@ async def test_retry_after_activation_does_not_copy_again(transfer):
     transfer.workspaces.open_project.assert_not_awaited()
 
 
-@pytest.mark.parametrize("limit", ["MAX_ENTRIES", "MAX_FILE_BYTES", "MAX_TOTAL_BYTES"])
-async def test_manifest_limits_are_checked_before_copy(transfer, monkeypatch, limit):
-    monkeypatch.setattr(module, limit, 1)
+@pytest.mark.parametrize("entries", [True, False])
+async def test_manifest_limits_are_checked_before_copy(transfer, monkeypatch, entries):
+    if entries:
+        monkeypatch.setattr(module, "MAX_ENTRIES", 1)
+    else:
+        monkeypatch.setattr(module.settings, "MAX_UPLOAD_SIZE_MB", 0)
     with pytest.raises(BadRequestError, match="supports"):
         await manifest(transfer.source)
 
@@ -309,13 +335,15 @@ def test_attempt_is_required_and_generations_are_isolated():
 @pytest.mark.parametrize("missing", ["member", "user", "inactive", "none"])
 async def test_worker_reestablishes_person_authority(transfer, monkeypatch, missing):
     monkeypatch.setattr(
-        module.member_repo,
-        "get_active",
-        AsyncMock(return_value=None if missing == "member" else SimpleNamespace(role="owner")),
+        "app.services.authz.principals.member_repo.get_active",
+        AsyncMock(
+            return_value=None
+            if missing == "member"
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
-        module.user_repo,
-        "get_by_id",
+        "app.services.authz.principals.user_repo.get_by_id",
         AsyncMock(
             return_value=None
             if missing == "user"

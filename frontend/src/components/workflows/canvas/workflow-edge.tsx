@@ -1,21 +1,34 @@
 "use client";
 
-import { BaseEdge, type EdgeProps, getBezierPath } from "@xyflow/react";
+import { BaseEdge, type EdgeProps, getSmoothStepPath, Position } from "@xyflow/react";
 import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { KeyboardEvent, MouseEvent } from "react";
 
+import { cn } from "@/lib/utils";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
 import type { EdgeVariant, WorkflowFlowEdge } from "./graph-adapter";
 import { type WireRunState, useNodeRunSummary, useWireRunState, useRunMotion } from "./run-overlay";
 
-/** The stroke each edge variant draws with — data muted, error red, branch accented. */
+/**
+ * The stroke each edge variant draws with: a thin muted line, red from an error
+ * port. A branch reads as one by the label on its wire, not by a heavier ink.
+ */
 const VARIANT_CLASS: Record<EdgeVariant, string> = {
-  data: "!stroke-muted-foreground",
-  error: "!stroke-destructive",
-  branch: "!stroke-primary",
+  data: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
+  error: "!stroke-destructive/80 ![stroke-width:1.25]",
+  branch: "!stroke-muted-foreground/60 ![stroke-width:1.25]",
 };
+const VARIANT_ARROW: Record<EdgeVariant, string> = {
+  data: "fill-muted-foreground/60",
+  error: "fill-destructive/80",
+  branch: "fill-muted-foreground/60",
+};
+
+/** A selected edge, in the selection's ink and a little heavier. */
+const SELECTED_CLASS = "!stroke-primary ![stroke-width:2]";
+const SELECTED_ARROW = "fill-primary";
 
 /**
  * A wire on a run's canvas, by the step it leads into: amber and dashed while
@@ -33,9 +46,28 @@ const RUN_WIRE: Record<WireRunState, string> = {
   // Still a visible connection - only the steps it leads to are faded.
   faded: "!stroke-muted-foreground opacity-70 [stroke-dasharray:4_5] ![stroke-width:1.5]",
 };
+const RUN_ARROW: Record<WireRunState, string> = {
+  pending: "fill-warning",
+  running: "fill-success/35",
+  done: "fill-success",
+  failed: "fill-destructive",
+  faded: "fill-muted-foreground opacity-70",
+};
+
+/** How far the corners of a wire are rounded, in px. */
+const CORNER_RADIUS = 8;
+
+/** Which way the arrowhead points, by the side of the step the wire enters. */
+const ARROW_TURN: Record<Position, number> = {
+  [Position.Left]: 0,
+  [Position.Top]: 90,
+  [Position.Right]: 180,
+  [Position.Bottom]: 270,
+};
 
 /**
- * A typed workflow edge: a bezier path styled by its variant, with a control
+ * A typed workflow edge: a right-angled path with rounded corners and a small
+ * arrowhead at the step it leads into, styled by its variant, with a control
  * node's branch labelled on the wire - and, on a run's canvas, how many items
  * went along it when the step before handed on a list.
  *
@@ -67,13 +99,14 @@ export function WorkflowEdge({
   const t = useTranslations("workflows");
   const applyEdgeChanges = useWorkflowEditorStore((state) => state.applyEdgeChanges);
   const beginSplit = useWorkflowEditorStore((state) => state.beginSplit);
-  const [path, labelX, labelY] = getBezierPath({
+  const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
     sourceY,
     sourcePosition,
     targetX,
     targetY,
     targetPosition,
+    borderRadius: CORNER_RADIUS,
   });
   const variant = data?.variant ?? "data";
   const wire = useWireRunState(source, target);
@@ -112,11 +145,23 @@ export function WorkflowEdge({
         id={id}
         path={path}
         markerEnd={markerEnd}
-        className={wire === null ? VARIANT_CLASS[variant] : RUN_WIRE[wire]}
-        style={selected ? { strokeWidth: 3 } : undefined}
+        className={
+          wire !== null ? RUN_WIRE[wire] : selected ? SELECTED_CLASS : VARIANT_CLASS[variant]
+        }
         label={label ?? undefined}
         labelX={labelX}
         labelY={labelY}
+      />
+      {/* Drawn rather than a marker, so it takes the wire's own colour in every state. */}
+      <path
+        data-edge-arrow
+        aria-hidden="true"
+        d="M -7 -3.5 L 0 0 L -7 3.5 Z"
+        transform={`translate(${targetX}, ${targetY}) rotate(${ARROW_TURN[targetPosition]})`}
+        className={cn(
+          "pointer-events-none",
+          wire !== null ? RUN_ARROW[wire] : selected ? SELECTED_ARROW : VARIANT_ARROW[variant],
+        )}
       />
       {(moving || completed) && (
         <path

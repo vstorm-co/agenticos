@@ -14,6 +14,7 @@ is a wrong finding in front of the person it was written for.
 
 import json
 import logging
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -31,7 +32,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.permissions import AuthContext
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import AgentRun, PartialReason, RunStatus, RunSurface
 from app.db.models.organization import Organization
 from app.db.models.watch import Watch, WatchAttemptStatus
 from app.repositories import (
@@ -47,6 +48,7 @@ from app.repositories import (
     watch_repo,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.notifications import NotificationService
 from app.services.outcome import OutcomeService
@@ -170,7 +172,7 @@ class WatchLook:
             return 0
         if (
             connection.scope != "user"
-            or connection.purpose != "mcp"
+            or connection.purpose not in {"mcp", "account"}
             or connection.user_id != watch.user_id
         ):
             await self._mark_attempt(watch=watch, at=now, status=WatchAttemptStatus.ACCESS_REVOKED)
@@ -220,10 +222,14 @@ class WatchLook:
                 self.db, watch_id=watch.id, limit=RECENT_TITLES
             ),
         }
-        ctx = AuthContext(
-            user_id=user.id,
-            organization_id=organization.id,
-            role=member.role,
+        deferred = await PrincipalService(self.db).for_deferred_member(
+            organization_id=organization.id, user_id=user.id
+        )
+        if deferred is None:
+            await self._mark_attempt(watch=watch, at=now, status=WatchAttemptStatus.ACCESS_REVOKED)
+            return 0
+        ctx = replace(
+            deferred,
             fired_as_creator="schedule",
             routine_id=watch.id,
             routine_kind="watch",
@@ -298,11 +304,15 @@ class WatchLook:
                 return recorded
             except ConflictError:
                 delivery_blocked = True
+        if receipt.integration_cursor is not None:
+            await watch_repo.update_fields(
+                self.db, watch=watch, changes={"integration_cursor": receipt.integration_cursor}
+            )
         await RoutineHealthService(self.db).watch_result(
-            watch, at=now, status=WatchAttemptStatus.COMPLETED
+            watch, at=now, status=WatchAttemptStatus.COMPLETED, run=run
         )
         current = await watch_repo.mark_ran(self.db, watch=watch, at=now)
-        if current:
+        if current and run.partial_reason is None:
             await OutcomeService(self.db).resolve_routine_failure(
                 organization_id=watch.organization_id,
                 user_id=watch.user_id,
@@ -380,6 +390,9 @@ class WatchLook:
                 agent_version_id=run.agent_version_id,
                 model_name=run.model_label,
                 run_id=run.id,
+                partial_reason=(
+                    None if run.partial_reason is None else PartialReason(run.partial_reason)
+                ),
             )
             from app.services.change_feed import announce_conversation
 

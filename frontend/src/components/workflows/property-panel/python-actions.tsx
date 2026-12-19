@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDownRight, Braces, Code2, Trash2 } from "lucide-react";
+import { ArrowDownRight, Braces, Code2, Plus, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui";
+import { Button, Input, Label, NativeSelect } from "@/components/ui";
 import { JsonView } from "@/components/ui/json-view";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { HIDDEN_CATEGORIES } from "@/components/workflows/node-visuals";
 import { useMcpToolSchema } from "@/components/workflows/pickers/mcp-tool-picker";
+import { nodeCopyKey } from "@/lib/workflows/node-copy";
 import type { NodeCatalog, NodeDefinition } from "@/lib/workflows/types";
 import { NodeTile } from "@/components/workflows/node-tile";
 
@@ -141,10 +142,7 @@ export function PythonActionsGuide({
   const functions = boundPythonActions(catalog, value).filter((bound) => bound.action);
   const firstFunction = functions[0];
   return (
-    <div
-      className="bg-muted/30 space-y-2 rounded-md border p-3 text-xs"
-      data-tour="workflow-python-actions"
-    >
+    <div className="bg-muted/30 space-y-2 rounded-md border p-3 text-xs">
       <div className="flex items-start gap-2">
         <Braces className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
         <p className="min-w-0 break-words">
@@ -166,7 +164,7 @@ export function PythonActionsGuide({
         <p>{t("pythonOutputGuide")}</p>
       </div>
       <NativeDisclosure className="border-foreground/8 border-t pt-2">
-        <summary className="text-muted-foreground touch:min-h-11 min-h-6 cursor-pointer">
+        <summary className="text-muted-foreground touch:min-h-10 min-h-6 cursor-pointer">
           {t("pythonExampleGuide")}
         </summary>
         <div className="space-y-2 pt-2">
@@ -185,9 +183,183 @@ export function PythonActionsGuide({
   );
 }
 
-/** Edit the actions already saved on this step. */
+function NewFunctionBinding({
+  actions,
+  schema,
+  bindings,
+  onBind,
+}: {
+  actions: readonly NodeDefinition[];
+  schema: Config;
+  bindings: Config;
+  onBind: (name: string, action: NodeDefinition) => void;
+}) {
+  const t = useTranslations("workflows");
+  const actionId = useId();
+  const nameId = useId();
+  const nameErrorId = useId();
+  const [selection, setSelection] = useState("");
+  const [name, setName] = useState("");
+  const actionKey = (action: NodeDefinition) => `${action.id}@${action.version}`;
+  const selected = actions.find((action) => actionKey(action) === selection);
+  const propertyNames = schema.propertyNames;
+  const forbidden =
+    isRecord(propertyNames) && isRecord(propertyNames.not) ? propertyNames.not.enum : undefined;
+  const reservedNames = Array.isArray(forbidden) ? forbidden : [];
+  const valid = (alias: string) =>
+    /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(alias) &&
+    // Generated calls must keep their names when a new binding is added.
+    !/^(workflow|step|mcp)__/.test(alias) &&
+    !reservedNames.includes(alias) &&
+    !Object.hasOwn(bindings, alias);
+
+  function select(key: string) {
+    setSelection(key);
+    const action = actions.find((candidate) => actionKey(candidate) === key);
+    if (!action) return;
+    const stem = nodeCopyKey(action.id).slice(0, 60);
+    const base = /^[a-z]/.test(stem) ? stem : "action";
+    let candidate = base;
+    for (let suffix = 2; !valid(candidate); suffix += 1) candidate = `${base}_${suffix}`;
+    setName(candidate);
+  }
+
+  const validName = valid(name);
+  const showNameError = name !== "" && !validName;
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <Label htmlFor={actionId}>{t("pythonActionToBind")}</Label>
+      <NativeSelect
+        id={actionId}
+        value={selection}
+        onChange={(event) => select(event.target.value)}
+      >
+        <option value="">{t("pythonSelectAction")}</option>
+        {actions.map((action) => (
+          <option key={actionKey(action)} value={actionKey(action)}>
+            {action.name} · {actionKey(action)}
+          </option>
+        ))}
+      </NativeSelect>
+      {selected && (
+        <>
+          <Label htmlFor={nameId}>{t("pythonFunctionName")}</Label>
+          <Input
+            id={nameId}
+            value={name}
+            maxLength={64}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={!validName}
+            aria-describedby={showNameError ? nameErrorId : undefined}
+            onChange={(event) => setName(event.target.value)}
+          />
+          {showNameError && (
+            <p id={nameErrorId} className="text-destructive text-xs">
+              {t("pythonInvalidName")}
+            </p>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={!validName}
+            onClick={() => onBind(name, selected)}
+          >
+            {t("pythonAddBinding")}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BoundActionRow({
+  bound,
+  expanded,
+  disabled,
+  headerRef,
+  onToggle,
+  onRemove,
+  renderConfig,
+}: {
+  bound: BoundFunction;
+  expanded: boolean;
+  disabled?: boolean;
+  headerRef: Ref<HTMLButtonElement>;
+  onToggle: () => void;
+  onRemove: () => void;
+  renderConfig: (action: NodeDefinition, config: Config) => ReactNode;
+}) {
+  const t = useTranslations("workflows");
+  const { name, binding, action, signature } = bound;
+  const outputKeys = properties(action?.output_schema ?? null);
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <div className="flex items-center gap-2">
+        {action && (
+          <NodeTile
+            definitionId={action.id}
+            category={action.category}
+            className="size-8 rounded-md"
+            iconClassName="size-4"
+          />
+        )}
+        <button
+          type="button"
+          data-action-header={name}
+          ref={headerRef}
+          aria-expanded={expanded}
+          onClick={onToggle}
+          className="min-w-0 flex-1 text-left"
+        >
+          <code className="break-all">{signature}</code>
+          <span className="text-muted-foreground block text-xs">
+            {action?.name ?? t("pythonActionUnavailable")}
+          </span>
+        </button>
+        <Button
+          type="button"
+          aria-label={t("pythonRemoveAction", { name })}
+          variant="ghost"
+          size="icon-sm"
+          disabled={disabled}
+          onClick={onRemove}
+        >
+          <Trash2 />
+        </Button>
+      </div>
+      {expanded && action && (
+        <>
+          <p className="text-muted-foreground text-xs leading-relaxed">{action.description}</p>
+          {bound.requiredArgs.length > 0 && (
+            <p className="text-muted-foreground text-xs">
+              {t("pythonRequiredConfigArgs", { fields: bound.requiredArgs.join(", ") })}
+            </p>
+          )}
+          {bound.overrides.length > 0 && (
+            <p className="text-muted-foreground text-xs">
+              {t("pythonOverrideFields", { fields: bound.overrides.join(", ") })}
+            </p>
+          )}
+          {outputKeys.length > 0 && (
+            <p className="text-muted-foreground text-xs">
+              {t("pythonResultFields", { fields: outputKeys.join(", ") })}
+            </p>
+          )}
+          {action.id === "mcp.call" && <McpArguments bound={bound} />}
+          {action.config_schema &&
+            renderConfig(action, isRecord(binding.config) ? binding.config : {})}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Create and edit the fixed action settings used by this step's Python functions. */
 export function PythonActions({
   catalog,
+  schema,
   value,
   disabled,
   onChange,
@@ -195,6 +367,7 @@ export function PythonActions({
   editingAction,
 }: {
   catalog: NodeCatalog;
+  schema: Config;
   editingAction?: ActionEditorSelection;
   value: Config;
   disabled?: boolean;
@@ -207,87 +380,79 @@ export function PythonActions({
   ) => ReactNode;
 }) {
   const t = useTranslations("workflows");
+  const [adding, setAdding] = useState(false);
+  const pendingFocus = useRef<string | null>(null);
   const ownSelection = useState<string | null>(null);
   const [editing, setEditing] = editingAction ?? ownSelection;
+  const available = catalog.items.filter(
+    (action) => action.python_callable && !HIDDEN_CATEGORIES.has(action.category),
+  );
+  const count = Object.keys(value).length;
+  const canAdd = !disabled && available.length > 0;
+  const atLimit = typeof schema.maxProperties === "number" && count >= schema.maxProperties;
+  if (!canAdd && count === 0) return null;
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium">{t("pythonActions")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium">{t("pythonActions")}</p>
+        {canAdd && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            data-tour={atLimit ? undefined : "workflow-python-bind-function"}
+            aria-expanded={adding && !atLimit}
+            disabled={atLimit}
+            onClick={() => setAdding(!adding)}
+          >
+            <Plus aria-hidden />
+            {t("pythonBindFunction")}
+          </Button>
+        )}
+      </div>
+      {canAdd && adding && !atLimit && (
+        <NewFunctionBinding
+          actions={available}
+          schema={schema}
+          bindings={value}
+          onBind={(name, action) => {
+            pendingFocus.current = name;
+            onChange({
+              [name]: { type: action.id, version: action.version, config: {} },
+              ...value,
+            });
+            setEditing(name);
+            setAdding(false);
+          }}
+        />
+      )}
       {boundPythonActions(catalog, value).map((bound) => {
-        const { name, binding, action, signature } = bound;
-        const outputKeys = properties(action?.output_schema ?? null);
+        const { name, binding } = bound;
+        const expanded = editing === name;
         return (
-          <div key={name} className="space-y-2 rounded-md border p-3">
-            <div className="flex items-center gap-2">
-              {action && (
-                <NodeTile
-                  definitionId={action.id}
-                  category={action.category}
-                  className="size-8 rounded-md"
-                  iconClassName="size-4"
-                />
-              )}
-              <button
-                type="button"
-                data-action-header={name}
-                aria-expanded={editing === name}
-                onClick={() => setEditing(editing === name ? null : name)}
-                className="min-w-0 flex-1 text-left"
-              >
-                <code className="break-all">{signature}</code>
-                <span className="text-muted-foreground block text-xs">
-                  {action?.name ?? t("pythonActionUnavailable")}
-                </span>
-              </button>
-              <Button
-                type="button"
-                aria-label={t("pythonRemoveAction", { name })}
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled}
-                onClick={() => {
-                  const next = { ...value };
-                  delete next[name];
-                  onChange(next);
-                }}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-            {editing === name && action && (
-              <>
-                <p className="text-muted-foreground text-xs leading-relaxed">
-                  {action.description}
-                </p>
-                {bound.requiredArgs.length > 0 && (
-                  <p className="text-muted-foreground text-xs">
-                    {t("pythonRequiredConfigArgs", { fields: bound.requiredArgs.join(", ") })}
-                  </p>
-                )}
-                {bound.overrides.length > 0 && (
-                  <p className="text-muted-foreground text-xs">
-                    {t("pythonOverrideFields", { fields: bound.overrides.join(", ") })}
-                  </p>
-                )}
-                {outputKeys.length > 0 && (
-                  <p className="text-muted-foreground text-xs">
-                    {t("pythonResultFields", { fields: outputKeys.join(", ") })}
-                  </p>
-                )}
-                {action.id === "mcp.call" && <McpArguments bound={bound} />}
-                {action.config_schema &&
-                  renderConfig(
-                    name,
-                    action,
-                    isRecord(binding.config) ? binding.config : {},
-                    (config) =>
-                      onChange({
-                        ...value,
-                        [name]: { ...binding, config },
-                      }),
-                  )}
-              </>
-            )}
-          </div>
+          <BoundActionRow
+            key={name}
+            bound={bound}
+            expanded={expanded}
+            disabled={disabled}
+            headerRef={(button) => {
+              if (button !== null && pendingFocus.current === name) {
+                pendingFocus.current = null;
+                button.focus();
+              }
+            }}
+            onToggle={() => setEditing(expanded ? null : name)}
+            onRemove={() => {
+              const next = { ...value };
+              delete next[name];
+              onChange(next);
+            }}
+            renderConfig={(action, config) =>
+              renderConfig(name, action, config, (next) =>
+                onChange({ ...value, [name]: { ...binding, config: next } }),
+              )
+            }
+          />
         );
       })}
     </div>

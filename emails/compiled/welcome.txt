@@ -1,12 +1,10 @@
 Subject: Welcome to [[app_name]], [[name]]!
 
-Hi [[name]],
+Your [[app_name]] account is ready. Your agents, chats and projects are one click away.
 
-Welcome to [[app_name]]! Your account is ready.
-
-Get started here:
+Open [[app_name]]:
 [[login_url]]
 
-If you have any questions, reply to this email - we're happy to help.
-
-- The [[app_name]] Team
+--
+You received this because an account was created for this address on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

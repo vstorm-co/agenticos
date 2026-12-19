@@ -21,6 +21,7 @@ import secrets
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from email.utils import parseaddr
 from typing import Any, Literal, cast
 from uuid import UUID
 
@@ -42,6 +43,7 @@ from app.core.field_errors import field_details
 from app.core.permissions import AuthContext, Perm
 from app.core.vault import VaultScope, seal, unseal
 from app.db.models.channel_bot import ChannelBot
+from app.db.models.mcp_connection import McpConnection
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_exposure import (
     ExposureAdapter,
@@ -55,7 +57,6 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import mcp_connection as mcp_connection_repo
-from app.repositories import member_repo
 from app.repositories import user as user_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_exposure as workflow_exposure_repo
@@ -74,9 +75,10 @@ from app.schemas.workflow_exposure import (
 )
 from app.services import portal_catalog, portals, rate_limit, trigger_events
 from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.channels.base import IncomingMessage, split_thread
-from app.services.mcp_connection import McpConnectionService
+from app.services.mcp_connection import McpConnectionService, can_manage_shared_mcp
 from app.services.portals.mail_thread import clean_text
 from app.services.workflow_authority import require_human_publisher
 from app.services.workflow_execution.exceptions import (
@@ -165,7 +167,7 @@ def _reads_attachments(graph: WorkflowGraph, trigger_id: UUID) -> bool:
     """Whether some binding reads the trigger's `attachments`, or its whole output."""
     return any(
         ref.node_id == trigger_id and (not ref.field_path or ref.field_path[0] == "attachments")
-        for binding in graph.bindings
+        for _, binding in graph.active_bindings()
         for ref in output_refs(binding.source)
     )
 
@@ -612,16 +614,16 @@ class WorkflowExposureService:
         The organization's Outlook grant reads with `Mail.Read.Shared`: every
         shared mailbox the account that consented can open. Naming one spends that
         reach, and the runs put its mail where the publisher reads it, so it takes
-        `mcp:manage` - the permission that connected the account. That holds on a
+        `mcp:manage` with at least shared scope. That holds on a
         republish that keeps the mailbox too, because whoever publishes becomes the
         member every later fire reads it as, and each fire checks it again. A
         workflow left on the account's own mailbox needs nothing more.
         """
         node = WorkflowGraph.model_validate(version.graph).node_by_id[node_id]
         mailbox = OutlookTriggerConfig.model_validate(node.config).mailbox
-        if not mailbox or ctx.has(Perm.MCP_MANAGE):
+        if not mailbox or can_manage_shared_mcp(ctx):
             return
-        message = "Reading a shared mailbox needs mcp:manage, the permission to manage connections"
+        message = "Reading a shared mailbox needs mcp:manage with at least shared scope"
         raise AuthorizationError(
             message=message,
             details=field_details(f"nodes.{node_id}.config.mailbox", message),
@@ -1041,6 +1043,7 @@ class WorkflowExposureService:
         organization_id: UUID,
         source: Literal["gmail", "outlook"],
         events: Sequence[portals.PolledEvent],
+        connection: McpConnection | None = None,
     ) -> bool:
         """Start the runs one poll of the organization's mailbox starts, and say
         whether every one that should start was admitted.
@@ -1084,7 +1087,27 @@ class WorkflowExposureService:
                     config=config.model_dump(exclude_none=True),
                 ):
                     continue
-                if not await self._admit_email(ctx, workflow, version, exposure, event, source):
+                # A complete sender address reviewed in the published trigger is an
+                # allowlist. An unfiltered or substring match remains an ordinary run.
+                sender = event.payload.get("from")
+                approved_sender = (
+                    config.sender_contains if isinstance(config, GmailTriggerConfig) else None
+                )
+                authority = (
+                    (connection.id, connection.authorization_generation)
+                    if connection is not None
+                    and connection.organization_id == organization_id
+                    and connection.portal_key == "google"
+                    and event.payload.get("authenticated") is True
+                    and isinstance(sender, str)
+                    and approved_sender
+                    and "@" in approved_sender
+                    and parseaddr(sender)[1].casefold() == approved_sender.strip().casefold()
+                    else None
+                )
+                if not await self._admit_email(
+                    ctx, workflow, version, exposure, event, source, portal_authority=authority
+                ):
                     admitted_all = False
         return admitted_all
 
@@ -1201,6 +1224,8 @@ class WorkflowExposureService:
         exposure: WorkflowExposure,
         event: portals.PolledEvent,
         source: Literal["gmail", "outlook"],
+        *,
+        portal_authority: tuple[UUID, UUID] | None = None,
     ) -> bool:
         """Admit one message's run, unless it already has one; `False` when refused."""
         await workflow_exposure_repo.lock_delivery(
@@ -1334,6 +1359,7 @@ class WorkflowExposureService:
             exposure_id=exposure.id,
             delivery_id=event.delivery_id,
             workflow_run_id=run.id,
+            portal_authority=portal_authority,
         )
         await workflow_exposure_repo.update(
             self.db,
@@ -1806,24 +1832,18 @@ class WorkflowExposureService:
         principal_user_id = principal_user_id or exposure.execution_principal_user_id
         if principal_user_id is None:
             return None
-        membership = await member_repo.get_active(
-            self.db,
-            organization_id=exposure.organization_id,
-            user_id=principal_user_id,
-        )
-        if membership is None:
-            return None
         user = await user_repo.get_by_id(self.db, principal_user_id)
         if user is None or not user.is_active:
             return None
         # Only to admit the run: each step's own context is built when it is
-        # dispatched, from the principal the run row records.
-        ctx = AuthContext(
-            user_id=principal_user_id,
+        # dispatched, from the principal the run row records. Deferred fire never
+        # carries the app-admin bypass (F-107).
+        ctx = await PrincipalService(self.db).for_deferred_member(
             organization_id=exposure.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
+            user_id=principal_user_id,
         )
+        if ctx is None:
+            return None
         workflow = await workflow_repo.get(
             self.db, exposure.workflow_id, organization_id=exposure.organization_id
         )
@@ -1850,10 +1870,10 @@ class WorkflowExposureService:
         self, ctx: AuthContext, exposure: WorkflowExposure, version: WorkflowVersion
     ) -> bool:
         if exposure.adapter == ExposureAdapter.CHANNEL.value:
-            return ctx.has(Perm.CHANNELS_MANAGE)
+            return PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
         if exposure.adapter == ExposureAdapter.OUTLOOK.value:
             config = self._mail_config(exposure, version, OutlookTriggerConfig, source="outlook")
-            return config is None or not config.mailbox or ctx.has(Perm.MCP_MANAGE)
+            return config is None or not config.mailbox or can_manage_shared_mcp(ctx)
         return True
 
     async def _last_run_live(self, exposure: WorkflowExposure) -> bool:

@@ -148,6 +148,7 @@ async def test_a_draft_is_run_as_the_draft() -> None:
         status="completed",
         cost_usd=0,
         cost_is_partial=False,
+        partial_reason=None,
         input_tokens=1,
         output_tokens=1,
         cache_read_tokens=0,
@@ -183,6 +184,7 @@ async def test_synchronous_runs_return_real_question_cards_instead_of_declining_
         status="awaiting_answer",
         cost_usd=Decimal("0"),
         cost_is_partial=False,
+        partial_reason=None,
         input_tokens=5,
         output_tokens=2,
         cache_read_tokens=0,
@@ -260,3 +262,32 @@ async def test_unsupported_steering_is_refused_before_dispatch(
     assert response.status_code == 400
     assert response.json()["error"]["details"]["fields"][0]["field"] == invalid
     api_runs.queue.assert_not_awaited()
+
+
+async def test_the_run_response_carries_why_a_completed_answer_is_partial() -> None:
+    run = SimpleNamespace(
+        id=uuid4(),
+        status="completed",
+        cost_usd=Decimal("0"),
+        cost_is_partial=False,
+        partial_reason="request_limit",
+        input_tokens=1,
+        output_tokens=1,
+        cache_read_tokens=0,
+        cache_write_tokens=0,
+    )
+    runner = MagicMock(
+        execute=AsyncMock(return_value=("Half an answer", run)),
+        parked_calls=AsyncMock(return_value=[]),
+        parked_questions=AsyncMock(return_value=[]),
+    )
+    conversations = MagicMock(for_api_run=AsyncMock(return_value=(uuid4(), [])))
+    async with _client(MagicMock()) as client:
+        app.dependency_overrides[deps.get_agent_runner_service] = lambda: runner
+        app.dependency_overrides[deps.get_conversation_service] = lambda: conversations
+        partial = await client.post(f"/api/v1/agents/{_AGENT_ID}/run", json={"prompt": "hi"})
+        run.partial_reason = None
+        whole = await client.post(f"/api/v1/agents/{_AGENT_ID}/run", json={"prompt": "hi"})
+
+    assert partial.json()["partial_reason"] == "request_limit"
+    assert "partial_reason" not in whole.json()

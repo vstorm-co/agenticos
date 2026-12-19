@@ -100,8 +100,7 @@ describe("useInvitations", () => {
   });
 
   it("does not fetch until an organization is named", () => {
-    // Some callers mount with "" only to accept an invitation, and a request for
-    // `/orgs//invitations` answers 404 in their network log.
+    // A request for `/orgs//invitations` answers 404 in the network log.
     renderHook(() => useInvitations(""), { wrapper });
 
     expect(apiClient.get).not.toHaveBeenCalled();
@@ -132,32 +131,6 @@ describe("useInvitations", () => {
 
     expect(sent).toBeNull();
     expect(toast.error).toHaveBeenCalledWith("Failed to send invitation");
-  });
-
-  it("accepts an invitation on the route that is the accept", async () => {
-    // `POST /invitations/<token>/accept` hit no route at all and came back as the
-    // 404 page, which the swallowed failure then announced as success.
-    const { toast } = await import("sonner");
-    vi.mocked(apiClient.post).mockResolvedValue({});
-    const hook = await loaded();
-
-    await act(async () => {
-      await hook.result.current.acceptInvitation(TOKEN);
-    });
-
-    expect(apiClient.post).toHaveBeenCalledWith(`/invitations/${TOKEN}`);
-    expect(toast.success).toHaveBeenCalledWith("Joined organization!");
-  });
-
-  it("raises a refused accept, so the screen can say nobody joined", async () => {
-    const { toast } = await import("sonner");
-    vi.mocked(apiClient.post).mockRejectedValue(new Error("This link has expired"));
-    const hook = await loaded();
-
-    await expect(hook.result.current.acceptInvitation(TOKEN)).rejects.toThrow(
-      "This link has expired",
-    );
-    expect(toast.error).toHaveBeenCalledWith("Failed to accept invitation");
   });
 
   it("hands a shareable link back once, and keeps its token out of the cache", async () => {

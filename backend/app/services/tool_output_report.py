@@ -27,19 +27,30 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
 from uuid import UUID
 
 from pydantic import JsonValue, TypeAdapter
+from pydantic_ai.usage import RequestUsage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.ask_user import ASK_USER_TOOL
 from app.agents.capabilities import all_capabilities
+from app.agents.capabilities.budget import price_request, usd
 from app.agents.capabilities.compaction import CompactionConfig
-from app.agents.capabilities.tool_output_limits import ToolOutputLimitsConfig
+from app.agents.capabilities.tool_output_limits import (
+    UNKNOWN_RETENTION,
+    ToolOutputLimitsConfig,
+)
 from app.core.exceptions import NotFoundError, ValidationError
 from app.repositories import organization_repo
 from app.repositories import tool_output_report as report_repo
-from app.repositories.tool_output_report import CallSize, RecordedRequest, ReportRun
+from app.repositories.tool_output_report import (
+    CallSize,
+    ConversationTurn,
+    RecordedRequest,
+    ReportRun,
+)
 
 CHARS_PER_TOKEN = 4
 PACK_THRESHOLD = 10_000
@@ -50,6 +61,21 @@ UNKNOWN = "unknown"
 MCP = "mcp"
 UNREGISTERED = "(other)"
 BATCH = 500
+PACK_PLACEHOLDER = PLACEHOLDERS["1.3 KB"]
+PACK_THRESHOLDS = (PACK_THRESHOLD, 30_000)
+IN_RUN = "in_run"
+COLD_TURNS = "cold_turns"
+COLD_AFTER = UNKNOWN_RETENTION
+"""A gap between turns past which the provider's cache is taken to have expired.
+
+The retention `pack` itself assumes when neither the settings nor the provider
+name one. A run records the model that answered but not its provider, whose
+retention decides, so the report cannot use a shorter one: it counts fewer gaps
+cold than `pack` would on a provider that keeps its cache for minutes, and more only
+for a model whose settings ask for a retention longer than this."""
+PROJECTIONS = tuple(
+    f"{rule}@{threshold}" for threshold in PACK_THRESHOLDS for rule in (IN_RUN, COLD_TURNS)
+)
 
 _LIMITS_DEFAULT = str(ToolOutputLimitsConfig.model_fields["action"].default)
 _COMPACTION_DEFAULT = str(CompactionConfig.model_fields["strategy"].default)
@@ -102,6 +128,20 @@ class ResendRow:
     cache_write_tokens: int
     saving_tokens: dict[str, int]
     saving_share: dict[str, float | None]
+    input_cost_usd: str | None
+    unpriced_requests: int
+    projected_saving_usd: dict[str, str]
+    projected_saving_share: dict[str, float | None]
+    packed_tokens: int
+
+
+@dataclass(frozen=True)
+class Boundaries:
+    """The gaps between consecutive turns of the runs' conversations, by cache state."""
+
+    cold: int
+    warm: int
+    unknown: int
 
 
 @dataclass(frozen=True)
@@ -148,6 +188,7 @@ class ToolOutputReport:
     resend: list[ResendRow]
     left_out: LeftOut
     matching: Matching
+    boundaries: Boundaries
 
 
 @dataclass(frozen=True)
@@ -212,6 +253,207 @@ def estimate_run(calls: Sequence[CallSize], requests: Sequence[RecordedRequest])
     return RunEstimate(resent, saving, exact, averaged, unmatched)
 
 
+@dataclass(frozen=True)
+class CacheUsage:
+    """One request's input split the way a provider bills it."""
+
+    input_tokens: float
+    cache_read_tokens: float
+    cache_write_tokens: float
+
+    def without(self, tokens: float, *, written_first: bool) -> CacheUsage:
+        """The same request with `tokens` fewer input tokens.
+
+        Taken from the part they sat in: the cached prefix for a result an
+        earlier request already sent, the written tail for one sent for the
+        first time in this shape.
+        """
+        tokens = min(tokens, self.input_tokens)
+        read, write = self.cache_read_tokens, self.cache_write_tokens
+        if written_first:
+            from_write = min(tokens, write)
+            from_read = min(tokens - from_write, read)
+        else:
+            from_read = min(tokens, read)
+            from_write = min(tokens - from_read, write)
+        return CacheUsage(self.input_tokens - tokens, read - from_read, write - from_write)
+
+    def rewritten_after(self, prefix: float) -> CacheUsage:
+        """The same request with everything cached beyond `prefix` written again."""
+        moved = max(self.cache_read_tokens - prefix, 0.0)
+        return CacheUsage(
+            self.input_tokens, self.cache_read_tokens - moved, self.cache_write_tokens + moved
+        )
+
+
+@dataclass(frozen=True)
+class Packing:
+    """A run's results packed in one request: how many tokens, and where they began."""
+
+    at: int
+    tokens: float
+    prefix: int
+
+
+def in_run_packing(
+    calls: Sequence[CallSize], requests: Sequence[RecordedRequest], threshold: int
+) -> list[Packing]:
+    """Where packing within the run would replace results, as `estimate_run` places them.
+
+    A result the response to request `i` asked for is sent in full on the
+    `FULL_SENDS` requests after it and packed from the next one on. That request
+    rewrites the cache from the result onwards; the prefix before it is taken as
+    request `i`'s input, which is what was in front of the call.
+    """
+    ordered = sorted(requests, key=lambda request: request.index)
+    positions: dict[str, list[int]] = defaultdict(list)
+    for position, request in enumerate(ordered):
+        for name in request.tool_calls:
+            positions[name].append(position)
+    packable: dict[str, float] = defaultdict(float)
+    for call in calls:
+        if call.size > threshold:
+            packable[call.tool_name] += (call.size - PACK_PLACEHOLDER) / CHARS_PER_TOKEN
+    packings: list[Packing] = []
+    for name, tokens in packable.items():
+        spots = positions.get(name)
+        if not spots:
+            continue
+        for position in spots:
+            at = position + 1 + FULL_SENDS
+            if at < len(ordered):
+                packings.append(Packing(at, tokens / len(spots), ordered[position].input_tokens))
+    return packings
+
+
+def project_usage(
+    requests: Sequence[RecordedRequest],
+    *,
+    packings: Sequence[Packing] = (),
+    inherited_tokens: float = 0.0,
+) -> list[CacheUsage]:
+    """What each request would have carried with these results packed.
+
+    `inherited_tokens` is packed from the run's first request, after a cold
+    boundary, so that request had written its history anyway; every later one
+    had it cached. A packing within the run moves the cache boundary back to the
+    result on the request where it first applies.
+    """
+    projected: list[CacheUsage] = []
+    for position, request in enumerate(sorted(requests, key=lambda item: item.index)):
+        usage = CacheUsage(
+            request.input_tokens, request.cache_read_tokens, request.cache_write_tokens
+        )
+        if inherited_tokens:
+            usage = usage.without(inherited_tokens, written_first=position == 0)
+        earlier = sum(packing.tokens for packing in packings if packing.at < position)
+        usage = usage.without(earlier, written_first=False)
+        now = [packing for packing in packings if packing.at == position]
+        if now:
+            usage = usage.rewritten_after(min(packing.prefix for packing in now))
+            usage = usage.without(sum(packing.tokens for packing in now), written_first=True)
+        projected.append(usage)
+    return projected
+
+
+def input_cost(model: str | None, usage: CacheUsage, provider: str | None = None) -> Decimal | None:
+    """What a request's input cost at the model's catalog prices, or `None` if unpriced.
+
+    The provider is passed on so a subscription or other unmetered provider stays
+    unpriced rather than being charged at the model's ordinary API rate.
+    """
+    if model is None:
+        return None
+    return price_request(
+        RequestUsage(
+            input_tokens=round(usage.input_tokens),
+            cache_read_tokens=round(usage.cache_read_tokens),
+            cache_write_tokens=round(usage.cache_write_tokens),
+        ),
+        model,
+        provider,
+    )
+
+
+def cold_boundary(previous: ConversationTurn, following: ConversationTurn) -> bool | None:
+    """Whether the gap between two turns outlasted the cache; `None` when a time is missing."""
+    if previous.ended_at is None or following.started_at is None:
+        return None
+    return following.started_at - previous.ended_at > COLD_AFTER
+
+
+def packed_before_cold(turns: Sequence[ConversationTurn], position: int) -> list[UUID]:
+    """The earlier turns whose results the turn at `position` would see packed.
+
+    Packing applies to everything before the latest cold boundary, so a turn
+    after a warm gap still sees the turns before an earlier cold one packed.
+    """
+    latest = 0
+    for index in range(1, position + 1):
+        if cold_boundary(turns[index - 1], turns[index]):
+            latest = index
+    return [turn.run_id for turn in turns[:latest]]
+
+
+@dataclass(frozen=True)
+class RunPrice:
+    """One run's input at catalog prices, and what each projection would have saved."""
+
+    cost: Decimal
+    priced: bool
+    unpriced: int
+    savings: dict[str, Decimal]
+
+
+def price_run(
+    calls: Sequence[CallSize],
+    requests: Sequence[RecordedRequest],
+    *,
+    inherited_sizes: Sequence[int] = (),
+    provider: str | None = None,
+) -> RunPrice:
+    """Price a run's recorded input, and the same run under each packing projection.
+
+    Output is left out: packing changes what a request carries, not what comes
+    back. A request whose model cannot be priced is left out of both sides.
+    """
+    ordered = sorted(requests, key=lambda request: request.index)
+    baseline = [
+        input_cost(
+            request.model,
+            CacheUsage(request.input_tokens, request.cache_read_tokens, request.cache_write_tokens),
+            provider,
+        )
+        for request in ordered
+    ]
+    unpriced = sum(
+        cost is None and request.input_tokens > 0
+        for cost, request in zip(baseline, ordered, strict=True)
+    )
+    cost = sum((item for item in baseline if item is not None), Decimal(0))
+    savings: dict[str, Decimal] = {}
+    for threshold in PACK_THRESHOLDS:
+        inherited = sum(
+            (size - PACK_PLACEHOLDER) / CHARS_PER_TOKEN
+            for size in inherited_sizes
+            if size > threshold
+        )
+        for rule, projected in (
+            (IN_RUN, project_usage(ordered, packings=in_run_packing(calls, ordered, threshold))),
+            (COLD_TURNS, project_usage(ordered, inherited_tokens=inherited)),
+        ):
+            packed = sum(
+                (
+                    input_cost(request.model, usage, provider) or Decimal(0)
+                    for request, usage, base in zip(ordered, projected, baseline, strict=True)
+                    if base is not None
+                ),
+                Decimal(0),
+            )
+            savings[f"{rule}@{threshold}"] = cost - packed
+    return RunPrice(cost, any(item is not None for item in baseline), unpriced, savings)
+
+
 def bindings_of(capabilities: Sequence[object] | None) -> tuple[str, str]:
     """How a spec bound `tool_output_limits` and `compaction`: its action and strategy, or none.
 
@@ -267,6 +509,15 @@ def _share(part: float, whole: int) -> float | None:
     return round(part / whole, 4) if whole else None
 
 
+def _dollars(amount: Decimal) -> str:
+    """Dollars as a plain decimal string, to the six places the cost columns keep."""
+    return str(amount.quantize(Decimal("0.000001")))
+
+
+def _cost_share(part: Decimal, whole: Decimal | None) -> float | None:
+    return round(float(part / whole), 4) if whole else None
+
+
 def _size_rows(groups: dict[str, list[int]], top: int) -> list[SizeRow]:
     rows = [
         SizeRow(name, distribution(sizes), sum(size > PACK_THRESHOLD for size in sizes))
@@ -288,7 +539,14 @@ class _Totals:
     own_input: int = 0
     cache_read: int = 0
     cache_write: int = 0
+    packed: int = 0
     saving_chars: dict[str, float] = field(default_factory=lambda: dict.fromkeys(PLACEHOLDERS, 0.0))
+    input_cost: Decimal = Decimal(0)
+    priced: bool = False
+    unpriced: int = 0
+    saving_usd: dict[str, Decimal] = field(
+        default_factory=lambda: dict.fromkeys(PROJECTIONS, Decimal(0))
+    )
 
 
 class ToolOutputReportService:
@@ -368,6 +626,25 @@ class ToolOutputReportService:
                     version_ids=version_ids[start : start + BATCH],
                 )
             )
+        conversation_ids = sorted({run.conversation_id for run in runs if run.conversation_id})
+        history: dict[UUID | None, list[ConversationTurn]] = defaultdict(list)
+        for start in range(0, len(conversation_ids), BATCH):
+            for turn in await report_repo.list_conversation_turns(
+                self.db,
+                organization_id=organization_id,
+                conversation_ids=conversation_ids[start : start + BATCH],
+            ):
+                history[turn.conversation_id].append(turn)
+        turn_ids = [turn.run_id for conversation in history.values() for turn in conversation]
+        large: dict[UUID, list[int]] = defaultdict(list)
+        for start in range(0, len(turn_ids), BATCH):
+            for result in await report_repo.list_large_results(
+                self.db,
+                organization_id=organization_id,
+                run_ids=turn_ids[start : start + BATCH],
+                over=min(PACK_THRESHOLDS),
+            ):
+                large[result.run_id].append(result.size)
         return self._assemble(
             organization_id,
             started_from=started_from,
@@ -382,6 +659,8 @@ class ToolOutputReportService:
             versions=versions,
             inherited=inherited,
             parked=parked,
+            history=history,
+            large=large,
         )
 
     @staticmethod
@@ -400,6 +679,8 @@ class ToolOutputReportService:
         versions: dict[UUID, list[JsonValue]],
         inherited: dict[UUID, int],
         parked: set[UUID],
+        history: dict[UUID | None, list[ConversationTurn]],
+        large: dict[UUID, list[int]],
     ) -> ToolOutputReport:
         owners = _capability_of_tool()
         agents_named: dict[str, set[UUID]] = defaultdict(set)
@@ -411,6 +692,7 @@ class ToolOutputReportService:
         totals: dict[tuple[str, str, str], _Totals] = defaultdict(_Totals)
         exact = averaged = unmatched = left_calls = 0
         without_transcript = without_manifest = waited = 0
+        boundaries: dict[bool | None, int] = defaultdict(int)
         for run in runs:
             if run.system_role:
                 key, name = f"role:{run.system_role}", f"platform: {run.system_role}"
@@ -455,8 +737,30 @@ class ToolOutputReportService:
                 bucket.own_input += sum(request.input_tokens for request in run_requests)
                 bucket.cache_read += sum(request.cache_read_tokens for request in run_requests)
                 bucket.cache_write += sum(request.cache_write_tokens for request in run_requests)
+                bucket.packed += sum(request.packed_tokens for request in run_requests)
                 for label, saved in estimate.saving_chars.items():
                     bucket.saving_chars[label] += saved
+                turns_of = history.get(run.conversation_id, [])
+                position = next(
+                    (index for index, turn in enumerate(turns_of) if turn.run_id == run.id), 0
+                )
+                if position:
+                    boundaries[cold_boundary(turns_of[position - 1], turns_of[position])] += 1
+                price = price_run(
+                    run_calls,
+                    run_requests,
+                    inherited_sizes=[
+                        size
+                        for earlier in packed_before_cold(turns_of, position)
+                        for size in large.get(earlier, [])
+                    ],
+                    provider=run.provider,
+                )
+                bucket.input_cost += price.cost
+                bucket.priced |= price.priced
+                bucket.unpriced += price.unpriced
+                for label, saved in price.savings.items():
+                    bucket.saving_usd[label] += saved
                 continue
             left_calls += len(run_calls)
 
@@ -491,6 +795,16 @@ class ToolOutputReportService:
                     label: _share(saved / CHARS_PER_TOKEN, bucket.own_input)
                     for label, saved in bucket.saving_chars.items()
                 },
+                input_cost_usd=_dollars(bucket.input_cost) if bucket.priced else None,
+                unpriced_requests=bucket.unpriced,
+                projected_saving_usd={
+                    label: _dollars(saved) for label, saved in bucket.saving_usd.items()
+                },
+                projected_saving_share={
+                    label: _cost_share(saved, bucket.input_cost if bucket.priced else None)
+                    for label, saved in bucket.saving_usd.items()
+                },
+                packed_tokens=bucket.packed,
             )
             for (_, limits, compaction), bucket in totals.items()
         ]
@@ -515,6 +829,7 @@ class ToolOutputReportService:
             resend=resend,
             left_out=LeftOut(without_transcript, without_manifest, waited),
             matching=Matching(exact, averaged, unmatched, left_calls),
+            boundaries=Boundaries(boundaries[True], boundaries[False], boundaries[None]),
         )
 
 
@@ -572,8 +887,8 @@ def assumptions(report: ToolOutputReport) -> list[str]:
             "shown as platform: <role>, not under the agent that started them."
         ),
         (
-            "Not measured: how replacing results would change prompt caching. Cache reads and "
-            "writes are shown as recorded."
+            "Packed is what tool_output_limits' pack action took out of the requests it "
+            "recorded, at characters / 4. Cache reads and writes are shown as recorded."
         ),
         (
             "Compaction can summarize, drop or clear results before a run ends, so rows with "
@@ -583,6 +898,34 @@ def assumptions(report: ToolOutputReport) -> list[str]:
         (
             f"Projection: a result over {PACK_THRESHOLD:,} characters is sent in full "
             f"{FULL_SENDS} times, then as a placeholder of " + " or ".join(PLACEHOLDERS) + "."
+        ),
+        (
+            "Cost is input only, at the catalog price of the model each response named, with "
+            "the cache reads and writes each request recorded; output is the same either way. "
+            "A request whose model has no price is left out of both sides and counted as "
+            "unpriced. Placeholders are priced at "
+            f"{PACK_PLACEHOLDER:,} characters."
+        ),
+        (
+            f"{IN_RUN}@N packs a result over N characters within its run after {FULL_SENDS} "
+            "full sends. The request where it first applies writes the cache again from the "
+            "result onwards; the prefix before the result is taken as the input of the request "
+            "that called the tool."
+        ),
+        (
+            f"{COLD_TURNS}@N packs results over N characters from earlier turns, only those "
+            "before the latest gap between turns longer than "
+            f"{int(COLD_AFTER.total_seconds() // 60)} minutes, the cache retention pack assumes "
+            "when a provider documents none. Runs record no provider, so a provider that keeps "
+            "its cache for less (Anthropic five minutes, OpenAI thirty) would see more gaps cold "
+            "under pack: for it this projection is a lower bound. A model whose settings ask for a "
+            "longer retention would see fewer gaps cold, and for it the figure is overstated. "
+            f"Gaps between turns of the runs estimated: {report.boundaries.cold} cold, "
+            f"{report.boundaries.warm} warm, {report.boundaries.unknown} without a time."
+        ),
+        (
+            "Neither projection prices the extra read_tool_result calls a model may make "
+            "after a result is packed."
         ),
     ]
 
@@ -659,4 +1002,30 @@ def render_text(report: ToolOutputReport) -> str:
             f"{row.own_input_tokens}  {_percent(row.share)}  {_percent(row.share_with_inherited)}  "
             f"{row.cache_read_tokens}  {row.cache_write_tokens}  {savings}"
         )
+    lines += [
+        "",
+        f"Projected input cost with prompt caching (USD; placeholder {PACK_PLACEHOLDER:,} chars):",
+        "  "
+        + "  ".join(
+            ["agent", "limits/compaction", "input cost", "unpriced requests", "packed"]
+            + [f"save {label}" for label in PROJECTIONS]
+        ),
+    ]
+    for row in report.resend:
+        cost = "-" if row.input_cost_usd is None else usd(Decimal(row.input_cost_usd))
+        savings = "  ".join(
+            f"{_signed(row.projected_saving_usd[label])} "
+            f"({_percent(row.projected_saving_share[label])})"
+            for label in PROJECTIONS
+        )
+        lines.append(
+            f"  {printable(row.agent)}{' !' if row.overstated else ''}  "
+            f"{printable(row.tool_output_limits)}/{printable(row.compaction)}  "
+            f"{cost}  {row.unpriced_requests}  {row.packed_tokens}  {savings}"
+        )
     return "\n".join(lines)
+
+
+def _signed(amount: str) -> str:
+    value = Decimal(amount)
+    return f"-{usd(-value)}" if value < 0 else usd(value)

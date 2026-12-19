@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { COMMAND_ITEM_FOCUS, MENU_ROW, MENU_LABEL } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
-import type { Mentionable } from "@/types/mention";
+import type { MentionKind, Mentionable } from "@/types/mention";
 import { MentionMark } from "./mention-chip";
 
 /**
@@ -20,6 +20,7 @@ export function MentionPalette({
   isLoading,
   failed,
   full,
+  more = {},
   placement = "above",
   id,
 }: {
@@ -34,6 +35,8 @@ export function MentionPalette({
   failed: boolean;
   /** How many may be picked, when that many already are: said instead of the list. */
   full?: number;
+  /** How many of a kind are left out until something is typed. */
+  more?: Partial<Record<MentionKind, number>>;
 }) {
   const t = useTranslations("chat.mentions");
   const listRef = useRef<HTMLUListElement>(null);
@@ -73,6 +76,8 @@ export function MentionPalette({
         >
           {items.map((item, index) => {
             const heading = index === 0 || items[index - 1]?.kind !== item.kind;
+            const last = items[index + 1]?.kind !== item.kind;
+            const hidden = last ? (more[item.kind] ?? 0) : 0;
             return (
               <li key={`${item.kind}:${item.id}`}>
                 {heading && <p className={MENU_LABEL}>{t(`kind.${item.kind}`)}</p>}
@@ -97,13 +102,19 @@ export function MentionPalette({
                   <MentionMark item={item} className="h-5 w-5 text-[9px]" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{item.name}</span>
-                    {item.detail && (
+                    {/* A server's tool prefix is an identifier, not a description. */}
+                    {item.detail && item.kind !== "mcp" && (
                       <span className="text-muted-foreground block truncate text-xs">
                         {item.detail}
                       </span>
                     )}
                   </span>
                 </div>
+                {hidden > 0 && (
+                  <p className="text-muted-foreground px-2.5 py-1.5 text-xs">
+                    {t("more", { count: hidden })}
+                  </p>
+                )}
               </li>
             );
           })}

@@ -21,6 +21,7 @@ from app.db.models.user import User
 from app.repositories import agent_run_repo
 from app.repositories import routine_delivery as delivery_repo
 from app.services.agent_trigger import AgentTriggerService
+from app.services.authz import PrincipalService
 from app.services.routine_delivery import RoutineDeliveryService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -381,7 +382,7 @@ async def test_conversation_updates_require_current_private_access_and_a_console
         actor_user_id=world.user.id,
         actor_name=None,
     )
-    assert not ctx.has(Perm.RUNS_VIEW)
+    assert not PrincipalService.holds(ctx, Perm.RUNS_VIEW)
     assert await change_feed.visible(db, ctx, event)
     assert not await change_feed.visible(db, replace(ctx, api_key_id=uuid4()), event)
     assert not await change_feed.visible(
@@ -440,7 +441,7 @@ async def test_table_quota_does_not_lose_a_routine_finding(
     from app.services.routine_delivery import RoutineFindingService
 
     if projection == "no_member":
-        monkeypatch.setattr("app.services.access.member_context", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=None))
     service = RoutineFindingService(db)
     chat_id = await service.publish(
         run=world.run,

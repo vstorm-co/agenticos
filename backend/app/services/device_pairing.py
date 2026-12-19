@@ -25,6 +25,7 @@ from app.core.exceptions import AuthenticationError
 from app.core.security import create_access_token, create_refresh_token
 from app.db.models.user import User
 from app.schemas.mfa import MfaMethod
+from app.services.security_notice import queue_security_notice
 
 if TYPE_CHECKING:
     from app.clients.redis import RedisClient
@@ -131,5 +132,6 @@ class DevicePairingService:
         await self.sessions.record_pairing(
             user.id, action="session.device_paired", session_id=session.id
         )
+        await queue_security_notice(self.sessions.db, user_id=user.id, event="device_paired")
         access_token = create_access_token(subject=str(user.id), sid=str(session.id))
         return PairedSession(access_token=access_token, refresh_token=refresh_token)

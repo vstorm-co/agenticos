@@ -1,12 +1,11 @@
 ---
-source_sha: "5c9bb18e2507"
+source_sha: "540f6186415d"
 ---
 
 <div class="agenticos-hero" markdown>
 
-![AgenticOS](assets/logo-animated.svg){ .agenticos-hero__mark }
-
-<p class="agenticos-hero__name">AgenticOS</p>
+![AgenticOS](assets/logo-light.svg#only-light){ .agenticos-hero__mark }
+![AgenticOS](assets/logo-dark.svg#only-dark){ .agenticos-hero__mark }
 
 <p class="agenticos-hero__tagline">
 Open-Source-Plattform für die KI-Teammates Ihres Unternehmens, auf eigener Infrastruktur. Agents mit eigenen Servern und Modellen bauen, betreiben und steuern: gemeinsamer Chat, RAG, Skills, ein echter Browser, MCP, Budgets, Freigaben und Audit-Protokoll.
@@ -239,7 +238,7 @@ eine Antwort.
 
 Veröffentlichen Sie ihn, und er läuft auf jeder Oberfläche gleich: im Chat der
 Konsole, auf einer gehosteten Seite, in einem eingebetteten Widget, über die
-HTTP-API, in Slack, Teams, Telegram, Mattermost, Discord, Matrix.
+HTTP-API, in Slack, Teams, Telegram, Mattermost, Discord, Matrix, WhatsApp.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/agents/$AGENT_ID/run \
@@ -263,7 +262,7 @@ Frage kam.
 | **[Wissen](file-processing.md)** | Retrieval über Ihre Dokumente mit drei PDF-Parsern, Ihrem eigenen Chunking, OCR und Bildbeschreibung — pro Collection, pro Upload überschreibbar. Google-Drive- und S3-Sync |
 | **[Skills](skills.md)** | Aufgeschriebenes Know-how, das der Agent nur lädt, wenn er es für relevant hält |
 | **[Governance](governance.md)** | Monatsbudgets, menschliche Approval, eine Audit-Spur, Alerts pro Agent |
-| **[Oberflächen](channels.md)** | Web-Chat, eine gehostete Seite ohne Login, ein einbettbares Widget, die HTTP-API, ein rohes WebSocket für Ihr eigenes Frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix — ein Runner hinter allen |
+| **[Oberflächen](channels.md)** | Web-Chat, eine gehostete Seite ohne Login, ein einbettbares Widget, die HTTP-API, ein rohes WebSocket für Ihr eigenes Frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix, WhatsApp — ein Runner hinter allen |
 | **[Secrets](secrets.md)** | Pro Organisation versiegelt. Keine Antwort, keine Logzeile und kein Audit-Eintrag trägt je einen Schlüssel im Klartext |
 
 [Die vollständige Liste der Funktionen →](features.md)

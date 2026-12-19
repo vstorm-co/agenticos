@@ -86,6 +86,8 @@ interface Turn {
    * turn is over.
    */
   live?: boolean;
+  /** How far the live turn had got when the current model request began. */
+  mark?: { parts: number; lastPart: number | null };
 }
 
 /**
@@ -108,6 +110,14 @@ export function fold(said: readonly Turn[], type: string, data: Record<string, n
           at: message.at,
           parts: [{ id: `h${index}`, type: "text", content: message.text }],
         }),
+      );
+    case "model_request_start":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, mark: markOf(turn.parts) } : turn,
+      );
+    case "response_replaced":
+      return said.map((turn) =>
+        turn.live === true ? { ...turn, parts: rewound(turn.parts, turn.mark) } : turn,
       );
     case "text_delta":
       return intoLive(said, (parts) => extend(parts, "text", String(payload.content)));
@@ -219,6 +229,19 @@ function offered(transport: VoiceTransport): VoiceReadiness {
 /** Now, as the turn records it. Its own function so a test can hold it still. */
 function now(): string {
   return new Date().toISOString();
+}
+
+function markOf(parts: MessagePart[]): NonNullable<Turn["mark"]> {
+  const content = parts.at(-1)?.content;
+  return { parts: parts.length, lastPart: content === undefined ? null : content.length };
+}
+
+function rewound(parts: MessagePart[], mark: Turn["mark"]): MessagePart[] {
+  if (mark === undefined) return [];
+  const kept = parts.slice(0, mark.parts);
+  const last = kept.at(-1);
+  if (last?.content === undefined || mark.lastPart === null) return kept;
+  return [...kept.slice(0, -1), { ...last, content: last.content.slice(0, mark.lastPart) }];
 }
 
 /** Append to the trailing part of this kind, or open one. */
@@ -790,7 +813,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
       className="mx-auto flex h-dvh max-w-3xl flex-col px-4"
       style={{ "--hosted-accent": config.accent } as CSSProperties}
     >
-      <header className="flex items-center gap-3 border-b py-4">
+      <header className="flex items-center gap-3 border-b py-3">
         {logoSrc !== null && (
           // A plain `<img>`, not `next/image`: the route below is a proxy, and
           // `next/image` would want it in `next.config` remote patterns - which it
@@ -800,9 +823,9 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
         )}
         <h1 className="min-w-0 flex-1 text-lg font-medium wrap-anywhere">{config.title}</h1>
         {config.allow_new_conversation && (
-          <Button variant="ghost" size="sm" onClick={startFresh}>
+          <Button variant="ghost" size="sm" onClick={startFresh} className="max-sm:px-2">
             <MessageSquarePlus className="h-4 w-4" />
-            {t("newConversation")}
+            <span className="max-sm:sr-only">{t("newConversation")}</span>
           </Button>
         )}
       </header>
@@ -989,7 +1012,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-11"
+                        className="size-9"
                         disabled={closed !== null || uploading}
                         onClick={() => filePicker.current?.click()}
                         aria-label={t("attach")}
@@ -1012,7 +1035,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11"
+                      className="size-9"
                       onClick={() => void dictationActions.start()}
                       disabled={closed !== null}
                       aria-label={t("startDictation")}
@@ -1025,7 +1048,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-11"
+                      className="size-9"
                       onClick={toggleDictation}
                       disabled={closed !== null}
                       aria-label={listening ? t("stopDictation") : t("startDictation")}
@@ -1040,7 +1063,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                   <Button
                     type="submit"
                     size="icon"
-                    className="size-11 shrink-0 rounded-full p-0 text-white hover:opacity-90"
+                    className="size-9 shrink-0 rounded-full p-0 text-white hover:opacity-90"
                     style={{ backgroundColor: "var(--hosted-accent)" }}
                     disabled={
                       !connected ||

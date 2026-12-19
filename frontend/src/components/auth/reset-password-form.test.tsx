@@ -13,7 +13,17 @@ vi.mock("@/components/branding/branding-provider", () => ({
   useBranding: () => ({ passwordSignInEnabled: true }),
 }));
 
-beforeEach(() => vi.clearAllMocks());
+const push = vi.hoisted(() => vi.fn());
+const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => searchParams.value,
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  searchParams.value = new URLSearchParams();
+});
 
 async function reset() {
   await userEvent.type(screen.getByLabelText("New password"), "a-new-password");
@@ -33,5 +43,27 @@ describe("resetting a forgotten password", () => {
       token: "a-reset-token",
       new_password: "a-new-password",
     });
+  });
+});
+
+describe("after the new password is set", () => {
+  it("signs in toward the invitation the reset was asked for", async () => {
+    const landing = "/invitations/pending?flow=0123456789abcdef0123456789abcdef";
+    searchParams.value = new URLSearchParams({ token: "a-reset-token", returnTo: landing });
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    render(<ResetPasswordForm token="a-reset-token" />);
+
+    await reset();
+
+    expect(push).toHaveBeenCalledWith(`/login?returnTo=${encodeURIComponent(landing)}`);
+  });
+
+  it("signs in plainly when the link carried no destination", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    render(<ResetPasswordForm token="a-reset-token" />);
+
+    await reset();
+
+    expect(push).toHaveBeenCalledWith("/login");
   });
 });

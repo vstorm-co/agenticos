@@ -9,8 +9,8 @@ import { CheckCircle2 } from "lucide-react";
 import { DecidedApproval, PendingApproval } from "@/components/runs/approval-cards";
 import { DecidedWorkflowApproval } from "@/components/runs/workflow-approvals-card";
 import { ExportMenu } from "@/components/runs/export-menu";
-import { EmptyState, ErrorState } from "@/components/states";
-import { ListCard, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
+import { ErrorState } from "@/components/states";
+import { Button, ListCard, ListCardEmpty, ListCardFootRow, Pager, Skeleton } from "@/components/ui";
 import {
   useApprovalHistory,
   useApprovals,
@@ -36,8 +36,7 @@ import { Perm } from "@/types/permissions";
  * conversation is read, which is usually what an approver wants before saying
  * yes.
  *
- * Only ever rendered for a caller holding `approvals:decide`; that is the
- * page's decision, not this component's. A failed queue read says so rather
+ * The tool queue is only read for organization approval operators. A failed queue read says so rather
  * than drawing "nothing waiting" - the one sentence this table must not say
  * when it does not know.
  */
@@ -51,6 +50,7 @@ export function ApprovalsTab({
   period,
   onFocusRun,
   periodControl,
+  includeToolApprovals = true,
 }: {
   period: Period;
   onFocusRun: (runId: string | null) => void;
@@ -59,6 +59,7 @@ export function ApprovalsTab({
    * the same table they do, so it sits with them rather than in a band above.
    */
   periodControl?: ReactNode;
+  includeToolApprovals?: boolean;
 }) {
   const t = useTranslations("pages.runs");
   const range = { from: periodStart(period), to: periodEnd(period) };
@@ -67,10 +68,16 @@ export function ApprovalsTab({
   // period selector does not redefine what is being paged.
   const [page, setPage] = useState(0);
 
-  const { approvals, total, isLoading, error, decide, refetch } = useApprovals({
+  const toolQueue = useApprovals({
     skip: page * APPROVALS_PAGE,
+    enabled: includeToolApprovals,
   });
-  const toolHistory = useApprovalHistory(range);
+  const approvals = includeToolApprovals ? toolQueue.approvals : [];
+  const total = includeToolApprovals ? toolQueue.total : 0;
+  const isLoading = includeToolApprovals && toolQueue.isLoading;
+  const error = includeToolApprovals ? toolQueue.error : null;
+  const { decide, refetch } = toolQueue;
+  const toolHistory = useApprovalHistory(range, { enabled: includeToolApprovals });
   // The workflow steps' requests are drawn by the card above this table; this
   // tab only has to know that some wait (so it does not say nothing does) and
   // to keep the record of those decided, beside the tool calls' own.
@@ -80,15 +87,18 @@ export function ApprovalsTab({
   // two are paged separately, so the merge is cut back to one page: the newest
   // rows of what was fetched, and the footnote below says as much.
   const decided = [
-    ...toolHistory.approvals.map((approval) => ({ kind: "tool" as const, approval })),
+    ...(includeToolApprovals ? toolHistory.approvals : []).map((approval) => ({
+      kind: "tool" as const,
+      approval,
+    })),
     ...stepHistory.approvals.map((approval) => ({ kind: "step" as const, approval })),
   ]
     .sort((a, b) => askedAt(b.approval.created_at) - askedAt(a.approval.created_at))
     .slice(0, APPROVALS_PAGE);
   const history = {
-    isLoading: toolHistory.isLoading || stepHistory.isLoading,
-    error: toolHistory.error ?? stepHistory.error,
-    total: toolHistory.total + stepHistory.total,
+    isLoading: (includeToolApprovals && toolHistory.isLoading) || stepHistory.isLoading,
+    error: (includeToolApprovals ? toolHistory.error : null) ?? stepHistory.error,
+    total: (includeToolApprovals ? toolHistory.total : 0) + stepHistory.total,
     shown: decided.length,
   };
 
@@ -96,37 +106,58 @@ export function ApprovalsTab({
   // back rather than leaving them on a page that says nothing is waiting while
   // the badge says otherwise (the render-time adjustment pattern).
   const pageCount = Math.max(1, Math.ceil(total / APPROVALS_PAGE));
+  const stepCountKnown = !stepQueue.isLoading && !stepQueue.error;
+  const quiet =
+    total === 0 &&
+    stepCountKnown &&
+    stepQueue.total === 0 &&
+    decided.length === 0 &&
+    !history.isLoading &&
+    !history.error;
   if (page >= pageCount) setPage(pageCount - 1);
+  if (
+    !includeToolApprovals &&
+    (stepQueue.total > 0 || stepQueue.error) &&
+    decided.length === 0 &&
+    !history.isLoading &&
+    !history.error
+  ) {
+    // The workflow card already carries the requests or its retry action.
+    return null;
+  }
 
   return (
     <ListCard
+      namedByPage
       fill
       title={t("approvalsTitle")}
+      // An empty queue with no record says so once, in the body; a count of
+      // "Nothing waiting" over "No approvals pending" said it twice.
       counted={
-        isLoading || history.isLoading
+        isLoading || history.isLoading || stepQueue.isLoading
           ? null
-          : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
+          : quiet || !stepCountKnown || history.error
+            ? undefined
+            : t("approvalsCounted", { waiting: total + stepQueue.total, decided: history.total })
       }
-      controls={
-        <div className="flex flex-wrap items-center gap-2">
-          {periodControl}
-          <ExportMenu
-            permission={Perm.approvalsDecide}
-            endpoint="/approvals/export"
-            kind="approvals"
-            // Every status the table shows, queue and record alike - absent, the
-            // route exports the pending queue alone. Pairs, because the
-            // parameter repeats.
-            params={[
-              ["status", "pending"],
-              ["status", "approved"],
-              ["status", "rejected"],
-              ["status", "expired"],
-            ]}
-            rangeParams={{ from: "created_from", to: "created_to" }}
-            range={range}
-          />
-        </div>
+      controls={periodControl}
+      action={
+        <ExportMenu
+          permission={Perm.approvalsDecide}
+          endpoint="/approvals/export"
+          kind="approvals"
+          // Every status the table shows, queue and record alike - absent, the
+          // route exports the pending queue alone. Pairs, because the
+          // parameter repeats.
+          params={[
+            ["status", "pending"],
+            ["status", "approved"],
+            ["status", "rejected"],
+            ["status", "expired"],
+          ]}
+          rangeParams={{ from: "created_from", to: "created_to" }}
+          range={range}
+        />
       }
       contentClassName="p-0"
     >
@@ -147,27 +178,13 @@ export function ApprovalsTab({
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-24 w-full" />
             </div>
-          ) : approvals.length === 0 &&
-            decided.length > 0 &&
-            !stepQueue.error &&
-            stepQueue.total === 0 ? (
-            <div className="flex items-center gap-3 px-5 py-5" role="status">
-              <CheckCircle2 className="text-muted-foreground h-5 w-5 shrink-0" aria-hidden />
-              <div>
-                <p className="text-sm font-medium">{t("nothingWaiting")}</p>
-                <p className="text-muted-foreground mt-0.5 text-xs">
-                  {t("agentsAreRunningWithout")}
-                </p>
-              </div>
-            </div>
           ) : approvals.length === 0 ? (
             // Not while the card above has steps waiting on the same person:
             // "nothing waiting" under "waiting on you" contradicts itself. Nor
-            // when that queue could not be read - then nobody knows.
-            !stepQueue.error &&
-            stepQueue.total === 0 && (
-              <EmptyState
-                className="flex-1 rounded-none border-0 bg-transparent shadow-none"
+            // when that queue could not be read - then nobody knows. With a
+            // record below, the count above already says nothing is waiting.
+            quiet && (
+              <ListCardEmpty
                 icon={CheckCircle2}
                 title={t("nothingWaiting")}
                 description={t("agentsAreRunningWithout")}
@@ -242,9 +259,25 @@ export function ApprovalsTab({
           )}
           {history.error != null && (
             <ListCardFootRow>
-              <p className="text-muted-foreground text-xs" role="note">
-                {t("decisionsCouldNotBeRead")}
-              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-muted-foreground text-sm" role="alert">
+                  {t("decisionsCouldNotBeRead")}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  loading={
+                    (includeToolApprovals && toolHistory.isFetching) || stepHistory.isFetching
+                  }
+                  onClick={() => {
+                    if (includeToolApprovals && toolHistory.error) void toolHistory.refetch();
+                    if (stepHistory.error) void stepHistory.refetch();
+                  }}
+                >
+                  {t("tryAgain")}
+                </Button>
+              </div>
             </ListCardFootRow>
           )}
         </>

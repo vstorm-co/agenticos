@@ -1,12 +1,19 @@
 Subject: [[inviter_name]] invited you to [[org_name]] on [[app_name]]
 
-Hi there,
-
 [[inviter_name]] has invited you to join [[org_name]] on [[app_name]].
+
+Organization: [[org_name]]
+Your role: [[role]]
+Invited by: [[inviter_name]]
+Expires: [[expires_on]]
+
+Accepting opens [[app_name]]. Sign in, or create an account with this email address if you don't have one yet, and you join [[org_name]] straight away.
 
 Accept your invitation:
 [[accept_url]]
 
-This invitation was sent by [[inviter_name]]. If you don't know who this is, you can ignore this email.
+Don't know [[inviter_name]]? You can ignore this email. Nothing happens unless you accept.
 
-- The [[app_name]] Team
+--
+You received this because [[inviter_name]] invited this address to [[org_name]] on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

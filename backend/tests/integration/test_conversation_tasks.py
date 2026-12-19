@@ -35,6 +35,7 @@ from app.schemas.conversation_task import ConversationTaskRead, StartConversatio
 from app.schemas.local_target import LocalTarget
 from app.services import conversation_turns
 from app.services.agent_runner import AgentRunnerService, RunStream
+from app.services.chat_participants import ChatParticipantService
 from app.services.conversation_tasks import ConversationTaskService
 from app.worker.jobs import RUN_CONVERSATION_TASK, ConversationTaskJob
 from app.worker.tasks import conversation_tasks as worker
@@ -775,3 +776,44 @@ async def test_reconciliation_indexes_skip_archived_task_history(db: AsyncSessio
     )
     assert "conversation_tasks_unsettled_idx" in str(plan)
     assert [task.id for task, _run in await task_repo.unsettled_runs(db)] == [row.id]
+
+
+@pytest.mark.security
+async def test_two_console_turns_cannot_reserve_the_last_agent_seat(
+    db: AsyncSession, engine: AsyncEngine
+) -> None:
+    seeded = await seed(db)
+    organization_id = seeded.ctx.organization_id
+    conversation_id = seeded.topic.id
+    organization = await db.get(Organization, organization_id)
+    assert organization is not None
+    organization.max_agents_per_chat = 1
+    await db.commit()
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    first, second = seeded.agent.id, uuid4()
+    contesting = asyncio.Event()
+
+    async def reserve_other_seat() -> None:
+        async with factory.begin() as session:
+            contesting.set()
+            with pytest.raises(BadRequestError, match="1 agents at most"):
+                await ChatParticipantService(session).reserve(
+                    conversation_id=conversation_id,
+                    organization_id=organization_id,
+                    agent_ids=[second],
+                )
+
+    async with asyncio.TaskGroup() as group, factory.begin() as session:
+        await ChatParticipantService(session).reserve(
+            conversation_id=conversation_id, organization_id=organization_id, agent_ids=[first]
+        )
+        other = group.create_task(reserve_other_seat())
+        await contesting.wait()
+        done, _ = await asyncio.wait({other}, timeout=0.1)
+        assert not done
+
+    async with factory() as session:
+        conversation = await session.get(Conversation, conversation_id)
+        assert conversation is not None
+        assert conversation.admitted_agent_ids == [first]

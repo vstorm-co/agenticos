@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { notFound } from "next/navigation";
-import { Brain, Sparkles, Trash2 } from "lucide-react";
+import { Sparkles, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/states";
@@ -120,7 +120,6 @@ function Gallery() {
           <ServiceCard
             title="Example service"
             description="A draft stays intact while this section closes and reopens."
-            icon={Brain}
             collapsible
             action={
               <Switch

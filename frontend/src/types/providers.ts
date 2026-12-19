@@ -133,6 +133,11 @@ export interface ModelProfile {
    * one. A keyless provider with an endpoint is false. Absent reads as false.
    */
   missing_key?: boolean;
+  /**
+   * Runs on one person's own subscription: a ChatGPT sign-in or a personal
+   * gateway account. Absent on an older server, read as false.
+   */
+  signs_in?: boolean;
   created_at?: string;
 }
 

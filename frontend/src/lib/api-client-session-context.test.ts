@@ -21,6 +21,7 @@ function signedIn(id: string) {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const ok = () => new Response(JSON.stringify({ access_token: "refreshed-token" }), { status: 200 });
@@ -611,5 +612,63 @@ it.each(["user", "owner", "token", "authenticated-flag"])(
       sessionOwnerId: null,
       accessToken: null,
     });
+  },
+);
+
+it.each([
+  ["POST", "/auth/login", false],
+  ["POST", "/auth/logout", false],
+  ["DELETE", "/auth/impersonation", false],
+  ["GET", "/auth/me", true],
+])("uses a request deadline for %s %s: %s", async (method, endpoint, cancelOnTimeout) => {
+  const lock = vi.spyOn(authLock, "withAuthLock");
+  vi.stubGlobal("navigator", {});
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(ok()));
+
+  await apiClient.raw(endpoint, { method });
+
+  expect(lock).toHaveBeenCalledWith(expect.any(Function), undefined, { cancelOnTimeout });
+});
+
+it.each(["/api/auth/me", "/api/auth/refresh"])(
+  "aborts a hung %s before the next sign-in can write cookies",
+  async (hungPath) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", {});
+    const order: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit): Promise<Response> => {
+        if (url === hungPath) {
+          const signal = init?.signal;
+          order.push("pending");
+          return new Promise((_resolve, reject) => {
+            signal?.addEventListener("abort", () => {
+              order.push("aborted");
+              reject(signal.reason);
+            });
+          });
+        }
+        if (url === "/api/auth/login") {
+          order.push("signed in");
+          return Promise.resolve(ok());
+        }
+        return Promise.resolve(unauthorized());
+      }),
+    );
+    const pending = apiClient
+      .get(hungPath === "/api/auth/me" ? "/auth/me" : "/agents")
+      .catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(order).toEqual(["pending"]);
+
+    const signIn = apiClient.raw("/auth/login", { method: "POST" });
+    await vi.advanceTimersByTimeAsync(authLock.MAX_LOCK_HOLD_MS - 1);
+    expect(order).toEqual(["pending"]);
+
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    await signIn;
+    expect(order).toEqual(["pending", "aborted", "signed in"]);
   },
 );

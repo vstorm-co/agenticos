@@ -13,7 +13,9 @@ import type {
   ChannelBotCreate,
   ChannelBotList,
   ChannelBotUpdate,
+  PublicLine,
   TeamsConversation,
+  WhatsAppTemplate,
 } from "@/types/channels";
 
 /**
@@ -96,7 +98,17 @@ export function useChannelBots(enabled: boolean) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
-  return { bots: data?.items ?? [], isLoading, error, refetch, create, update, setActive, remove };
+  return {
+    bots: data?.items ?? [],
+    isLoading,
+    error,
+    refetch,
+    refresh: invalidate,
+    create,
+    update,
+    setActive,
+    remove,
+  };
 }
 
 /**
@@ -131,6 +143,41 @@ export function useRegisterChannelWebhook() {
       toast.success(t("imessageWebhookRegistered"));
     },
     onError: (error) => toast.error(getErrorMessage(error, errors)),
+  });
+}
+
+/**
+ * The templates Meta lists for a WhatsApp bot's account, as a late answer can use them.
+ *
+ * Each fetch is a Graph management call (200 an hour per account), so a list is
+ * kept for five minutes and a window focus does not ask again.
+ */
+export function useWhatsAppTemplates(botId: string | null) {
+  return useQuery({
+    queryKey: qk.channelBots.whatsappTemplates(botId ?? ""),
+    queryFn: async () =>
+      (
+        await apiClient.get<{ items: WhatsAppTemplate[] }>(
+          `/channels/bots/${botId}/whatsapp-templates`,
+        )
+      ).items,
+    enabled: botId !== null,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * What a WhatsApp bot would answer people with no account with, and what bounds it.
+ *
+ * Computed by the server from the agent the bot serves, so the warning beside the
+ * switch is the spec's own and never a list kept in the console.
+ */
+export function usePublicLine(botId: string | null) {
+  return useQuery({
+    queryKey: qk.channelBots.publicLine(botId ?? ""),
+    queryFn: () => apiClient.get<PublicLine>(`/channels/bots/${botId}/public-line`),
+    enabled: botId !== null,
   });
 }
 
@@ -173,11 +220,19 @@ export function useDownloadTeamsPackage() {
 }
 
 /** Where a trigger can post: the Teams channels and group chats the organization's bots are in. */
-export function useTeamsConversations(enabled = true) {
+/**
+ * Where a routine may post in Teams: the agent's own bot's channels, and the group
+ * chats where the reader talks to that bot (#3854).
+ */
+export function useTeamsConversations(agentId: string | null, enabled = true) {
   return useQuery({
-    queryKey: qk.channelBots.teamsConversations(),
+    queryKey: qk.channelBots.teamsConversations(agentId),
     queryFn: async () =>
-      (await apiClient.get<{ items: TeamsConversation[] }>("/channels/teams-conversations")).items,
+      (
+        await apiClient.get<{ items: TeamsConversation[] }>("/channels/teams-conversations", {
+          params: agentId ? { agent_id: agentId } : undefined,
+        })
+      ).items,
     enabled,
   });
 }

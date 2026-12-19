@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   ChatIcon as MessageSquare,
+  TableIcon,
   WorkflowIcon as Workflow,
 } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
@@ -51,6 +52,8 @@ const MARKS = {
 
   discord: brandMark("discord"),
   matrix: brandMark("matrix"),
+  whatsapp: brandMark("whatsapp"),
+  google_chat: brandMark("googlechat"),
   // Nobody sat at a keyboard for these two: a clock for the run a schedule was
   // due to make, a bolt for the one an event fired. They are in this table and
   // not yet in `SURFACES` on the filter bar, because the filter's vocabulary is
@@ -63,6 +66,8 @@ const MARKS = {
   // graph asked for is recognisable as one.
   workflow: Workflow,
   proactive: BellRing,
+  // An agent filling a table column's cells: the tables module's own mark.
+  table: TableIcon,
 } as const;
 
 /** The display name beside the mark - "Mattermost", not the enum's lowercase. */
@@ -81,11 +86,14 @@ const LABEL_KEYS = {
 
   discord: "surfaceDiscord",
   matrix: "surfaceMatrix",
+  whatsapp: "surfaceWhatsapp",
+  google_chat: "surfaceGoogleChat",
   schedule: "surfaceSchedule",
   trigger: "surfaceTrigger",
   eval: "surfaceEval",
   workflow: "surfaceWorkflow",
   proactive: "surfaceProactive",
+  table: "surfaceTable",
 } as const;
 
 /**

@@ -89,6 +89,11 @@ class ProposalCheckRecord(BaseSchema):
         description="The check of a skill change on every agent this run is one stage of",
     )
     evidence_run_ids: list[UUID] = Field(default_factory=list)
+    evidence_input_hashes: list[str] = Field(
+        default_factory=list,
+        description="Hashes of questions the change learned from outside this run's dataset; "
+        "a copy of one among its cases is not measured",
+    )
     not_asked: int = Field(
         default=0,
         ge=0,

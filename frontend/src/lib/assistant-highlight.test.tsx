@@ -423,7 +423,8 @@ describe("pointAt", () => {
   });
 
   it("opens the popover a control lives behind", async () => {
-    // `chat-approval-mode` sits inside the chat settings popover.
+    // `chat-your-connections` sits inside the chat settings popover, under its
+    // Preferences; the approval shield is in the composer's row and opens nothing.
     window.history.replaceState(null, "", "/chat");
     function Preferences() {
       const [expanded, setExpanded] = useState(false);
@@ -438,7 +439,7 @@ describe("pointAt", () => {
           >
             Preferences
           </button>
-          {expanded && <div data-tour="chat-approval-mode">approval</div>}
+          {expanded && <div data-tour="chat-your-connections">connections</div>}
         </>
       );
     }
@@ -451,10 +452,10 @@ describe("pointAt", () => {
       </Popover>,
     );
 
-    const { pointing } = await pointFor("chat-approval-mode", "/chat");
+    const { pointing } = await pointFor("chat-your-connections", "/chat");
 
     await expect(settled(pointing)).resolves.toBe(true);
-    expect(ringed("chat-approval-mode")).toBe(true);
+    expect(ringed("chat-your-connections")).toBe(true);
     const coding = await pointFor("chat-local-coding", "/chat");
     await expect(settled(coding.pointing)).resolves.toBe(true);
     expect(ringed("chat-local-coding")).toBe(true);

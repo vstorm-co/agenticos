@@ -1,5 +1,5 @@
 ---
-source_sha: "440298f33516"
+source_sha: "d4b284a854cc"
 ---
 
 # La sandbox { #the-sandbox }
@@ -56,9 +56,13 @@ flowchart LR
 `sandboxd` es el servidor de [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 distribuido como `ghcr.io/vstorm-co/sandboxd`; el backend habla con él por HTTP
 con el token que hay en `SANDBOXD_TOKEN`. Los demás backends de sandbox -las
-conexiones `daytona` y `e2b`, y `state`- son servicios alojados y un documento en
+conexiones `daytona`, `e2b` y `boxd`, y `state`- son servicios alojados y un documento en
 Postgres, y ninguno implica nada de lo anterior; tampoco el ordenador propio de la
 persona (ver [Más allá de sandboxd](#beyond-sandboxd)).
+
+`sandboxd` también puede ejecutarse en una máquina propia, lejos de la API y de
+la base de datos, como una segunda conexión junto a la local:
+[Ejecutar los sandboxes en una máquina propia](howto/remote-sandbox.md).
 
 ### Archivos del proyecto en vivo en el sandbox del agente { #live-project-files-in-the-agent-sandbox }
 
@@ -596,7 +600,7 @@ Lo que se sostiene:
   se distribuyen la piden;
 - 2 CPUs, 512 procesos y un `tmpfs` de 64 MiB en `/tmp` por sandbox, más
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) en cada comando y `SANDBOXD_MAX_READ_BYTES`
-  (8 MiB) en cada lectura;
+  (100 MiB en Compose) en cada lectura;
 - `SANDBOXD_SANDBOX_UID: 10001` — una sandbox corre como un usuario sin
   privilegios y no como root, y cada archivo que un agent escribe pertenece a ese
   uid en el host. **Tiene que ser el uid del propio servicio**: abrir una sesión
@@ -743,7 +747,7 @@ Un archivo que no se puede leer una vez empezada la descarga se deja fuera y se
 nombra, con el motivo que da el host, en un `NOT-INCLUDED.txt` en la carpeta
 superior del zip (`_NOT-INCLUDED.txt` si la carpeta tiene un archivo con ese
 nombre). Es un archivo borrado después del listado, o uno mayor que el propio límite
-de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 8 MiB por defecto). Si el host deja
+de lectura del host (`SANDBOXD_MAX_READ_BYTES`, 100 MiB en Compose por defecto). Si el host deja
 de responder, o los archivos crecen por encima del límite de bytes después del
 listado, la transmisión se detiene, y la descarga queda incompleta y no se abre.
 
@@ -832,6 +836,42 @@ La validación local de OpenShift 5.0.0 también probó Kubernetes BatchSandbox,
 
  Se rechaza revertir `0317_opensandbox_connections.py` mientras existan conexiones OpenSandbox o nombres de runtime de más de 64 caracteres.
 
+**Una conexión boxd.** Una conexión de sandbox de tipo `boxd` ejecuta cada espacio
+de trabajo en su propia máquina [boxd](https://boxd.sh/?ref=agenticos), una
+máquina virtual Linux con su propio disco, en la cuenta propia de boxd de la
+organización. Crea una clave de API para la organización de boxd, guárdala en la
+bóveda y selecciona `boxd` en **Ajustes → Sandboxes → Conexiones**. El runtime
+por defecto de la conexión nombra un snapshot de boxd desde el que arrancan las
+máquinas nuevas; vacío arranca desde la imagen por defecto de boxd. Cada
+creación, conexión y borrado se hace con esa clave, nunca con un `BOXD_API_KEY`
+que tenga el proceso del despliegue ni con la credencial de una máquina boxd en
+la que corra el propio despliegue, así que las máquinas de cada organización
+corren, y se facturan, en su propia organización de boxd.
+
+Cada máquina se crea aislada: no tiene ruta hacia las demás máquinas boxd de la
+organización y no guarda ninguna credencial de boxd. AgenticOS se niega a
+conectarse a una máquina que no esté aislada y a borrarla, así que una
+referencia manipulada no puede llevar a un agente a otra máquina. Las máquinas
+se llaman `agenticos-` con un sufijo aleatorio. Guarda el snapshot por defecto
+desde una máquina que no esté en ninguna red de boxd con nombre: una máquina
+creada desde un snapshot conserva las redes de la máquina desde la que se
+guardó, y AgenticOS rechaza una máquina en una red, así que cada turno en esa
+conexión falla.
+
+Una máquina conserva sus archivos entre turnos; cuando está inactiva, los
+ajustes de la organización de boxd la suspenden o la hibernan, y el siguiente
+comando la despierta. Un turno posterior se conecta a la máquina registrada.
+Como con OpenSandbox, una máquina que falta se rechaza y su referencia se
+conserva en lugar de sustituirla por una máquina vacía; una máquina detenida se
+vuelve a arrancar. La máquina de un espacio con alcance `run` se borra al
+terminar la ejecución, y borrar una conversación borra su máquina mediante la
+cola de borrado descrita arriba.
+
+El escritorio de sandbox de computer use no se ofrece en esta conexión, porque
+su runtime nombra un snapshot y no el runtime `desktop`. Las herramientas del
+agente leen y escriben los archivos; el panel Archivos de la consola y los
+paneles de sesiones de sandboxd no describen este proveedor.
+
 **El ordenador propio de la persona.** En la
 [app de escritorio](desktop.md#work-on-this-computer) un chat puede trabajar en una
 carpeta del ordenador donde corre. Las herramientas llegan a él por la conexión de
@@ -885,11 +925,11 @@ Un observador autorizado del navegador adapta una página inactiva al ancho, alt
 
 Un escritorio de sandbox conservado requiere un ejecutor en contenedor con ámbito de conversación, usuario, agente o proyecto. Los escritorios existentes con duración por ejecución que usan ejecutores efímeros run/channel conservan su fábrica original por ejecución y no pueden abrirse manualmente entre ejecuciones. End y el vencimiento por inactividad cierran la vista propia y la sesión de control; no destruyen un daemon compartido ni el contenedor del espacio de trabajo, cuyo ciclo de vida depende de su propia configuración. Los contextos de navegador propios y los escritorios E2B separados se eliminan.
 
-Un escritorio Docker privado conservado puede mantener una [ruta de archivos del
-proyecto](projects.es.md#what-an-agent-gets-in-a-project) después de terminar la
-ejecución del agente. La primera herramienta real del proyecto puede preparar el
-escritorio. El acceso a archivos no amplía la inactividad; terminar el entorno revoca la
-ruta.
+Un escritorio privado de Docker puede conservar su [ruta de archivos del proyecto](projects.es.md#what-an-agent-gets-in-a-project)
+al terminar la ejecución del agente. Un comando en el espacio del agente puede preparar
+el escritorio. Las herramientas de archivos del proyecto funcionan sin abrirlo.
+El acceso a archivos no amplía el plazo de inactividad. Al terminar la sesión del
+escritorio se revoca el acceso a la ruta.
 
 ## Estado tras suspender el navegador y el escritorio { #state-after-browser-and-desktop-sleep }
 

@@ -10,7 +10,15 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
   apiClient: { post: vi.fn() },
 }));
 
-beforeEach(() => vi.clearAllMocks());
+const searchParams = vi.hoisted(() => ({ value: new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => searchParams.value }));
+
+const LANDING = "/invitations/pending?flow=0123456789abcdef0123456789abcdef";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  searchParams.value = new URLSearchParams();
+});
 
 async function submit() {
   render(<ForgotPasswordForm />);
@@ -41,4 +49,42 @@ describe("password reset delivery feedback", () => {
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     },
   );
+});
+
+describe("where the reset leads back to", () => {
+  it("asks for a link that returns to the invitation the visitor was signing in for", async () => {
+    // An invitee who forgot their password used to reach the console with no
+    // invitation left: the reset link knew nothing of where they were going (#3730).
+    searchParams.value = new URLSearchParams({ returnTo: LANDING });
+    vi.mocked(apiClient.post).mockResolvedValue({});
+
+    await submit();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/password-reset/request", {
+      email: "person@example.invalid",
+      return_to: LANDING,
+    });
+    expect(await screen.findByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+      "href",
+      `/login?returnTo=${encodeURIComponent(LANDING)}`,
+    );
+  });
+
+  it("sends no destination a fresh session would not honour", async () => {
+    // The backend refuses one anyway; sending it would fail the whole request.
+    searchParams.value = new URLSearchParams({ returnTo: "https://evil.example/agents" });
+    vi.mocked(apiClient.post).mockResolvedValue({});
+
+    await submit();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/password-reset/request", {
+      email: "person@example.invalid",
+    });
+  });
+
+  it("links back to a plain sign-in when there is nowhere to return to", () => {
+    render(<ForgotPasswordForm />);
+
+    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
+  });
 });

@@ -1,5 +1,5 @@
 ---
-source_sha: "a82d5ceff1eb"
+source_sha: "1379d88b4376"
 title: "Eval-Runs"
 description: "Ein Eval-Run beantwortet jeden Fall eines Datasets mit einer Agent-Version oder ihrem Entwurf, bewertet jede Antwort und vergleicht das Ergebnis mit einer Baseline."
 ---
@@ -296,6 +296,10 @@ Organisation verlassen, den Zugriff auf den Agent oder das Dataset verloren oder
 wurde ihr Schlüssel widerrufen, schlägt der Run fehl, bevor er einen weiteren
 Fall beantwortet.
 
+Ein Agent mit einer [Abschlussprüfung](reference/capabilities.md#completion-check)
+wird auch in seinen Evals geprüft, der Run eines Falls trägt also dieselben
+Prüfrunden und kann als Teilantwort erfasst werden.
+
 Jeder Fall läuft **isoliert**, wie [Umgebungen](environments.md#in-an-eval)
 beschreibt: Ein Tool mit einer Testverbindung in der Umgebung des Runs läuft
 gegen diese, ein Lesezugriff auf die eigenen Daten dieses Deployments läuft auf
@@ -349,7 +353,7 @@ jede Anfrage belegen kann, die ein Provider der Organisation erlaubt.
 Abbrechen (`POST /api/v1/eval-runs/{id}/cancel`, durch die Person, die ihn
 gestartet hat, oder jeden, der den Agent bearbeiten darf) stoppt, was noch nicht
 begonnen hat: Bereits laufende Fälle laufen zu Ende und werden behalten, und
-kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** →
+kein weiterer Fall startet. Wer den Job eines Runs unter **Admin** → **System** →
 **Background jobs** abbricht, bevor ein Worker ihn übernommen hat, bricht den
 Run ebenso ab, binnen Sekunden.
 
@@ -731,6 +735,10 @@ Geöffnet listet eine Suite jedes Ergebnis, warum es nicht bestand, die
 verschlechterten Fälle und einen Link zum Eval-Run dahinter; die Seite dieses Runs
 nennt die Suite, die ihn gestartet hat.
 
+In der Liste und der Detailansicht einer Suite sehen nur Personen mit
+`members:view` die E-Mail-Adresse des Eigentümers. Für alle anderen bleiben
+die zugänglichen Suites sichtbar. Das Feld `owner_email` hat den Wert `null`.
+
 ### Wann eine Suite läuft { #when-a-suite-runs }
 
 Jede Kombination aus:
@@ -794,6 +802,8 @@ Regression oder ein Minimum, das die Bestehensquote verfehlt, selbst wenn jeder
 unentschiedene Fall bestünde. Es nennt die Fälle, die unentschieden blieben.
 
 Eine Guardrail-Blockade wird als Ablehnung mit der gespeicherten Begründung bewertet; vom Ausgabe-Guardrail zurückgehaltener Inhalt wird nicht bewertet. Das Warten auf eine Freigabe oder Antwort, ein Abbruch und ein unvollendeter Lauf lassen den Fall unvollständig. Ein fehlgeschlagener Lauf, eine gestoppte Schleife oder eine Schrittgrenze zählt als Ausfall. Die Ausfälle erster Antworten werden unabhängig von der Mehrheit der Versuche gezählt: Jeder solche Ausfall lässt die Suite scheitern, auch wenn Wiederholungen bestehen oder unentschieden enden.
+
+Ein isolierter Fall wartet nie auf eine Person: Eine Freigabe oder Frage, die das Ende eines Schritts erreicht, im Agenten oder in einem Delegierten, wird im Lauf erledigt: Die Freigabe wird mit den Worten des Isolationswächters abgelehnt, die Frage erhält die Auskunft, dass niemand sie beantworten kann, und die Antwort wird mit diesem Ergebnis bewertet.
 
 Ein Wächter hält die Veröffentlichung des Bewerters zusammen mit Dataset und Bewertung fest. Eine neue Veröffentlichung ändert weder seine Läufe noch deren erneute Bewertung. Das Verschieben braucht `promotions:override` und protokolliert alte und neue Bewerterversion in `agent.environment_guards_changed`. Ein fehlender angehefteter Bewerter lässt die Bewertung unvollständig; eine neue Veröffentlichung wird nie automatisch gewählt. Nach dem Upgrade öffnen alte Läufe ohne gespeicherte Bewerteranheftung kein Tor.
 

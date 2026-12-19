@@ -40,6 +40,7 @@ from app.agents.capabilities.computer_use._backends import (
 from app.agents.capabilities.computer_use._live import person_action
 from app.agents.capabilities.computer_use._toolset import fit
 from app.agents.capabilities.sandbox import WorkspaceIdentity
+from app.agents.capabilities.sandbox._boxd import BoxdWorkspace
 from app.agents.capabilities.sandbox._e2b import E2BWorkspace
 from app.agents.capabilities.sandbox._opensandbox import OpenSandboxWorkspace
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
@@ -215,7 +216,7 @@ async def _journal_unpublished_sandbox(
 ) -> None:
     """Retain cleanup ownership without deleting a possibly published workspace."""
     if opened.connection_id is None or not isinstance(
-        opened.sandbox, E2BWorkspace | OpenSandboxWorkspace
+        opened.sandbox, E2BWorkspace | OpenSandboxWorkspace | BoxdWorkspace
     ):
         return
     journaled = False
@@ -436,7 +437,9 @@ async def _provision_desktop(
                 if (
                     not recorded
                     and initial is None
-                    and isinstance(opened.sandbox, E2BWorkspace | OpenSandboxWorkspace)
+                    and isinstance(
+                        opened.sandbox, E2BWorkspace | OpenSandboxWorkspace | BoxdWorkspace
+                    )
                 ):
                     # These providers create a new opaque sandbox, unlike the
                     # named shared sandboxd/Daytona session. Reuse the existing
@@ -451,7 +454,7 @@ async def _provision_desktop(
             orphan_journaled = (
                 not recorded
                 and initial is None
-                and isinstance(opened.sandbox, E2BWorkspace | OpenSandboxWorkspace)
+                and isinstance(opened.sandbox, E2BWorkspace | OpenSandboxWorkspace | BoxdWorkspace)
             )
             if not recorded:
                 raise EnvironmentNotReady(

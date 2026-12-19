@@ -2,14 +2,15 @@ Subject: Confirm your new [[app_name]] email address
 
 Hi [[name]],
 
-Somebody asked to move a [[app_name]] account to this address. Confirm it to
-finish the change:
+Somebody asked to move a [[app_name]] account to this address. Confirm it to finish the change.
 
+The link expires in [[expires_in]]. Until then the account keeps using its previous address, and nothing is sent here.
+
+Confirm this address:
 [[confirm_url]]
-
-This link expires in [[expires_in]]. Until then the account keeps using its
-previous address, and nothing is sent here.
 
 If this was not you, ignore this email. Nothing changes without this link.
 
-- The [[app_name]] Team
+--
+You received this because this address was entered as the new email of a [[app_name]] account.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

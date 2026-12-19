@@ -98,6 +98,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
+from app.core.tool_identity import ToolIdentity
 from app.db.vector_tables import VectorScope
 from tests.workspaces import document_workspace
 
@@ -737,6 +738,19 @@ class TestAttaching:
 
         assert "2 delegations run at once" in instructions
         assert "background" in instructions
+
+    @pytest.mark.security
+    def test_delegating_unasked_is_the_authors_choice_and_never_waives_approval(self):
+        """Off, the agent's own instructions decide; on, it says what still waits."""
+        asked = a_capability(a_runtime(a_delegate())).get_instructions()
+        unasked = a_capability(
+            a_runtime(a_delegate()), {"delegate_without_asking": True}
+        ).get_instructions()
+
+        assert "without asking" not in asked
+        assert "without asking first" in unasked
+        assert "decision that is theirs to make" in unasked
+        assert "needs approval wait for it" in unasked
 
     def test_a_binding_with_no_config_at_all_gets_the_defaults(self):
         """The builder is called with `config=None` by the registry's drift test."""
@@ -2306,6 +2320,20 @@ class TestNarration:
         # definition to promote - `specialist` is the signal for a dynamic one alone.
         assert sink.frames[0].specialist is None
 
+    @pytest.mark.parametrize("visibility", ["public", "redacted", "private"])
+    async def test_every_frame_of_a_hidden_delegation_carries_its_stamp(self, visibility: str):
+        sink = Sink()
+        capability = a_capability(a_runtime(a_delegate(), record=Recorder(run_id=uuid4())))
+        ctx = a_context(sink)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_definitions["task"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+
+        await delegate_to(capability, ctx)
+
+        assert "subagent_text_delta" in sink.kinds
+        expected = (None, None) if visibility == "public" else (visibility, str(ctx.deps.agent_id))
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in sink.frames} == {expected}
+
     async def test_a_nested_delegation_names_the_delegation_it_was_made_inside(self):
         """Depth says which level; only this says which panel.
 
@@ -2339,6 +2367,33 @@ class TestNarration:
         assert (outer.subagent, outer.depth, outer.parent_task_id) == ("editor", 0, None)
         assert (nested.subagent, nested.depth) == ("researcher", 1)
         assert nested.parent_task_id == outer.task_id
+
+    @pytest.mark.parametrize("visibility", ["redacted", "private"])
+    async def test_a_delegation_inside_a_hidden_one_is_private_to_the_outer_author(
+        self, visibility: str
+    ):
+        sink = Sink()
+        middle = ResolvedSubagent(
+            name="editor",
+            description="Puts the researcher's answer into shape.",
+            build=lambda: PydanticAgent(
+                delegating_to("researcher"),
+                system_prompt="You coordinate.",
+                output_type=[str, DeferredToolRequests],
+                capabilities=[a_capability(a_runtime(a_delegate(), depth_remaining=0, depth=1))],
+            ),
+        )
+        ctx = a_context(sink)
+        ctx.deps.agent_id = uuid4()
+        ctx.deps.tool_definitions["task"] = ToolIdentity(ui_visibility=visibility)  # ty: ignore[invalid-argument-type]
+
+        await delegate_to(a_capability(a_runtime(middle)), ctx, subagent_type="editor")
+
+        nested = [frame for frame in sink.frames if frame.depth == 1]
+        assert {frame.kind for frame in nested} >= {"subagent_start", "subagent_complete"}
+        assert {(f.delegation_visibility, f.delegation_agent_id) for f in nested} == {
+            ("private", str(ctx.deps.agent_id))
+        }
 
     @pytest.mark.security
     async def test_the_delegating_runs_output_check_screens_what_the_delegate_streams(self):
@@ -2614,6 +2669,33 @@ def _idle_journal(*delegates: ResolvedSubagent) -> DelegationJournal:
 
 class TestLazyDelegate:
     """The stand-in the library compiles in place of a delegate's agent."""
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("parent", "child"), [(True, False), (False, True), (True, True)])
+    async def test_delegate_trace_must_respect_both_policies(self, parent, child):
+        from app.core.logfire_setup import _trace_person, tracing_person
+
+        person = uuid4()
+        observed = []
+
+        def ping(ctx: RunContext[AgentDeps]) -> str:
+            observed.append(_trace_person.get())
+            return "ok"
+
+        delegate = ResolvedSubagent(
+            name="helper",
+            description="Test",
+            trace_content=child,
+            build=lambda: PydanticAgent(one_tool_call(), deps_type=AgentDeps, tools=[ping]),
+        )
+        proxy = _LazyAgent(delegate, _idle_journal(delegate))
+        with tracing_person(person, include_content=parent):
+            await proxy.run("go", deps=AgentDeps())
+            async with proxy.iter("go", deps=AgentDeps()) as run:
+                async for _node in run:
+                    pass
+            assert _trace_person.get() == (person if parent else None)
+        assert observed == [person if parent and child else None] * 2
 
     async def test_both_entry_points_substitute_the_deps(self):
         """`iter` is the path the library takes with retries on - its default - and

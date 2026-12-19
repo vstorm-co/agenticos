@@ -91,6 +91,7 @@ def _service(
                 last_sync_at=None,
                 last_sync_status=None,
                 last_error=None,
+                credential_refused_at=None,
                 created_at=None,
             )
         ),
@@ -312,6 +313,60 @@ class TestACredentialInTheConfigIsRefused:
 
         assert update.await_args.kwargs["config"] == {"bucket": "docs"}
 
+    async def test_pointing_a_source_at_another_credential_clears_its_refusal(self, monkeypatch):
+        """A refusal belongs to the credential it came from. Fixing a flagged
+        source by choosing another credential must not leave the row saying the
+        new one was refused until the next sync."""
+        old, new = uuid.uuid4(), uuid.uuid4()
+        secret = SimpleNamespace(
+            id=new, kind="api_key", organization_id=_ORG, visibility="organization"
+        )
+        service = _service(monkeypatch, secret=secret)
+        existing = SimpleNamespace(
+            connector_type="notion",
+            ctx=_ctx(_ORG),
+            config={},
+            secret_id=old,
+            collection_name="handbook",
+        )
+        monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
+        monkeypatch.setattr(
+            service, "_checked_secret", AsyncMock(return_value="••••1234"), raising=False
+        )
+        update = AsyncMock(return_value=None)
+        monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
+
+        with pytest.raises(NotFoundError):
+            await service.update_source(
+                str(uuid.uuid4()), SyncSourceUpdate(secret_id=new), ctx=_ctx(_ORG)
+            )
+
+        assert update.await_args.kwargs["credential_refused_at"] is None
+
+    async def test_resending_the_same_credential_keeps_the_refusal(self, monkeypatch):
+        old = uuid.uuid4()
+        service = _service(monkeypatch)
+        existing = SimpleNamespace(
+            connector_type="notion",
+            ctx=_ctx(_ORG),
+            config={},
+            secret_id=old,
+            collection_name="handbook",
+        )
+        monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
+        monkeypatch.setattr(
+            service, "_checked_secret", AsyncMock(return_value="••••1234"), raising=False
+        )
+        update = AsyncMock(return_value=None)
+        monkeypatch.setattr(sync_source_module.sync_source_repo, "update", update)
+
+        with pytest.raises(NotFoundError):
+            await service.update_source(
+                str(uuid.uuid4()), SyncSourceUpdate(secret_id=old), ctx=_ctx(_ORG)
+            )
+
+        assert "credential_refused_at" not in update.await_args.kwargs
+
 
 class TestWhatTheReadCarries:
     async def test_the_config_comes_back_unmasked(self, monkeypatch):
@@ -348,6 +403,9 @@ class TestWhatTheConnectorsDeclare:
             "web": "none",
             "git": "git_token",
             "sharepoint": "entra_app",
+            "slack": "none",
+            "odoo": "none",
+            "dropbox": "dropbox_app",
         }
 
     def test_no_connector_config_schema_carries_a_credential_field(self):
@@ -416,6 +474,23 @@ def test_there_is_no_second_encryption_mechanism():
 
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module("app.core.crypto")
+
+
+@pytest.mark.security
+async def test_secret_only_patch_cannot_bypass_an_existing_connected_account(monkeypatch):
+    service = _service(monkeypatch)
+    existing = SimpleNamespace(
+        connector_type="gdrive",
+        config={"connection_id": str(uuid.uuid4())},
+        secret_id=None,
+        collection_name="handbook",
+    )
+    monkeypatch.setattr(service, "get_source", AsyncMock(return_value=existing))
+    monkeypatch.setattr(service, "_checked_secret", AsyncMock(return_value="hint"))
+    with pytest.raises(BadRequestError, match="connected account or a vault credential"):
+        await service.update_source(
+            str(uuid.uuid4()), SyncSourceUpdate(secret_id=uuid.uuid4()), ctx=_ctx(_ORG)
+        )
 
 
 class TestPreparedSourceEdits:

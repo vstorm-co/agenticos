@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { apiClient } from "@/lib/api-client";
+import { clientUuid } from "@/lib/ids";
 
 export const START_GOALS = ["meeting", "document", "compare"] as const;
 export type StartGoal = (typeof START_GOALS)[number];
@@ -41,6 +42,10 @@ const onboardingBody = z.object({
   snoozed_until: z.iso.datetime({ offset: true }).nullable().default(null),
   can_prepare: z.boolean(),
   can_configure_model: z.boolean(),
+  hide_member_models: z.boolean().optional(),
+  hide_member_first_task: z.boolean().optional(),
+  member_start_agent_id: z.uuid().nullable().optional(),
+  member_starter_ready: z.boolean().optional(),
   support_email: z.string().nullable(),
   agents: z.array(agent),
   setup_agent: agent.nullable().default(null),
@@ -126,14 +131,19 @@ export const prepareStarter = async (modelId: string, organizationId?: string) =
       : await apiClient.post<unknown>("/me/onboarding/starter", { model_profile_id: modelId }),
   );
 
-export function exampleChat(agentId: string, goal: StartGoal): string {
-  const query = new URLSearchParams({ with: agentId, new: crypto.randomUUID(), example: goal });
+/**
+ * A new chat at the end of setup: with the agent the organization chose for
+ * newcomers when it chose one, and otherwise with AgenticOS, which every
+ * organization has - named by its slug, so the chat picks it even before the
+ * agent list says which id it has.
+ */
+export function firstChat(agentId?: string): string {
+  const query = new URLSearchParams({
+    new: clientUuid(),
+    ...(agentId ? { with: agentId } : { answerer: "agenticos" }),
+  });
   return `/chat?${query}`;
 }
-export function startGoal(value: string | null): StartGoal | null {
-  return START_GOALS.find((goal) => goal === value) ?? null;
-}
-
 export async function previewMemberStart(userId: string): Promise<{ has_common_agent: boolean }> {
   return z
     .object({ has_common_agent: z.boolean() })

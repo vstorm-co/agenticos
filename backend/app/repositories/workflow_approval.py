@@ -10,6 +10,7 @@ from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import array
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.user import User
 from app.db.models.workflow import Workflow
 from app.db.models.workflow_approval import (
@@ -130,29 +131,35 @@ async def list_with_workflow(
     oldest_first: bool = True,
     decidable_by: UUID | None = None,
     through_groups: Collection[str] = (),
+    include_unassigned: bool = True,
+    workflow_run_id: UUID | None = None,
 ) -> tuple[list[tuple[WorkflowApproval, str]], int]:
     """One organization's requests in `statuses`, each with its workflow's name.
 
     Oldest first unless `oldest_first` is false, and narrowed to those asked
-    within `created_from` .. `created_to` when given. `decidable_by` keeps the
-    requests that person may decide: those naming nobody, those naming them,
-    and those naming one of `through_groups` - the groups they decide through.
+    within `created_from` .. `created_to` when given, and to one run's requests
+    with `workflow_run_id`. `decidable_by` keeps the
+    requests that person may decide: those naming them, those naming one of
+    `through_groups`, and those naming nobody if `include_unassigned` is set.
     The page and the count are narrowed alike.
     """
     where = [
         WorkflowApproval.organization_id == organization_id,
         WorkflowApproval.status.in_(statuses),
     ]
+    if workflow_run_id is not None:
+        where.append(WorkflowApproval.workflow_run_id == workflow_run_id)
     if created_from is not None:
         where.append(WorkflowApproval.created_at >= created_from)
     if created_to is not None:
         where.append(WorkflowApproval.created_at <= created_to)
     if decidable_by is not None:
-        audience = [
-            (func.jsonb_array_length(WorkflowApproval.approver_user_ids) == 0)
-            & (func.jsonb_array_length(WorkflowApproval.approver_group_ids) == 0),
-            WorkflowApproval.approver_user_ids.contains([str(decidable_by)]),
-        ]
+        audience = [WorkflowApproval.approver_user_ids.contains([str(decidable_by)])]
+        if include_unassigned:
+            audience.append(
+                (func.jsonb_array_length(WorkflowApproval.approver_user_ids) == 0)
+                & (func.jsonb_array_length(WorkflowApproval.approver_group_ids) == 0)
+            )
         if through_groups:
             audience.append(
                 WorkflowApproval.approver_group_ids.has_any(array(sorted(through_groups)))
@@ -321,6 +328,7 @@ async def outcome_figures(
     level: OutcomeLevel,
     workflow_id: UUID | None = None,
     visible_to_user_id: UUID | None = None,
+    view_scope: Scope = Scope.SHARED,
     shared_ids: list[UUID] | None = None,
 ) -> list[OutcomeFigures]:
     """What the requests of real runs created in `[since, until)` came to, per `level`.
@@ -385,7 +393,9 @@ async def outcome_figures(
     if visible_to_user_id is not None:
         visible = select(Workflow.id).where(
             Workflow.organization_id == organization_id,
-            workflow_repo.visible_to(user_id=visible_to_user_id, shared_ids=shared_ids or []),
+            workflow_repo.visible_to(
+                user_id=visible_to_user_id, view_scope=view_scope, shared_ids=shared_ids or []
+            ),
         )
         query = query.where(approval.workflow_id.in_(visible))
     if level == "total":

@@ -101,3 +101,14 @@ it("keeps requirements and validation visible when optional help is provided", (
   expect(screen.getByRole("textbox")).toHaveAccessibleDescription("Too small");
   expect(screen.getByRole("button", { name: "More information" })).toBeVisible();
 });
+
+it("keeps a label beside its own field on touch, leaving the touch minimum to the control", () => {
+  render(
+    <FormField htmlFor="email" label="Email" help="Where sign-in links go.">
+      <Input />
+    </FormField>,
+  );
+  const label = screen.getByText("Email");
+  expect(label.className).not.toMatch(/touch:min-h/);
+  expect(label.parentElement?.className).not.toMatch(/touch:min-h/);
+});

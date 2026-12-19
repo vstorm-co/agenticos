@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertCircle } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,7 @@ export function StaleReadBanner() {
       role="alert"
       className="bg-destructive/10 text-foreground flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm"
     >
-      <AlertCircle className="text-destructive h-4 w-4 shrink-0" aria-hidden />
+      <CircleAlert className="text-destructive h-4 w-4 shrink-0" aria-hidden />
       <p className="min-w-0 flex-1">
         {t("staleRead", { reason: getErrorMessage(first.state.error, tErrors) })}
       </p>

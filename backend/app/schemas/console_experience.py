@@ -192,6 +192,14 @@ class SidebarOnboardingPromotionRead(BaseSchema):
     kind: Literal["onboarding"] = "onboarding"
     scope: Literal["deployment", "organization", "personal"]
     snooze_days: Literal[1, 3, 7]
+    steps_done: int | None = Field(
+        default=None,
+        ge=0,
+        description="Steps of this setup before the one last visited; null where the scope has one step or the step is not in its order",
+    )
+    steps_total: int | None = Field(
+        default=None, ge=2, description="How many steps this setup asks, when it is counted"
+    )
 
 
 class SidebarDesktopPromotionRead(BaseSchema):

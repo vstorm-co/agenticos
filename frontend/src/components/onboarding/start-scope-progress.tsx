@@ -7,11 +7,15 @@ import { canReviewStartScope } from "@/lib/onboarding/scopes";
 import { useStartScopeJourney } from "./start-scope-context";
 import styles from "./start-scopes.module.css";
 
-/** Shared stages are explicit; their completion is never inferred from a personal preference. */
+/**
+ * Shared stages are explicit; their completion is never inferred from a personal
+ * preference. Someone whose only stage is their own sees no stages at all:
+ * "Stage 1 of 1" measures nothing, and there is no shared stage to review.
+ */
 export function StartScopeProgress() {
   const t = useTranslations("start.scopes");
   const journey = useStartScopeJourney();
-  if (!journey) return null;
+  if (!journey || journey.scopes.every((scope) => scope.scope === "personal")) return null;
   const index = journey.scopes.findIndex((scope) => scope.scope === journey.current);
   return (
     <section className={styles.progress} aria-label={t("progress")}>

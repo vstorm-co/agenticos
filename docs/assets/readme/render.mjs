@@ -1,53 +1,43 @@
 /**
- * Render each <section data-figure="name"> of figures.html to name.webp beside it.
- *
- *     node docs/assets/readme/render.mjs            # every figure
- *     node docs/assets/readme/render.mjs figures   # just these
- *
- * Playwright and ImageMagick come from the developer's machine: this is run by
- * hand after editing the page, like the social card, and the `.webp` files are
- * what the README links.
+ *     node docs/assets/readme/render.mjs                 # all README figures
+ *     node docs/assets/readme/render.mjs rag-pipeline    # one or more names
  */
-import { execFileSync } from "node:child_process";
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { renderPage, writeWebp } from "./page.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(join(here, "../../../frontend/package.json"));
-const { chromium } = require("@playwright/test");
-
-const only = new Set(process.argv.slice(2));
-const scratch = mkdtempSync(join(tmpdir(), "readme-figures-"));
-const browser = await chromium.launch({
-  channel: process.env.BROWSER_CHANNEL ?? "chrome",
-});
-const page = await browser.newPage({
-  viewport: { width: 1700, height: 1000 },
-  deviceScaleFactor: 2,
-});
-await page.goto(pathToFileURL(join(here, "figures.html")).href);
-await page.waitForSelector("body[data-ready]");
-await page.evaluate(() => document.fonts.ready);
-for (const section of await page.locator("section[data-figure]").all()) {
-  const name = await section.getAttribute("data-figure");
-  if (only.size > 0 && !only.has(name)) continue;
-  const png = join(scratch, `${name}.png`);
-  await section.screenshot({ path: png });
-  // Down to 2400 wide: the README draws a figure about 880 px across, so a
-  // high-density screen wants some 1760, and 1600 went soft on one.
-  execFileSync("magick", [
-    png,
-    "-filter",
-    "Lanczos",
-    "-resize",
-    "2400x",
-    "-quality",
-    "90",
-    join(here, `${name}.webp`),
-  ]);
-  console.log(`wrote ${name}.webp`);
-}
-await browser.close();
+const width = 2400;
+const selected = new Set(process.argv.slice(2));
+await renderPage(
+  new URL("figures.html", import.meta.url),
+  { width, height: 1400 },
+  async (page) => {
+    const sections = await page.locator("section[data-figure]").all();
+    const names = await Promise.all(sections.map((section) => section.getAttribute("data-figure")));
+    for (const name of selected) {
+      if (!names.includes(name)) throw new Error(`Unknown figure: ${name}`);
+    }
+    for (const [index, section] of sections.entries()) {
+      const name = names[index];
+      if (selected.size && !selected.has(name)) continue;
+      const clipped = await section.evaluate((board, expectedWidth) => {
+        const bounds = board.getBoundingClientRect();
+        const height = parseFloat(board.style.getPropertyValue("--height"));
+        if (bounds.width !== expectedWidth || bounds.height !== height) {
+          throw new Error(String(board.dataset.figure) + " has unexpected dimensions");
+        }
+        return [...board.querySelectorAll("h2, h3, p, li, img")].some((item) => {
+          const rect = item.getBoundingClientRect();
+          return (
+            rect.left < bounds.left ||
+            rect.top < bounds.top ||
+            rect.right > bounds.right ||
+            rect.bottom > bounds.bottom
+          );
+        });
+      }, width);
+      if (clipped) throw new Error(`Content outside the ${name} artboard`);
+      const png = await section.screenshot({ omitBackground: true });
+      writeWebp(png, fileURLToPath(new URL(`${name}.webp`, import.meta.url)), width);
+    }
+  },
+);

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { TriangleAlert, Mic } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ServiceCard } from "@/components/settings/service-card";
+import { ContextHelp } from "@/components/ui/context-help";
 
 import {
   Button,
@@ -50,22 +51,20 @@ export function DictationAudioCard({ checked, disabled, onChange }: DictationAud
   };
 
   return (
-    <ServiceCard
-      icon={Mic}
-      headingLevel={3}
-      title={t("title")}
-      description={t("hint")}
-      action={
-        <Switch
-          checked={checked}
-          onCheckedChange={(accept) => (accept ? setAsking(true) : onChange(false))}
-          disabled={disabled}
-          aria-label={t("toggle")}
-        />
-      }
-    >
-      <p className="text-muted-foreground text-xs leading-5">{t("toggleHint")}</p>
-
+    <>
+      <ServiceCard
+        title={t("title")}
+        description={t("hint")}
+        status={<ContextHelp>{t("toggleHint")}</ContextHelp>}
+        action={
+          <Switch
+            checked={checked}
+            onCheckedChange={(accept) => (accept ? setAsking(true) : onChange(false))}
+            disabled={disabled}
+            aria-label={t("toggle")}
+          />
+        }
+      />
       {/* No trigger inside it, so the dialog only ever asks to close. */}
       <Dialog open={asking} onOpenChange={close}>
         <DialogContent className={cn(DIALOG_CONFIRM, DIALOG_SCROLL)}>
@@ -113,6 +112,6 @@ export function DictationAudioCard({ checked, disabled, onChange }: DictationAud
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </ServiceCard>
+    </>
   );
 }

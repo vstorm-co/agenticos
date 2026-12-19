@@ -49,6 +49,28 @@ describe("SortButton", () => {
     expect(screen.getByRole("button")).toHaveTextContent("Took");
   });
 
+  it("shows the sortable arrow only on demand, and the sorted one always", () => {
+    const idle = renderButton({
+      active: false,
+      direction: "desc",
+      onClick: vi.fn(),
+      children: "Took",
+    });
+    expect(idle.container.querySelector("svg")).toHaveClass(
+      "opacity-0",
+      "group-hover/sort:opacity-40",
+    );
+    idle.unmount();
+
+    const sorted = renderButton({
+      active: true,
+      direction: "asc",
+      onClick: vi.fn(),
+      children: "Took",
+    });
+    expect(sorted.container.querySelector("svg")).not.toHaveClass("opacity-0");
+  });
+
   it("asks the caller to decide what the next order is", async () => {
     const onClick = vi.fn();
     renderButton({ active: true, direction: "asc", onClick, children: "Took" });

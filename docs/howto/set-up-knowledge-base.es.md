@@ -1,5 +1,5 @@
 ---
-source_sha: "c07aa10da6a0"
+source_sha: "c57f1845adb8"
 ---
 
 # Monta una base de conocimiento { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ la receta.
 
 **Knowledge → New**. Ponle un nombre que una persona reconozca — es lo que
 alguien elegirá de una lista más adelante — y un alcance, que decide si es tuya
-o de la organización.
+o de la organización. Más adelante puedes cambiarle el nombre o la descripción
+desde su página: **More actions → Edit details**. Renombrarla no cambia nada de
+lo que está indexado.
 
 !!! danger "El modelo de embeddings queda congelado al crearla"
 

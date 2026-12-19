@@ -121,7 +121,12 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
-  permissions = ["event_sources:view", "event_sources:use", "event_sources:edit"];
+  permissions = [
+    "event_sources:view",
+    "event_sources:use",
+    "event_sources:edit",
+    "event_sources:create",
+  ];
   items = [source];
   subscribers = [];
   vi.mocked(apiClient.get).mockImplementation(async (path) => {
@@ -219,6 +224,23 @@ describe("event source management", () => {
     vi.mocked(apiClient.get).mockImplementation(() => new Promise(() => {}));
     render(<SourceManager />, { wrapper });
     expect(screen.queryByText("You do not have permission to view event sources.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create new source" })).toBeNull();
+  });
+
+  it("starts the first source from the empty list, only with creation permission", async () => {
+    permissions = ["event_sources:view", "event_sources:create"];
+    items = [];
+    const { unmount } = render(<SourceManager />, { wrapper });
+    await screen.findByText("No event sources yet");
+    const create = screen.getAllByRole("button", { name: "Create new source" });
+    expect(create).toHaveLength(2);
+    await userEvent.click(create[1]!);
+    expect(screen.getByRole("group", { name: "Create new source" })).toBeVisible();
+    unmount();
+
+    permissions = ["event_sources:view", "event_sources:edit"];
+    render(<SourceManager />, { wrapper });
+    await screen.findByText("No event sources yet");
     expect(screen.queryByRole("button", { name: "Create new source" })).toBeNull();
   });
 

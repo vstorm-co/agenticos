@@ -7,6 +7,7 @@
  * backend will reject at publish.
  */
 
+import type { AttachmentReaderKind } from "./organization";
 import type { PromotionOverride } from "@/types/promotion-gate";
 import type { SecretRequirement } from "./secrets";
 import type { Visibility } from "./sharing";
@@ -52,9 +53,14 @@ export interface LocalCodingAgent {
   access: "edit" | "read_only";
 }
 
+/** Who sees a tool's calls in chat: everyone, its name and arguments only, or nobody else. */
+export type ToolUIVisibility = "public" | "redacted" | "private";
+
 export interface ToolOverride {
   name?: string;
   description?: string;
+  /** Absent shows the calls to everyone; the agent's configurers always see them. */
+  ui_visibility?: ToolUIVisibility;
 }
 
 export interface CapabilityBindingSpec {
@@ -180,18 +186,25 @@ export interface VoiceSpec {
   voice_note: string | null;
 }
 
+/** `wait` parks an unattended run on approval; `continue` refuses the call and carries on. */
+export type UnattendedApproval = "wait" | "continue";
+
 /** The agent's half of the two budget levels; the organization's cap is the other. */
 /** Mirrors `LoopGuardSpec`: identical calls in a row, and cycle repeats, that count as a loop. */
 export interface LoopGuardSpec {
   enabled: boolean;
   repeats: number;
   cycles: number;
+  /** Also catch a loop inside one response; off unless set. */
+  within_response?: boolean;
 }
 
 export interface BudgetSpec {
   monetary_inputs?: Record<string, import("@/lib/money").CurrencyAmount>;
   monetary_terms?: Record<string, import("@/lib/money").MonetaryTerm>;
   monthly_usd?: number | null;
+  /** The share of `monthly_usd` one clock hour of unattended runs may spend; 10 server side. */
+  hourly_percent?: number;
 }
 
 /**
@@ -363,6 +376,8 @@ export interface OrgMcpServerRef {
   approval: McpApproval;
   /** Each tool's own approval, over `approval` - see {@link McpToolApproval}. */
   tool_approval?: McpToolApproval;
+  /** What people see of each tool's calls - see {@link McpToolVisibility}. */
+  tool_ui_visibility?: McpToolVisibility;
 }
 
 /** How much of an MCP server's tools wait for a person's approval (#2060). */
@@ -376,6 +391,14 @@ export type McpApproval = "writes" | "all" | "none";
  * the same way for its draft to compare equal to the stored one.
  */
 export type McpToolApproval = Record<string, "required" | "never">;
+
+/**
+ * What the people using the agent see of each tool's calls, keyed by the name
+ * the server gives the tool. A tool not named is public; the API leaves the map
+ * out while no tool is hidden and sorts it by name. Only an organization binding
+ * holds it: a personal account acts as the person asking.
+ */
+export type McpToolVisibility = Record<string, Exclude<ToolUIVisibility, "public">>;
 
 /**
  * A service each person reaches through their own account.
@@ -440,6 +463,13 @@ export type StarterIcon =
 export type StarterIcons = Record<string, StarterIcon>;
 export type StarterTitles = Record<string, string>;
 
+/** An agent's own chat attachment reader: built-in, a parser connection, or none. */
+export interface AttachmentReaderSpec {
+  kind: AttachmentReaderKind;
+  /** The document parser connection; set exactly when `kind` is `connection`. */
+  connection_id?: string | null;
+}
+
 export interface AgentSpec {
   /**
    * Stamped by the server, never authored here.
@@ -455,6 +485,12 @@ export interface AgentSpec {
   description?: string | null;
   /** The system prompt; `{{name}}` is filled in when each run starts (#2065). */
   instructions: string;
+  skip_document_text_companions?: boolean;
+  /**
+   * What reads documents attached in this agent's chats, instead of the
+   * organization's choice. Absent or null follows the organization.
+   */
+  attachment_reader?: AttachmentReaderSpec | null;
   /** Custom variables the instructions may use. Optional here, always on the wire. */
   variables?: PromptVariableSpec[];
   /** Up to four first messages an empty chat offers. Optional here, always on the wire. */
@@ -501,6 +537,8 @@ export interface AgentSpec {
   reviewers?: RunReviewerSpec[];
   /** Whether tools are called from one sandboxed script; defaulted off server side. */
   code_mode?: CodeModeSpec;
+  /** What a gated call does in a run nobody follows; absent waits, as before #3959. */
+  unattended_approval?: UnattendedApproval;
   budget?: BudgetSpec | null;
   /**
    * Optional here, required on the wire.
@@ -543,6 +581,7 @@ export interface Agent {
   visibility: Visibility;
   /** The groups it is shared with, by name (#2072). Only the listing carries it. */
   shared_groups?: string[];
+  my_departments?: string[];
   owner_user_id: string | null;
   current_version_id: string | null;
   /**
@@ -574,6 +613,11 @@ export interface Agent {
    * backend re-checks on every create, so it is not a security boundary.
    */
   can_view_configuration?: boolean;
+  /**
+   * Whether the published version hides some tool calls from the people using it.
+   * Asking about every tool then needs `can_view_configuration`.
+   */
+  hides_tool_calls?: boolean;
   can_run: boolean;
   /**
    * Whether the current caller may edit this agent - resolved per caller like
@@ -623,6 +667,8 @@ export interface Agent {
    * only.
    */
   context_window_tokens?: number | null;
+  /** Explicit window from the published compaction binding. Listing only. */
+  compaction_window_override?: number | null;
   /**
    * The model the published version runs on, so the chat's model picker can open
    * showing what the conversation is on and offer a way back after an override.
@@ -812,6 +858,36 @@ export interface AgentVersion {
   overrides?: PromotionOverride[];
 }
 
+/** An agent whose published version pins this one as a delegate. */
+export interface AgentCaller {
+  agent_id: string;
+  name: string;
+  /** The pinned version's number; null when that version no longer exists. */
+  pinned_version: number | null;
+  /** The pin is behind this agent's current version. */
+  stale: boolean;
+  /** Whether you may republish it - which moving its pin takes. */
+  can_publish: boolean;
+}
+
+export interface AgentCallerList {
+  items: AgentCaller[];
+  /** Callers you may not see. A publish never moves them. */
+  hidden: number;
+}
+
+/** A caller republished with its pin moved onto the version just published. */
+export interface CallerUpdated {
+  agent_id: string;
+  name: string;
+  version: number;
+}
+
+/** What publishing answers: the new version, and the callers moved onto it. */
+export interface AgentPublished extends AgentVersion {
+  callers_updated: CallerUpdated[];
+}
+
 /** One version with the spec it froze - what a diff is read from. */
 export interface AgentVersionDetail extends AgentVersion {
   spec: AgentSpec;
@@ -921,6 +997,7 @@ export interface ToolParameterSchema {
 
 /** The subset of JSON Schema the generated forms understand. */
 export interface JsonSchema {
+  "x-integration-provider"?: "google" | "microsoft" | "slack" | "imap" | "odoo";
   type?: string;
   title?: string;
   description?: string;
@@ -933,6 +1010,8 @@ export interface JsonSchemaProperty {
   title?: string;
   description?: string;
   default?: unknown;
+  /** The value schema of a map field, as Pydantic writes a `dict[str, int]`. */
+  additionalProperties?: JsonSchemaProperty;
   minimum?: number;
   maximum?: number;
   "x-percent"?: boolean;
@@ -1015,7 +1094,11 @@ export interface JsonSchemaProperty {
    * the same picker the Builder uses for the agent's own model.
    */
   "x-widget"?:
-    "model-profile" | "browser-connection" | "computer-environment" | "coding-environment";
+    | "model-profile"
+    | "browser-connection"
+    | "computer-environment"
+    | "coding-environment"
+    | "tool-budgets";
   /**
    * The choices an enum offers for each value of another field of the form -
    * the coding agent's models, which depend on its harness. A choice the other

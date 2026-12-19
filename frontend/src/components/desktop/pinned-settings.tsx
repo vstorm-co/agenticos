@@ -4,7 +4,7 @@ import { PinOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DesktopOnly } from "@/components/desktop/desktop-only";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui";
 import { useSetPinned } from "@/hooks/use-desktop";
 import { useShell } from "@/hooks/use-shell";
@@ -22,16 +22,18 @@ export function PinnedSettings() {
     <DesktopOnly>
       {({ pinned }) => (
         <SectionCard
+          framed
           title={t("title")}
           description={macos ? t("descriptionDock") : t("descriptionTray")}
         >
           {pinned.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t("empty")}</p>
           ) : (
-            <ul className="divide-y">
-              {pinned.map((agent) => (
-                <li key={agent.id} className="flex items-center justify-between gap-4 py-2.5">
-                  <span className="text-foreground min-w-0 truncate text-sm">{agent.name}</span>
+            pinned.map((agent) => (
+              <SettingsRow
+                key={agent.id}
+                label={agent.name}
+                control={
                   <Button
                     variant="ghost"
                     size="sm"
@@ -41,9 +43,9 @@ export function PinnedSettings() {
                     <PinOff className="h-4 w-4" />
                     {t("unpin")}
                   </Button>
-                </li>
-              ))}
-            </ul>
+                }
+              />
+            ))
           )}
         </SectionCard>
       )}

@@ -1,15 +1,22 @@
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID
 
 from app.core.exceptions import AppException, EmbeddingBudgetError
 from app.db.vector_tables import VectorScope, VectorWriterKind
-from app.services.rag.docling import DoclingRefused
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.failures import IngestionStage, failure_summary
-from app.services.rag.models import Document, DocumentInfo, IngestionResult, IngestionStatus
+from app.services.rag.image_describer import ImageModelUnusable
+from app.services.rag.models import (
+    Document,
+    DocumentInfo,
+    IngestionResult,
+    IngestionStatus,
+    PictureFailures,
+)
+from app.services.rag.parser_errors import ParserRefused
 from app.services.rag.vectorstore import BaseVectorStore, KnowledgeBaseRemovedError
 
 logger = logging.getLogger(__name__)
@@ -26,6 +33,30 @@ class _CollectionRemoved(AppException):
 
 
 @dataclass(frozen=True)
+class PictureRetry:
+    """The published index and counts a picture retry must improve on."""
+
+    vector_id: str
+    attempt: int
+    previous: PictureFailures
+
+    def prepare_replacement(self, document: Document) -> None:
+        """Keep the original vector id, and refuse a replacement with no gain."""
+        outcome = document.picture_outcome
+        if (
+            outcome is None
+            or outcome.total != self.previous.total
+            or outcome.failed >= self.previous.failed
+        ):
+            raise ParserRefused(
+                message="No additional pictures were described. The previous index was kept."
+            )
+        document.id = self.vector_id
+        for chunk in document.chunked_pages or []:
+            chunk.parent_doc_id = document.id
+
+
+@dataclass(frozen=True)
 class StoredDocument:
     """What a collection already holds for the file being ingested.
 
@@ -38,6 +69,8 @@ class StoredDocument:
 
     document_id: str | None = None
     content_hash: str | None = None
+    source_revision: str | None = None
+    filename: str | None = None
 
 
 def _stored(doc: DocumentInfo) -> StoredDocument:
@@ -45,6 +78,8 @@ def _stored(doc: DocumentInfo) -> StoredDocument:
     return StoredDocument(
         document_id=doc.document_id,
         content_hash=meta.get("content_hash") or None,
+        source_revision=meta.get("source_revision") or None,
+        filename=doc.filename or None,
     )
 
 
@@ -116,6 +151,27 @@ class IngestionService:
             return StoredDocument()
         return _stored(doc) if doc is not None else StoredDocument()
 
+    async def record_source_revision(
+        self, collection_name: str, document_id: str, revision: str
+    ) -> None:
+        """Remember the source's revision of a document whose bytes were found unchanged.
+
+        Written after a hash skip, so the next run can skip the download too. A
+        document ingested before revisions existed adopts one this way.
+        """
+        await self.store.set_source_revision(
+            collection_name, document_id=document_id, revision=revision, scope=self._scope
+        )
+
+    async def record_filenames(self, collection_name: str, names: Mapping[str, str]) -> None:
+        """Show documents' chunks under the names their source reports now.
+
+        `names` maps a stored document id to its current name. For files skipped as
+        unchanged whose name moved: the stored name is part of what search shows and
+        what a document is listed as, and nothing else rewrites it without a re-ingest.
+        """
+        await self.store.set_filenames(collection_name, names=names, scope=self._scope)
+
     async def document_ids_at(self, collection_name: str, source_path: str) -> list[str]:
         """Every stored document at exactly this address, in the ingester's scope.
 
@@ -127,6 +183,26 @@ class IngestionService:
             collection_name, source_path=source_path, scope=self._scope
         )
 
+    def replaces_only_its_own(
+        self, collection_name: str, source_path: str, known: str | None
+    ) -> Callable[[str], Awaitable[bool]]:
+        """A `may_replace` for a file at `source_path`: its own document and no other.
+
+        `ingest_file`'s lookup falls back to a content-hash match when nothing is
+        stored at the file's own path, and another file with the same bytes is not
+        this one's earlier copy: replacing it deleted that file's vectors and its row.
+        Allowed are `known`, the document the caller found for this file before
+        ingesting (a path match, or a legacy unaddressed one by name), and any
+        document at the path now, which another writer may have put there since.
+        """
+
+        async def allowed(found: str) -> bool:
+            return found == known or found in await self.document_ids_at(
+                collection_name, source_path
+            )
+
+        return allowed
+
     async def ingest_file(
         self,
         filepath: Path,
@@ -136,12 +212,21 @@ class IngestionService:
         *,
         still_wanted: Callable[[], Awaitable[bool]] | None = None,
         may_replace: Callable[[str], Awaitable[bool]] | None = None,
+        picture_retry: PictureRetry | None = None,
         rag_document_id: UUID | None = None,
         source: str | None = None,
         organizational_unit: str | None = None,
         doc_date: str | None = None,
+        source_revision: str = "",
+        display_name: str | None = None,
     ) -> IngestionResult:
         """`source_path` accepts URI schemes like gdrive://id or s3://bucket/key.
+
+        `display_name` is the name the document is shown under, when the address is
+        not one a person reads: `dropbox://id:...` ends in the file's id, and the
+        last segment of the address is what the chunks would otherwise carry. The
+        address still decides which stored document this is; the name decides only
+        what it is called.
 
         Parsing and indexing are caught separately so that the failure this
         returns can say which of the two gave up. It is the one thing the
@@ -180,12 +265,25 @@ class IngestionService:
         try:
             document: Document = await self.processor.process_file(filepath)
             document.metadata.rag_document_id = rag_document_id
-        except DoclingRefused as exc:
-            # Its own refusal: retrying the same file against the same server
-            # says the same thing, so the worker ends the document instead.
-            logger.warning("Docling refused %s", filepath.name)
+            if picture_retry is not None:
+                picture_retry.prepare_replacement(document)
+        except ParserRefused as exc:
+            # The server's own refusal: retrying the same file against the same
+            # server says the same thing, so the worker ends the document instead.
+            logger.warning("The document parser refused %s", filepath.name)
             return self._failed(
                 exc, stage=IngestionStage.PARSE, filename=filepath.name, refused=True
+            )
+        except ImageModelUnusable as exc:
+            # The description model cannot be used (key, model, quota): another
+            # attempt says the same, and indexing without the pictures would hide it.
+            logger.warning("The image description model cannot be used for %s", filepath.name)
+            return self._failed(
+                exc,
+                stage=IngestionStage.PARSE,
+                filename=filepath.name,
+                refused=True,
+                model_unusable=True,
             )
         except Exception as exc:
             logger.exception("Parsing failed for %s", filepath.name)
@@ -194,7 +292,7 @@ class IngestionService:
         try:
             if source_path:
                 document.metadata.source_path = source_path
-                document.metadata.filename = Path(source_path).name
+                document.metadata.filename = display_name or Path(source_path).name
 
             # Trusted, security-bearing tenant plus the business dimensions. Set
             # before insert_document so _build_chunk_metadata carries them. Mirrors
@@ -205,6 +303,7 @@ class IngestionService:
             document.metadata.source = source
             document.metadata.organizational_unit = organizational_unit
             document.metadata.doc_date = doc_date
+            document.metadata.source_revision = source_revision
             # document_type is the stored filetype/extension, a pure derivation
             # (FA-039 P1). A richer semantic document_category is deferred pending
             # issue-owner confirmation - do not overload document_type with it.
@@ -217,7 +316,7 @@ class IngestionService:
             document.metadata.document_type = filetype.lower() if filetype else None
 
             existing_id = None
-            if replace:
+            if replace and picture_retry is None:
                 existing_id = (
                     await self.existing_document(
                         collection_name,
@@ -256,11 +355,19 @@ class IngestionService:
 
             try:
                 document.metadata.writer_kind = self._writer_kind
-                await self.store.insert_document(
-                    collection_name=collection_name,
-                    document=document,
-                    scope=self._scope,
-                )
+                if picture_retry is not None:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                        refresh_attempt=picture_retry.attempt,
+                    )
+                else:
+                    await self.store.insert_document(
+                        collection_name=collection_name,
+                        document=document,
+                        scope=self._scope,
+                    )
             except KnowledgeBaseRemovedError as exc:
                 # Lost the race with a delete (#2561, #2747): expected, no traceback.
                 logger.info(
@@ -313,6 +420,7 @@ class IngestionService:
                 message=f"Successfully {action} '{filepath.name}'",
                 chunk_count=chunk_count,
                 replaced_document_id=existing_id,
+                warnings=document.ingestion_warnings(),
             )
 
         except EmbeddingBudgetError:
@@ -323,7 +431,12 @@ class IngestionService:
 
     @staticmethod
     def _failed(
-        exc: Exception, *, stage: IngestionStage, filename: str, refused: bool = False
+        exc: Exception,
+        *,
+        stage: IngestionStage,
+        filename: str,
+        refused: bool = False,
+        model_unusable: bool = False,
     ) -> IngestionResult:
         """The failure a caller may store, for an exception it may not.
 
@@ -339,6 +452,7 @@ class IngestionService:
             error_message=failure_summary(exc, stage=stage),
             message=f"Failed to process {filename}",
             refused=refused,
+            model_unusable=model_unusable,
         )
 
     async def remove_document(

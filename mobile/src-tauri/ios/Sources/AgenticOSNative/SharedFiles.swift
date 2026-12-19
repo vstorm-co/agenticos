@@ -21,7 +21,7 @@ struct SharedContent: Encodable {
   var files: [File] = []
   var refused: [String] = []
 
-  mutating func add(_ url: URL, name: String? = nil) {
+  mutating func add(_ url: URL, name: String? = nil, type: UTType? = nil) {
     let name = name ?? url.lastPathComponent
     let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
     guard size <= maxSharedBytes, let data = try? Data(contentsOf: url),
@@ -30,7 +30,7 @@ struct SharedContent: Encodable {
       refused.append(name)
       return
     }
-    add(data, name: name, type: UTType(filenameExtension: url.pathExtension))
+    add(data, name: name, type: type ?? UTType(filenameExtension: url.pathExtension))
   }
 
   mutating func add(_ data: Data, name: String, type: UTType?) {

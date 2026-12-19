@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "c48c56393183"
 ---
 
 # Workflows { #workflows }
@@ -20,7 +20,7 @@ znajduje się w sekcji **Workflows** w konsoli. Strona **listy** Workflows ma
 
 ## Tworzenie i duplikowanie workflow { #creating-and-duplicating-a-workflow }
 
-**New workflow** wymaga nazwy i wyboru odbiorców, tak jak tworzenie agenta: wszyscy, tylko Ty lub wybrane osoby i działy. Wybierz wyzwalacz, opcjonalnie dodaj opis i tagi, a następnie kliknij **Create**. Sam wybór wyzwalacza nie tworzy workflow. **Workflow templates** otwiera osobną galerię kategorii; wybranie szablonu otwiera ten formularz z uzupełnioną nazwą i opisem.
+**New workflow** wymaga nazwy i wyboru odbiorców, tak jak tworzenie agenta: wszyscy, tylko Ty lub wybrane osoby i działy. Wybierz wyzwalacz, opcjonalnie dodaj opis i tagi, a następnie kliknij **Create**. Sam wybór wyzwalacza nie tworzy workflow. **Workflow templates**, w menu **More actions** strony razem z **Import** i **Runs**, otwiera osobną galerię kategorii; wybranie szablonu otwiera ten formularz z uzupełnioną nazwą i opisem. Pusta lista oferuje **Start from a template** obok **New workflow**.
 
 Aby zmienić dostęp do istniejącego workflow, otwórz go i wybierz **More → Settings → Access**. W sekcji **General access** wybierz **Only people with access** lub **Everyone in the organization**. Jeśli możesz edytować workflow, możesz tu też nadawać i odbierać dostęp osobom i grupom. Zmiana na prywatny zachowuje jawne granty. Osoby z rolą obejmującą tylko współdzielone workflowy mogą utracić dostęp; role obejmujące wszystkie workflowy zachowują go. Udostępnianie dotyczy też wcześniejszych runów; nie wstrzymuje harmonogramów ani nie wyłącza webhooków.
 
@@ -43,6 +43,10 @@ Duplikat to nowy workflow z własnym draftem, nigdy kopia opublikowanej wersji.
 
 ### Szablony, eksport i import { #templates-exporting-and-importing }
 
+Eksport zachowuje filtry tabel wraz z identyfikatorami kolumn. Jeśli przy imporcie
+wybierzesz inną tabelę, przed publikacją sprawdź kolumny w każdym filtrze. Przy błędnym
+odwołaniu do zasobu komunikat podaje numer i typ kroku.
+
 Szablony z tabelą to **Public API → table** i **Markdown notebook**. Serwer w jednej transakcji przygotowuje tabelę i kompletnie skonfigurowany szkic. Domyślnie są prywatne; jawnie wybrani odbiorcy dotyczą workflow i jego tabeli. Nie trzeba wybierać konta, klucza API ani tabeli. Pierwszy przykład pobiera wpis z [JSONPlaceholder](https://jsonplaceholder.typicode.com/) i zapisuje tytuł oraz treść; drugi zapisuje notatkę Markdown. Kolejne runy używają tej samej tabeli i aktualizują ten sam przykładowy rekord. Utworzenie wymaga uprawnień do tworzenia i edycji tabel. **Starter** i **Two-step sequence** pozostają małymi lokalnymi przykładami.
 
 **Oczekuj odpowiedzi** tworzy prywatny workflow uruchamiany ręcznie, ze skrzynką
@@ -60,9 +64,11 @@ kanały, z zachowaniem preferencji odbiorcy i zgody na prywatny kanał.
 [Węzeł oczekiwania](reference/workflow-nodes.md#flow-await-reply) zachowuje reguły
 dopasowania, pauzy, korekty, anulowania i terminu.
 
-Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony i ma własny przycisk pełnego ekranu. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
+Historia uruchomień domyślnie wypełnia dostępną przestrzeń strony, bez przycisku rozszerzania. Katalog wypełnia dostępną wysokość strony. Paginacja pojawia się dopiero przy kolejnej stronie. Import ma opisany obszar wyboru pliku, który przyjmuje też upuszczony plik JSON.
 
 Paginacja historii uruchomień jest na dole panelu. Szczegóły runu mają zwarty pasek podsumowania, canvas wypełniającą obszar pracy oraz jeden panel boczny z krokami, wynikiem i dostępnymi plikami. Kliknięcie kroku otwiera jego zapisane dane. Import pliku i wklejanie JSON mają osobne zakładki; JSON ma pole kodu i formatowanie, które zgłasza błąd bez usuwania treści.
+
+W obu widokach historii wybierz **Anuluj run** w wierszu aktywnego runu. Edytor workflow może anulować każdy jego run. Osoba, która uruchomiła run, może go anulować, dopóki ma uprawnienie do uruchamiania workflow. W edytorze otwórz **Aktywne runy**, aby sprawdzić identyfikator i źródło każdego runu, który możesz anulować, przed wybraniem **Anuluj run**. Działa to także dla runów rozpoczętych poza edytorem i po zamknięciu nakładki na canvasie.
 
 **Eksportuj workflow** w menu **Więcej** otwiera pakiet z wyborem zasobów. Wybierz powiązane definicje, a w ZIP także oryginały dokumentów bazy wiedzy lub przetworzony tekst. **Importuj** na liście workflow pokazuje zależności przed utworzeniem prywatnych szkiców. Pomijane powiązania są widoczne przed importem i w jego wyniku; opublikowaną wersję delegata wybiera się dla agenta docelowego.
 
@@ -72,16 +78,17 @@ Karta przeglądarki może przywrócić transfer po odświeżeniu dla tej samej z
 
 ### Wyszukiwanie, nazywanie i wycofywanie workflow { #finding-naming-and-retiring-a-workflow }
 
-Każda karta mówi, co uruchamia workflow i ile ma kroków, czy jest aktywny, czy to
-szkic, oraz jak i kiedy poszedł jego ostatni przebieg - do pierwszego przebiegu datę
-edycji.
+Każda karta mówi, co uruchamia workflow i ile ma kroków oraz jak i kiedy poszedł jego
+ostatni przebieg - do pierwszego przebiegu datę edycji. Obwódka wokół ikony jest
+zielona, gdy workflow jest aktywny, bursztynowa dla szkicu i przerywana dla
+zarchiwizowanego; filtr statusu pokazuje te same kolory.
 
 Nad kartami wyszukiwanie znajduje workflow po nazwie, opisie lub tagach, filtr tagów
 zawęża listę do jednego tagu, a kolejność to ostatnia edycja, nazwa albo najnowsze
 najpierw. Wszystko zostaje w adresie, więc przeładowanie lub udostępniony link
 pokazują tę samą listę.
 
-**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują Open note, gotowe rozmiary i uchwyty zmiany rozmiaru.
+**More → Settings** zawiera nazwę, opis, tagi i ustawienia wykonania workflow, zapisywane automatycznie. Edytor kroku wypełnia dostępne okno: Input po lewej, Parameters i Settings pośrodku, Output po prawej. Wyzwalacze mają dwa panele, bo nie odbierają danych z poprzednich kroków. Na dużym ekranie panele przewijają się osobno, a na telefonie tworzą jedną przewijaną kolumnę. Zapisane wykonanie pokazuje parametry tylko do odczytu obok danych. Wartości rekordu mają pola nazwane według kolumn tabeli. Notatki oferują gotowe rozmiary i uchwyty zmiany rozmiaru, a długa notatka przewija się wewnątrz karty.
 
 Picker aplikacji pokazuje serwery z katalogu MCP także przed połączeniem; ogólna pozycja Call an MCP tool jest ukryta, a te, których nikt nie połączył, czekają pod **aplikacjami do połączenia** na końcu swojej sekcji. Połącz usługę na miejscu, a następnie wybierz wykryte narzędzie. Lista dozwolonych narzędzi połączenia nadal obowiązuje.
 
@@ -123,10 +130,24 @@ Po **Test draft** kanwa pokazuje status runu i liczbę ukończonych kroków. **O
 
 Edytor pozostawia widoczne **Runs**, **Test draft** i **Publish**. **More** zawiera **Versions** i przełącznik edycji/podglądu. **Canvas options** mieści minimapę, styl połączeń i skróty. Krok bez połączenia wejściowego pomija pusty panel Input, zostawiając więcej miejsca na parametry; **Expected output fields** rozwija schemat wyjścia. **Review setup before testing** odsłania brakującą konfigurację.
 
-**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, i ma całą
-szerokość edytora pod nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
+**Kanwa** to miejsce, w którym pojawiają się kroki i połączenia workflow, pod
+nagłówkiem. **Węzeł** to jeden krok; **krawędź** to
 połączenie ustalające kolejność: krok, na który wskazuje, działa po tym, z którego
 wychodzi.
+
+Na szerokim ekranie, dopóki żaden krok nie jest zaznaczony, na prawo od kanwy stoi
+**podsumowanie**: nazwa i opis workflow, lista tego, co dzieli szkic od publikacji,
+oraz szczegóły - czy to szkic, czy działa, co go uruchamia, ile ma kroków, kiedy
+ostatnio działał (liczy się też uruchomienie testowe) i ile razy go uruchamiano.
+Zaznaczenie kroku oddaje to miejsce kanwie na ustawienia kroku. Panel zwija się
+przyciskiem do wąskiego paska i pozostaje zwinięty w tej przeglądarce. Poniżej 1280 px
+szerokości się nie pokazuje.
+
+Kanwa otwiera się w rozmiarze, w którym karty da się przeczytać. Przepływ zbyt długi,
+by zmieścić się w tym rozmiarze, otwiera się na swoim początku - wyzwalaczu i krokach
+za nim, które się mieszczą - a resztę widać po przesunięciu; **Fit to view** obejmuje
+całość. Na telefonie pierwszy widok pokazuje cały przepływ, a resztę czyta się gestem
+przybliżenia.
 
 Każdy węzeł to karta z ikoną kroku, jego nazwą i jedną linią pod nią: co krok ma
 robić - warunek, URL, liczba zmapowanych pól - po agencie, modelu albo tabeli,
@@ -136,7 +157,7 @@ kroku, który obsługuje swoje błędy. Krok, który blokuje publikację, ma zna
 konfiguracji (czerwony po próbie testu lub publikacji): po najechaniu na niego widać pierwsze problemy, a kliknięcie otwiera krok.
 
 Gładzik albo kółko myszy przesuwa kanwę, a gest szczypania - albo Ctrl lub
-Cmd z kółkiem - ją przybliża; jej przyciski są w rogu.
+Cmd z kółkiem - ją przybliża. Pasek na dole pośrodku pokazuje powiększenie, a jego menu przybliża, oddala, ustawia 100% albo dopasowuje widok; obok są rączka, z którą przeciąganie przesuwa kanwę zamiast zaznaczać kroki, narzędzie zaznaczania, **Dopasuj do widoku** (Fit to view) i **Uporządkuj** (Tidy up).
 
 Kroki wybiera się w **wyborze kroków**. Pokazuje sekcje - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - z grupami pod każdą. Grupa taka jak
@@ -220,60 +241,75 @@ odróżniało się od zadania.
 Notatka jest zapisana w grafie, więc wersje, przywrócenia i kopie
 workflow ją zachowują, ale nic jej nie uruchamia ani nie sprawdza. Zaznaczone połączenie
 pokazuje **+**, które wstawia następny wybrany krok w jego środek, połączony z obu stron,
-gdzie porty pasują. **Uporządkuj** (Tidy up) na pasku narzędzi układa widoczne kroki od lewej do prawej
-jako jedną edycję do cofnięcia, przycisk mapy pokazuje minimapę, przycisk palety przełącza kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)), a przycisk klawiatury -
-albo **?** - wypisuje wszystkie skróty; **Tab** otwiera wybór kroku. Żaden nie działa,
+gdzie porty pasują. **Uporządkuj** (Tidy up) na dolnym pasku układa widoczne kroki od lewej do prawej
+jako jedną edycję do cofnięcia. **Opcje kanwy** (Canvas options) obok **Dodaj krok** pokazują minimapę, przełączają kroki między kolorem a trybem Prosty (patrz [Jak rysowany jest krok](#how-a-step-is-drawn)) i wypisują wszystkie skróty,
+tak jak **?**; **Tab** otwiera wybór kroku. Żaden nie działa,
 gdy piszesz w polu.
 
 ### Jak rysowany jest krok { #how-a-step-is-drawn }
 
-Karta mówi, jakiego rodzaju jest krok, zanim powie, co robi. Nad nazwą mała etykieta
-zapisuje **Rodzina · Rodzaj** - **AI · Classify**, **Dane · Save a record** - a ikona
-leży na kafelku w barwie rodziny kroku, czyli tych samych sekcji, które ma wybór kroków:
+Każdy krok ma ten sam kształt: jedną kartę z paskiem nagłówka nad wierszami kroku.
+Nagłówek mówi, jakiego rodzaju jest krok, zanim wiersze powiedzą, co robi - **Rodzina ·
+Rodzaj** małymi wersalikami, jak w **AI · CLASSIFY** albo **DANE · SAVE A RECORD** - a
+nagłówek jest podbarwiony kolorem rodziny kroku, a karta obramowana tym samym kolorem,
+według tych samych sekcji, które ma wybór kroków. Każde wyjście kroku, który ma ich kilka,
+jak **True** i **False** w If, to osobny wiersz na dole karty, z uchwytem na krawędzi:
 
-| Rodzina | Jej kafelek |
+| Rodzina | Jej nagłówek |
 |---|---|
-| **Start** | W kolorze tekstu - ciemny w jasnym motywie, jasny w ciemnym - i okrągły, na karcie z zaokrąglonym lewym końcem |
-| **AI** | Pełny fiolet |
+| **Start** | Błyskawica w kolorze tekstu - ciemna w jasnym motywie, jasna w ciemnym |
+| **AI** | Iskry, fioletowe |
 | **Przepływ** (Flow) | Szary |
-| **Dane** (Data) | Morski (teal) |
-| **Aplikacje** (Apps) | Biały z niebieskim obrysem, żeby znak marki leżał na nim bez zmian |
+| **Dane** (Data) | Nawiasy klamrowe, morskie (teal) |
+| **Aplikacje** (Apps) | Niebieski |
 | **Błąd** (Error) | Czerwony |
 
-Rodziny różnią się jasnością i kształtem, nie tylko kolorem, więc rozróżni je też osoba
-z zaburzeniami widzenia barw i da się je poznać na kanwie oddalonej tak, że nic nie da
-się przeczytać. Minimapa też rysuje każdy krok w kolorze jego rodziny. Obramowanie i
-poświata karty nigdy nie należą do rodziny: należą do runu (patrz niżej), zmiany,
-zaznaczenia albo wyłączonego kroku.
+Każda rodzina ma własną ikonę, nie tylko kolor, więc rozróżni je też osoba
+z zaburzeniami widzenia barw. Minimapa też rysuje każdy krok w kolorze jego rodziny. Poświata karty nigdy nie
+należy do rodziny, a obramowanie należy do niej tylko do chwili, gdy run (patrz niżej),
+zmiana albo wyłączenie kroku narysują na nim własne. Zaznaczony krok dostaje obrys,
+nałożony na obramowanie, jakie ma.
+
+Własna ikona kroku jest mała i szara, obok nazwy; aplikacja zachowuje znak marki, a
+agent pokazuje swoją twarz. Plakietki na końcu nagłówka mówią to, co warto zobaczyć od
+razu: **Aktywny** albo **Wstrzymany** (Active, Paused) na wyzwalaczu, który sam
+uruchamia runy, gdy wersja jest opublikowana; **N reguł** na If albo Filter z więcej
+niż jedną regułą; liczba kroków pętli; oraz **Dodany**, **Usunięty** albo **Zmieniony**
+przy porównywaniu wersji.
+
+Krok, którego jedyne wyjście jeszcze nigdzie nie prowadzi,
+kończy się wierszem **Dodaj krok** (Add step), który otwiera wybór kroku i łączy
+wybrany krok za nim. Połączenia biegną pod kątem prostym z zaokrąglonymi narożnikami i
+kończą się grotem strzałki; gałąź rozpoznasz po etykiecie na jej linii.
 
 Linia pod nazwą zaczyna się od tego, z czym krok pracuje - agent, model, tabela - i
 ciągnie się dalej tym, co krok ma robić, jak w **gpt-4.1-mini · 3 categories**.
 
-Krok, który może wstrzymać run, ma na górze karty pasek, sformułowany na podstawie
-jego ustawień, nigdy runu:
+Krok, który może wstrzymać run, ma pod nazwą wiersz, sformułowany na podstawie jego
+ustawień, nigdy runu:
 
-| Krok | Pasek mówi |
+| Krok | Wiersz mówi |
 |---|---|
 | Approval | **Czeka na osobę** |
 | Wait | **Czeka 2 dni** (albo godziny, minuty, sekundy), **Czeka do wskazanej chwili** albo **Czeka ustalony czas**, gdy chwilę lub długość dostarcza wcześniejszy krok, albo **Czeka na wywołanie** - to wygrywa, gdy ustawiono i czas, i wywołanie |
-| Run a workflow | **Czeka na wywołany workflow**; bez paska, gdy **Wait for it to finish** jest wyłączone |
-| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez paska, gdy nigdy nie pyta |
+| Run a workflow | **Czeka na wywołany workflow**; bez wiersza, gdy **Wait for it to finish** jest wyłączone |
+| MCP call | **Pyta przed zapisem** albo **Pyta przed każdym wywołaniem**, według ustawienia zatwierdzania; bez wiersza, gdy nigdy nie pyta |
 
-Krok pytający człowieka ma pasek różowy; timer albo wywołanie - szary. Krok agenta
-paska nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
+Krok pytający człowieka ma wiersz różowy; timer albo wywołanie - szary. Krok agenta
+takiego wiersza nie ma: jego zatwierdzenia pochodzą ze spec samego agenta, a tego karta nie widzi.
 
 Na kanwie runu krok czekający na osobę jest rysowany na różowo, z klepsydrą w
 plakietce, niezależnie od sposobu rysowania kroków.
 
-**Prosty** rysuje wszystkie kafelki neutralnie, a minimapę na szaro, tak jak kanwa
+**Prosty** rysuje każdy nagłówek na szaro, z szarą ikoną i etykietą, obramowanie karty zwykłe, a minimapę też na szaro, tak jak kanwa
 wyglądała, zanim kroki miały rodziny. Zachowuje to, co nie zależy od koloru: szarą
-etykietę, zaokrąglony koniec startu i neutralny pasek. Przełączysz go przyciskiem
-palety na pasku narzędzi kanwy albo w **Ustawienia → Profil → Wygląd (Settings →
+etykietę i neutralny wiersz oczekiwania. Przełączysz go w **Opcjach
+kanwy** (Canvas options) albo w **Ustawienia → Profil → Wygląd (Settings →
 Profile → Appearance) → Kroki workflow**; jest zapamiętywany dla każdej przeglądarki,
 jak motyw.
 
 Przeciągnij prawą krawędź, dolną krawędź lub prawy dolny róg zaznaczonego kroku, aby
-zmienić jego rozmiar. Karta ma od 200 do 560 px szerokości i do 400 px wysokości, i nigdy
+zmienić jego rozmiar. Karta ma na start 300 px szerokości, od 240 do 560 px szerokości i do 400 px wysokości, i nigdy
 nie jest niższa, niż wymaga jej zawartość. Większa szerokość mieści więcej nazwy i
 podsumowania; większa wysokość pozwala zawinąć nazwę do trzech wierszy, a potem
 podsumowanie do dwóch, a porty zostają na dole karty.
@@ -322,7 +358,10 @@ Każdy inny parametr - liczba, wybór, przełącznik, lista wpisana jako JSON - 
 kontrolkę, a **Data** obok bierze wartość z wcześniejszego kroku zamiast niej. **Data**
 pokazuje tylko wartości osiągalne w tym miejscu i o zgodnym typie, pogrupowane według
 kroków, każdą z rodzajem wartości, a gdy takich nie ma, mówi **No compatible upstream
-outputs**. Parametr pokazuje wtedy, co czyta - *Run an agent › text* - a **×** wraca do
+outputs**. To przeszukiwalne drzewo: kroki startują zwinięte, poza tymi, z których pole
+już czyta albo które nazywa szablon, a wyszukiwanie rozwija trafienia. Zagnieżdżone pole
+otwiera się strzałką. Podgląd parametru tekstowego zachowuje podziały wierszy, a długi
+tekst zwija za **Show more**. Parametr pokazuje wtedy, co czyta, co czyta - *Run an agent › text* - a **×** wraca do
 wpisanej wartości.
 
 Wymagany parametr bez wartości to problem walidacji, oznaczany na kroku, a nie
@@ -369,18 +408,34 @@ U wyłączonego kroku, połączonego czy nie, nie sprawdza się wejść ani usta
 czyta ani jednych, ani drugich. Ponowne włączenie to zmiana do opublikowania, a
 publikacja sprawdza je wtedy.
 
-Wyłączony krok bez żadnego połączenia jest odstawiony: może stać obok workflow albo
-wewnątrz pętli - na przykład **Combine lists** z danymi testowymi - bez osiągalności.
-Przebieg go pomija i nie wlicza go do limitu kroków runu. Gdy połączysz go z
-czymkolwiek, znowu musi być osiągalny. Odstawić można każdy krok,
-także taki, który decyduje o drodze, jak **If**: bez połączeń nie ma między czym
-wybierać. Zawsze włączone zostają tylko trigger oraz **Loop item** i **Loop result**
-pętli.
+Możesz odłożyć pojedynczy krok lub grupę kroków, również wewnątrz pętli.
+Wyłącz wszystkie kroki w grupie i odłącz ją od aktywnych kroków. Zachowasz
+połączenia wewnątrz grupy i zapisane powiązania. **Test draft** i uruchomienia
+opublikowanego workflow pominą te kroki, w tym **If** i **Combine lists**.
+Nie wliczają się one do limitu kroków. Po podłączeniu grupy do aktywnego kroku
+musi do niej znów prowadzić ścieżka od wyzwalacza. Wyzwalacze, **Loop item**
+i **Loop result** muszą być zawsze włączone.
 
 
 Wyłączony krok może zachować politykę błędów i powiązania z plikami lub tabelami, nawet gdy zasób nie jest już dostępny. Nie odczytuje ich; po ponownym włączeniu zostaną sprawdzone. Odstawiony krok pojawia się jako **Wyłączony** na karcie kroków przebiegu, bez rekordu wykonania. Przed użyciem **Test step** połącz go z wyzwalaczem.
 
 ### Dane kroku, dane testowe i testowanie jednego kroku { #a-steps-data-pinning-and-testing-one-step }
+
+W obu panelach możesz szukać po nazwie pola lub ścieżce. W widoku **Record** przechodź
+między wierszami, aby przeczytać długie wartości w całości. Przeciągnij uchwyt w nagłówku,
+aby użyć całego wyniku, lub upuść pole w miejscu kursora w tekście. W **Data** i w
+odwołaniach `records.0.fields.number` wybiera kolumnę pierwszego wiersza.
+
+Aby wykonać obliczenie, wybierz **Expression** obok **Data**, wskaż krok źródłowy i wpisz
+`records[0].fields.number + 1`. Ścieżka zaczyna się od wybranego wyniku. Edytor sprawdza
+składnię podczas pisania. W **List records** wybierz kolumnę sortowania lub wpisz jej
+unikalną nazwę. Puste pole oznacza `created_at`.
+
+**Test draft** sprawdza gałąź od wybranego wyzwalacza. **Test step** sprawdza część
+potrzebną do testu. Publikacja nadal sprawdza cały workflow. Jeśli wynik przekroczy 64 000
+bajtów lub suma wyników przekroczyłaby 262 144 bajty, przed potwierdzeniem przeczytaj listę
+kroków. Mogą wykonać się ponownie, także te zapisujące dane. Zmiany przypięć i wyłączanie
+kroków w trakcie testu obowiązują od następnego uruchomienia.
 
 W trakcie edycji okno umieszcza parametry kroku między dwoma panelami. **Input**
 pokazuje, co przekazał jeden wcześniejszy krok, najpierw ten najbliższy; gdy jest ich
@@ -396,10 +451,14 @@ przekazuje, i je także można przeciągać; krok, do którego nic nie prowadzi,
 connected yet**. Tabela pokazuje pierwsze 50 wierszy, dopóki **Show more** nie rozłoży
 reszty, a komórka przycięta do szerokości kolumny pokazuje całą wartość po najechaniu.
 
-Kolumnę albo pole z panelu **Input** można przeciągnąć na parametr, który wtedy czyta je z
-tamtego kroku, tak jakby wybrano je przez **Data** - do tekstu jako placeholder. Pole, które
-nie pasuje, zostaje odrzucone z powodem: typ, którego parametr nie przyjmuje, albo krok,
-który nie zawsze działa przed tym.
+W panelach **Input** i **Output** możesz przeciągnąć pole albo użyć przycisku
+kopiowania obok niego. Wklej odwołanie, np. `{{Manual trigger.payload.thread_id}}`,
+do pasującego parametru, np. wartości filtra `eq`. Przy każdym uruchomieniu
+krok odczyta aktualną wartość. Wyniku z **Output** możesz użyć w kolejnym
+kroku. Krok nie może odczytywać własnego wyniku. Na liście skopiuj lub
+przeciągnij konkretną komórkę. `{{Lookup.records.1.fields.name}}` odczyta
+drugi wiersz w bieżącej kolejności. Jeśli wiersza brakuje, wynikiem jest
+`null`. Wymagane pole może odrzucić taką wartość.
 
 Wewnątrz wartości bez określonego kształtu, takiej jak
 `values` mapowania albo `payload` triggera, typ jest taki, jaki pokazał przebieg.
@@ -407,12 +466,20 @@ Przycisk **Data** oferuje wartości bez kształtu każdemu parametrowi, z **Fiel
 ścieżkę. Przytrzymanie przeciąganego pola przy górnej lub dolnej krawędzi formularza
 go przewija, więc da się sięgnąć parametru poza widokiem.
 
-**Keep as test data** zostawia wyjście na kroku, a **Set test data** pozwala wpisać je
-jako obiekt JSON o rozmiarze najwyżej 64 000 bajtów. Przebieg testowy przekazuje dane
-testowe dalej zamiast uruchamiać krok, więc wolne wywołanie modelu albo zapis do żywego
-systemu robi się raz i używa ponownie. Krok decydujący o drodze nigdy nie trzyma danych
-testowych, a publikacja usuwa je wszystkie: opublikowana wersja zawsze uruchamia swoje
-kroki. Ikona pinezki oznacza kartę, a **Remove test data** je usuwa.
+**Pin step** zostawia wyjście na kroku, a **Edit pinned data** pozwala wpisać je
+jako obiekt JSON o rozmiarze najwyżej 64 000 bajtów. Przebieg testowy przekazuje przypięte
+dane dalej zamiast uruchamiać krok, więc wolne wywołanie modelu albo zapis do żywego
+systemu robi się raz i używa ponownie. Krok decydujący o drodze nie może zostać przypięty,
+a publikacja usuwa wszystkie przypięcia: opublikowana wersja zawsze uruchamia swoje
+kroki. Ikona pinezki oznacza kartę, a **Unpin step** je usuwa. **Pin step** i **Unpin step**
+są też w menu kontekstowym kroku. Przypięcie lub odpięcie nie oznacza szkicu jako
+zmienionego.
+
+Gdy ustawienia przypiętego kroku zmienią się po przypięciu, **Edited since pinned**
+pojawia się pod kartą, w oknie kroku i w dymku przypięć, bo przypięte dane mogą już nie
+pasować do tego, co krok by wytworzył. Nic nie jest odpinane za Ciebie. Przesunięcie,
+zmiana nazwy ani wyłączenie kroku się nie liczą, a przypięcia sprzed tej kontroli nigdy
+nie ostrzegają.
 
 **Test step** uruchamia sam krok i jest głównym przyciskiem panelu, dopóki nie ma
 danych. Przebieg zachowuje tylko ten krok i kroki do niego prowadzące, a każdy z nich o
@@ -431,7 +498,7 @@ krok nazywa realną rzecz, którą ma Twoja organizacja:
 
 | Pole wyboru | Co przypina |
 |---|---|
-| **Agent** i **Version** | Agenta, po jego awatarze i opisie, a potem jedną z jego opublikowanych wersji, z oznaczoną wersją live oraz datą i notatką każdej. Zmiana agenta czyści przypiętą wersję, bo wersja należy do jednego agenta. Karta kroku pokazuje wtedy awatar agenta i „nazwa · v3” |
+| **Agent** i **Version** | Agenta, po jego awatarze i opisie, a potem jedną z jego opublikowanych wersji, z oznaczoną wersją live oraz datą i notatką każdej, albo **Always the live version**. Zmiana agenta czyści przypiętą wersję, bo wersja należy do jednego agenta. Karta kroku pokazuje wtedy awatar agenta i „nazwa · v3” lub „nazwa · live” |
 | **Table** i **Columns** | [Virtual Table](virtual-tables.md), a potem kolumny, które krok odczytuje — ograniczone do bieżącego schematu tej tabeli |
 | **Secret** | Sekret w [vault](secrets.md), przez referencję. Krok zapisuje id sekretu, nigdy jego wartość |
 | **MCP server** i **Tool** | Jeden z [serwerów MCP](mcp.md) organizacji, ze znakiem jego usługi, a potem jedno z narzędzi, które wypisał przy ostatnim teście. Wybór wymaga prawa do edycji workflow - z roli lub z udzielonego dostępu, tak jak publikacja kroku - a nie `mcp:manage`; tylko osoba zarządzająca serwerami może przetestować serwer lub dodać kolejny |
@@ -472,7 +539,7 @@ promptu, modelu lub instrukcji. Krok mieści do 50 przypadków, a ich uruchomien
 
 ### Agenci z katalogu { #an-agent-configured-in-the-step }
 
-**Run an agent** wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję; opublikowany workflow zachowuje niezmienne przypięcie. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
+**Run an agent** wybiera opublikowanego agenta z katalogu i przypina jego aktualną opublikowaną wersję. Możesz wybrać starszą wersję albo **Always the live version**. Przypięta wersja jest niezmienna: opublikowany workflow nadal ją uruchamia. **Always the live version** uruchamia tę wersję, która jest live w chwili uruchomienia kroku, czyli tę, którą obsługuje domyślne środowisko agenta. Jeśli ta wersja nie może się uruchomić, krok kończy się błędem z powodem i nigdy nie wraca do starszej. Karta runa pokazuje „live (v4)”, czyli wersję, która odpowiedziała. W istniejącym niekompletnym kroku **Użyj opublikowanej wersji** uzupełnia brak przed testem. Agentów tworzysz i edytujesz w Agent Builderze.
 
 Starsze grafy z agentem skonfigurowanym wewnątrz kroku nadal działają. Edytor zachowuje tę konfigurację, dopóki świadomie nie zastąpisz jej agentem z katalogu. Nowych agentów nie buduje się w workflows. **Max cost (USD)** nadal ogranicza wykonanie obok pozostałych budżetów.
 
@@ -503,11 +570,30 @@ zewnętrzną krawędź, a każde logowane wyjście ma swój pasek. Usuń szybki 
 przestać logować ten krok.
 
 **Wiadomość** to szablon o długości od 1 do 500 znaków, domyślnie
-`{{step}} → {{outcome}}`. Może używać `{{step}}`, czyli nazwy kroku, oraz
-`{{outcome}}`, czyli wyjścia, którym krok wyszedł. Może też używać pól wyjścia kroku
-przez ich ścieżkę, na przykład `{{record.id}}`, oraz `{{error.code}}` i
-`{{error.message}}` dla błędu. Odwołanie, które nie daje się rozwiązać, jest puste, tak
-samo jak indeks listy: ścieżki przechodzą tylko przez obiekty.
+`{{step}} → {{outcome}}: {{output}}{{error}}`, więc wiersz pokazuje, co krok przekazał
+dalej albo dlaczego zawiódł. Może używać:
+
+| Odwołanie | Zapisuje |
+|---|---|
+| `{{step}}` | Nazwę kroku |
+| `{{outcome}}` | Wyjście, którym krok wyszedł, albo `error` |
+| `{{output}}`, `{{output.record.id}}` | Całe wyjście kroku jako zwarty JSON albo jedno jego pole |
+| `{{input}}`, `{{input.prompt}}` | To, z czym krok wywołano, albo jedno jego pole |
+| `{{error}}` | Komunikat błędu nieudanego kroku |
+| `{{error.code}}`, `{{error.message}}` | Kod albo komunikat błędu |
+
+Goła ścieżka, na przykład `{{record.id}}`, czyta wyjście, tak jak `{{output.record.id}}`.
+Krok, którego wyjście ma pole o nazwie `output` lub `input`, czyta je przez korzeń, jako
+`{{output.output}}`. Odwołanie, które nie daje się rozwiązać, jest puste, tak samo jak
+indeks listy: ścieżki przechodzą tylko przez obiekty. Wejście jest znane, gdy krok kończy
+się lub zawodzi w swojej własnej próbie; zamykający wiersz pętli i wynik, który dotarł
+późno, nie mają wejścia, więc `{{input}}` nic tam nie zapisuje. Wiersz jest ucinany po
+2000 znakach.
+
+Wpisanie `{{` w wiadomości wyświetla `step`, `outcome`, `output`, `input` i `error`;
+pisz dalej, a pojawią się pola samego kroku, każde z informacją, co zawiera. **{ }**
+obok wiadomości wstawia jedno z tych pięciu w miejscu kursora. Odwołanie, którego krok
+mieć nie może, jest podkreślone.
 
 **Outputs** wybiera, które wyniki zapisują linię. Domyślnie każde wyjście; zaznacz
 mniej, aby logować tylko je, a usuń szybki log, aby nie logować nic. Szybki log nie
@@ -524,8 +610,7 @@ Wiersz nie jest zapisywany dla kroku pominiętego, wyłączonego lub nigdy niero
 ani dla takiego, który [ponowienie od nieudanego kroku](#running-a-workflow) ponownie
 wykorzystało zamiast uruchomić. Log nigdy nie zmienia przebiegu: wiadomość, której nie
 da się zapisać, jest pomijana, a przebieg toczy się dalej tak, jak by się toczył. Przebieg
-testowy też zapisuje wiersze, oznaczone jako testowe, a wiersz z kroku, który przekazał
-przypięte dane testowe, jest oznaczony jako przypięty.
+testowy też zapisuje wiersze, oznaczone jako testowe, a wiersz z przypiętego kroku jest oznaczony jako przypięty.
 
 Wiersze są przechowywane razem z przebiegiem i usuwane razem z nim, gdy retencja historii
 usuwa przebieg (zob. [Ustawienia workflow](#workflow-settings)). Czytasz je na
@@ -636,7 +721,7 @@ praca.
 
 ## Informacja zwrotna walidacji { #validation-feedback }
 
-Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
+Edytor sprawdza graf podczas edycji. Przed testowaniem niekompletne kroki mają neutralny znacznik konfiguracji, a kanwa pokazuje **Finish setup**. Rozwiń znacznik, aby zobaczyć listę i przejść do kroku. Podsumowanie obok kanwy wymienia te same problemy - wyciszone do pierwszego testu lub publikacji, potem bursztynowe - a kliknięcie problemu otwiera jego krok. Testowanie lub publikacja ujawnia błędy, a opuszczenie pustego wymaganego pola pokazuje komunikat przy nim. Publikacja pozostaje zablokowana do usunięcia wszystkich problemów walidacji.
 
 Ustawienia kroku pozostają krótkie. To, czego krok potrzebuje, i to, co już ustawiłeś,
 widać od razu; opcjonalne ustawienia wciąż z wartościami domyślnymi czekają za
@@ -728,6 +813,10 @@ zmianami. **Show this version** wraca do samej wersji.
 
 **Settings** grupuje czas i obsługę błędów, historię i retencję oraz limity w rozwijanych sekcjach. Sekcje ze zmienionymi wartościami są początkowo otwarte. Strona uruchomień zaczyna się od historii; **Live performance** rozwija statystyki opublikowanych uruchomień. Runs i Logs trzymają dodatkowe kontrolki pod **Filters**. Odrzucony filtr uruchomienia z linku automatycznie odsłania swoje pole i błąd.
 
+Zarówno wspólna historia wszystkich workflow, jak i historia jednego workflow
+pokazują krótki identyfikator runa. Wybierz go, aby otworzyć run. Użyj przycisku
+kopiowania w wierszu historii lub w nagłówku szczegółów runa, aby skopiować pełny UUID.
+
 Wyniki inline mają wspólne limity: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB na run) i `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB łącznie dla zachowanych runów). Rezerwacje obejmują kompaktowe wyniki prób, również syntetyczne wyjścia pętli, oraz możliwe kopie w wyniku runa, odpowiedzi webhooka i błędzie. Nie mierzą fizycznego storage PostgreSQL ani nie zastępują polityki całego deploymentu. Małe końcowe rekordy błędu mogą przekroczyć pełny limit, aby zamknąć przebieg. `WORKFLOW_INLINE_RESULT_LIMIT` nie da się ominąć routingiem błędów; koszty pozostają, efekty nie są automatycznie ponawiane. Handler mógł już wykonać działanie przed odmową zapisu wyniku. Użyj referencji do plików albo retencji historii, która zwalnia rezerwacje.
 
 Wznowiony agent zachowuje ciaśniejszy limit: zapisany na pauzie albo sumę dotychczasowego kosztu i aktualnie pozostałego budżetu workflow. Wydatki równoległych gałęzi podczas oczekiwania na approval nie przywracają dawnego zapasu. Każdy przypadek eval zużywa jednostkę limitu runów, również wewnątrz paczki; wyczerpane przypadki są zapisane jako refused. Pierwsza rezerwacja żądania HTTP jest zaliczana pierwszemu przypadkowi.
@@ -802,10 +891,30 @@ zawiódł, pokazuje błąd pod swoją kartą i raz się trzęsie.
 
 Połączenie mówi, ile elementów nim przeszło, gdy krok przed nim przekazał listę, a
 pasek na dole mówi, jak run stoi, z **Open run** do jego strony. Dopóki run trwa,
-kwadrat obok **Test draft** go zatrzymuje, bez pytania. Kanwa zachowuje run po jego końcu;
-następna edycja go ukrywa i zostawia pasek z informacją, że graf się od tego czasu
-zmienił, nadal z **Open run**. Krok,
-który poczekał i poszedł dalej, liczy jedną próbę, nie dwie.
+kwadrat obok **Test draft** go zatrzymuje, bez pytania. Kanwa zachowuje run po jego końcu, a edycja
+szkicu zachowuje stany jego kroków: krok zmieniony od runa albo dodany nie pokazuje
+żadnego, a pasek mówi **Draft changed since last run**, nadal z **Open run**.
+Przesunięcie karty, zmiana nazwy i przypięcie danych nie liczą się jako edycja.
+
+Gdy przebieg testowy zawiedzie, pasek oferuje **Continue**. Uruchamia on przebieg
+testowy bieżącego szkicu od nieudanego kroku: kroki przed nim, których od tego czasu nie
+zmieniono, przekazują to, co wytworzyły w nieudanym runie, i widnieje przy nich
+**Reused**, a nieudany krok i wszystko po nim działa. Poprawiasz więc krok i idziesz dalej
+od niego, bez ponownego uruchamiania wcześniejszych.
+
+Kroki decydujące o drodze - gałąź,
+pętla, zatwierdzenie, decyzja - działają ponownie, więc zatwierdzenie pyta jeszcze raz,
+a decyzja może pójść inną drogą. Błąd wewnątrz pętli wznawia od pętli.
+
+Pętla przed nieudanym krokiem
+wykonuje całe swoje ciało ponownie dla każdego elementu, więc e-mail, żądanie albo zapis
+do tabeli w niej dzieje się jeszcze raz; zmiana w ciele pętli liczy się jako zmiana pętli. **Continue** nie
+jest oferowane, gdy zawiódł sam wyzwalacz albo wejście runa zawiera plik. **Test draft**
+zawsze startuje od początku, a **Retry from failed step** ponawia własną wersję
+nieudanego runa. Na liście runów kontynuowany run widnieje jako **Draft (test) ·
+continued from** jego krok.
+
+Krok, który poczekał i poszedł dalej, liczy jedną próbę, nie dwie.
 **Test draft** czeka, dopóki zmiana się zapisuje, i mówi, czemu nie może ruszyć, gdy szkic
 ma problemy.
 
@@ -877,13 +986,39 @@ krok, iteracja po iteracji, są obok.
 Lista zawiera kroki, które się zaczęły, w kolejności startu. Błędy pozostają
 widoczne, nawet jeśli krok zawiódł przed startem. Pozostałe kroki, które się nie
 zaczęły, widać tylko na kanwie; pominięte są wyszarzone. Kliknięcie wiersza kroku
-w pętli pokazuje jego wejście i wyjście w tej iteracji. Trwający run odświeża się co kilka sekund, a **Cancel run** go zatrzymuje i wycofuje liczniki, które ustawiły jego czekające kroki. Jego **Files** wymieniają to, co zapisały jego kroki - pobrany plik, wyrenderowaną stronę, wynik skryptu - każde do pobrania.
+w pętli pokazuje jego wejście i wyjście w tej iteracji.
+
+Trwający run odświeża się co kilka sekund. **Anuluj run** blokuje uruchamianie kolejnych kroków i wycofuje pracę z kolejki, w tym liczniki czasu. Rozpoczęta już praca zewnętrzna może trwać dalej, także w sandboxie. Szczegóły anulowanego runu pokazują kroki oczekujące na wynik i odświeżają się, dopóki trwa choć jedna próba. Kroki pozostają na liście, jeśli wynik próby jest niepewny.
+
+W sekcji **Pliki** pobierzesz to, co zapisał run, na przykład wyrenderowaną stronę albo wynik skryptu.
+
+Gdy agent w workflow zada Ci pytanie, wybierz **Odpowiedz** w
+[Inbox](console.md#the-inbox) w widoku **Wszystkie** lub **Pilne**. Link otwiera
+run i przenosi fokus do formularza odpowiedzi dla oczekującego kroku. Jeśli
+czeka kilka kroków, każdy ma osobny wpis. Dostajesz też powiadomienie: osoba,
+której zadano pytanie, otrzymuje powiadomienie **Zatwierdzenia i pytania w przepływach**
+(Workflow approvals and questions), które podaje agenta i workflow i otwiera run.
 
 Run czekający na krok [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-widać w zakładce **Zatwierdzenia (Approvals)** w Activity. Gdy krok ma ustawione **Let the approver
-edit** i powiązaną propozycję, na przykład przygotowaną odpowiedź, zatwierdzający
-zmienia ją tam w edytorze, z przyciskami **Przywróć oryginał (Restore original)** i
-**Pokaż zmiany (Show changes)**, i zatwierdza swoją wersję. Krok przekazuje wtedy
+widać w skrzynce odbiorczej osoby zatwierdzającej oraz w zakładce **Zatwierdzenia (Approvals)**
+w Activity. Wybierz **Sprawdź propozycję**, aby otworzyć dokument i podjąć decyzję
+w oknie przeglądu. Markdown otwiera się jako sformatowany tekst. Jeśli krok
+zezwala na edycję, wybierz **Edytuj**, aby zmienić Markdown, lub edytuj propozycję
+w zwykłym tekście bezpośrednio. Przed zatwierdzeniem swojej wersji możesz użyć
+**Przywróć oryginał (Restore original)** lub **Pokaż zmiany (Show changes)**.
+
+Gdy run czeka na człowieka, jego strona to pokazuje. Na liście kroków czekający
+krok ma pod swoim czasem napis **Czeka na decyzję** (Waiting for a decision) lub
+**Czeka na odpowiedź** (Waiting for an answer). Panel **Czeka na Twoją decyzję**
+(Waiting on your decision) nad kanwą wymienia to, o czym możesz tam zdecydować:
+prośbę kroku **Ask for approval** albo zapisu przez
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call) oraz wywołanie
+narzędzia, na którym zatrzymał się agent w kroku agenta. To ostatnie jest
+zatwierdzeniem samego agenta, o którym decydują osoby dopuszczone przez ustawienia
+zatwierdzeń agenta, więc jest też w zakładce **Zatwierdzenia (Approvals)**.
+Pytania zachowują swój formularz odpowiedzi poniżej.
+
+Krok przekazuje wtedy
 dalej `final`, `original` i `edited`, więc kolejny krok wysyła to, co osoba
 zatwierdziła. Decydujący, którego krok nie wskazuje, widzi propozycję tylko do odczytu, a
 prośba rozstrzygnięta ze zmienioną wersją ma pod **Zdecydowane (Decided)** znacznik
@@ -913,7 +1048,9 @@ podlinkować. **Runs** na liście workflow pokazuje przebiegi wszystkich workflo
 razem. Na stronie przebiegu kliknięcie kroku pokazuje jego **Input** i **Output** z
 tego przebiegu. Wiersze, które zapisał [szybki log](#quick-log) kroku, widać pod krokiem.
 
-**Retry from failed step** rozpoczyna nowy przebieg tej samej wersji z tym samym wejściem. Wykorzystuje wyniki zakończonych kroków i wywołań bloku Pythona, nie powtarzając ich zapisów. Pętla działa ponownie i wykorzystuje zakończone pomyślnie kroki każdego elementu. Krok Resume link generuje nowy adres: adres poprzedniego przebiegu nie może wznowić nowego.
+**Retry from failed step** rozpoczyna nowy przebieg tej samej wersji z tym samym wejściem. Wykorzystuje wyniki zakończonych kroków i wywołań bloku Pythona, nie powtarzając ich zapisów. Pętla działa ponownie i wykorzystuje zakończone pomyślnie kroki każdego elementu. Krok Resume link generuje nowy adres: adres poprzedniego przebiegu nie może wznowić nowego. Krok użyty ponownie pokazuje **Reused**, nigdy **Running**, z czasem, jaki zajął w runie, który go wykonał, i linkiem do tego runa; podsumowanie runa liczy kroki użyte ponownie. Krok, który w przebiegu testowym przekazał przypięte dane, pokazuje **Pinned**.
+
+Nieudany krok **Run an agent** pokazuje **Open agent run**, który otwiera własny run agenta z każdym wywołaniem modelu i narzędzia aż do błędu, oraz **Error reference** do podania, gdy pytasz o ten błąd.
 
 **Debug in editor** przypina do kroków wersji
 roboczej to, co każdy krok poza pętlą przekazał w tym przebiegu, więc przebieg
@@ -945,8 +1082,11 @@ runa, jest oznaczony **Finished after the run stopped**, a ponowienie go używa.
 **Logs**, w menu **More** w nagłówku edytora, wyświetla to, co szybkie logi workflow
 zapisały w jego przebiegach, od najnowszych: kiedy, krok, jego wynik i wiadomość. Zawęż
 wiersze po **Step**, **Outcome** i **Written** (ostatnia godzina, doba, tydzień albo 30
-dni), przeszukaj wiadomości i włącz **Include test runs** - dopóki tego nie zrobisz,
-przebiegi testowe są pominięte. Aby zobaczyć wiersze jednego przebiegu, wklej jego
+dni), przeszukaj wiadomości. Przebiegi testowe są domyślnie na liście, bo szybki log przydaje
+się najbardziej podczas testowania: przełącznik **Test runs** obok wyszukiwania je
+ukrywa. **Last run only** pokazuje wiersze najnowszego runa, który coś zapisał, i podąża
+za nowym runem, gdy startuje. Alerty liczą tylko prawdziwe runy, niezależnie od tego, co
+pokazuje strona. Aby zobaczyć wiersze jednego przebiegu, wklej jego
 identyfikator w polu **Run** albo wpisz kilka pierwszych znaków (co najmniej cztery);
 **Show only this run** przy wierszu wypełnia to pole, a **See in Logs** na stronie
 przebiegu otwiera log przefiltrowany do tego przebiegu. Wiersz otwiera przebieg, który
@@ -1003,6 +1143,13 @@ tego wyzwalacza.
 **Manual** to wyzwalacz, który osoba uruchamia przyciskiem **Test draft**; **API request** to ten, który wywołuje system, a **Trigger** pokazuje jego endpoint i przykładowe żądanie. Daj któremuś **pola wejścia**, a run poprosi o to, czego potrzebuje: **Test draft** i **Start a run** pokazują formularz z jednym polem na każde pole zamiast
 JSON-a, z typem pola, a wywołanie API, którego wejście nie pasuje, jest odrzucane z
 listą błędnych pól. Zobacz [core.input](reference/workflow-nodes.md#core-input).
+
+Gdy nie ma pól wejścia, okno prosi o JSON. Błąd wskazuje wiersz, kolumnę i sposób
+poprawki, a **Format JSON** porządkuje wpisany tekst. Przy polach każde pole pokazuje swój
+typ. Okno zaczyna od wejścia Twojego ostatniego testu. **Keep this input for test runs**
+przypina je do wyzwalacza, więc **Test draft** startuje od razu z zachowanymi wartościami.
+Pyta ponownie, gdy zachowane wejście zawiera plik albo serwer je odrzuci. **Change test
+input** w dymku przypiętych kroków otwiera okno ponownie.
 
 Dla zagnieżdżonych obiektów i tablic skonfiguruj opcjonalne `input_schema`
 JSON Schema Draft 2020-12 w **Manual**, **API request** lub **Called by a workflow**
@@ -1180,6 +1327,8 @@ oraz **Label** dokładnie - uruchamia run jako członek, który opublikował wor
 
 **Check for new mail every** w bloku skrzynki w kroku zmienia ten takt (1, 5, 15, 30 lub 60 minut). To ustawienie skrzynki i dotyczy każdego triggera na niej.
 
+**Use another account** w tym samym bloku podłącza skrzynkę ponownie innym kontem, po potwierdzeniu. Użyj go, gdy podłączone konto nie może otworzyć skrzynki, którą czytają wyzwalacze, na przykład konto gościa. Nowe konto zastępuje stare dla każdego wyzwalacza i kroku na tym portalu. Wymaga uprawnienia do zarządzania połączeniami. Google prosi o wybór konta, nawet gdy w przeglądarce aktywne jest tylko jedno konto.
+
 **Sender contains** czyta adres nadawcy, nigdy nazwę wyświetlaną: `@acme.com`
 pasuje dokładnie do tej domeny, a nie do jej poddomen, pełny adres pasuje do tego
 adresu, a inny tekst do fragmentu adresu. Gdy jest ustawiony, wiadomość musi też
@@ -1294,13 +1443,17 @@ Deklaruje pola tak jak **Manual**, a krok **Run a workflow** innego workflow, kt
 oferuje tylko tak opublikowane workflow, uruchamia go z powiązanym wejściem,
 sprawdzonym najpierw względem tych pól.
 
-Krok czeka na wywołany przebieg i przekazuje
-jego `output` albo od razu idzie dalej, gdy **Wait for it to finish** jest wyłączone.
-Wywołany przebieg jest powiązany z wywołującym w obie strony - jego strona mówi
-**Called by** ten przebieg, a wiersz kroku na stronie wywołującego otwiera przebieg,
-który krok uruchomił - i widać go na stronach przebiegów jak każdy inny. Przebieg
-uruchomiony przez workflow błędów mówi, niepowodzenie którego przebiegu go uruchomiło. Wywołanie z powrotem workflow, który już działa w łańcuchu, albo głębsze
-niż pięć wywołań, zostaje odrzucone.
+Krok czeka na wywołany run i przekazuje jego `output` albo od razu przechodzi
+dalej, gdy opcja **Wait for it to finish** jest wyłączona. Z poziomu kroku na
+stronie wywołującego runa możesz otworzyć run, który ten krok uruchomił.
+W historii i szczegółach runa pozycja **Wywołane przez (Called by)** prowadzi
+do bezpośrednio wywołującego runa i podaje nazwę workflow oraz krótki
+identyfikator runa. Run uruchomiony po błędzie zawiera link do nieudanego runa.
+Linki są widoczne, gdy możesz otworzyć run źródłowy. Ponowienie ma osobny link
+do runa, który ponawia.
+
+Wywołanie workflow, który już działa w łańcuchu, albo przekroczenie pięciu
+poziomów wywołań powoduje odrzucenie wywołania.
 
 Wywołany workflow dziedziczy pozostały budżet przebiegu nadrzędnego i wcześniejszy
 termin zakończenia. Jego koszt powiększa koszt nadrzędny; `own_cost` podaje wyłącznie

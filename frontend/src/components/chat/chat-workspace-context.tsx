@@ -29,16 +29,16 @@ interface Workspace {
   shared: boolean;
   activePanel: WorkspacePanel | null;
   lastPanel: WorkspacePanel | null;
+  /** The workspace opened from closed, rather than moved between its panels. */
+  arriving: boolean;
   environment: WorkspaceEnvironment | null;
   environmentPanels: readonly WorkspaceEnvironment[];
   openEnvironment: (kind: WorkspaceEnvironment, from?: HTMLElement | null) => void;
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
   close: () => void;
   browserId: string | null;
-  fullscreen: boolean;
-  setFullscreen: (fullscreen: boolean) => void;
   selection: Selection;
-  showVisual: (id: string, fullscreen: boolean) => void;
+  showVisual: (id: string) => void;
   release: (id: string) => void;
   slot: HTMLElement | null;
   setSlot: (slot: HTMLElement | null) => void;
@@ -101,8 +101,15 @@ export function ChatWorkspaceProvider({
   const [activePanel, setActivePanel] = useState<WorkspacePanel | null>(
     browserId ? "browser" : null,
   );
-  const [fullscreen, setFullscreen] = useState(false);
   const [lastPanel, setLastPanel] = useState<WorkspacePanel | null>(null);
+  // Opening from closed slides the panel in; a switch between its tabs, and a
+  // panel already open when the chat loads, do not.
+  const [shownPanel, setShownPanel] = useState(activePanel);
+  const [arriving, setArriving] = useState(false);
+  if (shownPanel !== activePanel) {
+    setShownPanel(activePanel);
+    setArriving(shownPanel === null && activePanel !== null);
+  }
   const close = useCallback(() => {
     setActivePanel(null);
     requestAnimationFrame(() => {
@@ -136,11 +143,10 @@ export function ChatWorkspaceProvider({
     [rememberOpener, closeSources],
   );
   const showVisual = useCallback(
-    (id: string, expanded: boolean) => {
+    (id: string) => {
       rememberOpener();
       closeSources();
       setSelection({ id });
-      setFullscreen(expanded);
       setActivePanel("visuals");
       setLastPanel("visuals");
     },
@@ -178,7 +184,6 @@ export function ChatWorkspaceProvider({
       setEnvironment(null);
       setBrowserEnvironment(false);
       setActivePanel(null);
-      setFullscreen(false);
     }
   }
   useEffect(() => {
@@ -186,9 +191,9 @@ export function ChatWorkspaceProvider({
   }, [activePanel, closeSources]);
   useLayoutEffect(() => {
     if (!mainChat || !setWorkspaceOpen) return;
-    setWorkspaceOpen(activePanel !== null && !fullscreen);
+    setWorkspaceOpen(activePanel !== null);
     return () => setWorkspaceOpen(false);
-  }, [mainChat, setWorkspaceOpen, activePanel, fullscreen]);
+  }, [mainChat, setWorkspaceOpen, activePanel]);
   return (
     <Context.Provider
       value={{
@@ -196,14 +201,13 @@ export function ChatWorkspaceProvider({
         shared,
         activePanel,
         lastPanel,
+        arriving,
         environment,
         environmentPanels,
         openEnvironment,
         openPanel,
         close,
         browserId,
-        fullscreen,
-        setFullscreen,
         selection,
         showVisual,
         release,
@@ -241,8 +245,7 @@ export function useVisualWorkspace(id: string) {
   return {
     ...workspace,
     open: workspace.activePanel === "visuals" && workspace.selection?.id === id,
-    fullscreen: workspace.fullscreen,
-    show: (fullscreen = false) => workspace.showVisual(id, fullscreen),
+    show: () => workspace.showVisual(id),
   };
 }
 
@@ -262,8 +265,7 @@ export function VisualWorkspaceSlot() {
   const workspace = useContext(Context);
   const setSlot = workspace?.setSlot;
   const ref = useCallback((node: HTMLDivElement | null) => setSlot?.(node), [setSlot]);
-  if (!workspace?.selection || workspace.activePanel !== "visuals" || workspace.fullscreen)
-    return null;
+  if (!workspace?.selection || workspace.activePanel !== "visuals") return null;
   return (
     <div
       ref={ref}

@@ -1,5 +1,5 @@
 ---
-source_sha: "735043faa54d"
+source_sha: "8730923b2e33"
 ---
 
 # Glosario { #glossary }
@@ -35,7 +35,7 @@ tal como se ven en pantalla.
 | Knowledge base | Documentos que un agent busca y cita | `collection` |
 | Knowledge gap | Un tema de preguntas que una knowledge base no pudo responder, agrupadas por significado; Improve las cuenta como **Missing from the knowledge base** | `knowledge_gap_topic` |
 | App | Una página que publica un agent, como un informe o un pequeño panel | `artifact` |
-| Architect | El asistente en la esquina de cada página, que puede construir agents contigo | `platform-assistant` |
+| Architect | El asistente opcional en la esquina de cada página, desactivado por defecto, que puede construir agents contigo | `platform-assistant` |
 | System agent | Un agent que ejecuta la propia plataforma, como un juez, el gap drafter o el gap classifier; aparece aparte en **System agents** | `kind` distinto de `agent` |
 | Asistente de autoría | Sugiere cambios a un agent, un skill o un archivo de contexto a partir de respuestas valoradas negativamente; una persona decide cada uno | `authoring` |
 | Sugerencia | Un cambio propuesto al draft, que se acepta, edita o descarta por separado | `spec_proposal_hunk` |
@@ -48,7 +48,7 @@ tal como se ven en pantalla.
 | En la consola | Qué es | En la API y el spec |
 |---|---|---|
 | Chat | La conversación web con un agent | `conversation` |
-| Channel | Slack, Telegram, Mattermost, Discord o Matrix, donde las personas hablan con un agent | `channel_bot` |
+| Channel | Slack, Telegram, Mattermost, Teams, Discord, Matrix o WhatsApp, donde las personas hablan con un agent | `channel_bot` |
 | Routine | Un agent que se ejecuta solo, con un horario o un evento | `trigger` |
 | Suite de evals | Un dataset con el que se mide un agent, ejecutado con un horario, al publicar o promocionar, o tras un cambio | `eval_suite` |
 | Run | Una vez que un agent respondió, con su coste y sus pasos | `agent_run` |
@@ -71,6 +71,8 @@ tal como se ven en pantalla.
 | Group | Un departamento o equipo con el que se comparten agents, skills y conocimiento | `group` |
 | Lead | Un miembro del grupo que decide quién más está en él | `is_lead` |
 | Approval | Una llamada a herramienta que espera a que una persona la permita | `approval` |
+| Routine access | Lo que una rutina puede alcanzar y, por herramienta, Run freely, Ask first u Off | `GET`/`PUT /agents/{id}/triggers/{trigger_id}/access` |
+| Trust the agent | Un horario que sigue las fuentes de su agent sin una nueva revisión | `mode: trust_agent`, `routines_may_trust_agent` |
 | Budget | Un límite de gasto que detiene los runs al alcanzarse | `budget` |
 | Guardrails | Comprobaciones que redactan o bloquean lo que pasa por un run | `guardrails` |
 | Vault | Donde se guardan claves y tokens, sellados y nunca más mostrados | `secret` |
@@ -131,6 +133,26 @@ se describe en [Capabilities](capabilities.md).
 | Ask the user | `ask_user` |
 | Borradores | `drafts` |
 | Web browser | `browser_use` |
+| Word | `word` |
+| IMAP mail | `imap_mail` |
+| Odoo Contacts | `odoo_contacts` |
+| Odoo CRM | `odoo_crm` |
+| Odoo Sales | `odoo_sales` |
+| Odoo Invoicing | `odoo_accounting` |
+| Odoo Inventory | `odoo_inventory` |
+| Odoo Projects | `odoo_projects` |
+| Slack | `slack` |
+| Teams | `teams` |
+| Excel | `excel` |
+| OneDrive / SharePoint | `microsoft_files` |
+| Outlook Calendar | `outlook_calendar` |
+| Outlook mail | `outlook_mail` |
+| Google Slides | `google_slides` |
+| Google Sheets | `google_sheets` |
+| Google Docs | `google_docs` |
+| Google Drive | `google_drive` |
+| Google Calendar | `google_calendar` |
+| Gmail | `gmail` |
 | Chat channel lookup | `channel_tools` |
 | Aplicaciones de chat conectadas | `channel_actions` |
 | Llamadas telefónicas | `phone_calls` |
@@ -151,7 +173,6 @@ se describe en [Capabilities](capabilities.md).
 | Memory | `memory_files` |
 | Mirage (terminal virtual) | `mirage` |
 | Planning | `planning` |
-| Proyectos | `projects` |
 | Work while tools run | `background_tools` |
 | Temas en segundo plano | `background_tasks` |
 | Watch a command | `monitor` |
@@ -162,6 +183,9 @@ se describe en [Capabilities](capabilities.md).
 | Text to speech | `text_to_speech` |
 | Thinking | `thinking` |
 | Tool output limits | `tool_output_limits` |
+| Run limits | `run_limits` |
+| Verificación obligatoria | `require_verification` |
+| Comprobación de finalización | `completion_check` |
 | Tool search | `tool_search` |
 | Video generation | `video_generation` |
 | Visuals | `visuals` |

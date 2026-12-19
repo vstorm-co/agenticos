@@ -1,5 +1,5 @@
 ---
-source_sha: "e285fa042b05"
+source_sha: "1327fe03870b"
 ---
 
 # Spec agenta { #the-agent-spec }
@@ -21,9 +21,37 @@ systemową, którą zna platforma (data i godzina, zalogowana osoba i jej
 który zegar czyta `{{current_time}}`. Publikacja odrzuca nazwę, która nie jest
 żadną z nich.
 
+`{{platform_name}}` to nazwa ustawiona w Admin → Settings → Identity albo `AgenticOS`,
+gdy żadnej nie ustawiono, a `{{channel}}` nazywa nią konsolę webową („the AgenticOS
+console”). Zobacz, [dokąd trafia nazwa wdrożenia](../deployment.md#identity). Agent, który
+definiuje własną zmienną `platform_name`, zachowuje jej wartość: nazwa stała się
+zmienną systemową dopiero wtedy, gdy agenci mogli już ją definiować.
+
 `{{language}}` to zapisany język konta osoby, w imieniu której działa run, podany jako nazwa języka (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese lub Ukrainian). Gdy run nie ma osoby albo obsługiwanej preferencji, wartością jest English; runy bez nadzoru nie przejmują języka autora publikacji.
 
 Briefing osoby traktuje tę wartość jako rezerwę: jawne wymagania językowe agenta i prośby użytkownika zachowują priorytet instrukcji; poza tym odpowiedź podąża za bieżącą wiadomością, przy niejednoznaczności za ustalonym językiem rozmowy, a dopiero potem za preferencją konta. Cytowane źródła i wyniki narzędzi nie ustalają języka odpowiedzi. Opublikowane instrukcje pozostają niezmienne: jeśli starsza kopia AgenticOS jawnie nakazuje język konta, przejrzyj ją i opublikuj nową wersję, aby zastosować ten domyślny wybór języka rozmowy. Zachowaj celowe instrukcje agentów o stałym języku.
+
+Cztery zmienne systemowe czytają stan platformy, a nie żądanie, i run czyta każdą
+tylko wtedy, gdy wymieniają ją instrukcje jego własnego agenta:
+
+| Zmienna | Co zawiera |
+|---|---|
+| `{{automations}}` | Rutyny i obserwacje tego agenta, które ustawiła ta osoba: harmonogram, następne uruchomienie, czy są włączone, wstrzymane albo zatrzymane, i błąd ostatniego runu |
+| `{{waiting_for_user}}` | Zatwierdzenia czekające na tę osobę, jej nieprzeczytane karty w Inboxie i zadania na dziś lub zaległe, w jej strefie czasowej |
+| `{{user_connections}}` | Własne konta i serwery MCP tej osoby oraz te organizacji, i czy każde jest połączone, wymaga zalogowania lub jest wyłączone |
+| `{{user_role}}` | Rola tej osoby w organizacji i uprawnienia, które jej daje, zawężone zakresami klucza API |
+
+Czyta się je jako ta osoba, w jej uprawnieniach, i wpisuje tylko tam, gdzie odpowiedź
+czyta wyłącznie ona: w jej własnym czacie, w wiadomości prywatnej albo w jej własnej
+rutynie z harmonogramu. Czat grupowy, czat udostępniony komukolwiek lub linkiem, czat projektu,
+gość, klucz API, wyzwalacz zdarzenia i przebieg cytujący to, co napisali inni, na przykład
+agent wypełniający kolumnę tabeli, dostają zdanie, że stanu tu nie widać.
+
+Rutyna nie
+może czytać Inboxu, więc jej `{{waiting_for_user}}` mówi o tym i wymienia tylko zadania.
+Delegaci czytają te same wartości; zmienna stanu, której nie wymienia własny agent runu,
+jest pusta. Listy kończą się na dziesięciu pozycjach i mówią, ile zostało. Agent, który
+ma własną zmienną o jednej z tych nazw, zachowuje jej wartość.
 
 ::: app.agents.spec.PromptVariableSpec
 

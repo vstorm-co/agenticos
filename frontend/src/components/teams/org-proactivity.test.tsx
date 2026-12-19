@@ -10,8 +10,8 @@ import type { Organization } from "@/types";
 import { Perm, type Permission } from "@/types/permissions";
 
 /**
- * The organization's proactivity (#2301): off until turned on, never on a model
- * nobody chose, its schedule its own - and the welcome message beside it, each
+ * The organization's proactivity (#2301): on without a model waits for one
+ * (#3959), never runs on a model nobody chose, its schedule its own - and the welcome message beside it, each
  * shown only to whoever may change it.
  */
 
@@ -70,6 +70,7 @@ vi.mock("@/hooks", () => ({
     ],
   }),
   useSecrets: () => ({
+    refetch: vi.fn(),
     secrets: [
       { id: "key-1", name: "Anthropic", hint: "1234", purpose: "anthropic", kind: "api_key" },
       {
@@ -158,7 +159,7 @@ describe("OrgProactivity", () => {
     "requires the target tenant before exposing profiles (%s)",
     async (tenantId) => {
       state.tenantId = tenantId;
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const { rerender } = render(<OrgProactivity org={org(ON)} />);
       expect(screen.queryByRole("radio", { name: /Haiku/ })).toBeNull();
       expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
@@ -167,6 +168,7 @@ describe("OrgProactivity", () => {
       expect(state.switchOrg).toHaveBeenCalledWith("o1");
       rerender(<OrgProactivity org={org(ON)} />);
       expect(screen.getByRole("combobox", { name: "Model" })).toBeVisible();
+      await userEvent.click(screen.getByText(/^Use a saved model/));
       expect(screen.getByRole("radio", { name: /Haiku/ })).toHaveAttribute("aria-checked", "true");
     },
   );
@@ -181,7 +183,7 @@ describe("OrgProactivity", () => {
     expect(container).toBeEmptyDOMElement();
     state.held = [Perm.budgetsManage];
     rerender(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: /Haiku/ })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
   });
 
   it("is not shown to somebody who may change neither setting", () => {
@@ -229,16 +231,20 @@ describe("OrgProactivity", () => {
     expect(state.setProactivity).not.toHaveBeenCalled();
   });
 
-  it("starts off, and is not turned on without a model to run on", async () => {
+  it("turns on without a model and says the suggestions wait for one", async () => {
     render(<OrgProactivity org={org()} />);
     const nightly = screen.getByRole("switch", { name: "Daily briefing & suggestions" });
     expect(nightly).not.toBeChecked();
     expect(screen.getByRole("group", { name: "Model" })).toBeVisible();
 
-    expect(nightly).toBeDisabled();
     await userEvent.click(nightly);
-    expect(nightly).not.toBeChecked();
-    expect(state.setProactivity).not.toHaveBeenCalled();
+    expect(nightly).toBeChecked();
+    expect(screen.getByText(/they wait for a model/)).toBeVisible();
+    await userEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
+    expect(state.setProactivity).toHaveBeenCalledWith(
+      "o1",
+      expect.objectContaining({ proactive_enabled: true, proactive_model_profile_id: null }),
+    );
   });
 
   it("does not offer known non-chat profiles for proactive text work", async () => {
@@ -253,8 +259,11 @@ describe("OrgProactivity", () => {
       fallback_profile_ids: [],
     });
     render(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: "Haiku" })).toBeVisible();
-    expect(screen.queryByRole("radio", { name: /Voice/ })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
+    // The voice model's provider has nothing else to offer, so it is not a choice.
+    await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
+    expect(screen.getByRole("option", { name: "Anthropic" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: /openai/i })).toBeNull();
   });
 
   it("marks an already selected non-chat profile and explains why it cannot run", async () => {
@@ -269,32 +278,34 @@ describe("OrgProactivity", () => {
       fallback_profile_ids: [],
     });
     render(<OrgProactivity org={org({ ...ON, proactive_model_profile_id: "voice" })} />);
-    expect(screen.getByRole("radio", { name: "Voice" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("gpt-4o-mini-tts");
     expect(screen.getByRole("alert")).toHaveTextContent("gpt-4o-mini-tts");
   });
 
   it("lets a budget manager choose saved models without model-management controls", () => {
     state.held = [Perm.budgetsManage];
     render(<OrgProactivity org={org(ON)} />);
-    expect(screen.getByRole("radio", { name: "Haiku" })).toBeVisible();
-    expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
+    // Provider and Model choose among the saved models; no key, no adding.
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveTextContent("claude-haiku");
+    expect(screen.queryByRole("combobox", { name: "Key" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Remove Haiku/ })).toBeNull();
   });
 
   it("creates and selects a model through the Builder picker before saving proactivity", async () => {
-    state.held = [Perm.budgetsManage, Perm.connectionsManage];
+    state.held = [Perm.budgetsManage, Perm.modelsManage];
     render(<OrgProactivity org={org(ON)} />);
     expect(screen.getByRole("combobox", { name: "Provider" })).toHaveTextContent("Anthropic");
-    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
-    await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
-    await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
     await userEvent.click(
       screen.getByRole("button", { name: "Connection settings · Anthropic · Default API" }),
     );
     await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
     await userEvent.click(screen.getByRole("option", { name: /Anthropic backup/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    // Picking the model is the choice: it saves without an "Add model" to press.
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
+    await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
+    expect(screen.queryByRole("button", { name: "Add model" })).toBeNull();
     await waitFor(() =>
       expect(state.createModel).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -315,7 +326,7 @@ describe("OrgProactivity", () => {
   it.each(["success", "failure"])(
     "waits for profile creation before saving settings (%s)",
     async (outcome) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const creation = Promise.withResolvers<ModelProfile>();
       state.createModel.mockReturnValueOnce(creation.promise);
       const first = state.profiles[0]!;
@@ -324,7 +335,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
       expect(state.setProactivity).not.toHaveBeenCalled();
       await act(async () => {
@@ -346,7 +356,7 @@ describe("OrgProactivity", () => {
   it.each(["o1", "o2"])(
     "keeps a newer stored model in organization %s after late creation",
     async (targetOrg) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const creation = Promise.withResolvers<ModelProfile>();
       state.createModel.mockReturnValueOnce(creation.promise);
       const first = state.profiles[0]!;
@@ -354,7 +364,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       expect(state.createModel).toHaveBeenCalled();
 
       state.profiles = [{ ...first, id: "mp-2", label: "Second organization model" }];
@@ -382,7 +391,7 @@ describe("OrgProactivity", () => {
   ])(
     "keeps the newer saved choice $choices when creation finishes",
     async ({ choices, expected }) => {
-      state.held = [Perm.budgetsManage, Perm.connectionsManage];
+      state.held = [Perm.budgetsManage, Perm.modelsManage];
       const first = state.profiles[0]!;
       state.profiles.push({ ...first, id: "mp-2", label: "Second" });
       const creation = Promise.withResolvers<ModelProfile>();
@@ -391,7 +400,6 @@ describe("OrgProactivity", () => {
       await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
       await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
       await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-      await userEvent.click(screen.getByRole("button", { name: "Add model" }));
       await userEvent.click(screen.getByText(/^Use a saved model/));
       for (const choice of choices)
         await userEvent.click(screen.getByRole("radio", { name: choice }));
@@ -409,18 +417,17 @@ describe("OrgProactivity", () => {
   );
 
   it("keeps a valid creation when saved-profile metadata arrives without a newer choice", async () => {
-    state.held = [Perm.budgetsManage, Perm.connectionsManage];
+    state.held = [Perm.budgetsManage, Perm.modelsManage];
     const first = state.profiles[0]!;
     state.profiles = [];
     const creation = Promise.withResolvers<ModelProfile>();
     state.createModel.mockReturnValueOnce(creation.promise);
     const { rerender } = render(<OrgProactivity org={org(ON)} />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
+    await userEvent.click(screen.getByRole("option", { name: /1234/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
     await userEvent.type(screen.getByPlaceholderText("Search models…"), "claude-next");
     await userEvent.click(screen.getByRole("option", { name: /^Use claude-next/ }));
-    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
-    await userEvent.click(screen.getByRole("option", { name: /1234/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
     state.profiles = [first];
     rerender(<OrgProactivity org={org(ON)} />);
     await act(async () => {
@@ -466,10 +473,10 @@ describe("OrgProactivity", () => {
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Background settings saved"));
   });
 
-  it("normalizes legacy enabled suggestions without a model before saving", async () => {
+  it("keeps suggestions on without a model when saving something else", async () => {
     render(<OrgProactivity org={org({ ...ON, proactive_model_profile_id: null })} />);
-    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).not.toBeChecked();
-    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeChecked();
+    expect(screen.getByRole("switch", { name: "Daily briefing & suggestions" })).toBeEnabled();
     await userEvent.click(
       screen.getByRole("switch", { name: "Allow read-only monitoring routines" }),
     );
@@ -477,7 +484,7 @@ describe("OrgProactivity", () => {
     expect(state.setProactivity).toHaveBeenCalledWith(
       "o1",
       expect.objectContaining({
-        proactive_enabled: false,
+        proactive_enabled: true,
         proactive_model_profile_id: null,
       }),
     );
@@ -489,7 +496,7 @@ describe("OrgProactivity", () => {
       screen.getByRole("switch", { name: "Allow read-only monitoring routines" }),
     );
     // Monitoring uses its own agent; the shared budget and digest timing remain editable.
-    expect(screen.getByRole("radiogroup", { name: "Model" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Model" })).toBeVisible();
     expect(screen.getByRole("group", { name: "Days" })).toBeVisible();
     await userEvent.click(screen.getAllByRole("button", { name: "Save" })[0]!);
 
@@ -540,7 +547,8 @@ describe("OrgProactivity", () => {
 
   it("is turned on with a model from the organization's, before work, at seven", async () => {
     render(<OrgProactivity org={org()} />);
-    await userEvent.click(screen.getByRole("radio", { name: "Haiku" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Model" }));
+    await userEvent.click(await screen.findByRole("option", { name: /claude-haiku/ }));
     await userEvent.click(screen.getByRole("switch", { name: "Daily briefing & suggestions" }));
     await userEvent.click(screen.getByRole("combobox", { name: "When" }));
     await userEvent.click(

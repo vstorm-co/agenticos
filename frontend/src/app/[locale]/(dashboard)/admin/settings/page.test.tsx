@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BrandingProvider } from "@/components/branding/branding-provider";
+import { ApiError } from "@/lib/api-error";
 import { BUILT_IN_BRANDING } from "@/lib/branding";
 import { DeploymentSettingsForm } from "@/components/admin/deployment-settings-form";
 import type { DeploymentSettings, DeploymentSettingsPatch } from "@/hooks/use-deployment-settings";
@@ -61,6 +62,7 @@ const save =
   vi.fn<(changes: DeploymentSettingsPatch, callbacks: { onSuccess: () => void }) => void>();
 let settings: DeploymentSettings | null = null;
 let error: Error | null = null;
+let saveError: Error | null = null;
 let loading = true;
 vi.mock("@/hooks/use-deployment-settings", async () => {
   const actual = await vi.importActual<typeof import("@/hooks/use-deployment-settings")>(
@@ -73,14 +75,19 @@ vi.mock("@/hooks/use-deployment-settings", async () => {
       isLoading: loading,
       error,
       refetch: vi.fn(),
-      save: { mutate: save, isPending: false },
+      save: { mutate: save, isPending: false, error: saveError },
       uploadImage: { mutate: vi.fn(), isPending: false },
       clearImage: { mutate: vi.fn(), isPending: false },
     }),
   };
 });
 vi.mock("@/hooks/use-admin-organizations", () => ({
-  useAdminOrganizations: () => ({ organizations: [] }),
+  useAdminOrganizations: () => ({
+    organizations: [
+      { id: "a", name: "Acme A" },
+      { id: "b", name: "Acme B" },
+    ],
+  }),
 }));
 
 const SAVED: DeploymentSettings = {
@@ -100,6 +107,13 @@ const SAVED: DeploymentSettings = {
   announcement_level: "info",
   max_organizations_per_user: null,
   max_agents_per_organization: null,
+  max_single_file_mb: 100,
+  upload_ceiling_mb: 100,
+  chat_upload_ceiling_mb: 100,
+  stored_workspace_bytes: 160 * 1024 * 1024,
+  max_project_files_mb: 3072,
+  max_chat_files_mb: null,
+  max_knowledge_base_files_mb: 3072,
   notify_impersonated_users: false,
   personal_organizations: true,
   default_organization_id: null,
@@ -113,6 +127,7 @@ beforeEach(() => {
   settings = null;
   error = null;
   loading = true;
+  saveError = null;
   save.mockReset();
 });
 
@@ -121,9 +136,9 @@ describe("deployment settings loading", () => {
     const { container, rerender } = render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
     // Only form surfaces matter here; a decorative header may change freely.
     const formCards = () =>
-      Array.from(container.querySelectorAll('[data-slot="service-card"]')).filter(
-        (card) => card.querySelector("input,textarea,button[role=combobox]") !== null,
-      );
+      Array.from(
+        container.querySelectorAll('[data-slot="settings-card"],[data-slot="service-card"]'),
+      ).filter((card) => card.querySelector("input,textarea,button[role=combobox]") !== null);
     const cards = formCards();
     const inputs = Array.from(container.querySelectorAll("input,textarea,button[role=combobox]"));
     expect(cards.length).toBeGreaterThan(0);
@@ -137,7 +152,8 @@ describe("deployment settings loading", () => {
     expect(Array.from(container.querySelectorAll("input,textarea,button[role=combobox]"))).toEqual(
       inputs,
     );
-    expect(container.querySelector("[inert]")).toBeNull();
+    // Loaded, nothing is held inert but a folded card a person has not opened.
+    expect(container.querySelector("[inert] #app-name")).toBeNull();
     expect(screen.queryByRole("status", { name: /loading/i })).not.toBeInTheDocument();
     const name = container.querySelector<HTMLInputElement>("#app-name");
     if (name === null) throw new Error("missing name input");
@@ -145,6 +161,41 @@ describe("deployment settings loading", () => {
     fireEvent.change(name, { target: { value: "Updated" } });
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(save).toHaveBeenCalledWith({ app_name: "Updated" }, expect.any(Object));
+  });
+
+  it("shows numeric defaults and keeps chat and project totals linked until explicitly separated", async () => {
+    settings = SAVED;
+    loading = false;
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("tab", { name: "File limits" }));
+    const perFile = screen.getByLabelText("Maximum per file (MiB)");
+    expect(perFile).toBeVisible();
+    expect(screen.getByText(/160 MiB/)).toBeVisible();
+    expect(perFile).toHaveValue(100);
+    expect(screen.getByLabelText("Files per knowledge base (MiB)")).toHaveValue(3072);
+    expect(screen.getByLabelText("Files per project (MiB)")).toHaveValue(3072);
+    const chat = screen.getByLabelText("Attachments per chat (MiB)");
+    expect(chat).toHaveValue(3072);
+    expect(chat).toBeDisabled();
+    fireEvent.change(perFile, { target: { value: "101" } });
+    expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
+    fireEvent.change(perFile, { target: { value: "80" } });
+    fireEvent.change(screen.getByLabelText("Files per project (MiB)"), {
+      target: { value: "5120" },
+    });
+    expect(chat).toHaveValue(5120);
+    const linked = screen.getByRole("switch", { name: "Use the project limit" });
+    await userEvent.click(linked);
+    expect(chat).toBeEnabled();
+    fireEvent.change(chat, { target: { value: "1024" } });
+    expect(chat).toHaveValue(1024);
+    await userEvent.click(linked);
+    expect(chat).toHaveValue(5120);
+    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    expect(save).toHaveBeenCalledWith(
+      { max_single_file_mb: 80, max_project_files_mb: 5120, max_chat_files_mb: null },
+      expect.any(Object),
+    );
   });
 
   it("keeps drafts across sections and discards them without saving", async () => {
@@ -164,9 +215,35 @@ describe("deployment settings loading", () => {
     );
     await userEvent.click(screen.getByRole("tab", { name: /^Identity$/ }));
     expect(screen.getByLabelText("Name")).toHaveValue("New name");
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(screen.getByLabelText("Name")).toHaveValue("Acme");
-    expect(screen.getByRole("button", { name: /^Save$/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /^Save$/ })).not.toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("previews Member after moving a custom default and restores the saved role on return", async () => {
+    settings = {
+      ...SAVED,
+      default_organization_id: "a",
+      default_organization_role: "custom",
+      default_organization_custom_role_id: "qa",
+    };
+    loading = false;
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    await userEvent.click(screen.getByRole("tab", { name: "Access & accounts" }));
+    const role = screen.getByLabelText("Role in the default organization");
+    expect(role).toHaveTextContent("A custom role");
+    const choose = async (label: string, name: string) => {
+      await userEvent.click(screen.getByLabelText(label));
+      await userEvent.click(screen.getByRole("option", { name }));
+    };
+    await choose("Default organization", "Acme B");
+    expect(role).toHaveTextContent("member");
+    await choose("Default organization", "Acme A");
+    expect(role).toHaveTextContent("A custom role");
+    await choose("Role in the default organization", "viewer");
+    await choose("Default organization", "Acme B");
+    expect(role).toHaveTextContent("viewer");
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -183,7 +260,8 @@ describe("deployment settings loading", () => {
       expect.any(Object),
     );
     await userEvent.click(screen.getByRole("tab", { name: /^Updates & diagnostics$/ }));
-    expect(screen.getByText(/^Installed:/)).toBeVisible();
+    // The updates card lays its facts out as labelled rows.
+    expect(screen.getByText("Installed version")).toBeVisible();
   });
 
   it("reports a failed read instead of offering a default-valued form", () => {
@@ -274,5 +352,38 @@ describe("local sign-in policy", () => {
     expect(screen.getByText(/operator recovery override currently enables/)).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Allow local sign-in" })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Allow local sign-in" })).toBeEnabled();
+  });
+});
+
+describe("confirmed email addresses", () => {
+  it("saves the requirement alone", async () => {
+    loading = false;
+    settings = { ...SAVED, email_confirmation_required: false };
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    const toggle = screen.getByRole("switch", { name: "Require confirmed email addresses" });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(save).toHaveBeenCalledWith({ email_confirmation_required: true }, expect.any(Object));
+  });
+
+  it("shows why the server refused to require them", () => {
+    loading = false;
+    settings = { ...SAVED, email_confirmation_required: false };
+    const message = "Configure email delivery before requiring confirmed addresses";
+    saveError = new ApiError(400, message, {
+      error: {
+        code: "BAD_REQUEST",
+        message,
+        details: { fields: [{ field: "email_confirmation_required", message }] },
+      },
+    });
+    window.history.replaceState(null, "", "/admin/settings?section=access");
+    render(<DeploymentSettingsPage />, { wrapper: queryWrapper() });
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(
+      screen.getByRole("switch", { name: "Require confirmed email addresses" }),
+    ).toHaveAttribute("aria-invalid", "true");
   });
 });

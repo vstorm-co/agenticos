@@ -1,5 +1,5 @@
 ---
-source_sha: "75b237584572"
+source_sha: "1017d37ae720"
 ---
 
 # Usługi ML { #the-ml-services }
@@ -81,7 +81,7 @@ pliku:
 `parser` wybiera między `liteparse`, który zachowuje układ i czyta formaty
 biurowe tam, gdzie zainstalowano LibreOffice, a `pymupdf`, który czyta PDF-y i
 `.docx` i jest szybszy. Plik `.docx` czyta wybrany silnik, a nie osobny wbudowany czytnik. `chunk_size`, `chunk_overlap` i `chunking_strategy` kształtują
-przygotowane chunki; strategie to `recursive`, `fixed` i `markdown`, a czwarta
+przygotowane chunki; strategie to `recursive`, `fixed`, `markdown` i `structured`, a każda inna
 pisownia zostaje odrzucona, zamiast po cichu potraktowana jak `recursive`.
 
 `chunk_overlap` musi być **mniejszy** niż `chunk_size`. Równy jest odrzucany i nie
@@ -439,7 +439,7 @@ jednej linijce.
 ## Limity { #limits }
 
 Pojedyncze wywołanie przyjmuje do `ML_MAX_UPLOAD_SIZE_MB` megabajtów, domyślnie
-25, i tylko tyle bajtów jest odczytywanych z ciała żądania — za duże wysłanie
+100, i tylko tyle bajtów jest odczytywanych z ciała żądania — za duże wysłanie
 zostaje odrzucone, zanim w ogóle zostanie skopiowane do pamięci. Jedno skanowanie
 czyta najwyżej 200000 znaków, a skanowanie obejmujące `phone` najwyżej 10 000
 cyfr: dopasowanie numerów telefonu kosztuje dziesiątki mikrosekund na cyfrę,

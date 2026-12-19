@@ -69,7 +69,9 @@ async def _prepared(db, engine, *, model="text-embedding-3-small"):
     store = _store(engine)
     embedder, _ = await store._for_collection(kb.collection_name)
     embedder.provider.model = resolved.model
-    embedder.embed_queries = MagicMock(side_effect=lambda texts: [[0.25] * 3 for _ in texts])
+    embedder.embed_query_and_chunks = MagicMock(
+        side_effect=lambda _query, chunks: [[0.25] * 3 for _ in range(1 + len(chunks))]
+    )
     async with engine.begin() as connection:
         await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     service = RetrievalService(store, RAGSettings())
@@ -82,7 +84,7 @@ async def _run(db, ctx, child, retrieval, *, found=True, break_embedding=False):
     observed = []
     if break_embedding:
         embedder, _ = await retrieval.store._for_collection("unused")
-        embedder.embed_queries = MagicMock(return_value=[[0.5]])
+        embedder.embed_query_and_chunks = MagicMock(return_value=[[0.5]])
 
     async def answer(runner, *args, **kwargs):
         state = kwargs["isolation"].knowledge_overlay

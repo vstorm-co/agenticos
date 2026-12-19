@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "40b5934ed4c8"
 ---
 
 # Inicio de sesión con el directorio y grupos { #directory-sign-in-and-groups }
@@ -98,14 +98,17 @@ directorio se cotejan con los mapeos de todas las organizaciones:
 Los grupos se comparan sin distinguir mayúsculas de minúsculas ni espacios
 alrededor, porque todo directorio los compara así.
 
-Cuando varios mapeos coinciden en una organización, el rol es el primero de estos
-que nombre cualquiera de ellos:
+Un mapeo a Admin siempre prevalece. En los demás casos gana el mapeo con la
+**prioridad** más alta. Entre mapeos de igual prioridad, el rol es el primero de
+estos que nombre cualquiera de ellos, y un [rol personalizado](permissions.md#custom-roles)
+va después de todos:
 
 **admin → builder → operator → member → viewer**
 
 Los roles no se ordenan por una sola línea de autoridad. Un builder y un operator
-tienen cada uno algo que el otro no tiene, así que el orden se fija aquí en lugar
-de deducirse.
+tienen cada uno algo que el otro no tiene, y un rol personalizado puede ser cualquier
+cosa, así que el orden se fija aquí en lugar de deducirse. Todo mapeo empieza con
+prioridad 0; da a un mapeo hacia un rol personalizado una más alta cuando deba ganar.
 
 ### Lo que la sincronización nunca toca { #what-the-sync-never-touches }
 
@@ -175,7 +178,10 @@ La cuenta se indexa por el identificador estable del propio directorio:
 FreeIPA. No se indexa por la dirección, así que una persona que cambia de nombre
 conserva su historial. En su primer inicio de sesión la cuenta se crea según la
 [política de registro](deployment.md#who-may-register), y una cuenta existente con
-la misma dirección queda vinculada a ella.
+la misma dirección queda vinculada a ella una vez confirmada esa dirección. Una
+cuenta cuya dirección nadie confirmó se rechaza, y se envía un enlace de inicio de
+sesión a la dirección: abrirlo confirma la dirección, y el siguiente inicio de
+sesión por el directorio vincula.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

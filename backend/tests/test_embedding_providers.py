@@ -13,7 +13,9 @@ import pytest
 
 from app.core import secret_purposes
 from app.core.exceptions import BadRequestError
+from app.core.secret_kinds import SecretKind
 from app.services import model_catalog
+from app.services.ingestion_config import chosen_embedding
 from app.services.model_catalog import CatalogModel
 from app.services.rag import embedding_providers
 from app.services.rag.embedding_providers import EmbeddingModelEntry
@@ -31,10 +33,10 @@ class TestTheCatalog:
         """A collection's key is a vault entry whose purpose is the provider id.
         A provider nothing can be keyed for is a provider no collection could
         ever pay for. A keyless one is paid by nobody, so it needs no purpose."""
-        purposes = {entry.id for entry in secret_purposes.all_purposes()}
-        keyed = {entry.provider for entry in embedding_providers.providers() if not entry.keyless}
-
-        assert keyed <= purposes
+        purposes = {entry.id: entry.kind for entry in secret_purposes.all_purposes()}
+        for entry in embedding_providers.providers():
+            if not entry.keyless:
+                assert purposes[entry.provider] == entry.secret_kind
 
     def test_a_keyed_provider_states_a_vendor_address_and_a_keyless_one_states_none(self):
         """The file cannot know where somebody's Ollama runs, so a keyless entry
@@ -42,11 +44,16 @@ class TestTheCatalog:
         keyed entry is a vendor across the internet, reached over TLS. The custom
         entry is neither: its connection holds the address."""
         for entry in embedding_providers.providers():
-            if entry.via_connection:
+            if entry.via_connection or entry.secret_kind == SecretKind.AWS_CREDENTIALS:
                 assert entry.base_url is None
             else:
                 assert entry.base_url is not None
                 assert entry.base_url.startswith("https://")
+
+    def test_every_listed_model_can_be_selected_at_its_advertised_width(self):
+        for entry in embedding_providers.providers():
+            for model in entry.models:
+                assert chosen_embedding(model.model) == (model.model, model.dim)
 
 
 class TestAKeylessProvider:

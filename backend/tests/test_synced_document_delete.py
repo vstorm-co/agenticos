@@ -284,6 +284,39 @@ class TestRetiringAPreviousAttempt:
     collision #990 removed on the vector side.
     """
 
+    @pytest.fixture(autouse=True)
+    def _no_pictures(self, monkeypatch):
+        monkeypatch.setattr(
+            rag_document_repo, "failed_attempt_pictures", AsyncMock(return_value=[])
+        )
+
+    async def test_the_pictures_a_failed_attempt_kept_are_deleted_after_the_commit(
+        self, monkeypatch
+    ):
+        """A failed attempt can have described its pictures before its embedding failed."""
+        monkeypatch.setattr(
+            rag_document_repo,
+            "failed_attempt_pictures",
+            AsyncMock(return_value=["rag/pictures/old/abc"]),
+        )
+        monkeypatch.setattr(rag_document_repo, "discard_failed", AsyncMock(return_value=1))
+        monkeypatch.setattr(rag_document_repo, "create", AsyncMock(return_value=MagicMock()))
+        deleted = AsyncMock()
+        monkeypatch.setattr("app.services.file_storage.delete_files_best_effort", deleted)
+        spawned = MagicMock(side_effect=lambda _db, coro, **_: coro.close())
+        monkeypatch.setattr("app.core.background.spawn_after_commit", spawned)
+
+        await RAGDocumentService(MagicMock()).create_document(
+            collection_name="docs",
+            filename="readme.md",
+            filesize=4,
+            filetype="md",
+            source_path="s3://bucket/a/readme.md",
+        )
+
+        deleted.assert_called_once_with(["rag/pictures/old/abc"])
+        assert spawned.call_args.kwargs == {"name": "delete-discarded-pictures"}
+
     async def test_a_previous_attempt_at_the_same_file_is_discarded(self, monkeypatch):
         discard = AsyncMock(return_value=1)
         monkeypatch.setattr(rag_document_repo, "discard_failed", discard)

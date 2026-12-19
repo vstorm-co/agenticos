@@ -1,5 +1,5 @@
 ---
-source_sha: "7ed3d5deb240"
+source_sha: "7e697c2b1c26"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -41,30 +41,30 @@ Bei der Rückkehr aus den Systemeinstellungen wird die Bereitschaft auch dann ak
 
 Lokale ACP-Aufgaben enden nach 16.384 eingehenden Ereignissen oder insgesamt 8 MiB serialisierten Updates, einschließlich der Sitzungswiedergabe. Der Fehler wird angezeigt und der Adapter geschlossen.
 
-Ein eingecheckter Publisher-Zertifikat-Pin erfordert passendes Signaturmaterial: Fehlt MACOS_SELF_SIGNED_P12, stoppt das Release. Ad-hoc-Signaturen sind nur bei einer Distribution ohne Pin möglich.
+Ein eingecheckter Publisher-Zertifikat-Pin erfordert passendes Signaturmaterial: Mit Developer-ID-Signierung stoppt eine fehlende Apple-Zugangsangabe das Release, im selbstsignierten Fallback ein fehlendes MACOS_SELF_SIGNED_P12. Ad-hoc-Signaturen sind nur bei einer Distribution ohne Pin möglich.
 
 ## Die App installieren { #installing-the-app }
 
 Lade das Paket für deinen Computer aus dem [GitHub-Release](https://github.com/vstorm-co/agenticos/releases/latest) herunter. Für die Installation eines Releases brauchst du weder Rust noch Entwicklungswerkzeuge.
 
 - **macOS:** Wähle Apple silicon oder Intel, öffne die `.dmg` und ziehe AgenticOS entlang des Pfeils nach **Applications**. Starte die App aus Applications und wirf das Disk-Image aus.
-- **macOS ohne Warnung:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` lädt das Release herunter, prüft seine SHA-256 gegen die mitveröffentlichte, kopiert die App nach Applications und entfernt von dieser einen App die Download-Markierung. `brew install --cask vstorm-co/agenticos/agenticos` macht dasselbe über [den Tap des Projekts](https://github.com/vstorm-co/homebrew-agenticos). Releases sind nicht von Apple beglaubigt, daher fragt eine im Browser geladene `.dmg` weiterhin nach **Trotzdem öffnen**. Sobald das Projekt das Zertifikat festlegt, mit dem seine Releases signiert sind (`scripts/macos_signing_identity.txt`), lehnt das Skript auch eine App ab, die anders signiert ist.
+- **macOS über die Kommandozeile:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` lädt das Release herunter, prüft seine SHA-256 gegen die mitveröffentlichte, kopiert die App nach Applications und entfernt von dieser einen App die Download-Markierung. `brew install --cask vstorm-co/agenticos/agenticos` macht dasselbe über [den Tap des Projekts](https://github.com/vstorm-co/homebrew-agenticos). Das Skript lehnt außerdem eine App ab, die nicht mit dem Zertifikat signiert ist, das das Projekt in `scripts/macos_signing_identity.txt` festlegt.
 - **Windows:** Öffne den Installer `setup.exe`. Er verwendet die Systemsprache und installiert für deinen Benutzer ohne Administratorrechte. Starte AgenticOS aus dem Startmenü. Für verwaltete Installationen steht auch `.msi` bereit.
 - **Linux:** Öffne `.deb` oder `.rpm` im Software-Installer deiner Distribution. Für eine portable Installation erlaube das Ausführen der `.AppImage` in ihren Dateieigenschaften und öffne sie.
 
 Beim ersten Start führt dich der Assistent zur Serververbindung oder einer lokalen Instanz. Nur lokale Instanzen benötigen Docker; der Assistent erkennt es und bietet bei Bedarf einen Download an. Die Installation gewährt keinen Bildschirm- oder Mikrofonzugriff.
 
-[Warum macOS diese Warnung anzeigt](howto/macos-warning.md).
+[Wenn macOS trotzdem eine Warnung zeigt](howto/macos-warning.md).
 
 ### Desktop-Widgets unter macOS { #desktop-widgets-on-macos }
 
 Starte unter macOS 14 oder neuer die installierte App einmal. Klicke dann mit der rechten Maustaste auf den Schreibtisch, wähle **Widgets bearbeiten** und suche nach **AgenticOS**. Das kleine Widget öffnet Quick Ask; das mittlere zusätzlich Chat, Inbox und Activity. Widgets folgen dem Systemdesign und enthalten nur Verknüpfungen ohne Kontodaten. Ein Klick startet niemals eine Aufnahme oder einen Anruf.
 
-Die Release-CI baut native Pakete für Mac (Apple silicon und Intel), Windows und Linux. macOS-Pakete verwenden das stabile selbstsignierte Zertifikat. Ad-hoc-Signaturen sind nur ohne Publisher-Pin möglich; die Pakete sind nicht von Apple beglaubigt. Kopiere die App nach Applications und versuche, sie zu öffnen. Blockiert macOS sie wegen eines nicht verifizierten Entwicklers, wähle **Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen** und bestätige. Verwaltete Computer können diese Ausnahme verbieten. Siehe [Apples Anleitung](https://support.apple.com/de-de/102445). Heruntergeladene Updates benötigen weiterhin eine gültige Signatur mit dem Update-Schlüssel des Releases.
+Die Release-CI baut native Pakete für Mac (Apple silicon und Intel), Windows und Linux. macOS-Pakete sind mit dem Developer-ID-Application-Zertifikat der VSTORM SP Z O O signiert und von Apple notarisiert, daher öffnet sich eine im Browser geladene DMG ohne den Dialog **Apple konnte nicht überprüfen**. Heruntergeladene Updates benötigen weiterhin eine gültige Signatur mit dem Update-Schlüssel des Releases.
 
 Nach einem Ad-hoc-Update kann macOS erneut Zugriff auf Mikrofon, Bildschirmaufnahme, Bedienungshilfen oder Schlüsselbund verlangen. Geht die Gerätekopplung verloren, verbinde das Gerät erneut. Update-Signaturen prüfen das Paket, bieten aber keine stabile Apple-Signierungsidentität.
 
-Hat der Release-Workflow ein stabiles selbstsigniertes Zertifikat (`scripts/create_macos_signing_cert.sh` erzeugt eines), behält macOS die Berechtigungen für Bildschirmaufnahme und Mikrofon über Updates hinweg, weil sie an die Signaturidentität gebunden sind. Erzeuge es einmal und ersetze es nie: Ein neues Zertifikat fragt jede Person erneut. Selbstsignieren entfernt die Gatekeeper-Warnung nicht; das schaffen nur Developer-ID-Signatur und Beglaubigung.
+macOS behält die Berechtigungen für Bildschirmaufnahme und Mikrofon über Updates hinweg, weil sie an die Signaturidentität gebunden sind. Das erste Update von einem selbstsignierten Release (1.117.0 und älter) auf ein notarisiertes ändert diese Identität, deshalb fragt macOS einmal erneut. Spätere Updates behalten die Berechtigungen.
 
 ## Natives Arch-Linux-Paket { #native-arch-linux-package }
 
@@ -87,7 +87,7 @@ sie sind keine Voraussetzung für die Wahl einer Verbindung.
 
 Beim Verbinden der Desktop-App können Sie statt der Serveradresse den ursprünglichen Einladungslink einfügen. Die App verbindet sich mit dessen Server und öffnet die Einladung; das Ziel bleibt beim Anmelden erhalten. Die Einladung wird nicht automatisch angenommen und ihr Token nicht in den nativen Einstellungen gespeichert. Die optionale Verbindungsprüfung wartet, bis die Einladung abgeschlossen ist.
 
-Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch und Ukrainisch. Die Konsole unterstützt
+Der native Start unterstützt Englisch, Polnisch, Deutsch, Türkisch, Niederländisch, brasilianisches Portugiesisch Ukrainisch und Vietnamesisch. Die Konsole unterstützt
 zusätzlich Französisch.
 Die Auswahl wird an die Konsole übergeben; die gespeicherte Kontosprache hat
 weiterhin Vorrang. Lokal wird ein Arbeitsbereichsname abgefragt; ein separater
@@ -112,7 +112,10 @@ Beim ersten Start fragt die App, wo AgenticOS ist:
 - **Auf diesem Computer.** Die App prüft Docker, richtet die veröffentlichten
   Images mit Konsole und API nur auf Loopback ein, legt Ihre Organisation und
   deren Besitzer an und startet, stoppt und aktualisiert diesen Stack danach aus
-  der Menüleiste.
+  der Menüleiste. Die Auswahl lautet „Runs on this computer“ und nennt den
+  Aufwand, bevor Sie sie wählen: etwa 4 GB Speicherplatz und 5–15 Minuten für die
+  Einrichtung, überwiegend für den Download von etwa 1 GB. Docker wird nur in
+  Meldungen zur Fehlerbehebung genannt.
 - **Auf dem Server Ihrer Organisation.** Geben Sie seine Adresse ein; ein bloßer
   Host (`agenticos.acme.com`) wird über HTTPS geöffnet. Sie melden sich in Ihrem
   eigenen Browser an (siehe [Anmelden](#signing-in)).
@@ -169,6 +172,19 @@ Das sind Startprüfungen, keine Kapazitätsgarantie für jede Aufgabe. Image-Dow
 zeigen Fortschritt und sind auf 30 Minuten begrenzt. **Retry** setzt dieselbe
 Instanz mit ihren vorhandenen Schlüsseln fort. Zur normalen Nutzung sind auf dem
 Host weder Git, Python, uv noch Node.js erforderlich.
+
+Die Schätzungen auf den Einrichtungsbildschirmen beruhen auf den veröffentlichten
+Images. Der lokale Stack lädt vier: das Backend (etwa 580 MB komprimiert), das
+Frontend, PostgreSQL mit pgvector und Valkey (zusammen etwa 320 MB), also etwa
+1 GB Download und etwa 3,9 GB auf der Festplatte im containerd-Image-Speicher von
+Docker. Die 5–15 Minuten sind dieser Download über eine Verbindung mit
+10–100 Mbit/s, dazu Entpacken und der erste Start.
+
+Fehlt die Laufzeitumgebung,
+kommen mit ihrem festgelegten Installer je nach Plattform 460–600 MB Download
+hinzu, und ein installiertes Docker Desktop belegt etwa 2,5 GB (2,4 GB gemessen
+für Docker Desktop 4.61 unter macOS). Aktualisieren Sie die Zahlen, wenn sich die
+Image-Liste oder die festgelegte Laufzeitumgebung ändert.
 
 Neue Instanzen verwenden die mit der App gelieferte Plattformversion. Ein Update
 der Desktop-App ersetzt nicht automatisch die Version einer laufenden Instanz.
@@ -283,10 +299,13 @@ Unter macOS öffnen Links, die ein neues Fenster anfordern, einschließlich **In
 
 Auf macOS trägt die Seitenleiste der Konsole die Fensterknöpfe und zieht das
 Fenster, das Fenster merkt sich Größe und Position, und Schließen lässt die App in
-der Menüleiste. Die Menüleiste hat File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
-und Window; ein Tray-Menü tut dasselbe auf Windows und Linux. Native
+der Menüleiste. Die Menüleiste hat File, Edit, View (Toggle Sidebar `⌃⌘S` sowie Actual Size, Zoom In und Zoom Out auf `⌘0`, `⌘=` und `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` und `⌘]`)
+und Window; ein Tray-Menü tut dasselbe auf Windows und Linux.
+
+Native
 Benachrichtigungen tragen Approve und Reject für eine wartende Freigabe, und Dock
-oder Taskleiste zeigen, wie viele warten. **Einstellungen → Desktop-App** öffnet
+oder Taskleiste zeigen, wie viele warten. Auf macOS muss der Computer für beide
+Aktionen entsperrt sein. **Einstellungen → Desktop-App** öffnet
 die App bei der Anmeldung, hält sie bei geschlossenem Fenster am Laufen und schaltet
 die Plakette an oder aus.
 
@@ -345,8 +364,9 @@ haben.
 Halten Sie `⌥⇧Space`, um in die schnelle Frage zu diktieren; ein Sprachanruf mit
 dem Standard-Agent hat ein eigenes Kürzel. **Einstellungen → Tastenkürzel** belegt
 sie alle neu: Eine Kombination braucht mindestens eine Sondertaste, eine, die schon
-eine andere App hält, wird abgelehnt und die alte Belegung bleibt, und
-**Löschen** schaltet sie ab.
+eine andere App hält, wird abgelehnt und die alte Belegung bleibt. Eine
+aufgenommene Kombination wartet in der Speicherleiste, bis Sie sie speichern;
+**Löschen** schaltet ein Kürzel sofort ab.
 
 **Screenshot in einen neuen Chat** (`⌘⇧A`) zeigt das Fadenkreuz des Systems; der
 gewählte Bereich landet in einem neuen Chat, schon angehängt. Der erste Druck
@@ -530,7 +550,9 @@ Was passiert, der Reihe nach:
    das httpOnly-Cookie mit einer vorgemerkten Einladung lesen und anhängen kann.
 2. Das Fenster sieht dann eine Navigation zu `/api/v1/oauth/<provider>/login` des
    _Deployments_, übergibt sie mit angehängtem `client=desktop` und frisch
-   erzeugtem `desktop_nonce` an den System-Browser und folgt ihr nicht.
+   erzeugtem `desktop_nonce` an den System-Browser und folgt ihr nicht. Wenn API und
+   Konsole unterschiedliche Adressen verwenden, fragt die Desktop-App die Adresse
+   der öffentlichen API des Deployments bei der Konsole ab.
 3. Sie melden sich dort an, in einem echten Browser mit Ihren eigenen Passwörtern,
    Erweiterungen und welchem zweiten Faktor auch immer.
 4. Der Callback des Deployments erkennt, dass dieser Versuch ein Desktop-Versuch
@@ -667,8 +689,11 @@ Eingaben übernehmen die Kontrolle; **An Agent zurückgeben** gibt sie zurück.
 
 Bei breitem Chat öffnet sich der Browser neben dem Gespräch, lokal wie remote.
 Ziehen Sie die Trennlinie oder ändern Sie die Breite mit deren Pfeiltasten.
-**Maximieren** öffnet das Vollbild; **Zurück neben den Chat** stellt den Bereich
-wieder her. Schmale Chatbereiche und Telefone verwenden automatisch das Vollbild.
+**Neben dem Chat öffnen** im Menü der Browserkarte verschiebt den Browser in den
+Seitenbereich. Die Karte zeigt dann, dass die Seite im Browserbereich geöffnet
+ist; ein Klick darauf schließt den Bereich und holt den Browser unter die
+Nachricht zurück. Schmale Chatbereiche und Telefone verwenden automatisch das
+Vollbild.
 
 Ein nativer Tab gehört zu Computer, Organisation, Person, Agent und Gespräch.
 Er bleibt zwischen Runs offen; `browser_read` setzt ihn fort. Nur ein Run kann ihn
@@ -715,19 +740,33 @@ Betriebssystem, Architektur, Compiler, Target und Build-Profil. Releases lesen n
 die gemeinsam genutzten heruntergeladenen Abhängigkeiten aus dem Cache. Ein
 fehlgeschlagener Plattform-Build verhindert die Veröffentlichung des Updater-Manifests.
 
-Die Veröffentlichung der mobilen App ist derzeit deaktiviert. Die Repository-Variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` aktiviert signierte Android-Releases;
-iOS benötigt zusätzlich den unten genannten TestFlight-Schalter. Reguläre CI-Builds
-bleiben aktiv. Bis zur Freigabe der Verteilung gilt die Anleitung zur
-[Selbstinstallation der mobilen App](mobile.md#availability-and-self-installation).
+Signierte Android-Releases benötigen die Repository-Variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight verwendet den eigenen Schalter
+und die unten beschriebene Signaturkonfiguration. Um nur den iOS-Build hochzuladen,
+starte **App release** für einen veröffentlichten stabilen Tag manuell mit aktiviertem
+`ios_only`. Die regulären CI-Builds laufen unabhängig von beiden Schaltern.
+
+Mit `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true` reicht das Release den iOS-Build
+außerdem zur App-Store-Prüfung ein. Der Job `app-store` wartet, bis Apple den Build
+verarbeitet hat, legt die App-Store-Version an oder verwendet die noch in Vorbereitung
+befindliche, hängt den Build an, schreibt die Versionshinweise in jeder Sprache des
+Eintrags und reicht die Version ein. Eine freigegebene Version erscheint ohne weiteren
+Klick im Store.
+
+Eingereicht wird nur ein Release, das `mobile/` oder `desktop/core/`
+seit der Version im App Store geändert hat. Solange eine Version in Prüfung ist oder
+nach einer Ablehnung bleibt ein Release in TestFlight. Um trotzdem einzureichen, etwa
+nach einer Antwort an App Review, starte **App release** manuell mit aktiviertem
+`app_store`; `whats_new` ersetzt die Standardhinweise "Bug fixes and improvements."
+Der App-Store-Connect-Schlüssel braucht die Rolle App Manager oder Admin.
 
 Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 
-- Dauerhafte macOS-Signierung: Secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` und Variable `MACOS_SELF_SIGNED_IDENTITY`. Den öffentlichen Fingerprint in `scripts/macos_signing_identity.txt` veröffentlichen.
+- Selbstsignierter macOS-Fallback: Secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` und Variable `MACOS_SELF_SIGNED_IDENTITY`, nur genutzt, solange die Developer-ID-Signierung aus ist.
 - Homebrew: Secret `HOMEBREW_TAP_DEPLOY_KEY`, ein schreibender Deploy-Key nur für das Tap-Repository. `HOMEBREW_TAP_TOKEN` bleibt eine Alternative. Temporäre Schlüsseldateien werden auch bei Fehlern entfernt.
 - Variable `AGENTICOS_UPDATER_PUBLIC_KEY`; Secrets `TAURI_SIGNING_PRIVATE_KEY`
   und `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (dauerhaftes Update-Schlüsselpaar).
-- Optionale macOS-Developer-ID-Signierung: Setze die Repository-Variable `AGENTICOS_MACOS_SIGNING_ENABLED=true` und konfiguriere die folgenden Apple-Zugangsdaten. Fehlende Daten stoppen den Build ohne Ad-hoc-Fallback. Ohne Flag oder bei false wird das konfigurierte dauerhafte selbstsignierte Zertifikat verwendet, sonst eine Ad-hoc-Signatur. Beide sind nicht notarisiert; Apple-Zugangsdaten werden ignoriert.
+- macOS-Developer-ID-Signierung: Die Repository-Variable `AGENTICOS_MACOS_SIGNING_ENABLED=true` und die folgenden Apple-Zugangsdaten in `apps-release` signieren und notarisieren die Mac-Pakete. Der SHA-1-Fingerprint des Zertifikats ist in `scripts/macos_signing_identity.txt` festgelegt. Fehlende Daten stoppen den Build ohne Ad-hoc-Fallback. Ohne Flag oder bei false wird das dauerhafte selbstsignierte Zertifikat verwendet, sonst eine Ad-hoc-Signatur. Beide sind nicht notarisiert, und der Pin muss dann das selbstsignierte Zertifikat nennen.
 - macOS: `APPLE_CERTIFICATE` (Base64-P12), `APPLE_CERTIFICATE_PASSWORD`,
   `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (App-Passwort)
   und `APPLE_TEAM_ID` für Developer-ID-Signatur und Notarisierung.
@@ -736,8 +775,9 @@ Vor einem Release die GitHub-Umgebung `apps-release` konfigurieren:
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Updates benötigen denselben Keystore.
 - TestFlight: Repository-Variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; Secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON-Array mit Base64-Profilen für App, Widgets und Share-Erweiterung),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (ein mit gzip komprimiertes und Base64-kodiertes JSON-Array mit Base64-Profilen für
+  App, Widgets und Share-Erweiterung) oder `IOS_PROFILES_BASE64_JSON` für unkomprimiertes JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID`, `APPLE_TEAM_ID`. App-IDs, gemeinsame App Group
   und App in App Store Connect zuerst anlegen. Push benötigt weiterhin die
@@ -760,7 +800,9 @@ ein unsignierter lokaler Build kann sie nicht bestätigen.
 - **Und auf seinem Bildschirm** - erst gefragt, umrahmt während sie handeln und mit
   einem Kürzel gestoppt.
 
-Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab. Die Browser-Seitenleiste bietet den Desktop-Download an; Schließen pausiert die Erinnerung für dieses Konto und diesen Browser für 14 Tage.
+Quick Ask unterstützt bis zu acht unabhängige Tabs pro Fenster. Jeder behält Entwurf, Anhänge, Agentenauswahl und laufende Antworten. Letzte Unterhaltungen öffnet eine durchsuchbare Liste und verwendet einen bereits offenen Tab erneut; gespeicherte Chats laden Nachrichten und frühere Beiträge. Inaktive Tabs übernehmen weder Dateiabgaben noch Diktiershortcuts oder Fokus. Letzte Unterhaltungen zeigt Agenten-Avatare in einem ausklappbaren Abschnitt, der nur seinen tatsächlichen Platz belegt. Neuer Chat ist die einzige Aktion für einen frischen Tab.
+
+Im Browser bietet ein Desktop-Symbol neben der Glocke in der Seitenleiste den Download an; **Remind me in 14 days** pausiert das Angebot für dieses Konto und diesen Browser für 14 Tage.
 
 Quick Ask bietet eine Mikrofontaste für Diktat per Klick zusätzlich zum Gedrückthalten des Kurzbefehls. Sprachgespräche verwenden dieselben Steuerelemente wie der Chat, mit dem konfigurierten Transport des ausgewählten Agenten, Untertiteln, Freigaben und Fragen. Gesprochene Beiträge werden in der Unterhaltung gespeichert. Textversand und Diktat warten während eines Anrufs. Ein Tab- oder Agentenwechsel beendet den Anruf und gibt das Mikrofon frei.
 

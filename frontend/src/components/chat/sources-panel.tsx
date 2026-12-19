@@ -255,95 +255,86 @@ export function SourcesPanel({
           onClose={close}
           sizing="sources"
         >
-          {({ fullscreen, toggleFullscreen }) => (
-            <>
-              <ChatPanelHeader
-                title={
-                  <>
-                    {t("sourcesHeading")}{" "}
-                    <span className="text-muted-foreground font-normal">
-                      ({files.length + pages.length})
-                    </span>
-                  </>
-                }
-                icon={<FileSearch className="size-4" />}
-                closeLabel={t("closeSourcesPanel")}
-                onClose={close}
-                contained={contained}
-                fullscreen={fullscreen}
-                toggleFullscreen={toggleFullscreen}
-              />
-              <div className="min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
-                {files.length > 0 && (
-                  <section className="space-y-2.5">
-                    {webSources.length > 0 && (
-                      <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-                        {t("knowledgeBase")}
-                      </h3>
-                    )}
-                    {files.map((doc) => {
-                      const base = baseFor(doc.collection);
-                      return (
-                        <DocumentCard
-                          key={doc.key}
-                          doc={doc}
-                          passages={ragSources.filter((s) => sourceKey(s) === doc.key)}
-                          base={base?.name}
-                          highlightedIndex={highlightedIndex}
-                          onOpenFile={
-                            base
-                              ? () => setOpened({ kbId: base.id, filename: doc.title })
-                              : undefined
-                          }
-                        />
-                      );
-                    })}
-                  </section>
-                )}
+          <>
+            <ChatPanelHeader
+              title={
+                <>
+                  {t("sourcesHeading")}{" "}
+                  <span className="text-muted-foreground font-normal">
+                    ({files.length + pages.length})
+                  </span>
+                </>
+              }
+              icon={<FileSearch className="size-4" />}
+              closeLabel={t("closeSourcesPanel")}
+              onClose={close}
+            />
+            <div className="min-h-0 flex-1 scrollbar-thin space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
+              {files.length > 0 && (
+                <section className="space-y-2.5">
+                  {webSources.length > 0 && (
+                    <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+                      {t("knowledgeBase")}
+                    </h3>
+                  )}
+                  {files.map((doc) => {
+                    const base = baseFor(doc.collection);
+                    return (
+                      <DocumentCard
+                        key={doc.key}
+                        doc={doc}
+                        passages={ragSources.filter((s) => sourceKey(s) === doc.key)}
+                        base={base?.name}
+                        highlightedIndex={highlightedIndex}
+                        onOpenFile={
+                          base ? () => setOpened({ kbId: base.id, filename: doc.title }) : undefined
+                        }
+                      />
+                    );
+                  })}
+                </section>
+              )}
 
-                {webSources.length > 0 && (
-                  <section className="space-y-2">
-                    {files.length > 0 && (
-                      <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-                        {t("web")}
-                      </h3>
-                    )}
-                    {pages.map((page) => {
-                      const passages = webSources.filter(
-                        (source) => sourceKey(source) === page.key,
-                      );
-                      return (
-                        <div key={page.key} className="space-y-1">
-                          <WebSourceRow
-                            item={{
-                              ...page,
-                              subtitle: page.url ? (hostOf(page.url) ?? undefined) : undefined,
-                              content: passages.length === 1 ? passages[0]?.content : undefined,
-                            }}
-                            highlighted={passages.length === 1 && page.index === highlightedIndex}
-                          />
-                          {passages.length > 1 && (
-                            <p className="text-muted-foreground px-3 pt-2 text-xs">
-                              {t("passageCount", { count: passages.length })}
-                            </p>
-                          )}
-                          {passages.length > 1 &&
-                            passages.map((item, position) => (
-                              <Passage
-                                key={position}
-                                item={item}
-                                highlighted={item.index === highlightedIndex}
-                              />
-                            ))}
-                        </div>
-                      );
-                    })}
-                  </section>
-                )}
-              </div>
-              {opened && <SourceViewer cited={opened} onClose={() => setOpened(null)} />}
-            </>
-          )}
+              {webSources.length > 0 && (
+                <section className="space-y-2">
+                  {files.length > 0 && (
+                    <h3 className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
+                      {t("web")}
+                    </h3>
+                  )}
+                  {pages.map((page) => {
+                    const passages = webSources.filter((source) => sourceKey(source) === page.key);
+                    return (
+                      <div key={page.key} className="space-y-1">
+                        <WebSourceRow
+                          item={{
+                            ...page,
+                            subtitle: page.url ? (hostOf(page.url) ?? undefined) : undefined,
+                            content: passages.length === 1 ? passages[0]?.content : undefined,
+                          }}
+                          highlighted={passages.length === 1 && page.index === highlightedIndex}
+                        />
+                        {passages.length > 1 && (
+                          <p className="text-muted-foreground px-3 pt-2 text-xs">
+                            {t("passageCount", { count: passages.length })}
+                          </p>
+                        )}
+                        {passages.length > 1 &&
+                          passages.map((item, position) => (
+                            <Passage
+                              key={position}
+                              item={item}
+                              highlighted={item.index === highlightedIndex}
+                            />
+                          ))}
+                      </div>
+                    );
+                  })}
+                </section>
+              )}
+            </div>
+            {opened && <SourceViewer cited={opened} onClose={() => setOpened(null)} />}
+          </>
         </ChatSidePanel>
       )}
     </>

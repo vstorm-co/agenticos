@@ -15,10 +15,8 @@ import { ROUTES } from "@/lib/constants";
 const SHOWN = 6;
 
 /**
- * The caller's tables, most-recently-updated first, each linking straight to
- * its detail page - the glanceable state the `/tables` catalog otherwise
- * requires a whole navigation to see. A table's `updated_at` moves when it is
- * renamed or its columns change, not when one of its records is written.
+ * The caller's tables, most recently changed first - a record written counts -
+ * each linking straight to its detail page, with the Tables home behind "See all".
  */
 export function TablesWidget({ title, hint, seeAll, options }: DashboardWidgetProps) {
   const t = useTranslations("dashboard.widgets.tables");
@@ -31,7 +29,7 @@ export function TablesWidget({ title, hint, seeAll, options }: DashboardWidgetPr
     isLoading,
     error,
     refetch,
-  } = useTables({ sort: "updated_at", limit: SHOWN });
+  } = useTables({ sort: "last_change", limit: SHOWN });
 
   if (isLoading) {
     return (
@@ -57,7 +55,7 @@ export function TablesWidget({ title, hint, seeAll, options }: DashboardWidgetPr
             <li key={table.id}>
               <Link
                 href={ROUTES.TABLE_DETAIL(table.id)}
-                className="hover:bg-accent flex min-h-11 items-center gap-3 rounded-md px-1 py-2 text-sm"
+                className="hover:bg-accent flex min-h-10 items-center gap-3 rounded-md px-1 py-2 text-sm"
               >
                 <ResourceIcon kind="table" icon={table.icon} className="size-8 [&>svg]:size-4" />
                 <span className="min-w-0 flex-1 truncate">{table.name}</span>

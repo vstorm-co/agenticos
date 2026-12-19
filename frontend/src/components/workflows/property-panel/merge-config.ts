@@ -1,3 +1,4 @@
+import { graphForAnalysis } from "@/lib/workflows/switch-off";
 import { carryMergeKeyRename } from "@/lib/workflows/merge-key-rename";
 import type { PortRename } from "@/lib/workflows/port-rename";
 import type { NodeInstance, WorkflowGraph } from "@/lib/workflows/types";
@@ -80,12 +81,13 @@ export function mergeBranches(
  * the stored one, or a default made unique.
  */
 export function fittingMergeConfig(
-  graph: WorkflowGraph,
+  draft: WorkflowGraph,
   mergeId: string,
   definitions: DefinitionMap,
 ): Record<string, unknown> | null {
-  const merge = graph.nodes.find((n) => n.id === mergeId);
+  const merge = draft.nodes.find((n) => n.id === mergeId);
   if (merge === undefined || definitions.get(mergeId)?.id !== MERGE) return null;
+  const graph = graphForAnalysis(draft);
   const nodeScope = nodeScopeMap(deriveScopes(graph, definitions));
   const analysis = analyse(
     graph,

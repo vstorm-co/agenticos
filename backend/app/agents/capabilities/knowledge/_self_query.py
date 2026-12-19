@@ -43,6 +43,8 @@ from pydantic_ai.usage import UsageLimits
 
 from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import BudgetExceeded
+from app.agents.manifest import _settings as recorded_settings
+from app.services.rag.activity import single_call
 from app.services.rag.filters import (
     DOCUMENT_TYPE_VOCABULARY,
     SOURCE_VOCABULARY,
@@ -215,17 +217,29 @@ async def infer_filters_from_query(
         )
         organizational_units = ()
 
+    instructions = _instructions(today or datetime.now(UTC).date(), organizational_units)
     agent: Agent[None, RetrievalFilters] = Agent(
         MeteredModel(model),
-        instructions=_instructions(today or datetime.now(UTC).date(), organizational_units),
+        instructions=instructions,
         output_type=RetrievalFilters,
         retries=_OUTPUT_RETRIES,
     )
     agent.instrument = instrument
     try:
-        result = await agent.run(
-            query, usage_limits=_INFERENCE_LIMITS, model_settings=model_settings
-        )
+        async with single_call(
+            "query_filters",
+            model.model_name,
+            model.system,
+            {
+                "prompt": query,
+                "instructions": instructions,
+                "settings": recorded_settings(model_settings),
+            },
+        ) as call:
+            result = await agent.run(
+                query, usage_limits=_INFERENCE_LIMITS, model_settings=model_settings
+            )
+            call.response = result.output.model_dump(mode="json")
     except BudgetExceeded:
         logger.info("self_query_skipped_at_budget_cap")
         return None

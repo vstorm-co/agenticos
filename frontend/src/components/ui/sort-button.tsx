@@ -27,8 +27,9 @@ interface SortButtonProps {
  * need, put where that work can absorb it instead of finding it twice.
  *
  * Three states rather than two: `ArrowUpDown` when the table is sorted by
- * something else, so a reader can tell "sortable" from "sorted ascending" at a
- * glance. `aria-sort` carries the same thing for a screen reader, on the `th`
+ * something else, so a reader can tell "sortable" from "sorted ascending". That
+ * one shows under the pointer, on focus and on a touch screen only: an arrow
+ * on every heading at rest made the one that is actually sorting hard to find. `aria-sort` carries the same thing for a screen reader, on the `th`
  * `DataTable` renders this into - which is why the accessible name here is the
  * column's own label, not the state: an `aria-label` naming the state made
  * every sort control on a table answer to the same name.
@@ -49,12 +50,19 @@ export function SortButton({ active, direction, onClick, children }: SortButtonP
       title={label}
       className={cn(
         CONTROL_FOCUS,
-        "hover:text-foreground touch:min-h-11 inline-flex min-h-7 touch-manipulation items-center gap-1 rounded text-left transition-colors",
+        "group/sort hover:text-foreground touch:min-h-10 inline-flex min-h-6 touch-manipulation items-center gap-1 rounded text-left transition-colors",
         active && "text-foreground",
       )}
     >
       {children}
-      <Icon className={cn("h-3 w-3", !active && "opacity-40")} aria-hidden />
+      <Icon
+        className={cn(
+          "h-3 w-3",
+          !active &&
+            "touch:opacity-40 opacity-0 transition-opacity group-hover/sort:opacity-40 group-focus-visible/sort:opacity-40 motion-reduce:transition-none",
+        )}
+        aria-hidden
+      />
     </button>
   );
 }

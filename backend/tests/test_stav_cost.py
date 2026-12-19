@@ -31,7 +31,6 @@ from pydantic_ai.models import ModelRequestParameters
 
 from app.agents.capabilities.budget import BudgetExceeded, BudgetGuard, BudgetScope, SpendLimit
 from app.agents.model_resolver import ResolvedCredential, _StavProvider, build_model
-from app.agents.stav_cost import _active, capture_stav_cost
 from app.core.config import Settings, settings
 from app.core.secret_kinds import ApiKeySecret
 
@@ -104,8 +103,22 @@ def _wire(api: str, stream: bool, usage: dict[str, object] | None) -> httpx2.Res
                 "created": 1,
                 "model": MODEL,
                 "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                "usage": _chat(usage)["usage"] if usage is not None else None,
             },
+            # Stav sends usage, and its bill, on a last chunk without choices.
+            *(
+                [
+                    {
+                        "id": "chat-test",
+                        "object": "chat.completion.chunk",
+                        "created": 1,
+                        "model": MODEL,
+                        "choices": [],
+                        "usage": _chat(usage)["usage"],
+                    }
+                ]
+                if usage is not None
+                else []
+            ),
         ]
     else:
         response = _responses(usage or {})
@@ -150,11 +163,9 @@ def _wire(api: str, stream: bool, usage: dict[str, object] | None) -> httpx2.Res
 @pytest.mark.anyio
 @pytest.mark.parametrize("api", ["chat", "responses"])
 @pytest.mark.parametrize("stream", [False, True])
-@pytest.mark.parametrize("reported_bill", [False, True])
 async def test_custom_pricing_cannot_enforce_a_budget_after_the_provider_omits_usage(
     api: Literal["chat", "responses"],
     stream: bool,
-    reported_bill: bool,
 ) -> None:
     from app.core.exceptions import BadRequestError
     from app.schemas.token_pricing import TokenPricing
@@ -164,10 +175,7 @@ async def test_custom_pricing_cannot_enforce_a_budget_after_the_provider_omits_u
     def respond(request: httpx2.Request) -> httpx2.Response:
         nonlocal requests
         requests += 1
-        response = _wire(api, stream, None)
-        if reported_bill:
-            response.headers.update({"x-stav-cost": "0.5", "x-stav-cost-currency": "USD"})
-        return response
+        return _wire(api, stream, None)
 
     ledger = SpendLedger()
     guard = BudgetGuard(
@@ -192,8 +200,6 @@ async def test_custom_pricing_cannot_enforce_a_budget_after_the_provider_omits_u
             assert ledger.has_unpriced_models
             assert ledger.entries[0].custom_pricing
             assert response.usage.unmeasured_requests == 1
-            if reported_bill:
-                assert response.usage.provider_reported_cost["amount"] == "0.5"
             assert not await guard.can_afford_next_request()
             with pytest.raises(BadRequestError, match="incomplete"):
                 if stream:
@@ -206,15 +212,13 @@ async def test_custom_pricing_cannot_enforce_a_budget_after_the_provider_omits_u
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("api", ["chat", "responses"])
-async def test_interrupted_custom_stream_without_usage_retains_the_bill_and_partial_marker(
+async def test_an_interrupted_custom_priced_stream_stays_partial(
     api: Literal["chat", "responses"],
 ) -> None:
     from app.schemas.token_pricing import TokenPricing
 
     def respond(request: httpx2.Request) -> httpx2.Response:
-        response = _wire(api, True, None)
-        response.headers.update({"x-stav-cost": "0.5", "x-stav-cost-currency": "USD"})
-        return response
+        return _wire(api, True, None)
 
     credential = ResolvedCredential(
         provider="stav",
@@ -232,7 +236,6 @@ async def test_interrupted_custom_stream_without_usage_retains_the_bill_and_part
                 await anext(stream.__aiter__())
             assert stream.usage.unmeasured_requests == 1
             assert stream.get().state == "incomplete"
-            assert stream.usage.provider_reported_cost["amount"] == "0.5"
             entry = SpendLedger().record(MODEL, stream.usage, "stav")
             assert entry.custom_pricing and not entry.priced
 
@@ -240,22 +243,17 @@ async def test_interrupted_custom_stream_without_usage_retains_the_bill_and_part
 @pytest.mark.anyio
 @pytest.mark.parametrize("api", ["chat", "responses"])
 @pytest.mark.parametrize("stream", [False, True])
-@pytest.mark.parametrize("headers_only", [False, True])
 async def test_stav_billed_cost_stops_the_next_request(
     monkeypatch: pytest.MonkeyPatch,
     api: Literal["chat", "responses"],
     stream: bool,
-    headers_only: bool,
 ) -> None:
     monkeypatch.setattr(settings, "STAV_NOK_PER_USD", Decimal("10"))
     sent: list[httpx2.Request] = []
-    billed = {"cost": "0.5", "cost_currency": "NOK"}
 
     def respond(request: httpx2.Request) -> httpx2.Response:
         sent.append(request)
-        response = _wire(api, stream, {} if headers_only else billed)
-        response.headers.update({"x-stav-cost": "0.5", "x-stav-cost-currency": "NOK"})
-        return response
+        return _wire(api, stream, {"cost": "0.5", "cost_currency": "NOK"})
 
     ledger = SpendLedger()
     guard = BudgetGuard(
@@ -282,7 +280,39 @@ async def test_stav_billed_cost_stops_the_next_request(
             with pytest.raises(BudgetExceeded):
                 await agent.run("again")
     assert len(sent) == 1
-    assert _active.get() is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("api", ["chat", "responses"])
+async def test_cost_headers_without_a_billed_body_book_nothing(
+    api: Literal["chat", "responses"],
+) -> None:
+    """Stav's `X-Stav-Cost` only repeats the body's `usage.cost`; alone it is not a bill.
+
+    Its docs send the header on a non-streamed answer, beside the same amount in
+    the body, and never on a stream. The bill is read from the parsed body, so a
+    header without one prices nothing.
+    """
+
+    def respond(request: httpx2.Request) -> httpx2.Response:
+        response = _wire(api, False, {})
+        response.headers.update({"x-stav-cost": "0.5", "x-stav-cost-currency": "USD"})
+        return response
+
+    credential = ResolvedCredential(
+        provider="stav", secret=ApiKeySecret(api_key="sk_stav_test"), api=api
+    )
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport:
+        with patch.object(_StavProvider, "_get_http_client", return_value=transport):
+            model = build_model(credential, MODEL)
+        async with model:
+            response = await model.request(
+                [ModelRequest(parts=[UserPromptPart("hello")])], None, ModelRequestParameters()
+            )
+    assert getattr(response.usage, "provider_reported_cost", None) is None
+    ledger = SpendLedger()
+    ledger.record(MODEL, response.usage, "stav")
+    assert ledger.has_unpriced_models
 
 
 @pytest.mark.anyio
@@ -324,7 +354,6 @@ async def test_only_convertible_valid_costs_are_treated_as_priced(
     else:
         assert not entry.priced and ledger.has_unpriced_models
         assert "No price for model" in caplog.text
-    assert _active.get() is None
 
 
 @pytest.mark.anyio
@@ -369,11 +398,6 @@ def test_stav_conversion_rate_must_be_finite_and_positive(rate: str) -> None:
         Settings(STAV_NOK_PER_USD=rate)
 
 
-def test_an_unused_sdk_client_does_not_capture_cost() -> None:
-    capture_stav_cost({"usage": {"cost": 1, "cost_currency": "USD"}}, {})
-    assert _active.get() is None
-
-
 @pytest.mark.anyio
 async def test_concurrent_requests_keep_their_own_billed_amounts() -> None:
     ready = asyncio.Event()
@@ -407,30 +431,6 @@ async def test_concurrent_requests_keep_their_own_billed_amounts() -> None:
             )
     assert SpendLedger().record(MODEL, first.usage).cost_usd == Decimal("0.1")
     assert SpendLedger().record(MODEL, second.usage).cost_usd == Decimal("0.2")
-    assert _active.get() is None
-
-
-@pytest.mark.anyio
-@pytest.mark.parametrize("stream", [False, True])
-async def test_a_cancelled_request_always_clears_its_cost_capture(stream: bool) -> None:
-    async def respond(request: httpx2.Request) -> httpx2.Response:
-        raise asyncio.CancelledError
-
-    credential = ResolvedCredential(
-        provider="stav", secret=ApiKeySecret(api_key="sk_stav_test"), api="chat"
-    )
-    async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport:
-        with patch.object(_StavProvider, "_get_http_client", return_value=transport):
-            model = build_model(credential, MODEL)
-        async with model:
-            with pytest.raises(asyncio.CancelledError):
-                messages = [ModelRequest(parts=[UserPromptPart("hello")])]
-                if stream:
-                    async with model.request_stream(messages, None, ModelRequestParameters()):
-                        pytest.fail("Cancelled before the stream opens")
-                else:
-                    await model.request(messages, None, ModelRequestParameters())
-    assert _active.get() is None
 
 
 @pytest.mark.parametrize("reported", [Decimal("NaN"), Decimal("-1"), "0.5", None])
@@ -439,27 +439,6 @@ def test_invalid_reported_cost_never_reduces_the_ledger(reported: object) -> Non
     entry = SpendLedger().record(MODEL, usage, "stav")
     assert not entry.priced
     assert entry.cost_usd == 0
-
-
-def test_capture_handles_non_json_data_and_body_totals_override_headers() -> None:
-    from app.agents.stav_cost import _Capture
-
-    capture = _Capture()
-    token = _active.set(capture)
-    try:
-        capture_stav_cost(None, {"x-stav-cost": "1", "x-stav-cost-currency": "USD"})
-        assert capture.cost == 1
-        capture_stav_cost(
-            {"usage": {"cost": "0", "cost_currency": "USD"}},
-            {"x-stav-cost": "1", "x-stav-cost-currency": "USD"},
-        )
-        assert capture.cost == 0
-        capture_stav_cost({"response": {"usage": {"cost": "0.1", "cost_currency": "USD"}}}, {})
-        assert capture.cost == Decimal("0.1")
-        capture_stav_cost({"response": {"usage": {"cost": "0.2", "cost_currency": "USD"}}}, {})
-        assert capture.cost == Decimal("0.2")
-    finally:
-        _active.reset(token)
 
 
 @pytest.mark.anyio

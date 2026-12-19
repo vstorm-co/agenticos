@@ -32,6 +32,8 @@ from app.core.permissions import Perm
 from app.schemas.rag import RAGSyncLogList, RAGSyncResponse
 from app.schemas.sync_source import (
     ConnectorList,
+    SyncSourceCheck,
+    SyncSourceCheckResult,
     SyncSourceCreate,
     SyncSourceList,
     SyncSourceRead,
@@ -72,6 +74,20 @@ async def list_org_connectors(
 ) -> Any:
     """List available connector types (Google Drive, S3, …)."""
     return sync_source_svc.list_connectors()
+
+
+@router.post(
+    "/check",
+    response_model=SyncSourceCheckResult,
+    dependencies=[Depends(require(Perm.CONNECTIONS_MANAGE))],
+)
+async def check_org_integration(
+    data: SyncSourceCheck,
+    sync_source_svc: SyncSourceSvc,
+    ctx: Auth,
+) -> Any:
+    """Test an integration's connection before saving it. Stores nothing."""
+    return await sync_source_svc.check_connection(data, ctx=ctx)
 
 
 @router.post(

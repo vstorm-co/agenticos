@@ -1,4 +1,4 @@
-import { DeploymentGate } from "@/components/branding/deployment-gate";
+import { DeploymentGate, DeploymentNotices } from "@/components/branding/deployment-gate";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { ImpersonationBanner } from "@/components/layout/impersonation-banner";
@@ -26,6 +26,7 @@ export default function ViewerLayout({ children }: { children: React.ReactNode }
             Keep the traffic lights above the viewer's back button and title. */}
         <div aria-hidden className="macos-window-controls" data-tauri-drag-region />
         <ImpersonationBanner />
+        <DeploymentNotices />
         <main id="main" tabIndex={-1} className="flex min-h-0 flex-1 flex-col">
           <DeploymentGate>{children}</DeploymentGate>
         </main>

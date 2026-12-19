@@ -16,7 +16,7 @@ export interface AvatarColorPickerProps {
   className?: string;
 }
 
-const SWATCH = `${CONTROL_DISABLED} ${CONTROL_FOCUS} h-7 w-7 touch:h-11 touch:w-11 touch-manipulation rounded-full border border-border/60 transition-shadow appearance-none forced-colors:appearance-auto`;
+const SWATCH = `${CONTROL_DISABLED} ${CONTROL_FOCUS} h-7 w-7 touch:h-10 touch:w-11 touch-manipulation rounded-full border border-border/60 transition-shadow appearance-none forced-colors:appearance-auto`;
 const SELECTED = "ring-ring ring-offset-background ring-2 ring-offset-2";
 
 /**

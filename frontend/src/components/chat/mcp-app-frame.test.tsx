@@ -138,7 +138,7 @@ describe("McpAppFrame", () => {
       "https://content.example.com/api/v1/artifact-content/mcp-app/tok",
     );
     expect(frameOf().getAttribute("sandbox")).toBe("allow-scripts");
-    expect(frameOf()).toHaveAccessibleName("Page from charts_data_query");
+    expect(frameOf()).toHaveAccessibleName("Page from Data Query");
   });
 
   it("introduces the original server tool and its real schema, without the agent prefix", async () => {

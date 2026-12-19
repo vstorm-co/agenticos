@@ -75,6 +75,7 @@ from app.services.channels.base import (
     thread_key,
 )
 from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.i18n import phrase
 from app.services.channels.webhooks import inbound_actions_url, inbound_dialogs_url, sign_press
 
 
@@ -490,8 +491,14 @@ class MattermostAdapter(ChannelAdapter):
             }
             for index, (label, value) in enumerate(
                 (
-                    (":+1: Helpful", feedback_value(run_id, helpful=True)),
-                    (":-1: Not helpful", feedback_value(run_id, helpful=False)),
+                    (
+                        f":+1: {phrase('feedback.helpful', msg.locale)}",
+                        feedback_value(run_id, helpful=True),
+                    ),
+                    (
+                        f":-1: {phrase('feedback.not_helpful', msg.locale)}",
+                        feedback_value(run_id, helpful=False),
+                    ),
                 )
             )
         ]
@@ -570,11 +577,11 @@ class MattermostAdapter(ChannelAdapter):
             return
         dialog = {
             "callback_id": FEEDBACK_DIALOG,
-            "title": "What was wrong?",
-            "submit_label": "Send",
+            "title": phrase("feedback.what_was_wrong", press.locale),
+            "submit_label": phrase("feedback.send", press.locale),
             "elements": [
                 {
-                    "display_name": "Tell the agent's builders",
+                    "display_name": phrase("feedback.tell_builders", press.locale),
                     "name": "comment",
                     "type": "textarea",
                     "max_length": 2000,
@@ -1645,7 +1652,9 @@ class MattermostAdapter(ChannelAdapter):
             )
         return found
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a Mattermost file from the URL the parser resolved.
 
         Empty means this bot's server was not known when the message arrived -

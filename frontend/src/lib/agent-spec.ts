@@ -88,7 +88,10 @@ export function unboundBinding(capabilityId: string): CapabilityBindingSpec {
   return {
     id: capabilityId,
     config: initialCapabilityConfig(capabilityId),
-    approval: "required",
+    approval:
+      capabilityId === KNOWLEDGE_ID || capabilityId === "conversation_search"
+        ? "never"
+        : "required",
     tool_approval: {},
     tool_overrides: {},
     secret_id: null,
@@ -157,23 +160,13 @@ export function withCapability(
   capabilityId: string,
   on: boolean,
 ): CapabilityBindingSpec[] {
-  if (!on) return bindings.filter((binding) => binding.id !== capabilityId);
+  if (!on)
+    return withoutSharedCapability(
+      bindings.filter((binding) => binding.id !== capabilityId),
+      capabilityId,
+    );
   if (bindings.some((binding) => binding.id === capabilityId)) return bindings;
-  return [
-    ...bindings,
-    {
-      id: capabilityId,
-      config: initialCapabilityConfig(capabilityId),
-      approval: "required",
-      tool_approval: {},
-      tool_overrides: {},
-      // Nothing chosen yet, which is what the settings say out loud for a
-      // capability that needs one: it is the state publishing refuses, and it
-      // is reached by switching the capability on.
-      secret_id: null,
-      enabled: true,
-    },
-  ];
+  return [...bindings, { ...unboundBinding(capabilityId), enabled: true }];
 }
 
 /** Replace a capability's settings without moving or adding a binding. */
@@ -189,7 +182,7 @@ export function withCapabilitySettings(
   const inheritsAuto =
     publishedToolSearch !== undefined && !Object.hasOwn(publishedToolSearch.config, "strategy");
 
-  return bindings.map((binding) => {
+  const changed = bindings.map((binding) => {
     if (binding.id !== updated.id) return binding;
     if (!inheritsAuto || binding.config.strategy === "auto") return updated;
 
@@ -198,6 +191,26 @@ export function withCapabilitySettings(
     // sibling fields and mean something different when explicitly set.
     const { strategy: _implicit, ...config } = updated.config;
     return { ...updated, config };
+  });
+  return updated.enabled ? changed : withoutSharedCapability(changed, updated.id);
+}
+
+/** Removing a binding also withdraws that explicit delegation grant, in the same edit. */
+function withoutSharedCapability(
+  bindings: CapabilityBindingSpec[],
+  capabilityId: string,
+): CapabilityBindingSpec[] {
+  return bindings.map((binding) => {
+    const shared = binding.config.share_with_delegates;
+    if (binding.id !== SUBAGENTS_ID || !Array.isArray(shared) || !shared.includes(capabilityId))
+      return binding;
+    return {
+      ...binding,
+      config: {
+        ...binding.config,
+        share_with_delegates: shared.filter((id: unknown) => id !== capabilityId),
+      },
+    };
   });
 }
 
@@ -325,6 +338,17 @@ export function readSubagentsConfig(binding: CapabilityBindingSpec | undefined):
   // reads every one of them. Filled here, once, rather than guarded at each read.
   return {
     ...config,
+    // Draft configs are saved before publish-time schema validation. Display only
+    // IDs here; the panel offers explicit repair without rewriting stored JSON.
+    share_with_delegates: Array.isArray(config.share_with_delegates)
+      ? [
+          ...new Set(
+            config.share_with_delegates.filter(
+              (id: unknown): id is string => typeof id === "string",
+            ),
+          ),
+        ]
+      : [],
     inline: config.inline.map((specialist) => ({ ...newSpecialist(), ...specialist })),
   };
 }

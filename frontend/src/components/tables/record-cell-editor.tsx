@@ -24,7 +24,7 @@ import { LinkCell } from "./link-cell";
 import { MultiSelectCell } from "./multi-select-cell";
 import { OptionChip } from "./option-chip";
 import { cn } from "@/lib/utils";
-import { formatCellValue } from "@/lib/format-cell-value";
+import { formatCellValue, numberKey } from "@/lib/format-cell-value";
 import {
   COMPUTED_TYPES,
   PRINCIPAL_COLUMN_TYPES,
@@ -168,7 +168,6 @@ function RichTextCellInput({
   columnId,
   metadata,
   template,
-  fillEditor,
   showDocumentMetadata,
   id,
   label,
@@ -189,7 +188,6 @@ function RichTextCellInput({
   error?: string;
   metadata?: DocumentMetadata;
   template?: string;
-  fillEditor?: boolean;
   showDocumentMetadata?: boolean;
 }) {
   const buffer = useTextBuffer(value, onChange);
@@ -200,7 +198,6 @@ function RichTextCellInput({
       onCommitValue={onChange}
       metadata={metadata}
       template={template}
-      fill={fillEditor}
       showMetadata={showDocumentMetadata}
       id={id}
       label={label}
@@ -288,7 +285,6 @@ function NumberCellInput({
 export function RecordCellEditor({
   tableId,
   metadata,
-  fillEditor,
   showDocumentMetadata,
   column,
   value,
@@ -301,7 +297,6 @@ export function RecordCellEditor({
   tableId?: string;
   column: ColumnDef;
   metadata?: DocumentMetadata;
-  fillEditor?: boolean;
   showDocumentMetadata?: boolean;
   value: CellValue;
   /** A link column's records, named as the record was read. */
@@ -373,7 +368,6 @@ export function RecordCellEditor({
           columnId={column.id}
           metadata={metadata}
           template={typeof column.default === "string" ? column.default : undefined}
-          fillEditor={fillEditor}
           showDocumentMetadata={showDocumentMetadata}
           id={id}
           label={column.label}
@@ -497,6 +491,13 @@ export function RecordCellEditor({
           onChange={onChange}
           disabled={disabled}
         />
+      )}
+
+      {column.type === "autonumber" && (
+        // Given by the table when the record is saved, and never changed after.
+        <p id={id} className="text-muted-foreground min-h-9 py-2 text-sm tabular-nums">
+          {numberKey(column, value) || t("numberedOnSave")}
+        </p>
       )}
 
       {COMPUTED_TYPES.has(column.type) && (

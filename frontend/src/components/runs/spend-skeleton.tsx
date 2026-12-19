@@ -1,13 +1,6 @@
 import { useTranslations } from "next-intl";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  FigureCard,
-} from "@/components/ui";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Figure } from "@/components/ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoadingState } from "@/components/states";
 
@@ -15,26 +8,31 @@ export function SpendSkeleton() {
   const t = useTranslations("pages.runs");
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {(["spendWindow", "monthToDate", "perRun", "dearestAgent"] as const).map((label) => (
-          <FigureCard
-            key={label}
-            label={t(label)}
-            value={
-              <span
-                aria-hidden
-                className="bg-muted inline-block h-8 w-24 animate-pulse rounded-md"
-              />
-            }
-            caption={
-              <span
-                aria-hidden
-                className="bg-muted inline-block h-4 w-32 animate-pulse rounded-md"
-              />
-            }
-          />
-        ))}
-      </div>
+      <Card>
+        <div className="border-b px-4 py-3 sm:px-5">
+          <Skeleton className="h-9 w-36" />
+        </div>
+        <CardContent className="grid grid-cols-2 gap-5 p-5 lg:grid-cols-4">
+          {(["spendWindow", "monthToDate", "perRun", "dearestAgent"] as const).map((label) => (
+            <Figure
+              key={label}
+              label={t(label)}
+              value={
+                <span
+                  aria-hidden
+                  className="bg-muted inline-block h-8 w-24 animate-pulse rounded-md"
+                />
+              }
+              caption={
+                <span
+                  aria-hidden
+                  className="bg-muted inline-block h-4 w-32 animate-pulse rounded-md"
+                />
+              }
+            />
+          ))}
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader className="space-y-1 px-5 pt-4 pb-2">
           <CardTitle className="text-sm">{t("spendOverTime")}</CardTitle>

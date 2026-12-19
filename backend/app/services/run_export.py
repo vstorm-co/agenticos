@@ -54,11 +54,13 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+from app.agents.failures import recorded_failure
 from app.core.audit import record_audit
 from app.core.permissions import Perm, Scope
 from app.repositories import agent_run_repo
 from app.repositories.agent_run import ApprovalFilters, RunFilters
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.exporting import (
     MAX_EXPORT_ROWS,
     ExportResult,
@@ -104,6 +106,7 @@ _RUNS_HEADER = [
     "started_at",
     "ended_at",
     "error",
+    "partial_reason",
 ]
 
 _APPROVALS_HEADER = [
@@ -125,6 +128,7 @@ _APPROVALS_HEADER = [
     "created_at",
     "asked_in_chat_platform",
     "asked_in_chat_account",
+    "asked_in_chat_handle",
     "asked_in_chat_bot",
 ]
 
@@ -157,7 +161,7 @@ class RunExportService:
         id otherwise, which pins every row to runs they ran. The route has already
         refused a caller who holds `runs:view` at no scope at all.
         """
-        if ctx.scope_for(Perm.RUNS_VIEW) >= Scope.ALL:
+        if PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL:
             return None
         return ctx.subject_id
 
@@ -342,7 +346,8 @@ def _run_row(run: AgentRun) -> list[object]:
         run.cost_is_partial,
         run.started_at,
         run.ended_at,
-        run.error,
+        recorded_failure(run.status, run.error),
+        run.partial_reason,
     ]
 
 
@@ -367,6 +372,7 @@ def _approval_row(row: ApprovalRow) -> list[object]:
         row.created_at,
         asker.platform if asker else None,
         asker.name if asker else None,
+        asker.handle if asker else None,
         asker.bot_name if asker else None,
     ]
 
@@ -412,6 +418,7 @@ def _applied_run_filters(
         "agent_id": agent_id is not None,
         "parent_run_id": parent_run_id is not None,
         "statuses": bool(filters.statuses),
+        "partial": filters.partial is not None,
         "surface": filters.surface is not None,
         "user_id": filters.user_id is not None,
         "environment_id": filters.environment_id is not None,

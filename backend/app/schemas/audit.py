@@ -26,3 +26,25 @@ class AuditEntryRead(BaseSchema):
 class AuditEntryList(BaseSchema):
     items: list[AuditEntryRead]
     total: int
+
+
+class AccountActivityRead(BaseSchema):
+    """One thing that happened to an account: a sign-in, a password change, a revocation."""
+
+    id: UUID
+    user_id: UUID
+    """The account it happened to."""
+    user_email: str | None = None
+    action: str
+    method: str | None = None
+    """How: the sign-in method, how the address was confirmed, or the chat platform."""
+    by_administrator: bool = False
+    """An administrator did it while acting as the person."""
+    ip_address: str | None = None
+    """Where a sign-in came from. Only in the person's own list."""
+    created_at: datetime | None = None
+
+
+class AccountActivityList(BaseSchema):
+    items: list[AccountActivityRead]
+    total: int

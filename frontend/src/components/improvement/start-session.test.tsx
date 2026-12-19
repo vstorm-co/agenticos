@@ -162,14 +162,14 @@ it("prices only reading what went wrong, and offers a limit for every attempt af
   render(<StartSession agentId="a1" onClose={vi.fn()} />);
   expect(
     await screen.findByText(
-      /^Up to \$0\.00 \(estimate\) to sort 5 selected source examples\. .* costs roughly \$0\.0333, priced again .* the limit of \$0\.10 caps the whole session\./,
+      /^Up to \$0\.00 \(estimate\) to sort 5 selected source examples\. .* costs roughly \$0\.03, priced again .* the limit of \$0\.10 caps the whole session\./,
     ),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Start improving" }));
   expect(state.start).toHaveBeenCalledWith(expect.objectContaining({ budget_usd: "0.1" }));
   expect(
     screen.getByText(
-      "Analysis about $0.00 · each attempt roughly $0.0333, priced again before it starts · the limit caps the whole session",
+      "Analysis about $0.00 · each attempt roughly $0.03, priced again before it starts · the limit caps the whole session",
     ),
   ).toBeInTheDocument();
 });

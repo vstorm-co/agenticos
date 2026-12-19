@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { BuildSection } from "./build-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { Button, Input, Label, Textarea } from "@/components/ui";
 import { useModelProviders } from "@/hooks";
@@ -52,13 +53,14 @@ export function ReviewersCard({ value, onChange, disabled }: ReviewersCardProps)
 
   return (
     <BuildSection
+      framed={false}
       title={t("reviewersTitle")}
-      description={t("reviewersDescription")}
+      headerEnd={<ContextHelp>{t("reviewersDescription")}</ContextHelp>}
       summary={t("buildSummary.reviewers", { count: reviewers.length })}
     >
       <div className="space-y-4">
         {reviewers.map((reviewer, index) => (
-          <div key={index} className="bg-muted/40 space-y-3 rounded-xl p-3">
+          <div key={index} className="space-y-3 border-b pb-4">
             <div className="flex items-end gap-2">
               <div className="flex-1 space-y-1.5">
                 <Label htmlFor={`reviewer-name-${index}`}>{t("reviewerName")}</Label>

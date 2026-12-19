@@ -314,6 +314,41 @@ describe("the canvas menu", () => {
     expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
   });
 
+  it("opens nothing when the context menu comes after the release of a drag, as on Windows", () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 190, clientY: 160 });
+    expect(screen.queryByPlaceholderText("Search steps")).toBeNull();
+  });
+
+  it("opens the picker when the context menu comes after the release of a click, as on Windows", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 101, 100);
+    fireEvent.contextMenu(pane, { button: 2, clientX: 101, clientY: 100 });
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
+  it("does not let a drag's press swallow a context menu asked for later with the keyboard", async () => {
+    seed(node("a"));
+    const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
+    const pane = container.querySelector('[data-workflow-region="canvas"]') as HTMLElement;
+
+    fireEvent.mouseDown(pane, { button: 2, buttons: 2, clientX: 100, clientY: 100 });
+    release(pane, 2, 190, 160);
+    // No context menu followed that drag; the next click is a left one.
+    fireEvent.mouseDown(pane, { button: 0, clientX: 300, clientY: 300 });
+    fireEvent.contextMenu(pane, { clientX: 400, clientY: 400 });
+    expect(await screen.findByPlaceholderText("Search steps")).toBeTruthy();
+  });
+
   it("still opens the picker on a right press that stayed put", async () => {
     seed(node("a"));
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
@@ -351,13 +386,15 @@ describe("arranging and reading the canvas", () => {
     useWorkflowNodeStyleStore.setState({ style: "colour" });
     seed(node("a"));
     const { container } = render(<WorkflowCanvas workflow={WORKFLOW} catalog={CATALOG} />);
-    const tile = () => container.querySelector("[data-node-id='a'] span[data-node-family]");
-    expect(tile()).toHaveClass("node-tile-data");
+    // The family's ink lives in the card's header now: its glyph and its label.
+    const ink = () =>
+      container.querySelector("[data-node-id='a'] [data-slot='node-header'] span")?.className;
+    expect(ink()).toContain("--family-data-ink");
 
     await userEvent.click(screen.getByRole("button", { name: "Canvas options" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show steps plainly" }));
     expect(useWorkflowNodeStyleStore.getState().style).toBe("simple");
-    expect(tile()).toHaveClass("bg-muted");
+    expect(ink()).toContain("text-muted-foreground");
     // The minimap follows: no family colour in Simple, the family's colour otherwise.
     const mark = () =>
       container.querySelector("rect.react-flow__minimap-node") as SVGElement | null;
@@ -373,7 +410,7 @@ describe("arranging and reading the canvas", () => {
     await userEvent.click(screen.getByRole("button", { name: "Canvas options" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Show steps in colour" }));
     expect(useWorkflowNodeStyleStore.getState().style).toBe("colour");
-    expect(tile()).toHaveClass("node-tile-data");
+    expect(ink()).toContain("--family-data-ink");
     expect(mark()?.parentElement?.querySelector("rect + rect")).toHaveAttribute(
       "fill",
       "var(--family-map-data)",

@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { Maximize2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 
 import { EditorTextLoading } from "./editor-loading";
 import { FileTextView } from "./file-render";
 import { Button } from "@/components/ui";
 import { MarkdownModeToggle } from "@/components/ui/markdown-mode-toggle";
 import { CodeArea } from "@/components/ui/code-area";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { DIALOG_WINDOW } from "@/lib/dialog-sizes";
 import { resolveFileKind } from "@/lib/file-kinds";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -76,42 +74,22 @@ export function FileEditor({
 }) {
   const t = useTranslations("files");
   const tc = useTranslations("common");
-  const tu = useTranslations("ui");
   const [mode, setMode] = useState<"preview" | "source">(initialMode);
-  const [expanded, setExpanded] = useState(false);
   const called = label ?? name;
 
-  const pane = (
+  return (
     <div
       className={cn(
         "bg-card dark:bg-background flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border",
-        expanded && "overflow-hidden rounded-2xl border-0",
         className,
       )}
     >
-      <div
-        className={cn(
-          "bg-foreground/3 dark:bg-muted/70 flex flex-wrap items-center gap-2 border-b px-3 py-2",
-          expanded && "pr-14",
-        )}
-      >
+      <div className="bg-foreground/3 dark:bg-muted/70 flex flex-wrap items-center gap-2 border-b px-3 py-2">
         <span className={cn("min-w-0 flex-1 truncate text-xs", label === undefined && "font-mono")}>
           {called}
         </span>
-        {!expanded && toolbar}
+        {toolbar}
         <MarkdownModeToggle mode={mode} onChange={setMode} />
-        {!expanded && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            data-tour="text-editor-expand"
-            aria-label={tu("expandEditor", { label: called })}
-            onClick={() => setExpanded(true)}
-          >
-            <Maximize2 className="size-4" aria-hidden />
-          </Button>
-        )}
         {onDelete && canEdit && (
           <Button
             variant="destructive-ghost"
@@ -156,19 +134,5 @@ export function FileEditor({
 
       {footer && <div className="flex items-center gap-2 border-t px-3 py-2">{footer}</div>}
     </div>
-  );
-  return (
-    <>
-      {!expanded && pane}
-      <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent
-          className={cn(DIALOG_WINDOW, "gap-0 p-0 sm:p-0")}
-          aria-describedby={undefined}
-        >
-          <DialogTitle className="sr-only">{called}</DialogTitle>
-          {pane}
-        </DialogContent>
-      </Dialog>
-    </>
   );
 }

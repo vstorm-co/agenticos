@@ -5,15 +5,15 @@ import { useTranslations } from "next-intl";
 
 import { ChatContainer, ConversationSidebar } from "@/components/chat";
 import { ChatLayout } from "@/components/chat/chat-layout";
-import { PhoneChatBar } from "@/components/chat/phone-chat-bar";
+import { PhoneChatBar, PhoneChatBarProvider } from "@/components/chat/phone-chat-bar";
 import { useMcpOAuthOutcome } from "@/hooks";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
 import { useChatWith } from "@/hooks/use-chat-with";
+import { useModelPickerPrefetch } from "@/hooks/use-model-picker-prefetch";
 import { SAFE_AREA_CLEARANCE } from "@/lib/page-clearance";
-import { StartExample } from "@/components/onboarding/start-example";
-import { startGoal } from "@/lib/onboarding-api";
 import { cn, setUrlParam } from "@/lib/utils";
+import { useAgenticOSAskStore } from "@/stores/agenticos-ask-store";
 
 export default function ChatPage() {
   const params = useSearchParams();
@@ -25,42 +25,47 @@ export default function ChatPage() {
     validDiscuss && !suggested.isLoading && !suggested.error
       ? suggested.suggestions.find((suggestion) => suggestion.id === discuss)
       : undefined;
+  // An ask from elsewhere in the console - "Make an agent of this" - waits in the
+  // store until written into the message box of the new AgenticOS chat it opened.
+  const asked = useAgenticOSAskStore((state) => state.request);
+  const answered = useAgenticOSAskStore((state) => state.answered);
   const composerDraft = item
     ? { text: suggestionChatPrompt(item, t), consume: () => setUrlParam("discuss", null) }
-    : undefined;
-  const example = startGoal(params.get("example"));
+    : asked?.text
+      ? { text: asked.text, consume: () => answered(asked.id) }
+      : undefined;
   const requestedConversationId = params.get("id");
   const [questionConversationId, questionRunId] = params.get("question")?.split(":") ?? [];
   // A consent started from the chat comes back here, and the outcome is in the
   // query string exactly as it is on the servers page.
   useMcpOAuthOutcome();
-  // Desktop New Chat and pinned-agent links explicitly start a fresh conversation.
+  // Projects, desktop New Chat, and pinned-agent links start a fresh conversation.
   useChatWith();
+  // The model picker opens on what it would otherwise wait for.
+  useModelPickerPrefetch();
   // The ?id= query param is read by useConversations.fetchConversations on mount;
   // it sets currentConversationId AND loads messages atomically. Pre-setting the
   // id here would short-circuit that loader and leave the chat empty on refresh.
   return (
-    <div className={cn("flex min-h-0 flex-1", SAFE_AREA_CLEARANCE)}>
-      <ConversationSidebar />
-      {/* Room at the top of the transcript for
-          the buttons floating over it on a phone. */}
-      <div className="relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20">
-        <PhoneChatBar />
-        <ChatLayout>
-          <ChatContainer
-            composerDraft={composerDraft}
-            requestedConversationId={requestedConversationId}
-            requestedQuestionRunId={
-              questionConversationId === requestedConversationId ? questionRunId : null
-            }
-            emptyState={
-              example
-                ? (onPick) => <StartExample key={example} goal={example} onRun={onPick} />
-                : undefined
-            }
-          />
-        </ChatLayout>
+    <PhoneChatBarProvider>
+      <div className={cn("flex min-h-0 flex-1", SAFE_AREA_CLEARANCE)}>
+        <ConversationSidebar />
+        {/* Room at the top of the transcript for
+            the buttons floating over it on a phone. */}
+        <div className="relative min-w-0 flex-1 max-md:[&_[data-chat-scroller]]:scroll-pt-20 max-md:[&_[data-transcript]]:pt-20">
+          <PhoneChatBar />
+          <ChatLayout>
+            <ChatContainer
+              composerDraft={composerDraft}
+              requestedConversationId={requestedConversationId}
+              requestedMessageId={params.get("message")}
+              requestedQuestionRunId={
+                questionConversationId === requestedConversationId ? questionRunId : null
+              }
+            />
+          </ChatLayout>
+        </div>
       </div>
-    </div>
+    </PhoneChatBarProvider>
   );
 }

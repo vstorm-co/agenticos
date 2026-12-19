@@ -93,7 +93,7 @@ export function ContextEditor({
       <div
         id={metadataId}
         className={cn(
-          "shrink-0 space-y-4 rounded-md border p-3 max-md:max-h-[30dvh] max-md:overflow-y-auto",
+          "shrink-0 space-y-4 max-md:max-h-[30dvh] max-md:overflow-y-auto",
           !metadataOpen && "max-md:hidden",
         )}
       >

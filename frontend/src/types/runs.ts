@@ -1,3 +1,5 @@
+import type { ReactionGroup, ToolUIVisibilityStamp } from "./chat";
+
 /** Types for run history, approvals and the cost dashboard. */
 
 export type RunStatus =
@@ -12,6 +14,12 @@ export type RunStatus =
   | "guardrail_blocked"
   /** Stopped for looping on its tool calls after it was warned (#2086). */
   | "loop_stopped";
+
+/**
+ * Why a completed run's answer is only part of what was asked. Stored on a run
+ * that completed and on nothing else; absent means the answer is whole.
+ */
+export type PartialReason = "request_limit" | "tool_calls_limit" | "goal_unmet" | "unverified";
 
 /** Which eval run and case one agent run answered. */
 export interface EvalCaseLink {
@@ -60,9 +68,16 @@ export interface AgentRun {
   continues_in_chat?: boolean;
   agent_version_id: string | null;
   user_id: string | null;
+  /** The routine that fired this run; absent where the listing predates it. */
+  trigger_id?: string | null;
   /** Publisher authority is distinct from the actual channel sender. */
   initiated_by_publisher_fallback?: boolean | null;
-  asked_in_chat?: { platform: string; name: string; bot_name: string | null } | null;
+  asked_in_chat?: {
+    platform: string;
+    name: string;
+    bot_name: string | null;
+    handle?: string | null;
+  } | null;
   surface: string;
   /** The platform role that did this run when no agent's instructions ran (#2575). */
   system_role?: string | null;
@@ -85,8 +100,15 @@ export interface AgentRun {
   cost_usd: string;
   /** True when a model in this run had no price; the cost is a floor. */
   cost_is_partial: boolean;
+  /** Set on a completed run whose answer is only part of what was asked. */
+  partial_reason?: PartialReason | null;
   /** Tool calls whose malformed JSON arguments were repaired rather than retried. */
   tool_args_repaired?: number;
+  /**
+   * Why the answer did not reach the person: `window_no_template` or
+   * `window_template_failed` today. A string, so a later value is still readable.
+   */
+  undelivered_reason?: string | null;
   logfire_trace_id: string | null;
   /**
    * Where this run's trace can be read, resolved server-side. Sent on the
@@ -110,6 +132,8 @@ export interface AgentRun {
   eval_case?: EvalCaseLink | null;
   /** The skills the run opened or read, at their versions; only the single-run read sends it. */
   skills_used?: RunSkillUse[];
+  /** What came of the run, reported after it ended; on the single-run read only. */
+  outcomes?: RunOutcome[];
   /** For a platform agent's run - the judge, the assistant, the knowledge-gap and case helpers. */
   origin?: RunOrigin | null;
   /**
@@ -258,6 +282,8 @@ export interface RunTranscriptMessage {
   rating_count?: { likes: number; dislikes: number } | null;
   /** The free-text comment left with a thumb down, when there was one. */
   rating_comment?: string | null;
+  /** The emoji people put on the turn in the chat - social, never a rating. */
+  reactions?: ReactionGroup[] | null;
 }
 
 /**
@@ -315,6 +341,28 @@ export interface ManifestRequest {
   cache?: "bust" | "expired" | null;
   /** Of the prefix earlier requests cached, the tokens it did not read back. */
   cache_missed_tokens: number;
+  /** Estimated tokens the pack action took out of this request's tool results. */
+  packed_tokens?: number;
+  /** The run's request step it answered; absent or null on older recordings. */
+  step?: number | null;
+  /** Which attempt at that step, from 1. */
+  attempt?: number;
+  /** A later attempt at the same step replaced this response. */
+  replaced?: boolean;
+  /** `incomplete` when the stream ended before the provider's final event. */
+  state?: "complete" | "incomplete" | "suspended" | "interrupted" | null;
+  /** What a fallback or a retry tried before this response, in order. */
+  failed_attempts?: ManifestAttempt[];
+}
+
+/** An earlier attempt at a request that a fallback or a retry moved on from. */
+export interface ManifestAttempt {
+  model: string;
+  provider: string | null;
+  outcome: "error" | "rejected";
+  /** The exception class - never its message. */
+  error: string | null;
+  duration_ms: number;
 }
 
 /**
@@ -400,7 +448,13 @@ export interface ToolApproval {
    * ran as the binding's publisher, so `triggered_by_*` are null. Unverified: the
    * name is what the account's owner typed.
    */
-  asked_in_chat?: { platform: string; name: string; bot_name: string | null } | null;
+  asked_in_chat?: {
+    platform: string;
+    name: string;
+    bot_name: string | null;
+    /** The masked number or the username the account is known by, beside the unverified name. */
+    handle?: string | null;
+  } | null;
   /** Whose *run* this is - the agent the queue is scoped by, never who is acting. */
   agent_id: string;
   /**
@@ -485,9 +539,12 @@ export interface ToolApproval {
    * How it was decided, which is a different question from what was decided.
    * `click` is somebody reading the arguments and pressing a button; `standing`
    * is a conversation that had waived approvals in advance, by the account
-   * `decided_by_user_id` names. Both are `approved` (#925).
+   * `decided_by_user_id` names. Both are `approved` (#925). `plan` is that
+   * person's click on a plan that listed this exact call (#3904).
    */
-  decided_via: "click" | "standing";
+  decided_via: "click" | "standing" | "plan";
+  /** The plan approval this call ran under, when `decided_via` is `plan`. */
+  plan_approval_id?: string | null;
   note: string | null;
   created_at?: string;
 }
@@ -568,6 +625,10 @@ export interface CostSummary {
   to_date: string | null;
   /** Calendar-aligned, so it can be reconciled against an invoice. */
   month_to_date_usd: string;
+  /** Organization ledger total. Older servers only expose the per-agent rows. */
+  window_cost_usd?: string;
+  /** Included in the total at calendar-month granularity after retention. */
+  window_retained_usd?: string;
   /**
    * How many of the window's runs ran on a model with no price. The breakdowns
    * are a floor by exactly this many, and the Spend tab says so once at the top.
@@ -616,6 +677,7 @@ export interface CacheByAgentModel {
 export interface ParkedCall {
   can_remember?: boolean;
   subagent_name?: string | null;
+  subagent_agent_id?: string | null;
   id: string;
   tool_call_id: string | null;
   tool_name: string;
@@ -641,6 +703,8 @@ export interface ParkedCall {
 export interface RunStep {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   tool_call_id: string;
   tool_name: string;
   args: Record<string, unknown>;
@@ -742,6 +806,21 @@ export interface ParkedQuestion {
 }
 
 /** A skill a run opened or read, at the version it was served. */
+export interface RunOutcome {
+  id: string;
+  run_id: string;
+  agent_id: string;
+  label: string;
+  verdict: "good" | "bad" | "neutral";
+  /** A decimal, as a string. */
+  value: string | null;
+  note: string | null;
+  source: "api" | "tool";
+  reported_by_user_id: string | null;
+  observed_at: string;
+  created_at: string;
+}
+
 export interface RunSkillUse {
   skill_id: string;
   name: string;

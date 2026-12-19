@@ -37,6 +37,7 @@ class DayCount(BaseSchema):
     date: date
     runs: int
     completed: int
+    partial: int = 0
     cost_usd: Decimal
 
 
@@ -46,6 +47,7 @@ class TimeBucket(BaseSchema):
     start: datetime
     runs: int
     completed: int
+    partial: int = 0
     cost_usd: Decimal
 
 
@@ -214,6 +216,7 @@ class VersionUsageRow(BaseSchema):
     version: int | None
     runs: int
     completed_runs: int
+    partial_runs: int = 0
     p95_ms: int | None
     avg_cost_usd: Decimal | None
     like_count: int
@@ -285,6 +288,14 @@ class UsageStats(BaseSchema):
     by_surface: list[SurfaceCount] | None = None
     by_agent: list[AgentCount] | None = None
     by_status: list[StatusCount] | None = None
+    partial_runs: int | None = Field(
+        default=None,
+        description=(
+            "Of the runs counted `completed` in `by_status`, those whose answer is only "
+            "part of what was asked. They stay in the `completed` count so the statuses "
+            "still sum to `total_runs`; a card that reports clean completions subtracts them."
+        ),
+    )
     by_model: list[ModelCount] | None = None
     latency_ms: LatencyMs | None = None
     cost: CostBlock | None = None

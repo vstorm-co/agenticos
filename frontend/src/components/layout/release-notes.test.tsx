@@ -7,11 +7,20 @@ import type { CurrentReleaseResponse } from "@/lib/releases";
 const state = vi.hoisted(() => ({
   userId: "alice" as string | undefined,
   appAdmin: false,
+  createdAt: undefined as string | undefined,
   data: undefined as CurrentReleaseResponse | undefined,
 }));
 vi.mock("@/stores/auth-store", () => ({
-  useAuthStore: (select: (s: { user: { id: string; is_app_admin: boolean } | null }) => unknown) =>
-    select({ user: state.userId ? { id: state.userId, is_app_admin: state.appAdmin } : null }),
+  useAuthStore: (
+    select: (s: {
+      user: { id: string; is_app_admin: boolean; created_at?: string } | null;
+    }) => unknown,
+  ) =>
+    select({
+      user: state.userId
+        ? { id: state.userId, is_app_admin: state.appAdmin, created_at: state.createdAt }
+        : null,
+    }),
 }));
 vi.mock("@/hooks/use-current-release", () => ({ useCurrentRelease: () => ({ data: state.data }) }));
 vi.mock("@/components/chat/markdown-content", () => ({
@@ -21,6 +30,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   state.userId = "alice";
   state.appAdmin = false;
+  state.createdAt = undefined;
   state.data = {
     release: {
       version,
@@ -116,4 +126,17 @@ it("opens nothing for a member when the release only had operator notes", async 
   expect(screen.queryByRole("dialog")).toBeNull();
   // Handled, so the notes are not asked for again for this release.
   expect(useReleaseNotesStore.getState().acknowledged.alice).toBe(version);
+});
+it("keeps the notes from an account opened today and counts them as read", async () => {
+  state.createdAt = new Date(Date.now() - 60_000).toISOString();
+  render(<ReleaseNotes />);
+  await ready();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(useReleaseNotesStore.getState().acknowledged.alice).toBe(version);
+});
+it("shows the notes to an older account seen on this device for the first time", async () => {
+  state.createdAt = "2026-01-01T00:00:00Z";
+  render(<ReleaseNotes />);
+  await ready();
+  expect(screen.getByRole("dialog")).toBeVisible();
 });

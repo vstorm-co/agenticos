@@ -46,3 +46,25 @@ def test_an_exact_operation_is_not_outvoted_by_a_broad_second_query() -> None:
     )
 
     assert rank_tools(ctx, ["docs_fetch", "search document"], tools)[0] == "docs_fetch"
+
+
+def test_each_query_surfaces_its_qualified_platform_operation_within_the_top_three() -> None:
+    ctx = RunContext(deps=None, model=TestModel(), usage=RunUsage())
+    tools = [
+        ToolDefinition(name=f"agenticos_{name}", description=description)
+        for name, description in (
+            ("create_dataset", "Create a versioned test dataset. " * 80),
+            ("create_eval_suite", "Create eval suite"),
+            ("get_workflow_definition_node", "Read one draft node"),
+            ("get_workflow_node", "Read a step's contract"),
+            ("ensure_task_board", "Get or create a task board"),
+        )
+    ]
+    assert rank_tools(
+        ctx, ["create eval dataset", "get workflow node", "create task board"], tools
+    )[:3] == [
+        "agenticos_create_dataset",
+        "agenticos_get_workflow_node",
+        "agenticos_ensure_task_board",
+    ]
+    assert rank_tools(ctx, ["create eval suite"], tools)[0] == "agenticos_create_eval_suite"

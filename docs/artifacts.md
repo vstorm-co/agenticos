@@ -318,6 +318,10 @@ membership. An owner who is removed and invited again starts fresh. An owner who
 is deactivated and reactivated revives their consents: reactivating is an
 account-wide act, in every organization the account belongs to.
 
+Owning a page lends nothing once the membership ends. A run acting for an owner
+who has left or been deactivated no longer lists, opens or changes their pages,
+and they stop receiving the page's notifications.
+
 #### Republishing
 
 When an editor other than the owner publishes a version that reads different
@@ -573,9 +577,32 @@ unlinked channel sender and an agent event trigger's delivery (GitHub, email,
 webhook relay) do not count, and neither does a workflow run admitted by a public
 door or anywhere in such a run's chain.
 
+## Copy an App { #copy-an-app }
+
+In a project export, select the App and review its dependencies. The copy includes
+the current HTML or Markdown source and its inline assets. ZIP stores the source
+as a separate file. Check the source for private text before sharing the archive.
+You need permission to edit the source App and the destination publishing agent.
+
+The new App is private. Public links, sharing grants, live records and approvals
+stay behind. If the source declares actions or queries, the current copy opens
+as a static page. To use the declarations, publish the mapped agent and workflows,
+review the bindings in **History** and restore version 1. Restore checks access again.
+Queries may need new consent.
+
+Table queries need matching column labels and types. When you select a different table,
+review the option labels too. An App with no publishing agent or a query for one
+specific past run can only map to an existing App. A query that needs another linked
+table requires manual setup. IDs written directly in page code remain unchanged.
+
+If you skip a dependency, the import omits the actions and queries that use it.
+A query with an archived column or option makes the App available by reference only.
+A filter on a workflow step keeps its step ID.
+
 ## Actions { #actions }
 
-A page can start a [workflow](workflows.md), but only when a person agrees. The page
+A page can start a [workflow](workflows.md), or ask an existing agent for something
+([an agent as an action](#agent-actions)), but only when a person agrees. The page
 does not act: it asks, the console shows the person what would happen, and the run
 belongs to them. This is how a page becomes a small app - a form that files a request,
 a button that approves an invoice - without the page holding any power of its own.
@@ -589,6 +616,9 @@ name) and a **label**, the word the page uses for it.
 ```json
 {"actions": [{"workflow": "Approve invoice", "label": "Approve"}]}
 ```
+
+An entry may name an agent instead, with `agent`; see
+[an agent as an action](#agent-actions).
 
 A workflow can be an action only when all of these hold:
 
@@ -611,17 +641,38 @@ older one keeps its own. Unbinding a workflow from the agent later does not edit
 published version; the workflow's own state and each viewer's access are checked every
 time the page is opened and again when a run starts.
 
+### Visitor access
+
+Public links and embeds start in view-only mode. On a link without a password, the
+App owner can open **Visitor access** and select one declared workflow they can edit
+and run. Review its connections, costs and final answer before enabling execution.
+Anyone with the link can start that workflow as the owner and see its final text
+and structured answer. The visitor never gets a console account or a run log.
+
+Set a limit of 1–30 starts per minute for the App and 1–168 hours of retention after
+completion. File uploads and result downloads start off. For uploads, list allowed
+extensions and set the limits per run (up to 10 files and 25 MB total).
+
+Use `agenticos.chooseFiles`, `run`, `onRun` and `openFile` as in a member App. The host can
+preview text and common raster images. It displays HTML as source. Only files returned
+by this run are available. Download them before closing or reloading the tab, which
+discards its private receipt. Expired runs and files leave on the next cleanup.
+
+Changing link settings, rotating the link or disabling execution revokes existing
+receipts. A different App or workflow version needs review. Revoking access does
+not cancel work already started.
+
 ### Who sees which actions
 
 When the console opens a page, it lists the actions the **served version** declares
 that this viewer may run now: each with the workflow's real name, the page's label and
 the fields its trigger asks for. One the viewer may not run is left out. The viewer's
-strip shows **This page can run: ...**, naming the workflows, each a link to that
-workflow's runs. Without any, nothing is shown.
+strip has a **Workflows** menu, with links to each workflow’s runs; a page that also
+runs agents calls it **Run** and links each agent's page.
 
 A page gets no actions, and its `run` call is rejected at once, when it is shown:
 
-- on a public link, in an embed, in a preview or in a card's thumbnail;
+- on a public link or embed without [visitor access](#visitor-access), in a preview or a thumbnail;
 - as an older version from the history, or one that is not the version this viewer
   is served (an audience still waits on consent for the newer one);
 - to a member who cannot run any of its workflows, or to a session that is impersonated.
@@ -678,9 +729,10 @@ its own copy:
 | `unknown_action` | No declared action the viewer may run fits |
 | `invalid_input` | A value is missing, unknown or the wrong type; `error.problems` lists `{field, kind}` only when the console found the problem, and is absent when the server answered 422 |
 | `rate_limited` | Too many runs from this person, or the caller's or the organization's admission quota |
-| `not_found`, `unavailable` | The action is gone, no longer startable by hand or archived, or the page cannot run actions here at all (a public link, an embed, a preview, history, a viewer with no runnable action) |
+| `not_found`, `unavailable` | The action is gone, no longer startable by hand or archived, or the page cannot run actions here at all (a view-only link or embed, a preview, history, a viewer with no runnable action) |
 | `failed` | The run could not be started or followed |
 | `page_changed` | The page was replaced while the question was open |
+| `no_task` | The input names a file, and no [task](#app-tasks) the person may continue is open |
 
 ### What the run is
 
@@ -695,7 +747,9 @@ the workflow's [run history](workflows.md#running-a-workflow), and the viewer sh
 The page is never handed the whole run. It reads a projection: the status, the answer
 text, the structured answer with file references removed, the first line of an error
 (at most 200 characters), and, while the run waits on someone, the path to it in the
-console. Only the person who started the run can read it, and only through the page
+console. A run in a [task](#app-tasks) also carries its `task_id`, the files it
+delivered by name and id, never their bytes or where they are kept, and `delivering`
+while they are still being saved. Only the person who started the run can read it, and only through the page
 that started it.
 
 The console reads the run with a growing delay and posts each change to the page.
@@ -703,6 +757,126 @@ A run that waits on someone is read for ten minutes of the tab being visible. Af
 that the page's promise settles with the last state, `paused: true` and no `finished`,
 and the page hears nothing more; the line in the viewer is the way to the run. A page
 that is reloaded or closed is told nothing.
+
+### An agent as an action { #agent-actions }
+
+An action can name an existing agent instead of a workflow, so a page hands a request
+to an agent the organization already trusts:
+
+```json
+{"actions": [{"agent": "Contract reviewer", "label": "Review"}]}
+```
+
+The agent must be one of the publishing agent's [subagents](reference/capabilities.md#delegation),
+which is what that agent's author reviewed, and the person behind the publishing run must
+be able to run it. A viewer is offered it only when they may run it themselves; a restore
+checks it again, as it does a workflow.
+
+An agent action takes two fields: `prompt`, the request in words (required, at most
+500,000 characters), and `files`, 1 to 20 ids of the open [task's](#app-tasks) current
+inputs. Each file reaches the agent as the person's own chat attachment, read as
+[any attachment](file-processing.md#who-reads-an-attachment) is. Files need a task.
+
+The run is the **viewer's**: it is queued as an API run of the agent, with their
+permissions, approvals and budget, and audited as `artifact.action_started` with the
+agent and the run request. In a task, every agent run continues one conversation, in the
+task's Project, owned by the person who ran the first; another member running the
+agent in that task is refused, because the conversation is theirs. The task bar links it.
+
+When the agent asks a question, the run waits (`awaiting_answer`). A card above the page
+shows the questions, and answering there continues the **same run** through the run's
+own answers route (`POST /runs/{id}/answers`). A run waiting on an approval links its
+conversation, where it is approved. The card lists the files the agent presented with
+`present_file`, with **Open** and **Download**: each opens where it is kept, under the
+viewer's own access, and nothing is copied or made again.
+
+The page reads the projection a workflow's run gives, plus `questions` (each question's
+wording, header, choices and whether several may be picked) and `results` (each
+presented file's id within the run, its name and its size), never where a file is kept.
+
+### Working in a task { #app-tasks }
+
+An editor can choose **Project destination** above an internal App. Select a workflow with a file input, the Project, the root folder and a layout. Optionally enter the name of a top-level text field in the workflow output. The console uses its value as one folder name. If the folder exists, choose whether to stop or create a subfolder with the UTC date and time. Simultaneous submissions get distinct names.
+
+With no task open, choose a file in the form. Check the destination before you add it. Adding the file starts a task when the input identifies one configured workflow. The usual run confirmation still applies. Open **Results** to check delivery separately from processing. If the output name is missing or unsafe, correct it there and retry while the files are available. The same run supplies the files. Manual tasks, public links and embeds keep their existing behavior.
+
+A run started from a page ends, and the next one remembers nothing. When the work takes
+files or more than one sitting - a contract to review, a batch of invoices - the person
+works in an **App task**: one piece of work through one App, with its answers, the files
+it was given, its runs and what they delivered.
+
+The bar above a page with actions names the open task. Its picker lists the most
+recently active tasks, each with its status, and finds any other by name. **New task** asks for its name and
+where its files are kept, and nothing is assumed:
+
+- **In a Project.** Its files go to a folder of a Project the person may use, by
+  default `<App>/<task>`: the originals to `inputs/`, what the runs deliver to
+  `results/`, never over an existing file. Whoever may view the Project reads the task;
+  whoever may use it continues it, each as themselves. The Project lists it on its
+  [Workflow runs tab](projects.md#workflow-runs).
+- **Personal.** The task keeps its files itself, and only its creator sees it.
+
+**Results** shows the delivered files and where the task keeps them.
+
+The task is in the address (`?task=`), so a reload or a link from the Project opens the
+same one. Sharing the App or its workflow grants nothing over a task.
+
+A task's runs are read as an agent's runs are. A run done for a task, a retry of it and
+a workflow it calls are read by anyone holding `runs:view` (Builders, Operators, Admins
+and Owners by default), and by whoever may view the task: anyone who may view the
+Project, or for a personal task the person who started it. A member who may only view
+the workflow reads none of them, nor the lines their
+[Quick Logs](workflows.md#the-logs-page) wrote. The runs stay that way after the task is
+deleted.
+
+The page works with the task through the console, under the same nonce as a run, and
+never holds a path, a storage key or a credential:
+
+| Call (`AO.` in the kit) | What it does |
+|---|---|
+| `agenticos.onTask(fn)` | Calls `fn` with the open task, or `null` with none, now and on every change: its title, status, destination, saved answers, `can_continue`, its current inputs by field and the files its runs delivered, each by name and id |
+| `agenticos.saveTask(state, {confirmed})` | Saves the page's answers (an object, at most 64 KB) against the version last read; a newer save by someone else is `conflict`, never overwritten |
+| `agenticos.chooseFiles(field, {multiple})` | Asks the person for files for a `file` or `files` field the page's actions declare, from their computer or the task's Project, and resolves with the files added |
+| `agenticos.removeFile(id)` | Takes a current input out of the task |
+| `agenticos.openFile(id, {download})` | Opens an input or a result in the console's viewer, or downloads it |
+
+Each rejects with a code: `no_task`, `read_only` (the person may only read this task),
+`cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`, `invalid` or `failed`.
+
+A workflow takes files through **file** and **files** input fields on its Manual or API
+trigger. In `agenticos.run`, such a field's value is the id of one of the task's
+current inputs, or an array of 1 to 20 distinct ids; anything else, or a file with no
+task open, is refused before the run exists. The console shows each file's name in the
+confirmation dialog, with where the task keeps its files, and starts the run in the
+task under one key, so a double click starts one run.
+
+The run gets its own copy of each
+file, so run retention never takes the task's; a retry and a workflow it calls get the
+same files.
+
+When the run succeeds, a background job delivers its output files as the run's own
+principal: into the Project folder, or into the personal task. A principal who may no
+longer write there delivers nothing, and the task's history says so. So does a
+delivery the background job gives up on after its last attempt, whatever ended it. The
+page's promise settles once delivery has finished, with the files in the result or the
+reason none came.
+
+A delivery that fails is shown on the task's results and on the Project's runs tab, with
+the reason. **Save again** saves the run's files again as the person who presses it, if
+they may continue the task; the run does not run again, and this works while the run's
+files are kept. A delivery repeated after a crash finds the file it already wrote, byte
+for byte, and writes no second copy.
+
+A personal task's results open in the console's viewer side by side, so an HTML result
+that loads a stylesheet or an image by a relative address finds the file the same run
+delivered under that name.
+
+Answers, history, delivered files and the task's own copies of its inputs stay until the
+task is deleted. An operator who wants idle copies removed sets `APP_TASK_SCRATCH_DAYS`:
+the copies of a task nobody touched for that many days are then removed, and adding a
+file again continues it. Deleting a task removes its history and
+its own copies, never the Project's files. Deleting the Project or the App deletes its
+tasks.
 
 ### Limits and audit
 
@@ -715,7 +889,7 @@ that is reloaded or closed is told nothing.
 | Outstanding work | the workflow runs' own admission quota, which also answers `rate_limited` |
 
 Past a limit the person sees a message and the page gets `rate_limited`. Every start is
-audited as `artifact.action_started` with the page, the version, the workflow and the run
+audited as `artifact.action_started` with the page, the version, the workflow or agent and the run
 - never the input, which is the person's and is on the run itself. See
 [governance](governance.md#audit) and [the security page](security.md#a-page-that-starts-workflows).
 
@@ -792,7 +966,7 @@ keeps working if the deployment later moves its content to another origin:
 | `lib/d3-7.9.0.min.js` | d3 7.9.0, as `window.d3` |
 | `lib/lucide-1.46.0.min.js` | Lucide 1.46.0 icons, as `window.lucide` - the console's own icon set |
 | `lib/agenticos-3.css` | The page kit: the console's look for pages, light and dark, and the `ao-` components a page is built from |
-| `lib/agenticos-3.js` | `window.AO`: Chart.js in the console's style, number formatting in the page's language, icons, tabs, `AO.onData`, `AO.records`, and `AO.run` and `AO.onRun` for [actions](#actions) |
+| `lib/agenticos-3.js` | `window.AO`: Chart.js in the console's style, number formatting in the page's language, icons, tabs, `AO.onData`, `AO.records`, `AO.run` and `AO.onRun` for [actions](#actions), and `AO.onTask`, `AO.saveTask`, `AO.chooseFiles`, `AO.removeFile` and `AO.openFile` for [tasks](#app-tasks) |
 | `lib/agenticos-2.css`, `lib/agenticos-2.js` | The previous version of the kit, kept for the pages published against it |
 | `lib/agenticos-1.css` | The first version of the look, kept for the pages published against it |
 | `lib/three-0.186.0/three.module.js` | three.js 0.186.0 as an ES module, with `addons/controls/OrbitControls.js` beside it - map `three` and `three/addons/` to them with an import map |
@@ -850,7 +1024,7 @@ one line for each problem found. The page is published either way. The checks:
   page loads does not define and its own `<style>` does not either;
 - a table without `<thead>`, or without the `ao-table` class;
 - `data-lucide` icons without `lib/lucide-1.46.0.min.js`;
-- `AO.onData`, `AO.records`, `AO.run` or `AO.onRun` on a page that does not load `lib/agenticos-3.js`;
+- `AO.onData`, `AO.records`, `AO.run`, `AO.onRun` or one of the [task](#app-tasks) calls on a page that does not load `lib/agenticos-3.js`;
 - a bound page whose script never calls `agenticos.onData` or reads
   `agenticos.data`, so it shows no records.
 
@@ -923,25 +1097,30 @@ The frame reports its size, its errors and a heartbeat; a drawing that stops
 beating is taken down rather than left to hold the tab.
 
 **In the chat.** A drawing sits in the conversation itself, with no card around
-it, from the left edge of the message's text: an SVG is fitted by its `viewBox`
-and shrunk past 560 pixels, a page is laid out at the column's width and shrunk
-past 900. A quiet line under it names it and says whether it is still being
-drawn; *Show code*, *Download* (`.svg`, `.html`, or the Mermaid source), *Copy
-as image* for an SVG, *Save to Apps* and *Full screen* appear on that line when
-the pointer is over the drawing, and always on a touch screen. While it streams,
-the drawing keeps the height its call declared, on a faint shade, so the
-conversation does not move under the reader. Full screen shows it at its own
-size; on a phone the preview opens full screen at a tap. Zoom sits in the
-drawing's bottom right corner while the pointer is on it: an SVG is drawn
-larger, a page is scaled, and the box scrolls once the drawing outgrows it. An
-error the drawing reports comes with *Fix it*, which asks the agent.
+it and no line of text under it, from the left edge of the message's text and at
+most 672 pixels wide: an SVG is fitted by its `viewBox` and shrunk past 480
+pixels, a page is laid out at that width and shrunk past 640. *Show code*,
+*Download* (`.svg`, `.html`, or the Mermaid source), *Copy as image* for an SVG,
+*Save to Apps*, *Open side panel* and the zoom sit in a row under it, shown while
+the pointer is over the drawing or a button in the row has keyboard focus -
+never over the drawing, where they would cover its own buttons. Before any of it
+arrives the drawing's box stands at its starting height with a light passing over
+it, and stays covered until something on the page shows; then it fades in, and
+what streams in after eases into place. While it streams, a line under it says it
+is being drawn, and the drawing keeps the height its call declared, so the
+conversation does not move under the reader. When the agent revises a drawing in
+the same answer - most often to fix what the drawing reported - only the revision
+is shown. On a phone, a tap on the preview opens it over the conversation, where
+the same buttons sit in its header. Zooming draws an SVG larger and scales a
+page, and the box scrolls once the drawing outgrows it. An error the drawing
+reports goes to the agent while the turn runs; *Fix it* in the row asks again.
 
 For a finished SVG, **Download** offers the vector source or a PNG 2000 pixels wide
 with the same proportions. The PNG is prepared in your browser and is also available
-from full screen. During preparation, downloading is disabled. If export fails,
+from the side panel. During preparation, downloading is disabled. If export fails,
 a message explains that you can try again.
 
-**Open side panel** keeps a visual beside the conversation and composer on wide screens. Drag its boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code, side-panel and full-screen views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
+**Open side panel** keeps a visual beside the conversation and composer on wide screens. The answer keeps one line in its place, naming the visual, with **Show here** to bring it back. Drag the panel's boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 
 The **Visuals**, **Browser** and **Files** tabs share this workspace. Switching tabs keeps the selected visual and file mounted, including their controls and scroll position. The browser session also remains selected; its live feed pauses while its tab is hidden. Automatic browsing does not replace a tab you selected. Opening an attachment selects Files, where **Back to all files** returns to the listing. Closing the workspace preserves its selection until you switch conversations.
 
@@ -977,7 +1156,10 @@ exact values, `create_chart` for numbers to see - so "now chart it" turns a
 table into a native chart - and a drawing to explain how something moves, to
 make a tool for the moment, or to follow places on a map. Its templates are a
 diagram, an explainer with sliders, a 3D aircraft with pitch, roll and yaw, a
-calculator and an itinerary. An empty chat with an agent that draws opens on
+calculator and an itinerary; they show working wiring, not a look to repeat.
+The skill has the agent pick a direction for each drawing - quiet and exact for a
+diagram or a tool, editorial for an explainer, a lit world of its own for a scene
+or a game, colour and type for a poster - rather than one style for all. An empty chat with an agent that draws opens on
 one starter for each. Switching Visuals on in the Builder binds Charts too.
 
 **Downloading one.** A file opened from disk has no frame around it, so the
@@ -987,14 +1169,16 @@ reference outside the file. A page opens with the frame's policy ahead of
 everything it wrote, and loads its libraries from this deployment's artifact
 origin.
 
-**Saving one as an app.** *Save to Apps* takes a title and a name, both filled
-in, and publishes the visual as a version of an app under the agent whose turn
+**Saving one as an app.** *Save to Apps* asks only for a title, filled in, and publishes the visual as a version of an app under the agent whose turn
 drew it, in the environment that turn ran in, owned by the person saving it and
 private to them until they share it.
 The server rebuilds the visual from the transcript - revisions applied - rather
 than taking bytes from the browser, so the app is exactly what the agent drew.
-Saving under a name the person already has adds a version to that app, which is
-how a revision of a saved drawing updates the page it was shared as. Saving takes
+A new app's name is made from the title and is never one the agent already has
+an app under (`-2`, `-3` are added), so two drawings with the same title make two
+apps. A drawing saved before - or a revision of it - updates that app with a new
+version, which is how a revision updates the page it was shared as. Over the API,
+`name` on `POST .../visuals/{id}/publish` still picks the app. Saving takes
 `artifacts:edit`.
 
 **From a delegate.** A drawing stays in the run that made it, so an agent
@@ -1017,6 +1201,11 @@ itself (from the chat card, in a new tab), filling the window under one strip wi
 **Share**. Nobody gets in through that link alone: it opens only for a signed-in
 member the rules below already let in. It names the organization the app is
 in (`?org=`), so a member of several lands in the right one.
+
+Someone who can edit the app renames it in that strip: clicking its title, or
+**Rename** under **More actions**, opens the title as a field, where Enter or clicking
+away saves and Escape leaves it as it was. Only the title changes; the page itself
+changes when the agent publishes it again.
 
 Under **Share**, anybody who may manage it can share it three ways:
 
@@ -1236,9 +1425,8 @@ the person looking at it:
   [live data on a public link](#live-data-on-a-public-link) and
   [the security page](security.md#a-pages-data-and-its-address).
 - A page can ask to start a [workflow](#actions) through the same bridge, with
-  `agenticos.run`, and only the console's page viewer offers it: the address carries
-  the right to ask, and a public link, an embed, a preview and a thumbnail reject
-  the call at once. The request is again **only a request**. The console accepts it
+  `agenticos.run`. Public hosts require [visitor access](#visitor-access). In the console
+  the request is **only a request**. The console accepts it
   from its own frame under the nonce of that load, matches it to an action the server
   listed for this viewer and the served version, and asks the person in a dialog before
   anything starts. The run is then theirs, so a prompt-injected page can make the person
@@ -1282,8 +1470,9 @@ were not there:
   not available. Someone who may edit it sees when it was archived, with
   **Restore** and **Delete**.
 - **Lists.** The Apps list and the dashboard widget leave it out. Choose
-  **Archived included** on the list to see it, marked **Archived**. Only those who
-  may edit it see it there.
+  **Archived included** on the list to see it, with a dashed ring round its page
+  where a served page has a green one; a screen reader reads it as **Archived**.
+  Only those who may edit it see it there.
 - **The public link and the embed.** Both open nothing.
 - **The agent.** `publish_artifact` refuses the name with a message naming the
   archive, so a run cannot start a second page under it. `read_artifact`,
@@ -1414,7 +1603,9 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-Chat previews reserve their space while the visual renderer or App thumbnail loads. They fade in only when rendering or image decoding finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
+An App a chat run published appears under the answer as a link preview: a small, inert picture of the version that run wrote, drawn by the same sandboxed frame as the App viewer, beside its title, its version and **Open the app**, which opens it in a new tab. The picture loads only once its card comes near the screen, so a long conversation does not run every App it made.
+
+Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 
 Temporary renderer failures and timeouts receive at most two automatic retries with increasing delays. An unconfigured renderer and refused access are not retried. Returning to a card or changing its visibility does not restart an exhausted retry budget. Successful images remain cached for their authorized version.
 

@@ -35,8 +35,8 @@ def cask(folder: Path, tag: str) -> str:
   homepage "https://github.com/vstorm-co/agenticos"
   app "AgenticOS.app"
 
-  # The release is signed but not notarized, so Gatekeeper would refuse the
-  # quarantined copy Homebrew leaves behind.
+  # Releases are notarized, which Gatekeeper accepts with the quarantine flag set;
+  # clearing it keeps a release built in the self-signed fallback mode openable.
   postflight do
     system_command "/usr/bin/xattr",
                    args: ["-dr", "com.apple.quarantine", "#{{appdir}}/AgenticOS.app"]

@@ -25,7 +25,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, TypedDict
 
 from pydantic import JsonValue
 from sqlalchemy import (
@@ -48,6 +48,14 @@ from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+
+
+class SearchSource(TypedDict):
+    """The agent and the dataset a skill search answered from, by id."""
+
+    agent_id: str
+    dataset_id: str
+
 
 SKILL_CHECK_VERDICT_VERSION = 1
 """Stored verdicts older than this are eligible for the operator rejudge sweep."""
@@ -217,6 +225,20 @@ class SkillCheck(Base):
         ARRAY(PG_UUID(as_uuid=True)), nullable=False, default=list, server_default="{}"
     )
     """Conversations a change learned from; questions taken from them are not asked."""
+    evidence_run_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=False, default=list, server_default="{}"
+    )
+    """Runs a change learned from; a question taken from one is not measured."""
+    evidence_input_hashes: Mapped[list[str]] = mapped_column(
+        ARRAY(String(64)), nullable=False, default=list, server_default="{}"
+    )
+    """`input_hash`es of questions a change learned from in other datasets - a skill search's
+    training questions - so a copy of one in any dataset the check asks is not measured."""
+    search_source: Mapped[SearchSource | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+    """The agent and dataset a skill search wrote the checked text from: only someone who may
+    run both reads the text. `None` for any other text."""
     skill_set_case_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
         ARRAY(PG_UUID(as_uuid=True)), nullable=True
     )

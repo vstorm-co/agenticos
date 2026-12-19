@@ -15,7 +15,7 @@ imported from a file, taken from a real conversation where somebody rated
 the answer down, or drafted by the case generator and accepted by a person. The last is usually the most useful, because it is a question
 a person actually asked and an answer that actually disappointed them.
 
-**Cases**, **Results** and **Settings** share one workspace with a full-screen control. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. Add case, Import, Generate cases and Add from Activity stay beside the cases table. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
+**Cases**, **Results** and **Settings** share one workspace that fills the page. Cases holds written and generated cases; Results combines test runs and answer review; Settings holds grading, generation and improvement configuration. Add case, Import, Generate cases and Add from Activity stay beside the cases table. A case opens in a side panel; Edit opens its form. Input and expected answers come first, with optional tool expectations, checks and labels in expandable sections.
 
 **Generate cases** opens its configuration dialog directly from Cases. Starting generation opens the proposals view; cancelling keeps you with the cases. Reference and actual answers support Markdown, with expandable previews for long content. On a wide screen, answer details show them side by side.
 
@@ -143,7 +143,7 @@ Stop old API and worker processes before migration `0374_case_from_conversation`
 **Import** reads a `.csv` or a `.jsonl` file and adds every case in it as one
 new version. The import is all or nothing: if one row is invalid, no row is
 added, and the refusal names each invalid row so you can fix the file and try
-again. A file is at most 10 MB and 10,000 rows (`DATASET_IMPORT_MAX_BYTES`,
+again. A file is at most 100 MiB and 10,000 rows (`DATASET_IMPORT_MAX_BYTES`,
 `DATASET_IMPORT_MAX_ROWS`), and a dataset holds at most 10,000 cases. A value
 nested too deeply to read refuses its row.
 In the console, **Import** first lists the columns and offers **Download a
@@ -182,8 +182,10 @@ recorded in the [audit log](governance.md#audit).
 
 There are two ways in, and both make the same case:
 
-- **In the chat**, rate the answer, and the rating decides what the answer is
-  kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
+- **In the chat**, rate the answer - **Was this helpful?** under the latest
+  answer, or **Rate this answer** in its **⋯** menu - and the rating decides
+  what the answer is kept as. **Add to dataset** in the same menu asks which
+  it is kept as. After a thumbs-up, the confirmation offers **Add to dataset**: choose
   the dataset and the answer is kept as the reference answer; the confirmation
   stays ten seconds, long enough to reach for it. After a
   thumbs-down, the dialog that asks what went wrong also offers **Add this
@@ -221,7 +223,8 @@ Either way, the case is created from the turn:
   expected tool calls, by name - those that succeeded and change something, not
   a failed call nor one its agent declares read-only - and a reply with no text
   is kept as those alone;
-- the newest comment left with a thumbs-down becomes the note.
+- the newest comment left with a thumbs-down becomes the note; with none, the
+  run's latest [`bad` outcome](authoring.md#outcomes) does.
 
 Both are shown only to members who may edit a dataset. The message must belong
 to your organization, and you must be able to read it: either you hold
@@ -497,7 +500,7 @@ could pass or fail the case. A case drafted with **Add to dataset** from a code-
 expects the script's calls, not `run_code`.
 
 ### The judge { #judge }
-The grader is a code-defined evaluation helper. Its model, instructions, criteria, scale and pass mark belong to this dataset's **Settings** tab. Choose a saved model with search, or open Add model for the provider/model/key form. Instructions use the Markdown editor. Editing grading requires `datasets:edit`; adding a model requires `connections:manage`. Creating or publishing a separate agent is unnecessary.
+The grader is a code-defined evaluation helper. Its model, instructions, criteria, scale and pass mark belong to this dataset's **Settings** tab. Choose a saved model with search, or open Add model for the provider/model/key form. Instructions use the Markdown editor. Editing grading requires `datasets:edit`; adding a model requires `models:manage`. Creating or publishing a separate agent is unnecessary.
 
 Each score keeps its model, published helper identity, rubric hash, task version and instruction hash. Changing the dataset model or instructions is allowed; grades from different configurations are not treated as directly comparable.
 
@@ -655,7 +658,7 @@ changed from the dialog.
 | To | You need |
 |---|---|
 | Change how a dataset is graded | `datasets:edit` on it |
-| Create a judge for it | `datasets:edit` on it, and `agents:edit` |
+| Create a judge for it | `datasets:edit` on it, and `agents:create` |
 | Score a run against it | `datasets:run` on it, and `runs:view` |
 | Score an answer again | `datasets:run` on it, and `runs:view`; for an eval run's answer, also access to the agent that answered |
 | Read its scores | `datasets:view` on it |
@@ -674,17 +677,19 @@ go, and compare the result with an earlier version, start an
 A dataset is a shared resource with an owner, a visibility and grants, like a
 [skill](skills.md) or a [context file](context.md). A new dataset is visible to the
 whole organization unless its creator starts it private; its page changes
-that later. The catalog has three permissions for datasets:
+that later. The catalog has four permissions for datasets:
 
 | Permission | Lets a member | Grant level that gives it |
 |---|---|---|
 | `datasets:view` | Read a dataset's cases and versions, and export them | `read` |
-| `datasets:edit` | Create datasets, change cases, import, delete, share | `edit` |
+| `datasets:create` | Create datasets | none: a grant is on a dataset that exists |
+| `datasets:edit` | Change cases, import, delete, share | `edit` |
 | `datasets:run` | Run evals over a dataset, with `runs:view` | `use` (no longer offered, see below) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

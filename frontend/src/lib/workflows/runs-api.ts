@@ -12,6 +12,7 @@ import type {
   ReplyExpectation,
   ReplyExpectationEdit,
   StepChoice,
+  WaitingWorkflowQuestion,
   WorkflowGraph,
   WorkflowNodeRunList,
   WorkflowRunFile,
@@ -42,12 +43,21 @@ export async function listRunHistory(query: RunHistoryQuery): Promise<WorkflowRu
     limit: String(RUN_HISTORY_PAGE),
   };
   if (query.workflowId !== undefined) params["workflow_id"] = query.workflowId;
-  if (query.status !== undefined) params["status"] = query.status;
+  const { status } = query;
+  if (typeof status === "string") params["status"] = status;
   if (query.mode !== undefined) params["mode"] = query.mode;
   if (query.stepTest !== undefined) params["step_test"] = String(query.stepTest);
   if (query.triggeredBy !== undefined) params["triggered_by"] = query.triggeredBy;
   if (query.createdAfter !== undefined) params["created_after"] = query.createdAfter;
-  return apiClient.get<WorkflowRunList>(ROOT, { params });
+  return apiClient.get<WorkflowRunList>(ROOT, {
+    params:
+      status === undefined || typeof status === "string"
+        ? params
+        : [
+            ...Object.entries(params),
+            ...status.map((value): [string, string] => ["status", value]),
+          ],
+  });
 }
 
 /** Run again what a run ran, from where it stopped. */
@@ -100,8 +110,30 @@ export async function getWorkflowRunGraph(runId: string): Promise<WorkflowGraph>
   return graph;
 }
 
-export async function startWorkflowRun(start: WorkflowRunStart): Promise<WorkflowRunRead> {
-  return apiClient.post<WorkflowRunRead>(ROOT, start);
+/** A run to start, with the files chosen for its file fields, by field name. */
+export type WorkflowRunStartWithFiles = WorkflowRunStart & {
+  files?: Readonly<Record<string, readonly File[]>>;
+};
+
+/**
+ * Start a run. Files chosen for its file fields go with it in one multipart request,
+ * and each becomes one of the run's own files.
+ */
+export async function startWorkflowRun({
+  files = {},
+  ...start
+}: WorkflowRunStartWithFiles): Promise<WorkflowRunRead> {
+  const chosen = Object.entries(files).flatMap(([field, list]) =>
+    list.map((file) => [field, file] as const),
+  );
+  if (chosen.length === 0) return apiClient.post<WorkflowRunRead>(ROOT, start);
+  const form = new FormData();
+  form.append("start", JSON.stringify(start));
+  for (const [field, file] of chosen) {
+    form.append("fields", field);
+    form.append("files", file);
+  }
+  return apiClient.post<WorkflowRunRead>(`${ROOT}/with-files`, form);
 }
 
 export async function cancelWorkflowRun(runId: string): Promise<WorkflowRunRead> {
@@ -134,6 +166,14 @@ export async function editReplyExpectation(
   return apiClient.put<ReplyExpectation>(
     `${ROOT}/${runId}/steps/${nodeRunId}/reply-expectation`,
     body,
+  );
+}
+
+/** Workflow steps that the signed-in reader can answer from their Inbox. */
+export function listWaitingWorkflowQuestions(skip: number, signal: AbortSignal) {
+  return apiClient.get<{ items: WaitingWorkflowQuestion[]; total: number }>(
+    `${ROOT}/waiting-questions`,
+    { params: { skip: String(skip) }, signal },
   );
 }
 

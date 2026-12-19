@@ -66,6 +66,8 @@ vi.mock("@/hooks", async () => {
   const { useUrlState } =
     await vi.importActual<typeof import("@/hooks/use-url-state")>("@/hooks/use-url-state");
   return {
+    // The attachment reader section lists the document parser connections.
+    useServiceConnections: () => ({ connections: [] }),
     useUrlState,
     useAgent: () => ({
       agent: read.agent,
@@ -98,6 +100,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: [] }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: { items: [], hidden: 0 }, failed: false }),
     useEmbeds: () => ({ embeds: [] }),
     useExposures: () => ({ exposures: [] }),
     useKnowledgeBases: () => ({ kbs: [], isLoading: false, listError: null }),
@@ -110,6 +113,7 @@ vi.mock("@/hooks", async () => {
       isLoading: false,
       deleteProfile: mutation(),
       createProfile: mutation(),
+      updateProfile: mutation(),
       catalog: [],
     }),
     useMcpConnections: () => ({ connections: [] }),

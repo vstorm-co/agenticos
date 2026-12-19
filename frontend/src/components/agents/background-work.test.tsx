@@ -1,0 +1,174 @@
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { BackgroundWork, backgroundIssues, RECENT_BACKGROUND_RUNS } from "./background-work";
+import type { Watch } from "@/lib/watches-api";
+import type { Trigger } from "@/types/triggers";
+import type { AgentRun } from "@/types/runs";
+
+const triggers = vi.fn<() => Trigger[]>(() => []);
+const watches = vi.fn<() => Watch[]>(() => []);
+const runsBy = vi.fn<(options: { surface?: string; statuses?: string[] }) => AgentRun[]>(() => []);
+const runQueries = vi.fn();
+
+vi.mock("@/hooks/use-triggers", () => ({ useTriggers: () => ({ triggers: triggers() }) }));
+vi.mock("@/hooks/use-watches", () => ({ useWatches: () => ({ watches: watches() }) }));
+vi.mock("@/hooks/use-runs", () => ({
+  useRuns: (agentId: string, options: { surface?: string; statuses?: string[] }) => {
+    runQueries(agentId, options);
+    const runs = runsBy(options);
+    return { runs, total: runs.length, isLoading: false };
+  },
+}));
+
+const trigger = (overrides: Partial<Trigger> = {}) =>
+  ({ id: "t1", name: "Morning briefing", consecutive_failures: 0, ...overrides }) as Trigger;
+const watch = (overrides: Partial<Watch> = {}) =>
+  ({
+    id: "w1",
+    agent_id: "a1",
+    title: "Inbox",
+    stopped: null,
+    consecutive_failures: 0,
+    ...overrides,
+  }) as Watch;
+const run = (id: string, overrides: Partial<AgentRun> = {}) =>
+  ({
+    id,
+    agent_id: "a1",
+    surface: "schedule",
+    status: "completed",
+    started_at: new Date(Date.now() - 60_000).toISOString(),
+    preview: null,
+    trigger_id: null,
+    ...overrides,
+  }) as AgentRun;
+
+describe("backgroundIssues", () => {
+  it("names what stopped, cannot run, ran out of money or keeps failing", () => {
+    const issues = backgroundIssues(
+      [
+        trigger({ id: "a", auto_stopped_at: "2026-12-01T00:00:00Z" }),
+        trigger({ id: "b", setup_required: true }),
+        trigger({ id: "c", paused_for_budget: true }),
+        trigger({ id: "d", consecutive_failures: 2 }),
+        trigger({ id: "e" }),
+      ],
+      [
+        watch({ id: "x", auto_stopped_at: "2026-12-01T00:00:00Z" }),
+        watch({ id: "y", consecutive_failures: 1 }),
+        watch({ id: "z" }),
+      ],
+      3,
+    );
+
+    expect(issues.map((issue) => issue.kind)).toEqual([
+      "routineStopped",
+      "routineSetup",
+      "routineBudget",
+      "routineFailing",
+      "watchStopped",
+      "watchFailing",
+      "runsFailed",
+    ]);
+  });
+
+  it("has nothing to say about healthy work", () => {
+    expect(backgroundIssues([trigger()], [watch()], 0)).toEqual([]);
+  });
+});
+
+describe("BackgroundWork", () => {
+  beforeEach(() => {
+    triggers.mockReset().mockReturnValue([]);
+    watches.mockReset().mockReturnValue([]);
+    runsBy.mockReset().mockReturnValue([]);
+    runQueries.mockReset();
+  });
+
+  it("puts what needs attention above the routines and the latest runs below", () => {
+    triggers.mockReturnValue([trigger({ setup_required: true })]);
+    // Somebody else's agent's watch is not this agent's business.
+    watches.mockReturnValue([watch({ agent_id: "other", stopped: { reason: "x" } as never })]);
+    runsBy.mockImplementation(({ surface, statuses }) =>
+      statuses
+        ? [run("f1", { status: "failed" })]
+        : surface === "schedule"
+          ? [run("r1", { trigger_id: "t1", preview: "Summarise the inbox" })]
+          : [run("r2", { surface: "proactive" })],
+    );
+
+    render(
+      <BackgroundWork agentId="a1" canViewRuns>
+        <p>routines</p>
+      </BackgroundWork>,
+    );
+
+    const attention = screen.getByRole("region", { name: "Needs attention" });
+    expect(
+      within(attention)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "Morning briefing needs setting up before it can run",
+      "1 routine run ended on a problem this week",
+    ]);
+    const order = Array.from(
+      document.querySelectorAll("[data-agent-background] > *"),
+      (node) => node.textContent ?? "",
+    );
+    expect(order[0]).toContain("Needs attention");
+    expect(order[1]).toBe("routines");
+    expect(order[2]).toContain("Recent background runs");
+
+    const routineRun = document.querySelector('[data-background-run="r1"]');
+    expect(routineRun).toHaveAttribute("href", "/runs?run=r1");
+    expect(routineRun).toHaveTextContent("Morning briefing");
+    expect(routineRun).toHaveTextContent("Summarise the inbox");
+    expect(document.querySelector('[data-background-run="r2"]')).toHaveTextContent("Watch check");
+    expect(runQueries).toHaveBeenCalledWith(
+      "a1",
+      expect.objectContaining({ surface: "proactive" }),
+    );
+  });
+
+  it("lists only the latest few runs", () => {
+    runsBy.mockImplementation(({ statuses }) =>
+      statuses
+        ? []
+        : Array.from({ length: RECENT_BACKGROUND_RUNS }, (_, index) =>
+            run(`r${index}`, {
+              started_at: new Date(Date.now() - index * 60_000).toISOString(),
+            }),
+          ),
+    );
+
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(document.querySelectorAll("[data-background-run]")).toHaveLength(RECENT_BACKGROUND_RUNS);
+  });
+
+  it("names the watch that failed on its latest check", () => {
+    watches.mockReturnValue([watch({ consecutive_failures: 1 })]);
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+
+    expect(
+      within(screen.getByRole("region", { name: "Needs attention" })).getByText(
+        "Watch Inbox failed on its last check",
+      ),
+    ).toBeVisible();
+  });
+
+  it("asks for no runs and shows none to a reader without runs:view", () => {
+    render(<BackgroundWork agentId="a1" canViewRuns={false} />);
+
+    expect(runQueries).toHaveBeenCalledWith("a1", expect.objectContaining({ enabled: false }));
+    expect(screen.queryByText("Recent background runs")).toBeNull();
+  });
+
+  it("says nothing has run when nothing has", () => {
+    render(<BackgroundWork agentId="a1" canViewRuns />);
+    expect(screen.getByText("Nothing has run on its own yet")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Needs attention" })).toBeNull();
+  });
+});

@@ -28,6 +28,7 @@ import base64
 import hashlib
 import html
 import io
+import json
 import logging
 import mimetypes
 import re
@@ -35,10 +36,12 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import httpx2
 from PIL import Image, UnidentifiedImageError
+from pydantic import JsonValue
 
 from app.agents.capabilities.channel_tools import ChannelDetails, ChannelMember
 from app.clients.redis import RedisClient
@@ -48,17 +51,21 @@ from app.core.sanitize import UrlRefusedError
 from app.services.channels.base import (
     ChannelAdapter,
     ChannelChoice,
+    FeedbackComment,
     IncomingAttachment,
     IncomingMessage,
     IncomingPress,
     OutgoingAttachment,
     OutgoingMessage,
     PromptMessage,
+    feedback_value,
     split_thread,
     thread_key,
 )
-from app.services.channels.exceptions import ChannelNotConfigured
+from app.services.channels.exceptions import ChannelNotConfigured, PartlyDelivered
+from app.services.channels.i18n import DEFAULT_LOCALE, phrase
 from app.services.channels.teams_auth import TeamsAuth, TeamsCredentials, is_connector_url
+from app.services.channels.teams_card import CardTooLarge, TeamsCardFields, card_actions, card_body
 from app.services.transcription import MAX_BYTES as TRANSCRIPTION_MAX_BYTES
 
 logger = logging.getLogger(__name__)
@@ -69,6 +76,14 @@ and the envelope and any card take some of that."""
 
 PRESS_VERB = "aos"
 """The `Action.Execute` verb on every button the bot draws."""
+
+FEEDBACK_COMMENT_PREFIX = "aosfbc:"
+"""What the "what was wrong?" card's Send button carries, before the run it is about."""
+
+COMMENT_INPUT = "comment"
+"""The id of that card's text box: Teams sends its value beside the button's data."""
+
+COMMENT_MAX_CHARS = 2000
 
 FILE_CONSENT_TTL_SECONDS = 15 * 60
 """How long a file waits for the person to accept it. Teams' consent card stays
@@ -243,7 +258,9 @@ def _card(text: str, choices: list[ChannelChoice]) -> dict[str, Any]:
         "version": "1.5",
         "body": [{"type": "TextBlock", "text": text, "wrap": True}],
         "actions": [
-            {
+            {"type": "Action.OpenUrl", "title": choice.label, "url": choice.url}
+            if choice.url
+            else {
                 "type": "Action.Execute",
                 "title": choice.label[:80],
                 "verb": PRESS_VERB,
@@ -251,6 +268,94 @@ def _card(text: str, choices: list[ChannelChoice]) -> dict[str, Any]:
                 **({"style": styles[choice.style]} if choice.style in styles else {}),
             }
             for choice in choices
+        ],
+    }
+
+
+def _card_activity(prompt: PromptMessage, layout: TeamsCardFields | None) -> dict[str, JsonValue]:
+    card = _card(prompt.text, prompt.choices)
+    if layout is not None:
+        card["body"] = card_body(layout, prompt.text)
+        card["actions"].extend(card_actions(layout))
+        card["fallbackText"] = prompt.text
+    activity: dict[str, JsonValue] = {
+        "type": "message",
+        "attachments": [{"contentType": ADAPTIVE_CARD, "content": card}],
+    }
+    # Splitting an activity would break message identity and the signed replies.
+    if (
+        layout is not None
+        and len(json.dumps(activity, ensure_ascii=False).encode()) > MESSAGE_LIMIT_BYTES
+    ):
+        raise CardTooLarge(details={"max_bytes": MESSAGE_LIMIT_BYTES})
+    return activity
+
+
+def _feedback_card(run_id: str, locale: str) -> dict[str, Any]:
+    """Thumbs-up and thumbs-down for the answer a run gave (#2084).
+
+    A card of its own under the answer rather than one on it: replacing an
+    activity replaces all of it, and a press carries none of the answer's text
+    back, so settling buttons drawn on the answer would blank the answer.
+    """
+    return {
+        "type": "AdaptiveCard",
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "version": "1.5",
+        "body": [
+            {
+                "type": "TextBlock",
+                "text": phrase("feedback.question", locale),
+                "wrap": True,
+                "isSubtle": True,
+                "size": "Small",
+            }
+        ],
+        "actions": [
+            {
+                "type": "Action.Execute",
+                "title": f"{thumb} {phrase(key, locale)}",
+                "verb": PRESS_VERB,
+                "data": {PRESS_VERB: feedback_value(run_id, helpful=helpful)},
+            }
+            for thumb, key, helpful in (
+                ("👍", "feedback.helpful", True),
+                ("👎", "feedback.not_helpful", False),
+            )
+        ],
+    }
+
+
+def _comment_card(run_id: str, locale: str) -> dict[str, Any]:
+    """Ask what was wrong with an answer, in the card that was just rated down."""
+    return {
+        "type": "AdaptiveCard",
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "version": "1.5",
+        "body": [
+            {
+                "type": "TextBlock",
+                "text": phrase("feedback.what_was_wrong", locale),
+                "wrap": True,
+                "weight": "Bolder",
+            },
+            {
+                "type": "Input.Text",
+                "id": COMMENT_INPUT,
+                "isMultiline": True,
+                "maxLength": COMMENT_MAX_CHARS,
+                "placeholder": phrase("feedback.tell_builders", locale),
+                "isRequired": True,
+                "errorMessage": phrase("feedback.comment_required", locale),
+            },
+        ],
+        "actions": [
+            {
+                "type": "Action.Execute",
+                "title": phrase("feedback.send", locale),
+                "verb": PRESS_VERB,
+                "data": {PRESS_VERB: f"{FEEDBACK_COMMENT_PREFIX}{run_id}"},
+            }
         ],
     }
 
@@ -335,8 +440,14 @@ class TeamsAdapter(ChannelAdapter):
         activity_id: str,
         activity: dict[str, Any],
     ) -> None:
+        # Treat the activity ID from the webhook as one path segment.
+        if not re.fullmatch(r"[^/\\?#%\x00-\x20\x7f]+", activity_id) or activity_id in {".", ".."}:
+            raise ChannelNotConfigured("The Teams activity identifier is not a valid path segment")
         ref, target = await self._target(platform_chat_id)
-        url = f"{ref.service_url.rstrip('/')}/v3/conversations/{target}/activities/{activity_id}"
+        activity_segment = quote(activity_id, safe=":")
+        url = (
+            f"{ref.service_url.rstrip('/')}/v3/conversations/{target}/activities/{activity_segment}"
+        )
         response = await self._client.put(
             url, json={**activity, "id": activity_id}, headers=await self._headers(credentials)
         )
@@ -506,12 +617,27 @@ class TeamsAdapter(ChannelAdapter):
         )
 
     async def update_reply(self, bot_token: str, msg: OutgoingMessage, handle: str) -> None:
+        credentials = TeamsCredentials.decode(bot_token)
+        first, *rest = _chunks(msg.text)
         await self._put_activity(
-            TeamsCredentials.decode(bot_token),
+            credentials,
             msg.platform_chat_id,
             handle,
-            {"type": "message", "text": _chunks(msg.text)[0], "textFormat": "markdown"},
+            {"type": "message", "text": first, "textFormat": "markdown"},
         )
+        if not msg.final:
+            return
+        for delivered, piece in enumerate(rest, start=1):
+            try:
+                await self._post_activity(
+                    credentials,
+                    msg.platform_chat_id,
+                    {"type": "message", "text": piece, "textFormat": "markdown"},
+                )
+            except httpx.HTTPError as error:
+                raise PartlyDelivered(
+                    details={"platform": "teams", "delivered": delivered, "pieces": 1 + len(rest)}
+                ) from error
 
     async def typing(self, bot_id: str, msg: OutgoingMessage) -> None:
         credentials = self._credentials.get(bot_id)
@@ -524,15 +650,28 @@ class TeamsAdapter(ChannelAdapter):
 
     async def send_prompt(self, bot_token: str, prompt: PromptMessage) -> None:
         """An approval or a question as an Adaptive Card, a button per choice."""
-        await self._post_activity(
+        await self.post_card(bot_token, prompt)
+
+    async def post_card(
+        self, bot_token: str, prompt: PromptMessage, *, layout: TeamsCardFields | None = None
+    ) -> str | None:
+        """Return the activity id so a workflow can update this message."""
+        return await self._post_activity(
             TeamsCredentials.decode(bot_token),
             prompt.platform_chat_id,
-            {
-                "type": "message",
-                "attachments": [
-                    {"contentType": ADAPTIVE_CARD, "content": _card(prompt.text, prompt.choices)}
-                ],
-            },
+            _card_activity(prompt, layout),
+        )
+
+    async def replace_card(
+        self, bot_token: str, chat_id: str, message_id: str, text: str, layout: TeamsCardFields
+    ) -> None:
+        """Replace one activity with a display card, without opening a new wait."""
+        prompt = PromptMessage(platform_chat_id=chat_id, text=text, choices=[])
+        await self._put_activity(
+            TeamsCredentials.decode(bot_token),
+            chat_id,
+            message_id,
+            _card_activity(prompt, layout),
         )
 
     async def settle_prompt(self, bot_token: str, press: IncomingPress, text: str) -> None:
@@ -543,6 +682,89 @@ class TeamsAdapter(ChannelAdapter):
             TeamsCredentials.decode(bot_token),
             press.platform_chat_id,
             press.message_id,
+            {"type": "message", "text": text, "textFormat": "markdown"},
+        )
+
+    async def offer_feedback(
+        self, bot_token: str, msg: OutgoingMessage, handle: str, run_id: str, *, bot_id: str
+    ) -> None:
+        """Thumbs under a finished answer, as a card posted after it (#2084)."""
+        await self._post_activity(
+            TeamsCredentials.decode(bot_token),
+            msg.platform_chat_id,
+            {
+                "type": "message",
+                "attachments": [
+                    {"contentType": ADAPTIVE_CARD, "content": _feedback_card(run_id, msg.locale)}
+                ],
+            },
+        )
+
+    async def settle_feedback(self, bot_token: str, press: IncomingPress, helpful: bool) -> None:
+        """Replace a personal chat's thumbs-up card with thanks.
+
+        A thumbs-down's card is left for `ask_feedback_comment`, which turns it
+        into the question of what was wrong. Shared votes remain available to
+        every participant.
+        """
+        if helpful and press.message_id and await self._personal_chat(press.platform_chat_id):
+            await self._settle_card(
+                bot_token,
+                press.platform_chat_id,
+                press.message_id,
+                f"👍 {phrase('feedback.thanks', press.locale)}",
+            )
+
+    async def ask_feedback_comment(
+        self, bot_token: str, press: IncomingPress, run_id: str, *, bot_id: str
+    ) -> None:
+        """Open a follow-up form only in a personal chat."""
+        if not await self._personal_chat(press.platform_chat_id):
+            return
+        activity = {
+            "type": "message",
+            "attachments": [
+                {"contentType": ADAPTIVE_CARD, "content": _comment_card(run_id, press.locale)}
+            ],
+        }
+        credentials = TeamsCredentials.decode(bot_token)
+        if press.message_id:
+            await self._put_activity(
+                credentials, press.platform_chat_id, press.message_id, activity
+            )
+        else:
+            await self._post_activity(credentials, press.platform_chat_id, activity)
+
+    async def settle_feedback_comment(
+        self,
+        bot_token: str,
+        platform_chat_id: str,
+        message_id: str | None,
+        *,
+        saved: bool,
+        locale: str = DEFAULT_LOCALE,
+    ) -> None:
+        """Replace the "what was wrong?" card with whether the comment was kept."""
+        text = (
+            f"👎 {phrase('feedback.comment_kept', locale)}"
+            if saved
+            else phrase("feedback.comment_not_saved", locale)
+        )
+        await self._settle_card(bot_token, platform_chat_id, message_id, text)
+
+    async def _personal_chat(self, platform_chat_id: str) -> bool:
+        key, _ = split_thread(platform_chat_id)
+        return (await self._ref(key)).conversation_type == "personal"
+
+    async def _settle_card(
+        self, bot_token: str, platform_chat_id: str, message_id: str | None, text: str
+    ) -> None:
+        if not message_id:
+            return
+        await self._put_activity(
+            TeamsCredentials.decode(bot_token),
+            platform_chat_id,
+            message_id,
             {"type": "message", "text": text, "textFormat": "markdown"},
         )
 
@@ -715,7 +937,9 @@ class TeamsAdapter(ChannelAdapter):
         response.raise_for_status()
         return True
 
-    async def download_attachment(self, bot_token: str, attachment: IncomingAttachment) -> bytes:
+    async def download_attachment(
+        self, bot_token: str, attachment: IncomingAttachment, *, max_bytes: int | None = None
+    ) -> bytes:
         """Fetch a file somebody sent.
 
         A file in a personal chat arrives with a pre-authorised download URL; a
@@ -878,7 +1102,8 @@ class TeamsAdapter(ChannelAdapter):
         user_id, name = _sender(activity)
         if action.get("verb") != PRESS_VERB or not isinstance(value, str) or chat_id is None:
             return None
-        if not user_id:
+        # A comment sent without its text is not a press on anything.
+        if value.startswith(FEEDBACK_COMMENT_PREFIX) or not user_id:
             return None
         return IncomingPress(
             platform=self.platform,
@@ -889,6 +1114,43 @@ class TeamsAdapter(ChannelAdapter):
             platform_username=name,
             message_id=activity.get("replyToId"),
         )
+
+    def parse_feedback_comment(
+        self, activity: dict[str, Any], bot_id: str
+    ) -> tuple[FeedbackComment, str, str | None] | None:
+        """What somebody said was wrong, sent from the card a thumbs-down opened.
+
+        With the conversation and the card it came from, so the card can say
+        whether it was kept. `None` for any other invoke. Who wrote it comes
+        from the activity the Connector signed, as a press's presser does; the
+        rating is then held to the same checks as the press that opened the card.
+        """
+        if activity.get("type") != "invoke" or activity.get("name") != "adaptiveCard/action":
+            return None
+        if (activity.get("conversation") or {}).get("conversationType") != "personal":
+            return None
+        action = (activity.get("value") or {}).get("action") or {}
+        data = action.get("data") or {}
+        value = data.get(PRESS_VERB)
+        if (
+            action.get("verb") != PRESS_VERB
+            or not isinstance(value, str)
+            or not value.startswith(FEEDBACK_COMMENT_PREFIX)
+        ):
+            return None
+        chat_id = chat_id_of(activity)
+        user_id, _ = _sender(activity)
+        text = data.get(COMMENT_INPUT)
+        if chat_id is None or not user_id or not isinstance(text, str) or not text.strip():
+            return None
+        comment = FeedbackComment(
+            platform=self.platform,
+            bot_id=bot_id,
+            platform_user_id=user_id,
+            run_id=value.removeprefix(FEEDBACK_COMMENT_PREFIX),
+            text=text.strip()[:COMMENT_MAX_CHARS],
+        )
+        return comment, chat_id, activity.get("replyToId")
 
 
 def teams_adapter() -> TeamsAdapter:

@@ -35,6 +35,7 @@ import {
 } from "./schema";
 import { AUTHOR_NAMED_PORTS, ERROR_PORT, routesErrors } from "@/lib/workflows/ports";
 import { isLoopPart } from "@/lib/workflows/switch-off";
+import { quickLogReferences, refusedQuickLogReference } from "@/lib/workflows/quick-log";
 import { isTrigger, entryNodes, UNATTENDED_TRIGGERS } from "@/lib/workflows/triggers";
 import {
   anyPairRunsTogether,
@@ -210,7 +211,7 @@ export function rule3TypeCompatibility(
     }
     // A placeholder becomes text whatever it holds; the field taking text is
     // checked once per template, below.
-    if (templated) continue;
+    if (templated || ref.expression != null) continue;
     const targetType = fieldType(targetDefinition, binding.target_field);
     if (targetType !== UNKNOWN && !typesCompatible(sourceType, targetType)) {
       problems.push(
@@ -312,9 +313,6 @@ export function portNameClashes(graph: WorkflowGraph, definitions: DefinitionMap
   return problems;
 }
 
-/** A reference in a quick log message, as the server reads it. */
-const QUICK_LOG_REFERENCE = /\{\{\s*([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
-
 /**
  * What a quick log may not say - the analog of `_quick_log_problems`: it goes on
  * a loop itself, not its item or yield step; `outputs` is never empty and names
@@ -335,17 +333,15 @@ export function quickLogProblems(graph: WorkflowGraph, definitions: DefinitionMa
       });
       continue;
     }
-    for (const [, reference] of quickLog.message.matchAll(QUICK_LOG_REFERENCE)) {
-      const path = (reference as string).split(".");
-      if (path[0] === "error" && !(path.length === 2 && ["code", "message"].includes(path[1]!))) {
-        problems.push({
-          nodeId: n.id,
-          edgeId: null,
-          field: "quick_log/message",
-          code: "quick-log-error-reference",
-          params: { reference: reference as string },
-        });
-      }
+    for (const path of quickLogReferences(quickLog.message)) {
+      if (!refusedQuickLogReference(path)) continue;
+      problems.push({
+        nodeId: n.id,
+        edgeId: null,
+        field: "quick_log/message",
+        code: "quick-log-error-reference",
+        params: { reference: path.join(".") },
+      });
     }
     const logged = quickLog.outputs;
     if (logged == null) continue;
@@ -741,24 +737,20 @@ export function rule8OnePort(graph: WorkflowGraph, definitions: DefinitionMap): 
 /** Steps that branch on `value`; unbound it reads null, so an If takes `false` and a Switch `otherwise`, silently. */
 const DECIDES_ON_VALUE: ReadonlySet<string> = new Set(["logic.if", "logic.switch"]);
 
-/** Whether a binding targets the node's `value`, whole or by key. */
-function valueBound(graph: WorkflowGraph, nodeId: string): boolean {
-  return graph.bindings.some(
-    (b) =>
-      b.target_node_id === nodeId &&
-      (b.target_field === "value" || b.target_field.startsWith("value/")),
-  );
-}
-
 export function rule9RequiredInputsBound(
   graph: WorkflowGraph,
   definitions: DefinitionMap,
 ): RawProblem[] {
   const problems: RawProblem[] = [];
   const boundCounts = new Map<string, number>();
+  // A field bound one key at a time (`values/<column>`, as the Columns picker
+  // writes it) is bound, as `_rule_9_required_inputs_bound` counts it.
+  const boundFields = new Set<string>();
   for (const binding of graph.bindings) {
     const key = `${binding.target_node_id}\u0000${binding.target_field}`;
     boundCounts.set(key, (boundCounts.get(key) ?? 0) + 1);
+    const field = binding.target_field.split("/", 1)[0];
+    boundFields.add(`${binding.target_node_id}\u0000${field}`);
   }
 
   for (const [key, count] of boundCounts) {
@@ -777,11 +769,11 @@ export function rule9RequiredInputsBound(
     // none are asked of it: switching it back on is a change to publish, checked then.
     const off = n.disabled === true;
     if (!off) {
-      if (DECIDES_ON_VALUE.has(definition.id) && !valueBound(graph, n.id)) {
+      if (DECIDES_ON_VALUE.has(definition.id) && !boundFields.has(`${n.id}\u0000value`)) {
         problems.push(nodeField(n.id, "value", "decision-value-not-bound"));
       }
       for (const fieldName of requiredFields(definition.input_schema)) {
-        if ((boundCounts.get(`${n.id}\u0000${fieldName}`) ?? 0) === 0) {
+        if (!boundFields.has(`${n.id}\u0000${fieldName}`)) {
           problems.push(nodeField(n.id, fieldName, "input-not-bound"));
         }
       }
@@ -793,8 +785,10 @@ export function rule9RequiredInputsBound(
         agent === null ||
         !("agent_id" in agent) ||
         typeof agent.agent_id !== "string" ||
-        !("version_id" in agent) ||
-        typeof agent.version_id !== "string"
+        !(
+          ("version_id" in agent && typeof agent.version_id === "string") ||
+          ("follow_live" in agent && agent.follow_live === true)
+        )
       ) {
         problems.push(nodeField(n.id, "agent", "config-not-set"));
       }

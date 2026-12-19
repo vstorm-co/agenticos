@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -291,7 +291,7 @@ describe("CreateProjectDialog", () => {
       description: "Q3",
       instructions: "Be brief.",
       default_agent_id: "a-1",
-      backend: "state",
+      backend: "auto",
       visibility: "private",
       group_ids: [],
       user_ids: [],
@@ -383,15 +383,16 @@ describe("ProjectChats", () => {
       "href",
       "/chat?id=c-1",
     );
-    // A table: whose each chat is has a column of its own.
-    expect(screen.getByRole("columnheader", { name: "Started by" })).toBeInTheDocument();
+    // As the users list: who started it sits under the title, and a chevron opens it.
     const row = screen.getByRole("row", { name: /Press release/ });
     expect(row).toHaveTextContent("Kacper");
+    expect(within(row).getByRole("button", { name: "Open Press release" })).toBeInTheDocument();
     expect(screen.getByText("Untitled chat")).toBeInTheDocument();
     expect(screen.queryByText("2 chats")).not.toBeInTheDocument();
     const table = screen.getByRole("table");
     const frame = table.closest('[data-list-layout="panel"]');
-    expect(frame?.parentElement).toHaveClass("flex-1", "min-h-0");
+    // Fills the page from md up; a phone scrolls the page, not the card.
+    expect(frame?.parentElement).toHaveClass("md:flex-1", "md:min-h-0");
     expect(table.parentElement).not.toHaveClass("flex-1");
 
     expect(screen.queryByRole("link", { name: /New chat/ })).not.toBeInTheDocument();
@@ -433,13 +434,37 @@ describe("ProjectChats", () => {
     await userEvent.click(screen.getByRole("row", { name: /Budget/ }));
     expect(push).toHaveBeenCalledWith("/chat?id=c-1");
 
-    for (const column of ["Chat", "Started by", "Last activity"]) {
+    for (const column of ["Chat", "Last activity"]) {
       await userEvent.click(screen.getByRole("button", { name: column }));
       const once = order();
       await userEvent.click(screen.getByRole("button", { name: column }));
-      // Turned around - a chat with no starter stays last either way.
       expect(order()).not.toEqual(once);
     }
+  });
+
+  it("opens a chat from its row's arrow once, an untitled one by its fallback name", async () => {
+    chats.mockReturnValue({
+      chats: [
+        {
+          id: "c-2",
+          title: "",
+          created_at: "2026-10-03T00:00:00Z",
+          updated_at: null,
+          owner: null,
+          seen_by: [],
+          working: null,
+          here: [],
+        },
+      ],
+      total: 1,
+      isLoading: false,
+      error: null,
+    });
+    wrap(<ProjectChats project={aProject()} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Untitled chat" }));
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith("/chat?id=c-2");
   });
 
   it("offers the next page while there is one", async () => {
@@ -637,6 +662,81 @@ describe("ProjectFiles", () => {
     expect(files.remove.mutateAsync).toHaveBeenCalledTimes(1);
   });
 
+  it("accepts a folder on an empty project and preserves all batches of nested entries", async () => {
+    files.listing.mockReturnValue({ ...files.listing(), items: [], total: 0 });
+    wrap(<ProjectFiles project={aProject()} />);
+    const first = new File(["a"], "first.txt");
+    const last = new File(["b"], "last.txt");
+    const loose = new File(["c"], "loose.txt");
+    const entry = (file: File) => ({
+      isFile: true,
+      isDirectory: false,
+      name: file.name,
+      file: (done: (value: File) => void) => done(file),
+    });
+    function directory(name: string, ...batches: object[][]) {
+      return {
+        isDirectory: true,
+        name,
+        createReader: () => ({
+          readEntries: (done: (batch: object[]) => void) => done(batches.shift() ?? []),
+        }),
+      };
+    }
+    const root = directory("example", [entry(first)], [directory("nested", [entry(last)])]);
+    const target = screen.getByText("Nothing in this project yet");
+    const drop = (folder: object) =>
+      fireEvent.drop(target, {
+        dataTransfer: {
+          types: ["Files"],
+          files: [],
+          items: [
+            { kind: "file", webkitGetAsEntry: () => folder },
+            { kind: "file", getAsFile: () => loose },
+          ],
+        },
+      });
+    drop(root);
+    await waitFor(() =>
+      expect(files.upload.mutate).toHaveBeenCalledExactlyOnceWith({
+        folder: "",
+        files: [
+          { file: first, relativePath: "example/first.txt" },
+          { file: last, relativePath: "example/nested/last.txt" },
+          loose,
+        ],
+      }),
+    );
+    drop({
+      isDirectory: true,
+      createReader: () => ({
+        readEntries: () => {
+          throw new Error("unreadable");
+        },
+      }),
+    });
+    drop(directory("unsupported", [{ name: "unreadable", isDirectory: false, isFile: false }]));
+    fireEvent.drop(target, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [],
+        items: [
+          { kind: "file", webkitGetAsEntry: () => directory("empty") },
+          { kind: "file", getAsFile: () => null },
+        ],
+      },
+    });
+    fireEvent.drop(target, {
+      dataTransfer: {
+        types: ["Files"],
+        files: [],
+        items: [{ kind: "file", webkitGetAsEntry: () => directory("empty") }],
+      },
+    });
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(4));
+    expect(files.upload.mutate).toHaveBeenCalledTimes(1);
+  });
+
   it("opens an empty project on a place to drop its first files", async () => {
     files.listing.mockReturnValue({ ...files.listing(), items: [], total: 0 });
     wrap(<ProjectFiles project={aProject()} />);
@@ -703,6 +803,19 @@ describe("ProjectApps", () => {
 });
 
 describe("ProjectSettings", () => {
+  it("groups instructions, details and one Save above the shared workspace", () => {
+    wrap(<ProjectSettings project={aProject()} />);
+    const group = screen.getByRole("group", { name: "Details" });
+    expect(group).toContainElement(screen.getByLabelText("Instructions"));
+    expect(group).toContainElement(screen.getByLabelText("Name"));
+    expect(group).toContainElement(screen.getByRole("button", { name: "Save" }));
+    const workspace = screen.getByText("Shared project workspace");
+    expect(group).not.toContainElement(workspace);
+    expect(
+      group.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("marks project deletion and its confirmation red while keeping Cancel neutral", async () => {
     wrap(<ProjectSettings project={aProject()} />);
     const remove = screen.getByRole("button", { name: "Delete" });
@@ -789,7 +902,9 @@ describe("ProjectSettings", () => {
     wrap(<ProjectSettings project={aProject({ can_edit: false })} />);
     // Opened on the preview, as somebody who may only read them reads them.
     expect(screen.getByRole("button", { name: "Source" })).toBeInTheDocument();
-    expect(await screen.findByText(/Be brief/)).toBeInTheDocument();
+    // Looked up and asserted in one step: the markdown renderer replaces its
+    // loading fallback's paragraph, so an element found earlier can be detached.
+    await waitFor(() => expect(screen.getByText(/Be brief/)).toBeInTheDocument());
     expect(screen.queryByRole("textbox", { name: "Instructions" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
@@ -815,7 +930,8 @@ describe("ProjectPickerDialog", () => {
     await userEvent.click(screen.getByRole("button", { name: /No project/ }));
     expect(onPick).toHaveBeenLastCalledWith(null);
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    await userEvent.type(screen.getByPlaceholderText("Search projects"), "treasury");
+    // Three rows need no search field, and on a phone it would raise the keyboard.
+    expect(screen.queryByPlaceholderText("Search projects")).toBeNull();
   });
 
   it("asks for the projects only once it is open", () => {
@@ -859,6 +975,13 @@ describe("ProjectPickerDialog", () => {
   });
   it("explains a search with no results and closes when opening project management", async () => {
     const onOpenChange = vi.fn();
+    const many = Array.from({ length: 8 }, (_, index) =>
+      aProject({ id: `p-${index}`, name: `Project ${index}` }),
+    );
+    projects.list.mockImplementation(() => {
+      const [query] = projects.query.mock.lastCall ?? [];
+      return (query as { search?: string } | undefined)?.search ? [] : many;
+    });
     wrap(
       <ProjectPickerDialog open onOpenChange={onOpenChange} selectedId={null} onPick={vi.fn()} />,
     );
@@ -878,8 +1001,7 @@ describe("native project folders", () => {
     const created = vi.fn();
     wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={created} />);
     await userEvent.type(screen.getByLabelText("Name"), "Local project");
-    await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
-    await userEvent.click(screen.getByRole("option", { name: "Computer · your files" }));
+    await userEvent.click(screen.getByRole("button", { name: "Computer" }));
     expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Approve folder" }));
     expect(nativeProject.bind).not.toHaveBeenCalled();
@@ -929,16 +1051,16 @@ it("offers the project editor and wires a rename to the project's mutation", asy
   );
 });
 
-it("defaults new projects to shared stored files without selecting a container", async () => {
+it("defaults new projects to automatic selection, with a files-only fallback", async () => {
   projects.create.mutateAsync.mockResolvedValue(aProject({ backend: "state" }));
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent(
-    "Stored files only",
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
   );
   await userEvent.type(screen.getByLabelText("Name"), "Notes");
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(projects.create.mutateAsync).toHaveBeenCalledWith(
-    expect.objectContaining({ backend: "state", name: "Notes" }),
+    expect.objectContaining({ backend: "auto", name: "Notes" }),
   );
 });
 
@@ -1045,9 +1167,9 @@ it("creates a project without asking for instructions, while keeping optional se
 it.each(["auto", "service"])("retains an explicit %s project sandbox selection", async (choice) => {
   wrap(<CreateProjectDialog open onOpenChange={vi.fn()} onCreated={vi.fn()} />, true);
   await userEvent.type(screen.getByLabelText("Name"), "Build");
-  await userEvent.click(screen.getByRole("combobox", { name: "Project sandbox" }));
+  await userEvent.click(screen.getByRole("combobox", { name: "Sandbox connection" }));
   await userEvent.click(
-    screen.getByRole("option", { name: choice === "auto" ? /Automatic/ : "Build host" }),
+    screen.getByRole("option", { name: choice === "auto" ? /Automatic/ : /^Build host/ }),
   );
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
   expect(projects.create.mutateAsync).toHaveBeenCalledWith(
@@ -1057,7 +1179,7 @@ it.each(["auto", "service"])("retains an explicit %s project sandbox selection",
         : { backend: "service", sandbox_connection_id: "host" },
     ),
   );
-  expect(screen.getByRole("combobox", { name: "Project sandbox" })).toHaveTextContent(
-    "Stored files only",
+  expect(screen.getByRole("combobox", { name: "Sandbox connection" })).toHaveTextContent(
+    "Automatic",
   );
 });

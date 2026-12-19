@@ -1,4 +1,5 @@
 "use client";
+import { SidebarPins } from "@/components/explore/catalog";
 
 /**
  * The primary navigation: a column on the left, present at all times.
@@ -23,13 +24,16 @@
 
 import { useConsolePresentation } from "@/components/settings/console-experience-provider";
 import { useEffect, useRef } from "react";
+
+import { useMenuSidebarToggle } from "@/hooks/use-menu-sidebar-toggle";
 import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, Ellipsis, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
+import { SidebarMore } from "@/components/layout/sidebar-more";
 
 import { BrandLink } from "@/components/layout/brand-link";
 import { stripLocale } from "@/lib/active-route";
@@ -38,9 +42,11 @@ import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useMounted } from "@/hooks/use-mounted";
+import { useMotionReady } from "@/hooks/use-motion-ready";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
 import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
+import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
@@ -83,7 +89,7 @@ function NavLink({
         SIDEBAR_NAV_LINK,
         // One row height in both states, so collapsing the column moves no icon
         // up or down - the rail is the same list with its words taken away.
-        collapsed ? "touch:min-w-11 w-9 justify-center" : "gap-2.5 px-2.5",
+        collapsed ? "touch:min-w-10 w-9 justify-center" : "gap-2.5 px-2.5",
       )}
     >
       <NavIcon icon={item.icon} />
@@ -99,7 +105,8 @@ function InboxCount({ collapsed }: { collapsed: boolean }) {
   const { suggestions } = useSuggestions();
   const approvals = usePendingApprovals();
   const questions = useWaitingChatQuestions();
-  const waiting = suggestions.length + approvals.count + questions.count;
+  const workflowQuestions = useWaitingWorkflowQuestions();
+  const waiting = suggestions.length + approvals.count + questions.count + workflowQuestions.count;
   if (waiting === 0) return null;
   const label = t("inboxCount", { count: waiting });
   return collapsed ? (
@@ -144,8 +151,29 @@ export function SidebarNav({
   const nav = useRef<HTMLElement>(null);
   const pathname = usePathname();
   useEffect(() => {
-    const active = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (active) scrollWithin(active, "nearest", "instant");
+    const list = nav.current;
+    if (!list) return;
+    let touched = false;
+    const keep = () => {
+      if (touched) return;
+      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (active) scrollWithin(active, "nearest", "instant");
+    };
+    keep();
+    // Projects and the setup card arrive after the first render and push the
+    // lower groups down, past the current page on a short screen. Keep that page
+    // in view as the list grows, until the person scrolls or clicks in it.
+    const stop = () => {
+      touched = true;
+    };
+    const grows = new ResizeObserver(keep);
+    grows.observe(list);
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const name of events) list.addEventListener(name, stop, { passive: true });
+    return () => {
+      grows.disconnect();
+      for (const name of events) list.removeEventListener(name, stop);
+    };
   }, [collapsed, pathname]);
   const { can } = usePermissions();
   const t = useTranslations("nav");
@@ -173,7 +201,12 @@ export function SidebarNav({
     <nav
       ref={nav}
       aria-label={t("primary")}
-      className={cn("flex flex-col gap-3 py-3", collapsed ? "items-center px-2" : "px-3")}
+      // On a touch screen a folded heading is already a 40px row; the gap on
+      // top of it spaced headings 54px apart against 42px links.
+      className={cn(
+        "touch:gap-0 flex flex-col gap-3 py-3",
+        collapsed ? "items-center px-2" : "px-3",
+      )}
     >
       {groups.map((group) => (
         <NavGroupBlock
@@ -183,6 +216,7 @@ export function SidebarNav({
           collapsed={collapsed}
         />
       ))}
+      <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />
     </nav>
   );
 }
@@ -220,6 +254,10 @@ function NavGroupBlock({
         // control, at the height the heading has in the column.
         (collapsed ? (
           folds ? (
+            // Open, the fold is the same rule every other group draws, and a
+            // click on it folds the group; folded, the rule gives way to "⋯",
+            // the group's destinations waiting behind it. A rule with a
+            // chevron hanging off it read as a stray dash and a stray letter.
             <button
               type="button"
               onClick={() => toggleGroup(key)}
@@ -227,16 +265,16 @@ function NavGroupBlock({
               aria-expanded={open}
               aria-label={t(group.labelKey)}
               title={t(group.labelKey)}
-              className="text-muted-foreground hover:text-foreground touch:min-h-11 touch:min-w-11 flex h-6 w-8 items-center justify-center gap-0.5 rounded-md disabled:cursor-default"
+              className="text-muted-foreground hover:text-foreground hover:bg-foreground/5 group/fold touch-hit flex h-6 w-8 items-center justify-center rounded-md disabled:cursor-default disabled:hover:bg-transparent"
             >
-              <span aria-hidden className="bg-border h-px w-3" />
-              <ChevronRight
-                className={cn(
-                  "size-3 transition-transform duration-[var(--duration-fast)]",
-                  open && "rotate-90",
-                )}
-                aria-hidden
-              />
+              {open ? (
+                <span
+                  aria-hidden
+                  className="bg-border group-hover/fold:bg-foreground/40 h-px w-5"
+                />
+              ) : (
+                <Ellipsis className="size-4" aria-hidden />
+              )}
             </button>
           ) : (
             <div aria-hidden className="flex h-6 items-center">
@@ -249,7 +287,7 @@ function NavGroupBlock({
             onClick={() => toggleGroup(key)}
             disabled={holdsActive}
             aria-expanded={open}
-            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-11 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
+            className="text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground touch:min-h-10 flex h-7 items-center gap-1 rounded-md px-2.5 text-left text-xs font-medium transition-colors disabled:cursor-default"
           >
             <span className="flex-1">{t(group.labelKey)}</span>
             <ChevronRight
@@ -261,7 +299,7 @@ function NavGroupBlock({
             />
           </button>
         ) : (
-          <div className="text-muted-foreground flex h-7 items-center px-2.5 text-xs font-medium">
+          <div className="text-muted-foreground touch:min-h-10 flex h-7 items-center px-2.5 text-xs font-medium">
             {t(group.labelKey)}
           </div>
         ))}
@@ -281,10 +319,33 @@ function NavGroupBlock({
           {group.items.map((item) => (
             <NavLink key={item.href} item={item} onNavigate={onNavigate} collapsed={collapsed} />
           ))}
+          {!collapsed && group.items.some((item) => item.labelKey === "explore") && (
+            <SidebarPins onNavigate={onNavigate} />
+          )}
         </div>
       </div>
     </div>
   );
+}
+
+/**
+ * Whether the column is drawn as icons. Too narrow for it at all, it is always
+ * a rail that opens as a drawer; where the chat prefers the rail, the chat's
+ * own remembered choice decides; everywhere else the stored preference does.
+ */
+export function navigationCollapsed({
+  automatic,
+  preferRail,
+  stored,
+  chatExpanded,
+}: {
+  automatic: boolean;
+  preferRail: boolean;
+  stored: boolean;
+  chatExpanded: boolean;
+}): boolean {
+  if (automatic) return true;
+  return preferRail ? !chatExpanded : stored;
 }
 
 export function AppSidebar() {
@@ -295,21 +356,34 @@ export function AppSidebar() {
   // collapsed while the server rendered it expanded - two different trees,
   // which React reports as a hydration mismatch and repairs by rebuilding.
   // Both first renders agree on "expanded" now, and the rail arrives one
-  // render later. The width transition is held back with it, so that arrival
-  // is a jump rather than an animation somebody watches on every reload.
+  // render later. The width transition waits for the first painted frame, so
+  // that arrival is a jump rather than an animation somebody watches on every
+  // reload, while a collapse somebody makes - or the chat's own, on arriving
+  // there - slides.
   const mounted = useMounted();
+  const motionReady = useMotionReady();
   const stored = useSidebarStore((state) => state.isCollapsed);
+  const chatExpanded = useSidebarStore((state) => state.chatNavigationExpanded);
   const automatic = responsive?.collapseNavigation ?? false;
-  const collapsed = mounted && (stored || automatic);
+  const preferRail = responsive?.preferNavigationRail ?? false;
+  const collapsed = mounted && navigationCollapsed({ automatic, preferRail, stored, chatExpanded });
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
+  const toggleChatNavigation = useSidebarStore((state) => state.toggleChatNavigation);
+  useMenuSidebarToggle(automatic, preferRail);
   const collapseControl = (
     <button
       type="button"
-      onClick={automatic ? useSidebarStore.getState().open : toggleCollapsed}
+      onClick={
+        automatic
+          ? useSidebarStore.getState().open
+          : preferRail
+            ? toggleChatNavigation
+            : toggleCollapsed
+      }
       aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
       aria-expanded={!collapsed}
       title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
-      className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch:min-h-11 touch:min-w-11 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
+      className="pressable-icon text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring touch-hit flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
     >
       {collapsed ? (
         <PanelLeftOpen className="size-[18px]" strokeWidth={1.75} aria-hidden />
@@ -332,7 +406,7 @@ export function AppSidebar() {
       data-collapsed={collapsed ? "" : undefined}
       className={cn(
         "bg-sidebar hidden shrink-0 md:flex md:flex-col",
-        mounted && !automatic && "sidebar-width-motion",
+        motionReady && !automatic && "sidebar-width-motion",
         collapsed ? "w-14" : "w-[240px]",
       )}
     >

@@ -1,11 +1,13 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { AvatarFace } from "./avatar-face";
-import { AVATAR_HUES } from "@/lib/avatar-color";
+
+const motion = vi.hoisted(() => ({ reduced: false }));
+vi.mock("@/hooks/use-reduced-motion", () => ({ useReducedMotion: () => motion.reduced }));
 
 /**
- * The generated face itself.
+ * The generated face itself: the landing's blob, seeded per entity.
  *
  * Inline SVG rather than an image, and that is the whole cost of animating one:
  * a document inside an `<img>` is isolated, so no stylesheet reaches the shapes
@@ -13,13 +15,14 @@ import { AVATAR_HUES } from "@/lib/avatar-color";
  */
 describe("AvatarFace", () => {
   const svg = (container: HTMLElement) => container.querySelector("svg");
-  /** The figure, without the `<title>` and the backdrop drawn beside it. */
+  /** The figure, without the disc drawn behind it. */
   const figure = (container: HTMLElement) => container.querySelector("g.mo-root")!.innerHTML;
+  const disc = (container: HTMLElement) => container.querySelector("circle");
 
   it("renders an idle face that only moves on hover", () => {
     const { container } = render(<AvatarFace seed="u-1" />);
 
-    expect(container.querySelector("g.mo-always")).toBeNull();
+    expect(container.querySelector(".mo-always")).toBeNull();
     expect(container.querySelector("g.mo-root")).not.toBeNull();
     expect(container.querySelector("img")).toBeNull();
   });
@@ -31,6 +34,7 @@ describe("AvatarFace", () => {
     const { container } = render(<AvatarFace seed="u-1" />);
 
     expect(svg(container)).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("title")).toBeNull();
   });
 
   it("draws the same seed the same face", () => {
@@ -47,23 +51,39 @@ describe("AvatarFace", () => {
     expect(figure(a)).not.toBe(figure(b));
   });
 
-  it("draws a chosen slot at that swatch's hue", () => {
-    // The picker shows ten fills; picking one has to move the face's colour to
-    // the same place, which the palette's `oklch` hue is what decides.
+  it("draws a chosen slot in that swatch's own colour token", () => {
+    // The picker shows ten fills; picking one has to colour the blob with the
+    // very token the swatch is painted with, or the picker promises one colour
+    // and draws another.
     const { container } = render(<AvatarFace seed="u-1" colorSlot={6} />);
     const { container: other } = render(<AvatarFace seed="u-1" colorSlot={1} />);
 
-    expect(AVATAR_HUES[5]).not.toBe(AVATAR_HUES[0]);
+    expect(container.querySelector("g.mo-root path")).toHaveStyle({ fill: "var(--avatar-6)" });
     expect(figure(container)).not.toBe(figure(other));
   });
 
-  it("puts on an expression while it is thinking", () => {
+  it("sits on a disc mixed from its colour into the surface, so dark themes get no white coin", () => {
+    const { container } = render(<AvatarFace seed="u-1" colorSlot={3} />);
+
+    expect(disc(container)?.getAttribute("style")).toContain(
+      "color-mix(in oklab, var(--avatar-3) 30%, var(--color-card))",
+    );
+  });
+
+  it("drops the disc for a bare portrait", () => {
+    const { container } = render(<AvatarFace seed="u-1" background={false} />);
+
+    expect(disc(container)).toBeNull();
+  });
+
+  it("moves on its own and looks up while it is thinking", () => {
     // A change of pose on a creature already moving, which is what makes it read
     // as thought rather than as the one thing on screen that moves.
     const { container } = render(<AvatarFace seed="u-1" thinking />);
     const { container: idle } = render(<AvatarFace seed="u-1" />);
 
-    expect(container.querySelector("g.mo-expr.mo-always")).not.toBeNull();
+    expect(svg(container)).toHaveClass("mo-always");
+    expect(container.querySelector("g.mo-expr")).not.toBeNull();
     expect(idle.querySelector("g.mo-expr")).toBeNull();
   });
 
@@ -71,5 +91,72 @@ describe("AvatarFace", () => {
     const { container } = render(<AvatarFace seed="u-1" />);
 
     expect(svg(container)).toHaveClass("h-full", "w-full");
+  });
+});
+
+describe("a living face", () => {
+  afterEach(() => {
+    motion.reduced = false;
+    vi.restoreAllMocks();
+  });
+
+  const place = (svg: SVGSVGElement) =>
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 56,
+      height: 56,
+      right: 156,
+      bottom: 156,
+      x: 100,
+      y: 100,
+      toJSON: () => ({}),
+    });
+
+  it("looks toward the pointer, no further than its eyes can go", () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const { container } = render(<AvatarFace seed="u-1" alive />);
+    const svg = container.querySelector("svg")!;
+    place(svg);
+
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    act(() => frames.shift()?.(0));
+    expect(Number(svg.style.getPropertyValue("--gaze-x"))).toBeCloseTo(3.2);
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeCloseTo(0);
+
+    fireEvent.pointerMove(window, { clientX: 128, clientY: 0 });
+    act(() => frames.shift()?.(0));
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeLessThan(0);
+    expect(Number(svg.style.getPropertyValue("--gaze-y"))).toBeGreaterThanOrEqual(-2.2);
+  });
+
+  it("hops when clicked, and holds still for reduced motion", () => {
+    const animate = vi.fn();
+    const original = Element.prototype.animate;
+    Element.prototype.animate = animate;
+    onTestFinished(() => {
+      Element.prototype.animate = original;
+    });
+    const { container, rerender } = render(<AvatarFace seed="u-1" alive />);
+    fireEvent.pointerDown(container.querySelector("svg")!);
+    expect(animate).toHaveBeenCalledTimes(1);
+
+    motion.reduced = true;
+    rerender(<AvatarFace seed="u-1" alive />);
+    fireEvent.pointerDown(container.querySelector("svg")!);
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    expect(animate).toHaveBeenCalledTimes(1);
+  });
+
+  it("is only ever the face a screen is built around: a face in a list watches nothing", () => {
+    const { container } = render(<AvatarFace seed="u-1" />);
+    const svg = container.querySelector("svg")!;
+    fireEvent.pointerMove(window, { clientX: 2000, clientY: 128 });
+    expect(svg.style.getPropertyValue("--gaze-x")).toBe("");
+    fireEvent.pointerDown(svg);
   });
 });

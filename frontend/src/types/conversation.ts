@@ -3,8 +3,10 @@ import {
   RatingValue,
   type ChatMessageFile,
   type ConversationCost,
+  type ToolUIVisibilityStamp,
   type UserRating,
 } from "./chat";
+import type { PartialReason } from "./runs";
 import type { RatingsByDay } from "./stats";
 
 /**
@@ -31,6 +33,9 @@ export interface ChatPerson {
   avatar_color: number | null;
 }
 
+/** Where the work a chat holds stands, for everyone who reads it (#3745). */
+export type WorkStatus = "todo" | "in_progress" | "done";
+
 export interface Conversation {
   id: string;
   user_id?: string;
@@ -39,6 +44,8 @@ export interface Conversation {
   /** Null until the conversation is first changed after it was created. */
   updated_at: string | null;
   is_archived: boolean;
+  /** To do, In progress or Done; null while nobody set one. */
+  work_status?: WorkStatus | null;
   /**
    * Whether **the caller** has starred it. A property of the reader rather than
    * of the row - a thread can be shared, and one person's star must not decide
@@ -125,6 +132,8 @@ export interface ConversationMessage {
    * "exact" - a client draws the caveat on `true` alone.
    */
   cost_is_partial?: boolean | null;
+  /** Why this answer is only part of what was asked; absent for a whole one. */
+  partial_reason?: PartialReason | null;
   /**
    * Tokens the history sent with this turn occupied, after any compaction.
    *
@@ -139,9 +148,12 @@ export interface ConversationMessage {
    * a stopped run leaves a half-written answer that reads exactly like a complete
    * one, so without this the reader believes the agent said all it had to say.
    */
+  run_step_names?: string[];
   run_status?: string | null;
   /** Safe failure explanation, never the provider response body. */
   run_error?: string | null;
+  /** Code for why a run still waits after its calls were decided. */
+  run_waiting_reason?: string | null;
   run_started_at?: string | null;
   run_duration_ms?: number | null;
   /** Which configured agent answered. Null for the general assistant. */
@@ -155,6 +167,8 @@ export interface ConversationMessage {
 export interface ConversationToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   message_id: string;
   tool_call_id: string;
@@ -280,6 +294,8 @@ export interface AdminUser {
   conversation_count: number;
   last_seen_at?: string | null;
   active_sessions?: number;
+  /** When the address was confirmed; null while it is not. */
+  email_verified_at?: string | null;
   created_at: string;
 }
 

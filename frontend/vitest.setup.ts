@@ -101,10 +101,12 @@ if (inBrowser) {
     value: globalThis.sessionStorage,
   });
 
-  // Mock matchMedia for responsive components
+  // Mock matchMedia for responsive components. The implementation is the
+  // mock's own, not `mockImplementation`'s, so a test's `vi.resetAllMocks()`
+  // returns it to this answer instead of to `undefined` (a dialog asks on open).
   Object.defineProperty(window, "matchMedia", {
     writable: true,
-    value: vi.fn().mockImplementation((query: string) => ({
+    value: vi.fn((query: string) => ({
       matches: false,
       media: query,
       onchange: null,
@@ -115,6 +117,15 @@ if (inBrowser) {
       dispatchEvent: vi.fn(),
     })),
   });
+}
+
+// jsdom has no idle callback, so a page's idle-time prefetch (the markdown
+// renderer) would fall back to a timer and import its module graph after the
+// test file finished, failing the run as an unhandled teardown error. A test
+// run is never idle: deferred prefetches simply do not run; a component that
+// renders still loads what it needs.
+if (typeof window !== "undefined" && !("requestIdleCallback" in window)) {
+  Object.defineProperty(window, "requestIdleCallback", { writable: true, value: () => 0 });
 }
 
 // Observers jsdom does not implement.

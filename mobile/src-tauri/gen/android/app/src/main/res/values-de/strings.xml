@@ -39,8 +39,8 @@
     <string name="attach_add">Hinzufügen</string>
     <string name="attach_photo">Foto</string>
     <string name="attach_allow_recent">Deine letzten Fotos hier zeigen</string>
-    <string name="attach_offer">Das gerade aufgenommene Foto hinzufügen?</string>
-    <string name="attach_offer_dismiss">Nicht jetzt</string>
+
+
     <plurals name="attach_add_n">
         <item quantity="one">%d Foto hinzufügen</item>
         <item quantity="other">%d Fotos hinzufügen</item>

@@ -21,7 +21,8 @@ from app.workflows.contracts.io import Binding, FileRef, LiteralValue, NodeOutpu
 from app.workflows.contracts.policy import NodePolicy
 from app.workflows.graph.errors import GraphValidationError
 from app.workflows.graph.model import Edge, NodeInstance, NodePosition, ScopeBoundary, WorkflowGraph
-from app.workflows.graph.validate import derive_scopes, validate_graph
+from app.workflows.graph.validate import derive_scopes, set_aside, validate_graph
+from app.workflows.nodes import _model_step
 
 pytestmark = pytest.mark.anyio
 
@@ -137,6 +138,60 @@ async def test_a_single_node_graph_with_no_bindings_publishes(mock_db_session):
     assert validated.entry_node_id == graph.entry_node_id
 
 
+async def test_validation_preserves_a_disconnected_disabled_chain(mock_db_session):
+    entry = _echo_node()
+    agent = _echo_node().model_copy(update={"definition_id": "agent.run", "disabled": True})
+    save = _echo_node().model_copy(update={"disabled": True})
+    query = _echo_node().model_copy(update={"definition_id": "core.output", "config": {}})
+    old = Binding(
+        target_node_id=save.id,
+        target_field="old_setting",
+        source=NodeOutputRef(node_id=agent.id, port="out", field_path=("obsolete",)),
+    )
+    graph = WorkflowGraph(
+        entry_node_id=entry.id,
+        nodes=(entry, agent, save, query),
+        edges=(_edge(entry.id, "out", query.id, "in"), _edge(agent.id, "out", save.id, "in")),
+        bindings=(old,),
+    )
+    checked = await validate_graph(mock_db_session, _owner_ctx(), graph)
+    assert set_aside(checked) == {agent.id, save.id}
+    assert checked.edges == graph.edges
+    assert checked.bindings == (old,)
+    # A connection in either direction makes the entire component structural again.
+    for left, right in ((entry, agent), (save, query)):
+        connected = graph.model_copy(
+            update={"edges": (*graph.edges, _edge(left.id, "out", right.id, "in"))}
+        )
+        assert set_aside(connected) == set()
+    live = graph.model_copy(
+        update={"nodes": (entry, agent, save.model_copy(update={"disabled": False}), query)}
+    )
+    with pytest.raises(GraphValidationError):
+        await validate_graph(mock_db_session, _owner_ctx(), live)
+
+
+async def test_an_unused_binding_does_not_renumber_active_errors(mock_db_session, registered_node):
+    registered_node(_action_definition("test.pass", requires_input=False))
+    entry = _echo_node()
+    sink = _echo_node().model_copy(update={"definition_id": "test.pass", "config": {}})
+    bypass = sink.model_copy(update={"id": uuid4(), "disabled": True})
+    inactive = Binding(target_node_id=bypass.id, target_field="old", source=LiteralValue(value=42))
+    graph = WorkflowGraph(
+        entry_node_id=entry.id,
+        nodes=(entry, bypass, sink),
+        edges=(_edge(entry.id, "out", bypass.id, "in"), _edge(bypass.id, "out", sink.id, "in")),
+        bindings=(inactive, inactive.model_copy(update={"target_node_id": sink.id})),
+    )
+    with pytest.raises(GraphValidationError) as refusal:
+        await validate_graph(mock_db_session, _owner_ctx(), graph)
+    assert refusal.value.details is not None
+    assert [problem["field"] for problem in refusal.value.details["fields"]] == ["bindings.1"]
+    await validate_graph(
+        mock_db_session, _owner_ctx(), graph.model_copy(update={"bindings": (inactive,)})
+    )
+
+
 # Graph size ceiling - checked before anything else, including derive_scopes
 
 
@@ -224,6 +279,53 @@ async def test_a_node_requiring_an_ungranted_scope_is_refused(mock_db_session, r
     with pytest.raises(GraphValidationError) as excinfo:
         await validate_graph(mock_db_session, _owner_ctx(), graph)
     assert any("not granted" in f["message"] for f in excinfo.value.details["fields"])
+
+
+class _NoteConfig(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    note: str
+
+
+async def test_a_config_breaking_a_publish_rule_is_refused_on_its_field(
+    mock_db_session, registered_node
+):
+    definition = registered_node(
+        NodeDefinition(
+            id="test.ruled",
+            version=1,
+            name="Ruled",
+            category="test",
+            description="refuses a note with a lookahead",
+            kind="action",
+            config_schema=_NoteConfig,
+            input_schema=None,
+            output_schema=None,
+            ports=(),
+            effect_kind="pure",
+            retry_guarantee="idempotent",
+            config_check=lambda config: (
+                [("note", "Not this note")]
+                if isinstance(config, _NoteConfig) and config.note == "(?=x)"
+                else []
+            ),
+        )
+    )
+    node = NodeInstance(
+        id=uuid4(),
+        definition_id=definition.id,
+        definition_version=1,
+        config={"note": "(?=x)"},
+        layout=_pos(),
+    )
+    graph = WorkflowGraph(entry_node_id=node.id, nodes=(node,))
+
+    with pytest.raises(GraphValidationError) as excinfo:
+        await validate_graph(mock_db_session, _owner_ctx(), graph)
+
+    assert {"field": f"nodes.{node.id}.config.note", "message": "Not this note"} in (
+        excinfo.value.details["fields"]
+    )
 
 
 async def test_config_that_fails_its_schema_is_refused(mock_db_session):
@@ -2501,3 +2603,60 @@ def ordinary_tables_only(monkeypatch):
     from unittest.mock import AsyncMock
 
     monkeypatch.setattr("app.repositories.task.for_table", AsyncMock(return_value=None))
+
+
+async def test_binding_formula_can_be_drafted_before_it_parses(
+    mock_db_session, registered_node
+) -> None:
+    consumer = registered_node(_action_definition("test.expression_consumer"))
+    a = _echo_node()
+    b = NodeInstance(
+        id=uuid4(), definition_id=consumer.id, definition_version=1, config={}, layout=_pos()
+    )
+
+    def draft(expression: str) -> WorkflowGraph:
+        ref = NodeOutputRef(node_id=a.id, port="out", expression=expression)
+        graph = WorkflowGraph(
+            entry_node_id=a.id,
+            nodes=(a, b),
+            edges=(_edge(a.id, "out", b.id, "in"),),
+            bindings=(Binding(target_node_id=b.id, target_field="value", source=ref),),
+        )
+        return WorkflowGraph.model_validate_json(graph.model_dump_json())
+
+    await validate_graph(mock_db_session, _owner_ctx(), draft("to_string(length(echoed) + 1)"))
+    with pytest.raises(GraphValidationError) as caught:
+        await validate_graph(mock_db_session, _owner_ctx(), draft("length(echoed) +"))
+    assert "bindings.0" in str(caught.value.details)
+
+
+async def test_publishing_a_model_step_with_an_unsupported_answer_schema_is_refused(
+    mock_db_session, monkeypatch: pytest.MonkeyPatch
+):
+    """A step stored before the rule runs relaxed; publishing one never does."""
+    monkeypatch.setattr(_model_step, "problems", AsyncMock(return_value=[]))
+    schema = {"type": "object", "properties": {"code": {"type": "string", "pattern": "(a)\\1"}}}
+    node = NodeInstance(
+        id=uuid4(),
+        definition_id="ai.extract",
+        definition_version=1,
+        config={"model_profile_id": str(uuid4()), "output_schema": schema},
+        layout=_pos(),
+    )
+    graph = WorkflowGraph(
+        entry_node_id=node.id,
+        nodes=(node,),
+        bindings=(
+            Binding(target_node_id=node.id, target_field="text", source=LiteralValue(value="x")),
+        ),
+    )
+
+    with pytest.raises(GraphValidationError) as excinfo:
+        await validate_graph(mock_db_session, _owner_ctx(), graph)
+
+    refused = [
+        error
+        for error in excinfo.value.details["fields"]
+        if error["field"] == f"nodes.{node.id}.config.output_schema"
+    ]
+    assert len(refused) == 1 and "linear time" in refused[0]["message"]

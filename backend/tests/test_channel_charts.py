@@ -43,6 +43,14 @@ def _call(result: str | None, name: str = "create_chart") -> RecordedToolCall:
     return RecordedToolCall(tool_call_id="c-1", tool_name=name, args={}, result=result)
 
 
+@pytest.fixture(autouse=True)
+def _linked_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_app_admin=False)),
+    )
+
+
 class TestDrawing:
     @pytest.mark.parametrize("chart_type", get_args(ChartType))
     def test_every_chart_type_the_spec_allows_can_be_drawn(self, chart_type: str):
@@ -99,14 +107,6 @@ class TestDrawing:
             _spec(data=[{"x": "Jan", "revenue": 7}, {"x": "Feb", "revenue": 7}])
         ).startswith(b"\x89PNG")
 
-    def test_a_stacked_bar_chart_draws(self):
-        spec = _spec(
-            data=[{"x": "Jan", "a": 3, "b": 4}],
-            series=[{"key": "a"}, {"key": "b"}],
-            style={"stacked": True},
-        )
-        assert render_chart_png(spec).startswith(b"\x89PNG")
-
     def test_a_stacked_bars_axis_reaches_the_stack_not_the_tallest_bar(self):
         """The bug: `_bounds` took the max of individual values, so a two-series
         stack climbed to `a + b` while the axis read `max(a, b)` and the bar drew
@@ -119,6 +119,7 @@ class TestDrawing:
         grouped = _spec(data=rows, series=[{"key": "a"}, {"key": "b"}])
 
         assert _bounds(stacked, keys) == (0.0, 7.0)
+        assert render_chart_png(stacked).startswith(b"\x89PNG")
         assert _bounds(grouped, keys) == (0.0, 4.0)
 
     def test_a_stacked_bar_with_negatives_reaches_below_zero(self):
@@ -265,7 +266,7 @@ class TestTheReplyAChannelTurnBuilds:
             return "The diagram is ready.", MagicMock()
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -306,7 +307,7 @@ class TestTheReplyAChannelTurnBuilds:
     @pytest.mark.anyio
     async def test_a_mention_that_drew_a_chart_answers_with_the_picture(self):
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -334,7 +335,7 @@ class TestTheReplyAChannelTurnBuilds:
         """`answer_default` is the ordinary path on a direct-message bot, and it
         passes its own lists - a fix applied to `answer` alone leaves it out."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -378,7 +379,7 @@ class TestTheReplyAChannelTurnBuilds:
         membership = AsyncMock(return_value=MagicMock(role=OrgRoleName.MEMBER))
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -430,6 +431,29 @@ class TestTheTurnsPicture:
         assert (png is not None) is fallback
         assert len(refused) == 1
         assert "could not be attached" in refused[0]
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("stranger", [True, False])
+    async def test_a_missing_visual_names_the_console_only_to_a_member(
+        self, stranger: bool
+    ) -> None:
+        from app.services.channels.mentions import drawn_picture
+
+        notices: list[str] = []
+        with patch(
+            "app.services.channels.mentions.visual_render.picture_of_turn",
+            new=AsyncMock(return_value=None),
+        ):
+            await drawn_picture(
+                [_call("Drew 'Flow' as visual `v`.", name="draw")],
+                organization_id=uuid.uuid4(),
+                conversation_id=None,
+                notices=notices,
+                stranger=stranger,
+            )
+        assert "could not be attached" in notices[0]
+        assert ("AgenticOS" not in notices[0] and "operator" not in notices[0]) is stranger
 
     @pytest.mark.anyio
     async def test_a_visual_that_failed_leaves_the_chart_before_it_as_the_picture(self) -> None:

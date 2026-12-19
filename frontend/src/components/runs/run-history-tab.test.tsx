@@ -272,6 +272,19 @@ describe("run history controls", () => {
     });
   });
 
+  it("lists the partial answers alone, and the completions without them", async () => {
+    renderTab();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Partial answers" }));
+    expect(lastOptions()).toMatchObject({ partial: true });
+    expect(lastOptions().statuses).toBeUndefined();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by status" }));
+    await userEvent.click(screen.getByRole("option", { name: "Completed in full" }));
+    expect(lastOptions()).toMatchObject({ statuses: ["completed"], partial: false });
+  });
+
   it("names the judge on its grading runs, which other agent lists leave out", () => {
     useRunsMock.mockReturnValue({
       runs: [{ ...aRun(), agent_id: "judge-1", surface: "eval" }],

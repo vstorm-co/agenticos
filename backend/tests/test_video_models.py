@@ -58,6 +58,17 @@ class TestWhatTheCatalogOffers:
         assert omni.duration_choosable is False
         assert omni.audio == "always"
 
+    def test_giky_offers_wan_from_text_or_an_image_and_not_by_default(self):
+        """Opt-in: an author picks it. Text and image-to-video share one price."""
+        wan = _provider("giky").model("wan-3-0")
+        assert wan is not None
+
+        assert video_models.default_choice()[0] != "giky"
+        assert (wan.min_seconds, wan.max_seconds, wan.first_frame) == (2, 30, True)
+        assert "adaptive" not in wan.aspect_ratios
+        assert price_per_second(wan, "720p", on=date(2026, 12, 6)) == Decimal("0.142858")
+        assert price_per_second(wan, "720p", on=date(2026, 12, 5)) is None
+
     def test_an_unlisted_model_id_is_not_a_model(self):
         assert _provider("xai").model("grok-imagine-video-9") is None
 
@@ -134,7 +145,7 @@ def test_the_default_follows_the_catalog_rather_than_a_constant():
     assert video_models.by_provider("anthropic") is None
 
 
-@pytest.mark.parametrize("provider", ["google", "byteplus", "xai", "alibaba"])
+@pytest.mark.parametrize("provider", ["google", "byteplus", "xai", "alibaba", "giky"])
 def test_the_providers_this_shipped_with_stay_offered(provider: str):
     """What #2260 was built against; losing one to a typo or a purpose rename
     should fail here rather than in somebody's chat."""
@@ -152,7 +163,7 @@ async def test_the_builder_reads_what_each_model_can_make(client: AsyncClient):
     assert response.status_code == 200
     body = response.json()
     providers = {item["provider"]: item for item in body["items"]}
-    assert body["total"] == len(providers) == 4
+    assert body["total"] == len(providers) == 5
     omni = providers["google"]["models"][0]
     assert omni["duration_choosable"] is False
     assert (omni["min_seconds"], omni["max_seconds"]) == (3, 10)

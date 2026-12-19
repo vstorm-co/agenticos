@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
+import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
+import { MainChatContext } from "./main-chat-context";
 
 function panel() {
   return render(
     <ChatWorkspaceFrame>
-      {({ fullscreen, toggleFullscreen }) => (
-        <button onClick={toggleFullscreen}>{fullscreen ? "dock" : "expand"}</button>
-      )}
+      <button>Content</button>
     </ChatWorkspaceFrame>,
   );
 }
@@ -15,8 +15,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-it("resizes by keyboard within bounds and keeps its width across expansion", () => {
-  const view = panel();
+it("resizes by keyboard within bounds and resets on double-click", () => {
+  panel();
   const resize = screen.getByRole("separator");
   expect(resize).toHaveAttribute("aria-valuenow", "55");
   fireEvent.keyDown(resize, { key: "ArrowLeft" });
@@ -31,11 +31,6 @@ it("resizes by keyboard within bounds and keeps its width across expansion", () 
   expect(resize).toHaveAttribute("aria-valuenow", "65");
   fireEvent.keyDown(resize, { key: "Enter" });
   expect(resize).toHaveAttribute("aria-valuenow", "65");
-  fireEvent.click(screen.getByText("expand"));
-  expect(screen.queryByRole("separator")).toBeNull();
-  expect(view.container.querySelector("aside")).toHaveAttribute("data-browser-panel", "fullscreen");
-  fireEvent.click(screen.getByText("dock"));
-  expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "65");
   fireEvent(screen.getByRole("separator"), new MouseEvent("dblclick", { bubbles: true }));
   expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "55");
 });
@@ -66,4 +61,42 @@ it("bounds pointer resizing and removes the native blocker when the drag ends", 
     expect(view.container.querySelector("[data-native-browser-blocked]")).toBeNull();
   }
   vi.unstubAllGlobals();
+});
+
+function Opener() {
+  const workspace = useRequiredChatWorkspace();
+  return (
+    <>
+      <button onClick={() => workspace.openPanel("files")}>Open files</button>
+      <button onClick={() => workspace.openEnvironment("desktop")}>Open desktop</button>
+      <button onClick={workspace.close}>Close workspace</button>
+    </>
+  );
+}
+it("slides a panel in when the workspace opens, and not when it moves between panels", () => {
+  const view = render(
+    <MainChatContext.Provider value>
+      <ChatWorkspaceProvider shared environmentPanels={["desktop"]}>
+        <Opener />
+        <ChatWorkspaceFrame panel="files">files</ChatWorkspaceFrame>
+        <ChatWorkspaceFrame panel="desktop" environment>
+          desktop
+        </ChatWorkspaceFrame>
+      </ChatWorkspaceProvider>
+    </MainChatContext.Provider>,
+  );
+  const frame = (kind: string) =>
+    view.container.querySelector(`[data-workspace-panel="${kind}"]`) as HTMLElement;
+  expect(view.container.querySelector(".workspace-arrive")).toBeNull();
+
+  fireEvent.click(screen.getByText("Open files"));
+  expect(frame("files")).toHaveClass("workspace-arrive");
+
+  fireEvent.click(screen.getByText("Open desktop"));
+  expect(frame("desktop")).not.toHaveClass("workspace-arrive");
+  expect(view.container.querySelector(".workspace-arrive")).toBeNull();
+
+  fireEvent.click(screen.getByText("Close workspace"));
+  fireEvent.click(screen.getByText("Open desktop"));
+  expect(frame("desktop")).toHaveClass("workspace-arrive");
 });

@@ -4,13 +4,12 @@ import { use, useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/components/dashboard/page-header";
 import { GroupFormDialog } from "@/components/orgs/group-form-dialog";
 import { GroupList } from "@/components/orgs/group-list";
 import { GroupMembersDialog } from "@/components/orgs/group-members-dialog";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { useGroups, usePermissions } from "@/hooks";
-import { ROUTES } from "@/lib/constants";
+import { useTenantId } from "@/hooks/use-organizations";
 import { Perm } from "@/types/permissions";
 import type { Group } from "@/types/groups";
 
@@ -21,17 +20,16 @@ interface PageProps {
 /**
  * An organization's groups: named sets of its members, shared with as one.
  *
- * Every member may read them, because a group is what somebody picks when they
- * share an agent; creating, renaming, deleting and changing who is in one take
- * `members:manage`, and the controls for them are drawn only for a caller who
- * holds it.
+ * The member directory permission covers groups as well. Changes to group
+ * definitions require member management.
  */
 export default function GroupsPage({ params }: PageProps) {
   const t = useTranslations("groups");
   const { id: orgId } = use(params);
-  const { can } = usePermissions();
-  const canManage = can(Perm.membersManage);
-  const { groups, isLoading, error, remove, refetch } = useGroups(orgId);
+  const access = usePermissions();
+  const canView = useTenantId() === orgId && access.isLoaded && access.can(Perm.membersView);
+  const canManage = canView && access.can(Perm.membersManage);
+  const { groups, isLoading, error, remove, refetch } = useGroups(canView ? orgId : "");
   // `"new"` for the create dialog, a group for the edit one.
   const [editing, setEditing] = useState<Group | "new" | null>(null);
   const [deleting, setDeleting] = useState<Group | null>(null);
@@ -42,35 +40,20 @@ export default function GroupsPage({ params }: PageProps) {
   };
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={<span data-tour="org-groups">{t("title")}</span>}
-        description={
-          <div className="space-y-2">
-            <p>{t("description")}</p>
-            <p>{t("intro")}</p>
-          </div>
-        }
-        breadcrumbs={[
-          { label: t("organizations"), href: ROUTES.ORGS },
-          { label: t("members"), href: ROUTES.ORG_MEMBERS(orgId) },
-          { label: t("title") },
-        ]}
-        actions={
-          canManage ? (
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
+      <GroupList
+        action={
+          canManage && (
             <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
-              <Plus className="h-4 w-4" />
+              <Plus aria-hidden />
               {t("newGroup")}
             </Button>
-          ) : null
+          )
         }
-      />
-
-      <GroupList
         groups={groups}
-        onRetry={() => void refetch()}
-        isLoading={isLoading}
-        error={error}
+        onRetry={() => void (access.error ? access.refetch() : refetch())}
+        isLoading={isLoading || access.isLoading}
+        error={access.error ?? error}
         canManage={canManage}
         onCreate={() => setEditing("new")}
         onEdit={setEditing}

@@ -2,21 +2,24 @@
 
 import logging
 from datetime import date
+from typing import Literal
 
-from pydantic import ValidationError
-from pydantic_ai import Agent, RunContext
+from pydantic import BaseModel, ValidationError
+from pydantic_ai import Agent, BinaryContent, RunContext, ToolReturn
 from pydantic_ai.exceptions import (
     FallbackExceptionGroup,
     ModelAPIError,
     UnexpectedModelBehavior,
     UsageLimitExceeded,
 )
+from pydantic_ai.messages import ModelResponse, ToolCallPart
 from pydantic_ai.models import Model
 from pydantic_ai.toolsets import FunctionToolset
 from pydantic_ai.usage import UsageLimits
 
 from app.agents.capabilities._ambient import run_model_settings
 from app.agents.capabilities._failures import steer
+from app.agents.capabilities._generated import admit, store_generated
 from app.agents.capabilities._metered import MeteredModel
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.knowledge._log import KnowledgeSearchLog
@@ -30,12 +33,47 @@ from app.agents.capabilities.knowledge._self_query import (
     infer_filters_from_query,
 )
 from app.agents.deps import AgentDeps
+from app.agents.manifest import _settings as recorded_settings
+from app.agents.model_fallback import inherited_model
 from app.agents.observability import inherited_instrumentation
+from app.core.exceptions import NotFoundError
+from app.db.session import get_db_context
+from app.services.file_storage import get_file_storage
+from app.services.rag.activity import single_call
 from app.services.rag.filters import DocumentType, RetrievalFilters, Source
 from app.services.rag.models import ParentContextMode
 from app.services.rag.query_analysis import GenerateText, QueryAnalysisMode, QueryExpansionFailed
+from app.services.rag_document import RAGDocumentService
 
 logger = logging.getLogger(__name__)
+
+_SHOWN_FORMATS = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+"""The picture formats a model reads and a browser draws, with the extension each is kept under."""
+
+
+class DocumentPicture(BaseModel):
+    """What `view_picture` answers besides the picture itself: what it is and where the chat finds it.
+
+    `filename` and `url` are absent on a run with no organization to keep the
+    shown copy for (a preview, a test).
+    """
+
+    kind: Literal["document_picture"] = "document_picture"
+    picture_id: str
+    document: str
+    page: int
+    filename: str | None = None
+    url: str | None = None
+
+
+def parse_document_picture(result: str) -> DocumentPicture | None:
+    """Parse a `view_picture` result back into a model, or `None` for any other text."""
+    try:
+        payload = DocumentPicture.model_validate_json(result)
+    except ValidationError:
+        return None
+    return payload
+
 
 # A retry rather than a returned message: an error in the shape of a result reads
 # as "nothing found", and the model then answers from memory - confidently, and
@@ -83,7 +121,7 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     Returns `None` for a realtime model, which cannot serve a request-response
     call; `plan_queries` then degrades to the plain query.
     """
-    model = ctx.model
+    model = inherited_model(ctx)
     if not isinstance(model, Model):
         return None
     # Traced as the host run is traced - its Logfire project and its content
@@ -94,15 +132,51 @@ def _model_generate(ctx: RunContext[AgentDeps]) -> GenerateText | None:
     model_settings = run_model_settings(ctx)
 
     async def generate(prompt: str) -> str:
-        try:
-            result = await agent.run(
-                prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
-            )
-        except _EXPECTED_EXPANSION_FAILURES as exc:
-            raise QueryExpansionFailed(type(exc).__name__) from exc
+        async with single_call(
+            "query_expansion",
+            model.model_name,
+            model.system,
+            {"prompt": prompt, "settings": recorded_settings(model_settings)},
+        ) as call:
+            try:
+                result = await agent.run(
+                    prompt, usage_limits=_EXPANSION_LIMITS, model_settings=model_settings
+                )
+            except _EXPECTED_EXPANSION_FAILURES as exc:
+                raise QueryExpansionFailed(type(exc).__name__) from exc
+            call.response = result.output
         return result.output
 
     return generate
+
+
+PICTURES_PER_RUN = 8
+"""Pictures one agent run may open with `view_picture`.
+
+Each opened picture stays in the run's messages, and one model response can
+ask for many at once, so the count is what bounds a run's memory.
+"""
+
+MAX_PICTURE_BYTES = 10 * 2**20
+"""The largest stored picture `view_picture` reads; a model takes none larger."""
+
+
+def _pictures_before(ctx: RunContext[AgentDeps]) -> int:
+    """How many `view_picture` calls this run made before this one, in the model's order.
+
+    Read from the run's own responses, so calls the model makes together in one
+    response are counted in the order it made them, whichever runs first.
+    """
+    seen = 0
+    for message in ctx.messages:
+        if not isinstance(message, ModelResponse) or message.run_id != ctx.run_id:
+            continue
+        for part in message.parts:
+            if isinstance(part, ToolCallPart) and part.tool_name == ctx.tool_name:
+                if part.tool_call_id == ctx.tool_call_id:
+                    return seen
+                seen += 1
+    return seen
 
 
 def _normalize(value: list[str] | None) -> list[str] | None:
@@ -126,7 +200,7 @@ def build_knowledge_toolset(
     parent_context: ParentContextMode = ParentContextMode.OFF,
     search_log: KnowledgeSearchLog | None = None,
 ) -> FunctionToolset[AgentDeps]:
-    """A toolset with one search tool, under the name it is declared with.
+    """A toolset with the search tool and the picture viewer, under the names they are declared with.
 
     The same search is "Search orders" for one agent and "Look up policies" for
     another - but that is said in the binding's `tool_overrides`, applied for
@@ -235,7 +309,7 @@ def build_knowledge_toolset(
             # the runner, not read as an unavailable search. At a budget cap the
             # inference returns None and the search runs unfiltered.
             inferred = await infer_filters_from_query(
-                ctx.model,
+                inherited_model(ctx),
                 query,
                 organizational_units=units,
                 instrument=inherited_instrumentation(ctx.agent),
@@ -281,6 +355,75 @@ def build_knowledge_toolset(
             logger.exception("knowledge_search_failed")
             return steer(ctx, _UNAVAILABLE)
 
+    async def view_picture(ctx: RunContext[AgentDeps], picture_id: str) -> ToolReturn | str:
+        """Open a picture from a document, to look at it and show it to the user.
+
+        A passage from `search_documents` that describes a picture carries it as
+        `<image_description id="...">...</image_description>`. Pass that id to see
+        the picture itself, when its description does not answer the question or
+        the user asks to see it. The picture is also shown in the chat.
+
+        To put a picture into text you write - an answer, an email, a table cell -
+        write `![caption](picture:<id>)` with the same id; it needs no call to this
+        tool. Its reader sees the picture where they can read its document.
+
+        Args:
+            picture_id: The `id` of an `image_description` in a search result.
+
+        Returns:
+            Which document and page the picture is from, with the picture attached.
+        """
+        organization_id = ctx.deps.organization_id
+        if organization_id is None or not ctx.deps.kb_collection_names:
+            return "No organization context is available, so no picture can be opened."
+        if _pictures_before(ctx) >= PICTURES_PER_RUN:
+            return (
+                f"Not shown: this answer has already opened {PICTURES_PER_RUN} pictures, the "
+                "most one answer may. Use the pictures already opened, or their descriptions."
+            )
+        try:
+            async with get_db_context() as db:
+                picture = await RAGDocumentService(db).picture_for_agent(
+                    picture_id.strip(),
+                    organization_id=organization_id,
+                    collection_names=ctx.deps.kb_collection_names,
+                    vector_scopes=ctx.deps.kb_vector_scopes,
+                )
+        except NotFoundError:
+            return steer(
+                ctx,
+                f"No picture {picture_id!r} is in the documents this agent can read. Use "
+                "the id of an image_description from a search result, exactly as written.",
+            )
+        extension = _SHOWN_FORMATS.get(picture.mime_type)
+        if extension is None:
+            return f"The picture is stored as {picture.mime_type}, which cannot be shown."
+        if picture.size > MAX_PICTURE_BYTES:
+            return (
+                f"Not shown: the picture is {picture.size // 2**20} MiB, larger than the "
+                f"{MAX_PICTURE_BYTES // 2**20} MiB a picture may be to open. Use its description."
+            )
+        # Reserved before it is read, so a burst of calls is held to the quota
+        # rather than to the memory of whichever process runs it.
+        slot = await admit(ctx, estimate_bytes=picture.size, verdict="Not shown")
+        if isinstance(slot, str):
+            return slot
+        async with slot:
+            data = await get_file_storage().load(picture.storage_path)
+            stored = await store_generated(ctx, data, filename=f"picture.{extension}", slot=slot)
+        answer = DocumentPicture(
+            picture_id=picture_id.strip(),
+            document=picture.document.filename,
+            page=picture.page,
+            filename=stored.filename,
+            url=stored.url,
+        )
+        return ToolReturn(
+            return_value=answer.model_dump_json(),
+            content=[BinaryContent(data=data, media_type=picture.mime_type)],
+        )
+
     toolset: FunctionToolset[AgentDeps] = FunctionToolset()
     toolset.add_function(search_documents, takes_ctx=True)
+    toolset.add_function(view_picture, takes_ctx=True)
     return toolset

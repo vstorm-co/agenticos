@@ -28,10 +28,13 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.config import PRODUCT_NAME
 from app.core.platform_tool_policy import confirms_with_its_person
+from app.db.session import get_db_context
 from app.services import rate_limit
 from app.services.agent_templates import APP_ENVIRONMENT_GUIDANCE
 from app.services.api_key import is_api_key
+from app.services.deployment_settings import DeploymentSettingsService
 from app.services.platform_mcp._api import PlatformApi
 from app.services.platform_mcp._oauth import PlatformOAuthProvider
 from app.services.platform_mcp._tools import PlatformTool, platform_tools
@@ -117,6 +120,9 @@ A write receipt acknowledges the API request, not a completed background job;
 inspect status and read the saved resource, rather than repeating the write.
 Reuse existing resources; prefer managed task boards for commitments over creating
 a parallel task schema. Read back consequential writes before claiming success.
+Use project scope and the project's UUID for project commitments. Keep personal tasks private.
+Use create_dataset and add_dataset_case for evals. Build workflows with get_workflow_node
+and prepare_workflow_draft. These operations need the corresponding permissions.
 An `error` envelope is an explicit domain refusal, never a successful change.
 Confirm every call annotated destructive with the person first: it publishes, deletes,
 ends or spends, and nothing on this server asks them for you.
@@ -147,10 +153,15 @@ class _BoundToolErrors(Middleware):
             raise
 
 
-def build_platform_mcp(app: ASGIApp) -> tuple[FastMCP, StarletteWithLifespan]:
-    """The MCP server, and the ASGI app serving it, calling `app`'s public API."""
+def build_platform_mcp(
+    app: ASGIApp, *, name: str = PRODUCT_NAME
+) -> tuple[FastMCP, StarletteWithLifespan]:
+    """The MCP server, and the ASGI app serving it, calling `app`'s public API.
+
+    `name` is what a connected client (Claude, Cursor) lists the server as.
+    """
     server = FastMCP(
-        name="AgenticOS",
+        name=name,
         mask_error_details=True,
         instructions=INSTRUCTIONS,
         auth=PlatformOAuthProvider(),
@@ -191,8 +202,12 @@ async def serve_platform_mcp(app: ASGIApp, state: object) -> AsyncGenerator[None
 
     Built per lifespan rather than once: FastMCP's session manager runs once per
     app, and a process can run the lifespan more than once (a reload, a test).
+    The server is named for the deployment as it stands at startup, so a rename
+    reaches connected clients once the process restarts.
     """
-    _server, starlette = build_platform_mcp(app)
+    async with get_db_context() as db:
+        name = await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
+    _server, starlette = build_platform_mcp(app, name=name)
     async with starlette.router.lifespan_context(starlette):
         setattr(state, "platform_mcp", starlette)  # noqa: B010 - Starlette's State is dynamic
         try:
@@ -338,7 +353,7 @@ async def _unreachable(scope: Scope, receive: Receive, send: Send) -> None:
 
 
 def platform_tool_catalog() -> tuple[PlatformTool, ...]:
-    """Every tool the platform's server offers, for the Builder to list beside a binding.
+    """Tools on the public platform server, independent of any running agent.
 
     Read off the same definitions `/mcp` serves - names, first lines and which
     ones change something - so the list a person picks from is the list a run
@@ -348,11 +363,19 @@ def platform_tool_catalog() -> tuple[PlatformTool, ...]:
     return platform_tools(PlatformApi(_unreachable, token=lambda: None, on_refusal=_tool_error))
 
 
+def agent_platform_tool_catalog() -> tuple[PlatformTool | PlatformTool[str], ...]:
+    """The agent binding also serves the current run's project workspace over MCP."""
+    from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
+
+    return (*platform_tool_catalog(), *project_tools(ProjectMcpContext()))
+
+
 __all__ = [
     "MCP_PATH",
     "ROUTE_PATHS",
     "PlatformApi",
     "PlatformTool",
+    "agent_platform_tool_catalog",
     "build_platform_mcp",
     "forward",
     "platform_tool_catalog",

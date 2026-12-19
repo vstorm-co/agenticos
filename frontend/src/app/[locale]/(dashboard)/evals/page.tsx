@@ -87,6 +87,7 @@ export default function EvalRunsPage() {
         namedByPage
         title={t("title")}
         counted={error || isLoading ? null : tEvals("runCount", { count: total })}
+        empty={!isLoading && !isLoadingPermissions && !error && total === 0}
       >
         {isLoading || isLoadingPermissions ? (
           <LoadingState variant="skeleton-list" rows={4} />
@@ -114,7 +115,6 @@ export default function EvalRunsPage() {
               ))}
             </ul>
             <Pager
-              showSinglePage
               page={page}
               pageCount={Math.max(1, Math.ceil(total / PAGE))}
               matched={total}

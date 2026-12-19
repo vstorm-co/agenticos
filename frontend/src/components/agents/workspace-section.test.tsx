@@ -237,18 +237,87 @@ describe("WorkspaceSection", () => {
     );
   });
 
-  it("cannot offer a shell on the backend that has none", () => {
+  it("explains how Files handles attachments and offers neither shell nor text-copy controls", () => {
+    const onSkipDocumentTextCompanionsChange = vi.fn();
     render(
       <WorkspaceSection
         definition={SANDBOX}
         binding={binding({ backend: "state" })}
         onChange={vi.fn()}
+        onSkipDocumentTextCompanionsChange={onSkipDocumentTextCompanionsChange}
       />,
       { wrapper },
     );
 
     expect(screen.getByLabelText("Allow shell commands")).toBeDisabled();
     expect(screen.getByText(/pair it with Run Python/i)).toBeVisible();
+    expect(screen.getByText(/Text copies let the agent read document contents/)).toBeVisible();
+    expect(
+      screen.queryByRole("switch", { name: "Skip extracted text files for documents" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows a note when an existing spec skips text copies in Files mode", () => {
+    render(
+      <WorkspaceSection
+        definition={SANDBOX}
+        binding={binding({ backend: "state" })}
+        onChange={vi.fn()}
+        skipDocumentTextCompanions
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText(/This agent skips text copies/)).toBeVisible();
+  });
+
+  it.each(["service", "local"])(
+    "edits the agent's text-copy policy in %s mode",
+    async (backend) => {
+      const onChange = vi.fn();
+      const onSkipDocumentTextCompanionsChange = vi.fn();
+      render(
+        <WorkspaceSection
+          definition={SANDBOX}
+          binding={binding({ backend })}
+          onChange={onChange}
+          skipDocumentTextCompanions={backend === "local"}
+          onSkipDocumentTextCompanionsChange={onSkipDocumentTextCompanionsChange}
+        />,
+        { wrapper },
+      );
+
+      const toggle = screen.getByRole("switch", {
+        name: "Skip extracted text files for documents",
+      });
+      expect(toggle).toHaveAttribute("aria-checked", String(backend === "local"));
+      expect(toggle).toHaveAccessibleDescription(
+        /Enable when the agent can read original documents/,
+      );
+      toggle.focus();
+      await userEvent.keyboard(" ");
+
+      expect(onSkipDocumentTextCompanionsChange).toHaveBeenCalledWith(backend === "service");
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  it("hides the document text control from users who cannot edit the agent", () => {
+    render(
+      <WorkspaceSection
+        definition={SANDBOX}
+        binding={binding({ backend: "service" })}
+        onChange={vi.fn()}
+        onSkipDocumentTextCompanionsChange={vi.fn()}
+        readOnly
+        disabled
+      />,
+      { wrapper },
+    );
+
+    expect(
+      screen.queryByRole("switch", { name: "Skip extracted text files for documents" }),
+    ).not.toBeInTheDocument();
   });
 
   it("does not render the generated form as well as the choice", () => {

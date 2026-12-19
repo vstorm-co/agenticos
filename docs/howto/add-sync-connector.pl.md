@@ -1,5 +1,5 @@
 ---
-source_sha: "10b9dc4e266d"
+source_sha: "1accf3382ed5"
 ---
 
 # Dodaj konektor synchronizacji { #add-a-sync-connector }
@@ -119,6 +119,31 @@ korzysta z `previous`.
 |------|---------|------------------|
 | `remote_version(config, credential, previous)` | `None`: każdy przebieg wypisuje listę | Źródło potrafi tanio powiedzieć, w jakim stanie jest cała jego zawartość, na przykład przez commit albo token zmian. Po przebiegu, w którym nic nie zakończyło się błędem, synchronizacja zapisuje tę wartość razem z odciskiem konfiguracji. Następny przebieg, który zastanie tę samą parę, zatrzymuje się przed `list_files()`. Wartość musi się zmienić zawsze, gdy mógł się zmienić którykolwiek wypisany plik albo sama lista. `previous` to wartość, którą ostatni czysty przebieg zapisał przy tej samej konfiguracji, albo `None`. Źródło, które potrafi podać wyłącznie to, co się zmieniło *od* jakiegoś punktu, na przykład delta link z Graph, odpowiada z powrotem `previous`, gdy nic się nie zmieniło. |
 | `aclose()` | nic | Konektor przechowuje coś między `list_files()` a pobraniami, na przykład klon albo sesję. Jest wywoływana po zakończeniu synchronizacji, niezależnie od tego, czy się powiodła. |
+
+### Co jeszcze może zgłosić konektor { #what-else-a-connector-can-report }
+
+`DropboxConnector` w `app/services/rag/connectors/dropbox.py` korzysta z każdego
+z tych elementów:
+
+- **`RemoteFile.revision`**: wartość, która zmienia się razem z treścią pliku, a
+  nie przy zmianie nazwy ani przeniesieniu. Plik, którego rewizja jest równa
+  zapisanej, jest pomijany przed pobraniem. `None` oznacza „nie wiadomo”, a plik
+  jest pobierany i hashowany.
+- **`check(config, credential)`**: dotrzyj do źródła tak, jak zrobiłaby to
+  synchronizacja, i zwróć `ConnectionCheck`, którego `findings` to twoje własne
+  zdania. Kreator pokazuje **Test connection** tylko dla
+  konektora, który go nadpisuje.
+- **`SourceCredentialRefused`**: zgłoś go, gdy usługa odrzuca poświadczenie.
+  Synchronizacja się zatrzymuje, niczego nie usuwa i oznacza źródło, dopóki
+  kolejna synchronizacja znowu się nie zaloguje.
+- **`SourceChangedDuringSync`**: zgłoś go, gdy samo źródło zmieniło się w trakcie
+  runa, więc każdy kolejny plik zawiódłby w ten sam sposób.
+
+`remote_version` musi nazywać wszystko, od czego zależy zapisany kursor. Dropbox
+wydaje kursor dla każdego folderu, a kursor wydany pod jednym korzeniem ścieżek
+(`Dropbox-API-Path-Root`, który wysyła team space) nie jest ważny pod innym. Dlatego
+wersja nazywa przestrzeń i korzeń razem z kursorami, a wersja z innej przestrzeni
+lub innego korzenia liczy się jako brak poprzedniego runa.
 
 ## Krok po kroku: konektor do Notion { #step-by-step-a-notion-connector }
 

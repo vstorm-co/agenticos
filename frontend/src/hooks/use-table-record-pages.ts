@@ -43,6 +43,8 @@ export function useTableRecordPages(
     isLoading,
     isFetchingNextPage,
     truncated: last !== undefined && last.has_more && !hasNextPage,
+    /** Whether `records` is every matching record: the last page said nothing follows. */
+    complete: last !== undefined && !last.has_more,
     /** Load the next page, unless one is loading or none is left. */
     loadMore: () => {
       if (hasNextPage && !isFetchingNextPage) void fetchNextPage();

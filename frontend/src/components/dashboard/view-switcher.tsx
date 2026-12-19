@@ -58,8 +58,10 @@ export function ViewSwitcher({
     // Tabs, not a second pill control: which dashboard this is sits a level
     // above the period it is read over, and two identical pill rows stacked
     // under one another read as two filters of equal weight.
-    <div className="border-border mb-4 grid gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_auto] md:border-b">
-      <div className="border-border min-w-0 border-b md:border-0">
+    // On a phone the controls take a row under the tabs: beside them, three
+    // icon buttons clipped the last tab to "Deploym".
+    <div className="border-border mb-4 grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:border-b md:gap-x-4">
+      <div className="border-border min-w-0 max-sm:border-b">
         <div
           ref={strip}
           data-tab-indicator="line"
@@ -80,7 +82,7 @@ export function ViewSwitcher({
                 aria-pressed={active}
                 onClick={() => onViewChange(option)}
                 className={cn(
-                  "touch:min-h-11 flex shrink-0 touch-manipulation items-center gap-1.5 border-b-2 px-0.5 text-sm font-medium whitespace-nowrap transition-colors",
+                  "touch:min-h-10 flex shrink-0 touch-manipulation items-center gap-1.5 border-b-2 px-0.5 text-sm font-medium whitespace-nowrap transition-colors",
                   active
                     ? "border-foreground text-foreground"
                     : "text-muted-foreground hover:text-foreground border-transparent",
@@ -93,10 +95,10 @@ export function ViewSwitcher({
           })}
         </div>
       </div>
-      <div className="flex min-h-12 min-w-0 flex-wrap items-center justify-end gap-2 pb-2 md:pb-0">
+      <div className="flex min-w-0 items-center gap-2 max-sm:pt-3 sm:min-h-12 sm:justify-end">
         {view === "group" && groupId !== null ? (
           <Select value={groupId} onValueChange={onGroupChange}>
-            <SelectTrigger className="h-8 w-auto min-w-44" aria-label={t("group.pick")}>
+            <SelectTrigger className="h-8 w-auto max-w-40 sm:min-w-44" aria-label={t("group.pick")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

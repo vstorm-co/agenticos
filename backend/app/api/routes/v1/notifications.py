@@ -28,6 +28,7 @@ from app.schemas.notification import (
     FailedDeliveryRead,
     MarkAllReadResult,
     NotificationList,
+    NotificationPreferenceBatchUpdate,
     NotificationPreferenceList,
     NotificationPreferenceRead,
     NotificationPreferenceUpdate,
@@ -55,6 +56,7 @@ async def list_notifications(
             row,
             strip_context_url=gates[row.id].strip_context_url,
             summary_override=gates[row.id].summary_override,
+            wording_override=gates[row.id].wording_override,
         )
         for row in rows
     ]
@@ -98,6 +100,34 @@ async def update_notification_preference(
     )
 
 
+@router.put("/notifications/preferences", response_model=NotificationPreferenceList)
+async def update_notification_preferences(
+    data: NotificationPreferenceBatchUpdate, service: NotificationCenterSvc, ctx: Auth
+) -> Any:
+    """Replace the given pairs in one transaction - a whole channel at once.
+
+    Refuses the whole request, writing nothing, if any pair cannot be
+    switched (a mandatory event type or one of the four legacy e-mail
+    pairs) or a pair is repeated. Never changes the `notify_*` e-mail
+    settings on the user. Returns every switchable pair, as the `GET` does.
+    """
+    items = await service.update_preferences(
+        ctx,
+        [
+            PreferenceItem(event_type=i.event_type, channel=i.channel, enabled=i.enabled)
+            for i in data.items
+        ],
+    )
+    return NotificationPreferenceList(
+        items=[
+            NotificationPreferenceRead(
+                event_type=item.event_type.value, channel=item.channel.value, enabled=item.enabled
+            )
+            for item in items
+        ]
+    )
+
+
 @router.get("/notifications/destinations", response_model=NotificationRouteList)
 async def list_notification_destinations(service: NotificationRouteSvc, ctx: Auth) -> Any:
     """Your routes, up to 100 recent eligible sessions and still-eligible selected ones.
@@ -136,6 +166,7 @@ async def mark_notification_read(
         notification,
         strip_context_url=gate.strip_context_url,
         summary_override=gate.summary_override,
+        wording_override=gate.wording_override,
     )
 
 

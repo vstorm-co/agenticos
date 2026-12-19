@@ -1,18 +1,21 @@
 """Platform upgrades refresh defaults, not the user's model or unpublished work."""
 
+from dataclasses import replace
 from unittest.mock import AsyncMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, BudgetSpec, CapabilityBindingSpec, SubagentRef
-from app.core.permissions import AuthContext
+from app.core.exceptions import NotFoundError
+from app.core.permissions import AuthContext, Perm
 from app.db.models.agent import Agent
 from app.db.models.credential import ModelProfile
 from app.db.models.organization import Organization
 from app.repositories import agent_repo, skill_repo
 from app.schemas.skill import SkillUpdate
+from app.services import agent_templates
 from app.services.agent_defaults import STARTER, baseline, fingerprint
 from app.services.agent_registry import AgentRegistryService
 from app.services.assistant import AssistantService
@@ -27,14 +30,44 @@ pytestmark = pytest.mark.anyio
 
 @pytest.fixture(autouse=True)
 def no_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        SandboxConnectionService, "ensure_local_connection", AsyncMock(return_value=None)
-    )
+    """Provide publishable connection metadata without contacting a sandbox server."""
+    from app.db.models.sandbox_connection import SandboxConnection
+    from app.repositories import sandbox_connection_repo
+
+    async def registered(
+        service: SandboxConnectionService, organization_id: UUID
+    ) -> SandboxConnection:
+        existing = await sandbox_connection_repo.get_default(
+            service.db, organization_id=organization_id
+        )
+        if existing is not None:
+            return existing
+        connection = SandboxConnection(
+            organization_id=organization_id,
+            name="Test sandbox",
+            kind="docker",
+            base_url="https://sandbox.example.com",
+            secret_id=await provider_key(service.db, organization_id, purpose="sandbox_service"),
+            is_default=True,
+        )
+        service.db.add(connection)
+        await service.db.flush()
+        return connection
+
+    monkeypatch.setattr(SandboxConnectionService, "ensure_local_connection", registered)
 
 
-async def test_opening_an_old_organization_installs_both_with_memory(db: AsyncSession) -> None:
+async def test_opening_an_old_organization_installs_agenticos_but_not_the_architect(
+    db: AsyncSession,
+) -> None:
     ctx = await _owner(db)
     await AssistantService(db).state(ctx)
+    assert set(await _agents(db, ctx)) == {"AgenticOS"}
+
+
+async def test_installing_the_architect_gives_both_memory(db: AsyncSession) -> None:
+    ctx = await _owner(db)
+    await AssistantService(db).install(ctx)
     agents = await _agents(db, ctx)
     assert set(agents) == {"AgenticOS", "Architect"}
     for agent in agents.values():
@@ -75,13 +108,14 @@ async def test_upgrade_delivers_new_skills_and_keeps_edits_and_retired_skills(
         db, agent=agent, update_data={"shipped_template": baseline(STARTER, old)}
     )
 
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
 
     required = {
         "platform-agents",
         "platform-workflows",
         "platform-automation",
         "durable-work",
+        "agenticos-guide",
         "document-production",
         "research-and-evidence",
         "presentation-decks",
@@ -97,7 +131,7 @@ async def test_upgrade_delivers_new_skills_and_keeps_edits_and_retired_skills(
             ).values()
         }
         assert required <= names
-        assert not {"platform-tables", "agenticos-guide"} & names
+        assert "platform-tables" not in names
         if installed.name == "AgenticOS":
             assert {
                 "code-review",
@@ -124,7 +158,7 @@ async def test_upgrade_delivers_new_skills_and_keeps_edits_and_retired_skills(
         is None
     )
     before = refreshed.version
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     assert refreshed.version == before
 
 
@@ -134,7 +168,7 @@ async def test_refresh_keeps_published_model_and_unpublished_budget(
     db: AsyncSession, foreign_terms: bool
 ) -> None:
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     registry = AgentRegistryService(db)
     agent = (await _agents(db, ctx))["Architect"]
     profile = ModelProfile(
@@ -218,7 +252,7 @@ async def test_refresh_keeps_published_model_and_unpublished_budget(
 
 async def test_custom_prompt_and_removed_tools_are_preserved(db: AsyncSession) -> None:
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))["AgenticOS"]
     registry = AgentRegistryService(db)
     old = AgentSpec.model_validate(agent.draft_spec)
@@ -261,7 +295,7 @@ async def test_a_familiar_name_is_not_proof_an_agent_is_shipped(db: AsyncSession
         AgentSpec(name="AgenticOS", instructions="My own agent", model_profile_id=profile.id),
         choose_model=False,
     )
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     assert agent.shipped_template is None
     assert AgentSpec.model_validate(agent.draft_spec).instructions == "My own agent"
     assert agent.current_version_id is None
@@ -317,10 +351,10 @@ async def test_archived_starters_are_not_recreated_or_republished(db: AsyncSessi
     from app.db.models.agent import AgentStatus
 
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))["AgenticOS"]
     await agent_repo.update(db, agent=agent, update_data={"status": AgentStatus.ARCHIVED.value})
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     assert len(await _agents(db, ctx)) == 2
     assert agent.status == AgentStatus.ARCHIVED.value
     assert agent.current_version_id is None
@@ -328,7 +362,7 @@ async def test_archived_starters_are_not_recreated_or_republished(db: AsyncSessi
 
 async def test_a_draft_prompt_edit_does_not_get_published_by_an_upgrade(db: AsyncSession) -> None:
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     registry = AgentRegistryService(db)
     agent = (await _agents(db, ctx))["AgenticOS"]
     old = AgentSpec.model_validate(agent.draft_spec)
@@ -353,7 +387,7 @@ async def test_a_foreign_agent_is_refused_even_when_its_defaults_are_current(
 
     ctx = await _owner(db)
     other = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))["AgenticOS"]
     with pytest.raises(NotFoundError):
         await ShippedAgentService(db).refresh(other, agent, STARTER)
@@ -363,7 +397,7 @@ async def test_published_custom_tool_bindings_stay_typed_during_prompt_refresh(
     db: AsyncSession,
 ) -> None:
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     registry = AgentRegistryService(db)
     agent = (await _agents(db, ctx))["Architect"]
     original = AgentSpec.model_validate(agent.draft_spec)
@@ -425,7 +459,7 @@ async def _pinned_starter(db: AsyncSession, ctx: AuthContext) -> tuple[Agent, Ag
     )
     db.add(profile)
     await db.flush()
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agents = await _agents(db, ctx)
     architect, starter = agents["Architect"], agents["AgenticOS"]
     assert architect.current_version_id is not None and starter.current_version_id is not None
@@ -450,7 +484,7 @@ async def test_starter_drops_the_architect_pin_an_earlier_release_delivered(
     ctx = await _owner(db)
     starter, _architect = await _pinned_starter(db, ctx)
 
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
 
     assert AgentSpec.model_validate(starter.draft_spec).subagents == []
     assert starter.current_version_id is not None
@@ -471,7 +505,7 @@ async def test_starter_keeps_a_delegate_somebody_chose(db: AsyncSession) -> None
     await registry.save_draft(ctx, starter.id, spec)
     await registry.publish(ctx, starter.id)
 
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
 
     assert AgentSpec.model_validate(starter.draft_spec).subagents == [chosen]
 
@@ -545,6 +579,11 @@ async def test_other_agent_catalog_obeys_use_grants_tenant_and_lifecycle(db: Asy
         == []
     )
     assert await service.accessible_delegates(replace(ctx, user_id=None), exclude=frozenset()) == []
+    # A routine's fire runs under its author: their agents, checked the same way.
+    routine = replace(ctx, subject_is_publisher_fallback=True, routine_id=uuid4())
+    assert [
+        ref.agent_id for ref in await service.accessible_delegates(routine, exclude=frozenset())
+    ] == [rows[0].id]
 
 
 async def test_new_console_agent_gets_common_work_tools_without_agenticos_only_access(
@@ -580,11 +619,12 @@ async def test_new_console_agent_gets_common_work_tools_without_agenticos_only_a
         "platform-agents",
         "platform-automation",
         "durable-work",
+        "agenticos-guide",
         "document-production",
     } <= names
     assert {"platform-context", "platform-skills"} <= names
     assert "conversation_search" not in bindings
-    assert not {"platform-tables", "agenticos-guide"} & names
+    assert "platform-tables" not in names
     assert "ask_user_question" in spec.instructions
 
 
@@ -594,7 +634,7 @@ async def test_review_applies_shipped_instructions_and_preserves_user_settings(
     from app.core.exceptions import ConcurrentChangeError
 
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))["AgenticOS"]
     registry = AgentRegistryService(db)
     service = ShippedAgentService(db)
@@ -630,7 +670,7 @@ async def test_bundled_context_waits_as_a_proposal_and_is_not_duplicated(
     from app.services.context_proposal import ContextProposalService
 
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     service = ContextProposalService(db)
     file = await service.bundled_product_context(ctx, synchronize=True)
     assert file is not None and file.mode == "link"
@@ -666,29 +706,29 @@ async def test_bundled_context_waits_as_a_proposal_and_is_not_duplicated(
 @pytest.mark.parametrize(
     "name,key", [("AgenticOS", "general/agenticos"), ("Architect", "general/platform-assistant")]
 )
-async def test_projects_reaches_existing_shipped_agents_without_replacing_their_model(
+async def test_retired_projects_preserves_the_shipped_model_and_platform_connection(
     db: AsyncSession, name: str, key: str
 ) -> None:
     ctx = await _owner(db)
-    await AssistantService(db).state(ctx)
+    await AssistantService(db).install(ctx)
     agent = (await _agents(db, ctx))[name]
     current = AgentSpec.model_validate(agent.draft_spec)
-    assert any(binding.id == "projects" for binding in current.capabilities)
-    previous = current.model_copy(
-        update={
-            "capabilities": [
-                binding for binding in current.capabilities if binding.id != "projects"
-            ]
-        }
+    legacy = current.model_copy(
+        update={"capabilities": [CapabilityBindingSpec(id="projects"), *current.capabilities]}
     )
-    await AgentRegistryService(db).save_draft(ctx, agent.id, previous)
     await agent_repo.update(
-        db, agent=agent, update_data={"shipped_template": baseline(key, previous)}
+        db,
+        agent=agent,
+        update_data={
+            "draft_spec": legacy.model_dump(mode="json"),
+            "shipped_template": baseline(key, legacy),
+        },
     )
     await ShippedAgentService(db).refresh(ctx, agent, key)
     updated = AgentSpec.model_validate(agent.draft_spec)
-    assert any(binding.id == "projects" for binding in updated.capabilities)
-    assert updated.model_profile_id == previous.model_profile_id
+    assert all(binding.id != "projects" for binding in updated.capabilities)
+    assert updated.mcp_servers == current.mcp_servers
+    assert updated.model_profile_id == current.model_profile_id
 
 
 @pytest.mark.parametrize("lifetime", [None, "run", "conversation"])
@@ -712,7 +752,7 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
     original = AgentSpec.model_validate(agent.draft_spec)
     bindings = []
     for binding in original.capabilities:
-        if binding.id == "projects":
+        if binding.id == "drafts":
             continue
         if binding.id not in {"browser_use", "computer_use"}:
             bindings.append(binding)
@@ -733,7 +773,7 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
     await service.refresh(ctx, agent, STARTER)
 
     _, published, _ = await registry.get_runnable_spec(ctx, agent.id)
-    assert any(binding.id == "projects" for binding in published.capabilities)
+    assert any(binding.id == "drafts" for binding in published.capabilities)
     assert agent.shipped_template is not None
     assert agent.shipped_template["capabilities"] == fingerprint(published, "capabilities")
     for spec in (AgentSpec.model_validate(agent.draft_spec), published):
@@ -761,3 +801,24 @@ async def test_automatic_refresh_preserves_existing_remote_environment_lifetimes
         if binding.id in {"browser_use", "computer_use"}:
             assert binding.config["session_lifetime"] == "conversation"
             assert binding.config["session_idle_seconds"] == 900
+
+
+@pytest.mark.security
+async def test_installing_the_shipped_avatar_needs_create_but_replacing_it_needs_edit(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    creator = replace(owner, key_scopes=frozenset(p for p in Perm if p != Perm.AGENTS_EDIT))
+    registry = AgentRegistryService(db)
+    # Copying protected gallery skills is a separate administrator operation.
+    # The installer can reuse those skills without being allowed to rewrite them.
+    template = agent_templates.get(STARTER)
+    assert template is not None and template.avatar is not None
+    await registry.template_skills(owner, template)
+    result = await registry.install_template(creator, STARTER)
+    installed = await registry.get(owner, result.agent_id)
+    assert installed.avatar_url
+    with pytest.raises(NotFoundError):
+        await registry.set_avatar(
+            creator, installed.id, file_data=b"replacement", content_type="image/png"
+        )

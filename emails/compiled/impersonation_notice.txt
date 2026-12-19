@@ -2,8 +2,15 @@ Subject: An administrator accessed your [[app_name]] account
 
 Hi [[name]],
 
-An administrator of this [[app_name]] deployment ([[admin_email]]) has started acting as your account. This access ends when they end it or within one hour, whichever comes first, and administrative actions taken during it are recorded in the deployment's audit trail as theirs.
+An administrator of this [[app_name]] deployment has started acting as your account.
+
+Administrator: [[admin_email]]
+Access ends: When they end it, or within one hour
+
+Administrative actions taken during this access are recorded in the deployment's audit trail as theirs.
 
 If you weren't expecting this, contact your administrator.
 
-- The [[app_name]] Team
+--
+You received this because this deployment tells people when an administrator acts as them.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

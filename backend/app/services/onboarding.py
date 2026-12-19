@@ -7,17 +7,16 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.agents.spec import AgentSpec, BudgetSpec
+from app.agents.spec import AgentSpec
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, Perm
-from app.db.models.agent import AgentStatus
+from app.db.models.agent import Agent, AgentStatus
 from app.db.models.deployment_settings import DeploymentSettings
 from app.db.models.organization import Organization, OrganizationMember, OrganizationOnboardingStep
-from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.db.updates import writable
 from app.repositories import (
-    agent_repo,
+    credential_repo,
     deployment_settings_repo,
     member_repo,
     onboarding_repo,
@@ -25,8 +24,10 @@ from app.repositories import (
     organization_repo,
     user_repo,
 )
+from app.schemas.agent import AgentRead
 from app.schemas.console_experience import OnboardingReminderOverrides, resolve_onboarding_reminders
 from app.schemas.onboarding import (
+    MemberSetupPolicy,
     MemberStartRead,
     OnboardingAgent,
     OnboardingRead,
@@ -35,12 +36,11 @@ from app.schemas.onboarding import (
     OnboardingScopeUpdate,
     OnboardingUpdate,
 )
+from app.services.agent_defaults import STARTER
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.model_profile import ModelProfileService, choosable_for_others
 from app.services.shipped_agents import ShippedAgentService
-
-STARTER_NAME = "Getting started"
-STARTER_SLUG = "getting-started"
 
 
 class OnboardingService:
@@ -76,6 +76,17 @@ class OnboardingService:
         if org is None:
             raise NotFoundError(message="Organization not found", details={})
         agents = await self._agents(ctx)
+        starter = await ShippedAgentService(self.db).installed_starter(ctx)
+        policy = MemberSetupPolicy.model_validate(org.member_setup or {})
+        setup_agent = await self._setup_agent(ctx) if not agents else None
+        starter_ready = (
+            setup_agent is not None
+            and not PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
+            and policy.hide_models
+            and policy.default_model_profile_id is not None
+            and (setup_agent.shipped_template or {}).get("key") == STARTER
+            and await self._default_member_model(ctx, policy) is not None
+        )
         result = await onboarding_repo.latest_result(
             self.db, organization_id=ctx.organization_id, user_id=member.user_id
         )
@@ -122,11 +133,22 @@ class OnboardingService:
             current_step=None if completed else member.onboarding_current_step,
             updated_at=member.onboarding_updated_at,
             snoozed_until=snoozed_until,
-            can_prepare=ctx.has(Perm.AGENTS_EDIT) and ctx.has(Perm.AGENTS_PUBLISH),
-            can_configure_model=ctx.has(Perm.CONNECTIONS_MANAGE),
+            can_prepare=(starter is None or starter.status != AgentStatus.ARCHIVED.value)
+            and await self._can_prepare(ctx, starter),
+            can_configure_model=PrincipalService.holds(ctx, Perm.MODELS_MANAGE),
             support_email=owner.email if owner is not None else None,
             agents=agents,
-            setup_agent=await self._setup_agent(ctx) if not agents else None,
+            hide_member_models=policy.hide_models,
+            hide_member_first_task=policy.hide_first_task,
+            member_start_agent_id=next(
+                (agent.id for agent in agents if agent.id == policy.start_agent_id), None
+            ),
+            member_starter_ready=starter_ready,
+            setup_agent=(
+                OnboardingAgent(id=setup_agent.id, name=setup_agent.name)
+                if setup_agent is not None
+                else None
+            ),
             latest_conversation_id=result.conversation_id if result is not None else None,
             latest_completed_at=result.ended_at if result is not None else None,
             has_result=result is not None,
@@ -198,7 +220,8 @@ class OnboardingService:
     ) -> AuthContext:
         # AuthContext is request-scoped; shared progress rechecks live identity and membership.
         return replace(
-            ctx, role=member.role, is_app_admin=person is not None and person.is_app_admin is True
+            PrincipalService.with_current_role(ctx, member),
+            is_app_admin=person is not None and person.is_app_admin is True,
         )
 
     @staticmethod
@@ -223,7 +246,11 @@ class OnboardingService:
         scopes: list[OnboardingScopeRead] = []
         for scope, applicable, row in (
             ("deployment", session and fresh.is_app_admin, deployment),
-            ("organization", session and fresh.has(Perm.ORG_SETTINGS), organization),
+            (
+                "organization",
+                session and PrincipalService.holds(fresh, Perm.ORG_SETTINGS),
+                organization,
+            ),
         ):
             scopes.append(
                 OnboardingScopeRead(
@@ -290,7 +317,7 @@ class OnboardingService:
                 self.db
             )
         else:
-            if not fresh.has(Perm.ORG_SETTINGS):
+            if not PrincipalService.holds(fresh, Perm.ORG_SETTINGS):
                 raise AuthorizationError(
                     message="Organization setup requires org:settings", details={}
                 )
@@ -316,7 +343,7 @@ class OnboardingService:
         if not current_person.is_active or (
             not current.is_app_admin
             if scope == "deployment"
-            else not current.has(Perm.ORG_SETTINGS)
+            else not PrincipalService.holds(current, Perm.ORG_SETTINGS)
         ):
             raise AuthorizationError(
                 message="Shared setup authority changed; reload before continuing", details={}
@@ -324,51 +351,76 @@ class OnboardingService:
         await onboarding_repo.save_shared(self.db, row=row, data=data)
         return await self.state(ctx)
 
-    async def _setup_agent(self, ctx: AuthContext) -> OnboardingAgent | None:
+    async def _setup_agent(self, ctx: AuthContext) -> Agent | None:
         try:
-            agent = await ShippedAgentService(self.db).setup_candidate(ctx, None)
+            return await ShippedAgentService(self.db).setup_candidate(ctx, None)
         except AuthorizationError, NotFoundError:
             # An inaccessible draft must not become an invitation to bypass its grants.
             return None
-        return OnboardingAgent(id=agent.id, name=agent.name) if agent is not None else None
+
+    async def member_chat_model(self, ctx: AuthContext, agent: Agent) -> UUID | None:
+        """A centrally chosen model for the model-independent starter in member chat."""
+        if (
+            PrincipalService.holds(ctx, Perm.MODELS_MANAGE)
+            or (agent.shipped_template or {}).get("key") != STARTER
+        ):
+            return None
+        org = await organization_repo.get_by_id(self.db, ctx.organization_id)
+        if org is None or org.member_setup is None:
+            return None
+        return await self._default_member_model(
+            ctx, MemberSetupPolicy.model_validate(org.member_setup)
+        )
+
+    async def _default_member_model(
+        self, ctx: AuthContext, policy: MemberSetupPolicy
+    ) -> UUID | None:
+        if not policy.hide_models or policy.default_model_profile_id is None:
+            return None
+        profiles = {
+            profile.id: profile
+            for profile in await credential_repo.list_profiles(
+                self.db, organization_id=ctx.organization_id
+            )
+        }
+        profile = profiles.get(policy.default_model_profile_id)
+        return (
+            profile.id if profile is not None and choosable_for_others(profile, profiles) else None
+        )
 
     async def _agents(self, ctx: AuthContext) -> list[OnboardingAgent]:
-        agents: list[OnboardingAgent] = []
+        agents: list[AgentRead] = []
         skip = 0
         # The registry applies effective resource grants, not just role names.
         while True:
             page, total = await self.registry.list_agents(ctx, skip=skip, limit=100)
             agents.extend(
-                OnboardingAgent(id=agent.id, name=agent.name)
+                agent
                 for agent in page
                 if agent.can_run and agent.status == AgentStatus.PUBLISHED.value
             )
             skip += len(page)
             if not page or skip >= total:
                 break
-        return agents
+        # The first task, and every start that opens a chat, takes the first agent.
+        # One that can answer comes before one that would only ask for a model -
+        # AgenticOS published without a model is that - and among those that can
+        # answer, AgenticOS leads, since every organization has it.
+        agents.sort(key=lambda agent: (agent.setup_required, not agent.is_starter))
+        return [OnboardingAgent(id=agent.id, name=agent.name) for agent in agents]
 
     async def preview_member(self, ctx: AuthContext, user_id: UUID) -> MemberStartRead:
         """Check a current teammate without impersonation or disclosing their private resources."""
         await self._member(ctx)
-        if not ctx.has(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(
                 message="Only a member manager can preview team readiness", details={}
             )
-        target = await member_repo.get_active(
-            self.db, organization_id=ctx.organization_id, user_id=user_id
+        member_ctx = await PrincipalService(self.db).for_member(
+            organization_id=ctx.organization_id, user_id=user_id
         )
-        if target is None:
+        if member_ctx is None:
             raise NotFoundError(message="Member not found", details={})
-        user = await user_repo.get_by_id(self.db, user_id)
-        if user is None:
-            raise NotFoundError(message="Member not found", details={})
-        member_ctx = AuthContext(
-            user_id=user_id,
-            organization_id=ctx.organization_id,
-            role=target.role,
-            is_app_admin=user.is_app_admin,
-        )
         mine = {agent.id for agent in await self._agents(ctx)}
         theirs = {agent.id for agent in await self._agents(member_ctx)}
         return MemberStartRead(has_common_agent=bool(mine & theirs))
@@ -378,14 +430,36 @@ class OnboardingService:
         await onboarding_repo.save(self.db, member=member, data=data)
         return await self.state(ctx)
 
-    async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:
-        """Explicitly create one text-only starter; repeated requests never edit an existing agent.
+    async def _can_prepare(self, ctx: AuthContext, starter: Agent | None) -> bool:
+        """Preparing edits and publishes one starter. Only a missing starter needs creation."""
+        if starter is None:
+            return all(
+                PrincipalService.holds(ctx, perm)
+                for perm in (Perm.AGENTS_CREATE, Perm.AGENTS_EDIT, Perm.AGENTS_PUBLISH)
+            )
+        return await self.registry.may_edit(ctx, starter) and await self.registry.may_publish(
+            ctx, starter
+        )
 
-        The caller chooses the shared model. Publication reuses all normal model,
-        budget and scope validation; no provider call, sandbox or integration is needed.
+    async def prepare(self, ctx: AuthContext, model_profile_id: UUID) -> OnboardingAgent:
+        """Publish the organization's AgenticOS agent on a shared model, for the first task.
+
+        Every organization has it as a draft until a model arrives; this is the
+        first task's one step to an agent that answers, rather than a second agent
+        made for it. A published AgenticOS is returned as it is, since its model is
+        the Builder's to change, and a model already in the draft is kept as
+        somebody's deliberate choice. Publication reuses all normal model, budget
+        and scope validation.
         """
         await self._member(ctx)
-        if not ctx.has(Perm.AGENTS_EDIT) or not ctx.has(Perm.AGENTS_PUBLISH):
+        # Use the install advisory lock: FOR UPDATE on the organization would
+        # invert the registry's ceiling lock -> organization FK lock order.
+        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
+        if await organization_repo.get_by_id(self.db, ctx.organization_id) is None:
+            raise NotFoundError(message="Organization not found", details={})
+        shipped = ShippedAgentService(self.db)
+        starter = await shipped.installed_starter(ctx)
+        if not await self._can_prepare(ctx, starter):
             raise AuthorizationError(
                 message="You cannot prepare an agent for this organization", details={}
             )
@@ -397,35 +471,17 @@ class OnboardingService:
                 message="Choose a shared chat model for the starter",
                 details={"model_profile_id": model_profile_id},
             )
-        # Use the install advisory lock: FOR UPDATE on the organization would
-        # invert the registry's ceiling lock -> organization FK lock order.
-        await organization_assistant_repo.lock_for_install(self.db, ctx.organization_id)
-        if await organization_repo.get_by_id(self.db, ctx.organization_id) is None:
-            raise NotFoundError(message="Organization not found", details={})
-        existing = await agent_repo.get_by_slug(
-            self.db, STARTER_SLUG, organization_id=ctx.organization_id
-        )
-        if existing is not None:
-            agent, spec, _version = await self.registry.get_runnable_spec(ctx, existing.id)
-            if spec.model_profile_id != model_profile_id:
-                raise BadRequestError(
-                    message="The existing starter uses another model. Change it in the Builder; its draft was kept.",
-                    details={"agent_id": agent.id},
+        agent = await shipped.install_or_refresh_starter(ctx, starter)
+        if agent.status == AgentStatus.ARCHIVED.value:
+            raise BadRequestError(
+                message="The AgenticOS agent is archived. Restore it under Agents first.",
+                details={"agent_id": agent.id},
+            )
+        if agent.current_version_id is None:
+            spec = AgentSpec.model_validate(agent.draft_spec)
+            if spec.model_profile_id is None:
+                await self.registry.save_draft(
+                    ctx, agent.id, spec.model_copy(update={"model_profile_id": model_profile_id})
                 )
-            return OnboardingAgent(id=agent.id, name=agent.name)
-        spec = AgentSpec(
-            name=STARTER_NAME,
-            description="Try a meeting plan, a document question or an offer comparison using fictional examples.",
-            instructions=(
-                "Help the person complete the task using the material in their message. "
-                "Answer in their language. Distinguish provided facts from assumptions, "
-                "and say when the material cannot answer a question. Do not claim to have "
-                "read files, used integrations or performed actions outside this conversation. "
-                "Use clear headings, practical next actions and tables when useful."
-            ),
-            model_profile_id=model_profile_id,
-            budget=BudgetSpec(monthly_usd=5),
-        )
-        agent = await self.registry.create(ctx, spec, visibility=Visibility.ORG, choose_model=False)
-        await self.registry.publish(ctx, agent.id, note="Prepare first task")
+            await self.registry.publish(ctx, agent.id, note="Prepare first task")
         return OnboardingAgent(id=agent.id, name=agent.name)

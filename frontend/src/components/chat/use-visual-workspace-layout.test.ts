@@ -33,7 +33,7 @@ afterEach(() => {
 it("does nothing before its layer is attached, including an early dismissal", () => {
   const close = vi.fn();
   const ref = createRef<HTMLDivElement>();
-  const view = renderHook(() => useVisualWorkspaceLayout(ref, null, true, false, close));
+  const view = renderHook(() => useVisualWorkspaceLayout(ref, null, true, close));
   act(() => view.result.current.dismiss());
   expect(close).toHaveBeenCalledTimes(1);
   expect(show).not.toHaveBeenCalled();
@@ -45,7 +45,7 @@ it("ignores repeated geometry and follows actual pane moves, sizes and collapse"
   const rect = vi
     .spyOn(slot, "getBoundingClientRect")
     .mockReturnValue(new DOMRect(600, 40, 660, 700));
-  const view = renderHook(() => useVisualWorkspaceLayout(ref, slot, true, false, close));
+  const view = renderHook(() => useVisualWorkspaceLayout(ref, slot, true, close));
   const original = view.result.current.bounds;
   fireEvent.scroll(window);
   expect(view.result.current.bounds).toBe(original);
@@ -67,7 +67,7 @@ it("ignores repeated geometry and follows actual pane moves, sizes and collapse"
 it("leaves Escape to nested menus and dialogs and ignores prevented events", () => {
   const close = vi.fn();
   const ref = { current: layer };
-  renderHook(() => useVisualWorkspaceLayout(ref, slot, true, false, close));
+  renderHook(() => useVisualWorkspaceLayout(ref, slot, true, close));
   const dialog = document.createElement("div");
   dialog.setAttribute("role", "dialog");
   layer.append(dialog);
@@ -83,9 +83,7 @@ it("leaves Escape to nested menus and dialogs and ignores prevented events", () 
 
 it("does not refocus or hide a layer removed by navigation", () => {
   const close = vi.fn();
-  const view = renderHook(() =>
-    useVisualWorkspaceLayout({ current: layer }, slot, true, false, close),
-  );
+  const view = renderHook(() => useVisualWorkspaceLayout({ current: layer }, slot, true, close));
   opener.remove();
   act(() => view.result.current.dismiss());
   expect(close).toHaveBeenCalledTimes(1);
@@ -101,7 +99,7 @@ it("does not call the native popover API after React removes the attribute on cl
   });
   const ref = { current: layer };
   const close = vi.fn();
-  const view = renderHook(({ open }) => useVisualWorkspaceLayout(ref, slot, open, false, close), {
+  const view = renderHook(({ open }) => useVisualWorkspaceLayout(ref, slot, open, close), {
     initialProps: { open: true },
   });
   layer.removeAttribute("popover");

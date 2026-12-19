@@ -9,13 +9,16 @@ empty one, because each is a run that fails with an authentication-shaped error.
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
+import httpx2
 import pytest
 
 from app.agents.model_resolver import PROVIDERS
+from app.clients.github_copilot import CopilotAccountClient
 from app.core.secret_kinds import SecretKind
 from app.services import model_catalog
 from app.services.image_models import CATALOG as IMAGE_CATALOG
@@ -341,6 +344,12 @@ def _documented_ids() -> list[str]:
     return ids
 
 
+def _takes_an_endpoint(cell: str) -> bool:
+    """A Custom URL cell offers the field: ✓ where it is optional, "required" where
+    the provider cannot be reached without it (Ollama, a LiteLLM proxy)."""
+    return "✓" in cell or cell.startswith("required")
+
+
 def _documented_rows() -> dict[str, dict[str, str]]:
     """The four-column provider rows, by id.
 
@@ -459,7 +468,7 @@ class TestOneAnswerPerQuestion:
         wrong = [
             provider
             for provider, row in _documented_rows().items()
-            if ("✓" in row["custom_url"]) is not PROVIDERS[provider].supports_base_url
+            if _takes_an_endpoint(row["custom_url"]) is not PROVIDERS[provider].supports_base_url
         ]
 
         assert wrong == []
@@ -675,6 +684,108 @@ async def test_a_regional_stav_listing_never_falls_back_to_the_global_curated_li
         ):
             models, source = await models_for("stav", api_key="sk_stav_test", region="eu")
     assert models == [] and source == "unlisted"
+
+
+UNTRUSTED_CERTIFICATE = (
+    "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: "
+    "unable to get local issuer certificate"
+)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "ask",
+    [
+        pytest.param(
+            lambda: models_for(
+                "openai_compatible",
+                api_key="sk-listing-secret",
+                base_url="https://llm.internal.example/v1",
+            ),
+            id="models",
+        ),
+        pytest.param(lambda: models_for("openrouter", api="decisions"), id="decision-models"),
+        pytest.param(
+            lambda: model_catalog.embedding_models_at("https://llm.internal.example/api/v1"),
+            id="embedding-models",
+        ),
+        pytest.param(
+            lambda: models_for("github_copilot", api_key="sk-listing-secret"), id="copilot-models"
+        ),
+    ],
+)
+async def test_a_listing_that_cannot_be_fetched_logs_why(ask, caplog):
+    """The picker falls back quietly, so the log is the only place the reason can be read.
+
+    A model server whose certificate comes from a company CA this deployment does
+    not trust fails every listing at the handshake. The warning named the provider
+    and dropped the exception, so the one thing an operator could act on - the
+    certificate - was in no log at all, and the Builder just offered no models.
+    """
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError(UNTRUSTED_CERTIFICATE, request=request)
+
+    def refuse_copilot(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError(UNTRUSTED_CERTIFICATE, request=request)
+
+    async with (
+        httpx.AsyncClient(transport=httpx.MockTransport(refuse)) as listing,
+        httpx2.AsyncClient(transport=httpx2.MockTransport(refuse_copilot)) as copilot,
+    ):
+        with (
+            patch(f"{MODULE}._client", return_value=listing),
+            patch(
+                "app.clients.github_copilot.CopilotAccountClient",
+                return_value=CopilotAccountClient(copilot),
+            ),
+            caplog.at_level(logging.WARNING, logger=MODULE),
+        ):
+            await ask()
+
+    [warning] = [record for record in caplog.records if record.name == MODULE]
+    assert warning.levelno == logging.WARNING
+    assert warning.exc_info is not None
+    assert UNTRUSTED_CERTIFICATE in caplog.text
+    assert "sk-listing-secret" not in caplog.text
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "key",
+    [
+        "sk-listing-0123456789\n",
+        " sk-listing-0123456789",
+        "sk-listing-01234\t56789",
+        "sk-listing-0123456789\x7f",
+        "sk-listing-ü-0123456789",
+    ],
+    ids=["trailing-newline", "leading-space", "tab", "delete", "non-ascii"],
+)
+async def test_a_key_a_header_cannot_carry_is_refused_before_listing_and_never_logged(key, caplog):
+    """The HTTP library's own refusal quotes the whole header value, key and all,
+    and a failed listing logs its traceback, so a stored key with a stray newline
+    reached the log in clear. It is refused before any request, without being
+    repeated."""
+    sent: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(200, json={"data": [{"id": "vendor/model"}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with (
+            patch(f"{MODULE}._client", return_value=client),
+            caplog.at_level(logging.WARNING, logger=MODULE),
+        ):
+            answer = await models_for(
+                "anthropic_compatible", api_key=key, base_url="https://llm.internal.example"
+            )
+
+    assert answer == ([], "unlisted")
+    assert sent == []
+    assert "an HTTP header cannot carry" in caplog.text
+    assert "sk-listing" not in caplog.text
 
 
 @pytest.mark.anyio
@@ -898,7 +1009,7 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 
 @pytest.mark.anyio
 @pytest.mark.security
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai"])
+@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "straitly", "bf16"])
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
 
@@ -1102,6 +1213,47 @@ async def test_zai_coding_plan_catalog_does_not_substitute_the_general_api_on_fa
     assert (models, source) == ([], "unlisted")
     assert len(requests) == 1
     assert requests[0].url.path == "/api/coding/paas/v4/models"
+
+
+@pytest.mark.anyio
+async def test_bf16_listing_reads_names_context_and_output_modalities() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek/deepseek-v4.1-flash-uncensored",
+                        "name": "DeepSeek V4.1 Flash 1214 (Uncensored)",
+                        "context_length": 1048576,
+                        "output_modalities": ["text"],
+                    },
+                    {
+                        "id": "bf16/auto:coding",
+                        "name": "Smart Router (Highest tool & code adherence)",
+                        "context_length": 1048576,
+                        "output_modalities": ["text"],
+                    },
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            models, source = await models_for("bf16", api_key="bf16-test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["bf16/auto:coding", "deepseek/deepseek-v4.1-flash-uncensored"]
+    assert models[0].name == "Smart Router (Highest tool & code adherence)"
+    assert models[0].context_length == 1048576
+    assert models[0].output_modalities == ("text",)
+    assert models[1].name == "DeepSeek V4.1 Flash 1214 (Uncensored)"
+    assert models[1].context_length == 1048576
+    assert models[1].output_modalities == ("text",)
+    assert str(received[0].url) == "https://api.bf16.ai/v1/models"
+    assert received[0].headers["Authorization"] == "Bearer bf16-test-key"
 
 
 @pytest.mark.anyio

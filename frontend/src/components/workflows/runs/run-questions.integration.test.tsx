@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
 import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import type { WorkflowQuestionRead } from "@/lib/workflows/types";
@@ -32,11 +33,16 @@ const entry: WorkflowQuestionRead = {
   ],
 };
 
-function mount() {
+function WaitingCount() {
+  return <output>{useWaitingWorkflowQuestions().count} waiting</output>;
+}
+
+function mount({ linkable = false, countWaiting = false } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <WorkflowRunQuestions runId="run" />
+      <WorkflowRunQuestions runId="run" linkable={linkable} />
+      {countWaiting && <WaitingCount />}
     </QueryClientProvider>,
   );
   return client;
@@ -74,6 +80,63 @@ describe("answering a suspended workflow agent", () => {
       id: "run",
       status: "running",
     });
+  });
+
+  it("focuses only the linked form when questions arrive after navigation", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const original = window.location.pathname + window.location.search;
+    window.history.replaceState({}, "", "/workflows/wf/runs/run#workflow-question-target");
+    onTestFinished(() => {
+      scroll.mockRestore();
+      window.history.replaceState({}, "", original);
+    });
+    const questions = Promise.withResolvers<WorkflowQuestionRead[]>();
+    vi.mocked(apiClient.get).mockReturnValue(questions.promise);
+
+    mount({ linkable: true });
+    expect(document.getElementById("workflow-question-target")).toBeNull();
+    await act(async () =>
+      questions.resolve([
+        entry,
+        {
+          ...entry,
+          node_run_id: "target",
+          questions: [
+            {
+              tool_call_id: "target-call",
+              questions: [{ question: "Which region?", allow_custom: true }],
+            },
+          ],
+        },
+      ]),
+    );
+
+    const question = await screen.findByText("Which region?");
+    const target = document.getElementById("workflow-question-target");
+    expect(target).toContainElement(question);
+    expect(target).toHaveFocus();
+    expect(document.getElementById("workflow-question-step")).not.toHaveFocus();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ block: "start" });
+  });
+
+  it("refreshes the shared waiting count after the existing form saves an answer", async () => {
+    let waiting = true;
+    vi.mocked(apiClient.get).mockImplementation(async (path) => {
+      if (path === "/workflow-runs/waiting-questions")
+        return { total: waiting ? 1 : 0, items: waiting ? [{ node_run_id: "step" }] : [] };
+      return waiting ? [{ ...entry, questions: entry.questions.slice(0, 1) }] : [];
+    });
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      waiting = false;
+      return { id: "run", workflow_id: "wf", status: "running" };
+    });
+    const user = userEvent.setup();
+    mount({ countWaiting: true });
+
+    expect(await screen.findByText("1 waiting")).toBeVisible();
+    await user.click(await screen.findByRole("button", { name: /Quarter/ }));
+    expect(await screen.findByText("0 waiting")).toBeVisible();
+    expect(screen.queryByText("Which scope?")).toBeNull();
   });
 
   it("routes a nested workflow question to its child without replacing the displayed parent", async () => {

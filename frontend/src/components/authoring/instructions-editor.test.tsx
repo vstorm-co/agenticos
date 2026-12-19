@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -55,16 +55,14 @@ it("shows the two versions as tabs on a phone, and warns about an edit outside t
   expect(screen.getByRole("alert")).toHaveTextContent(/outside the suggested passage/);
 });
 
-it("keeps proposed wording when its full-window editor closes", async () => {
+it("keeps proposed wording across the phone tabs, edited in place rather than a full window", async () => {
   render(<Editor />);
-  await userEvent.click(screen.getByRole("button", { name: /expand.*proposed/i }));
-  const dialog = screen.getByRole("dialog", { name: "Proposed instructions, editable" });
-  const proposed = within(dialog).getByRole("textbox", {
-    name: "Proposed instructions, editable",
-  });
+  expect(screen.queryByRole("button", { name: /expand/i })).toBeNull();
+  const proposed = screen.getByRole("textbox", { name: "Proposed instructions, editable" });
   await userEvent.clear(proposed);
   await userEvent.type(proposed, "Refunds take 7 days.");
-  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Current instructions" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Proposed (edit)" }));
 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("textbox", { name: "Proposed instructions, editable" })).toHaveValue(

@@ -8,17 +8,21 @@ from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
 
 from app.api.deps import (
     AccessPayload,
+    AuditSvc,
     Auth,
     ConsoleExperienceSvc,
+    ContentReportSvc,
     CredentialRevocationSvc,
     CurrentAppAdmin,
     CurrentSessionId,
     CurrentUser,
     DBSession,
     DeploymentSettingsSvc,
+    PreConfirmationSvc,
     SessionSvc,
     UserSvc,
     key_needs,
+    personal_key_needs,
     require_personal_onboarding_session,
     require_recent_sign_in,
 )
@@ -29,13 +33,20 @@ from app.api.routes.v1.admin_users import update_user as admin_update_user
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import Perm
+from app.schemas.audit import AccountActivityList
 from app.schemas.console_experience import (
     ConsoleExperienceRead,
     ConsoleExperienceUpdate,
     SidebarPromotionClient,
     SidebarPromotionsRead,
 )
+from app.schemas.content_report import AiProcessingRead, MemberBlockList
 from app.schemas.credential_revocation import ActingCredentialList, CredentialsRevoked
+from app.schemas.pre_confirmation import (
+    PreConfirmationAction,
+    PreConfirmationKind,
+    PreConfirmationList,
+)
 from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
 from app.services.email.service import get_email_service
 from app.services.impersonation import current_impersonation
@@ -51,6 +62,21 @@ async def read_current_user(
 ) -> Any:
     """Get current user profile."""
     return current_user
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def delete_current_user(
+    current_user: CurrentUser,
+    user_service: UserSvc,
+    payload: AccessPayload,
+    sessions: SessionSvc,
+) -> None:
+    """Delete the signed-in person's own account after a recent sign-in."""
+
+    async def verify_sign_in() -> None:
+        await require_recent_sign_in(current_user, payload, sessions)
+
+    await user_service.delete_own(current_user.id, verify_sign_in=verify_sign_in)
 
 
 @router.patch("/me", response_model=UserRead)
@@ -134,6 +160,60 @@ async def list_acting_credentials(
     return await credentials.list_for(current_user.id)
 
 
+@router.get("/me/pre-confirmation", response_model=PreConfirmationList)
+async def list_pre_confirmation(current_user: CurrentUser, review: PreConfirmationSvc) -> Any:
+    """What this account set up before its address was confirmed, for its owner to review.
+
+    Empty unless a first confirmation of the address ended what came before it.
+    Routines, triggers, watches and the account's own MCP connections were
+    paused then; agents, organizations and organization MCP connections are
+    listed so the owner knows they exist. Only what the account can still reach
+    is listed.
+    """
+    return await review.list_for(current_user.id)
+
+
+@router.post(
+    "/me/pre-confirmation/{kind}/{item_id}/{action}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def act_on_pre_confirmation(
+    kind: PreConfirmationKind,
+    item_id: UUID,
+    action: PreConfirmationAction,
+    current_user: CurrentUser,
+    review: PreConfirmationSvc,
+) -> None:
+    """Turn a listed item back on (`resume`) or delete it (`delete`).
+
+    Goes through the item's own service, with the access check it always makes.
+    """
+    await review.act(current_user.id, kind=kind, item_id=item_id, action=action)
+
+
+@router.post(
+    "/me/pre-confirmation/dismiss",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_model=None,
+)
+async def dismiss_pre_confirmation(current_user: CurrentUser, review: PreConfirmationSvc) -> None:
+    """Close the review. Anything still paused stays paused."""
+    await review.dismiss(current_user.id)
+
+
+@router.get("/me/security-activity", response_model=AccountActivityList)
+async def list_security_activity(
+    current_user: CurrentUser,
+    audit: AuditSvc,
+    skip: int = Query(0, ge=0, description="Items to skip"),
+    limit: int = Query(50, ge=1, le=100, description="Max items to return"),
+) -> Any:
+    """What happened to my account, newest first: sign-ins and where they came from,
+    password changes, revoked sessions and credentials, linked chat accounts."""
+    return await audit.account_activity(current_user.id, skip=skip, limit=limit)
+
+
 @router.post("/me/credentials/revoke", response_model=CredentialsRevoked)
 async def revoke_acting_credentials(
     current_user: CurrentUser, credentials: CredentialRevocationSvc
@@ -152,10 +232,38 @@ async def revoke_acting_credentials(
     )
 
 
+@router.get("/me/blocks", response_model=MemberBlockList)
+async def list_blocked_members(ctx: Auth, service: ContentReportSvc) -> Any:
+    """The members I blocked in the active organization: their messages are hidden from me."""
+    return MemberBlockList(items=await service.list_blocks(ctx))
+
+
+@router.delete("/me/blocks/{user_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None)
+async def unblock_member(user_id: UUID, ctx: Auth, service: ContentReportSvc) -> None:
+    """Show a member's messages to me again."""
+    await service.unblock(ctx, user_id)
+
+
+@router.get("/me/ai-processing", response_model=AiProcessingRead)
+async def read_ai_processing(ctx: Auth, service: ContentReportSvc) -> Any:
+    """Which AI providers my messages go to, and whether I agreed in the phone app."""
+    return await service.ai_processing(ctx)
+
+
+@router.post("/me/ai-processing/consent", response_model=AiProcessingRead)
+async def consent_to_ai_processing(ctx: Auth, service: ContentReportSvc) -> Any:
+    """Agree that my messages go to the AI providers the organization's models run on.
+
+    Asked once by the phone app before the first message; agreeing again keeps the
+    first date.
+    """
+    return await service.consent_to_ai_processing(ctx)
+
+
 @router.get(
     "/me/preferences",
     response_model=UserPreferences,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def read_current_user_preferences(current_user: CurrentUser) -> Any:
     """Read my console theme, style and language, without exposing account details."""
@@ -165,7 +273,7 @@ async def read_current_user_preferences(current_user: CurrentUser) -> Any:
 @router.patch(
     "/me/preferences",
     response_model=UserPreferences,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def update_current_user_preferences(
     data: UserPreferences,
@@ -184,7 +292,7 @@ async def update_current_user_preferences(
 @router.put(
     "/me/locale",
     response_model=UserLocale,
-    dependencies=[PUBLIC, Depends(key_needs(Perm.AGENTS_RUN))],
+    dependencies=[PUBLIC, Depends(personal_key_needs(Perm.AGENTS_RUN))],
 )
 async def set_current_user_locale(
     data: UserLocale, current_user: CurrentUser, user_service: UserSvc

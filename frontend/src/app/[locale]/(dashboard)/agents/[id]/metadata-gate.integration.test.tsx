@@ -69,6 +69,8 @@ vi.mock("@/hooks", async () => {
   const { useUrlState } =
     await vi.importActual<typeof import("@/hooks/use-url-state")>("@/hooks/use-url-state");
   return {
+    // The attachment reader section lists the document parser connections.
+    useServiceConnections: () => ({ connections: [] }),
     useUrlState,
     useAgent: () => ({
       agent: shown,
@@ -94,6 +96,7 @@ vi.mock("@/hooks", async () => {
     useCapabilityCatalog: () => ({ capabilities: [] }),
     usePromptVariables: () => ({ variables: [] }),
     useDelegationTree: () => ({ tree: null, isLoading: false, error: null }),
+    useAgentCallers: () => ({ callers: { items: [], hidden: 0 }, failed: false }),
     useEmbeds: () => ({ embeds: [] }),
     useExposures: () => ({ exposures: [] }),
     useKnowledgeBases: () => ({ kbs: [], isLoading: false, listError: null }),
@@ -185,6 +188,17 @@ describe("the detail page's metadata editor gate", () => {
     );
     expect(screen.queryByRole("textbox", { name: "Add a category" })).toBeNull();
   });
+
+  it.each([true, false])(
+    "requires creation authority to duplicate a readable configuration, create=%s",
+    async (create) => {
+      allowed = new Set([create ? Perm.agentsCreate : Perm.agentsEdit]);
+      shown = { ...AGENT, can_edit: !create, can_view_configuration: true };
+      await mount();
+      await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+      expect(Boolean(screen.queryByText(/^Duplicate/))).toBe(create);
+    },
+  );
 
   it("shows the editor to a caller who may edit the agent, by a grant alone", async () => {
     allowed = new Set();

@@ -31,6 +31,7 @@ TOKEN = "t" * 40
 ALICE = "a" * 64
 BOB = "b" * 64
 FAKE = Path(__file__).with_name("subscription_gateway_fake.py")
+PINNED_MODEL = f"{account_prefix(ALICE, 'antigravity-me.json')}/claude-via-google"
 
 
 def fake_binary(folder: Path) -> str:
@@ -136,14 +137,19 @@ async def test_compressed_model_responses_remain_decodable(supervisor: Superviso
 
 
 async def test_sign_in_answers_carry_only_what_the_console_needs(supervisor: Supervisor) -> None:
+    folder = supervisor.directory(ALICE)
+    folder.mkdir(parents=True)
+    (folder / "startup-model").write_text("")
     async with gateway(supervisor) as client:
         started = await client.post(f"/scopes/{ALICE}/logins", json={"provider": "antigravity"})
+        assert started.status_code == 200
         assert started.json() == {
             "url": "https://login.example/antigravity",
             "state": "state-1",
             "flow": "device",
             "user_code": "CODE-1",
         }
+        assert (folder / "model-requests").read_text().splitlines() == ["GET /v1/models"]
         reply = await client.get(f"/scopes/{ALICE}/logins/state-1")
         assert reply.json() == {"status": "ok"}
         reply = await client.get(f"/scopes/{ALICE}/logins/other")
@@ -281,6 +287,137 @@ async def test_idle_processes_are_reaped_but_busy_ones_are_not(tmp_path: Path) -
     now[0] = 200
     await supervisor.reap()
     assert supervisor._running == {}
+
+
+async def test_first_pinned_completion_after_idle_restart(supervisor: Supervisor) -> None:
+    clock = supervisor.clock
+    offset = 0.0
+    supervisor.clock = lambda: clock() + offset
+    folder = supervisor.directory(ALICE)
+    async with gateway(supervisor) as client:
+        assert (await client.get(f"/scopes/{ALICE}/v1/models")).status_code == 200
+        (folder / "startup-model").write_text(PINNED_MODEL)
+        offset = supervisor.idle_seconds + 1
+        await supervisor.reap()
+        assert ALICE not in supervisor._running
+
+        async with client.stream(
+            "POST",
+            f"/scopes/{ALICE}/v1/chat/completions",
+            json={"model": PINNED_MODEL, "stream": True},
+        ) as answer:
+            assert answer.status_code == 200, await answer.aread()
+            body = "".join([chunk async for chunk in answer.aiter_text()])
+        assert PINNED_MODEL in body
+        assert "data: [DONE]" in body
+        assert (folder / "model-requests").read_text().splitlines() == [
+            "GET /v1/models",
+            "GET /v1/models",
+            "GET /v1/models",
+            "POST /v1/chat/completions",
+        ]
+
+
+async def test_missing_pinned_model_returns_the_upstream_error_after_the_deadline(
+    supervisor: Supervisor,
+) -> None:
+    folder = supervisor.directory(ALICE)
+    folder.mkdir(parents=True)
+    (folder / "startup-model").write_text("")
+    requests = folder / "model-requests"
+    monotonic = supervisor.clock
+
+    def clock() -> float:
+        # Expire the window after the first inference probe observes the empty catalog.
+        if requests.exists() and requests.read_text().count("GET /v1/models\n") >= 2:
+            return monotonic() + supervisor.start_timeout
+        return monotonic()
+
+    supervisor.clock = clock
+    async with gateway(supervisor) as client:
+        started = await client.post(f"/scopes/{ALICE}/logins", json={"provider": "antigravity"})
+        assert started.status_code == 200
+        answer = await client.post(
+            f"/scopes/{ALICE}/v1/chat/completions", json={"model": PINNED_MODEL}
+        )
+        assert answer.status_code == 400
+        assert answer.json() == {"error": f"unknown provider for model {PINNED_MODEL}"}
+        assert requests.read_text().splitlines() == [
+            "GET /v1/models",
+            "GET /v1/models",
+            "POST /v1/chat/completions",
+        ]
+
+
+async def test_warm_pinned_completion_skips_readiness_probes(supervisor: Supervisor) -> None:
+    clock = supervisor.clock
+    offset = 0.0
+    supervisor.clock = lambda: clock() + offset
+    folder = supervisor.directory(ALICE)
+    folder.mkdir(parents=True)
+    (folder / "startup-model").write_text(PINNED_MODEL)
+    async with gateway(supervisor) as client:
+        # Transport admission and two explicit model requests register the route.
+        await client.get(f"/scopes/{ALICE}/v1/models")
+        models = await client.get(f"/scopes/{ALICE}/v1/models")
+        assert models.json() == {"data": [{"id": PINNED_MODEL}]}
+
+        offset = supervisor.start_timeout + 1
+        requests = folder / "model-requests"
+        requests.write_text("")
+        answer = await client.post(
+            f"/scopes/{ALICE}/v1/chat/completions", json={"model": PINNED_MODEL}
+        )
+        assert answer.status_code == 200
+        assert PINNED_MODEL in answer.text
+        assert requests.read_text().splitlines() == ["POST /v1/chat/completions"]
+
+
+@pytest.mark.parametrize("body", [b"not JSON", b"[]", b'{"model": 42}'])
+def test_bodies_without_a_usable_json_model_skip_readiness(body: bytes) -> None:
+    assert _server._pinned_model(body) is None
+
+
+async def test_pinned_completion_waits_through_unusable_catalogs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    supervisor = Supervisor(tmp_path, "unused", spawn=sleeper, probe=always)
+    body = f'{{ "model": "{PINNED_MODEL}" }}'.encode()
+    probes = iter(
+        [
+            httpx.ConnectError("still starting"),
+            httpx.Response(503),
+            httpx.Response(200, content=b"not JSON"),
+            httpx.Response(200, json=[]),
+            httpx.Response(200, json={"data": [None, {"id": PINNED_MODEL}]}),
+        ]
+    )
+
+    async def upstream(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            assert request.url.path == "/v1/models"
+            assert (
+                request.headers["authorization"]
+                == f"Bearer {supervisor._running[ALICE].client_key}"
+            )
+            probe = next(probes)
+            if isinstance(probe, httpx.ConnectError):
+                raise probe
+            return probe
+        assert next(probes, None) is None
+        assert request.content == body
+        return httpx.Response(200, stream=httpx.ByteStream(b"data: [DONE]\n\n"))
+
+    client_class = httpx.AsyncClient
+    async with gateway(supervisor) as client:
+        monkeypatch.setattr(
+            _server.httpx,
+            "AsyncClient",
+            lambda **_kwargs: client_class(transport=httpx.MockTransport(upstream)),
+        )
+        answer = await client.post(f"/scopes/{ALICE}/v1/chat/completions", content=body)
+        assert answer.status_code == 200
+        assert answer.text == "data: [DONE]\n\n"
 
 
 async def test_the_ceiling_evicts_the_least_recently_used_idle_scope(tmp_path: Path) -> None:

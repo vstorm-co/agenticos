@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -127,6 +128,38 @@ describe("UnsavedChangesGuard", () => {
     screen.getByRole("link", { name: "Agents" }).dispatchEvent(handled);
     fireEvent.click(document.body);
     expect(asked()).toBeNull();
+  });
+
+  it("keeps local section drafts while guarding links that leave the page", () => {
+    window.history.replaceState(null, "", "/pl/orgs/acme/members");
+    const activate = vi.fn();
+    render(
+      <>
+        <Link
+          href="/orgs/acme/members?tab=assistant"
+          data-preserve-drafts=""
+          onClick={(event) => {
+            event.preventDefault();
+            activate();
+          }}
+        >
+          Services
+        </Link>
+        <Link href="/orgs/acme/roles" data-preserve-drafts="">
+          Roles
+        </Link>
+        <UnsavedChangesGuard />
+      </>,
+    );
+    const editor = hold();
+    fireEvent.click(screen.getByRole("link", { name: "Services" }));
+    expect(activate).toHaveBeenCalledOnce();
+    expect(asked()).toBeNull();
+    expect(editor.discard).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("link", { name: "Roles" }));
+    expect(asked()).toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("does not hold links once nothing is unsaved", () => {

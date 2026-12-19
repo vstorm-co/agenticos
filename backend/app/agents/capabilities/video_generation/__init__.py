@@ -131,7 +131,8 @@ class VideoGenerationConfig(BaseModel):
         le=1800,
         description=(
             "How long to wait for a clip, in seconds. A job not finished by then is "
-            "cancelled where the provider allows it and booked at its estimate."
+            "cancelled where the provider allows it and booked at its estimate, unless "
+            "the provider confirms the cancel."
         ),
     )
 

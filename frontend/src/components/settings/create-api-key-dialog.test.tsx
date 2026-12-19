@@ -104,7 +104,9 @@ describe("CreateApiKeyDialog", () => {
 
   it("requires an explicit choice to delegate personal MCP", async () => {
     const { onCreate } = open();
-    expect(screen.getByText(/Personal MCP delegation is excluded/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "More information" }));
+    expect(await screen.findByText(/Personal MCP delegation is excluded/)).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await userEvent.type(screen.getByLabelText("Name"), "opencode");
     await pick("Access", "Custom");
     const personal = screen.getByRole("checkbox", { name: "mcp:personal:use" });
@@ -118,6 +120,15 @@ describe("CreateApiKeyDialog", () => {
         scopes: ["mcp:personal:use", "agents:run"],
       }),
     );
+  });
+
+  it("cancels without creating anything", async () => {
+    const { onCreate, onOpenChange } = open();
+    await userEvent.type(screen.getByLabelText("Name"), "ci");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
   it("keeps the form and toasts the refusal when the server says no", async () => {
@@ -148,8 +159,9 @@ describe("CreateApiKeyDialog", () => {
 
 it("requires explicit Custom opt-in for personal consent", async () => {
   const { onCreate } = open();
-  await userEvent.click(screen.getByRole("button", { name: "View 2 permissions" }));
-  expect(screen.getByText(/Personal consent is excluded from presets/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "More information" }));
+  expect(await screen.findByText(/Personal consent is excluded from presets/)).toBeInTheDocument();
+  await userEvent.keyboard("{Escape}");
   await userEvent.type(screen.getByLabelText("Name"), "Personal routines");
   await pick("Access", "Custom");
   const consent = screen.getByRole("checkbox", { name: "personal:consent" });

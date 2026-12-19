@@ -58,7 +58,7 @@ export function ProjectRows({
           className={cn(
             SIDEBAR_NAV_LINK,
             "min-w-0",
-            collapsed ? "touch:min-w-11 w-9 justify-center" : "flex-1 gap-2.5 px-2.5",
+            collapsed ? "touch:min-w-10 w-9 justify-center" : "flex-1 gap-2.5 px-2.5",
           )}
         >
           <span className="relative shrink-0">
@@ -88,7 +88,7 @@ export function ProjectRows({
               onClick={onNavigate}
               aria-label={tp("newChatIn", { name: project.name })}
               title={tp("newChatIn", { name: project.name })}
-              className="hover:bg-control focus-visible:outline-ring inline-flex size-8 shrink-0 items-center justify-center rounded-md focus-visible:outline-2 pointer-coarse:size-11"
+              className="hover:bg-control focus-visible:outline-ring touch-hit inline-flex size-8 shrink-0 items-center justify-center rounded-md focus-visible:outline-2"
             >
               <Plus className="size-4" aria-hidden />
             </Link>

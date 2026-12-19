@@ -164,7 +164,7 @@ async def test_saved_replies_preserve_earlier_tools_across_repeated_questions() 
         assert isinstance(parked.output, DeferredToolRequests)
         [call] = parked.output.calls
         assert call.tool_call_id == f"question-{index}"
-        _, _, _, state = _classify_output(parked, parked={})
+        _, _, _, state = _classify_output(parked, parked={}, live=None)
         assert state is not None
         state.question_results = {
             call.tool_call_id: ask_user_result(

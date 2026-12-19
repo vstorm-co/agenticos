@@ -1,49 +1,52 @@
-"""Tool-call loops caught while a run is still cheap to stop (#2086).
+"""Tool-call loops caught while a run is still cheap to stop (#2086, #3571).
 
 An agent sometimes calls the same tool with the same arguments again and again,
 or goes round a short cycle of calls, and makes no progress. `max_steps` bounds
 that already, but late: the budget is spent, and the run ends as a generic step
 limit with no reason given.
 
-Every agent gets this guard. It reads the run's own tool calls before each model
-request. The first time it sees a loop - one call made `repeats` times in a row,
-or a cycle of two or three calls gone round `cycles` times - it tells the model
-it is looping and to change approach, on that request only, the way a system
-reminder is added: the warning reaches the model and never enters the history.
-If the calls after the warning loop again, the run stops with its own status,
-`loop_stopped`, and a reason naming the tools - never their arguments, which may
-carry what the agent read.
+Every agent gets this guard. It is the harness's `DetectLoops`, configured from
+the agent's `LoopGuardSpec`: a call that returns the same result `repeats` times
+in a row, the same call made three times as often without that, and two calls
+alternating `cycles` times are loops. The first loop is a warning to the model,
+added to that request only (a request-scoped `LoopNudgePart`: kept in the stored
+history, never sent again). If the calls after the warning loop again, the run
+stops with its own status, `loop_stopped`, and a reason naming the tools - never
+their arguments, which may carry what the agent read.
 
 A call is the tool's name and its arguments, so reading ten different pages is
-ten calls and no loop. Only this run's calls count - the guard notes each
-response as it arrives rather than reading the history, which holds earlier
-turns' calls and which a compaction may cut - and a person asking the same thing
-twice is not the agent looping.
+ten calls and no loop. Only this run's calls count, and a person asking the same
+thing twice is not the agent looping. With `within_response` on, a loop inside
+one response - the same call made many times at once, or a repeated passage - is
+caught too: the first rejects the response and retries it and counts as the
+warning.
+
+DetectLoops runs outermost (`get_ordering`), so it reads each result before a
+compaction rewrites it, wherever this capability sits in the agent's list.
 """
 
-import json
-from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from collections.abc import Callable
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Self
 
-from pydantic_ai.capabilities import AbstractCapability
-from pydantic_ai.messages import (
-    ModelMessage,
-    ModelRequest,
-    ModelResponse,
-    ToolCallPart,
-    UserPromptPart,
-)
+from pydantic_ai.exceptions import ModelRetry
+from pydantic_ai.messages import ModelRequest, OperatorSource, OperatorText
+from pydantic_ai.models import ModelRequestContext
 from pydantic_ai.tools import RunContext
+from pydantic_ai_harness import DetectLoops
+from pydantic_ai_harness.detect_loops import DetectedLoop, LoopNudgePart
+from pydantic_ai_harness.detect_loops._capability import _Call, _Step
 
 from app.agents.deps import AgentDeps
+from app.agents.run_counts import CallSnapshot, LiveRunCounts, LoopSnapshot, StepSnapshot
 
 if TYPE_CHECKING:
-    from pydantic_ai.models import ModelRequestContext
+    from app.agents.spec import LoopGuardSpec
 
-LONGEST_CYCLE = 3
-"""The longest cycle of distinct calls looked for. Longer ones are rarer than a
-legitimate workflow that repeats, and `max_steps` still bounds them."""
+_IN_RESPONSE = frozenset(
+    {"repeated_thinking", "repeated_stream_text", "repeated_tool_args", "repeated_parallel_call"}
+)
+_REJECTED = "Your previous response was rejected because it kept repeating itself."
 
 
 class ToolLoopStopped(Exception):
@@ -55,130 +58,159 @@ class ToolLoopStopped(Exception):
     """
 
 
-@dataclass(frozen=True)
-class Loop:
-    """What the guard saw: the calls that repeat, and how many times they did."""
-
-    tools: tuple[str, ...]
-    times: int
-
-    def describe(self) -> str:
-        names = " → ".join(f"`{tool}`" for tool in self.tools)
-        if len(self.tools) == 1:
-            return f"called {names} with the same arguments {self.times} times in a row"
-        return f"went round the same calls ({names}) {self.times} times"
-
-
-def _signature(part: ToolCallPart) -> tuple[str, str]:
-    args = part.args
-    if isinstance(args, str):
-        try:
-            args = json.loads(args)
-        except ValueError:
-            return part.tool_name, args
-    return part.tool_name, json.dumps(args, sort_keys=True, default=str)
-
-
-def run_calls(messages: Sequence[ModelMessage], run_id: str | None) -> list[tuple[str, str]]:
-    """This run's tool calls in order, each as its tool's name and its arguments."""
-    return [
-        _signature(part)
-        for message in messages
-        if isinstance(message, ModelResponse) and message.run_id == run_id
-        for part in message.parts
-        if isinstance(part, ToolCallPart)
-    ]
-
-
-def find_loop(calls: Sequence[tuple[str, str]], *, repeats: int, cycles: int) -> Loop | None:
-    """The loop the calls end on, if they end on one.
-
-    One call made `repeats` times in a row, or a cycle of two or three different
-    calls made `cycles` times in a row - read from the end, so a loop the agent
-    already left is not one it is in.
-    """
-    if len(calls) >= repeats and len(set(calls[-repeats:])) == 1:
-        return Loop(tools=(calls[-1][0],), times=repeats)
-    for period in range(2, LONGEST_CYCLE + 1):
-        span = period * cycles
-        if len(calls) < span:
-            continue
-        tail = calls[-span:]
-        cycle = tail[:period]
-        if len(set(cycle)) == period and all(
-            tail[index] == cycle[index % period] for index in range(span)
-        ):
-            return Loop(tools=tuple(tool for tool, _ in cycle), times=cycles)
-    return None
+def carried_loop(ctx: RunContext[AgentDeps]) -> LoopSnapshot | None:
+    """The loop state of the parked run this run continues, if there is one."""
+    carried = ctx.deps.carried_counts
+    return None if carried is None else carried.loop
 
 
 @dataclass
-class LoopGuard(AbstractCapability[AgentDeps]):
-    """Warns a run that loops on its tool calls, then stops it if it goes on.
+class _WarnThenStop:
+    """The first loop warns, the next of any kind stops the run.
 
-    The run's calls are kept here, as each response arrives, rather than read
-    back from the request: a compaction that summarises or slides the history
-    removes the very responses a loop is made of, and a position in a history
-    that shrinks means nothing a request later.
+    State of one run: `LoopGuard.for_run` gives every run its own.
     """
 
-    repeats: int = 4
-    cycles: int = 3
-    _calls: list[tuple[str, str]] = field(default_factory=list, init=False, repr=False)
-    _warned_after: int | None = field(default=None, init=False, repr=False)
-    """How many of the run's calls had been made when it was warned; only those
-    after count towards stopping it."""
+    warned: bool = False
+    deferred: bool = False
+    """Whether the last loop was left for a later request, because this one cannot show it."""
 
-    async def for_run(self, ctx: RunContext[AgentDeps]) -> LoopGuard:
-        """A guard of its own for each run.
+    def __call__(self, ctx: RunContext[AgentDeps], loop: DetectedLoop) -> None:
+        # A provider-resume turn ends on a suspended response, which is echoed
+        # back verbatim: nothing may be added to it, and it is no new request.
+        messages = ctx.messages
+        if not messages or not isinstance(messages[-1], ModelRequest):
+            self.deferred = True
+            return
+        if self.warned:
+            names = " → ".join(f"`{name}`" for name in loop.tool_names) or "its own output"
+            raise ToolLoopStopped(
+                f"Stopped: the agent looped on {names} after it was told it was looping."
+            )
+        self.warned = True
+        ctx.enqueue(
+            LoopNudgePart(
+                content=OperatorText(loop.message),
+                source=OperatorSource(),
+                pattern=loop.pattern,
+                tool_names=loop.tool_names,
+                scope="request",
+            )
+        )
+        if loop.pattern in _IN_RESPONSE:
+            raise ModelRetry(_REJECTED)
 
-        A delegate's built agent is cached and run once per delegation; on one
-        shared instance, four separate delegations of the same lookup would read
-        as one run calling it four times.
-        """
-        return LoopGuard(repeats=self.repeats, cycles=self.cycles)
 
-    async def after_model_request(
-        self,
-        ctx: RunContext[AgentDeps],
+@dataclass(kw_only=True)
+class LoopGuard(DetectLoops[AgentDeps]):
+    """Warns a run that loops on its tool calls, then stops it if it goes on.
+
+    Build it with :meth:`for_spec`. The detector keeps the run's calls itself, as
+    each response arrives, so a compaction that cuts the history does not hide a
+    loop.
+    """
+
+    resume_from: Callable[[RunContext[AgentDeps]], LoopSnapshot | None] | None = None
+    """Where a continuing run's earlier loop state comes from, if it has any."""
+    live: LiveRunCounts | None = None
+    """Where each run's guard is kept, by run id, so a park can read its state."""
+
+    @classmethod
+    def for_spec(
+        cls,
+        spec: LoopGuardSpec,
         *,
-        request_context: ModelRequestContext,
-        response: ModelResponse,
-    ) -> ModelResponse:
-        """Note the calls this response asked for."""
-        self._calls.extend(run_calls([response], response.run_id))
-        return response
+        resume_from: Callable[[RunContext[AgentDeps]], LoopSnapshot | None] | None = None,
+        live: LiveRunCounts | None = None,
+    ) -> Self:
+        """The guard for an agent's `loop_guard` settings.
+
+        `repeats` is how many times one call returning the same result is a loop,
+        a call made three times as often is one even when its results differ, and
+        `cycles` is how many times two calls may alternate.
+        """
+        repeats, cycles = spec.repeats, spec.cycles
+        guard = cls(
+            repeated_result_threshold=repeats,
+            repeated_call_threshold=3 * repeats,
+            alternating_calls_threshold=cycles,
+            window=max(10, 3 * repeats, 2 * cycles),
+            action=_WarnThenStop(),
+            resume_from=resume_from,
+            live=live,
+        )
+        if spec.within_response:
+            return guard
+        # The harness's stream detector and parallel-call check are its
+        # in-response detectors; a spec without `within_response` unsets both.
+        return replace(guard, stream_detector=None, repeated_parallel_call_threshold=None)
+
+    async def for_run(self, ctx: RunContext[AgentDeps]) -> Self:
+        """A guard of its own for each run: a new handler and new detector state.
+
+        A delegate's built agent is cached and run once per delegation, and the
+        harness's own `for_run` is a shallow copy that would share the handler.
+        """
+        snapshot = self.resume_from(ctx) if self.resume_from is not None else None
+        fresh = replace(self, action=_WarnThenStop(warned=snapshot is not None and snapshot.warned))
+        if snapshot is not None:
+            fresh._steps = [
+                _Step(
+                    timestamp=step.timestamp,
+                    calls=tuple(
+                        _Call(call.tool_name, call.tool_call_id, call.fingerprint, call.result)
+                        for call in step.calls
+                    ),
+                    text=step.text,
+                )
+                for step in snapshot.steps
+            ]
+            fresh._counted_steps = snapshot.counted_steps
+            fresh._results_pending = snapshot.results_pending
+        if self.live is not None:
+            self.live.add_loop(ctx.run_id, fresh)
+        return fresh
 
     async def before_model_request(
-        self,
-        ctx: RunContext[AgentDeps],
-        request_context: ModelRequestContext,
+        self, ctx: RunContext[AgentDeps], request_context: ModelRequestContext
     ) -> ModelRequestContext:
-        """Warn on the first loop, and stop the run on the second.
+        """Detect as the harness does, but keep a loop a provider-resume turn could not show.
 
-        Raises:
-            ToolLoopStopped: The calls after the warning looped again.
+        The harness counts a loop as acted on before it calls the handler, so a loop
+        the handler had to leave would never be seen again. It is given back to the
+        next request, which can carry the warning.
         """
-        messages = request_context.messages
-        # Only a request this run makes: a provider-resume turn ends on a
-        # suspended response, which is echoed back verbatim - see
-        # `SystemReminders.before_model_request`.
-        if not messages or not isinstance(last := messages[-1], ModelRequest):
-            return request_context
-        since = self._calls[self._warned_after or 0 :]
-        loop = find_loop(since, repeats=self.repeats, cycles=self.cycles)
-        if loop is None:
-            return request_context
-        if self._warned_after is not None:
-            raise ToolLoopStopped(
-                f"Stopped: the agent {loop.describe()} after it was told it was looping."
-            )
-        self._warned_after = len(self._calls)
-        warning = (
-            f"<system-reminder>You have {loop.describe()}, and it is not getting you "
-            "anywhere. Stop repeating it. Change approach: use what the calls already "
-            "returned, try a different tool or different arguments, or answer with "
-            "what you have and say what is missing.</system-reminder>"
+        action = self.action
+        assert isinstance(action, _WarnThenStop)
+        counted = self._counted_steps
+        action.deferred = False
+        request_context = await super().before_model_request(ctx, request_context)
+        if action.deferred:
+            self._counted_steps = counted
+        return request_context
+
+    def snapshot(self) -> LoopSnapshot:
+        """The state a continuation needs: the detector's window and whether it warned."""
+        action = self.action
+        assert isinstance(action, _WarnThenStop)
+        return LoopSnapshot(
+            steps=tuple(
+                StepSnapshot(
+                    timestamp=step.timestamp,
+                    calls=tuple(
+                        CallSnapshot(
+                            tool_name=call.tool_name,
+                            tool_call_id=call.tool_call_id,
+                            fingerprint=call.fingerprint,
+                            result=call.result,
+                        )
+                        for call in step.calls
+                    ),
+                    text=step.text,
+                )
+                for step in self._steps
+            ),
+            counted_steps=self._counted_steps,
+            results_pending=self._results_pending,
+            warned=action.warned,
         )
-        tail = replace(last, parts=[*last.parts, UserPromptPart(content=warning)])
-        return replace(request_context, messages=[*messages[:-1], tail])

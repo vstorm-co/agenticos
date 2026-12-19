@@ -271,10 +271,34 @@ has passed, subject to its signature freshness check. It is counted only once th
 the secret can use it up, and it is what stops a leaked secret or a relay stuck in
 a loop from spending the budget in an afternoon.
 
-**What arrived is data, never instructions.** The run's message is your prompt,
-then the event inside an `<event_content>` block that tells the model to read it
-as data. An issue, an email or a file name is written by whoever sent it, and a
-sentence in it that sounds like an order is still part of the event.
+**Event values are treated as data.** By default, the run's message
+contains your prompt followed by the event in an `<event_content>` block. An
+issue, an email or a file name comes from whoever sent it. A sentence in it
+that sounds like an order is part of the event.
+
+Open **Event fields** below **Message** when creating or editing an event
+routine. Choose **Or paste example JSON** or use **Listen for event** with a
+reusable webhook source. For a polled event, use a sample of the data that the
+connector delivers to the routine. Place the cursor in the message or select
+text to replace, then choose a field. The editor inserts a reference such as
+`{{ issue.title }}` and enables **Use inline event fields**.
+
+To type references directly, enable **Use inline event fields**. Use an index
+for an array, as in `{{ items[0].name }}`, and quotes for literal keys, as in
+`{{ issue["short title"] }}`. A message can use up to 20 references, including
+repeated fields. Clear **Use inline event fields** to keep double braces as
+written.
+
+**Preview with sample** composes the prompt using only the supplied sample.
+A live delivery fills the same references
+with text, numbers, booleans or null, each marked as event data. Missing
+fields, objects, arrays and values that exceed the size limit appear as
+unavailable. The routine saves the message and its inline setting. On a source
+change, add a sample from the new source to check your references. **Run now**
+uses the message as written.
+
+The trigger API enables inline references with `event_prompt_template: true`.
+Routines with this setting disabled continue to use their message as written.
 
 ## Rotating the secret, and editing the filter
 
@@ -307,6 +331,8 @@ The source and the secret are not editable this way. Repointing an event trigger
 a different source is a new trigger: delete this one, create that.
 
 ## Gmail (~1 minute, and no secret anywhere)
+
+Set **Message body limit** (`event_config.body_limit`) to send 1–20,000 characters from the triggering message. Standard prompts get 2,000 by default. Larger values use more of the run budget. Inline fields keep their own size limits. Mail comes from an outside sender, so event runs cannot use personal integration accounts, even when they run as the creator.
 
 Gmail is polled, so the setup is a consent screen and nothing else.
 
@@ -369,8 +395,12 @@ is, so the setup is again a consent screen.
 
 1. **Register an app** in the Microsoft Entra admin center: a web redirect URI of
    `{FRONTEND_URL}/api/me/mcp-connections/oauth/callback`, a client secret, and
-   the delegated Microsoft Graph permissions `Mail.Read`, `Mail.Read.Shared` and
-   `offline_access`. None of them needs an administrator's consent.
+   the delegated Microsoft Graph permissions `Mail.Read`, `Mail.Read.Shared`,
+   `Mail.ReadWrite`, `Mail.ReadWrite.Shared` and `offline_access`. None of them
+   needs an administrator's consent. The two `ReadWrite` permissions are for the
+   [Mark a message](reference/workflow-nodes.md#outlook-message-mark) workflow
+   step. A connection made before they were asked for keeps reading, and is
+   reconnected to allow writing.
 2. **Store it in Vault** as a **Microsoft OAuth app** secret
    (`microsoft_oauth_app`): the tenant id or domain, the client id and the secret's
    value. Use `organizations` as the tenant only for an app registered as
@@ -617,6 +647,30 @@ there is not one; a trigger under **GitHub** has exactly one, added by the
 platform when the trigger was created.
 
 ### Setting up the App (once per organization)
+
+**Manifest wizard (recommended).** From `backend/`, run:
+
+```bash
+uv run agenticos cmd github-app-setup --base-url https://agents.example.com \
+  --org ORGANIZATION_UUID --name "AgenticOS triggers" --github-org YOUR_GITHUB_ORG
+```
+
+The command asks for a short-lived AgenticOS access token with `secrets:view` and `secrets:edit`
+(hidden input, or `--access-token-file`), then creates a temporary registration
+form. Open that file in the browser and approve the private app on GitHub.
+The state-bound callback listens only on localhost; generated PEM/webhook
+credentials go straight to the selected organization's Vault, never a file.
+Choose fewer events with repeated `--event` flags; all permissions are read-only.
+Install the returned app URL on selected repositories, then connect its installation
+ID as in steps 4–5 below. No App is registered until you approve on GitHub.
+
+Run it on the browser's own machine. For SSH, use `--callback-port 8765`, forward
+that port to the server's localhost and copy the temporary HTML file to your own
+machine before opening it. The default timeout is 15 minutes. If registration or
+Vault storage is not confirmed, inspect GitHub App settings and Vault before
+starting again; an unknown write is not automatically repeated.
+
+**Manual alternative:**
 
 1. **Register the App** at [github.com/settings/apps](https://github.com/settings/apps)
    (or your organization's equivalent).
@@ -889,3 +943,6 @@ Two ways through it:
 - A sender filter fires only on mail the sender's domain signed.
 - A schedule's time of day is read in its time zone, yours by default.
 - On a laptop, reach for **Run now** before you reach for a tunnel.
+
+
+Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.

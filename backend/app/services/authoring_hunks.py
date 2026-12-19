@@ -303,17 +303,25 @@ def current_override(
 
 
 def _with_override(
-    spec: AgentSpec, index: int, tool_id: str, override: ToolOverride | None
-) -> AgentSpec:
+    spec: AgentSpec, index: int, tool_id: str, name: str | None, description: str | None
+) -> tuple[AgentSpec, ToolOverride]:
+    """`spec` with the tool's name and description set, and the override it now holds.
+
+    A proposal changes prompt surface only, so whatever else the override holds -
+    who sees the tool's calls - is kept as the author set it.
+    """
     binding = spec.capabilities[index]
     overrides = dict(binding.tool_overrides)
-    if override is None:
+    override = overrides.get(tool_id, ToolOverride()).model_copy(
+        update={"name": name, "description": description}
+    )
+    if override == ToolOverride():
         overrides.pop(tool_id, None)
     else:
         overrides[tool_id] = override
     capabilities = list(spec.capabilities)
     capabilities[index] = binding.model_copy(update={"tool_overrides": overrides})
-    return spec.model_copy(update={"capabilities": capabilities})
+    return spec.model_copy(update={"capabilities": capabilities}), override
 
 
 def apply_tool(spec: AgentSpec, hunk: SpecProposalHunk) -> tuple[AgentSpec, dict[str, str]] | None:
@@ -322,11 +330,18 @@ def apply_tool(spec: AgentSpec, hunk: SpecProposalHunk) -> tuple[AgentSpec, dict
     index, name, description = current_override(spec, hunk.capability_id or "", tool_id)
     if index is None or (name, description) != (hunk.base_name, hunk.base_description):
         return None
-    override = ToolOverride(
-        name=hunk.new_name if hunk.new_name is not None else name,
-        description=hunk.new_description if hunk.new_description is not None else description,
+    changed, override = _with_override(
+        spec,
+        index,
+        tool_id,
+        hunk.new_name if hunk.new_name is not None else name,
+        hunk.new_description if hunk.new_description is not None else description,
     )
-    return _with_override(spec, index, tool_id, override), override.model_dump(exclude_none=True)
+    return changed, {
+        key: value
+        for key, value in override.model_dump(exclude_none=True).items()
+        if key in ("name", "description")
+    }
 
 
 def undo_tool(spec: AgentSpec, hunk: SpecProposalHunk) -> AgentSpec | None:
@@ -336,11 +351,7 @@ def undo_tool(spec: AgentSpec, hunk: SpecProposalHunk) -> AgentSpec | None:
     accepted = hunk.accepted_override or {}
     if index is None or (name, description) != (accepted.get("name"), accepted.get("description")):
         return None
-    if hunk.base_name is None and hunk.base_description is None:
-        return _with_override(spec, index, tool_id, None)
-    return _with_override(
-        spec, index, tool_id, ToolOverride(name=hunk.base_name, description=hunk.base_description)
-    )
+    return _with_override(spec, index, tool_id, hunk.base_name, hunk.base_description)[0]
 
 
 def apply_field(spec: AgentSpec, hunk: SpecProposalHunk, value: Any) -> AgentSpec | None:

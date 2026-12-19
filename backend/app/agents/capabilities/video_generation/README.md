@@ -2,9 +2,10 @@
 
 Exposes one tool, `generate_video`, which makes a short video from a description
 and returns a reference to the clip. The video is made by the provider the binding
-chose - Google Gemini Omni, ByteDance Seedance on BytePlus, xAI Grok Imagine or
-Alibaba Wan today - stored organization-scoped, and played to the user by the
-interface, exactly where a generated image would be shown (#2260).
+chose - Google Gemini Omni, ByteDance Seedance on BytePlus, xAI Grok Imagine,
+Alibaba Wan or Wan on the Giky API today - stored organization-scoped, and played
+to the user by the interface, exactly where a generated image would be shown
+(#2260).
 
 ## Layout
 
@@ -64,12 +65,12 @@ becomes part of the host the key is sent to (#2350).
 
 ## A job, not a request
 
-Three of the four providers take a job and are polled for it; Gemini answers in
+Every provider but Gemini takes a job and is polled for it; Gemini answers in
 the request. Either way the tool call waits for the clip, with the step's spinner
 running, the way a picture is waited for - a minute or several. The wait is
 bounded by `timeout_seconds`. A job past it is cancelled where the provider
-allows it (BytePlus, while it is still queued), and the call is answered, not
-retried: xAI and Alibaba document no cancel, so their job may still finish and be
+allows it (BytePlus and Giky, while it is still queued), and the call is
+answered, not retried: xAI and Alibaba document no cancel, so their job may still finish and be
 billed, and a second attempt would be billed again.
 
 It is not a background job that outlives the run. A cancelled run cancels the
@@ -83,12 +84,15 @@ Every provider bills by the second, at a rate set by the resolution, so the
 catalog holds a dated price per second per resolution and the tool asks the budget
 with the clip's price before submitting. Gemini Omni decides its own length, so a
 clip there is priced at the model's longest before the call - the most it can
-cost - and booked at that, because Gemini reports no length. The others report the
-length they made, and that is what is booked. A job the provider refused is not
-booked. One that was submitted and then timed out or was cancelled, or was made
-but could not be fetched, is booked at its estimate: none of the four reports a
-charge for one, so the estimate is a ceiling rather than a figure from the
-provider - which is the gap to check against a provider's console.
+cost - and booked at that, because Gemini reports no length. Giky reports what
+it charged once a task settles (`billed_usd`), and that is what is booked. The
+others report the length they made, and that is what is booked. A job the
+provider refused is not booked, nor is one Giky confirms cancelling. One that was
+submitted and then timed out or was cancelled, or was made but could not be
+fetched, is booked at Giky's settled charge where it gave one and otherwise at
+its estimate: the other providers report no charge for one, so the estimate is a
+ceiling rather than a figure from the provider - which is the gap to check
+against a provider's console.
 
 ## What it deliberately does not do
 
@@ -107,7 +111,7 @@ provider - which is the gap to check against a provider's console.
 | Provider refused the request, rate limiting, or down | `steer` - worth one more try |
 | Key refused, model dropped from the catalog, budget spent | Returned - only the author or the operator can fix it |
 | Content policy refused the prompt or image | Returned - a retry prompt on a refusal invites a way around it |
-| Not ready within `timeout_seconds` | Returned and booked at its estimate - a retry is billed again, and the job may still be |
+| Not ready within `timeout_seconds` | Returned, and booked at its estimate once a job was submitted, unless the provider confirmed the cancel - a retry is billed as a new video, and the job may still be |
 
 Only the provider's error code is logged (`provider_error_code.py`); its error
 text is neither logged nor passed to the model.

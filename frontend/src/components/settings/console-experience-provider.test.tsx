@@ -147,6 +147,7 @@ it("adopts role presentation without exposing stale choices after a failed read"
       navigation_available: ["chat", "inbox"],
       organization_navigation: ["chat"],
       navigation: ["chat"],
+      settings_in_search: false,
       preferences: {},
       notices_available: {},
       organization_notices: {},
@@ -156,6 +157,7 @@ it("adopts role presentation without exposing stale choices after a failed read"
   };
   const view = render(content);
   expect(screen.getByTestId("presentation").textContent).toContain('"navigation":["chat"]');
+  expect(screen.getByTestId("presentation")).toHaveTextContent('"settingsInSearch":false');
   expect(env.client.invalidateQueries).not.toHaveBeenCalled();
   env.data = {
     ...env.data,
@@ -183,6 +185,45 @@ it("adopts role presentation without exposing stale choices after a failed read"
   expect(screen.getByTestId("presentation").textContent).toContain('"problem":true');
   screen.getByRole("button", { name: "Retry presentation" }).click();
   expect(env.refetch).toHaveBeenCalled();
+});
+
+it("hands the sidebar what the organization offers and the person's selection hides", () => {
+  env.data = {
+    availability: DEFAULT_CHAT_HOME,
+    organization_defaults: {},
+    preferences: {},
+    effective: DEFAULT_CHAT_HOME,
+    reminders: {
+      availability: true,
+      organization_defaults: {},
+      preferences: {},
+      effective: { enabled: true, snooze_days: 1 },
+    },
+    presentation: {
+      simple_navigation: [],
+      navigation_available: ["chat", "inbox", "agents", "skills"],
+      organization_navigation: ["chat", "inbox", "agents"],
+      navigation: ["chat"],
+      preferences: { navigation: ["chat", "skills"] },
+      notices_available: {},
+      organization_notices: {},
+      desktop_install_prompt: false,
+      product_notices: true,
+    },
+  };
+  const view = render(content);
+  // Skills is outside the organization's offer, so it is not the person's to unhide.
+  expect(screen.getByTestId("presentation").textContent).toContain(
+    '"hiddenNavigation":["inbox","agents"]',
+  );
+
+  env.error = new Error("Unavailable");
+  view.rerender(
+    <ConsoleExperienceProvider>
+      <Probe />
+    </ConsoleExperienceProvider>,
+  );
+  expect(screen.getByTestId("presentation").textContent).not.toContain("hiddenNavigation");
 });
 
 vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => env.client }));

@@ -11,6 +11,7 @@ from app.db.models.skill_improvement import SkillImprovementIteration, SkillImpr
 from app.db.models.skill_version import SkillVersion
 from app.schemas.authoring import InstructionChange
 from app.services import authoring_hunks
+from app.services.improvement_search import variant_hunks
 from app.services.skill_improvement import (
     SkillStanding,
     _starter,
@@ -86,6 +87,31 @@ class TestFilter:
             {"hunk_id": str(overlapping.id), "reason": "overlaps"},
             {"hunk_id": str(second.id), "reason": "repeated"},
         ]
+
+    @pytest.mark.parametrize(
+        ("body", "variant"),
+        [
+            (
+                "# Skill\nStep one.\nStep two.\nStep three.\nStep four.\n",
+                "# Skill\nStep one.\nCheck it.\nStep two.\nStep three.\nCheck it.\nStep four.\n",
+            ),
+            (
+                "# Skill\n- Be concise.\nStep two.\n- Be concise.\nStep four.\n",
+                "# Skill\n- Be brief.\nStep two.\n- Be brief.\nStep four.\n",
+            ),
+        ],
+    )
+    def test_a_search_variant_making_one_change_at_two_places_is_checked_whole(self, body, variant):
+        base = SkillVersion(id=uuid.uuid4(), description="Steps.", content=body)
+        hunks = [
+            SpecProposalHunk(id=uuid.uuid4(), **columns)
+            for columns in variant_hunks(body, variant, rationale="", kind=HunkKind.SKILL_BODY)
+        ]
+
+        kept, dropped = filtered(hunks, base)
+
+        assert len(hunks) == 2 and dropped == []
+        assert candidate_text(base, kept) == ("Steps.", variant)
 
     def test_an_edit_with_no_text_to_show_is_dropped_before_anybody_decides(self):
         blank = _description("  ")

@@ -1,106 +1,314 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
+import { Button, Skeleton } from "@/components/ui";
 import { SuggestionPriority } from "./suggestion-priority";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useSuggestions } from "@/hooks/use-suggestions";
+import { useActionPhrase } from "@/hooks/use-approval-action";
 import { usePendingApprovals } from "@/hooks/use-pending-approvals";
+import { useSuggestions } from "@/hooks/use-suggestions";
 import { ROUTES } from "@/lib/constants";
-import { SuggestionMark, urgentFirst, useSuggestionSource } from "./suggestion-actions";
-
 import { suggestionChatPrompt } from "@/lib/suggestion-chat-prompt";
+import { timeAgo } from "@/lib/utils";
+import {
+  SuggestionMark,
+  urgentFirst,
+  useSuggestionActions,
+  useSuggestionSource,
+} from "./suggestion-actions";
 
-import styles from "./chat-home-inbox.module.css";
+/** How many of each queue the composer offers; the Inbox page lists the rest. */
+const PREVIEW_LIMIT = 3;
 
-const PREVIEW_LIMIT = 2;
-const INBOX_FRAME = "chat-home-inbox chat-home-hints chat-composer-width flex min-h-40 flex-col";
-
-/** A priority-ordered preview of the same findings and proposals the Inbox shows. */
-export function ChatHomeInbox({ onDiscuss }: { onDiscuss: (prompt: string) => void }) {
+/**
+ * What the start of a chat has waiting: approvals first, since a run is stopped
+ * on them, then the platform's suggestions, the one that cannot wait first.
+ */
+function useHomeInbox() {
   const suggested = useSuggestions();
   const pending = usePendingApprovals();
+  const steps = pending.steps.slice(0, PREVIEW_LIMIT);
+  const tools = pending.tools.slice(0, PREVIEW_LIMIT);
+  const suggestions = urgentFirst(
+    suggested.suggestions.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
+  ).slice(0, PREVIEW_LIMIT);
+  return {
+    suggested,
+    pending,
+    steps,
+    tools,
+    suggestions,
+    count: steps.length + tools.length + suggestions.length,
+  };
+}
+
+interface Entry {
+  key: string;
+  mark: ReactNode;
+  /** Who or what it is from, and when - the row's tooltip, since the line has no room. */
+  from: string;
+  title: ReactNode;
+  actions: ReactNode;
+}
+
+/**
+ * The Inbox inside the composer on a new chat (#3959): one line over the text,
+ * one thing at a time, swiped or scrolled sideways and decided where it stands. It belongs to the
+ * start of a chat only - the page stops drawing it once a message is sent - and
+ * on a phone it steps aside while the keyboard is up (`data-typing`).
+ *
+ * The line keeps its height while the queues load (a skeleton) and when they are
+ * empty (the page reserves it, `data-empty`), so the greeting and the composer
+ * never move when something arrives.
+ *
+ * An approval opens where its arguments are shown: approving a tool by its name
+ * alone is a rubber stamp, and a line in the composer has no room for them.
+ */
+export function ChatHomeInbox({
+  agentId,
+  onDiscuss,
+}: {
+  agentId: string | null;
+  onDiscuss: (prompt: string) => void;
+}) {
+  const { suggested, pending, steps, tools, suggestions, count } = useHomeInbox();
   const t = useTranslations("chat.homeInbox");
+  const ts = useTranslations("chat.suggestions");
   const common = useTranslations("common");
   const inbox = useTranslations("inbox");
+  const nav = useTranslations("nav");
   const draft = useTranslations("inbox.chatDraft");
+  const runs = useTranslations("pages.runs");
+  const review = useTranslations("dashboard.widgets.approvals");
+  const tTime = useTranslations("time");
+  const locale = useLocale();
+  const action = useActionPhrase();
   const { sourceOf } = useSuggestionSource();
-  const loading = suggested.isLoading || pending.isLoading;
+  const { take, notNow, dialog } = useSuggestionActions(agentId);
+  const [position, setPosition] = useState(0);
+  const trackRef = useRef<HTMLUListElement>(null);
   const failed = suggested.error || pending.error;
-  const hasCachedContent = suggested.suggestions.length > 0 || pending.count > 0;
-  const items = urgentFirst(
-    suggested.suggestions.toSorted((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)),
-  ).slice(0, PREVIEW_LIMIT - Number(pending.count > 0));
-  if (!loading && !failed && !hasCachedContent)
-    return <div className={INBOX_FRAME} aria-hidden="true" />;
+  const loading = suggested.isLoading || pending.isLoading;
+
+  if (!count && !failed)
+    return (
+      <>
+        {loading ? <ChatHomeInboxSkeleton /> : <ChatHomeInboxReserve />}
+        {dialog}
+      </>
+    );
+
+  const shield = <ShieldCheck className="text-warning size-4" aria-hidden />;
+  const reviewLink = (href: string) => (
+    <Button asChild size="sm" variant="ghost" className="rounded-full font-semibold">
+      <Link href={href}>{review("review")}</Link>
+    </Button>
+  );
+  const entries: Entry[] = [
+    ...steps.map((step) => ({
+      key: `step-${step.id}`,
+      mark: shield,
+      from: step.workflow_name,
+      title: step.title,
+      actions: reviewLink(ROUTES.INBOX),
+    })),
+    ...tools.map((request) => {
+      const detail = action(request.tool_id);
+      return {
+        key: `tool-${request.id}`,
+        mark: shield,
+        from: request.subagent_name ?? request.agent_name ?? runs("anAgent"),
+        title: detail.charAt(0).toUpperCase() + detail.slice(1),
+        actions: reviewLink(
+          pending.decidesAll
+            ? `${ROUTES.RUNS}?tab=approvals&run=${encodeURIComponent(request.run_id)}`
+            : ROUTES.INBOX,
+        ),
+      };
+    }),
+    ...suggestions.map((item) => ({
+      key: item.id,
+      mark: <SuggestionMark suggestion={item} className="size-5 rounded-md [&>svg]:size-3.5" />,
+      from: `${sourceOf(item)?.name ?? inbox(`source.${item.kind}`)} · ${timeAgo(item.created_at, tTime, locale)}`,
+      // The title asks about it in this chat, as the Inbox's own rows do.
+      title: (
+        <button
+          type="button"
+          className="hover:text-foreground/80 flex max-w-full min-w-0 items-center text-start"
+          onClick={() => onDiscuss(suggestionChatPrompt(item, draft))}
+        >
+          {item.urgent && (
+            <>
+              <SuggestionPriority className="me-1.5 max-sm:hidden" />
+              <span
+                data-urgent-dot
+                className="bg-warning me-2 size-1.5 shrink-0 rounded-full sm:hidden"
+                aria-hidden
+              />
+            </>
+          )}
+          <span className="truncate">{item.title}</span>
+        </button>
+      ),
+      actions: (
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="rounded-full font-semibold"
+            onClick={() => void take(item)}
+          >
+            {ts(`take.${item.kind}`)}
+          </Button>
+          {/* A phone's line keeps the title readable: Not now is in the Inbox. */}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={ts("notNow")}
+            title={ts("notNow")}
+            className="text-muted-foreground size-7 rounded-full !px-0 max-sm:hidden"
+            onClick={() => void notNow(item)}
+          >
+            <X className="size-4" aria-hidden />
+          </Button>
+        </>
+      ),
+    })),
+  ];
+  const shown = Math.min(position, Math.max(entries.length - 1, 0));
+  // A mouse has no swipe: the arrows turn the track a whole item at a time.
+  const turn = (step: 1 | -1) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rtl = getComputedStyle(track).direction === "rtl";
+    track.scrollBy({ left: step * (rtl ? -1 : 1) * track.clientWidth });
+  };
+  const retry = () => {
+    void suggested.refetch();
+    void pending.refetch();
+  };
+  const arrow =
+    "text-muted-foreground hover:text-foreground hover:bg-muted flex size-6 items-center justify-center rounded-full opacity-0 transition-opacity group-hover/inbox:opacity-100 focus-visible:opacity-100 disabled:pointer-events-none disabled:group-hover/inbox:opacity-40 touch:hidden";
 
   return (
-    <section className={INBOX_FRAME} aria-label={t("title")} aria-busy={loading}>
-      {!loading && pending.count > 0 && (
-        <Link
-          href={pending.decidesAll ? "/runs?tab=approvals" : ROUTES.INBOX}
-          aria-label={t("approvals", { count: pending.count })}
-          className="text-muted-foreground hover:text-foreground mb-2 inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs pointer-coarse:min-h-11"
+    <section data-chat-home-inbox data-no-edge-swipe aria-label={nav("inbox")} aria-busy={loading}>
+      {failed && !count ? (
+        <div
+          className="text-muted-foreground flex h-9 items-center gap-2 px-1 text-xs"
+          role="status"
         >
-          <ShieldCheck className="size-3.5 shrink-0" aria-hidden />
-          {t("approvalsLabel")}
-          <span className="tabular-nums">{pending.count}</span>
-        </Link>
-      )}
-      {loading ? (
-        <div aria-hidden>
-          <Skeleton className="h-14 rounded-md" />
-          <Skeleton className="h-14 rounded-md" />
+          <p className="truncate">{t("failed")}</p>
+          <button
+            type="button"
+            className="text-foreground touch:min-h-11 shrink-0 underline"
+            onClick={retry}
+          >
+            {common("retry")}
+          </button>
         </div>
       ) : (
-        <>
+        <div className="group/inbox flex items-center gap-1">
+          <ul
+            ref={trackRef}
+            className="chat-home-inbox-track min-w-0 flex-1"
+            onScroll={(event) => {
+              const track = event.currentTarget;
+              if (!track.clientWidth) return;
+              // WebKit can report elastic overscroll past the first item.
+              const rtl = getComputedStyle(track).direction === "rtl";
+              const page = Math.round(
+                (rtl ? -track.scrollLeft : track.scrollLeft) / track.clientWidth,
+              );
+              setPosition(Math.max(0, Math.min(page, entries.length - 1)));
+            }}
+          >
+            {entries.map((entry, index) => (
+              <li
+                key={entry.key}
+                aria-label={t("position", { index: index + 1, total: entries.length })}
+                title={entry.from}
+                className="flex h-9 min-w-0 items-center gap-2 px-1"
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center">
+                  {entry.mark}
+                </span>
+                <div className="min-w-0 flex-1 text-sm">{entry.title}</div>
+                <div className="flex shrink-0 items-center gap-1.5 [&_a,&_button]:h-7 [&_a,&_button]:px-2.5 [&_a,&_button]:text-xs">
+                  {entry.actions}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {/* What is shown was loaded earlier: say so where it is, and retry. */}
           {failed && (
-            <div className="chat-home-inbox-notice" role="status">
-              <p>{t(hasCachedContent ? "refreshFailed" : "failed")}</p>
+            <button
+              type="button"
+              aria-label={`${t("refreshFailed")} ${common("retry")}`}
+              title={t("refreshFailed")}
+              onClick={retry}
+              className="text-warning hover:bg-muted flex size-6 shrink-0 items-center justify-center rounded-full"
+            >
+              <RefreshCw className="size-3.5" aria-hidden />
+            </button>
+          )}
+          {entries.length > 1 && (
+            <div className="flex h-6 shrink-0 items-center gap-0.5">
               <button
                 type="button"
-                onClick={() => {
-                  void suggested.refetch();
-                  void pending.refetch();
-                }}
+                aria-label={t("previous")}
+                title={t("previous")}
+                disabled={shown === 0}
+                onClick={() => turn(-1)}
+                className={arrow}
               >
-                {common("retry")}
+                <ChevronLeft className="size-3.5 rtl:rotate-180" aria-hidden />
+              </button>
+              <span aria-hidden className="text-muted-foreground px-0.5 text-xs tabular-nums">
+                {t("counter", { index: shown + 1, total: entries.length })}
+              </span>
+              <button
+                type="button"
+                aria-label={t("next")}
+                title={t("next")}
+                disabled={shown === entries.length - 1}
+                onClick={() => turn(1)}
+                className={arrow}
+              >
+                <ChevronRight className="size-3.5 rtl:rotate-180" aria-hidden />
               </button>
             </div>
           )}
-          {items.length > 0 ? (
-            <ol>
-              {items.map((item) => (
-                <li key={item.id} className={`chat-home-timeline-entry ${styles.entry}`}>
-                  <button
-                    type="button"
-                    className={`chat-home-inbox-topic ${styles.topic}`}
-                    onClick={() => onDiscuss(suggestionChatPrompt(item, draft))}
-                  >
-                    <SuggestionMark suggestion={item} className="chat-home-inbox-source" />
-                    <span className="chat-home-inbox-copy">
-                      <span className="sr-only">
-                        {sourceOf(item)?.name ?? inbox(`source.${item.kind}`)}
-                      </span>
-                      <span className="chat-home-inbox-title">{item.title}</span>
-                      {item.urgent && <SuggestionPriority />}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </>
+        </div>
       )}
-      <Link
-        href="/inbox"
-        className="text-muted-foreground hover:text-brand mt-auto inline-flex min-h-9 items-center gap-1.5 self-end rounded-md px-2 text-xs"
-      >
-        {t("openInbox")}
-        <ArrowRight className="size-3.5" aria-hidden />
-      </Link>
+      {dialog}
     </section>
   );
+}
+
+/** The line while what is waiting - or whether the person shows it at all - loads. */
+export function ChatHomeInboxSkeleton() {
+  const nav = useTranslations("nav");
+  return (
+    <section data-chat-home-inbox aria-label={nav("inbox")} aria-busy>
+      <div className="flex h-9 items-center gap-2 px-1" aria-hidden>
+        <Skeleton className="size-5 rounded-md" />
+        <Skeleton className="h-3.5 max-w-64 flex-1" />
+        <Skeleton className="ms-auto h-7 w-16 rounded-full" />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Nothing waiting, or the Inbox turned off: no line, but its height stays
+ * above the box (`data-empty` in chat-layout.css) so the composer is where
+ * it would be with one.
+ */
+export function ChatHomeInboxReserve() {
+  return <section data-chat-home-inbox data-empty aria-hidden />;
 }

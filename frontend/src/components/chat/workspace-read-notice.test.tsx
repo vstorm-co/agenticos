@@ -74,8 +74,8 @@ it("describes a missing archive honestly without suggesting a connection repair"
   expect(screen.getByRole("status")).toHaveTextContent(
     "Workspace has not been created yet or is no longer retained",
   );
-  expect(screen.getByText(/attach a file with \+ in the message box/)).toBeVisible();
-  expect(screen.getByText(/Previously saved files may no longer be available/)).toBeVisible();
+  expect(screen.getByText(/Attach a file with \+/)).toBeVisible();
+  expect(screen.getByText(/Earlier files may be gone/)).toBeVisible();
   expect(screen.queryByRole("link", { name: "Sandbox connections" })).toBeNull();
   expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
 });

@@ -13,7 +13,12 @@ from pydantic_ai.exceptions import UserError
 from pydantic_ai.providers.openai_chatgpt import OpenAIChatGPTCredentials
 
 from app.agents.chatgpt_plan import ChatGPTPlanProvider
-from app.agents.model_resolver import ResolvedCredential, build_model, build_with_fallbacks
+from app.agents.model_resolver import (
+    ProfileFallback,
+    ResolvedCredential,
+    build_model,
+    build_with_fallbacks,
+)
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.secret_kinds import (
     OpenAIChatGPTSecret,
@@ -277,7 +282,7 @@ async def test_vault_rotation_uses_compare_and_swap_and_preserves_connection_gen
     )
     monkeypatch.setattr(plan.organization_secret_repo, "get", AsyncMock(return_value=row))
     monkeypatch.setattr(plan.organization_secret_repo, "get_locked", AsyncMock(return_value=row))
-    monkeypatch.setattr(plan.member_repo, "get", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(plan.member_repo, "get_active", AsyncMock(return_value=MagicMock()))
     update = AsyncMock()
     monkeypatch.setattr(plan.organization_secret_repo, "update", update)
     source = VaultChatGPTCredentials(
@@ -311,7 +316,9 @@ async def test_model_construction_requires_a_durable_official_source_and_has_no_
     with pytest.raises(BadRequestError, match="durable"):
         build_model(credential, "gpt-6.1-sol")
     with pytest.raises(BadRequestError, match="fallback"):
-        build_with_fallbacks((credential, "gpt-6.1-sol"), [(credential, "gpt-6.1-sol")])
+        build_with_fallbacks(
+            (credential, "gpt-6.1-sol"), [ProfileFallback(credential, "gpt-6.1-sol")]
+        )
     source = VaultChatGPTCredentials(organization_id=uuid4(), secret_id=uuid4(), generation=uuid4())
     model = build_model(
         ResolvedCredential(provider="openai_chatgpt", secret=value, chatgpt_source=source),
@@ -499,7 +506,7 @@ async def test_the_vault_source_refuses_removed_or_replaced_authority(
     )
     monkeypatch.setattr(
         plan.member_repo,
-        "get",
+        "get_active",
         AsyncMock(return_value=None if reason == "membership" else MagicMock()),
     )
     source = VaultChatGPTCredentials(
@@ -599,7 +606,13 @@ async def test_shared_profiles_cannot_lend_the_official_owners_grant_to_another_
     ctx, _, _, _ = setup
     row = MagicMock(id=uuid4(), owner_user_id=ctx.user_id, authorization_generation=uuid4())
     monkeypatch.setattr(plan.organization_secret_repo, "get", AsyncMock(return_value=row))
-    monkeypatch.setattr(plan.member_repo, "get", AsyncMock(return_value=MagicMock(role="owner")))
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_app_admin=False)),
+    )
+    monkeypatch.setattr(
+        plan.member_repo, "get_active", AsyncMock(return_value=MagicMock(role="owner"))
+    )
     monkeypatch.setattr(plan, "resolve_access", AsyncMock(return_value=True))
     source = VaultChatGPTCredentials(
         organization_id=ctx.organization_id,
@@ -620,7 +633,7 @@ async def test_shared_profiles_cannot_lend_the_official_owners_grant_to_another_
     row.authorization_generation = uuid4()
     assert not await source.visible_to(ctx.user_id)
     row.authorization_generation = source.generation
-    plan.member_repo.get.return_value = None
+    plan.member_repo.get_active.return_value = None
     assert not await source.visible_to(ctx.user_id)
 
 
@@ -768,7 +781,7 @@ async def test_the_vault_source_refuses_a_registration_from_another_installation
         kind="openai_chatgpt",
     )
     monkeypatch.setattr(plan.organization_secret_repo, "get", AsyncMock(return_value=row))
-    monkeypatch.setattr(plan.member_repo, "get", AsyncMock(return_value=MagicMock()))
+    monkeypatch.setattr(plan.member_repo, "get_active", AsyncMock(return_value=MagicMock()))
     registration.host_id = uuid4()
     source = VaultChatGPTCredentials(
         organization_id=ctx.organization_id,

@@ -22,6 +22,7 @@ from uuid import uuid4
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.agents.failures import ASK_ALL_OWNER_LOST_CONFIGURATION
 from app.api import deps
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import AgentRun
@@ -52,6 +53,8 @@ async def _client(service: MagicMock) -> AsyncIterator[AsyncClient]:
         ]
     )
     app.dependency_overrides[deps.get_skill_service] = lambda: skills
+    outcomes = MagicMock(list_for_run=AsyncMock(return_value=[]))
+    app.dependency_overrides[deps.get_run_outcome_service] = lambda: outcomes
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             yield client
@@ -491,7 +494,29 @@ async def test_run_listing_exposes_unlinked_asker_separately_from_publisher_auth
         "platform": "mattermost",
         "name": "@participant",
         "bot_name": None,
+        "handle": None,
     }
     assert detail.status_code == 200, detail.text
     assert detail.json()["asked_in_chat"] == item["asked_in_chat"]
     assert service.run_chat_askers.await_count == 2
+
+
+async def test_a_run_still_waiting_lists_its_reason_apart_from_failures() -> None:
+    run = TestTheDownRatedMarkerReachesTheRow._run()
+    run.status = "awaiting_approval"
+    run.error = ASK_ALL_OWNER_LOST_CONFIGURATION
+    service = _service()
+    service.list_runs = AsyncMock(return_value=([run], 1))
+    service.down_rated_run_ids = AsyncMock(return_value=set())
+    service.run_chat_askers = AsyncMock(return_value={})
+    service.get_run = AsyncMock(return_value=run)
+    service.trace_url = AsyncMock(return_value=None)
+    service.neighbor_run_ids = AsyncMock(return_value=(None, None))
+    async with _client(service) as client:
+        listed = await client.get("/api/v1/runs")
+        detail = await client.get(f"/api/v1/runs/{run.id}")
+    assert listed.status_code == 200, listed.text
+    assert detail.status_code == 200, detail.text
+    [item] = listed.json()["items"]
+    for body in (item, detail.json()):
+        assert (body["error"], body["waiting_reason"]) == (None, ASK_ALL_OWNER_LOST_CONFIGURATION)

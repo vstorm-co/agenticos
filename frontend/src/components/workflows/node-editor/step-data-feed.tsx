@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
 import { useWorkflowRun, useWorkflowRuns } from "@/hooks";
 import { stepDataOf, type StepData } from "@/lib/workflows/step-data";
 import { isRunTerminal } from "@/lib/workflows/types";
@@ -72,14 +75,34 @@ function RunFeed({
   watched: boolean;
   accept: (runId: string, createdAt: string | null, data: Record<string, StepData>) => void;
 }) {
-  const { run, nodes } = useWorkflowRun(runId);
+  const { run, nodes, graph } = useWorkflowRun(runId);
   const finishTesting = useWorkflowEditorStore((state) => state.finishTesting);
 
   useEffect(() => {
-    const data = stepDataOf(runId, nodes);
+    const data = stepDataOf(runId, nodes, graph);
     if (run !== null && Object.keys(data).length > 0)
       accept(runId, run.created_at ?? run.started_at, data);
-  }, [runId, run, nodes, accept]);
+  }, [runId, run, nodes, graph, accept]);
+
+  const t = useTranslations("workflows");
+  const testing = run === null ? watched : !isRunTerminal(run.status) && run.mode === "test";
+  useEffect(() => {
+    if (!testing) return;
+    // The canvas menu, the details switch and the output pane all write to the same draft.
+    return useWorkflowEditorStore.subscribe((next, prev) => {
+      if (!next.graph || !prev.graph || next.graph.nodes === prev.graph.nodes) return;
+      const before = new Map(prev.graph.nodes.map((node) => [node.id, node]));
+      const changed = next.graph.nodes.some((node) => {
+        const old = before.get(node.id);
+        return (
+          old &&
+          (Boolean(node.disabled) !== Boolean(old.disabled) ||
+            (node.pinned_output ?? null) !== (old.pinned_output ?? null))
+        );
+      });
+      if (changed) toast.info(t("testChangeNextRun"), { id: "workflow-next-test" });
+    });
+  }, [testing, t]);
 
   const ended = watched && run !== null && isRunTerminal(run.status);
   useEffect(() => {

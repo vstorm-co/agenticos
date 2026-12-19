@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, Plus } from "lucide-react";
+import { ImportResourceDialog } from "@/components/portability/resource-import-dialog";
+import { Upload, Lock, Plus } from "lucide-react";
 import { ProjectIcon as FolderKanban } from "@/components/icons/product-icons";
 import { useTranslations } from "next-intl";
 
@@ -9,7 +10,7 @@ import { PageHeader } from "@/components/dashboard/page-header";
 import { CreateProjectDialog } from "@/components/projects/create-project-dialog";
 import { ProjectCard } from "@/components/projects/project-card";
 import { CatalogLoading } from "@/components/states/catalog-loading";
-import { EmptyState, ErrorState } from "@/components/states";
+import { ErrorState } from "@/components/states";
 import {
   Button,
   ListCard,
@@ -34,6 +35,8 @@ import { Perm } from "@/types/permissions";
  */
 export default function ProjectsPage() {
   const t = useTranslations("projects");
+  const tp = useTranslations("portability");
+  const [importOpen, setImportOpen] = useState(false);
   const tc = useTranslations("common");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -47,7 +50,7 @@ export default function ProjectsPage() {
     limit: PAGE_SIZE,
   });
   const { can, isLoading: isLoadingPermissions } = usePermissions();
-  const canCreate = can(Perm.projectsEdit);
+  const canCreate = can(Perm.projectsCreate);
   const isSearching = search.trim() !== "";
 
   const header = (
@@ -56,10 +59,20 @@ export default function ProjectsPage() {
       description={t("pageDescription")}
       actions={
         canCreate ? (
-          <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t("newProject")}
-          </Button>
+          <>
+            <Button
+              data-tour="projects-import"
+              variant="outline"
+              onClick={() => setImportOpen(true)}
+            >
+              <Upload className="size-4" />
+              {tp("importProjectTitle")}
+            </Button>
+            <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("newProject")}
+            </Button>
+          </>
         ) : undefined
       }
     />
@@ -69,7 +82,9 @@ export default function ProjectsPage() {
     return (
       <div className="flex flex-1 flex-col space-y-4">
         {header}
-        <EmptyState icon={Lock} title={t("cannotSee")} description={t("askForAccess")} />
+        <ListCard namedByPage fill empty title={t("title")}>
+          <ListCardEmpty icon={Lock} title={t("cannotSee")} description={t("askForAccess")} />
+        </ListCard>
       </div>
     );
   }
@@ -77,6 +92,9 @@ export default function ProjectsPage() {
   return (
     <div className="flex flex-1 flex-col space-y-4">
       {header}
+      {importOpen && (
+        <ImportResourceDialog open={importOpen} onOpenChange={setImportOpen} rootKind="project" />
+      )}
       <ListCard
         layout="grid"
         fill
@@ -119,19 +137,6 @@ export default function ProjectsPage() {
             icon={FolderKanban}
             title={isSearching ? t("noMatches") : t("noProjectsYet")}
             description={isSearching ? t("searchedNames") : t("noProjectsHint")}
-            cta={
-              canCreate && !isSearching
-                ? {
-                    label: (
-                      <>
-                        <Plus className="h-3.5 w-3.5" />
-                        {t("newProject")}
-                      </>
-                    ),
-                    onClick: () => setCreateOpen(true),
-                  }
-                : undefined
-            }
           />
         ) : (
           <>

@@ -46,7 +46,7 @@ export function VoiceCallSummary({
   return (
     <div
       className={cn(
-        "bg-card my-2.5 flex items-start gap-3 rounded-[14px] border px-3.5 py-3",
+        "bg-card my-2.5 flex items-center gap-3 rounded-[14px] border px-3.5 py-3",
         view === "dropped" && "border-destructive/35 bg-destructive/[0.07]",
       )}
     >
@@ -59,18 +59,20 @@ export function VoiceCallSummary({
       >
         <Icon className="h-4 w-4" aria-hidden />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="text-[13.5px] font-semibold">{title}</p>
         <p className="text-muted-foreground mt-0.5 text-[12.5px]">
           {view === "dropped"
             ? t("failure.dropped")
             : t("view.summary.turns", { count: call.savedTurns })}
         </p>
-        <Button type="button" variant="outline" size="sm" className="mt-2.5" onClick={onCallAgain}>
-          <Phone aria-hidden />
-          {limit ? t("view.summary.newCall") : t("callAgain")}
-        </Button>
       </div>
+      {/* Beside the words rather than a row of its own under them: the card is
+          a receipt, and the one thing to do with it is this. */}
+      <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={onCallAgain}>
+        <Phone aria-hidden />
+        {limit ? t("view.summary.newCall") : t("callAgain")}
+      </Button>
     </div>
   );
 }

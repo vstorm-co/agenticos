@@ -1,12 +1,15 @@
 "use client";
 
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useWorkingStore } from "@/stores/working-store";
 
 import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
-import { useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
-import { Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
+import { useId, useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson } from "@/types";
 import type { PublishedModel } from "@/types/agents";
 import {
@@ -18,26 +21,51 @@ import {
   useWorkflows,
 } from "@/hooks";
 import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
-import { AgentPicker, isChattable } from "./agent-picker";
+import { AgentPicker, isChattable, isRunnable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
-import { useSavedChatControls } from "@/hooks/use-saved-chat-controls";
+import {
+  locksAskAll,
+  useChatModelOverride,
+  useSavedChatControls,
+} from "@/hooks/use-saved-chat-controls";
 import { ChatControls } from "./chat-controls";
 import { useMainChat, useMinimalComposer } from "./main-chat-context";
-import { useChatHomeOptions } from "@/components/settings/console-experience-provider";
+import {
+  useChatHomeOptions,
+  useConsolePresentation,
+} from "@/components/settings/console-experience-provider";
 import { DEFAULT_CHAT_HOME } from "@/lib/console-experience-api";
-import { ChatHomeInbox } from "./chat-home-inbox";
+import { ChatHomeInbox, ChatHomeInboxReserve, ChatHomeInboxSkeleton } from "./chat-home-inbox";
 import { PersonalModelConnection } from "./personal-model-connection";
-import { SheetRow } from "./composer-sheet";
+import { ActionSheetRow } from "@/components/ui/action-sheet";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatRoomBar } from "./chat-room-bar";
 import { TypingIndicator } from "./typing-indicator";
+import { usePeopleMentions } from "@/hooks/use-people-mentions";
+import { useChatParticipants } from "@/hooks/use-chat-participants";
 import { useProjectMentions } from "@/hooks/use-project-mentions";
 import type { PageComment } from "./browser-comment";
-import { ChatInput, type ComposerDraft, type IncomingFiles } from "./chat-input";
+import {
+  ChatInput,
+  type ComposerDraft,
+  type IncomingFiles,
+  type StopBrowserDictation,
+} from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
-import { ProjectChip } from "./project-chip";
-import { UsageMeter } from "./usage-meter";
+import { ChatProjectPicker, useChatProject } from "./chat-project";
+import { contextWindowDenominator } from "./context-window";
+import {
+  UsageMeter,
+  UsageReadings,
+  UsageRing,
+  UsageSummary,
+  useUsageReadings,
+} from "./usage-meter";
+import { ComposerModel } from "./chat-layout";
+import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
+import { usePhoneChatBarSlot, usePhoneChatBarTitle } from "./phone-chat-bar";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -52,10 +80,13 @@ import { useWorkOnStore } from "@/stores/work-on-store";
 import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
+import type { ComposerCall } from "./composer-sheet";
+import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
+import { MentionShareDialog } from "./mention-share-dialog";
 import { useComputerAccessOnUse, useLocalAccessGate } from "@/hooks/use-local-access-gate";
 import { CompactionNotice } from "./compaction-notice";
 import { ForkedFrom } from "./forked-from";
@@ -77,6 +108,7 @@ import type {
   Compaction,
   ConnectionRequest,
   PersonalServiceGap,
+  Conversation,
   ConversationCost,
   ConversationForkOrigin,
   Decision,
@@ -103,7 +135,9 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useOnline } from "@/hooks/use-online";
 import { offlineAvailable } from "@/lib/offline/device-cache";
 import { useSlashCommands } from "@/hooks";
+import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { useChatViewport } from "@/hooks/use-chat-viewport";
+import { useLinkedMessage } from "@/hooks/use-linked-message";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
 import { useAgentDictation } from "@/hooks/use-agent-dictation";
 import { usePermissions, useVoiceReadiness, useVoiceSession, type VoiceSession } from "@/hooks";
@@ -130,32 +164,6 @@ import {
 } from "@/components/voice/voice-call-view";
 import type { VoiceTransport } from "@/types/voice";
 
-/**
- * How many tokens the model that will answer next accepts, or `null`.
- *
- * The denominator of the context gauge, and deliberately not stored with the
- * reading it divides: how much history there is survives a model change, what
- * share of a window that is does not. A history of 500,000 tokens is half of a
- * 1M-context model and 390% of a 128K one, and the second is a request the
- * provider refuses outright — so the figure has to move the moment somebody
- * switches, which it does because this is read from the current selection.
- *
- * The override the picker holds first, then the agent's own published model.
- * `null` where neither can say, and the gauge is then not drawn at all: a share
- * against an assumed window is a guess presented as a measurement, and the guess
- * errs in the direction that lets a run reach the ceiling.
- */
-function useContextWindow(modelProfileId: string | null): number | null {
-  const { profiles } = useModelProviders();
-  const { agents } = useAgents({ includeArchived: true });
-  const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-
-  if (modelProfileId !== null) {
-    return profiles.find((profile) => profile.id === modelProfileId)?.context_length ?? null;
-  }
-  return agents.find((agent) => agent.id === selectedAgentId)?.context_window_tokens ?? null;
-}
-
 /** A prompt to send for the reader, once - the AI Architect widget's bubbles. */
 export interface ChatPrompt {
   /** Distinguishes two sends of the same words. */
@@ -167,6 +175,7 @@ interface ChatContainerProps {
   composerDraft?: ComposerDraft;
   /** Keep the welcome screen out of a saved conversation's initial load. */
   requestedConversationId?: string | null;
+  requestedMessageId?: string | null;
   /** A saved question opened from Inbox. */
   requestedQuestionRunId?: string | null;
   /** Sent as soon as the socket is up, once per `id` (#2063). */
@@ -179,6 +188,8 @@ interface ChatContainerProps {
   incomingFiles?: IncomingFiles | null;
   /** The Builder's test panel: what answers, and that every turn is a test (#2074). */
   testing?: ChatTesting;
+  /** The console page behind a chat drawn over it, sent as context with each turn (#3904). */
+  page?: string | null;
   /** Questions kept to ask again after each change, pinned from the conversation (#2075). */
   pins?: PinnedPrompts;
   /**
@@ -201,12 +212,14 @@ export interface PinnedPrompts {
 export function ChatContainer({
   composerDraft,
   requestedConversationId = null,
+  requestedMessageId = null,
   requestedQuestionRunId = null,
   prompt = null,
   emptyState,
   agentFixed = false,
   incomingFiles = null,
   testing,
+  page = null,
   pins,
   holdSending = false,
 }: ChatContainerProps = {}) {
@@ -229,14 +242,29 @@ export function ChatContainer({
   } = useConversationStore();
   const rereadMessages = useChatStore((state) => state.rereadMessages);
   const chatApi = useChatStore.useApi();
-  // The model override the picker holds, mirrored here because the context gauge
-  // is a share of *its* window rather than of the agent's default.
+  // The model the picker holds (or the member-setup default). The gauge divides
+  // by the tighter of that model's window and the explicit compaction override.
   const { modelProfileId } = useSavedChatControls();
-  const contextWindow = useContextWindow(modelProfileId);
+  const { can } = usePermissions();
   const { agents, isLoading: agentsLoading } = useAgents({ includeArchived: true });
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
+  const askAllLocked = locksAskAll(selectedAgent);
   const agentModel = selectedAgent?.published_model ?? null;
+  const { profiles } = useModelProviders();
+  const effectiveProfileId = useChatModelOverride(
+    selectedAgent,
+    can(Perm.modelsManage),
+    modelProfileId,
+    profiles,
+  );
+  const contextWindow =
+    effectiveProfileId === null
+      ? (selectedAgent?.context_window_tokens ?? null)
+      : contextWindowDenominator(
+          profiles.find((profile) => profile.id === effectiveProfileId)?.context_length ?? null,
+          selectedAgent?.compaction_window_override ?? null,
+        );
   const agentCapabilities = selectedAgent?.published_capabilities ?? null;
   // Deliberately unfiltered, which is what calling this with no arguments
   // means. The sidebar's copy of this list is narrowed by whatever is in its
@@ -256,6 +284,18 @@ export function ChatContainer({
     markRead,
     forkConversation,
   } = useConversations();
+  const linkedMessageId =
+    requestedConversationId === currentConversationId ? requestedMessageId : null;
+  useLinkedMessage(
+    linkedMessageId,
+    currentMessages[0]?.id,
+    linkedMessageId &&
+      hasEarlierMessages &&
+      !isLoadingEarlier &&
+      !currentMessages.some((message) => message.id === linkedMessageId)
+      ? loadEarlierMessages
+      : undefined,
+  );
   const prevConversationIdRef = useRef<string | null | undefined>(undefined);
   const mainChat = useMainChat();
   const pendingProjectId = useConversationStore((state) => state.pendingProjectId);
@@ -273,20 +313,23 @@ export function ChatContainer({
   const listed = conversations.find((conversation) => conversation.id === currentConversationId);
   const notListed = currentConversationId !== null && listed === undefined;
   const meId = useAuthStore((state) => state.user?.id);
-  // Naming the first turn is not opening an unknown thread: the socket has
-  // just confirmed creation, before its row reaches the sidebar's query.
+  // The socket has confirmed creation. Read the new chat's metadata without
+  // making the first turn wait for either metadata or the sidebar.
   const newlyCreated = notListed && createdConversationId === currentConversationId;
   const executionTarget = useWorkOnStore(
     (state) =>
       state.executionFor(currentConversationId, listed?.project_id ?? pendingProjectId) ?? "agent",
   );
-  const needsAccess =
-    currentConversationId !== null && !newlyCreated && (notListed || listed?.user_id !== meId);
+  const needsAccess = currentConversationId !== null && (notListed || listed?.user_id !== meId);
   const access = useConversationAccess(currentConversationId, needsAccess);
+  const accessKnown = newlyCreated || access.known;
+  const openConversation = access.conversation ?? listed;
+  const ownsOpenConversation =
+    openConversation?.user_id != null && openConversation.user_id === meId;
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
-  const readOnly = isArchived || viewOnly || !access.known;
+  const readOnly = isArchived || viewOnly || !accessKnown;
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -324,10 +367,7 @@ export function ChatContainer({
   // opening whether or not it was unread, because a read is also who has seen
   // it - a project chat lists its readers - and a teammate's chat is in nobody's
   // list but its owner's, so it never reads as unread to anyone else.
-  const openConversation = conversations.find(
-    (conversation) => conversation.id === currentConversationId,
-  );
-  const openIsUnread = openConversation?.unread === true || sharedConversation?.unread === true;
+  const openIsUnread = listed?.unread === true || sharedConversation?.unread === true;
   const readOnOpen = useRef<string | null>(null);
   useEffect(() => {
     if (!currentConversationId) return;
@@ -336,7 +376,7 @@ export function ChatContainer({
     void markRead(currentConversationId);
   }, [currentConversationId, openIsUnread, markRead]);
 
-  const handleConversationCreated = useCallback(() => {
+  const handleConversationListable = useCallback(() => {
     fetchConversations();
   }, [fetchConversations]);
 
@@ -484,6 +524,8 @@ export function ChatContainer({
     isConnected,
     isProcessing,
     isStopping,
+    isFollowingOtherTurn,
+    canSteer,
     canStopParked,
     compacting,
     compactionImpossible,
@@ -492,6 +534,7 @@ export function ChatContainer({
     detachedTurnPending,
     leftTurnPending,
     acknowledgeDetachedTurn,
+    recheckTurn,
     personalGaps,
     lastUsage,
     delegations,
@@ -525,21 +568,32 @@ export function ChatContainer({
     reportVisual,
   } = useChat({
     conversationId: currentConversationId,
+    askAllLocked,
     requestedQuestionRunId:
       currentConversationId === requestedConversationId ? requestedQuestionRunId : null,
-    onConversationCreated: handleConversationCreated,
+    onConversationListable: handleConversationListable,
     onTurnSaved: handleTurnSaved,
     onTurnInterrupted: handleTurnInterrupted,
     testing,
     workspaceTarget: executionTarget,
+    page,
+  });
+  // Only installed clients have a sealed outbox. In a tab, reloading
+  // otherwise loses follow-ups that are waiting for an answer.
+  const queueGuard = useId();
+  useUnsavedChanges(queueGuard, {
+    dirty: queuedMessages.length > 0 && !offlineAvailable(),
+    discard: clearQueued,
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.
-  const sendMessage = useLocalAccessGate(sendChatMessage, selectedAgent, {
-    selectedAgentId,
-    metadataPending: agentsLoading,
-    projectId: openConversation?.project_id,
-  });
+  const sendMessage = useAiConsentGuard(
+    useLocalAccessGate(sendChatMessage, selectedAgent, {
+      selectedAgentId,
+      metadataPending: agentsLoading,
+      projectId: listed?.project_id,
+    }),
+  );
   useComputerAccessOnUse({
     pending: readOnly ? null : pendingComputerAccess,
     respond: sendComputerAccessResponse,
@@ -551,7 +605,6 @@ export function ChatContainer({
 
   // A message addressed to a workflow goes to it instead of the agent: the
   // picker's choice, read from the same cached list the picker shows.
-  const { can } = usePermissions();
   const { workflows } = useWorkflows({ enabled: can(Perm.workflowsRun) });
   const selectedWorkflowId = useAgentSelectionStore((state) => state.selectedWorkflowId);
   const selectedWorkflow =
@@ -559,16 +612,22 @@ export function ChatContainer({
     null;
   const workflowChat = useWorkflowChat({
     createConversation,
-    onConversationCreated: handleConversationCreated,
+    onConversationCreated: handleConversationListable,
   });
 
-  // The reader pressing the notice's button has gone to look for the answer, so
-  // the notice stops saying one is on its way. The re-read is the same one a
-  // reconnect does; only the acknowledgement is extra.
-  const handleRecheck = useCallback(() => {
-    acknowledgeDetachedTurn();
-    handleTurnInterrupted();
-  }, [acknowledgeDetachedTurn, handleTurnInterrupted]);
+  const handleRecheck = useCallback(async () => {
+    recheckTurn();
+    void refreshConversations();
+    const checked = currentConversationId ? await rereadConversation(currentConversationId) : false;
+    if (checked) acknowledgeDetachedTurn();
+    return checked;
+  }, [
+    currentConversationId,
+    recheckTurn,
+    refreshConversations,
+    rereadConversation,
+    acknowledgeDetachedTurn,
+  ]);
 
   // An answer being written under a session this tab does not hold (#2108): the
   // question was asked, then the tab closed, the app quit or the page reloaded,
@@ -584,7 +643,8 @@ export function ChatContainer({
     runningSince !== null &&
     !isProcessing &&
     !callActive(voice) &&
-    messages.at(-1)?.role === "user";
+    messages.at(-1)?.role === "user" &&
+    !messages.at(-1)?.runFailed;
   // And fetch the answer when that run ends, rather than waiting for a reload:
   // the run's end clears `running_since`, and the transcript is where it landed.
   //
@@ -594,7 +654,8 @@ export function ChatContainer({
   const runningIn = useRef<{ id: string | null; running: boolean }>({ id: null, running: false });
   // The conversation whose run ended without writing an answer.
   const [lostIn, setLostIn] = useState<string | null>(null);
-  const answered = messages.at(-1)?.role === "assistant";
+  const last = messages.at(-1);
+  const answered = !!last?.runFailed || (last?.role === "assistant" && !last.socketDropped);
   const hasForegroundTurn = isProcessing || callActive(voice);
   useEffect(() => {
     if (!isProcessing || !runningSince || !currentConversationId) return;
@@ -626,7 +687,8 @@ export function ChatContainer({
         // clears every message and briefly replaces the transcript with a loader.
         await rereadConversation(id);
         if (!waiting) return;
-        if (useConversationStore.getState().currentMessages.at(-1)?.role === "assistant") return;
+        const tail = useConversationStore.getState().currentMessages.at(-1);
+        if (tail?.role === "assistant" || tail?.run_status === "failed") return;
       }
       // The run ended and wrote nothing: its process died under it and the
       // stale-run sweep closed it. No answer is coming, so say that instead.
@@ -644,7 +706,8 @@ export function ChatContainer({
     lostIn === currentConversationId &&
     runningSince === null &&
     !isProcessing &&
-    unanswered?.role === "user"
+    unanswered?.role === "user" &&
+    !unanswered.runFailed
       ? unanswered.content
       : null;
   const askAgain = useCallback(
@@ -685,7 +748,7 @@ export function ChatContainer({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentTurnSpacerRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
-  const { dockHeight, bindScroller } = useChatViewport({
+  const { dockHeight, bindScroller, behind, jumpToLatest } = useChatViewport({
     conversationId: currentConversationId,
     messages,
     sentTurnId,
@@ -759,9 +822,19 @@ export function ChatContainer({
     if (isProcessing) void refreshConversations();
   }, [isProcessing, refreshConversations]);
 
+  // The sidebar's Agents says the agent is working the moment a turn starts and
+  // free the moment it ends, rather than at the next poll.
+  const turnAtWork = useRef(isProcessing);
+  useEffect(() => {
+    if (turnAtWork.current === isProcessing) return;
+    turnAtWork.current = isProcessing;
+    void queryClient.invalidateQueries({ queryKey: ["agents", "presence"] });
+  }, [isProcessing, queryClient]);
+
   const { commands: slashCommands } = useSlashCommands();
 
-  // A message sent while the draft is still saving goes out once it has landed.
+  // A message sent while the draft is still saving goes out once it has landed,
+  // and one that names another agent once that agent is picked.
   // A ref, not state: releasing it is a send, not something to render.
   const held = useRef<Parameters<typeof sendMessage> | null>(null);
   const send = useCallback(
@@ -769,11 +842,29 @@ export function ChatContainer({
       // Typing on after a call: its summary has said its piece, and would otherwise
       // sit under the new turn.
       dismissCall();
-      if (selectedWorkflow) void workflowChat.send(selectedWorkflow, content);
+      // An agent brought in with `@` answers this message and the ones after it,
+      // as if picked: the frame is built from the picker when it goes out.
+      const named = mentions?.find((mention) => mention.kind === "participant");
+      if (named && named.id !== selectedAgentId) {
+        selectAgent(named.id);
+        // `sendMessage` checks this computer's access for the agent picked
+        // until now; the named one's check takes the message once it is picked.
+        held.current = [content, fileIds, files, mentions];
+        return;
+      }
+      if (selectedWorkflow && !named) void workflowChat.send(selectedWorkflow, content);
       else if (holdSending) held.current = [content, fileIds, files, mentions];
       else sendMessage(content, fileIds, files, mentions);
     },
-    [sendMessage, holdSending, dismissCall, selectedWorkflow, workflowChat],
+    [
+      sendMessage,
+      holdSending,
+      dismissCall,
+      selectedWorkflow,
+      workflowChat,
+      selectAgent,
+      selectedAgentId,
+    ],
   );
   useEffect(() => {
     if (held.current === null || holdSending) return;
@@ -782,26 +873,54 @@ export function ChatContainer({
     sendMessage(...waiting);
   }, [holdSending, sendMessage]);
 
+  // Sends again the question an answer replied to - or, given the question
+  // itself (its run failed before answering), that question.
   const handleRegenerate = useCallback(
-    (assistantMessageId: string) => {
-      const idx = messages.findIndex((m) => m.id === assistantMessageId);
+    (messageId: string) => {
+      const idx = messages.findIndex((m) => m.id === messageId);
       if (idx < 0) return;
-      for (let i = idx - 1; i >= 0; i--) {
+      for (let i = idx; i >= 0; i--) {
         const m = messages[i];
         if (m?.role === "user") {
-          sendMessage(m.content, m.fileIds, m.files, m.mentions);
+          const ownPrompt = !m.sender || m.sender.user_id === meId;
+          if (!ownPrompt && m.fileIds?.length) return;
+          const answer = messages[idx];
+          const target = answer?.runFailed ? answer.agentId : undefined;
+          const retryOf =
+            ownPrompt && !m.isTemporaryId && (answer?.runFailed || m.fileIds?.length)
+              ? m.id
+              : undefined;
+          // Participant mentions take priority over the picker on the server.
+          // Replaying them would start the chain again at its first agent.
+          const mentions = target
+            ? m.mentions?.filter((item) => item.kind !== "participant")
+            : m.mentions;
+          const args: Parameters<typeof sendMessage> = [
+            m.content,
+            m.fileIds,
+            m.files,
+            mentions,
+            retryOf,
+          ];
+          if (target && target !== selectedAgentId) {
+            selectAgent(target);
+            held.current = args;
+          } else sendMessage(...args);
           return;
         }
       }
     },
-    [messages, sendMessage],
+    [messages, sendMessage, selectedAgentId, selectAgent, meId],
   );
 
-  const forkableConversation = access.conversation ?? openConversation;
-  const ownsOpenConversation =
-    (forkableConversation?.user_id != null && forkableConversation.user_id === meId) ||
-    forkableConversation?.can_fork_routine_log === true;
-  const openId = forkableConversation?.id;
+  // Only the original sender may reuse a saved attachment in a shared chat.
+  const lastPrompt = messages.findLast((message) => message.role === "user");
+  const otherMembersFile =
+    lastPrompt?.sender && lastPrompt.sender.user_id !== meId && lastPrompt.fileIds?.length;
+
+  const canForkOpenConversation =
+    ownsOpenConversation || openConversation?.can_fork_routine_log === true;
+  const openId = openConversation?.id;
   const forking = useRef(false);
   const [forkingMessageId, setForkingMessageId] = useState<string | null>(null);
   const handleFork = useCallback(
@@ -854,6 +973,7 @@ export function ChatContainer({
     <>
       <LocalAccessDialog />
       <ChatUI
+        askAllLocked={askAllLocked}
         composerDraft={composerDraft}
         hasEarlierMessages={hasEarlierMessages}
         isLoadingEarlier={isLoadingEarlier}
@@ -862,13 +982,6 @@ export function ChatContainer({
         present={present}
         typing={typing}
         onTyping={notifyTyping}
-        // Not a project's chat: who reads one is the project's to say, so a
-        // conversation share would invite nobody - the project's Share does.
-        ownsConversation={
-          openConversation !== undefined &&
-          openConversation.user_id === meId &&
-          !openConversation.project_id
-        }
         isConnected={isConnected}
         isProcessing={isProcessing}
         compacting={compacting}
@@ -918,12 +1031,13 @@ export function ChatContainer({
           (currentConversationId !== null && isConversationLoading && messages.length === 0)
         }
         isArchived={isArchived}
+        ownConversation={ownsOpenConversation ? openConversation : null}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
-          access.failed
+          access.failed && !newlyCreated
             ? "error"
-            : !access.known
+            : !accessKnown
               ? "checking"
               : (listed?.origin ?? access.conversation?.origin) === "routine"
                 ? "routine"
@@ -931,6 +1045,10 @@ export function ChatContainer({
         }
         onRetryAccess={access.retry}
         sendMessage={send}
+        missingRecipient={
+          !selectedWorkflow &&
+          (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
+        }
         steers={steers}
         // Kept here as well as pushed into the hook, because the context gauge is a
         // share of *this* model's window: a switch has to move the figure at once,
@@ -942,10 +1060,10 @@ export function ChatContainer({
         // Only into the hook: nothing on screen is a share of it, unlike the
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly ? undefined : handleRegenerate}
-        onFork={ownsOpenConversation && access.known ? handleFork : undefined}
+        onRegenerate={readOnly || otherMembersFile ? undefined : handleRegenerate}
+        onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
-        forkedFrom={forkableConversation?.forked_from ?? null}
+        forkedFrom={openConversation?.forked_from ?? null}
         onOpenForkSource={(id) => void selectConversation(id)}
         pins={pins}
         slashContext={slashContext}
@@ -954,12 +1072,14 @@ export function ChatContainer({
         onCancelQueued={cancelQueued}
         onRetryQueued={retryQueued}
         onResumeQueued={resumeQueued}
-        onSendQueuedNow={sendQueuedNow}
+        onSendQueuedNow={canSteer ? sendQueuedNow : undefined}
         onMoveQueued={moveQueued}
         transcriptRef={transcriptRef}
         bindScroller={bindScroller}
         dockRef={dockRef}
         dockHeight={dockHeight}
+        behindLatest={behind}
+        onJumpToLatest={jumpToLatest}
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
         onResumeDecisions={sendResumeDecisions}
@@ -972,6 +1092,7 @@ export function ChatContainer({
         onConnectionResponse={sendConnectionResponse}
         onStop={stopGeneration}
         isStopping={isStopping}
+        isFollowingOtherTurn={isFollowingOtherTurn}
         canStopParked={canStopParked}
         voice={voice}
         onStartCall={startCall}
@@ -992,6 +1113,8 @@ interface EnvironmentControls {
 }
 
 interface ChatUIProps {
+  /** The selected agent hides calls this person may not see; see `locksAskAll`. */
+  askAllLocked: boolean;
   environmentControls?: EnvironmentControls;
   composerDraft?: ComposerDraft;
   hasEarlierMessages: boolean;
@@ -1025,7 +1148,7 @@ interface ChatUIProps {
   /** Ask the unanswered question again. */
   onAskAgain?: () => void;
   /** Read the transcript again, for the notice above. */
-  onRecheck?: () => void;
+  onRecheck?: () => Promise<boolean | undefined>;
   /** The agent's personal MCP services this person cannot reach, drawn as a card with the button that connects one. */
   personalGaps: PersonalServiceGap[];
   /** What the last turn cost, drawn under the input. Null until one has run. */
@@ -1055,8 +1178,6 @@ interface ChatUIProps {
   typing: ChatPerson[];
   /** The reader typed - for the room to hear. */
   onTyping: () => void;
-  /** Whether the reader started it, and so may share it. */
-  ownsConversation: boolean;
   /**
    * How many turns have finished. Bumped so the file panel re-reads when the
    * files could have changed, rather than polling for a change it can be told
@@ -1069,10 +1190,13 @@ interface ChatUIProps {
   isLoadingConversation?: boolean;
   /** True for an archived conversation - the composer is closed with a notice. */
   isArchived?: boolean;
+  /** The open conversation when it is the reader's own: its actions are offered beside the chat. */
+  ownConversation?: Conversation | null;
   viewOnly?: boolean;
   readOnly: boolean;
   accessState?: "checking" | "error" | "routine";
   onRetryAccess: () => void;
+  missingRecipient: boolean;
   sendMessage: (
     content: string,
     fileIds?: string[],
@@ -1105,6 +1229,9 @@ interface ChatUIProps {
   bindScroller: (element: HTMLDivElement | null) => void;
   dockRef: React.RefObject<HTMLDivElement | null>;
   dockHeight: number;
+  /** Whether the newest message is well below what is in view. */
+  behindLatest?: boolean;
+  onJumpToLatest?: () => void;
   sentTurnSpacerRef: React.RefObject<HTMLDivElement | null>;
   pendingApproval?: PendingApproval | null;
   onResumeDecisions?: (decisions: Decision[], requests?: ActionRequest[]) => void;
@@ -1118,6 +1245,7 @@ interface ChatUIProps {
   onConnectionResponse?: (connected: boolean) => void;
   onStop?: () => void;
   isStopping?: boolean;
+  isFollowingOtherTurn?: boolean;
   canStopParked?: boolean;
   /** The voice call this page holds (#54): its bar stands in for the composer while it is on. */
   voice: VoiceSession;
@@ -1144,6 +1272,7 @@ function ChatUI(props: ChatUIProps) {
 }
 
 function ChatUIContent({
+  askAllLocked,
   environmentControls,
   hasEarlierMessages,
   isLoadingEarlier,
@@ -1152,7 +1281,6 @@ function ChatUIContent({
   present,
   typing,
   onTyping,
-  ownsConversation,
   isConnected,
   isProcessing,
   compacting,
@@ -1178,10 +1306,12 @@ function ChatUIContent({
   attachments,
   isLoadingConversation,
   isArchived,
+  ownConversation = null,
   viewOnly = false,
   readOnly,
   accessState,
   onRetryAccess,
+  missingRecipient,
   sendMessage,
   onModelProfileChange,
   onApprovalModeChange,
@@ -1204,6 +1334,8 @@ function ChatUIContent({
   bindScroller,
   dockRef,
   dockHeight,
+  behindLatest = false,
+  onJumpToLatest,
   sentTurnSpacerRef,
   pendingApproval,
   onResumeDecisions,
@@ -1216,6 +1348,7 @@ function ChatUIContent({
   onConnectionResponse,
   onStop,
   isStopping = false,
+  isFollowingOtherTurn = false,
   canStopParked = false,
   voice,
   onStartCall,
@@ -1227,6 +1360,8 @@ function ChatUIContent({
   onVisualReport,
 }: ChatUIProps) {
   const composerFocusRequest = useConversationStore((state) => state.composerFocusRequest);
+  // A new chat receiving its first server ID is still the same draft scope.
+  const createdId = useConversationStore((state) => state.createdConversationId);
   const t = useTranslations("chat");
   const latestRoutineAnswer = messages.findLast(
     (message) =>
@@ -1240,6 +1375,8 @@ function ChatUIContent({
   );
   const mainChat = useMainChat();
   const minimalComposer = useMinimalComposer();
+  // The AI Architect's window: its composer carries the chat's shield and ⋯.
+  const architect = minimalComposer && !mainChat;
   const tDictation = useTranslations("chat.dictation");
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const selectedAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
@@ -1294,9 +1431,11 @@ function ChatUIContent({
   const serverDictating =
     engine === "server" && (dictationState.phase === "requesting" || recordingPhase);
   // The browser's recognition, while it listens: how to stop it, from the composer.
-  const [stopBrowserDictation, setStopBrowserDictation] = useState<(() => void) | null>(null);
+  const [stopBrowserDictation, setStopBrowserDictation] = useState<StopBrowserDictation | null>(
+    null,
+  );
   const onListeningChange = useCallback(
-    (stop: (() => void) | null) => setStopBrowserDictation(() => stop),
+    (stop: StopBrowserDictation | null) => setStopBrowserDictation(() => stop),
     [],
   );
   const browserLevel = useAudioLevel(stopBrowserDictation ? mic.stream : null);
@@ -1305,8 +1444,13 @@ function ChatUIContent({
   const [drafting, setDrafting] = useState(false);
   const nextSteps = drafting ? [] : nextStepsOf(messages, isProcessing);
   const [projectPickerOpen, setProjectPickerOpen] = useState(false);
+  const chatProject = useChatProject(conversationId, !agentFixed);
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
+  // Teammates, whom a message can be for (#3746); a Builder test is nobody's to read.
+  const peopleMentions = usePeopleMentions(conversationId, !testingDraft);
+  // Other agents `@` can bring into the chat: each answers as itself when named.
+  const participants = useChatParticipants(!agentFixed && !testingDraft);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -1335,6 +1479,7 @@ function ChatUIContent({
   );
   const onCall = callActive(voice);
   const startCall = () => {
+    stopBrowserDictation?.("abort");
     if (dictationState.phase !== "idle") cancelDictation();
     onStartCall(readiness?.transport ?? voice.call.transport ?? "webrtc");
   };
@@ -1381,7 +1526,7 @@ function ChatUIContent({
             <BrowserDictationPill
               subtle={minimalComposer}
               level={browserLevel}
-              onDone={stopBrowserDictation}
+              onDone={() => stopBrowserDictation()}
             />
           ),
         }
@@ -1392,10 +1537,16 @@ function ChatUIContent({
   // person has since put it.
   const callButtonRef = useRef<HTMLSpanElement>(null);
   const continueInText = useRef(false);
+  const phoneLayout = usePhoneLayout();
   useFocusAfterCall(onCall, (lost) => {
     if (continueInText.current) {
       dockRef.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus();
-    } else if (lost) callButtonRef.current?.querySelector("button")?.focus();
+    } else if (lost) {
+      const target =
+        callButtonRef.current?.querySelector("button") ??
+        dockRef.current?.querySelector<HTMLButtonElement>("[data-chat-attach-trigger]");
+      target?.focus({ preventScroll: true });
+    }
     continueInText.current = false;
   });
   const endForText = () => {
@@ -1410,6 +1561,7 @@ function ChatUIContent({
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
   const { user: authUser } = useAuthStore();
   const callAgent = knownAgents.find((agent) => agent.id === selectedAgentId);
+  const router = useConsoleRouter();
   // A spoken turn's time until its saved message brings its own. Captions
   // arrive only once the call is live, which is when it has a start.
   const callStartedAt = useMemo(() => new Date(voice.call.startedAt ?? 0), [voice.call.startedAt]);
@@ -1463,10 +1615,59 @@ function ChatUIContent({
       })),
     [messages, agentNames, authUser, t],
   );
-  // The same query the file panel beside the transcript makes, so the fill under the
-  // input costs nothing extra - and appears when a conversation is *opened* rather than
-  // after the next turn reports one.
+  // The usage meter and closed Files button share the default listing. Only
+  // the open panel needs to resolve and read a specific file location.
   const { workspace } = useConversationWorkspace(conversationId);
+  const usageReadings = useUsageReadings({
+    usage: lastUsage,
+    workspace,
+    total: conversationCost,
+    contextWindow,
+  });
+  const conversationActions = ownConversation && !viewOnly ? ownConversation : null;
+  // On a phone the ⋯ sits in the bar over the transcript, and the workspace is a
+  // row in it: the folder button stays mounted, hidden, as the one that opens it.
+  const barSlot = usePhoneChatBarSlot();
+  usePhoneChatBarTitle(
+    conversationActions && !accessState ? conversationActions.title || t("newChat") : null,
+  );
+  const menuInBar = mainChat && phoneLayout && barSlot !== null;
+  const hasWorkspace = conversationId !== null && messages.length > 0;
+  const openWorkspace = () =>
+    filesSlot?.querySelector<HTMLButtonElement>('button[data-tour="chat-workspace-open"]')?.click();
+  const conversationDialogs = useOpenConversationDialogs(conversationActions);
+  // Everything about this chat that is not who answers or how much to be asked:
+  // one ⋯ in the composer, and the same ⋯ floating above a phone's transcript.
+  const chatMenu = (floating: boolean) => (
+    <ChatControls
+      floating={floating}
+      onModelProfileChange={onModelProfileChange}
+      onOpenWorkspace={(menuInBar || architect) && hasWorkspace ? openWorkspace : undefined}
+      agentCapabilities={agentCapabilities}
+      agentModel={agentModel}
+      attention={usageReadings.level !== "calm"}
+      usageSlot={usageReadings.empty ? undefined : <UsageReadings readings={usageReadings} />}
+      usageSummary={<UsageSummary readings={usageReadings} />}
+      conversation={
+        conversationActions
+          ? {
+              title: conversationActions.title || t("newChat"),
+              status: conversationActions.work_status ?? null,
+              actions: (close, phone) => (
+                <OpenConversationActions
+                  key={conversationActions.id}
+                  conversation={conversationActions}
+                  onRename={conversationDialogs.rename}
+                  onShare={conversationDialogs.share}
+                  onDone={close}
+                  phone={phone}
+                />
+              ),
+            }
+          : undefined
+      }
+    />
+  );
   // The composer floats over the transcript, which means the scroll area must
   // end where the dock begins or the last message hides behind it. The dock's height is not a constant - attachments,
   // banners and a growing textarea all change it - so it is measured.
@@ -1482,6 +1683,22 @@ function ChatUIContent({
   const [filesSlot, setFilesSlot] = useState<HTMLSpanElement | null>(null);
   const callReady = offerCall && readiness?.available === true;
   const callShown = offerCall && (readiness !== null || readinessFailed);
+  // The main chat's `+` menu offers the call as a row: a call, or - for somebody
+  // who can turn calls on - a muted row saying how, which opens the Voice card.
+  // Nobody else is shown a call they cannot make.
+  const callLabel = t("input.callAgent", { agent: callAgent?.name ?? t("rail.agent") });
+  const menuCall: ComposerCall | undefined =
+    !mainChat || onCall
+      ? undefined
+      : callReady
+        ? { label: callLabel, run: startCall, disabled: isProcessing || readOnly }
+        : readiness?.unavailable && agentCallsHref
+          ? {
+              label: callLabel,
+              off: t("input.callOff"),
+              run: () => router.push(agentCallsHref),
+            }
+          : undefined;
   // Hidden, not unmounted, during a call: the pill holds its controls, and focus
   // comes back here when it ends.
   const callButton = (
@@ -1499,12 +1716,20 @@ function ChatUIContent({
   );
   const configuredHome = useChatHomeOptions();
   const homeOptions = mainChat ? configuredHome : DEFAULT_CHAT_HOME;
+  // Until the person's home options load, the Inbox line is a skeleton rather
+  // than nothing: whichever way they turn out, the composer does not move.
+  const homePending = useConsolePresentation().pending;
   const showWorkspaceHome =
     !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
+  const contentRail = cn(
+    "mx-auto w-full",
+    compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
+  );
   return (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
+      <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
       <div
         style={{ containerName: "browser-layout visual-layout" }}
         className="@container/browser-layout relative flex h-full min-h-0 min-w-0 flex-1"
@@ -1525,38 +1750,28 @@ function ChatUIContent({
           )}
         >
           {mainChat && !viewOnly && !accessState && (
-            <div className="chat-floating-controls" data-chat-floating-controls>
+            <div
+              className="chat-floating-controls"
+              data-chat-floating-controls
+              data-in-bar={menuInBar || undefined}
+            >
               <span ref={setFilesSlot} data-chat-files className="contents" />
-              <div className="chat-floating-settings">
-                <ChatControls
-                  floating
-                  agentCapabilities={agentCapabilities}
-                  agentModel={agentModel}
-                  onModelProfileChange={onModelProfileChange}
-                  onApprovalModeChange={onApprovalModeChange}
-                  approvalDisabled={isProcessing || readOnly}
-                  usageSlot={
-                    <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                      <span>{t("input.contextUsed")}</span>
-                      <UsageMeter
-                        usage={lastUsage}
-                        workspace={workspace}
-                        total={conversationCost}
-                        contextWindow={contextWindow}
-                      />
-                    </div>
-                  }
-                />
-              </div>
+              {!menuInBar && <div className="chat-floating-settings">{chatMenu(true)}</div>}
             </div>
           )}
+          {menuInBar &&
+            barSlot &&
+            !viewOnly &&
+            !accessState &&
+            createPortal(chatMenu(true), barSlot)}
+          {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
           <div
             ref={bindScroller}
             data-chat-scroller
             className={cn(
-              "flex-1 scrollbar-thin overflow-y-auto [overflow-anchor:none]",
+              "flex-1 scrollbar-thin [scrollbar-gutter:stable_both-edges] overflow-y-auto [overflow-anchor:none]",
               showWorkspaceHome && "flex-none overflow-visible pb-0!",
             )}
             style={{
@@ -1576,18 +1791,15 @@ function ChatUIContent({
             <div
               ref={transcriptRef}
               data-transcript
-              className={cn(
-                compact ? "px-3 py-3 text-sm" : "mx-auto max-w-5xl px-2 py-4 sm:px-4 sm:py-6",
-              )}
+              data-main-transcript={mainChat || undefined}
+              className={cn(contentRail, compact ? "py-3 text-sm" : "py-4 sm:py-6")}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
               {conversationId && !compact && (
                 <ChatRoomBar
-                  conversationId={conversationId}
                   present={present}
                   meId={authUser?.id}
-                  canShare={ownsConversation}
                   className="sticky top-2 z-20 mb-3"
                 />
               )}
@@ -1599,7 +1811,8 @@ function ChatUIContent({
                     emptyState((picked) => sendMessage(picked))
                   ) : (
                     <ChatEmptyState
-                      showSuggestions={!drafting && homeOptions.starters}
+                      showSuggestions={!drafting && (homePending || homeOptions.starters)}
+                      startersPending={homePending}
                       showGreeting={homeOptions.greeting}
                       showDiscoveryHints={homeOptions.feature_hints}
                       suggestionsSlot={!compact ? homeHintsSlot : undefined}
@@ -1750,29 +1963,14 @@ function ChatUIContent({
               compact && "bg-background",
             )}
           >
-            <div data-chat-composer-region>
-              {/* Findings and approval decisions sit beside the composer. */}
-              {conversationId && !compact && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 sm:px-4">
-                  <OutcomeCards
-                    conversationId={conversationId}
-                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
-                  />
-                </div>
-              )}
-              {personalGaps.length > 0 && (
-                <div className="chat-composer-suggestions pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
-                  <ConnectServicesCard gaps={personalGaps} />
-                </div>
-              )}
-              {pendingApproval && onResumeDecisions && (
-                <div
-                  className={cn(
-                    "pointer-events-auto mx-auto w-full pb-2",
-                    compact ? "px-3" : "max-w-5xl px-2 sm:px-4",
-                  )}
-                >
-                  <div className="chat-composer-width">
+            {/* Floating decisions must not resize the measured dock or shift the transcript. */}
+            {pendingApproval && onResumeDecisions && (
+              <div
+                data-chat-approval-overlay
+                className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
+              >
+                <div className={contentRail}>
+                  <div className="chat-composer-width pointer-events-auto max-h-[min(50dvh,28rem)] overflow-y-auto overscroll-contain rounded-xl shadow-lg">
                     <ToolApprovalDialog
                       savedDecisions={pendingApproval.savedDecisions}
                       actionRequests={pendingApproval.actionRequests}
@@ -1783,9 +1981,44 @@ function ChatUIContent({
                     />
                   </div>
                 </div>
+              </div>
+            )}
+            {/* Back to the newest message, floating over the transcript just
+                above the composer, round as the phone app's own chrome is. */}
+            {behindLatest && onJumpToLatest && !(pendingApproval && onResumeDecisions) && (
+              <button
+                type="button"
+                onClick={onJumpToLatest}
+                aria-label={t("jumpToLatest")}
+                title={t("jumpToLatest")}
+                data-chat-jump-latest
+                className={cn(
+                  ROUND_CHROME,
+                  "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
+                )}
+              >
+                <ArrowDown aria-hidden />
+              </button>
+            )}
+            <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
+              {/* Findings sit beside the composer. */}
+              {conversationId && !compact && (
+                <div className={cn(contentRail, "pointer-events-auto")}>
+                  <OutcomeCards
+                    conversationId={conversationId}
+                    className="chat-composer-width max-h-40 overflow-y-auto overscroll-contain pb-2"
+                  />
+                </div>
+              )}
+              {personalGaps.length > 0 && (
+                <div
+                  className={cn(contentRail, "chat-composer-suggestions pointer-events-auto pb-2")}
+                >
+                  <ConnectServicesCard gaps={personalGaps} />
+                </div>
               )}
               {pendingConnection && onConnectionResponse && (
-                <div className="pointer-events-auto mx-auto w-full max-w-5xl px-2 pb-2 sm:px-4 sm:pb-2">
+                <div className={cn(contentRail, "pointer-events-auto pb-2")}>
                   <ConnectAccountPrompt
                     request={pendingConnection}
                     disabled={readOnly || !isConnected || isStopping}
@@ -1795,19 +2028,18 @@ function ChatUIContent({
               )}
               <div
                 className={cn(
-                  "pointer-events-auto mx-auto w-full",
+                  contentRail,
+                  "pointer-events-auto",
                   // Glass in the page: the answer scrolls on behind the composer,
                   // blurred, and the strip fades to the page by the caption under it
                   // so no line of text is ever cut in half behind the words.
                   compact
-                    ? "px-3 pt-1 pb-1.5"
-                    : "max-w-5xl bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] px-2 pb-2 sm:px-4 sm:pb-4",
+                    ? "pt-1 pb-1.5"
+                    : "bg-[linear-gradient(to_bottom,transparent_30%,var(--color-background)_62%)] pb-2 sm:pb-4",
                 )}
               >
-                {showDailyBriefing && homeOptions.inbox && (
-                  <ChatHomeInbox onDiscuss={composeSuggestion} />
-                )}
                 <InterruptedNotice
+                  key={conversationId}
                   interrupted={interrupted}
                   detached={detachedTurnPending}
                   left={leftTurnPending}
@@ -1825,7 +2057,7 @@ function ChatUIContent({
                     onRetry={onRetryQueued}
                     onResume={onResumeQueued}
                     waitingForNetwork={!isConnected}
-                    onSendNow={isProcessing && isConnected ? onSendQueuedNow : undefined}
+                    onSendNow={onSendQueuedNow}
                     onMove={onMoveQueued}
                   />
                 )}
@@ -1837,6 +2069,15 @@ function ChatUIContent({
                   <div
                     ref={setHomeHintsSlot}
                     className="chat-home-starters chat-composer-suggestions mb-4 empty:hidden"
+                  />
+                )}
+                {/* On a phone the composer starts where it stays, at the bottom,
+                    so the starters sit over it rather than under it. */}
+                {showDailyBriefing && phoneLayout && (
+                  <div
+                    ref={setHomeHintsSlot}
+                    data-chat-home-secondary
+                    className="chat-home-starters chat-home-hints chat-composer-width mb-3 empty:hidden"
                   />
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
@@ -1913,6 +2154,18 @@ function ChatUIContent({
                           placement="above"
                           detached={minimalComposer}
                         />
+                        {/* What a new chat has waiting, on a strip the box rises over. */}
+                        {showDailyBriefing &&
+                          (homePending ? (
+                            <ChatHomeInboxSkeleton />
+                          ) : homeOptions.inbox ? (
+                            <ChatHomeInbox
+                              agentId={selectedAgentId}
+                              onDiscuss={composeSuggestion}
+                            />
+                          ) : (
+                            <ChatHomeInboxReserve />
+                          ))}
                         <div
                           data-tour="chat-composer"
                           data-keyboard-anchor
@@ -1928,17 +2181,14 @@ function ChatUIContent({
                           )}
                           <div ref={setAttachmentSlot} />
                           {!agentFixed && (
-                            <div className="border-border bg-muted/40 hidden items-center rounded-t-2xl border-b px-3 py-1.5 has-[a]:flex">
-                              <ProjectChip
-                                conversationId={conversationId}
-                                pickerOpen={projectPickerOpen}
-                                onPickerOpenChange={setProjectPickerOpen}
-                              />
-                            </div>
+                            <ChatProjectPicker
+                              open={projectPickerOpen}
+                              onOpenChange={setProjectPickerOpen}
+                            />
                           )}
                           <div
                             className={cn(
-                              "px-2.5 pt-1 pb-0.5",
+                              "chat-composer-body px-2.5 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
                               !compact && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}
@@ -1953,182 +2203,238 @@ function ChatUIContent({
                           files, settings, the microphone and send on the right. A
                           limit near its end changes an icon's colour and never
                           costs the row a button. */}
-                            <ChatInput
-                              composerDraft={composerDraft}
-                              autoFocus={!compact && !onCall}
-                              focusRequest={composerFocusRequest}
-                              onSend={sendMessage}
-                              // Mentions address the agent the thread is talking to -
-                              // in a fixed window (the test panel, the Architect) the
-                              // scope's own selection holds it.
-                              agentId={delegatingAgentId}
-                              mentionsFromDraft={testingDraft}
-                              hints={messages.length === 0 && homeOptions.feature_hints}
-                              disabled={
-                                isStopping ||
-                                isLoadingConversation ||
-                                (!isConnected && !keepsOutbox) ||
-                                readOnly ||
-                                onCall ||
-                                !!pendingApproval
-                              }
-                              isProcessing={isProcessing}
-                              canStop={
-                                isStopping ||
-                                canStopParked ||
-                                isProcessing ||
-                                !!pendingApproval ||
-                                !!pendingQuestions?.length ||
-                                !!pendingConnection
-                              }
-                              onStop={onStop}
-                              stopDisabled={isStopping}
-                              slashContext={slashContext}
-                              commands={slashCommands}
-                              attachmentSlot={attachmentSlot}
-                              incoming={incoming}
-                              onTyping={onTyping}
-                              onDraftChange={setDrafting}
-                              offline={!isConnected}
-                              projects={projectMentions.items}
-                              onPickProject={projectMentions.pick}
-                              mic={mic}
-                              onListeningChange={onListeningChange}
-                              dictation={{
-                                engine,
-                                state: dictationState,
-                                actions: dictationActions,
-                              }}
-                              dictateNow={dictateNow}
-                              onDictateStarted={clearIntent}
-                              // Who answers first and largest: it is the most
-                              // consequential choice in the composer.
-                              controlsSlot={
-                                <>
-                                  {!agentFixed && <AgentPicker />}
-                                  {!mainChat && (
-                                    <ChatApprovalSelector
-                                      onChange={onApprovalModeChange}
-                                      disabled={isProcessing || readOnly}
-                                    />
-                                  )}
-                                </>
-                              }
-                              onProject={
-                                agentFixed || conversationId
-                                  ? undefined
-                                  : () => setProjectPickerOpen(true)
-                              }
-                              // A phone's row keeps +, the agent, the microphone and
-                              // send; these move into its `+` sheet as rows.
-                              phoneRows={
-                                mainChat && (!offerCall || onCall) ? undefined : (
+                            <AiConsentGate>
+                              <ChatInput
+                                containerProjectId={
+                                  chatProject?.backend === "service" ? chatProject.id : null
+                                }
+                                containerConversationId={
+                                  !chatProject &&
+                                  workspace?.backend === "service" &&
+                                  workspace.scope === "conversation"
+                                    ? conversationId
+                                    : null
+                                }
+                                composerDraft={composerDraft}
+                                autoFocus={
+                                  !compact && !onCall && !(showDailyBriefing && phoneLayout)
+                                }
+                                focusRequest={composerFocusRequest}
+                                missingRecipient={missingRecipient}
+                                undoScope={`${activeOrgId}:${conversationId === createdId ? "" : (conversationId ?? "")}`}
+                                onSend={sendMessage}
+                                // Mentions address the agent the thread is talking to -
+                                // in a fixed window (the test panel, the Architect) the
+                                // scope's own selection holds it.
+                                agentId={delegatingAgentId}
+                                mentionsFromDraft={testingDraft}
+                                agentName={callAgent?.name}
+                                disabled={
+                                  isStopping ||
+                                  isLoadingConversation ||
+                                  (!isConnected && !keepsOutbox) ||
+                                  readOnly ||
+                                  onCall ||
+                                  !!pendingApproval
+                                }
+                                isProcessing={isProcessing}
+                                canStop={
+                                  isStopping ||
+                                  canStopParked ||
+                                  isProcessing ||
+                                  !!pendingApproval ||
+                                  !!pendingQuestions?.length ||
+                                  !!pendingConnection
+                                }
+                                onStop={onStop}
+                                stopDisabled={isStopping}
+                                isFollowingOtherTurn={isFollowingOtherTurn}
+                                slashContext={slashContext}
+                                commands={slashCommands}
+                                attachmentSlot={attachmentSlot}
+                                incoming={incoming}
+                                onTyping={onTyping}
+                                onDraftChange={setDrafting}
+                                offline={!isConnected}
+                                projects={projectMentions.items}
+                                onPickProject={projectMentions.pick}
+                                people={peopleMentions.items}
+                                participants={participants}
+                                confirmMentions={peopleMentions.confirm}
+                                mic={mic}
+                                onListeningChange={onListeningChange}
+                                dictation={{
+                                  engine,
+                                  state: dictationState,
+                                  actions: dictationActions,
+                                }}
+                                dictateNow={dictateNow}
+                                onDictateStarted={clearIntent}
+                                // Who answers first and largest: it is the most
+                                // consequential choice in the composer.
+                                controlsSlot={
                                   <>
-                                    {!agentFixed && !mainChat && (
-                                      <SheetRow icon={Bot} label={t("rail.agent")}>
-                                        <AgentPicker />
-                                      </SheetRow>
-                                    )}
-                                    {offerCall && !onCall && (
-                                      <SheetRow
-                                        icon={PhoneCall}
-                                        label={t("input.callAgent", {
-                                          agent: callAgent?.name ?? t("rail.agent"),
-                                        })}
-                                      >
-                                        <VoiceCallButton
-                                          readiness={readiness}
-                                          failed={readinessFailed}
-                                          disabled={isProcessing || readOnly}
-                                          onStart={startCall}
-                                          setUpHref={agentCallsHref}
-                                          publishedOnly={testingDraft}
-                                        />
-                                      </SheetRow>
-                                    )}
-                                    {!mainChat && (
-                                      <SheetRow
-                                        icon={SlidersHorizontal}
-                                        label={t("input.modelAndApprovals")}
-                                      >
-                                        <ChatControls
-                                          onModelProfileChange={onModelProfileChange}
-                                          onApprovalModeChange={onApprovalModeChange}
-                                          agentModel={agentModel}
-                                          agentCapabilities={agentCapabilities}
-                                        />
-                                      </SheetRow>
-                                    )}
-                                    {!mainChat && (
-                                      <SheetRow icon={Gauge} label={t("input.contextUsed")}>
-                                        <UsageMeter
-                                          usage={lastUsage}
-                                          workspace={workspace}
-                                          total={conversationCost}
-                                          contextWindow={contextWindow}
-                                        />
-                                      </SheetRow>
-                                    )}
-                                  </>
-                                )
-                              }
-                              actionsSlot={
-                                <span className={mainChat ? "contents" : "contents max-md:hidden"}>
-                                  {/* Embedded panels keep their viewport-sized controls. */}
-                                  {!mainChat && (
-                                    <span
-                                      data-chat-files
-                                      ref={setFilesSlot}
-                                      className="hidden lg:contents"
-                                    />
-                                  )}
-                                  <div data-chat-actions>
-                                    {mainChat && (
-                                      <ChatControls
-                                        settingsOnly
-                                        agentCapabilities={agentCapabilities}
-                                      />
-                                    )}
-                                    {mainChat && (
+                                    {(mainChat || !agentFixed) && <AgentPicker />}
+                                    {!minimalComposer && (
                                       <ChatApprovalSelector
-                                        iconOnly
+                                        askAllLocked={askAllLocked}
                                         onChange={onApprovalModeChange}
                                         disabled={isProcessing || readOnly}
                                       />
                                     )}
-                                    <ChatControls
-                                      usageSlot={
-                                        <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                                          <span>{t("input.contextUsed")}</span>{" "}
+                                  </>
+                                }
+                                onProject={
+                                  agentFixed || conversationId
+                                    ? undefined
+                                    : () => setProjectPickerOpen(true)
+                                }
+                                project={
+                                  chatProject && {
+                                    name: chatProject.name,
+                                    open: () => router.push(ROUTES.PROJECT_DETAIL(chatProject.id)),
+                                  }
+                                }
+                                // A phone's row keeps +, the agent, the microphone and
+                                // send; these move into its `+` sheet as rows.
+                                call={menuCall}
+                                phoneRows={
+                                  minimalComposer ? undefined : (
+                                    <>
+                                      {!agentFixed && !mainChat && (
+                                        <ActionSheetRow icon={Bot} label={t("rail.agent")}>
+                                          <AgentPicker />
+                                        </ActionSheetRow>
+                                      )}
+                                      {offerCall && !onCall && (
+                                        <ActionSheetRow
+                                          icon={PhoneCall}
+                                          label={t("input.callAgent", {
+                                            agent: callAgent?.name ?? t("rail.agent"),
+                                          })}
+                                        >
+                                          <VoiceCallButton
+                                            readiness={readiness}
+                                            failed={readinessFailed}
+                                            disabled={isProcessing || readOnly}
+                                            onStart={startCall}
+                                            setUpHref={agentCallsHref}
+                                            publishedOnly={testingDraft}
+                                          />
+                                        </ActionSheetRow>
+                                      )}
+                                      {!mainChat && (
+                                        <ActionSheetRow
+                                          icon={SlidersHorizontal}
+                                          label={t("input.modelAndApprovals")}
+                                        >
+                                          <ChatControls
+                                            onModelProfileChange={onModelProfileChange}
+                                            onApprovalModeChange={onApprovalModeChange}
+                                            agentModel={agentModel}
+                                            agentCapabilities={agentCapabilities}
+                                          />
+                                        </ActionSheetRow>
+                                      )}
+                                      {!mainChat && (
+                                        <ActionSheetRow icon={Gauge} label={t("input.contextUsed")}>
                                           <UsageMeter
-                                            key={`${conversationId ?? "new"}:${messages.length === 0}`}
-                                            iconOnly={mainChat}
-                                            beforeFirstMessage={mainChat && conversationId === null}
                                             usage={lastUsage}
                                             workspace={workspace}
                                             total={conversationCost}
                                             contextWindow={contextWindow}
                                           />
-                                        </div>
-                                      }
-                                      onModelProfileChange={onModelProfileChange}
-                                      onApprovalModeChange={onApprovalModeChange}
-                                      agentModel={agentModel}
-                                      agentCapabilities={agentCapabilities}
-                                    />
-                                  </div>
-                                  {/* The call stands in Send's place, as one that can
-                                  start or one that says why it cannot - except
-                                  during the call, when it waits here, hidden, for
-                                  focus to come back to. */}
-                                  {onCall && callButton}
-                                </span>
-                              }
-                              // Not during a call: the box is closed then, Send with it.
-                              // Nor while readiness loads, when the button draws
-                              // nothing and the slot would leave no Send at all.
-                              idleSlot={callShown && !onCall ? callButton : undefined}
-                            />
+                                        </ActionSheetRow>
+                                      )}
+                                    </>
+                                  )
+                                }
+                                actionsSlot={
+                                  mainChat ? (
+                                    <>
+                                      {/* Always in sight, a phone's row included: how much
+                                    the agent asks before it acts is the one setting a
+                                    person should never have to look for. */}
+                                      <ComposerModel onModelProfileChange={onModelProfileChange} />
+                                      <div className="contents" data-chat-approval>
+                                        <ChatApprovalSelector
+                                          iconOnly
+                                          askAllLocked={askAllLocked}
+                                          tour="chat-approval-mode"
+                                          onChange={onApprovalModeChange}
+                                          disabled={isProcessing || readOnly}
+                                        />
+                                      </div>
+                                      <span className="contents">
+                                        <div data-chat-actions>{chatMenu(false)}</div>
+                                        {/* The call stands in Send's place, as one that can
+                                      start or one that says why it cannot - except
+                                      during the call, when it waits here, hidden, for
+                                      focus to come back to. */}
+                                        {onCall && callButton}
+                                      </span>
+                                    </>
+                                  ) : architect ? (
+                                    <>
+                                      {/* The workspace opens from the ⋯; its button
+                                    stays mounted, hidden, as the one that opens it. */}
+                                      <span data-chat-files ref={setFilesSlot} className="hidden" />
+                                      <div className="contents" data-chat-approval>
+                                        <ChatApprovalSelector
+                                          iconOnly
+                                          askAllLocked={askAllLocked}
+                                          onChange={onApprovalModeChange}
+                                          disabled={isProcessing || readOnly}
+                                        />
+                                      </div>
+                                      <div data-chat-actions>{chatMenu(false)}</div>
+                                      {onCall && callButton}
+                                    </>
+                                  ) : (
+                                    <span className="contents max-md:hidden">
+                                      {/* Embedded panels keep their viewport-sized controls. */}
+                                      <span
+                                        data-chat-files
+                                        ref={setFilesSlot}
+                                        className="hidden lg:contents"
+                                      />
+                                      <div data-chat-actions>
+                                        <ChatControls
+                                          usageSlot={
+                                            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                                              <span>{t("input.contextUsed")}</span>{" "}
+                                              <UsageMeter
+                                                key={`${conversationId ?? "new"}:${messages.length === 0}`}
+                                                usage={lastUsage}
+                                                workspace={workspace}
+                                                total={conversationCost}
+                                                contextWindow={contextWindow}
+                                              />
+                                            </div>
+                                          }
+                                          onModelProfileChange={onModelProfileChange}
+                                          onApprovalModeChange={onApprovalModeChange}
+                                          agentModel={agentModel}
+                                          agentCapabilities={agentCapabilities}
+                                        />
+                                      </div>
+                                      {onCall && callButton}
+                                    </span>
+                                  )
+                                }
+                                primaryRing={
+                                  mainChat ? <UsageRing readings={usageReadings} /> : undefined
+                                }
+                                // Not during a call: the box is closed then, Send with it.
+                                // Nor while readiness loads, when the button draws
+                                // nothing and the slot would leave no Send at all.
+                                idleSlot={
+                                  !onCall && (mainChat ? callReady : callShown)
+                                    ? callButton
+                                    : undefined
+                                }
+                              />
+                            </AiConsentGate>
                           </div>
                         </div>
                       </div>
@@ -2136,7 +2442,7 @@ function ChatUIContent({
                     <ComposerStatus isConnected={isConnected} />
                   </div>
                 )}
-                {showDailyBriefing && (
+                {showDailyBriefing && !phoneLayout && (
                   <div
                     ref={setHomeHintsSlot}
                     className="chat-home-starters chat-home-hints chat-composer-width mt-3 empty:hidden"
@@ -2158,6 +2464,7 @@ function ChatUIContent({
           overlay={compact}
           conversationId={conversationId}
           revision={turns}
+          defaultItems={workspace?.items}
           attachments={attachments}
           buttonSlot={environmentControls ? null : filesSlot}
         />
@@ -2184,32 +2491,30 @@ function ChatUIContent({
 }
 
 function ConversationSkeleton() {
-  // Two faux message bubbles - left (assistant) and right (user) - at the rough
-  // proportions a real exchange has, so the layout doesn't pop when messages
-  // arrive. Just enough motion to signal "loading", no shimmer chrome.
+  // The shape a real exchange takes - the face and the name on one line over a
+  // full-width answer, the question as a right-aligned panel - so the layout does
+  // not pop when the messages arrive. Just enough motion to say "loading".
   return (
-    <div className="space-y-6 py-4 sm:py-6">
-      <div className="flex gap-2 sm:gap-4">
-        <div className="bg-foreground/10 h-8 w-8 shrink-0 animate-pulse rounded-full sm:h-9 sm:w-9" />
-        <div className="flex max-w-[85%] flex-1 flex-col gap-2">
-          <div className="bg-foreground/10 h-4 w-1/3 animate-pulse rounded-md" />
-          <div className="bg-foreground/8 h-4 w-4/5 animate-pulse rounded-md" />
-          <div className="bg-foreground/8 h-4 w-2/3 animate-pulse rounded-md" />
+    <div className="space-y-6 py-4 sm:py-6" aria-hidden>
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="bg-foreground/10 size-9 shrink-0 animate-pulse rounded-full" />
+          <div className="bg-foreground/10 h-3.5 w-24 animate-pulse rounded-md" />
         </div>
+        <div className="bg-foreground/8 h-4 w-4/5 animate-pulse rounded-md" />
+        <div className="bg-foreground/8 h-4 w-2/3 animate-pulse rounded-md" />
       </div>
-      <div className="flex flex-row-reverse gap-2 sm:gap-4">
-        <div className="bg-foreground/10 h-8 w-8 shrink-0 animate-pulse rounded-full sm:h-9 sm:w-9" />
-        <div className="flex max-w-[85%] flex-1 flex-col items-end gap-2">
-          <div className="bg-foreground/10 h-4 w-1/4 animate-pulse rounded-md" />
-          <div className="bg-foreground/8 h-4 w-3/5 animate-pulse rounded-md" />
-        </div>
+      <div className="flex flex-col items-end gap-2">
+        <div className="bg-foreground/10 size-7 shrink-0 animate-pulse rounded-full" />
+        <div className="bg-foreground/[0.07] h-10 w-1/2 animate-pulse rounded-2xl" />
       </div>
-      <div className="flex gap-2 sm:gap-4">
-        <div className="bg-foreground/10 h-8 w-8 shrink-0 animate-pulse rounded-full sm:h-9 sm:w-9" />
-        <div className="flex max-w-[85%] flex-1 flex-col gap-2">
-          <div className="bg-foreground/8 h-4 w-3/4 animate-pulse rounded-md" />
-          <div className="bg-foreground/8 h-4 w-1/2 animate-pulse rounded-md" />
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <div className="bg-foreground/10 size-9 shrink-0 animate-pulse rounded-full" />
+          <div className="bg-foreground/10 h-3.5 w-24 animate-pulse rounded-md" />
         </div>
+        <div className="bg-foreground/8 h-4 w-3/4 animate-pulse rounded-md" />
+        <div className="bg-foreground/8 h-4 w-1/2 animate-pulse rounded-md" />
       </div>
     </div>
   );

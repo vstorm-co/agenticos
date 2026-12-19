@@ -6,6 +6,11 @@ the run reads the date and the person it is talking to. Two kinds:
 - **System variables**, which only the platform knows - the clock, who is
   signed in, the organization, where the conversation happens. Listed in
   :data:`SYSTEM_VARIABLES`, which is also what the Builder offers after `{{`.
+- **State variables**, four system variables that read the platform rather than
+  the request: the agent's automations, what waits for the person, their
+  connections and their role. Each costs queries, so a run reads only the ones
+  its own agent's instructions name (:func:`state_names`), and only in a
+  conversation the person alone reads (`app.services.run_state`).
 - **Custom variables**, defined on the agent itself (`AgentSpec.variables`): a
   name and the text it stands for, so a value used in several places is written
   once and changed once.
@@ -20,12 +25,13 @@ braces to open another variable, no line breaks to start a section of their own.
 """
 
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.agents.spec import AgentSpec
-from app.core.config import settings
+from app.core.config import PRODUCT_NAME, settings
 
 VARIABLE = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
 """A variable as written in instructions. Lower case, digits and underscores."""
@@ -42,6 +48,7 @@ LANGUAGE_NAMES = {
     "nl": "Dutch",
     "pt": "Brazilian Portuguese",
     "uk": "Ukrainian",
+    "vi": "Vietnamese",
 }
 """The account's console locales, rendered as language names for instructions."""
 
@@ -57,6 +64,13 @@ class SystemVariable:
     description: str
     """What it becomes, in the words the Builder shows beside it."""
     example: str
+    yields: bool = False
+    """Whether an agent's own variable of this name wins over it.
+
+    For a name added after agents could define their own: a published spec that
+    already defined one renders its own value as it did, and may be republished
+    unchanged. A spec without one gets the system value.
+    """
 
 
 SYSTEM_VARIABLES: tuple[SystemVariable, ...] = (
@@ -69,30 +83,73 @@ SYSTEM_VARIABLES: tuple[SystemVariable, ...] = (
     SystemVariable("user_email", "The signed-in person's email, or empty", "ada@example.com"),
     SystemVariable("language", "The person's account language, or English when unknown", "Polish"),
     SystemVariable("organization_name", "The organization the agent runs in", "Acme"),
+    SystemVariable("platform_name", "The name this deployment goes by", PRODUCT_NAME, yields=True),
     SystemVariable(
         "groups", "The groups - departments - the signed-in person is in, or empty", "Finance"
     ),
     SystemVariable("agent_name", "This agent's name", "HR leave"),
     SystemVariable("channel", "Where the conversation happens", "Slack"),
+    SystemVariable(
+        "automations",
+        "This agent's routines and watches the person set up: schedule, next run, state, last error",
+        '- Routine "Morning report": cron 0 9 * * 1-5 (Europe/Warsaw), next run 2026-10-12 09:00, on',
+        yields=True,
+    ),
+    SystemVariable(
+        "waiting_for_user",
+        "What waits for the person: approvals, unread Inbox cards, tasks due or overdue",
+        'Approvals waiting: 1. Tasks due: - "Send the offer" overdue since 2026-10-09',
+        yields=True,
+    ),
+    SystemVariable(
+        "user_connections",
+        "The person's own and the organization's connected accounts and servers, with their state",
+        "- Gmail (ada@example.com), personal: connected",
+        yields=True,
+    ),
+    SystemVariable(
+        "user_role",
+        "The person's role in the organization and the permissions it gives them",
+        "Role: member. Permissions: agents:run (all), ...",
+        yields=True,
+    ),
 )
 """Every system variable, in the order the Builder lists them."""
 
 SYSTEM_NAMES = frozenset(variable.name for variable in SYSTEM_VARIABLES)
 
+STATE_NAMES = frozenset(("automations", "waiting_for_user", "user_connections", "user_role"))
+"""The system variables read from the platform's state, each only when named."""
+
+RESERVED_NAMES = frozenset(variable.name for variable in SYSTEM_VARIABLES if not variable.yields)
+"""The system variables an agent's own variable may not redefine."""
+
 _CHANNELS = {
-    "web": "the AgenticOS console",
     "embed": "a chat widget on a website",
     "api": "the API",
     "slack": "Slack",
     "telegram": "Telegram",
     "mattermost": "Mattermost",
     "teams": "Microsoft Teams",
+    "google_chat": "Google Chat",
     "sms": "SMS",
     "email": "e-mail",
+    "whatsapp": "WhatsApp",
     "discord": "Discord",
     "matrix": "Matrix",
     "schedule": "a scheduled run",
 }
+
+
+def channel_name(surface: str, *, platform_name: str = PRODUCT_NAME) -> str:
+    """What a run's surface is called to a person: "Slack", "WhatsApp", "the API".
+
+    The web console carries the deployment's own name, `platform_name`, since an
+    operator may have renamed it from the product's.
+    """
+    if surface == "web":
+        return f"the {platform_name} console"
+    return _CHANNELS.get(surface, surface)
 
 
 @dataclass(frozen=True)
@@ -109,11 +166,27 @@ class RunFacts:
     each department in its own terms."""
     user_locale: str | None = None
     """The actual run subject's saved account locale, never a publisher fallback's."""
+    platform_name: str = PRODUCT_NAME
+    """The deployment's own name, which an operator may have changed from the product's."""
+    state: Mapping[str, str] = field(default_factory=dict)
+    """The state variables this run read (:func:`state_names`), already written out.
+
+    A state variable the run did not read renders empty: a delegate's instructions
+    may name one its parent's do not.
+    """
 
 
 def referenced(text: str) -> list[str]:
     """The variable names `text` uses, each once, in order of first use."""
     return list(dict.fromkeys(match.group(1) for match in VARIABLE.finditer(text)))
+
+
+def state_names(spec: AgentSpec) -> frozenset[str]:
+    """The state variables `spec`'s instructions use and its own variables do not replace."""
+    own = {variable.name for variable in spec.variables}
+    return frozenset(
+        name for name in referenced(spec.instructions) if name in STATE_NAMES and name not in own
+    )
 
 
 def unknown_variables(spec: AgentSpec) -> list[str]:
@@ -162,7 +235,9 @@ def _system_values(facts: RunFacts, zone: ZoneInfo, agent_name: str) -> dict[str
         "organization_name": flattened(facts.organization_name or ""),
         "groups": ", ".join(flattened(name) for name in facts.groups),
         "agent_name": flattened(agent_name),
-        "channel": _CHANNELS.get(facts.surface, facts.surface),
+        "platform_name": flattened(facts.platform_name),
+        "channel": channel_name(facts.surface, platform_name=flattened(facts.platform_name)),
+        **{name: facts.state.get(name, "") for name in STATE_NAMES},
     }
 
 
@@ -176,7 +251,14 @@ def render(spec: AgentSpec, facts: RunFacts, *, person_zone: str | None = None) 
     if not VARIABLE.search(spec.instructions):
         return spec
     values = {variable.name: variable.value for variable in spec.variables}
-    values.update(_system_values(facts, time_zone(spec.time_zone, person_zone), spec.name))
+    system = _system_values(facts, time_zone(spec.time_zone, person_zone), spec.name)
+    values.update(
+        {
+            name: value
+            for name, value in system.items()
+            if name in RESERVED_NAMES or name not in values
+        }
+    )
 
     def fill(match: re.Match[str]) -> str:
         return values.get(match.group(1), match.group(0))

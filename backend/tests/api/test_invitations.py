@@ -27,7 +27,7 @@ from httpx import ASGITransport, AsyncClient
 from app.api import deps
 from app.api.routes.v1 import invitations as invitation_routes
 from app.core.config import settings
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import AuthorizationError, NotFoundError, PaymentRequiredError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 
@@ -55,6 +55,8 @@ def _invitation() -> SimpleNamespace:
         token=_TOKEN,
         expires_at=datetime.now(UTC) + timedelta(days=7),
         created_at=datetime.now(UTC),
+        custom_role_id=None,
+        custom_role=None,
     )
 
 
@@ -70,6 +72,13 @@ def service() -> MagicMock:
     stub.revoke_by_id = AsyncMock(return_value=invitation)
     stub.revoke = AsyncMock(return_value=invitation)
     stub.ensure_stageable = AsyncMock(return_value=None)
+    stub.preview = AsyncMock(
+        return_value={
+            "organization_name": "Acme",
+            "role": "member",
+            "email": "invitee@example.com",
+        }
+    )
     stub.accept = AsyncMock(return_value=invitation)
     stub.accept_received = AsyncMock(return_value=invitation)
     stub.received = AsyncMock(
@@ -107,7 +116,7 @@ async def client(service: MagicMock, staging: MagicMock) -> AsyncIterator[AsyncC
     caller = uuid4()
     app.dependency_overrides[deps.get_current_user] = lambda: SimpleNamespace(id=caller)
     app.dependency_overrides[deps.get_path_org_context] = lambda: AuthContext(
-        user_id=caller, organization_id=uuid4(), role=OrgRoleName.ADMIN
+        user_id=caller, organization_id=_ORGANIZATION_ID, role=OrgRoleName.ADMIN
     )
     app.dependency_overrides[deps.get_invitation_service] = lambda: service
     app.dependency_overrides[deps.get_invitation_staging_service] = lambda: staging
@@ -205,7 +214,9 @@ class TestRevokingAsAnAdministrator:
         response = await client.delete(_org_url(f"/invitations/{_INVITATION_ID}"))
 
         assert response.status_code == 204
-        assert service.revoke_by_id.await_args.args == (_ORGANIZATION_ID, _INVITATION_ID)
+        org_id, invitation_id, authority = service.revoke_by_id.await_args.args
+        assert (org_id, invitation_id) == (_ORGANIZATION_ID, _INVITATION_ID)
+        assert authority.organization_id == org_id and authority.role == OrgRoleName.ADMIN
 
     async def test_a_token_cannot_be_passed_where_the_id_goes(self, client: AsyncClient) -> None:
         """The segment is typed as a UUID, so this route can never carry a credential.
@@ -264,8 +275,58 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
 
         assert response.status_code == 200
         assert response.json() == {"organization_id": str(_ORGANIZATION_ID)}
-        assert staging.redeem.await_args.args[0] == "an-opaque-handle"
+        assert staging.peek.await_args.args[0] == "an-opaque-handle"
         assert service.accept.await_args.args[0] == _TOKEN
+        # Spent by the acceptance, so a replay finds nothing.
+        assert staging.redeem.await_args.args[0] == "an-opaque-handle"
+
+    @pytest.mark.parametrize(
+        "refusal",
+        [
+            AuthorizationError(
+                message="This invitation was sent to a different email address.",
+                code="INVITATION_WRONG_ACCOUNT",
+                details={"invited_email": "i***@example.com"},
+            ),
+            PaymentRequiredError(message="Seat limit reached"),
+        ],
+        ids=["wrong_account", "no_free_seat"],
+    )
+    async def test_a_refusal_the_person_can_fix_leaves_the_handle_unspent(
+        self, client: AsyncClient, service: MagicMock, staging: MagicMock, refusal: Exception
+    ) -> None:
+        """Signing in as the invited address, or a seat freeing up, still has the
+        invitation to close; spending the handle first lost it on exactly these."""
+        service.accept = AsyncMock(side_effect=refusal)
+
+        response = await client.post(
+            _token_url("/staged/accept"), headers={"X-Invitation-Handle": "an-opaque-handle"}
+        )
+
+        assert response.status_code in {402, 403}
+        staging.redeem.assert_not_awaited()
+
+    async def test_the_wrong_account_is_named_by_code_not_answered_as_a_dead_session(
+        self, client: AsyncClient, service: MagicMock
+    ) -> None:
+        """A 401 here reads to the console as an expired session and signs the person out."""
+        service.accept = AsyncMock(
+            side_effect=AuthorizationError(
+                message="This invitation was sent to a different email address.",
+                code="INVITATION_WRONG_ACCOUNT",
+                details={"invited_email": "i***@example.com"},
+            )
+        )
+
+        response = await client.post(
+            _token_url("/staged/accept"), headers={"X-Invitation-Handle": "an-opaque-handle"}
+        )
+
+        assert response.status_code == 403
+        error = response.json()["error"]
+        assert error["code"] == "INVITATION_WRONG_ACCOUNT"
+        assert error["details"] == {"invited_email": "i***@example.com"}
+        assert "invitee@example.com" not in response.text
 
     async def test_accepting_by_token_names_the_organization_joined(
         self, client: AsyncClient, service: MagicMock
@@ -279,7 +340,7 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
     async def test_a_replayed_or_expired_handle_is_a_clean_miss(
         self, client: AsyncClient, service: MagicMock, staging: MagicMock
     ) -> None:
-        staging.redeem = AsyncMock(return_value=None)
+        staging.peek = AsyncMock(return_value=None)
 
         response = await client.post(
             _token_url("/staged/accept"), headers={"X-Invitation-Handle": "spent"}
@@ -287,6 +348,36 @@ class TestStagingKeepsTheTokenOffTheSignInTrip:
 
         assert response.status_code == 404
         service.accept.assert_not_awaited()
+
+    async def test_a_staged_handle_previews_without_being_spent(
+        self, client: AsyncClient, service: MagicMock, staging: MagicMock
+    ) -> None:
+        """The sign-in pages read it first, and the accept after sign-in still redeems it."""
+        response = await client.get(
+            _token_url("/staged"), headers={"X-Invitation-Handle": "an-opaque-handle"}
+        )
+
+        assert response.status_code == 200
+        assert response.json() == {
+            "organization_name": "Acme",
+            "organization_avatar_color": None,
+            "role": "member",
+            "custom_role_name": None,
+            "email": "invitee@example.com",
+        }
+        assert staging.peek.await_args.args[0] == "an-opaque-handle"
+        staging.redeem.assert_not_awaited()
+        assert service.preview.await_args.args[0] == _TOKEN
+
+    async def test_previewing_a_spent_handle_is_a_clean_miss(
+        self, client: AsyncClient, service: MagicMock, staging: MagicMock
+    ) -> None:
+        staging.peek = AsyncMock(return_value=None)
+
+        response = await client.get(_token_url("/staged"), headers={"X-Invitation-Handle": "spent"})
+
+        assert response.status_code == 404
+        service.preview.assert_not_awaited()
 
     async def test_accepting_without_a_handle_is_refused(self, client: AsyncClient) -> None:
         """The header is the credential; a request without one cannot be an accept."""

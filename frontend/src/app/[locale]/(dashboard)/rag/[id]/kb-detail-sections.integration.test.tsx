@@ -276,7 +276,8 @@ describe("a failed refresh says so instead of ageing the page silently", () => {
 
     // The refresh fails where the first load succeeded, so `kb` is already in hand.
     mockApi({ failing: "documents", documents: [DOC] });
-    await userEvent.click(screen.getByRole("button", { name: /refresh/i }));
+    await userEvent.click(screen.getByRole("button", { name: "dashboard.moreActions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "pages.kb.refresh" }));
 
     await waitFor(() =>
       expect(screen.getByText("pages.kb.refreshFailedTitle")).toBeInTheDocument(),
@@ -295,36 +296,28 @@ describe("the three sections are tabs (#939)", () => {
     await renderPage();
 
     await waitFor(() => expect(screen.getByText("onboarding.md")).toBeInTheDocument());
-    // The parser panel and the sync sources are behind their own tabs, so
-    // adjusting a parser no longer means scrolling past every document.
-    expect(document.querySelector('[data-tour="kb-ingestion"]')).toBeNull();
+    // The sync sources are behind their own tab.
     expect(screen.queryByText("pages.kb.noSourcesConnected")).not.toBeInTheDocument();
   });
 
-  it("keeps the stats strip above them, because it describes the collection", async () => {
-    // Not a tab's content: the document count and the scope are about the
-    // collection, so they stay put whichever section is chosen.
+  it("keeps the count on the Documents tab across sections", async () => {
     mockApi({ documents: [DOC] });
-
     await renderPage();
-    const strip = await screen.findByText("pages.kb.scopeOrg");
     await openTab("pages.kb.syncSources");
-
-    expect(strip).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "pages.kb.documents" })).toHaveTextContent("1");
+    expect(screen.queryByText("pages.kb.scopeOrg")).toBeNull();
   });
 
-  it("shows one section at a time, and the parser panel is not one of the others", async () => {
+  it("shows one section at a time", async () => {
     mockApi({ documents: [DOC] });
 
     await renderPage();
-    await openTab("pages.kb.howDocumentsAreRead");
+    await waitFor(() => expect(screen.getByText("onboarding.md")).toBeInTheDocument());
+    await openTab("pages.kb.syncSources");
 
-    await waitFor(() =>
-      expect(document.querySelector('[data-tour="kb-ingestion"]')).not.toBeNull(),
-    );
     // The documents table is gone rather than pushed down the page, which is the
     // whole point of the tabs.
-    expect(screen.queryByText("onboarding.md")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("onboarding.md")).not.toBeInTheDocument());
   });
 
   // The URL round-trip itself is `useUrlState`'s, and
@@ -465,16 +458,12 @@ describe("write controls follow access to this base", () => {
       ],
     });
     await renderPage();
-    await screen.findByRole("button", { name: "pages.kb.refresh" });
-    if (canEdit) {
-      expect(screen.getByRole("button", { name: "pages.kb.settings" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "pages.kb.moreActions" })).toBeInTheDocument();
-    } else {
-      expect(screen.queryByRole("button", { name: "pages.kb.settings" })).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "pages.kb.moreActions" }),
-      ).not.toBeInTheDocument();
-    }
+    await userEvent.click(await screen.findByRole("button", { name: "dashboard.moreActions" }));
+    expect(await screen.findByRole("menuitem", { name: "pages.kb.refresh" })).toBeInTheDocument();
+    const remove = screen.queryByRole("menuitem", { name: "pages.kb.deleteKnowledgeBase" });
+    if (canEdit) expect(remove).toBeInTheDocument();
+    else expect(remove).not.toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await openTab("pages.kb.syncSources");
     await screen.findByText("Drive folder");
     for (const name of ["connect", "editSource", "triggerSyncNow2", "removeSource2"]) {

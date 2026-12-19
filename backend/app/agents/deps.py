@@ -12,7 +12,8 @@ it, it belongs here, not in the signature.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any
+from datetime import datetime
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic_ai_harness.ask_user import AskUserRequest, AskUserResponse
@@ -22,13 +23,16 @@ from app.agents.audience import RunAudience
 from app.agents.browser_events import BrowserEventSink
 from app.agents.code_checkpoint import CodeContinuations
 from app.agents.compaction_events import CompactionEvent
-from app.agents.named_urls import addresses_named_in
+from app.agents.run_counts import CarriedRunCounts
 from app.agents.runtime_questions import RuntimeQuestionsCallback
 from app.agents.steering import SteeringInbox
 from app.agents.subagent_events import SubagentEventSink
 from app.agents.visual_reports import VisualReports
 from app.core.tool_identity import ToolIdentity
 from app.db.vector_tables import VectorScope
+
+if TYPE_CHECKING:
+    from app.repositories.conversation import ToolCallArgs
 
 AskUserCallback = Callable[[str, list[str]], Awaitable[str]]
 """How a delegate reaches the person waiting on its parent, and back.
@@ -65,6 +69,14 @@ silent on a surface with no `subagent_events`.
 """
 
 
+@dataclass(frozen=True)
+class CompletedVisualCall:
+    """Source or edits and the effective title of a finished visual tool call."""
+
+    call: ToolCallArgs
+    title: str
+
+
 @dataclass
 class AgentDeps:
     """Everything a tool may need that the model must not control."""
@@ -72,11 +84,20 @@ class AgentDeps:
     organization_id: UUID | None = None
     user_id: str | None = None
     user_name: str | None = None
+    # Whether the run acts as its agent with only its spec's grants and as no
+    # member: `user_id` is then `None` and stays so in every copy.
+    acts_as_agent: bool = False
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    # When the platform run started. Stored on its row, so a run that parked and
+    # resumed - rebuilt from scratch, possibly in another process - still reads
+    # the same moment; the clock line in the instructions depends on it.
+    run_started_at: datetime | None = None
     # The thread the run answers in, where it has one. What a tool keeps between
     # turns is the conversation's, even in a sandbox several conversations share.
     conversation_id: UUID | None = None
+    # The conversation's admitted project, independent of temporary file selections.
+    conversation_project_id: UUID | None = None
     # A durable delegation or its result, assigned by the runner and restored on resume.
     conversation_task_id: UUID | None = None
 
@@ -93,9 +114,6 @@ class AgentDeps:
     # action needs a person refuses when this is `None`, so the default fails
     # closed - a deps built without it reaches nothing that needs one.
     run_person: UUID | None = None
-    # Page addresses that person wrote here, as `named_urls.page_address` spells them;
-    # `None` where nobody typed what the run reads, so no call is released for it.
-    person_pages: frozenset[str] | None = None
     phone_call_id: UUID | None = None
     tool_definitions: dict[str, ToolIdentity] = field(default_factory=dict)
     tool_identities: dict[str, ToolIdentity] = field(default_factory=dict)
@@ -174,6 +192,8 @@ class AgentDeps:
     # each visual rendered, and `draw` waits a moment to hand that to the model.
     # None everywhere else, and a drawing is then simply not checked.
     visual_reports: VisualReports | None = None
+    # Compaction can remove finished calls before their transcript is available.
+    visual_calls: dict[str, CompletedVisualCall] = field(default_factory=dict, repr=False)
 
     # Set only by the web chat, which draws a draft as a card. Everywhere else the
     # `write_draft` tool is not offered and the agent writes the draft in its answer.
@@ -186,13 +206,8 @@ class AgentDeps:
     # starting from an image) reaches only these, never a leaf it was told.
     generated_files: set[str] = field(default_factory=set)
     metadata: dict[str, Any] = field(default_factory=dict)
-
-    def named_pages(self) -> frozenset[str] | None:
-        """The person's pages, with those in corrections they sent while this run worked."""
-        if self.person_pages is None:
-            return None
-        steered = () if self.steering is None else self.steering.delivered
-        return self.person_pages.union(*(addresses_named_in(text) for text in steered))
+    carried_counts: CarriedRunCounts | None = None
+    """What the parked run this one continues had counted: steps, tool calls, limits."""
 
     def clone_for_subagent(self, max_depth: int = 0) -> AgentDeps:
         """The deps a delegated run gets.
@@ -267,12 +282,14 @@ class AgentDeps:
             organization_id=self.organization_id,
             user_id=self.user_id,
             user_name=self.user_name,
+            acts_as_agent=self.acts_as_agent,
             run_person=self.run_person,
-            person_pages=self.named_pages(),
             impersonated=self.impersonated,
             agent_id=self.agent_id,
             run_id=self.run_id,
+            run_started_at=self.run_started_at,
             conversation_id=self.conversation_id,
+            conversation_project_id=self.conversation_project_id,
             ask_user=self.ask_user,
             ask_questions=None if self.parks_questions else self.ask_questions,
             redacts_question_secrets=self.redacts_question_secrets,

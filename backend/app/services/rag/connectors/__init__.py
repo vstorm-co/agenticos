@@ -8,6 +8,7 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel
 
+from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import SecretKind, StorableSecret
 from app.services.rag.remote_names import destination_within
 
@@ -39,6 +40,10 @@ class RemoteFile(BaseModel):
     size: int | None = None
     modified_at: datetime | None = None
     source_path: str  # Dedup key: "gdrive://file_id", "s3://bucket/key"
+    # An opaque value the source changes whenever it reports the file's content or its
+    # suffix changed; `None` means unknown, and the file is downloaded and hashed. It
+    # must follow content, not location: a rename or a move must not change it.
+    revision: str | None = None
 
 
 class RemoteListing(BaseModel):
@@ -77,6 +82,26 @@ class WithdrawnFile(Exception):
         self.message = message
 
 
+class SourceCredentialRefused(BadRequestError):
+    """The service refused the source's credential: it was revoked, expired or is wrong.
+
+    Not a per-file or transient failure. The sync records it on the source so the
+    console can ask for the credential to be fixed.
+    """
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message=message, details={"code": "credential_refused"})
+
+
+class SourceChangedDuringSync(ExternalServiceError):
+    """The source itself changed under the run, so every file still to read would fail the same way.
+
+    Not a per-file failure: the sync stops at the first one, with one sentence,
+    removes nothing and stores no state, so the next run reads the source as it is
+    then. `message` is a sentence this repository wrote.
+    """
+
+
 class ConfigRefusal(BaseModel):
     """Why a connector will not accept a config, and which of its fields.
 
@@ -101,6 +126,17 @@ class ConfigRefusal(BaseModel):
 
     message: str
     field: str | None = None
+
+
+class ConnectionCheck(BaseModel):
+    """What a connector found when asked whether it can reach a source.
+
+    `findings` are sentences this repository wrote (an `AppException.message`),
+    never a vendor's text, so they can be shown to the person filling the wizard.
+    """
+
+    ok: bool
+    findings: list[str] = []
 
 
 class BaseSyncConnector(ABC):
@@ -189,8 +225,22 @@ class BaseSyncConnector(ABC):
         has; one that can say where it is outright, as a commit does, ignores it.
 
         `None`, the default, means the source cannot say, and every run lists.
-        A connector that answers must answer a *different* value whenever any
-        listed file's bytes, or the listing itself, could have changed.
+        A connector that answers must answer a *different* value whenever the
+        source has reported a change to any listed file or to the listing. A
+        source whose own change feed trails an edit - Dropbox Paper saves its
+        file some time after editing stops - is caught up by the first run after
+        the feed reports it.
+        """
+        return None
+
+    async def check(
+        self, config: ConnectorConfig, credential: StorableSecret | None
+    ) -> ConnectionCheck | None:
+        """Whether this connector can reach the source with this credential, if it can say.
+
+        `None`, by default, is "this connector cannot check": the wizard then
+        offers no test. An override reaches the source the way a sync would and
+        reports each refusal as a finding rather than raising, and stores nothing.
         """
         return None
 
@@ -235,3 +285,15 @@ CONNECTOR_REGISTRY["git"] = GitConnector
 from app.services.rag.connectors.sharepoint import SharePointConnector
 
 CONNECTOR_REGISTRY["sharepoint"] = SharePointConnector
+
+from app.services.rag.connectors.slack import SlackConnector
+
+CONNECTOR_REGISTRY["slack"] = SlackConnector
+
+from app.services.rag.connectors.odoo import OdooConnector
+
+CONNECTOR_REGISTRY["odoo"] = OdooConnector
+
+from app.services.rag.connectors.dropbox import DropboxConnector
+
+CONNECTOR_REGISTRY["dropbox"] = DropboxConnector

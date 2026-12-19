@@ -48,6 +48,7 @@ from app.repositories import (
     agent_run_repo,
     case_score_repo,
     conversation_repo,
+    oidc_username_repo,
     personal_data_repo,
     project_repo,
     session_repo,
@@ -325,6 +326,19 @@ class TestTheExport:
         assert export.profile["pending_email"] == "export-profile-new@example.com"
         assert "hashed_password" not in export.profile
         assert "is_app_admin" not in export.profile
+
+    async def test_the_profile_carries_the_provider_username_the_account_holds(self, db):
+        """#3736: the name its Matrix account is linked by; one it no longer
+        holds is not the account's any more."""
+        user = await _person(db, "export-username@example.com")
+        await oidc_username_repo.claim(db, user_id=user.id, username="jane")
+
+        export = await PersonalDataService(db).export(user.id, actor_user_id=user.id)
+        assert export.profile["oidc_username"] == "jane"
+
+        await oidc_username_repo.retire_others(db, user_id=user.id, keep=None)
+        export = await PersonalDataService(db).export(user.id, actor_user_id=user.id)
+        assert export.profile["oidc_username"] is None
 
     async def test_the_profile_carries_what_agents_are_told_about_them(self, db):
         """Codex on #2324: their role, their work, their hours, their language and
@@ -1190,9 +1204,7 @@ async def test_channel_authors_are_erased_without_copying_labels_into_message_bo
 
     agent = Agent(
         RecordingModel(FunctionModel(respond), recorder),
-        capabilities=[
-            ChannelReference("", authors_by_timestamp=channel_author_references(history))
-        ],
+        capabilities=[ChannelReference(authors_by_timestamp=channel_author_references(history))],
     )
     await agent.run("Who said what?", message_history=history)
     assert "U-GONE" in str(seen) and "Deleted Person" in str(seen)

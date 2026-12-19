@@ -3,12 +3,26 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, Text, and_, case, cast, func, literal, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    DateTime,
+    Text,
+    Uuid,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.types import UserDefinedType
 
 from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
 from app.db.models.audit_log import AppAdminAuditLog
+from app.db.models.organization import OrganizationMember
+from app.db.models.user import User
 
 
 async def installed_skill_keys(db: AsyncSession, *, organization_id: UUID) -> set[str]:
@@ -329,3 +343,62 @@ async def latest_member_actions(
         .group_by(AppAdminAuditLog.actor_user_id)
     )
     return dict(rows.all())
+
+
+def _account_of_entry() -> ColumnElement[UUID]:
+    """The account an entry is about: the user it targets, the owner of a session whose
+    spent token was presented (that entry has no actor), else whoever acted."""
+    return case(
+        (AppAdminAuditLog.target_type == "user", cast(AppAdminAuditLog.target_id, Uuid)),
+        (
+            AppAdminAuditLog.action == "session.refresh_token_reused",
+            cast(AppAdminAuditLog.details["session_user_id"].astext, Uuid),
+        ),
+        else_=AppAdminAuditLog.actor_user_id,
+    )
+
+
+async def list_account_activity(
+    db: AsyncSession,
+    *,
+    actions: tuple[str, ...],
+    user_id: UUID | None = None,
+    organization_id: UUID | None = None,
+    skip: int = 0,
+    limit: int = 50,
+) -> tuple[list[tuple[AppAdminAuditLog, UUID, str | None]], int]:
+    """Read account entries, optionally narrowed to a member of one organization.
+
+    Each entry includes its subject and that account's address. Organizational
+    reads only include activity since the subject joined the organization.
+    """
+    if user_id is None and organization_id is None:
+        raise ValueError("An account or organization is required for account activity")
+
+    subject = _account_of_entry()
+    where: list[ColumnElement[bool]] = [
+        AppAdminAuditLog.organization_id.is_(None),
+        AppAdminAuditLog.action.in_(actions),
+    ]
+    if user_id is not None:
+        where.append(subject == user_id)
+    if organization_id is not None:
+        where.append(
+            select(OrganizationMember.id)
+            .where(
+                OrganizationMember.organization_id == organization_id,
+                OrganizationMember.user_id == subject,
+                OrganizationMember.joined_at <= AppAdminAuditLog.created_at,
+            )
+            .exists()
+        )
+    rows = await db.execute(
+        select(AppAdminAuditLog, subject, User.email)
+        .outerjoin(User, User.id == subject)
+        .where(*where)
+        .order_by(AppAdminAuditLog.created_at.desc(), AppAdminAuditLog.seq.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+    total = await db.scalar(select(func.count()).select_from(AppAdminAuditLog).where(*where))
+    return [(entry, about_id, email) for entry, about_id, email in rows], total or 0

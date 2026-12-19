@@ -91,7 +91,9 @@ class TestOnePrecedenceForBothAnswers:
 
         existing = await service.existing_document("kb", "/srv/sync/handbook.pdf")
 
-        assert existing == StoredDocument(document_id="doc-b", content_hash="hash-b")
+        assert existing == StoredDocument(
+            document_id="doc-b", content_hash="hash-b", filename="handbook.pdf"
+        )
 
     async def test_a_filename_match_answers_when_no_source_path_does(self):
         service = _service(
@@ -103,7 +105,9 @@ class TestOnePrecedenceForBothAnswers:
 
         existing = await service.existing_document("kb", "/srv/sync/handbook.pdf")
 
-        assert existing == StoredDocument(document_id="doc-b", content_hash="hash-b")
+        assert existing == StoredDocument(
+            document_id="doc-b", content_hash="hash-b", filename="handbook.pdf"
+        )
 
     async def test_a_hash_match_is_the_last_resort_behind_the_filename(self):
         """The order `ingest_file` used to get by calling two helpers in turn.
@@ -157,7 +161,9 @@ class TestOnePrecedenceForBothAnswers:
 
         existing = await service.existing_document("kb", "/srv/sync/handbook.pdf")
 
-        assert existing == StoredDocument(document_id="doc-a", content_hash=None)
+        assert existing == StoredDocument(
+            document_id="doc-a", content_hash=None, filename="handbook.pdf"
+        )
 
 
 class TestADocumentThatNamesItsOwnAddress:
@@ -214,7 +220,9 @@ class TestADocumentThatNamesItsOwnAddress:
 
         existing = await service.existing_document("kb", "gdrive://file-1/handbook.md")
 
-        assert existing == StoredDocument(document_id="doc-a", content_hash="h")
+        assert existing == StoredDocument(
+            document_id="doc-a", content_hash="h", filename="handbook.md"
+        )
 
 
 class TestHowManyTimesTheCollectionIsRead:

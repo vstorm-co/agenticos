@@ -47,7 +47,16 @@ MAX_LINKS = 100
 # Deliberately loose: one `@`, a dot in the domain, no spaces. Whether a mailbox
 # exists is not a cell's question, and a stricter pattern refuses real addresses.
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
-_PHONE = re.compile(r"\+?[0-9 ().\-/]+")
+_PHONE = re.compile(r"\+?[0-9 ().\-/]+(?: ?(?:x|ext\.?) ?[0-9]{1,6})?", re.IGNORECASE)
+_PHONE_CHARACTERS = frozenset("0123456789 +().-/")
+# What a paste brings along: a non-breaking or narrow space, a typographic dash,
+# a `tel:` link. Each reads as the plain character to the person who pasted it.
+_PHONE_SPACES = dict.fromkeys(map(ord, "\u00a0\u2007\u2009\u202f\u2002\u2003\u205f\u3000"), " ")
+_PHONE_DASHES = dict.fromkeys(
+    map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe63\uff0d"), "-"
+)
+_TEL_PREFIX = re.compile(r"^tel:", re.IGNORECASE)
+_PHONE_EXTENSION = re.compile(r" ?(?:x|ext\.?) ?(?=[0-9]+$)", re.IGNORECASE)
 _MIN_PHONE_DIGITS = 5
 _MAX_PHONE = 32
 
@@ -118,10 +127,25 @@ def _url(value: object, column: ColumnDef, writing: bool) -> CellValue:
 
 
 def _phone(value: object, column: ColumnDef, writing: bool) -> CellValue:
+    """A phone number as pasted, normalised: plain spaces and hyphens, no `tel:`,
+    an extension such as `x12` or `ext. 12` kept. The normalised text is stored."""
+    if isinstance(value, str):
+        value = _TEL_PREFIX.sub("", value.translate(_PHONE_SPACES).translate(_PHONE_DASHES).strip())
     text = str(_text_of(_MAX_PHONE)(value, column, writing))
+    number = _PHONE_EXTENSION.split(text, maxsplit=1)[0]
     if not _PHONE.fullmatch(text):
-        raise CellProblem("Expected a phone number of digits, spaces and + ( ) - .")
-    if sum(character.isdigit() for character in text) < _MIN_PHONE_DIGITS:
+        rejected = next(
+            (character for character in number if character not in _PHONE_CHARACTERS), None
+        )
+        if rejected is not None:
+            raise CellProblem(
+                f'A phone number cannot contain "{rejected}". Use digits, spaces and'
+                " + ( ) - . /, and an extension such as x12 at the end"
+            )
+        raise CellProblem(
+            "Expected a phone number of digits, spaces and + ( ) - . /, with + only at the start"
+        )
+    if sum(character.isdigit() for character in number) < _MIN_PHONE_DIGITS:
         raise CellProblem(f"A phone number has at least {_MIN_PHONE_DIGITS} digits")
     return text
 
@@ -247,6 +271,13 @@ def _link(value: object, column: ColumnDef, writing: bool) -> CellValue:
     return linked
 
 
+def _autonumber(value: object, column: ColumnDef, writing: bool) -> CellValue:
+    """A filter may compare a record's number; nothing may write one, the table gives it."""
+    if writing:
+        raise CellProblem("This number is given to each record automatically")
+    return _integer(value, column, writing)
+
+
 def _computed(value: object, column: ColumnDef, writing: bool) -> CellValue:
     raise CellProblem("This column is worked out from others and cannot be written")
 
@@ -309,6 +340,7 @@ COLUMN_TYPES: dict[ColumnTypeName, ColumnType] = {
         ColumnType("lookup", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
         ColumnType("rollup", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
         ColumnType("formula", SqlKind.TEXT, frozenset(), False, _computed, computed=True),
+        ColumnType("autonumber", SqlKind.INTEGER, _ORDERED, True, _autonumber),
     )
 }
 
@@ -316,6 +348,10 @@ OPTION_TYPES: frozenset[ColumnTypeName] = frozenset({"single_select", "multi_sel
 COMPUTED_TYPES: frozenset[ColumnTypeName] = frozenset(
     name for name, column_type in COLUMN_TYPES.items() if column_type.computed
 )
+READ_ONLY_TYPES: frozenset[ColumnTypeName] = COMPUTED_TYPES | frozenset[ColumnTypeName](
+    {"autonumber"}
+)
+"""The types no write names: worked out when read, or numbered by the table on insert."""
 READ_THROUGH_LINK: frozenset[ColumnTypeName] = frozenset({"lookup", "rollup"})
 """The computed types that read the records a link column of the same table names."""
 SEARCHED_TYPES: frozenset[ColumnTypeName] = frozenset(
@@ -326,6 +362,10 @@ SEARCHED_TYPES: frozenset[ColumnTypeName] = frozenset(
 
 def validate_cell(column: ColumnDef, value: object) -> CellValue:
     """The value as it will be stored, or :class:`CellProblem`. `None` clears the cell."""
+    if column.type in READ_ONLY_TYPES:
+        # Before the empty fast path: a `null` would otherwise drop a record's
+        # number, or a worked-out cell, that no later write gives back.
+        return COLUMN_TYPES[column.type].validate(value, column, True)
     if value is None:
         if not column.nullable:
             raise CellProblem("This column cannot be empty")

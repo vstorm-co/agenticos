@@ -61,6 +61,18 @@ export const SEEDED_KB_NAME = "E2E Handbook";
 export const SEEDED_PROJECT_NAME = "E2E Workspace";
 export const SEEDED_CONTEXT_NAME = "e2e-company-guide.md";
 
+export const PYTHON_EDITOR_WORKFLOW = "E2E Python editor";
+export const PYTHON_EDITOR_STEP = "Python editor fixture";
+export const PYTHON_EDITOR_ARGS = Array.from(
+  { length: 60 },
+  (_, index) => `field_${String(index).padStart(2, "0")}_for_the_python_editor`,
+);
+export const PYTHON_EDITOR_CODE = [
+  `# ${"0123456789 ".repeat(12).trimEnd()}`,
+  ...Array.from({ length: 45 }, (_, index) => `# Line ${index + 2}`),
+  'result = args["field_"]',
+].join("\n");
+
 /**
  * The judge every organization is created with: a system agent, seeded by the
  * backend rather than by this suite, and found by its key, which no rename moves.
@@ -229,7 +241,7 @@ export async function signInAs(
     await page.goto("/login");
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/chat(\?.*)?$/);
     if (organizationId) {
       const organizations = await rowsAt(context.request, "/api/orgs");
@@ -267,9 +279,18 @@ export function pageHeading(page: Page, name?: string | RegExp): Locator {
   return page.getByRole("heading", { level: 1, name });
 }
 
-/** The status pills a page header sets above its actions - an agent's `published`, say. */
+/**
+ * The state a page header shows as the ring round the page's picture - an
+ * agent's `published`, say. The ring replaced the status word under the title;
+ * its word stays in the DOM for a screen reader (and shows under the pointer),
+ * so `toContainText("published")` still reads it. The "Status" group under the
+ * title now holds only what the draft is against production ("Up to date with
+ * agent v1"), never the agent's own state.
+ */
 export function pageStatus(page: Page): Locator {
-  return page.getByRole("group", { name: "Status" });
+  // Inside the title row, not its child: an icon with an audience mark is
+  // wrapped so the mark can sit on its corner.
+  return page.getByRole("main").locator("div:has(> h1) [data-status-ring]");
 }
 
 /**
@@ -333,7 +354,7 @@ export async function submitDialog(
     submit: Locator;
     /** Where the write goes, as a path prefix: `/api/secrets` also matches a PATCH to one. */
     path: string;
-    method?: "POST" | "PATCH" | "DELETE";
+    method?: "POST" | "PUT" | "PATCH" | "DELETE";
   },
 ): Promise<void> {
   // Registered before the click, not after: a fast answer can arrive before
@@ -506,16 +527,31 @@ export async function gotoRoleMatrix(page: Page): Promise<void> {
 
   await open.click();
   // The card lands on the organization, whose own nav carries Roles.
-  await page.getByRole("link", { name: "Roles" }).click();
-  await expect(pageHeading(page, "Users & Roles")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Organizations", exact: true })
+    .getByRole("link", { name: "Roles", exact: true })
+    .click();
+  await openPermissionMatrix(page);
+}
+
+/** The roles page leads with what each role means; the matrix is folded under it. */
+export async function openPermissionMatrix(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Show permissions/ }).click();
+  await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
+}
+
+/** Locate the exact API ID regardless of the translated title and scope hint beside it. */
+export function permissionRow(page: Page, permission: string): Locator {
+  const header = page.getByRole("rowheader").getByText(permission, { exact: true });
+  return page.getByRole("row").filter({ has: header });
 }
 
 /**
  * The scope the role catalog grants `role` for `permission`, read off the
  * matrix. Returns null when the permission or the role is not in the catalog.
  *
- * "-" is the catalog saying no; every other value ("yes", "own", "all", …) is
- * a grant.
+ * The accessible label "No" means there is no grant. Return "-" for this
+ * state so callers can distinguish it from a missing role or permission.
  */
 export async function scopeInMatrix(
   page: Page,
@@ -526,23 +562,41 @@ export async function scopeInMatrix(
   const column = headers.findIndex((header) => header.trim().toLowerCase() === role.toLowerCase());
   if (column === -1) return null;
 
-  const rows = page.getByRole("row");
-  const total = await rows.count();
-  for (let index = 0; index < total; index++) {
-    const row = rows.nth(index);
-    const label = row.getByRole("rowheader");
-    if ((await label.count()) === 0) continue;
-
-    // The row header reads "agents:edit" or "agents:edit (scoped)".
-    const name = (await label.innerText()).trim();
-    if (name === permission || name.startsWith(`${permission} `)) {
-      return (await row.getByRole("cell").nth(column).innerText()).trim();
-    }
+  const row = permissionRow(page, permission);
+  if ((await row.count()) === 0) return null;
+  const cell = row.getByRole("cell").nth(column);
+  if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
+    return "-";
   }
-  return null;
+  return (await cell.innerText()).trim();
 }
 
-/** The disclosure listing the organization's existing model profiles. */
+/** Expand the profile section only if its name field is still hidden. */
+export async function nameModelProfile(page: Page, label: string): Promise<void> {
+  const section = page.getByRole("button", { name: "Profile settings", exact: true });
+  await expect(section).toBeVisible();
+  if ((await section.getAttribute("aria-expanded")) !== "true") await section.click();
+  await page.locator('[id$="-add-model-label"]:visible').fill(label);
+}
+
+/**
+ * Unfolds the add-model form's endpoint settings. The key stays visible.
+ *
+ * An agent that already has a model keeps them folded behind a button; one with
+ * none shows them open. Waiting for either before deciding matters: the button
+ * renders a moment after a provider is picked, and checking for it sooner reads
+ * an unfolded form and then waits forever for a field the fold hides.
+ */
+export async function openConnectionSettings(page: Page): Promise<void> {
+  const fold = page.getByRole("button", { name: /^Connection settings ·/ });
+  const endpoint = page.locator('[id$="-add-model-endpoint"]:visible');
+  await expect(fold.or(endpoint).first()).toBeVisible();
+  if ((await fold.isVisible()) && (await fold.getAttribute("aria-expanded")) !== "true") {
+    await fold.click();
+  }
+  await expect(endpoint).toBeVisible();
+}
+
 export function savedModels(page: Page): Locator {
   return page.getByRole("radiogroup", { name: "Model" });
 }
@@ -552,9 +606,8 @@ export function savedModels(page: Page): Locator {
  *
  * Behind a disclosure on purpose — the panel leads with the form, because
  * choosing a model *is* choosing a provider, a model id and a key, and a list of
- * profiles somebody else created is not where that decision starts. `<details>`
- * has no ARIA role to aim at, so the summary is clicked by its own text, and
- * only when it is still shut: clicking it twice closes it again.
+ * profiles somebody else created is not where that decision starts. Open the list
+ * only when the target row is hidden.
  *
  * Shared rather than private to `models.spec.ts` because a model is what a spec
  * needs before it can publish anything at all: a draft created where the
@@ -597,6 +650,20 @@ export async function chooseLlamaParseKey(
   await key.click();
   await page.getByRole("option", { name: new RegExp(name) }).click();
   await expect(key).toHaveText(new RegExp(name));
+}
+
+/**
+ * Turn off what a new knowledge base starts with on - pictures described and
+ * scans read by a model - for a spec that has no image model to choose. Create
+ * waits for one while either is on.
+ */
+export async function readWithoutModel(dialog: Locator): Promise<void> {
+  const describe = dialog.getByRole("switch", { name: "Describe images", exact: true });
+  await describe.click();
+  await expect(describe).not.toBeChecked();
+  const scans = dialog.getByRole("switch", { name: "Read scanned pages (OCR)", exact: true });
+  await scans.click();
+  await expect(scans).not.toBeChecked();
 }
 
 export async function chooseEmbeddingKey(page: Page, dialog: Locator, name: string): Promise<void> {

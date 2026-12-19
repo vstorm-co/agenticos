@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { CodeArea } from "@/components/ui/code-area";
+import { JsonFormatButton, JsonProblemMessage } from "@/components/ui/json-problem-message";
 
 import {
   ANSWER_FIELD_TYPES,
@@ -121,7 +122,10 @@ export function AnswerFormatForm({
 
       {structured && asJson && (
         <div className="space-y-1.5">
-          <Label>{t("schema")}</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label>{t("schema")}</Label>
+            <JsonFormatButton text={text} onFormat={changeText} disabled={disabled} />
+          </div>
           <CodeArea
             name="answer.schema.json"
             aria-label={t("schema")}
@@ -130,8 +134,9 @@ export function AnswerFormatForm({
             readOnly={disabled}
             className="min-h-40"
           />
-          {typeof parsed === "string" && (
-            <p className="text-destructive text-xs">{t(`invalid.${parsed}`)}</p>
+          {parsed === "notJson" && <JsonProblemMessage text={text} />}
+          {parsed === "notObject" && (
+            <p className="text-destructive text-xs">{t("invalid.notObject")}</p>
           )}
           {readable !== null && (
             <Button

@@ -1,20 +1,20 @@
 "use client";
 
+import { useState } from "react";
+
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui";
-import { AvatarFace } from "@/components/ui/avatar-face";
+import { AvatarFace, type AvatarMood } from "@/components/ui/avatar-face";
 import { agentAvatarUrl } from "@/lib/agent-avatar-url";
 import { useOrgStore } from "@/stores/org-store";
 import { cn } from "@/lib/utils";
 
 const SIZES = {
   sm: "h-6 w-6 text-[11px]",
+  row: "h-7 w-7 text-[11px]",
   md: "h-9 w-9 text-xs",
   lg: "h-14 w-14 text-base",
   xl: "h-20 w-20 text-lg",
 } as const;
-
-/** How long an uploaded picture has to load before the generated face stands in. */
-const FALLBACK_DELAY_MS = 600;
 
 export interface AgentAvatarProps {
   /** Which agent's uploaded picture to fetch, when it has one. */
@@ -46,8 +46,12 @@ export interface AgentAvatarProps {
    * where a turn is actually in flight - it costs inline SVG per face.
    */
   thinking?: boolean;
+  /** Working, waiting on the reader, stopped, or done: see `AvatarFace`'s `mood`. */
+  mood?: AvatarMood;
   /** Unframed portrait treatment shared across the console. */
   unframed?: boolean;
+  /** The one face a screen is built around: see `AvatarFace`'s `alive`. */
+  alive?: boolean;
   className?: string;
 }
 
@@ -73,34 +77,49 @@ export function AgentAvatar({
   size = "md",
   version,
   thinking,
+  mood,
   className,
   unframed = true,
+  alive,
 }: AgentAvatarProps) {
   const organizationId = useOrgStore((state) => state.activeOrgId);
+  const src = hasAvatar ? agentAvatarUrl(agentId, organizationId, version) : null;
+  // Which address failed, rather than a flag: a new upload or another agent in
+  // the same slot is a new address, and gets its own chance to load.
+  const [failed, setFailed] = useState<string | null>(null);
   return (
     <Avatar
       data-agent-avatar={agentId}
       className={cn(SIZES[size], "shrink-0", className, unframed && "ring-0")}
     >
-      {hasAvatar && <AvatarImage src={agentAvatarUrl(agentId, organizationId, version)} alt="" />}
-      {/* No fill of its own: the face brings its own disc, and a colour behind
-          it would show as a ring wherever the two discs disagree. Held back
-          while an uploaded picture loads: shown at once, the generated face
-          flashed in every place the picture was about to appear - the
-          uploaded picture would flash as a blob on every new message. A
-          picture that fails to load still gets the face, a moment later. */}
-      <AvatarFallback
-        className="bg-transparent"
-        delayMs={hasAvatar ? FALLBACK_DELAY_MS : undefined}
-      >
-        <AvatarFace
-          seed={slug}
-          colorSlot={colorSlot}
-          thinking={thinking}
-          background={!unframed}
-          className={unframed ? "scale-110" : undefined}
+      {src && (
+        <AvatarImage
+          src={src}
+          alt=""
+          onLoadingStatusChange={(status) => {
+            if (status === "error") setFailed(src);
+          }}
         />
-      </AvatarFallback>
+      )}
+      {/* No fill of its own: the face brings its own disc, and a colour behind
+          it would show as a ring wherever the two discs disagree. Never drawn
+          while an uploaded picture loads: the generated face is another colour
+          than the picture, so the slot changed colour under the reader as the
+          picture arrived, on every list it sits in. Empty until then, and the
+          face only for a picture that could not be loaded. */}
+      {(!src || failed === src) && (
+        <AvatarFallback className="bg-transparent">
+          <AvatarFace
+            seed={slug}
+            colorSlot={colorSlot}
+            thinking={thinking}
+            mood={mood}
+            alive={alive}
+            background={!unframed}
+            className={unframed ? "scale-110" : undefined}
+          />
+        </AvatarFallback>
+      )}
     </Avatar>
   );
 }

@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.models.openai import OpenAIChatModel
-from pydantic_ai_otari import OtariProvider
+from pydantic_ai.providers.otari import OtariProvider
 
 from app.agents.model_resolver import PROVIDERS, ResolvedCredential, build_model
 from app.core.exceptions import BadRequestError
@@ -26,7 +26,7 @@ def credential(endpoint: str | None = None) -> ResolvedCredential:
 
 
 @pytest.mark.parametrize(
-    "endpoint", [None, "https://eu.api.otari.ai/api/v1", "http://otari.test/api/v1"]
+    "endpoint", [None, "", "https://eu.api.otari.ai/api/v1", "http://otari.test/api/v1"]
 )
 def test_otari_uses_only_the_profiles_key_and_endpoint(endpoint: str | None, monkeypatch) -> None:
     monkeypatch.setenv("OTARI_API_KEY", "wrong-ambient-otari")
@@ -34,6 +34,7 @@ def test_otari_uses_only_the_profiles_key_and_endpoint(endpoint: str | None, mon
     monkeypatch.setenv("OTARI_BASE_URL", "https://wrong-ambient.example/api/v1")
     model = build_model(credential(endpoint), MODEL)
     assert isinstance(model, OpenAIChatModel)
+    assert isinstance(model._provider, OtariProvider)
     assert model.system == "otari"
     assert model.client.api_key == "otari-vault-test"
     assert str(model.client.base_url) == (endpoint or "https://api.otari.ai/api/v1") + "/"
@@ -47,6 +48,36 @@ def test_a_missing_otari_key_never_uses_an_environment_key(monkeypatch) -> None:
     monkeypatch.setenv("OTARI_API_KEY", "wrong-ambient-otari")
     with pytest.raises(BadRequestError, match="vault API key"):
         build_model(ResolvedCredential(provider="otari", secret=NoSecret()), MODEL)
+
+
+@pytest.mark.parametrize(
+    ("model_name", "json_schema_output", "thinking"),
+    [
+        ("anthropic:claude-sonnet-4-6", True, True),
+        ("openai:gpt-4o", True, False),
+        ("gemini:gemini-2.5-pro", True, True),
+        ("vertexai:google/gemini-2.5-pro", True, True),
+    ],
+)
+def test_a_direct_selector_keeps_its_vendors_profile(
+    model_name: str, json_schema_output: bool, thinking: bool
+) -> None:
+    profile = build_model(credential("https://otari.test/api/v1"), model_name).profile
+    assert profile["supports_json_schema_output"] is json_schema_output
+    assert profile["supports_thinking"] is thinking
+
+
+@pytest.mark.parametrize("model_name", ["support-agent", "vertexai:gemini-2.5-pro"])
+def test_an_alias_or_a_multi_vendor_host_assumes_no_vendor_family(model_name: str) -> None:
+    """A routing alias, or a host that serves several vendors, names no model family.
+
+    `pydantic-ai-otari` lent such names OpenAI's or Google's capabilities; Pydantic
+    AI's provider leaves them at the defaults rather than guess what the gateway routes to.
+    """
+    model = build_model(credential("https://otari.test/api/v1"), model_name)
+    assert isinstance(model._provider, OtariProvider)
+    assert model.profile["supports_json_schema_output"] is False
+    assert model.profile["supports_thinking"] is False
 
 
 class CountResult(BaseModel):

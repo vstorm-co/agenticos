@@ -20,6 +20,14 @@ function column(overrides: Partial<ColumnDef>): ColumnDef {
 }
 
 describe("formatCellValue", () => {
+  it("shows an automatic number after its prefix, or alone", () => {
+    expect(formatCellValue(column({ type: "autonumber", prefix: "AOS" }), 431, boolLabel)).toBe(
+      "AOS-431",
+    );
+    expect(formatCellValue(column({ type: "autonumber" }), 7, boolLabel)).toBe("7");
+    expect(formatCellValue(column({ type: "autonumber" }), "7", boolLabel)).toBe("");
+  });
+
   it("shows a rich-text body instead of its frontmatter in compact views", () => {
     const col = column({ type: "rich_text" });
     expect(formatCellValue(col, "---\ntitle: Hidden\n---\n# Body\n", boolLabel)).toBe("# Body");
@@ -139,7 +147,7 @@ describe("a formula's answer", () => {
 });
 
 describe("a number in the viewer's locale", () => {
-  it("takes the locale's decimal separator, every stored digit kept, and a short one ungrouped", () => {
+  it("takes the locale's separators, every stored digit kept, thousands always grouped", () => {
     expect(formatCellValue(column({ type: "number" }), 12.177, boolLabel, "pl")).toBe("12,177");
     expect(formatCellValue(column({ type: "number" }), 12.177, boolLabel, "en")).toBe("12.177");
     expect(formatCellValue(column({ type: "number" }), 0.12345678912, boolLabel, "en")).toBe(
@@ -160,7 +168,9 @@ describe("a number in the viewer's locale", () => {
       formatCellValue(column({ type: "number" }), 1.2345678901234566e-21, boolLabel, "pl"),
     ).toBe("1,2345678901234566E-21");
     expect(formatCellValue(column({ type: "number" }), 0, boolLabel, "pl")).toBe("0");
-    expect(formatCellValue(column({ type: "integer" }), 2026, boolLabel, "en")).toBe("2026");
+    // 8,000 beside 12,000 in one column, not 8000.
+    expect(formatCellValue(column({ type: "integer" }), 8000, boolLabel, "en")).toBe("8,000");
+    expect(formatCellValue(column({ type: "integer" }), 8000, boolLabel, "pl")).toBe("8\u00a0000");
     expect(formatCellValue(column({ type: "integer" }), 1234567, boolLabel, "en")).toBe(
       "1,234,567",
     );

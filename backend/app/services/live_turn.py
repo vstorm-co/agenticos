@@ -27,6 +27,10 @@ saved transcript and answered through the run's API.
 A turn's trace expires shortly after it ends, and an hour after its last frame
 whatever happened; the transcript is the record, this is a view.
 
+For a WebSocket turn, the live marker also identifies its owner and organization.
+An authorized Stop sets a short-lived marker for that exact turn.
+The original writer's heartbeat reads the request and cancels its own task.
+
 A writer that dies mid-turn - the process killed, the instance gone - never ends
 its trace, so the turn also has a short-lived `alive` key its writer renews while
 it runs. A follower that hears nothing for a while asks after that key, and once
@@ -43,9 +47,11 @@ import uuid
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
 from typing import Any
+from uuid import UUID
 
 from app.clients.redis import RedisClient
 from app.services import redis_view
+from app.services.tool_visibility import shown_as
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +75,7 @@ NOT_KEPT = frozenset(
         "conversation_created",
         "steer_unapplied",
         "session_ready",
+        "skills_unavailable",
     }
 )
 """Frames meant for the socket that sent the message, not for someone watching.
@@ -76,7 +83,8 @@ NOT_KEPT = frozenset(
 A live question, a connection request or a request for the computer waits on
 its original session. A parked question belongs to the person who started the
 run and is recovered from its saved transcript; the prompt is already there;
-`conversation_created` names a chat the follower already has open."""
+`conversation_created` names a chat the follower already has open. Which skills
+did not load names only those the person who asked may see, not every reader."""
 
 LIVE_ONLY = frozenset({"browser_frame", "browser_pointer"})
 """Frames sent to whoever is following now and never kept in the trace.
@@ -104,6 +112,9 @@ ALIVE_TTL_SECONDS = 45
 ALIVE_EVERY_SECONDS = 15
 """How often a writer says so - well inside the TTL, so a missed beat is not a death."""
 
+STOP_POLL_SECONDS = 1.0
+"""How often a controllable writer looks for a stop without blocking a Redis connection."""
+
 QUIET_SECONDS = 5.0
 """How long a follower hears nothing before it asks whether the writer is still there."""
 
@@ -119,6 +130,17 @@ def configure(redis: RedisClient | None) -> None:
     _redis = redis
 
 
+@dataclass(frozen=True)
+class TurnOwner:
+    """The signed-in principal that started a controllable WebSocket turn."""
+
+    organization_id: UUID
+    user_id: UUID
+
+    def marker(self) -> str:
+        return f"{self.organization_id}:{self.user_id}"
+
+
 @dataclass(eq=False)
 class Turn:
     """One running turn's handle: what its frames are kept under."""
@@ -131,6 +153,8 @@ class Turn:
     lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
     # The writer's renewal of `alive`, from `begin` to `end`.
     beat: asyncio.Task[None] | None = field(default=None, repr=False)
+    run_id: UUID | None = None
+    announced: set[str] = field(default_factory=set, repr=False)
 
     def key(self, part: str) -> str:
         return f"turn:{self.conversation_id}:{self.token}:{part}"
@@ -146,7 +170,7 @@ def _live_key(conversation_id: str) -> str:
     return f"turn:{conversation_id}:live"
 
 
-async def begin(conversation_id: str) -> Turn | None:
+async def begin(conversation_id: str, *, owner: TurnOwner | None = None) -> Turn | None:
     """Start a trace for the conversation's new turn, and point followers at it.
 
     `None` without Redis, or when it refused: the turn runs either way, unwatched.
@@ -155,30 +179,78 @@ async def begin(conversation_id: str) -> Turn | None:
     if _redis is None:
         return None
     turn = Turn(conversation_id, uuid.uuid4().hex)
+    marker = owner.marker() if owner is not None else "1"
     try:
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
             pipe = _redis.raw.pipeline()
             pipe.rpush(_live_key(conversation_id), turn.token)
             pipe.expire(_live_key(conversation_id), TTL_SECONDS)
-            pipe.set(turn.key("alive"), "1", ex=ALIVE_TTL_SECONDS)
+            pipe.set(turn.key("alive"), marker, ex=ALIVE_TTL_SECONDS)
             await pipe.execute()
     except Exception as error:
         redis_view.failed(logger, "live_turn_begin_failed", error)
         return None
-    turn.beat = asyncio.create_task(_keep_alive(turn))
+    writer = asyncio.current_task() if owner is not None else None
+    turn.beat = asyncio.create_task(_keep_alive(turn, marker, writer))
     return turn
 
 
-async def _keep_alive(turn: Turn) -> None:
-    """Say the turn is still being written, until `end` cancels this. Never raises."""
+async def _keep_alive(turn: Turn, marker: str, writer: asyncio.Task[object] | None) -> None:
+    """Renew the trace and accept a remote stop while its writer is running."""
     assert _redis is not None
+    loop = asyncio.get_running_loop()
+    renew_at = loop.time() + ALIVE_EVERY_SECONDS
+    interval = ALIVE_EVERY_SECONDS if writer is None else STOP_POLL_SECONDS
     while True:
-        await asyncio.sleep(ALIVE_EVERY_SECONDS)
+        await asyncio.sleep(interval)
+        if writer is not None:
+            try:
+                async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+                    stop = await _redis.raw.get(turn.key("stop"))
+            except Exception as error:
+                redis_view.failed(logger, "live_turn_stop_read_failed", error)
+            else:
+                if stop:
+                    if not writer.cancelling():
+                        writer.cancel()
+                    return
+            if loop.time() < renew_at:
+                continue
+        renew_at = loop.time() + ALIVE_EVERY_SECONDS
         try:
             async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-                await _redis.raw.set(turn.key("alive"), "1", ex=ALIVE_TTL_SECONDS)
+                await _redis.raw.set(turn.key("alive"), marker, ex=ALIVE_TTL_SECONDS)
         except Exception as error:
             redis_view.failed(logger, "live_turn_alive_failed", error)
+
+
+async def may_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
+    """Whether this exact live turn belongs to the authenticated principal."""
+    if _redis is None:
+        return False
+    turn = Turn(conversation_id, token)
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            return await _redis.raw.get(turn.key("alive")) == owner.marker()
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_owner_failed", error)
+        return False
+
+
+async def request_stop(conversation_id: str, token: str, owner: TurnOwner) -> bool:
+    """Request a stop from the original writer after checking this turn's owner."""
+    if not await may_stop(conversation_id, token, owner):
+        return False
+    assert _redis is not None
+    stop = Turn(conversation_id, token).key("stop")
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            # The writer can retry a failed read without consuming the request.
+            await _redis.raw.set(stop, "1", ex=ALIVE_TTL_SECONDS)
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_stop_failed", error)
+        return False
+    return True
 
 
 async def publish(turn: Turn, kind: str, data: Any) -> None:
@@ -188,11 +260,14 @@ async def publish(turn: Turn, kind: str, data: Any) -> None:
     await _append(turn, kind, data, ttl=TTL_SECONDS)
 
 
-async def end(turn: Turn) -> None:
+async def end(
+    turn: Turn, *, run_id: str | None = None, stopped: bool = False, parked: bool = False
+) -> None:
     """Close the turn's trace: its followers stop, and it expires soon after. Never raises.
 
     Only this turn leaves the conversation's running ones: another somebody
     started, before or after it, is still being written and still followed.
+    `run_id` identifies a terminal run for followers with an older conversation list.
     """
     if _redis is None:
         return
@@ -202,10 +277,17 @@ async def end(turn: Turn) -> None:
         with contextlib.suppress(asyncio.CancelledError):
             await beat
     await _forget(turn)
-    await _append(turn, END, {"conversation_id": turn.conversation_id}, ttl=ENDED_TTL_SECONDS)
+    data: dict[str, str | bool] = {"conversation_id": turn.conversation_id}
+    if run_id is not None:
+        data["run_id"] = run_id
+    if stopped:
+        data["stopped"] = True
+    if parked:
+        data["parked"] = True
+    await _append(turn, END, data, ttl=ENDED_TTL_SECONDS)
     with contextlib.suppress(Exception):
         async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
-            await _redis.raw.delete(turn.key("alive"))
+            await _redis.raw.delete(turn.key("alive"), turn.key("stop"))
 
 
 async def _forget(turn: Turn) -> None:
@@ -258,8 +340,57 @@ async def _numbered_append(turn: Turn, kind: str, data: Any, *, ttl: int) -> Non
     # hour, which nobody returning could then follow.
     if kind != END:
         pipe.expire(_live_key(turn.conversation_id), ttl)
+    # An abrupt process exit skips the transcript writer. Leave the last step
+    # names discoverable by run after its heartbeat expires, without arguments or results.
+    if turn.run_id is not None:
+        steps = _step_key(turn.conversation_id, turn.run_id)
+        if (name := _step_name(turn, kind, data)) is not None:
+            pipe.rpush(steps, name[:128])
+            pipe.ltrim(steps, -64, -1)
+            pipe.expire(steps, ttl)
+        elif kind == END:
+            pipe.expire(steps, ttl)
     pipe.publish(turn.key("events"), body)
     await pipe.execute()
+
+
+def _step_name(turn: Turn, kind: str, data: object) -> str | None:
+    """A long argument stream may stop before the full tool call arrives.
+
+    A private call leaves no name: these are read back by every reader of the
+    transcript, whoever the turn was hidden from.
+    """
+    if kind not in {"part_start", "tool_call"} or not isinstance(data, dict):
+        return None
+    if shown_as(data.get("ui_visibility")) == "private":
+        return None
+    name = data.get("tool_name")
+    if not isinstance(name, str) or not name:
+        return None
+    call_id = data.get("tool_call_id")
+    if isinstance(call_id, str):
+        if kind == "part_start":
+            turn.announced.add(call_id)
+        elif call_id in turn.announced:
+            turn.announced.remove(call_id)
+            return None
+    return name
+
+
+def _step_key(conversation_id: str, run_id: UUID) -> str:
+    return f"turn:{conversation_id}:run:{run_id}:steps"
+
+
+async def recent_steps(conversation_id: UUID, run_id: UUID) -> list[str]:
+    """Recent tool names only, for an authorized transcript missing its answer."""
+    if _redis is None:
+        return []
+    try:
+        async with asyncio.timeout(redis_view.TIMEOUT_SECONDS):
+            return await _redis.list_range(_step_key(str(conversation_id), run_id))
+    except Exception as error:
+        redis_view.failed(logger, "live_turn_steps_failed", error)
+        return []
 
 
 async def live_token(conversation_id: str) -> str | None:
@@ -278,6 +409,32 @@ async def live_token(conversation_id: str) -> str | None:
         redis_view.failed(logger, "live_turn_is_live_failed", error)
         return None
     return None
+
+
+def _replay(frames: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Batch adjacent text for late readers. The live cursor is the last included sequence."""
+    replay: list[dict[str, Any]] = []
+    for frame in frames:
+        data = frame.get("data")
+        if (
+            replay
+            and frame["type"] in ("text_delta", "thinking_delta")
+            and replay[-1]["type"] == frame["type"]
+            and isinstance(data, dict)
+            and isinstance(previous := replay[-1].get("data"), dict)
+            and data.keys() == previous.keys() == {"index", "content"}
+            and data["index"] == previous["index"]
+            and isinstance(previous["content"], str)
+            and isinstance(data["content"], str)
+            and len(previous["content"]) + len(data["content"]) <= 8192
+        ):
+            replay[-1] = {
+                **frame,
+                "data": {**data, "content": previous["content"] + data["content"]},
+            }
+        else:
+            replay.append(frame)
+    return replay
 
 
 async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, Any]]:
@@ -309,14 +466,23 @@ async def follow(conversation_id: str, token: str) -> AsyncGenerator[dict[str, A
             # The transcript already holds this answer. Replaying it as live
             # frames would create an empty bubble and type it out again.
             await _forget(turn)
+            data: dict[str, str | bool] = {"conversation_id": conversation_id}
+            payload = finished.get("data")
+            if isinstance(payload, dict):
+                if isinstance(run_id := payload.get("run_id"), str):
+                    data["run_id"] = run_id
+                if payload.get("stopped") is True:
+                    data["stopped"] = True
+                if payload.get("parked") is True:
+                    data["parked"] = True
             yield {
                 "seq": finished["seq"],
                 "type": END,
-                "data": {"conversation_id": conversation_id},
+                "data": data,
             }
             return
         last = 0
-        for frame in frames:
+        for frame in _replay(frames):
             last = frame["seq"]
             yield frame
             if frame["type"] == END:

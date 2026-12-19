@@ -17,46 +17,94 @@ reads a secret, logs one, or puts one in a span attribute.
 """
 
 import logging
+import os
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from typing import Any
+from uuid import UUID
 
 import logfire
 from opentelemetry import trace
+from opentelemetry.context import Context
+from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
 from pydantic_ai import Agent as PydanticAgent
 from pydantic_ai.models import AbstractModel, Model
 from pydantic_ai.models.instrumented import InstrumentationSettings, instrument_model
 from pydantic_ai.tools import RunContext
 
 from app import __version__
+from app.agents.model_fallback import inherited_model
+from app.core.logfire_setup import RunPersonProcessor
 
 logger = logging.getLogger(__name__)
 
 _instances: dict[tuple[str, str, str], logfire.Logfire] = {}
-
-# What OpenTelemetry answers when nothing is tracing: a span whose context is all
-# zeroes. Formatting it would store `000…0` as a trace id and every link built
-# from it would resolve to nothing, which is worse than an empty column.
-_NO_TRACE = 0
+_trace_context = TraceContextTextMapPropagator()
 
 
 def current_trace_id() -> str | None:
-    """The trace this run is executing inside, as Logfire spells it.
-
-    Read here rather than passed in by each surface, for the reason
-    `PreparedRun.stash` gives about the run's budget caps: a thing every caller
-    has to remember is a thing the next caller will not. `finish()` accepted a
-    `logfire_trace_id` from the day the column existed and **no caller ever
-    passed one**, so the write was guarded by a condition that was always false
-    and the field the public API documents as a deep link was always null.
-
-    32 lowercase hex characters, which is the W3C trace-id format and what
-    Logfire puts in a URL. `None` when nothing is tracing - a deployment with no
-    `LOGFIRE_TOKEN`, or a unit test - because a column of zeroes is a link that
-    resolves to nothing.
-    """
+    """Return the current sampled W3C trace ID in Logfire URL format, if any."""
     context = trace.get_current_span().get_span_context()
-    if context.trace_id == _NO_TRACE:
+    if not context.is_valid or not context.trace_flags.sampled:
         return None
-    return format(context.trace_id, "032x")
+    return trace.format_trace_id(context.trace_id)
+
+
+def current_traceparent() -> str | None:
+    """Serialize the current span as a W3C parent for the next run segment."""
+    carrier: dict[str, str] = {}
+    _trace_context.inject(carrier)
+    return carrier.get("traceparent")
+
+
+def _deployment_tracer_has_no_exporter(tracer: trace.Tracer) -> bool:
+    config = logfire.DEFAULT_LOGFIRE_INSTANCE.config
+    # Logfire's tracer proxy exposes its provider. An explicit agent provider
+    # can still export even when the deployment provider has nowhere to send spans.
+    if getattr(tracer, "provider", None) is not config.get_tracer_provider():
+        return False
+    if config.console or (config.send_to_logfire and config.token):
+        return False
+    otlp_endpoint = os.getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") or os.getenv(
+        "OTEL_EXPORTER_OTLP_ENDPOINT"
+    )
+    return not (otlp_endpoint and os.getenv("OTEL_TRACES_EXPORTER", "").lower() in ("", "otlp"))
+
+
+@contextmanager
+def run_span(
+    run_id: UUID,
+    instrument: InstrumentationSettings | bool | None,
+    *,
+    traceparent: str | None = None,
+) -> Generator[None]:
+    """Keep an agent's run span current through execution and accounting."""
+    if isinstance(instrument, InstrumentationSettings):
+        tracer = instrument.tracer
+    elif instrument is False:
+        tracer = trace.NoOpTracer()
+    else:
+        tracer = trace.get_tracer(__name__)
+
+    if isinstance(tracer, trace.NoOpTracer) or _deployment_tracer_has_no_exporter(tracer):
+        # Keep the caller and any saved parent out of settlement for an untraced run.
+        with trace.use_span(trace.INVALID_SPAN):
+            yield
+        return
+
+    caller = trace.get_current_span().get_span_context()
+    parent = Context()
+    if traceparent is not None:
+        parent = _trace_context.extract({"traceparent": traceparent}, context=parent)
+    with tracer.start_as_current_span(
+        "agent run",
+        context=parent,
+        links=[trace.Link(caller)] if caller.is_valid else [],
+        attributes={"run_id": str(run_id)},
+        record_exception=False,
+        set_status_on_exception=False,
+    ):
+        yield
 
 
 def instrument_agent(
@@ -88,6 +136,8 @@ def instrument_agent(
         try:
             instance = logfire.configure(
                 local=True,
+                distributed_tracing=False,
+                additional_span_processors=[RunPersonProcessor()],
                 token=token,
                 service_name=service_name,
                 service_version=__version__,
@@ -150,7 +200,12 @@ def inherited_instrumentation(
     return host.instrument
 
 
-def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> AbstractModel:
+def auxiliary_model(
+    ctx: RunContext[Any],
+    model: Model | None = None,
+    *,
+    beneath: Callable[[Model], Model] | None = None,
+) -> AbstractModel:
     """The run's model for an auxiliary call, traced the way the run is.
 
     A capability that writes through an `Agent` it builds itself - a system
@@ -172,8 +227,14 @@ def auxiliary_model(ctx: RunContext[Any], model: Model | None = None) -> Abstrac
 
     `model` is a model of the call's own - a run reviewer's, on a profile of its
     own - traced the same way the run's would be.
+
+    `beneath` wraps the model inside that instrumentation, never around it: an
+    `Agent` honours an `InstrumentedModel` only as the outermost model, and takes
+    the global default for anything else.
     """
-    chosen = ctx.model if model is None else model
+    chosen = inherited_model(ctx) if model is None else model
+    if beneath is not None and isinstance(chosen, Model):
+        chosen = beneath(chosen)
     settings = inherited_instrumentation(ctx.agent)
     if not isinstance(settings, InstrumentationSettings) or not isinstance(chosen, Model):
         return chosen

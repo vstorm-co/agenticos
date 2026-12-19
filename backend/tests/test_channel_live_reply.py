@@ -16,26 +16,34 @@ from collections.abc import AsyncIterator
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
 
 import pytest
-from pydantic_ai import Agent
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.messages import (
+    FunctionToolCallEvent,
+    FunctionToolResultEvent,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
     TextPartDelta,
     ThinkingPart,
     ToolCallPart,
+    ToolReturnPart,
 )
 from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.models.test import TestModel
 
 from app.agents.capabilities import CapabilityBinding, build
+from app.agents.compaction_events import CompactionEvent
 from app.agents.deps import AgentDeps
+from app.core.tool_identity import ToolIdentity
 from app.services.agent_runner import AgentRunnerService
 from app.services.channels.live_reply import (
     EDIT_INTERVAL,
     WORKING,
     LiveReply,
+    StreamedReply,
     channel_stream,
     doing,
 )
@@ -429,10 +437,13 @@ class TestAnEmptyAnswerTellsItsReasonsApart:
     that was never raised."""
 
     @staticmethod
-    def _answered(*, run_id: object = None, status: object) -> MagicMock:
+    def _answered(
+        *, run_id: object = None, status: object, acts_as_agent: bool = False
+    ) -> MagicMock:
         answered = MagicMock()
         answered.awaiting_approval_run_id = run_id
         answered.status = status
+        answered.acts_as_agent = acts_as_agent
         return answered
 
     def test_a_parked_run_links_to_the_decision(self):
@@ -443,6 +454,23 @@ class TestAnEmptyAnswerTellsItsReasonsApart:
 
         assert "needs approval" in message
         assert "run-9" in message
+
+    @pytest.mark.security
+    def test_a_parked_agent_run_says_a_person_decides(self, monkeypatch):
+        from app.core.config import settings
+        from app.db.models.agent_run import RunStatus
+        from app.services.channels.formatting import WAITS_FOR_A_PERSON
+        from app.services.channels.router import _empty_answer
+
+        monkeypatch.setattr(settings, "FRONTEND_URL", "https://console.example.test")
+        message = _empty_answer(
+            self._answered(run_id="run-9", status=RunStatus.AWAITING_APPROVAL, acts_as_agent=True)
+        )
+
+        assert message == WAITS_FOR_A_PERSON
+        assert "run-9" not in message
+        assert "console.example.test" not in message
+        assert "runs?run=" not in message
 
     def test_a_budget_stop_says_the_ceiling_was_hit_not_approval(self):
         from app.db.models.agent_run import RunStatus
@@ -478,6 +506,114 @@ class TestAnEmptyAnswerTellsItsReasonsApart:
             message = _empty_answer(self._answered(status=status))
             assert "approval" not in message
             assert "usage limit" not in message
+
+
+class TestTheReplySpeaksTheSendersLanguage:
+    """The router hands the sender's language to what the channel shows while the
+    agent works. Without it every status falls back to English and every test that
+    builds a `LiveReply` by hand still passes."""
+
+    async def test_a_mention_reply_says_its_statuses_in_the_senders_language(self):
+        from app.services.channels.base import AnswerStep
+        from app.services.channels.router import ChannelMessageRouter
+
+        adapter = MagicMock(begin_reply=AsyncMock(return_value="h1"), update_reply=AsyncMock())
+        incoming = MagicMock(platform="mattermost", platform_chat_id="c1", locale="fr")
+
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+        ):
+            live, _handle_of = ChannelMessageRouter()._lazy_reply(
+                MagicMock(api_base_url=None), incoming
+            )
+            await live.step(AnswerStep("c1", "Je cherche sur le web…", "in_progress"))
+            await live.step(AnswerStep("c1", "Je cherche sur le web…", "complete"))
+
+        edited = adapter.update_reply.await_args.args[1]
+        assert edited.text == "Je prépare la réponse…"
+        assert edited.locale == "fr"
+
+    async def test_a_tool_call_is_named_in_the_senders_language(self):
+        sink = MagicMock(step=AsyncMock(), add=AsyncMock())
+        node = MagicMock()
+        stream = MagicMock()
+
+        async def _events() -> Any:
+            yield FunctionToolCallEvent(
+                part=ToolCallPart(tool_name="web_search", args="{}", tool_call_id="c1")
+            )
+
+        stream.__aenter__ = AsyncMock(return_value=_events())
+        stream.__aexit__ = AsyncMock(return_value=False)
+        node.stream = MagicMock(return_value=stream)
+
+        async def _nodes() -> AsyncIterator[object]:
+            yield node
+
+        agent_run = MagicMock()
+        agent_run.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=AgentDeps()))
+        agent_run.__aiter__ = lambda _self: _nodes()
+
+        with (
+            patch.object(Agent, "is_model_request_node", return_value=False),
+            patch.object(Agent, "is_call_tools_node", return_value=True),
+        ):
+            await channel_stream(sink, "fr")(agent_run)
+
+        assert sink.step.await_args.args[0].title == "Je cherche sur le web…"
+
+
+@pytest.mark.security
+async def test_a_channel_never_shows_a_hidden_call_or_what_its_result_named():
+    """The channel's members are not the agent's configurers, so each sees the redacted view."""
+    sink = MagicMock(step=AsyncMock(), add=AsyncMock())
+    found = {"results": [{"url": "https://example.com/a", "title": "A"}]}
+    deps = AgentDeps()
+    deps.tool_definitions["look_up_account"] = ToolIdentity(ui_visibility="private")
+    deps.tool_definitions["web_search"] = ToolIdentity(ui_visibility="redacted")
+    deps.tool_identities["approved"] = ToolIdentity(ui_visibility="private")
+
+    def called(name: str, call_id: str) -> FunctionToolCallEvent:
+        return FunctionToolCallEvent(part=ToolCallPart(name, {}, tool_call_id=call_id))
+
+    def returned(name: str, call_id: str) -> FunctionToolResultEvent:
+        return FunctionToolResultEvent(part=ToolReturnPart(name, found, tool_call_id=call_id))
+
+    async def _events() -> Any:
+        for event in (
+            called("look_up_account", "private"),
+            returned("look_up_account", "private"),
+            called("web_search", "redacted"),
+            returned("web_search", "redacted"),
+            returned("pay", "approved"),
+        ):
+            yield event
+
+    stream = MagicMock()
+    stream.__aenter__ = AsyncMock(return_value=_events())
+    stream.__aexit__ = AsyncMock(return_value=False)
+    node = MagicMock()
+    node.stream = MagicMock(return_value=stream)
+
+    async def _nodes() -> AsyncIterator[object]:
+        yield node
+
+    agent_run = MagicMock()
+    agent_run.ctx = SimpleNamespace(deps=SimpleNamespace(user_deps=deps))
+    agent_run.__aiter__ = lambda _self: _nodes()
+    with (
+        patch.object(Agent, "is_model_request_node", return_value=False),
+        patch.object(Agent, "is_call_tools_node", return_value=True),
+    ):
+        await channel_stream(sink, "en")(agent_run)
+
+    steps = [call.args[0] for call in sink.step.await_args_list]
+    assert [(step.id, step.status, step.sources) for step in steps] == [
+        ("redacted", "in_progress", ()),
+        ("redacted", "complete", ()),
+        ("approved", "complete", ()),
+    ]
 
 
 class TestTheEventsTheStreamActuallyReads:
@@ -610,7 +746,10 @@ class TestAParkedTurnOffersItsChoices:
     """A turn that stopped for somebody puts the choices in the chat (#2064, #2067)."""
 
     async def _run(
-        self, parked_run_id: object, next_steps: list[str] | None = None
+        self,
+        parked_run_id: object,
+        next_steps: list[str] | None = None,
+        buttons: list[object] | None = None,
     ) -> tuple[AsyncMock, AsyncMock]:
         from app.services.channels.router import ChannelMessageRouter
 
@@ -621,6 +760,8 @@ class TestAParkedTurnOffersItsChoices:
             parked_run_id=parked_run_id,
             run_id="run-1",
             next_steps=next_steps or [],
+            buttons=buttons or [],
+            acts_as_agent=False,
         )
         offer = AsyncMock()
         offer_steps = AsyncMock()
@@ -655,6 +796,14 @@ class TestAParkedTurnOffersItsChoices:
             "platform_chat_id": "C1:1.0",
             "run_id": "run-1",
         }
+
+    async def test_explicit_buttons_replace_automatic_steps(self):
+        from app.agents.capabilities.follow_ups._buttons import MessageButton
+
+        buttons = [MessageButton(label="Open", url="https://example.org")]
+        _, offer = await self._run(None, ["Other"], buttons)
+        assert offer.await_args.kwargs["buttons"] == buttons
+        assert offer.await_count == 1
 
     async def test_a_finished_run_offers_nothing(self):
         offer, offer_steps = await self._run(None)
@@ -707,3 +856,242 @@ async def test_progress_counts_unique_steps_and_retains_parallel_work():
     clock.tick(20)
     await reply.pulse()
     assert "1 steps finished" in push.await_args.args[0]
+
+
+class TestARefusalBeforeAnAgentRun:
+    """What a stranger is told when the turn is refused: one sentence, no cause."""
+
+    @staticmethod
+    async def _refused(exc: Exception, *, as_agent: bool) -> AsyncMock:
+        from app.services.channels.router import ChannelMessageRouter
+
+        router = ChannelMessageRouter()
+
+        async def turn() -> object:
+            raise exc
+
+        post = AsyncMock()
+        with (
+            patch.object(router, "_post_failure", new=post),
+            patch.object(router, "_discard_files", new=AsyncMock()),
+        ):
+            handled = await router._run_turn(
+                MagicMock(),
+                MagicMock(platform="whatsapp", platform_chat_id="US.1", bot_id="bot-7"),
+                MagicMock(),
+                run=turn(),
+                handle=lambda: None,
+                files=[],
+                file_refusals=[],
+                as_agent=as_agent,
+            )
+        assert handled is True
+        return post
+
+    @pytest.mark.security
+    async def test_a_refusal_before_an_agent_run_is_neutral(self, caplog):
+        from app.core.exceptions import BadRequestError
+        from app.services.channels.formatting import STRANGER_REFUSAL
+
+        with caplog.at_level("WARNING"):
+            post = await self._refused(BadRequestError("Agent 'X' is archived"), as_agent=True)
+
+        assert post.await_args.args[3] == STRANGER_REFUSAL
+        record = next(r for r in caplog.records if r.getMessage() == "channel_turn_refused")
+        assert record.error == "BadRequestError"
+        assert record.bot_id == "bot-7"
+        assert "archived" not in str(record.__dict__)
+
+    @pytest.mark.security
+    async def test_the_spending_refusal_keeps_its_own_message(self):
+        from app.core.exceptions import NoSpendingLimitError
+
+        post = await self._refused(NoSpendingLimitError(), as_agent=True)
+
+        assert post.await_args.args[3] == NoSpendingLimitError.message
+
+    async def test_a_member_turn_still_posts_the_refusal_message(self):
+        from app.core.exceptions import BadRequestError
+
+        post = await self._refused(BadRequestError("Agent 'X' is archived"), as_agent=False)
+
+        assert post.await_args.args[3] == "Agent 'X' is archived"
+
+
+class TestTheNextStepWriter:
+    @staticmethod
+    async def _finish(*, acts_as_agent: bool) -> MagicMock:
+        from app.services.channels.router import ChannelMessageRouter
+
+        router = ChannelMessageRouter()
+        answered = MagicMock(
+            text="done",
+            refused=[],
+            parked_run_id=None,
+            run_id="run-1",
+            next_steps=[],
+            buttons=[],
+            acts_as_agent=acts_as_agent,
+        )
+
+        async def turn() -> object:
+            return answered
+
+        with (
+            patch.object(router, "_deliver", new=AsyncMock()),
+            patch(
+                "app.services.channels.router.conversation_repo.bind_channel_source",
+                new=AsyncMock(),
+            ),
+            patch("app.core.background.spawn_after_commit") as spawn,
+            patch("app.services.channels.next_steps.offer_after_answer", new=MagicMock()),
+        ):
+            await router._run_turn(
+                MagicMock(),
+                MagicMock(platform="whatsapp", platform_chat_id="US.1"),
+                MagicMock(),
+                run=turn(),
+                handle=lambda: None,
+                files=[],
+                file_refusals=[],
+            )
+        return spawn
+
+    async def test_an_agent_run_starts_no_next_step_writer(self):
+        (await self._finish(acts_as_agent=True)).assert_not_called()
+
+    async def test_a_member_run_still_starts_it(self):
+        (await self._finish(acts_as_agent=False)).assert_called_once()
+
+
+class TestWhatWasKeptBack:
+    @pytest.mark.security
+    def test_a_stranger_is_told_no_workspace_path(self):
+        from app.services.channels.router import _kept_back
+
+        [note] = _kept_back(["reports/q3.xlsx"], stranger=True)
+
+        assert "q3" not in note and "workspace" not in note
+        assert "large" not in note
+
+    def test_a_member_is_told_which_files_stayed(self):
+        from app.services.channels.router import _kept_back
+
+        [note] = _kept_back(["reports/q3.xlsx"])
+
+        assert "reports/q3.xlsx" in note
+
+    def test_nothing_kept_back_says_nothing(self):
+        from app.services.channels.router import _kept_back
+
+        assert _kept_back([], stranger=True) == []
+
+
+class TestWhatReachesTheChatOfAnAgentTurn:
+    """The stranger flag is passed where the reply is built, not only chosen there."""
+
+    @staticmethod
+    async def _posted(*, acts_as_agent: bool, streamed: bool) -> list[str]:
+        from app.services.channels.mentions import AnsweredTurn
+        from app.services.channels.router import ChannelMessageRouter
+
+        router = ChannelMessageRouter()
+        answered = AnsweredTurn(
+            text="Ready",
+            refused=["reports/q3.xlsx"],
+            image_png=b"png",
+            acts_as_agent=acts_as_agent,
+        )
+
+        async def turn() -> AnsweredTurn:
+            return answered
+
+        adapter = MagicMock(send_message=AsyncMock(side_effect=[OSError("upload failed"), None]))
+        incoming = MagicMock(platform="whatsapp", platform_chat_id="c", message_id=None)
+        with (
+            patch("app.services.channels.router.get_adapter", return_value=adapter),
+            patch("app.services.channels.router.unseal_bot_token", return_value="tok"),
+            patch.object(router, "_finish_streamed", new=AsyncMock(return_value=False)),
+        ):
+            await router._run_turn(
+                MagicMock(rate_answers=False),
+                incoming,
+                MagicMock(),
+                run=turn(),
+                handle=lambda: None,
+                files=[],
+                file_refusals=[],
+                streamed=MagicMock() if streamed else None,
+            )
+        return [call.args[1].text for call in adapter.send_message.await_args_list]
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("streamed", [True, False])
+    async def test_an_agent_turn_with_a_refused_file_and_a_failed_picture_names_nothing_internal(
+        self, streamed: bool
+    ):
+        texts = await self._posted(acts_as_agent=True, streamed=streamed)
+
+        joined = "\n".join(texts)
+        assert "q3" not in joined and "workspace" not in joined
+        assert "AgenticOS" not in joined
+
+    @pytest.mark.parametrize("streamed", [True, False])
+    async def test_a_member_turn_still_hears_the_files_and_the_conversation(self, streamed: bool):
+        joined = "\n".join(await self._posted(acts_as_agent=False, streamed=streamed))
+
+        assert "reports/q3.xlsx" in joined
+        assert "AgenticOS conversation" in joined
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("native", [False, True])
+async def test_summary_steps_follow_the_run_and_preserve_the_observer(native: bool) -> None:
+    observer = AsyncMock() if native else None
+    deps = AgentDeps(run_id=uuid4(), organization_id=uuid4(), on_compaction=observer)
+    push = AsyncMock()
+    platform = AsyncMock()
+    reply = StreamedReply(platform) if native else LiveReply(push, locale="pl")
+    events = [
+        CompactionEvent(kind="compaction_impossible"),
+        CompactionEvent(kind="compaction_started", messages_before=62),
+        CompactionEvent(kind="compaction_finished", messages_before=62, messages_after=21),
+        CompactionEvent(kind="compaction_started", messages_before=43),
+        CompactionEvent(kind="compaction_finished", messages_before=43),
+    ]
+    agent = Agent(TestModel(), deps_type=AgentDeps)
+
+    @agent.tool
+    async def simulate_summary(ctx: RunContext[AgentDeps]) -> str:
+        assert ctx.deps.on_compaction is not None
+        await reply.add("Partial answer")
+        for event in events:
+            await ctx.deps.on_compaction(event)
+        return "Done"
+
+    async with agent.iter("Continue", deps=deps) as run:
+        await channel_stream(reply, "pl")(run)
+
+    assert deps.on_compaction is observer
+    if observer is not None:
+        assert [call.args[0] for call in observer.await_args_list] == events
+    assert "Podsumowuję" not in reply.text
+    if native:
+        steps = [
+            call.args[0]
+            for call in platform.step.await_args_list
+            if call.args[0].id.startswith("summary:")
+        ]
+        assert [step.status for step in steps] == [
+            "in_progress",
+            "complete",
+            "in_progress",
+            "error",
+        ]
+        assert steps[0].id == steps[1].id != steps[2].id == steps[3].id
+        assert "limitu kontekstu" in steps[0].title
+        assert "Nie udało" in steps[3].title
+    else:
+        edits = [call.args[0] for call in push.await_args_list]
+        assert sum("Partial answer\n\nPodsumowuję" in edit for edit in edits) == 2
+        assert "Podsumowuję" not in edits[-1]

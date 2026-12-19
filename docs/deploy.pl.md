@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Wdrożenie na serwer { #deploy-to-a-server }
@@ -424,7 +424,7 @@ Umieść szablon w kontekście `http`, np. jako
 `/etc/nginx/conf.d/agenticos.conf`, i uruchom `nginx -t` przed przeładowaniem.
 
 Host API i wymienione trasy uploadu multipart konsoli mają
-`client_max_body_size 55m;`: największy z limitów
+`client_max_body_size 105m;`: największy z limitów
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` i
 `ML_MAX_UPLOAD_SIZE_MB` plus 5 MiB na opakowanie multipart. Zwiększ limity proxy
 na **obu** hostach, gdy podnosisz największe ustawienie. Domyślny limit Nginx
@@ -552,6 +552,10 @@ w środowisku lub w wierszu polecenia `make` ma pierwszeństwo. Nic więcej w `.
 potrzebne: backend sięga do demona przez *połączenie* sandboksa, które ktoś tworzy
 w konsoli, a `http://sandboxd:8080` jest rozpoznawane jako własne tego
 deploymentu.
+
+Aby ciężkie buildy nie obciążały tego hosta, uruchom sandbox na osobnej maszynie,
+zamiast tego lub obok:
+[Uruchamianie sandboxów na osobnej maszynie](howto/remote-sandbox.md).
 
 !!! warning "Profil, o którym Compose nie wie, to usługa, którą Compose zatrzymuje"
 

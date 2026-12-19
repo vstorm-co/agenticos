@@ -32,6 +32,10 @@ class MagicLinkToken(Token):
     """
 
     return_to: str | None = None
+    password_cleared: bool = False
+    """The link confirmed the account's address, and what came before it - the
+    password, other sessions, keys - was ended. The person sets a password again
+    by resetting it."""
 
 
 class TokenPayload(BaseSchema):

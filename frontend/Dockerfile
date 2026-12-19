@@ -7,6 +7,7 @@ WORKDIR /app
 # Copy package files (bun.lock is the current text lockfile; bun.lockb is the
 # legacy binary one — match both so --frozen-lockfile has a lockfile to use).
 COPY package.json bun.lock* ./
+COPY patches ./patches
 
 # Install dependencies
 RUN bun install --frozen-lockfile

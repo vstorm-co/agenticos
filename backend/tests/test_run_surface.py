@@ -36,7 +36,9 @@ class TestEveryMemberIsAssignedBySomething:
 
     def test_the_vocabulary_is_exactly_the_surfaces_that_exist(self):
         """`proactive` is the platform's own background work for a person (#2301);
-        that it is written is proven in `tests/test_proactive.py`."""
+        that it is written is proven in `tests/test_proactive.py`. `table` is an
+        agent filling a table column's cells (proven in
+        `tests/test_table_column_fills.py`)."""
         assert {surface.value for surface in RunSurface} == {
             "web",
             "embed",
@@ -49,13 +51,16 @@ class TestEveryMemberIsAssignedBySomething:
             "sms",
             "email",
             "imessage",
+            "whatsapp",
             "discord",
             "matrix",
+            "google_chat",
             "schedule",
             "eval",
             "workflow",
             "proactive",
             "follow_ups",
+            "table",
         }
 
     def test_eval_has_a_writer(self):
@@ -83,9 +88,11 @@ class TestEveryMemberIsAssignedBySomething:
             "teams",
             "discord",
             "matrix",
+            "google_chat",
             "sms",
             "email",
             "imessage",
+            "whatsapp",
         }
         assert _SURFACES["mattermost"] is RunSurface.MATTERMOST
 
@@ -113,7 +120,7 @@ def _a_turn(runner: MagicMock) -> Any:
         # The thread the model is told. Read through the service since #49,
         # because where a summary has run that is where the history starts.
         patch("app.services.embed_session.ConversationService") as history,
-        patch("app.services.access.member_repo") as members,
+        patch("app.services.authz.principals.member_repo") as members,
     ):
         conversations.get_recent_messages = AsyncMock(return_value=[])
         history.return_value.model_history = AsyncMock(return_value=[])

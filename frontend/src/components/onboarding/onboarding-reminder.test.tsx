@@ -21,7 +21,9 @@ it.each(["deployment", "organization"] as const)(
   "keeps shared %s setup available without a personal dismissal",
   (scope) => {
     render(<OnboardingReminderCard reminder={{ ...reminder(), scope }} />);
-    expect(screen.getByRole("link")).toHaveTextContent("Continue");
+    // One short line; which stage is left is the link's name.
+    const name = scope === "deployment" ? "Set up the deployment" : "Set up the organization";
+    expect(screen.getByRole("link", { name })).toHaveTextContent("Finish setup");
     expect(screen.queryByRole("button")).toBeNull();
   },
 );
@@ -39,4 +41,12 @@ it("keeps the pending write disabled and reports a refused save", () => {
   view.rerender(<OnboardingReminderCard reminder={{ ...value, failed: true }} />);
   expect(screen.getByRole("alert")).toBeVisible();
   expect(screen.getByRole("button")).toBeEnabled();
+});
+it("shows how far the setup has got, and fills its hairline to the steps behind", () => {
+  const { container } = render(
+    <OnboardingReminderCard reminder={{ ...reminder(), progress: { done: 3, total: 5 } }} />,
+  );
+  expect(screen.getByRole("link", { name: "Finish setup, 3 of 5" })).toBeVisible();
+  const fill = container.querySelector<HTMLElement>("[style]");
+  expect(fill?.style.inlineSize).toBe("60%");
 });

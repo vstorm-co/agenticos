@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
@@ -19,6 +20,7 @@ from app.core.exceptions import (
 from app.core.permissions import AuthContext
 from app.db.models.portability_operation import PortabilityOperation
 from app.schemas.portability_operation import BundleExportStart, BundleUploadStart
+from app.services.authz import principals
 from app.services.file_storage import LocalFileStorage
 from app.services.portability import transfers
 from app.worker.jobs import PortableTransferPayload
@@ -91,12 +93,16 @@ async def test_worker_rebuilds_live_membership_and_user_authority(
     if missing in ("organization_id", "user_id"):
         setattr(row, missing, None)
     monkeypatch.setattr(
-        transfers.member_repo,
+        principals.member_repo,
         "get_active",
-        AsyncMock(return_value=None if missing == "membership" else SimpleNamespace(role="owner")),
+        AsyncMock(
+            return_value=None
+            if missing in ("membership", "active")
+            else SimpleNamespace(role="owner", role_perms=None)
+        ),
     )
     monkeypatch.setattr(
-        transfers.user_repo,
+        principals.user_repo,
         "get_by_id",
         AsyncMock(
             return_value=None
@@ -119,7 +125,7 @@ async def test_deleted_api_key_never_falls_back_to_session_authority(
     key = AsyncMock(side_effect=AuthenticationError(message="Revoked"))
     member = AsyncMock()
     monkeypatch.setattr(transfers.ApiKeyService, "context_for_key", key)
-    monkeypatch.setattr(transfers.member_repo, "get_active", member)
+    monkeypatch.setattr(principals.member_repo, "get_active", member)
     service = transfers.PortableTransferService(mock_db_session, storage=LocalFileStorage(tmp_path))
     with pytest.raises(AuthenticationError, match="Revoked"):
         await service.context(row)
@@ -363,3 +369,48 @@ async def test_restored_upload_exposes_declared_size_before_any_bytes_arrive(
     assert restored.completed_bytes == restored.total_bytes == 0
     row.direction = "export"
     assert (await service.get(ctx, row.id)).upload_size_bytes is None
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("kind", ["agent", "workflow", "project"])
+async def test_export_requires_resource_access_but_no_creation_permission(
+    mock_db_session: AsyncMock,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    kind: Literal["agent", "workflow", "project"],
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="viewer")
+    request = BundleExportStart(root_id=uuid4(), request_id=uuid4(), root_kind=kind, resources={})
+    row = _row(ctx)
+    row.direction = "export"
+    row.request = request.model_dump(mode="json")
+    service = transfers.PortableTransferService(mock_db_session, storage=LocalFileStorage(tmp_path))
+    preflight = AsyncMock(side_effect=AuthorizationError(message="No grant"))
+    monkeypatch.setattr(service.portability, "export_resource", preflight)
+    with pytest.raises(AuthorizationError, match="No grant"):
+        await service.start_export(ctx, request)
+    preflight.side_effect = None
+    monkeypatch.setattr(transfers.operations, "get", AsyncMock(return_value=row))
+    monkeypatch.setattr(transfers.operations, "lock_owner", AsyncMock())
+    monkeypatch.setattr(transfers.operations, "for_request", AsyncMock(return_value=None))
+    monkeypatch.setattr(transfers.operations, "count_open", AsyncMock(return_value=0))
+    monkeypatch.setattr(transfers.operations, "create", AsyncMock(return_value=row))
+    monkeypatch.setattr(service, "_queue", AsyncMock())
+    monkeypatch.setattr(
+        principals.member_repo, "get_active", AsyncMock(return_value=SimpleNamespace(role="viewer"))
+    )
+    monkeypatch.setattr(
+        principals.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+    )
+    assert (await service.start_export(ctx, request)).id == row.id
+    assert (await service.context(row)).user_id == ctx.user_id
+    assert (await service.get(ctx, row.id)).id == row.id
+    with pytest.raises(AuthorizationError, match="Importing"):
+        await service.start_upload(
+            ctx, BundleUploadStart(request_id=uuid4(), filename="bundle.zip", size_bytes=1)
+        )
+    row.direction = "import"
+    with pytest.raises(AuthorizationError, match="Importing"):
+        await service.context(row)

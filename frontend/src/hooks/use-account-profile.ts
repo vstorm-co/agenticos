@@ -33,6 +33,22 @@ export function useSaveAgentContext(): (changes: AgentContext) => Promise<User> 
 }
 
 /**
+ * Save the name teammates and agents see, keeping the session's copy of the
+ * account in step. Throws what the request threw, for the caller to say.
+ */
+export function useSaveAccountName(): (fullName: string) => Promise<User> {
+  const setUser = useAuthStore((state) => state.setUser);
+  return useCallback(
+    async (fullName: string) => {
+      const updated = await apiClient.patch<User>("/users/me", { full_name: fullName });
+      setUser(updated);
+      return updated;
+    },
+    [setUser],
+  );
+}
+
+/**
  * Leave the signed-in person out of the organization's nightly look, or let it
  * reach them again (#2301), keeping the session's copy of the account in step.
  */

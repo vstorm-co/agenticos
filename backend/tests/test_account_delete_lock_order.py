@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy.exc import DBAPIError
 
 from app.core.exceptions import ConcurrentChangeError, NotFoundError
+from app.db.models.rag_document import DocumentStatus
 from app.db.models.user import User
 from app.services.rag_document import RAGDocumentService
 from app.services.user import UserService, _LockedAccount
@@ -85,6 +86,7 @@ class _Account:
         personal: list[SimpleNamespace] | None = None,
         org_scoped: list[list[SimpleNamespace]] | None = None,
         heir: uuid.UUID | None = None,
+        created_shared: bool = True,
         granted: bool = True,
     ) -> None:
         self.order: list[Step] = []
@@ -96,6 +98,7 @@ class _Account:
         self.personal = personal or []
         self.org_scoped = iter(org_scoped) if org_scoped else itertools.repeat([])
         self.heir = heir
+        self.created_shared = created_shared
         self.granted = granted
         self.user_calls = 0
         db = MagicMock()
@@ -149,8 +152,12 @@ class _Account:
             bases.list_personal_by_owner = AsyncMock(return_value=self.personal)
             bases.list_org_scoped = AsyncMock(side_effect=lambda *_: next(self.org_scoped))
             organizations.list_created_by = AsyncMock(
-                return_value=[self.organization, *([self.shared] if self.heir else [])]
+                return_value=[
+                    self.organization,
+                    *([self.shared] if self.heir and self.created_shared else []),
+                ]
             )
+            organizations.list_owned_by = AsyncMock(return_value=[self.shared] if self.heir else [])
             organizations.get_by_id_for_update = self._step("organization")
             members.other_owner_id = AsyncMock(return_value=self.heir)
             users.get_by_id_for_update = AsyncMock(side_effect=self._user)
@@ -261,11 +268,12 @@ async def test_a_database_error_while_waiting_other_than_a_deadlock_is_raised() 
     assert account.user_steps() == [("user", _BUSY), ("user", "40001")]
 
 
-async def test_heirs_and_the_app_admin_set_are_taken_without_waiting_after_the_organization() -> (
-    None
-):
+@pytest.mark.parametrize("created_shared", [True, False], ids=["creator", "owner-only"])
+async def test_heirs_and_the_app_admin_set_are_taken_without_waiting_after_the_organization(
+    created_shared: bool,
+) -> None:
     heir = uuid.uuid4()
-    account = _Account(heir=heir)
+    account = _Account(heir=heir, created_shared=created_shared)
 
     locked = await account.lock(app_admins=True)
 
@@ -362,7 +370,11 @@ async def test_a_failed_ingest_holds_its_organization_and_uploader_before_its_st
     come first (#2682)."""
     order: list[str] = []
     doc = SimpleNamespace(
-        id=uuid.uuid4(), organization_id=organization_id, initiated_by_user_id=uploader_id
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        initiated_by_user_id=uploader_id,
+        status=DocumentStatus.PROCESSING,
+        vector_document_id=None,
     )
 
     def step(name: str) -> AsyncMock:

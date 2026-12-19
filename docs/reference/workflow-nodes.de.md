@@ -1,5 +1,5 @@
 ---
-source_sha: "bd8c2f68cde3"
+source_sha: "78bba240a933"
 ---
 
 # Workflow-Knoten { #workflow-nodes }
@@ -53,7 +53,7 @@ hat, und nennt die Oberfläche in `triggered_by`.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Seine **Eingabefelder** machen die Eingabe zu einem Vertrag. Ein Feld hat einen
-Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum oder Auswahl - und ob
+Namen, einen Typ - Text, Liste von Texten, Zahl, ganze Zahl, ja oder nein, Datum, Auswahl, Datei oder Dateien - und ob
 es Pflicht ist. Ohne Felder und ohne Schema nimmt ein Run jedes JSON-Objekt. Mit Feldern fragt
 **Start a run** jedes beim Namen ab, ein Run, dessen Eingabe eines fehlt, eines vom
 falschen Typ oder ein nicht deklariertes sendet, wird vor dem Start mit
@@ -71,6 +71,18 @@ Das Formular entfernt Leerraum an beiden Enden jeder Zeile und überspringt leer
 Eine leere Pflichtliste benötigt einen Eintrag; eine leere optionale Liste wird weggelassen. API-Werte
 bleiben exakt erhalten, einschließlich Leerraum und leerer Zeichenfolgen. Derselbe Feldtyp
 ist bei den Triggern Manual, Form und Called by a workflow verfügbar.
+
+**Datei** (`file`) und **Dateien** (`files`, bis zu 20) nehmen Dateien an, die eine
+[App-Aufgabe](../artifacts.md#app-tasks) liefert, oder Dateien, die beim Start des Runs
+hochgeladen werden: **Start a run** und **Test draft** fragen sie von der Festplatte ab,
+und die API nimmt sie über
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow) an. Spätere
+Schritte lesen jede als Dateiverweis - `{kind, file_id, content_type, byte_size}` -, den
+Datei- und Agent-Schritte öffnen. Eine hochgeladene Datei wird eine der eigenen Dateien
+des Runs, sodass die Run-Aufbewahrung sie entfernt. Ein von Hand in die Eingabe
+geschriebener Verweis wird mit `file_not_supplied` abgewiesen, bevor der Run existiert.
+Eine Wiederholung und ein Workflow, den der Run aufruft, bekommen dieselben Dateien. Ein
+Form-Trigger kann sie nicht deklarieren.
 
 ::: app.workflows.contracts.fields.InputField
 
@@ -386,6 +398,12 @@ Framing, `Content-Type`, `Set-Cookie` sowie die CORS- und Browser-Policy-Header.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Ausdrücke unterstützen die Rechenzeichen `+`, `-`, `*`, `/` und `%` sowie Listenausschnitte
+wie `source[1:]`. Map stellt `source` bereit, If und Switch stellen `value` bereit, Filter
+und Edit fields liefern `item` und `index`. In diesen Schritten bezeichnet `@` auf oberster
+Ebene das umschließende Objekt. Mit `length(value) > 0` prüfen Sie, ob Ergebnisse vorliegen.
+Bei einer Ausgabebindung wirkt `expression` auf den mit `field_path` ausgewählten Wert.
 
 Baut aus früheren Ausgaben einen kleinen, typisierten Datensatz. Jedes Mapping
 liest einen Wert mit einem JMESPath-Ausdruck und wandelt ihn in `string`,
@@ -823,6 +841,39 @@ zitierte Antwort. Eine leere `thread_id` postet in den Kanal selbst. Eine Kanal-
 Thread-ID mit einem `:` darin oder ein Telegram-Thread, der keine Zahl ist, lässt den
 Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 
+Ein Teams-Bot hat zwei eigene Schritte und nichts zum Zuhören: Ein Workflow kann
+als Teams-Bot posten, aber nicht von einem gestartet werden. **Nachricht senden**
+(`teams.message.send`) postet `text` als Markdown in einen Teamkanal und gibt die
+`message_id` weiter, die Teams vergeben hat, zusammen mit der `conversation_id` des
+Kanals und der `thread_id`, in der geantwortet wurde, falls vorhanden. **Nachricht
+aktualisieren** (`teams.message.update`) nimmt diese drei IDs und ersetzt den Text der
+Nachricht; derselbe Text zweimal ergibt dieselbe Nachricht, daher wird der Schritt
+wiederholt.
+
+Der Kanal ist die ID, die `GET /channels/teams-conversations` auflistet,
+ein Teamkanal, in dem der Bot des Schritts ist: Der Kanal eines anderen Bots, ein
+Gruppenchat oder ein Kanal, den der Bot laut Teams verlassen hat, scheitert mit
+`CHANNEL_NOT_IN_CONVERSATION`. `reply_to` antwortet im Thread eines Kanalbeitrags,
+angegeben mit dessen `message_id`; eine Nachrichten-ID, die Teams nicht kennt,
+scheitert mit `CHANNEL_MESSAGE_NOT_FOUND`. Bots können in Teams keine Emoji-Reaktionen
+setzen, daher gibt es keinen Reaktionsschritt.
+
+Ein Senden wird nie wiederholt, weil ein zweiter Versuch eine zweite Nachricht
+postet. Postet Teams die Nachricht, gibt aber keine ID dafür zurück, scheitert der
+Schritt mit `CHANNEL_SENT_WITHOUT_ID`; antwortet Teams nach dem Senden nicht mehr,
+scheitert er mit `CHANNEL_SEND_UNCERTAIN`. Prüfen Sie den Kanal, bevor Sie ihn erneut
+ausführen.
+
+Füge in **Nachricht senden** für Teams, Slack, Telegram oder WhatsApp bis zu drei Schaltflächen hinzu. Ein Link öffnet eine HTTPS-Adresse. Bei Antwortoptionen wartet der Schritt auf die erste Auswahl im Chat. Lies im nächsten Schritt über `choice` den Wert oder bei leerem Wert die Beschriftung aus. Alle im Chat können antworten. Nutze für Freigaben einen Genehmigungsschritt.
+
+Bei reinen Links geht es sofort weiter. Ohne Antwort endet der Schritt nach 24 Stunden mit `CHANNEL_CHOICE_TIMEOUT`. Verwende bei `whatsapp.message.send` die unternehmensbezogene Benutzer-ID des Kunden als `channel_id` und lasse den Thread leer. Ohne offenes 24-Stunden-Fenster meldet der Schritt `CHANNEL_WINDOW_CLOSED`. Jeder Link kommt einzeln an.
+
+**Adaptive Karten in Teams.** Gib in beiden Teams-Schritten `card_title` an, um den erforderlichen `text` als Karte zu zeigen. Du kannst `card_status`, `card_subtitle`, `card_logo_url` und bis zu drei Paare von `card_label_1` und `card_value_1` bis `card_label_3` und `card_value_3` binden. Vergleiche etwa *Geplant* (12 Stück) mit *Gezählt* (15 Stück). Teams bestimmt die Gestaltung. Verwende öffentliche HTTPS-Adressen ohne Zugangsdaten. Teams lädt das Logo.
+
+Gib in `card_details` Zusatztext an und in `card_details_label` optional die Beschriftung der Schaltfläche. Alle Empfänger erhalten auch den verborgenen Text. Beim Aufklappen oder Öffnen eines Links wartet der Workflow weiter auf eine Antwort. Lass wichtige Informationen für Clients ohne diese Funktion in `text`.
+
+Binde nach einer Auswahl die drei IDs des Sendeschritts im Aktualisierungsschritt. Für eine kompakte Bestätigung setze `card_completed` auf true, gib einen kurzen Titel und Text ein und lass den Vergleich weg. Die Aktualisierung ersetzt die ganze Nachricht und zeigt ✅ neben dem Titel. Binde `card_link_label` und `card_link_url` erneut, um einen Link zu behalten. Antwortschaltflächen sind beim Aktualisieren ausgeschlossen. Bei mehr als 24.000 serialisierten Bytes schlägt die Karte vor dem Versand mit `CHANNEL_CARD_TOO_LARGE` fehl.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -835,12 +886,48 @@ Schritt mit `CHANNEL_TARGET_INVALID` scheitern, bevor etwas gesendet wird.
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
 
+## memory.observe { #memory-observe }
+
+Speichert eine verifizierte Gmail- oder signierte Webhook-Zustellung im
+Organisationsgedächtnis. Erfordert einen veröffentlichten Workflow und
+organisationsweites `context:edit` bei Veröffentlichung und Ausführung.
+Die Konfiguration umfasst Objekttyp, Name, externe Kennung und Eigenschaft.
+Ein Entwurf liefert `preview`.
+
+Bei [Gmail](#trigger-gmail) nutze die vollständige Absenderadresse und wähle
+`deadline`. Die Nachricht muss `Deadline: YYYY-MM-DD` oder
+`Deadline: cancelled` enthalten. Die Autorisierung des Postfachs wird geprüft.
+
+Der signierte [Webhook](#trigger-webhook)-JSON-Text enthält `record_key`,
+`object_key`, `subject`, `value`, `quote` und `effective_at`. Kennung
+und Eigenschaft müssen zur Konfiguration passen. Werte sind Text, Ganzzahl,
+Boolesch oder null. Der Zeitstempel enthält einen Offset.
+
+Die Ausgabe enthält `claim_id`, `status` und `changed`. Verwende `changed`
+mit [Mitglieder benachrichtigen](#notification-send). Wiederholungen,
+Konflikte und verspätete Beobachtungen haben eigene Statuswerte. Die
+vorhandenen Zustell- und Wiederholungsregeln des Workflows gelten.
+
+Für mehrere Objekte desselben Typs und derselben Eigenschaft aktiviere
+**Allow a signed webhook namespace** und setze ein Präfix wie `crm:deals/`.
+Der signierte Inhalt enthält dann `object_name` und einen `object_key` wie
+`crm:deals/42`. Ohne diese Einstellung bleiben Schlüssel und Anzeigename
+im Workflow festgelegt. Gmail verwendet einen festen Schlüssel.
+
 ## agent.run { #agent-run }
 
 Fragt einen veröffentlichten Agent in genau der Version, die der Schritt
-festlegt, über denselben Runner wie Chat und API, mit Budget, Freigaben,
-Guardrails und Run-Historie des Agents. Der Run wird mit der Oberfläche
-`workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
+festlegt, oder mit `agent.follow_live` in der Version, die beim Ausführen des
+Schritts live ist, über denselben Runner wie Chat und API, mit Budget, Freigaben,
+Guardrails und Run-Historie des Agents.
+
+Eine Live-Version, die nicht laufen kann -
+der Agent wurde archiviert, nie veröffentlicht oder abgeschaltet, oder dem Principal
+des Runs fehlt `agents:run` -, lässt den Schritt mit dem Grund der Registry
+fehlschlagen; es gibt nie einen Rückgriff auf eine ältere Version. Der Agent-Run
+hält die antwortende Version fest, und die Run-Ansicht zeigt sie als „live (vN)“.
+
+Der Run wird mit der Oberfläche `workflow` festgehalten. Gebundene `sources` werden als nummerierter Kontext an
 den Prompt angehängt. Ein freigabepflichtiger Tool-Aufruf hält den Schritt an,
 und die Entscheidung setzt denselben Agent-Run fort.
 
@@ -863,8 +950,22 @@ Ein Agent mit eigenem Antwortformat gibt sein Objekt als `structured` weiter.
 mit diesem Schema, und eine Antwort, die es verletzt, geht zum Korrigieren an das
 Modell zurück. Das Objekt wird noch einmal geprüft, bevor irgendetwas danach läuft.
 Ein Agent, der nie ein passendes liefert, lässt den Schritt mit `AGENT_RUN_FAILED`
-fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
-`STRUCTURED_OUTPUT_MISMATCH`.
+fehlschlagen, und die Fehlermeldung sagt, dass die letzte Antwort nicht zum Schema
+passte, oder dass das Modell weiter in einer anderen Form antwortete. Sie zitiert
+die Antwort nie. Eine Antwort ohne Objekt, wo eines verlangt war, lässt den Schritt
+mit `STRUCTURED_OUTPUT_MISMATCH` fehlschlagen.
+
+Das Veröffentlichen lehnt ein Schema
+ab, das der Validator nicht prüfen kann, etwa ein Muster mit Lookaround oder
+Rückverweis; ein Schritt, der vor dieser Ablehnung veröffentlicht wurde, läuft mit
+diesem Schlüsselwort ungeprüft.
+
+Ein Modell, das sich beim Denken nicht zu einem Tool-Aufruf zwingen lässt, etwa
+Claude, das ab der 5er-Familie standardmäßig denkt, bekommt das Schema über die
+native JSON-Schema-Ausgabe seines Anbieters statt über ein `answer`-Tool. Ein
+Schema, das eine strikte Grammatik nicht ausdrücken kann, etwa mit einem freien
+JSON-Wert oder numerischen Grenzen, geht immer als nicht striktes Tool. Ein
+solches Modell kann es mit Text beantworten und wird dann erneut gefragt.
 
 | Wie der Agent-Run endete | Ergebnis des Schritts |
 |---|---|
@@ -873,7 +974,7 @@ fehlschlagen, und eine Antwort ohne Objekt, wo eines verlangt war, mit
 | Wartet auf Antwort | Wartet auf die Person und setzt dieselbe Unterhaltung fort |
 | Budget überschritten | `AGENT_BUDGET_EXCEEDED` |
 | Von einem Guardrail blockiert | `AGENT_GUARDRAIL_BLOCKED` |
-| Sonst | `AGENT_RUN_FAILED` |
+| Sonst | `AGENT_RUN_FAILED` mit dem Grund, den der Run gespeichert hat |
 
 Gebundene `attachments` sind Bilder aus den Dateien des Runs - ein Download, eine
 gerenderte PDF-Seite, ein umgewandeltes Foto -, die dem Agenten als Bilder gezeigt
@@ -1059,6 +1160,60 @@ Idempotenzschlüssel, daher sendet ein wiederholter Schritt erneut.
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
 
+## outlook.message.mark { #outlook-message-mark }
+
+**Nachricht markieren** gibt einer Nachricht im Outlook-Postfach der Organisation
+einen Status, den man in Outlook sieht und nach dem man filtern kann. Der Schritt fügt
+`categories` hinzu, markiert die Nachricht als gelesen oder ungelesen und verschiebt sie
+auf Wunsch nach `move_to_folder`. Binden Sie `message_id` und `mailbox` an die Ausgabe
+von [trigger.outlook](#trigger-outlook). Der Ordner wird wie der Ordner des Triggers
+geschrieben: ein bekannter Name oder ein Pfad aus Anzeigenamen.
+
+Aktivieren Sie entweder `mark_read` oder `mark_unread`. Sind beide Optionen aus,
+bleibt der Lesestatus erhalten. Sind beide aktiv, schlägt die Validierung bei der
+Ausführung fehl, bevor der Schritt Outlook kontaktiert.
+
+Der Schritt liest zuerst die Kategorien der Nachricht und fügt nur die fehlenden
+hinzu, ohne Groß- und Kleinschreibung zu unterscheiden. Eine Kategorie, die jemand von
+Hand gesetzt hat, bleibt, und eine Wiederholung fügt nichts doppelt hinzu. Die
+Änderung nennt die Version der Nachricht, in die sie eingefügt wurde, daher wird eine
+Kategorie, die ein anderer Run oder eine Person im selben Moment hinzufügt, neu
+gelesen und bleibt erhalten.
+
+Der Ordner wird gesucht, bevor sich etwas ändert, daher
+ändert ein fehlender Ordner nichts. Kategorien und Lesestatus ändern sich danach, das
+Verschieben kommt zuletzt. Der Schritt gibt die
+ID weiter, die Graph für die verschobene Nachricht zurückgibt, daher binden spätere
+Schritte an die `message_id` dieses Schritts. Das Verschieben in einen Ordner, den ein
+anderer Outlook-Trigger beobachtet, kann diesen Trigger starten, wenn es wenige
+Minuten nach dem Eingang der Nachricht geschieht.
+
+Der Schritt legt keine Hauptkategorien in Outlook an und setzt keine Farben: Dafür wäre
+`MailboxSettings.ReadWrite` nötig, das die Verbindung nicht anfordert. Legen Sie jede
+Kategorie einmal in Outlook mit ihrer Farbe an. Eine Kategorie, die Outlook nicht
+kennt, wird trotzdem hinzugefügt, ohne Farbe.
+
+Mails zu ändern braucht die delegierten Berechtigungen `Mail.ReadWrite` und
+`Mail.ReadWrite.Shared`, die die Outlook-Verbindung neben ihren Leseberechtigungen
+anfordert. Eine Verbindung, die hergestellt wurde, bevor sie angefordert wurden, liest
+weiter, und ihre Trigger arbeiten weiter. Nur dieser Schritt scheitert mit
+`OUTLOOK_WRITE_NOT_GRANTED`, bis jemand mit `mcp:manage` das Postfach im Bereich des
+Schritts neu verbindet und die neue Berechtigung erteilt.
+
+Auch der Principal des Runs
+braucht `mcp:manage`, sonst scheitert der Schritt mit `OUTLOOK_MARK_NOT_ALLOWED`. Eine
+gelöschte oder verschobene Nachricht scheitert mit `OUTLOOK_MESSAGE_NOT_FOUND`, ein
+Ordner, den das Postfach nicht hat, mit `OUTLOOK_FOLDER_NOT_FOUND`. Ist Graph nicht
+erreichbar, drosselt es den Schritt oder antwortet es mit einem 5xx-Status, scheitert
+der Schritt mit `OUTLOOK_UNREACHABLE` und wird wiederholt. Ein Fehler enthält den
+Status und die Fehlercodes von Graph, nie seinen Fehlertext. Scheitert das
+Verschieben, nachdem sich Kategorien oder Lesestatus geändert haben, nennt `applied`
+im Fehler diese Änderungen (`categories`, `read`, `unread`).
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
+
 ## human.approval { #human-approval }
 
 **Ask for approval** hält den Run an, bis eine Person freigibt oder ablehnt, was
@@ -1068,9 +1223,12 @@ Tab **Approvals** unter Activity oder über `GET /api/v1/workflow-approvals`.
 `approvers` und `approver_groups` nennen, wer entscheiden darf: diese Personen und
 die Gruppenmitglieder mit `approvals:decide`
 ([Genehmigungsgruppen](../governance.md#approval-groups)). Sie werden in der App
-benachrichtigt. Sind beide leer, darf jeder mit `approvals:decide` entscheiden,
-und alle diese Personen werden benachrichtigt. Die Anfrage steht außerdem oben im Inbox aller, die sie
-entscheiden dürfen. Nach `timeout_hours`
+benachrichtigt. Sind beide Listen leer, erhält das aktive Mitglied, das den Run
+gestartet hat, die Anfrage. Bei einem unbeaufsichtigten Run erhält sie der aktive
+Workflow-Eigentümer. Ist niemand von beiden verfügbar, geht sie an Mitglieder
+mit `approvals:decide`. Persönlich zugewiesene Anfragen können in einer
+angemeldeten Sitzung entschieden werden und stehen oben im Inbox.
+Nach `timeout_hours`
 läuft die Anfrage ab, und der Schritt geht über `rejected` mit
 `decision: "expired"` weiter. Einen Run abzubrechen bricht seine Anfragen ab, ebenso der Abbruch eines Workflows, der diesen Run aufgerufen hat.
 Jeder Lauf des Schritts fragt einmal, sodass eine Wiederholung oder eine
@@ -1381,6 +1539,14 @@ Port, und ein `logic.merge` kann die Zweige wieder zusammenführen.
 
 `table.record.exists` und `table.record.query` akzeptieren in gespeicherten Filtern Optionsnamen von Auswahlspalten sowie IDs. Sie lösen Namen anhand der aktuellen Tabelle vor der Abfrage auf; unbekannte oder mehrdeutige Namen bleiben Validierungsfehler.
 
+Ein Filter kann seinen Wert aus einem früheren Schritt übernehmen. Wähle die
+Spalte und den Operator und dann **Daten** neben **Wert**. Für einen einzelnen
+E-Mail-Verlauf verwende `eq` für die Spalte mit der Thread-ID. Verbinde im Graphen
+`filters/0/value` mit dem Port `out` des manuellen Auslösers und setze `field_path`
+auf `["payload", "thread_id"]`. Die erste Zeile hat den Index 0. Fehlt der Wert,
+hält der Schritt vor der Abfrage an. Text in der Konfiguration gilt wörtlich.
+Filter in einer Python-Aktion bleiben fest.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1418,8 +1584,21 @@ Herunterladen bereit.
 | `convert.csv_to_json` | Eine CSV-Datei als JSON-Datei mit Zeilen | write |
 | `convert.json_to_csv` | Eine JSON-Liste flacher Objekte als CSV-Datei | write |
 | `convert.text_to_file` | Text als TXT-Datei | write |
+| `convert.markdown_to_email` | Markdown als E-Mail-Text, Bilder aus Tabellen und Dokumenten inline angehängt | read |
 | `convert.pdf_to_png` | Ausgewählte PDF-Seiten als PNG-Bilder | write |
 | `image.transform` | Schneidet ein Bild zu, skaliert, dreht oder konvertiert es | write |
+
+`convert.markdown_to_email` macht aus einer Rich-Text-Zelle oder der Antwort eines
+Agenten einen E-Mail-Text. Jedes Bild, das der Text aus einer Tabelle oder als
+`picture:<id>` aus einem Dokument einer Wissensdatenbank zeigt, wird als Principal
+des Runs gelesen und inline angehängt, im HTML über `cid:` benannt; ein öffentliches
+`https://`-Bild bleibt, wie es steht.
+
+`body` und `attachments` haben die Form, in
+der Microsoft Graph eine Nachricht annimmt, und lassen sich direkt an `message` des
+Outlook-Schritts *Send mail* oder *Create draft* binden. Ein Bild, das der Run nicht
+lesen kann, ergibt `EMAIL_IMAGE_NOT_FOUND`, Bilder über 3 MiB insgesamt ergeben
+`EMAIL_IMAGES_TOO_LARGE`, unter den 4 MB, die Graph in einer Anfrage annimmt.
 
 Ein Download folgt denselben SSRF- und Credential-Regeln wie `http.request`, bis zu
 fünf Weiterleitungen. Sein Body wird beim Eintreffen gezählt und über `max_bytes`
@@ -1473,13 +1652,17 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Gespeicherte Funktionsbindungen bleiben nutzbar. Du kannst ihre festen Einstellungen im Editor ändern oder die Bindungen entfernen. Übergib Eingabefelder und bindbare Datenfelder wie Dateiname oder URL als Schlüsselwortargumente. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
+Wähle **Funktion binden**, um eine Aktion auszuwählen und ihr einen Python-Namen zu geben. Nach dem Hinzufügen der Bindung verwendest du dieselben Auswahlfelder wie auf der Arbeitsfläche, um feste Einstellungen zu setzen. So kannst du etwa eine Tabelle auswählen oder Personen und Gruppen festlegen, die einen MCP-Aufruf freigeben dürfen. Bindungen kannst du im Editor ändern oder entfernen.
+
+Rufe eine gebundene Funktion mit Schlüsselwortargumenten für die Eingabefelder und bindbaren Datenfelder der Aktion auf, etwa für einen Dateinamen oder eine URL. Die Funktion liefert dasselbe Ausgabeobjekt wie der Schritt auf der Arbeitsfläche.
 
 Wenn du den Textvergleich als `compare` gespeichert hast, gibt `compare(a=args["expected"], b=args["actual"])["score"]` nur den Ähnlichkeitswert als `result` an den nächsten Schritt weiter.
 
 Wenn du eine MCP-Tool-Bindung als `lookup` gespeichert hast, rufst du `lookup(arguments={"hostname": "leaf-01"})` auf und liest das Feld `structured` oder `text`. Schlägt eine Aktion fehl, gilt die Fehlerbehandlung des Workflow-Schritts, nicht eine Python-`except`-Klausel. Für erwartete Verzweigungen verwendest du ein Ergebnis wie die Freigabeentscheidung.
 
-Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position (bis zu 512 KiB Zustand). Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
+Ein Skript führt bis zu 100 Aufrufe nacheinander aus. Vor jedem Aufruf speichert der Interpreter seine Position. Der Interpreter komprimiert Zustände über 512 KiB. Er akzeptiert bis zu 4 MiB vor der Komprimierung und speichert bis zu 512 KiB. Leeren Sie beim seitenweisen Abruf die vorherige Seite und die Schleifenvariablen vor dem nächsten Aufruf.
+
+Eine Freigabe gilt nur für diesen Aufruf. Bei einem Schreibvorgang mit ungewissem Ausgang gelten die Wiederherstellungsregeln der Aktion. Beim erneuten Versuch nutzt der Lauf abgeschlossene Aufrufe mit denselben Argumenten und wiederholt einen unbestätigten Schreibvorgang nicht stillschweigend. Auslöser, Verzweigungen und beide Abschlussschritte bleiben auf der Arbeitsfläche.
 
 Die Wiederverwendung eines gespeicherten Ergebnisses reserviert kein Budget. Erhält dieselbe reine Aktion oder derselbe HTTP-GET-Aufruf beim erneuten Versuch andere Argumente, wird sie bzw. er mit den neuen Werten ausgeführt. Bei einem neuen Versuch darf ein fehlgeschlagener Schreibvorgang erneut laufen, wenn für jeden vorherigen Versuch feststeht, dass nichts gesendet wurde. Nach einer Zeitüberschreitung beim Warten auf die Antwort oder bei einem älteren Versuch ohne diesen Nachweis wird nicht automatisch erneut gesendet.
 
@@ -1495,7 +1678,7 @@ Ein pausierter Schritt **Python mit Aktionen** lässt sich nur mit der Monty-Ver
 | Das Skript wartet gleichzeitig auf mehrere Aufrufe | `PYTHON_ACTION_ASYNC` |
 | Das Skript startet einen 101. Aufruf | `PYTHON_ACTION_LIMIT` |
 | Die Aufrufargumente überschreiten das Byte-Limit für Inline-Daten | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| Der Interpreterzustand eines Aufrufs überschreitet 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| Der Zustand überschreitet 4 MiB oder nach der Komprimierung noch 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | Der Interpreter kann einen gespeicherten Zustand nicht wiederherstellen | `PYTHON_CHECKPOINT_INVALID`, wird nie umgangen |
 | Eine gebundene Aktion oder ihre Ressourcen stehen dem Lauf nicht mehr zur Verfügung | `SCRIPT_ACTION_UNAVAILABLE`, der Lauf endet |
 | Bei einer Wiederholung lässt sich nicht nachweisen, dass ein früherer Schreibvorgang nicht gesendet wurde | `SCRIPT_ACTION_RETRY_UNSAFE`, der Lauf endet |

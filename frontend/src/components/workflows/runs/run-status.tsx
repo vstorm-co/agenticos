@@ -51,15 +51,21 @@ export function WorkflowRunStatusBadge({ status }: { status: WorkflowRunStatus }
 export function NodeRunStatusLabel({
   status,
   switchedOff = false,
+  standIn = null,
 }: {
   status: NodeRunStatus;
   switchedOff?: boolean;
+  /** A step that stood in for a real try reads so, never as running; one that failed still reads failed. */
+  standIn?: "reused" | "pinned" | null;
 }) {
   const t = useTranslations("pages.workflows.nodeStatus");
+  const stoodIn = standIn !== null && (status === "running" || status === "succeeded");
   return (
     <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
-      <Dot className={switchedOff ? NODE_DOT.skipped : NODE_DOT[status]} />
-      {switchedOff ? t("switchedOff") : t(status)}
+      <Dot
+        className={switchedOff ? NODE_DOT.skipped : stoodIn ? NODE_DOT.succeeded : NODE_DOT[status]}
+      />
+      {switchedOff ? t("switchedOff") : stoodIn ? t(standIn) : t(status)}
     </span>
   );
 }

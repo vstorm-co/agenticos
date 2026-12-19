@@ -50,7 +50,7 @@ function Chip() {
     <p
       className={cn(
         "bg-foreground/[0.06] text-foreground/75 mb-2 inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs",
-        problem && "bg-amber-500/15 text-amber-900 dark:text-amber-200",
+        problem && "bg-warning/15 text-warning-ink",
       )}
       role={problem ? "status" : undefined}
     >

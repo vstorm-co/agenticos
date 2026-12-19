@@ -10,7 +10,15 @@ import { useTenantGuard, useTenantId } from "@/hooks/use-organizations";
 import { Perm } from "@/types/permissions";
 import type { TaskScope } from "@/lib/tasks-api";
 
-export function TaskBoardButton({ scope, scopeId }: { scope: TaskScope; scopeId?: string }) {
+export function TaskBoardButton({
+  scope,
+  scopeId,
+  fullLabel = false,
+}: {
+  scope: TaskScope;
+  scopeId?: string;
+  fullLabel?: boolean;
+}) {
   const t = useTranslations("durableTasks");
   const { can } = usePermissions();
   const { ensure, boards } = useDurableTasks();
@@ -20,10 +28,14 @@ export function TaskBoardButton({ scope, scopeId }: { scope: TaskScope; scopeId?
   const existing = boards.data?.find(
     (board) => board.scope_kind === scope && (!scopeId || board.scope_id === scopeId),
   );
-  if (!existing && !can(Perm.tablesCreate)) return null;
+  if (!existing && (!can(Perm.tablesCreate) || !can(Perm.tablesEdit))) return null;
   return (
     <Button
       variant="outline"
+      // The icon alone on a phone, where the label pushed the page's own
+      // primary action onto a second row.
+      className={fullLabel ? undefined : "max-sm:w-10 max-sm:px-0"}
+      title={fullLabel ? undefined : t("taskTable")}
       disabled={ensure.isPending}
       onClick={() => {
         if (existing) router.push(`/tables/${existing.table_id}`);
@@ -39,7 +51,7 @@ export function TaskBoardButton({ scope, scopeId }: { scope: TaskScope; scopeId?
       }}
     >
       <ListTodo className="size-4" aria-hidden />
-      {t("taskTable")}
+      <span className={fullLabel ? undefined : "max-sm:sr-only"}>{t("taskTable")}</span>
     </Button>
   );
 }

@@ -249,9 +249,16 @@ describe("the Input pane's hint", () => {
         />,
       );
     const { unmount } = pane(false);
+    const setData = vi.fn();
+    fireEvent.dragStart(screen.getByTitle("Whole output"), { dataTransfer: { setData } });
+    expect(setData).toHaveBeenCalledWith(
+      "application/x-agenticos-step-field",
+      JSON.stringify({ nodeId: "a", path: [], type: "object" }),
+    );
     expect(screen.getByText(/Drag a field onto a parameter/)).toBeTruthy();
     unmount();
     pane(true);
+    expect(screen.queryByTitle("Whole output")).toBeNull();
     expect(screen.queryByText(/Drag a field onto a parameter/)).toBeNull();
   });
 });
@@ -281,6 +288,9 @@ describe("the fields a step declares, before any run", () => {
       type: "string",
     });
     expect(screen.getByText("number")).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "EMAIL" } });
+    expect(screen.queryByText("number")).toBeNull();
+    expect(screen.getByText("email")).toBeTruthy();
   });
 
   it("lists a step's own declared output, naming the port when it has several", () => {
@@ -290,11 +300,45 @@ describe("the fields a step declares, before any run", () => {
 
     expect(screen.getByText("hot · email")).toBeTruthy();
     expect(screen.getByText("cold · score")).toBeTruthy();
-    expect(screen.getByText("hot · email").closest("li")).toHaveAttribute("draggable", "false");
+    expect(screen.getByText("hot · email").closest("li")).toHaveAttribute("draggable", "true");
+    expect(screen.getAllByRole("button", { name: /^Copy reference / })).toHaveLength(4);
   });
 });
 
 describe("OutputPane", () => {
+  it("copies and drags a specific record from Output without putting its contents on the clipboard", async () => {
+    const user = userEvent.setup();
+    seed(line({ label: "List records" }));
+    store.getState().mergeStepData({
+      b: {
+        ...KNOWN,
+        output: {
+          records: [{ fields: { thread_id: "first" } }, { fields: { thread_id: "second" } }],
+        },
+      },
+    });
+    renderOutput();
+    const cell = screen.getByRole("cell", { name: "second" });
+    const reference = "{{List records.records.1.fields.thread_id}}";
+    await user.click(within(cell).getByRole("button", { name: "Copy reference " + reference }));
+    expect(await navigator.clipboard.readText()).toBe(reference);
+    const setData = vi.fn();
+    fireEvent.dragStart(cell, { dataTransfer: { setData, effectAllowed: "" } });
+    expect(setData).toHaveBeenCalledWith("text/plain", reference);
+    expect(JSON.parse(setData.mock.calls[0]?.[1] as string)).toEqual({
+      nodeId: "b",
+      path: ["records", "1", "fields", "thread_id"],
+      type: "string",
+    });
+    await user.click(screen.getByRole("button", { name: "Fields" }));
+    expect(
+      screen.getByRole("button", { name: "Copy reference {{List records.records}}" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "JSON" }));
+    expect(
+      screen.getByRole("button", { name: "Copy reference {{List records.records.1}}" }),
+    ).toHaveAttribute("draggable", "true");
+  });
   it("shows a run's step as it was in the iteration it was opened at", () => {
     seed(line());
     store.getState().mergeStepData({ b: { ...KNOWN, output: { echoed: "second" } } });
@@ -431,8 +475,8 @@ describe("OutputPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expected output fields" }));
     expect(screen.getByText(/No output yet/)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
-    const editor = screen.getByLabelText("Test data as JSON");
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
     expect(editor).toHaveValue("{}");
     fireEvent.change(editor, { target: { value: '{"echoed": "typed"}' } });
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -440,25 +484,41 @@ describe("OutputPane", () => {
     expect(store.getState().graph?.nodes[1]?.pinned_output).toEqual({ echoed: "typed" });
   });
 
+  it("formats the test data JSON when it is valid, and only then", async () => {
+    seed(line());
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
+    fireEvent.change(editor, { target: { value: '{"a":1}' } });
+    await userEvent.click(screen.getByRole("button", { name: "Format JSON" }));
+    expect(editor).toHaveValue('{\n  "a": 1\n}');
+    fireEvent.change(editor, { target: { value: "{" } });
+    expect(screen.getByRole("button", { name: "Format JSON" })).toBeDisabled();
+  });
+
   it("refuses pinned data that is not a JSON object, or too large, and cancels", async () => {
     seed(line());
     renderOutput();
-    await userEvent.click(screen.getByRole("button", { name: "Set test data" }));
-    const editor = screen.getByLabelText("Test data as JSON");
+    await userEvent.click(screen.getByRole("button", { name: "Pin data" }));
+    const editor = screen.getByLabelText("Pinned data as JSON");
     const save = screen.getByRole("button", { name: "Save" });
 
     fireEvent.change(editor, { target: { value: "{" } });
     await userEvent.click(save);
-    expect(screen.getByText("This is not valid JSON.")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Line 1, column 2: the JSON ends early. A bracket, brace or quote isn't closed.",
+      ),
+    ).toBeTruthy();
     fireEvent.change(editor, { target: { value: "[1]" } });
     await userEvent.click(save);
-    expect(screen.getByText(/Test data is a JSON object/)).toBeTruthy();
+    expect(screen.getByText(/Pinned data must be a JSON object/)).toBeTruthy();
     fireEvent.change(editor, { target: { value: JSON.stringify({ x: "y".repeat(64_000) }) } });
     await userEvent.click(save);
     expect(screen.getByText("Test data may take at most 64000 bytes.")).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByLabelText("Test data as JSON")).toBeNull();
+    expect(screen.queryByLabelText("Pinned data as JSON")).toBeNull();
     expect(store.getState().graph?.nodes[1]?.pinned_output).toBeUndefined();
   });
 
@@ -468,7 +528,7 @@ describe("OutputPane", () => {
     const { rerender } = renderOutput();
     expect(screen.getByRole("cell", { name: "hi" })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Keep as test data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pin step" }));
     const pinned = store.getState().graph as WorkflowGraph;
     expect(pinned.nodes[1]?.pinned_output).toEqual({ echoed: "hi" });
     rerender(
@@ -480,15 +540,34 @@ describe("OutputPane", () => {
         definition={STEP}
       />,
     );
-    expect(screen.getByText(/Test data: test runs hand this on/)).toBeTruthy();
+    expect(screen.getByText(/Test runs use this data instead of running the step/)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Edit test data" }));
-    expect((screen.getByLabelText("Test data as JSON") as HTMLTextAreaElement).value).toContain(
+    await userEvent.click(screen.getByRole("button", { name: "Edit pinned data" }));
+    expect((screen.getByLabelText("Pinned data as JSON") as HTMLTextAreaElement).value).toContain(
       '"echoed": "hi"',
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await userEvent.click(screen.getByRole("button", { name: "Remove test data" }));
+    await userEvent.click(screen.getByRole("button", { name: "Unpin step" }));
     expect(store.getState().graph?.nodes[1]?.pinned_output).toBeNull();
+  });
+
+  it("warns beside Unpin when the settings changed since the pin, not for an old pin", () => {
+    seed(line());
+    store.getState().updateNodeDetails("b", { pinned_output: { echoed: "x" } });
+    const stale = {
+      ...(store.getState().graph as WorkflowGraph).nodes[1]!,
+      pin_digest: "00000000",
+    };
+    const graph = store.getState().graph as WorkflowGraph;
+    const render_ = (node: NodeInstance) =>
+      render(
+        <OutputPane workflowId="wf" catalog={[STEP]} graph={graph} node={node} definition={STEP} />,
+      );
+    const first = render_(stale);
+    expect(screen.getByText("Edited since pinned")).toBeTruthy();
+    first.unmount();
+    render_({ ...stale, pin_digest: null });
+    expect(screen.queryByText("Edited since pinned")).toBeNull();
   });
 
   it("shows why the step failed last time", () => {
@@ -504,7 +583,7 @@ describe("OutputPane", () => {
   it("offers no pinning on a step that decides the route", () => {
     seed(line({ definition_id: "logic.if" }));
     renderOutput(DECIDE, [STEP, DECIDE]);
-    expect(screen.queryByRole("button", { name: "Set test data" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pin data" })).toBeNull();
   });
 
   it("tests the step on what the steps before it handed on, and follows its run", async () => {
@@ -528,6 +607,41 @@ describe("OutputPane", () => {
     );
     expect(store.getState().watchedRunId).toBe("run-2");
     expect(store.getState().testingNodeId).toBe("b");
+  });
+
+  it("tests a step while a later step still points to a deleted source", async () => {
+    const draft = line();
+    seed({
+      ...draft,
+      nodes: [...draft.nodes, node("later", "test.step")],
+      edges: [...draft.edges, edge("after", "b", "out", "later", "in")],
+      bindings: [
+        {
+          target_node_id: "later",
+          target_field: "message",
+          source: { kind: "node_output", node_id: "gone", port: "out", field_path: [] },
+        },
+      ],
+    });
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Test step" }));
+    expect(mutate).toHaveBeenCalledOnce();
+  });
+
+  it("asks before rerunning a named upstream step whose output is too large", async () => {
+    seed(line({}, { ...node("a", "test.step"), label: "Load recipes" }));
+    store.getState().mergeStepData({
+      a: { output: { echoed: "x".repeat(64_000) }, error: null, runId: "r" },
+    });
+    renderOutput();
+    await userEvent.click(screen.getByRole("button", { name: "Test step" }));
+    expect(mutate).not.toHaveBeenCalled();
+    expect(screen.getByText(/will run again: Load recipes/)).toBeVisible();
+    await userEvent.click(screen.getAllByRole("button", { name: "Test step" }).at(-1)!);
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ step: { node_id: "b", outputs: {} } }),
+      expect.anything(),
+    );
   });
 
   it("asks before testing a step that writes, and starts with the trigger's sample", async () => {

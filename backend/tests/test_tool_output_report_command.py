@@ -36,6 +36,8 @@ def _empty_report():
         versions={},
         inherited={},
         parked=set(),
+        history={},
+        large={},
     )
 
 

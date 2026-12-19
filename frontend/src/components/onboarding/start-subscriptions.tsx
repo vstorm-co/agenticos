@@ -8,6 +8,7 @@ import { Button, Badge } from "@/components/ui";
 import { ErrorState } from "@/components/states";
 import { ProviderIcon } from "@/components/vault/provider-icon";
 import { SubscriptionSignInDialog } from "@/components/settings/subscription-accounts";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
 import {
   SUBSCRIPTION_PROVIDERS,
@@ -15,11 +16,17 @@ import {
   subscriptionBelongsTo,
   type SubscriptionProvider,
 } from "@/lib/subscription-accounts-api";
+import { Perm } from "@/types/permissions";
 import styles from "./start-subscriptions.module.css";
 
-/** Personal connections stay optional and never become the organization's shared model. */
+/**
+ * Personal connections stay optional and never become the organization's shared
+ * model. Choosing their models in the chat takes the permission the chat's model
+ * picker asks for, so only someone holding it is told to.
+ */
 export function StartSubscriptions() {
   const variant = useStartVariant();
+  const { can } = usePermissions();
   const t = useTranslations("start.subscriptions");
   const accountsCopy = useTranslations("subscriptionAccounts");
   const actions = useSubscriptionAccounts();
@@ -83,7 +90,9 @@ export function StartSubscriptions() {
           })}
         </ul>
       )}
-      <p className="text-muted-foreground text-xs">{t("hint")}</p>
+      <p className="text-muted-foreground text-xs">
+        {t(can(Perm.connectionsManage) ? "hint" : "personalHint")}
+      </p>
       {connecting && (
         <SubscriptionSignInDialog
           key={`${actions.scope}:${connecting}`}

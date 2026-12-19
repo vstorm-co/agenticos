@@ -88,17 +88,21 @@ describe("what the header says about a file", () => {
     expect(screen.getByText("MD")).toBeInTheDocument();
   });
 
-  it("shows the path when there are folders in it", () => {
+  it("shows a nested path on demand", async () => {
     // A workspace holds `out/report.csv` beside `report.csv` often enough that the
     // name alone is ambiguous.
     open({ name: "report.csv", path: "/out/report.csv" });
 
-    expect(screen.getByText("/out/report.csv")).toBeInTheDocument();
+    expect(screen.queryByText("/out/report.csv")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "More information" }));
+    expect(screen.getByText("/out/report.csv")).toBeVisible();
+    expect(screen.getByText("CSV", { selector: "p:not(.sr-only)" })).toBeVisible();
   });
 
-  it("does not show the path when it is the name with a slash on it", () => {
+  it("does not repeat a root path in the file information", async () => {
     open({ name: "report.csv", path: "/report.csv" });
 
+    await userEvent.click(screen.getByRole("button", { name: "More information" }));
     expect(screen.queryByText("/report.csv")).toBeNull();
   });
 
@@ -262,28 +266,12 @@ describe("how big the dialog is", () => {
   });
 });
 
-describe("the two rows of chrome", () => {
-  it("puts what kind of file it is on the name's line, not among the tabs", () => {
-    // `CSV · 9 of 9` sat beside `Preview` and `Source`, cramped against them and
-    // on a baseline the underlined triggers do not share - so it read as a third
-    // tab that did nothing, and looked right only on the files with no tabs.
-    open({ name: "runs_export.csv", size: 2048 });
+it("keeps the file metadata available to assistive technology", () => {
+  open({ name: "runs_export.csv", size: 2048 });
 
-    const heading = screen.getByRole("heading");
-    const description = screen.getByText(/CSV/);
-
-    // The name on the left, what kind of file and the download on the right -
-    // one row.
-    expect(heading.parentElement).toBe(description.parentElement?.parentElement);
-  });
-
-  it("still describes the dialog exactly once", () => {
-    // Radix wires `aria-describedby` to it wherever it sits; two copies is one
-    // sentence a screen reader reads twice.
-    open({ name: "runs_export.csv", size: 2048 });
-
-    expect(screen.getAllByText(/CSV/)).toHaveLength(1);
-  });
+  expect(screen.getByRole("dialog", { name: "runs_export.csv" })).toHaveAccessibleDescription(
+    "CSV · 2.0 KB",
+  );
 });
 
 describe("paging between the files it was opened from", () => {

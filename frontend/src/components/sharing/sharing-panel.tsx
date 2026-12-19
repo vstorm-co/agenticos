@@ -239,7 +239,7 @@ export function SharingPanel({
             >
               <SelectTrigger
                 aria-label={t("generalAccess")}
-                className="-ml-2.5 h-10 w-auto gap-1.5 border-transparent bg-transparent px-2.5 font-medium shadow-none pointer-coarse:h-11"
+                className="touch-hit -ml-2.5 h-10 w-auto gap-1.5 border-transparent bg-transparent px-2.5 font-medium shadow-none"
               >
                 <SelectValue />
               </SelectTrigger>

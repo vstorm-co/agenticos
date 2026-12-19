@@ -15,7 +15,7 @@ import type { Permission } from "@/types/permissions";
  * `chat-model-picker.test.tsx` covers what the control does with the hooks
  * stubbed out; this covers the one thing a stubbed hook cannot answer - whether
  * the permission the API enforces is the permission this component reads. The
- * form creates an organization-wide model profile, which is `connections:manage`,
+ * form creates an organization-wide model profile, which is `models:manage`,
  * and opening a conversation is not (#419).
  */
 
@@ -28,7 +28,7 @@ vi.mock("@/lib/api-client", async () => {
 });
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-/** A model somebody with `connections:manage` already registered for the org. */
+/** A model somebody with `models:manage` already registered for the org. */
 const PROFILE = {
   id: "p-1",
   label: "Team gpt-5",
@@ -134,7 +134,7 @@ beforeEach(() => {
 
 describe("who may move this conversation onto another model", () => {
   it("refreshes the legacy form catalog using the selected provider and Vault key", async () => {
-    await mount([Perm.agentsView, Perm.connectionsManage, Perm.secretsView]);
+    await mount([Perm.agentsView, Perm.modelsManage, Perm.secretsView]);
     await userEvent.click(screen.getByRole("button", { name: "Change model" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
     await userEvent.click(screen.getByRole("option", { name: /OpenAI/ }));
@@ -151,7 +151,7 @@ describe("who may move this conversation onto another model", () => {
   });
 
   it("reports a failed legacy refresh and retries without changing the chosen model", async () => {
-    const onChange = await mount([Perm.agentsView, Perm.connectionsManage, Perm.secretsView]);
+    const onChange = await mount([Perm.agentsView, Perm.modelsManage, Perm.secretsView]);
     await userEvent.click(screen.getByRole("button", { name: "Change model" }));
     await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
     await userEvent.click(screen.getByRole("option", { name: /OpenAI/ }));
@@ -167,23 +167,29 @@ describe("who may move this conversation onto another model", () => {
     });
     await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("button", { name: "Refresh models" }));
+    // The model list is a modal popover: the rest of the form, the failure
+    // included, is hidden from assistive technology until the list closes.
+    await userEvent.keyboard("{Escape}");
     expect(await screen.findByRole("alert")).toHaveTextContent("catalog could not be refreshed");
     expect(screen.getByLabelText("Model")).toHaveTextContent("gpt-5");
     expect(onChange).not.toHaveBeenCalled();
     failed = false;
+    await userEvent.click(screen.getByLabelText("Model"));
     await userEvent.click(screen.getByRole("button", { name: "Refresh models" }));
-    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("alert", { hidden: true })).not.toBeInTheDocument(),
+    );
     expect(screen.getByLabelText("Model")).toHaveTextContent("gpt-5");
   });
 
-  it("offers the whole form to a caller holding connections:manage", async () => {
-    await mount([Perm.agentsView, Perm.connectionsManage]);
+  it("offers the whole form to a caller holding models:manage", async () => {
+    await mount([Perm.agentsView, Perm.modelsManage]);
     await userEvent.click(screen.getByRole("button", { name: "Change model" }));
 
     expect(screen.getByRole("combobox", { name: "Provider" })).toBeInTheDocument();
     expect(screen.getByLabelText("Model")).toBeInTheDocument();
     expect(submit()).toBeInTheDocument();
-    expect(screen.queryByText(/permission you do not hold/)).toBeNull();
+    expect(screen.queryByText(/can manage this organization’s models/)).toBeNull();
   });
 
   it("offers none of the fields without, but still says what it runs on", async () => {
@@ -194,7 +200,7 @@ describe("who may move this conversation onto another model", () => {
     expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
     expect(screen.queryByLabelText("Model")).toBeNull();
     expect(submit()).toBeNull();
-    expect(screen.getByText(/permission you do not hold/)).toBeInTheDocument();
+    expect(screen.getByText(/can manage this organization’s models/)).toBeInTheDocument();
     // Reading which model the conversation runs on is agents:view, not the
     // permission being refused - so the model is shown even here.
     expect(screen.getByText("Claude Sonnet")).toBeInTheDocument();
@@ -207,7 +213,7 @@ describe("who may move this conversation onto another model", () => {
     // gate must not have turned a read into a write: a provider and model that
     // match an existing profile select it, and `POST /providers/model-profiles`
     // is never sent.
-    const onChange = await mount([Perm.agentsView, Perm.connectionsManage]);
+    const onChange = await mount([Perm.agentsView, Perm.modelsManage]);
     await userEvent.click(screen.getByRole("button", { name: "Change model" }));
 
     await userEvent.click(screen.getByRole("combobox", { name: "Provider" }));
@@ -223,7 +229,7 @@ describe("who may move this conversation onto another model", () => {
 });
 
 it("opens the requested setup catalog without choosing or creating a model", async () => {
-  serve([Perm.connectionsManage]);
+  serve([Perm.modelsManage]);
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -267,9 +273,10 @@ describe("a Stav.ai model keeps the conversation's region (#3526)", () => {
           organization_id: "org-1",
           role: "operator",
           is_app_admin: false,
-          permissions: [Perm.agentsView, Perm.connectionsManage, Perm.secretsView].map(
-            (permission) => ({ permission, scope: "all" }),
-          ),
+          permissions: [Perm.agentsView, Perm.modelsManage, Perm.secretsView].map((permission) => ({
+            permission,
+            scope: "all",
+          })),
         };
       if (path === "/providers/model-profiles") return { items: [STAV_PROFILE], total: 1 };
       if (path === "/providers/catalog")

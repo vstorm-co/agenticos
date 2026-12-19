@@ -2,11 +2,13 @@
 
 import json
 import uuid
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import urlencode
 
 import pytest
+import yaml
 from fastapi import HTTPException
 
 from app.api.routes.v1.slack_webhook import slack_commands, slack_events, slack_interactions
@@ -104,7 +106,7 @@ class TestTheAssistantPane:
         client = _web()
         with patch.object(SlackAdapter, "_web", return_value=client):
             handle = await SlackAdapter().begin_reply(
-                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…")
+                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…", locale="en")
             )
 
         assert handle == "1.5"
@@ -113,6 +115,15 @@ class TestTheAssistantPane:
             "thread_ts": "1.0",
             "status": "is thinking…",
         }
+
+    async def test_the_assistant_pane_says_it_in_the_senders_language(self):
+        client = _web()
+        with patch.object(SlackAdapter, "_web", return_value=client):
+            await SlackAdapter().begin_reply(
+                "xoxb", MagicMock(platform_chat_id="D1:1.0", text="…", locale="fr")
+            )
+
+        assert client.assistant_threads_setStatus.await_args.kwargs["status"] == "réfléchit…"
 
     async def test_a_thread_that_is_not_an_assistant_thread_still_gets_its_answer(self):
         client = _web()
@@ -180,7 +191,7 @@ class TestSurfaces:
         assert view["type"] == "home"
         assert "*Refunds*\\nAnswers refund questions" in text
         assert "*2* of your runs wait for an approval" in text
-        assert "Ask the Architect" in text
+        assert "Ask AgenticOS" in text
 
     async def test_app_home_links_the_person_s_recent_conversations(self):
         sessions = [
@@ -413,6 +424,13 @@ class TestParsing:
 
 
 class TestTheManifest:
+    @pytest.mark.parametrize("locale", ["", ".pl", ".de", ".es"])
+    def test_the_manual_manifest_can_send_the_default_acknowledgement(self, locale: str) -> None:
+        page = (Path(__file__).parents[2] / "docs" / f"channels{locale}.md").read_text()
+        slack_section = page.split("## Slack", 1)[1]
+        manifest = yaml.safe_load(slack_section.split("```yaml\n", 1)[1].split("```", 1)[0])
+        assert "reactions:write" in manifest["oauth_config"]["scopes"]["bot"]
+
     def test_it_points_every_request_at_this_bot_on_this_deployment(self):
         bot = _bot()
         with (

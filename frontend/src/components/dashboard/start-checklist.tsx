@@ -6,9 +6,8 @@ import { shouldOfferStart } from "@/lib/onboarding-api";
 import { useStart } from "@/hooks/use-start";
 import { Button } from "@/components/ui";
 import { LoadingState } from "@/components/states";
-import { StartCompanions } from "@/components/onboarding/start-companions";
-import styles from "./start-checklist.module.css";
-import { ArrowRight, NotebookPen, RotateCw } from "lucide-react";
+import { CapabilityArt } from "@/components/agents/capability-art/capability-card";
+import { ArrowRight, RotateCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** The dashboard links to the same start as invitations and native apps. */
@@ -43,26 +42,27 @@ export function StartChecklist({ orgId, className }: { orgId: string; className?
     return null;
   return (
     <section aria-label={t("offerTitle")} className={cn(frame, "h-auto")}>
-      <div className={styles.artwork} aria-hidden="true">
-        <span className={styles.orbit} />
-        <span className={styles.task}>
-          <NotebookPen size={30} strokeWidth={1.5} />
-        </span>
-        <StartCompanions members={["pebble", "mochi", "byte"]} />
+      {/* The Discover tiles' isometric family, so the dashboard speaks one
+          picture language; it grows into the card's free height. */}
+      <div aria-hidden="true" className="flex min-h-40 flex-1 flex-col">
+        <CapabilityArt
+          id="drafts"
+          name={t("offerTitle")}
+          className="flex flex-1 flex-col overflow-hidden rounded-xl"
+          height="min-h-40 flex-1"
+        />
       </div>
       <h2 className="font-semibold">{t("offerTitle")}</h2>
       <p className="text-muted-foreground text-sm">{t("offerHint")}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/onboarding"
-          className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm"
-        >
-          {t("openStart")}
-          <ArrowRight size={14} aria-hidden />
-        </Link>
+        <Button asChild>
+          <Link href="/onboarding">
+            {t("openStart")}
+            <ArrowRight size={14} aria-hidden />
+          </Link>
+        </Button>
         <Button
           variant="ghost"
-          size="sm"
           disabled={state.save.isPending}
           onClick={() => state.save.mutate({ dismissed: true })}
         >

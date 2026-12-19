@@ -84,6 +84,7 @@ function reapsIn(session: SandboxSession, idleTimeout: number | null): number | 
 /** Which agent and chat a sandbox belongs to, in words. */
 function belongsTo(session: SandboxSession, t: (key: string) => string): string {
   if (session.scope === null) return t("scopeRun");
+  if (session.scope === "project") return t("scopeProject");
   if (session.scope === "conversation") return t("scopeConversation");
   if (session.scope === "channel") return t("scopeChannel");
   if (session.scope === "user") return t("scopeUser");
@@ -131,9 +132,11 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
   const { agents } = useAgents();
   const nameOf = useMemo(() => {
     const byId = new Map(agents.map((agent) => [agent.id, agent.name]));
-    return (session: SandboxSession) =>
-      session.agent_id === null ? null : (byId.get(session.agent_id) ?? null);
-  }, [agents]);
+    return (session: SandboxSession) => {
+      if (session.scope === "project") return t("projectSandbox");
+      return session.agent_id === null ? null : (byId.get(session.agent_id) ?? null);
+    };
+  }, [agents, t]);
 
   const watched = useMemo(
     () => (listing?.sessions ?? []).find((session) => session.session_id === watching) ?? null,
@@ -275,7 +278,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
 
   if (connection === null && !loadingConnections)
     return (
-      <Card className="overflow-hidden">
+      <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto">
         <CardContent className="flex min-h-0 flex-1 flex-col p-0">
           <ListCardEmpty
             icon={Activity}
@@ -374,6 +377,7 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
           )}
         </ListCardControlsRow>
         <DataTable<SandboxSession>
+          // Paged only past one page: a "1-3 of 3 · 1/1" bar repeated the count.
           clientPagination
           fillHeight
           columns={columns}
@@ -416,7 +420,9 @@ export function SessionsPanel({ connections, loadingConnections = false }: Sessi
               <DialogTitle className="text-base">
                 {watched === null
                   ? t("activity")
-                  : t("activityOfAgent", { name: nameOf(watched) ?? t("anAgent") })}
+                  : watched.scope === "project"
+                    ? t("projectSandbox")
+                    : t("activityOfAgent", { name: nameOf(watched) ?? t("anAgent") })}
               </DialogTitle>
               {/* What the service records, and what it does not. The distinction is
                   the reason this log can be shown to anybody who can see the page:

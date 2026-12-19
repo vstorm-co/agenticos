@@ -1,6 +1,7 @@
 /**
  * The phone's first run: scan the code the console shows, or type the address.
  * Either way the console takes over from there, signed in or at its sign-in page.
+ * Somebody with neither is told what a server is and where the desktop app is.
  */
 
 const { invoke } = window.__TAURI__.core;
@@ -10,6 +11,12 @@ const welcomeError = document.querySelector('[data-screen="welcome"] .error');
 const form = document.getElementById("address-form");
 const field = document.getElementById("server");
 const formError = form.querySelector(".error");
+const noServerError = document.querySelector(
+  '[data-screen="no-server"] .error',
+);
+// The same release page the console's desktop install prompt and the docs link to.
+const DESKTOP_DOWNLOAD =
+  "https://github.com/vstorm-co/agenticos/releases/latest";
 
 function show(name, focus = true) {
   for (const screen of screens) screen.hidden = screen.dataset.screen !== name;
@@ -59,6 +66,20 @@ document
     }
   });
 
+document
+  .querySelector('[data-action="desktop"]')
+  .addEventListener("click", async () => {
+    noServerError.hidden = true;
+    try {
+      await window.__TAURI__.opener.openUrl(DESKTOP_DOWNLOAD);
+    } catch {
+      say(
+        noServerError,
+        `Could not open the download page. On your computer, go to ${DESKTOP_DOWNLOAD}`,
+      );
+    }
+  });
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   formError.hidden = true;
@@ -94,11 +115,21 @@ Promise.all([invoke("mobile_settings"), invoke("mobile_servers")])
       const row = document.createElement("div");
       const open = document.createElement("button");
       open.className = "saved-server";
+      const initial = document.createElement("span");
+      initial.className = "initial";
+      initial.setAttribute("aria-hidden", "true");
+      initial.textContent = (server.name.trim()[0] ?? "?").toUpperCase();
+      const text = document.createElement("span");
+      text.className = "text";
       const title = document.createElement("strong");
       title.textContent = server.name;
       const address = document.createElement("span");
       address.textContent = server.url;
-      open.append(title, address);
+      text.append(title, address);
+      const chevron = document.createElement("span");
+      chevron.className = "chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      open.append(initial, text, chevron);
       open.addEventListener("click", async () => {
         open.disabled = true;
         try {
@@ -119,6 +150,7 @@ Promise.all([invoke("mobile_settings"), invoke("mobile_servers")])
           try {
             await invoke("forget_server", { url: server.url });
             row.remove();
+            list.hidden = list.childElementCount === 0;
           } catch (error) {
             say(welcomeError, error);
             remove.disabled = false;

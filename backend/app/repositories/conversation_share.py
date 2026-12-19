@@ -10,7 +10,8 @@ from sqlalchemy.orm import load_only
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_share import ConversationShare
 from app.db.models.organization import OrganizationMember
-from app.repositories.conversation import LISTED_COLUMNS, favourited_by
+from app.repositories.conversation import LISTED_COLUMNS, favourited_by, with_work_status
+from app.schemas.conversation import WorkStatusFilter
 
 
 async def get_by_id(db: AsyncSession, share_id: UUID) -> ConversationShare | None:
@@ -73,6 +74,15 @@ async def has_edit_share(db: AsyncSession, conversation_id: UUID, *, organizatio
     return any(share.shared_with is not None and share.permission == "edit" for share in shares)
 
 
+async def has_reader_share(
+    db: AsyncSession, conversation_id: UUID, *, organization_id: UUID
+) -> bool:
+    """Whether anybody besides the owner can read the conversation's new turns:
+    a public link, or a member it is shared with to view or to edit."""
+    shares = await get_shares_for_conversation(db, conversation_id, organization_id=organization_id)
+    return bool(shares)
+
+
 def _shared_with_member(
     user_id: UUID, *, include_archived: bool = True
 ) -> tuple[ColumnElement[bool], ...]:
@@ -108,6 +118,7 @@ async def get_conversations_shared_with_user(
     skip: int = 0,
     limit: int = 50,
     include_archived: bool = True,
+    work_status: WorkStatusFilter | None = None,
 ) -> list[Conversation]:
     """Get conversations shared with a specific user, within their own tenants.
 
@@ -122,6 +133,7 @@ async def get_conversations_shared_with_user(
         .where(
             *_shared_with_member(user_id, include_archived=include_archived),
             *_in_organization(organization_id),
+            *with_work_status(work_status),
         )
         .order_by(
             favourited_by(user_id).desc(),
@@ -155,6 +167,7 @@ async def count_conversations_shared_with_user(
     *,
     organization_id: UUID | None = None,
     include_archived: bool = True,
+    work_status: WorkStatusFilter | None = None,
 ) -> int:
     """Count conversations shared with a specific user, within their own tenants."""
     result = await db.scalar(
@@ -164,6 +177,7 @@ async def count_conversations_shared_with_user(
         .where(
             *_shared_with_member(user_id, include_archived=include_archived),
             *_in_organization(organization_id),
+            *with_work_status(work_status),
         )
     )
     return result or 0

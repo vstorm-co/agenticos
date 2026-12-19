@@ -7,4 +7,6 @@ Your free trial of [[app_name]] has ended. Upgrade to restore full access.
 Upgrade your plan:
 [[upgrade_url]]
 
-- The [[app_name]] Team
+--
+You received this because you started a [[app_name]] trial.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

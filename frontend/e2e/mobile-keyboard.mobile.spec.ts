@@ -40,6 +40,8 @@ test("keeps the focused composer and header in a panned visual viewport before t
   const shell = page.locator('[class*="top-[var(--app-top"]');
   await expect.poll(async () => (await shell.boundingBox())?.y).toBe(70);
   await expect.poll(async () => (await shell.boundingBox())?.height).toBe(420);
+  // Measure after the gap above the keyboard has finished opening.
+  await expect(page.locator("[data-chat-composer-region]")).toHaveCSS("padding-block-end", "8px");
   const box = await composer.boundingBox();
   if (!box) throw new Error("The focused composer must have visible bounds");
   expect(box.y).toBeGreaterThanOrEqual(70);

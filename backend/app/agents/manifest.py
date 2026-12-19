@@ -31,25 +31,38 @@ key is written down.
 
 import json
 import time
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
+    ModelRequestPart,
     ModelResponse,
     SystemPromptPart,
     ToolCallPart,
+    ToolReturnPart,
 )
-from pydantic_ai.models import Model, ModelRequestParameters, StreamedResponse, ToolVisibility
+from pydantic_ai.models import (
+    Model,
+    ModelRequestContext,
+    ModelRequestParameters,
+    StreamedResponse,
+    ToolVisibility,
+)
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import RunContext
 
-from app.agents.channel_reference import recorded_channel_messages
+from app.agents.channel_reference import (
+    recorded_channel_messages,
+    rendered_only_in,
+    without_channel_context,
+)
 from app.agents.ephemeral_media import dump_messages
 from app.agents.model_context import check_model_context
 
@@ -76,6 +89,28 @@ _RECORDED_SETTINGS = frozenset(
 )
 
 
+PACKED_CHARS = "agenticos_packed_chars"
+"""The `ToolReturnPart.metadata` key a capability sets on a result it shortened for one request.
+
+Its value is how many characters that request no longer carries. Metadata is not
+sent to the model, so the mark costs nothing on the wire and lets the recorder
+say what each request was spared without knowing who did it."""
+
+
+def packed_tokens(messages: list[ModelMessage]) -> int:
+    """Estimated tokens the capabilities took out of this request, at four characters each."""
+    chars = sum(
+        part.metadata[PACKED_CHARS]
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+        if isinstance(part, ToolReturnPart)
+        and isinstance(part.metadata, dict)
+        and isinstance(part.metadata.get(PACKED_CHARS), int)
+    )
+    return chars // 4
+
+
 @dataclass(slots=True)
 class RecordedTool:
     """One tool as the provider was told about it.
@@ -93,6 +128,23 @@ class RecordedTool:
     #: `output` for the tool that carries a structured answer, `function` otherwise.
     kind: str
     visibility: ToolVisibility | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RecordedAttempt:
+    """An earlier attempt at a request, which a fallback or a retry moved on from."""
+
+    model: str
+    provider: str | None
+    #: `error` when it raised, `rejected` when a hook refused its response.
+    outcome: str
+    #: The exception class, never its message, as for `RecordedRequest.failed`.
+    error: str | None
+    duration_ms: int
+
+
+MAX_RECORDED_ATTEMPTS = 10
+"""How many failed attempts one request's manifest entry keeps."""
 
 
 @dataclass(slots=True)
@@ -129,6 +181,18 @@ class RecordedRequest:
     cache_missed_tokens: int = 0
     tool_counts: dict[ToolVisibility, int] | None = None
     visible_tool_names: list[str] | None = None
+    #: Estimated tokens a capability took out of this request's tool results.
+    packed_tokens: int = 0
+    #: The run's request step this answered, where the agent said which.
+    step: int | None = None
+    attempt: int = 1
+    #: A later attempt at the same step replaced this response.
+    replaced: bool = False
+    #: `complete`, `incomplete` (the stream ended before the provider's final
+    #: event), `suspended` or `interrupted`; `None` for a request that raised.
+    state: str | None = None
+    #: What a fallback or a retry tried before this response, in order.
+    failed_attempts: list[RecordedAttempt] = field(default_factory=list)
 
 
 @dataclass
@@ -173,14 +237,37 @@ class RunRecorder:
     #: Each `run_code` script code mode ran, and every tool call it made (#2107) -
     #: one `run_code` step otherwise hides all of them.
     code_runs: list[dict[str, Any]] = field(default_factory=list)
+    #: Keywords of a stored answer schema the run could not enforce; never an answer value.
+    relaxed_output_schema: list[dict[str, str]] = field(default_factory=list)
+    #: Each source sent below operator authority and its level; never its text.
+    instruction_sources: list[dict[str, str]] = field(default_factory=list)
+    _packed_tokens: int = field(default=0, repr=False)
+    _attempt: tuple[int, int] | None = field(default=None, repr=False)
+
+    def attempting(self, step: int, attempt: int) -> None:
+        """Say which request step and attempt the next request is, as `RequestAttempts` learns it."""
+        self._attempt = (step, attempt)
+
+    def _append(self, request: RecordedRequest) -> None:
+        """Record `request`, attributed to the step and attempt it was announced as."""
+        if self._attempt is not None:
+            request.step, request.attempt = self._attempt
+            self._attempt = None
+            if request.attempt > 1:
+                for earlier in self.requests:
+                    if earlier.step == request.step and earlier.failed is None:
+                        earlier.replaced = True
+        self.requests.append(request)
 
     def observe_request(
         self,
         messages: list[ModelMessage],
         model_settings: ModelSettings | None,
         parameters: ModelRequestParameters,
+        *,
+        withheld: Sequence[ModelRequestPart] = (),
     ) -> None:
-        """Take down what is about to be sent.
+        """Take down what is about to be sent, without `withheld`.
 
         The prompt and the tools are overwritten rather than appended: they are
         properties of the agent, not of one request, and a run whose tool set
@@ -206,7 +293,8 @@ class RunRecorder:
             else None
         )
         self.settings = _settings(model_settings)
-        self.messages = dump_messages(recorded_channel_messages(messages))
+        self.messages = dump_messages(recorded_channel_messages(messages, withheld))
+        self._packed_tokens = packed_tokens(messages)
 
     def observe_response(
         self, response: ModelResponse, *, started: datetime, elapsed_ms: int, messages: int
@@ -214,7 +302,7 @@ class RunRecorder:
         """Take down what came back, and how long it took."""
         self.last_response = response
         usage = response.usage
-        self.requests.append(
+        self._append(
             RecordedRequest(
                 index=len(self.requests),
                 started_at=started,
@@ -233,11 +321,29 @@ class RunRecorder:
                 visible_tool_names=None
                 if self.visible_tool_names is None
                 else list(self.visible_tool_names),
+                packed_tokens=self._packed_tokens,
+                state=response.state,
+                failed_attempts=[
+                    RecordedAttempt(
+                        model=attempt.model_name,
+                        provider=attempt.provider_name,
+                        outcome=attempt.outcome,
+                        error=None if attempt.error is None else attempt.error.partition(":")[0],
+                        duration_ms=int(attempt.duration.total_seconds() * 1000),
+                    )
+                    for attempt in (response.failed_attempts or [])[:MAX_RECORDED_ATTEMPTS]
+                ],
             )
         )
 
     def observe_failure(
-        self, exc: BaseException, *, started: datetime, elapsed_ms: int, messages: int
+        self,
+        exc: BaseException,
+        *,
+        started: datetime,
+        elapsed_ms: int,
+        messages: int,
+        model: str | None = None,
     ) -> None:
         """Take down a request that never came back.
 
@@ -245,12 +351,12 @@ class RunRecorder:
         failed after four successful requests and one that failed on its first
         are the same red row otherwise.
         """
-        self.requests.append(
+        self._append(
             RecordedRequest(
                 index=len(self.requests),
                 started_at=started,
                 duration_ms=elapsed_ms,
-                model=None,
+                model=model,
                 message_count=messages,
                 input_tokens=0,
                 output_tokens=0,
@@ -263,8 +369,31 @@ class RunRecorder:
                 visible_tool_names=None
                 if self.visible_tool_names is None
                 else list(self.visible_tool_names),
+                packed_tokens=self._packed_tokens,
             )
         )
+
+
+@dataclass
+class RequestAttempts(AbstractCapability[Any]):
+    """Tells the recorder which request step and attempt each model request is.
+
+    The model sees only the messages it is sent. Which step of the run they
+    answer, and whether a fallback or a retry already tried it, is the agent's to
+    say, in the hook that runs before every attempt.
+    """
+
+    recorder: RunRecorder
+
+    async def prepare_model_request(
+        self, ctx: RunContext[Any], request_context: ModelRequestContext
+    ) -> ModelRequestContext:
+        self.recorder.attempting(ctx.run_step, request_context.attempt)
+        return request_context
+
+    def get_wrapper_model(self, model: Model) -> Model:
+        """Record every attempt, on whichever model a fallback moved it to."""
+        return RecordingModel(model, self.recorder)
 
 
 class RecordingModel(WrapperModel):
@@ -284,6 +413,28 @@ class RecordingModel(WrapperModel):
     def __init__(self, wrapped: Model, recorder: RunRecorder) -> None:
         super().__init__(wrapped)
         self.recorder = recorder
+        self._withheld: list[ModelRequestPart] = []
+
+    def prepare_messages(
+        self,
+        messages: list[ModelMessage],
+        model_request_parameters: ModelRequestParameters | None = None,
+    ) -> list[ModelMessage]:
+        """Prepare `messages`, noting what the channel context block rendered as.
+
+        The block is found by its instruction delta, never by its text, so nothing a
+        member writes is mistaken for it; the record leaves out its rendering.
+        """
+        prepared = super().prepare_messages(messages, model_request_parameters)
+        without = without_channel_context(messages)
+        self._withheld = (
+            []
+            if without is messages
+            else rendered_only_in(
+                prepared, super().prepare_messages(without, model_request_parameters)
+            )
+        )
+        return prepared
 
     def _observe_request(
         self,
@@ -295,12 +446,13 @@ class RecordingModel(WrapperModel):
         # after capabilities prepare the authorized catalog. Observe a prepared
         # copy; pass the original inputs to the provider so its request mapping
         # runs normally, without reapplying prepared instruction/cache blocks.
+        withheld, self._withheld = self._withheld, []
         try:
             _, prepared = self.wrapped.prepare_request(settings, parameters)
         except Exception:
-            self.recorder.observe_request(messages, settings, parameters)
+            self.recorder.observe_request(messages, settings, parameters, withheld=withheld)
             raise
-        self.recorder.observe_request(messages, settings, prepared)
+        self.recorder.observe_request(messages, settings, prepared, withheld=withheld)
 
     async def request(
         self,
@@ -317,7 +469,11 @@ class RecordingModel(WrapperModel):
             )
         except Exception as exc:
             self.recorder.observe_failure(
-                exc, started=started, elapsed_ms=_since(clock), messages=len(messages)
+                exc,
+                started=started,
+                elapsed_ms=_since(clock),
+                messages=len(messages),
+                model=self.model_name,
             )
             raise
         self.recorder.observe_response(
@@ -354,7 +510,11 @@ class RecordingModel(WrapperModel):
                 )
         except Exception as exc:
             self.recorder.observe_failure(
-                exc, started=started, elapsed_ms=_since(clock), messages=len(messages)
+                exc,
+                started=started,
+                elapsed_ms=_since(clock),
+                messages=len(messages),
+                model=self.model_name,
             )
             raise
 
@@ -471,6 +631,12 @@ def as_payload(recorder: RunRecorder) -> dict[str, Any]:
                 "failed": request.failed,
                 "cache": request.cache,
                 "cache_missed_tokens": request.cache_missed_tokens,
+                "packed_tokens": request.packed_tokens,
+                "step": request.step,
+                "attempt": request.attempt,
+                "replaced": request.replaced,
+                "state": request.state,
+                "failed_attempts": [asdict(attempt) for attempt in request.failed_attempts],
                 **(
                     {
                         "tool_counts": dict(request.tool_counts),
@@ -485,6 +651,8 @@ def as_payload(recorder: RunRecorder) -> dict[str, Any]:
         "messages": recorder.messages,
         "reviews": list(recorder.reviews),
         "code_runs": list(recorder.code_runs),
+        "relaxed_output_schema": list(recorder.relaxed_output_schema),
+        "instruction_sources": list(recorder.instruction_sources),
     }
 
 

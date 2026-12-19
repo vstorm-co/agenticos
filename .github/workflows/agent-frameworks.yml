@@ -1,0 +1,119 @@
+# Do the platform's contracts with Pydantic AI and Harness hold, on the tuple the
+# lock pins and on the newest one it allows?
+#
+# pydantic-ai-slim pins pydantic-graph exactly, and pydantic-ai-harness pins slim
+# exactly, so the three move together or not at all; pydantic-ai-skills rides on
+# both. `dependency-freshness.yml` tries the newest of every package and runs the
+# whole suite, which is the right breadth for a canary and the wrong one for this
+# question: its failures mix the framework with everything else that moved. This
+# job upgrades only the group and runs only what depends on it - Code Mode and its
+# checkpoints, guardrails and reviewers, Skills, nested delegation - in
+# `make test-agent-frameworks`.
+#
+# Two legs. `locked` is the lockfile as committed. `next` is the newest tuple the
+# rest of the lock still resolves; when that stops short of the newest release, the
+# leg warns and its summary carries the resolver's explanation, so a stall is never
+# a silent pass. Monty stays at its exact pin on both legs: a Monty move has to
+# account for paused Code Mode checkpoints and gets a pull request of its own.
+#
+# Nothing is committed and the `next` lock is thrown away with the runner. The
+# third-party notices are not regenerated or checked here - they would always read
+# stale against a lock nobody commits. They are regenerated with `make licenses` in
+# the pull request that moves the lock and gated by `make licenses-check` in
+# `ci.yml`.
+name: Agent framework compatibility
+
+on:
+  schedule:
+    # Monday, before `dependency-freshness.yml` at 06:00 and before Dependabot.
+    - cron: '30 5 * * 1'
+  workflow_dispatch:
+  # Only a change that can move the tuple: a framework bump arrives through these
+  # two files, and Dependabot's agent-frameworks pull requests are one.
+  pull_request:
+    paths:
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - .github/workflows/agent-frameworks.yml
+      - scripts/agent_frameworks_tuple.py
+  push:
+    branches: [main]
+    paths:
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - .github/workflows/agent-frameworks.yml
+      - scripts/agent_frameworks_tuple.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-frameworks-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DIAGNOSTICS_ENABLED: "false"
+
+jobs:
+  contracts:
+    name: the ${{ matrix.tuple }} tuple
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tuple: [locked, next]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "latest"
+
+      - name: Set up Python
+        run: uv python install 3.15
+
+      - name: Install the locked tuple
+        if: matrix.tuple == 'locked'
+        run: uv sync --frozen --dev
+        working-directory: backend
+
+      - name: Upgrade the group to the newest tuple the lock allows
+        if: matrix.tuple == 'next'
+        # `--refresh`, because a cached index answer can hold the resolver on the
+        # version it saw last.
+        run: |
+          set -euo pipefail
+          uv lock --refresh \
+            --upgrade-package pydantic-ai-slim \
+            --upgrade-package pydantic-graph \
+            --upgrade-package pydantic-ai-harness \
+            --upgrade-package pydantic-ai-skills
+          uv sync --dev
+        working-directory: backend
+
+      - name: Name the tested tuple
+        id: tuple
+        env:
+          LEG: ${{ matrix.tuple }}
+        run: uv run --no-sync python ../scripts/agent_frameworks_tuple.py "$LEG"
+        working-directory: backend
+
+      - name: Type-check against the tuple
+        run: uv run --no-sync ty check
+        working-directory: backend
+
+      - name: Run the framework contracts
+        run: make test-agent-frameworks
+
+      - name: Name the tuple that failed
+        if: failure()
+        # Through `env`, not `${{ }}` in the script: the tuple is built from
+        # package metadata, which is upstream's to write.
+        env:
+          LEG: ${{ matrix.tuple }}
+          TUPLE: ${{ steps.tuple.outputs.tuple }}
+        run: echo "::error title=Agent frameworks ($LEG)::Failed against ${TUPLE:-a tuple that was never installed}"

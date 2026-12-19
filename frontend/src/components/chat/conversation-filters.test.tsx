@@ -24,6 +24,7 @@ function mount(props: Partial<Parameters<typeof ConversationFilters>[0]> = {}) {
   const onSortChange = vi.fn();
   const onHideApiChange = vi.fn();
   const onViewChange = vi.fn();
+  const onGroupedChange = vi.fn();
   render(
     <ConversationFilters
       view="active"
@@ -34,10 +35,12 @@ function mount(props: Partial<Parameters<typeof ConversationFilters>[0]> = {}) {
       onSortChange={onSortChange}
       hideApi={false}
       onHideApiChange={onHideApiChange}
+      grouped
+      onGroupedChange={onGroupedChange}
       {...props}
     />,
   );
-  return { onAgentChange, onSortChange, onHideApiChange, onViewChange };
+  return { onAgentChange, onSortChange, onHideApiChange, onViewChange, onGroupedChange };
 }
 
 /** Everything but the search sits behind one button. */
@@ -72,6 +75,13 @@ describe("the sort value", () => {
 });
 
 describe("the filter bar", () => {
+  it("marks a narrowed list in the icon button's own corner", () => {
+    mount({ compact: true, agentId: "a1" });
+    const button = screen.getByRole("button", { name: "Filter and sort" });
+    expect(button).toContainElement(screen.getByTestId("filters-narrowed"));
+    expect(screen.getByTestId("filters-narrowed")).toHaveClass("absolute", "top-1.5", "right-1.5");
+  });
+
   it("offers every agent the caller may see, retired ones included", async () => {
     // A thread answered by an agent that has since been archived is exactly the
     // one somebody comes to this filter looking for.
@@ -82,7 +92,7 @@ describe("the filter bar", () => {
     mount();
     await openFilters();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
 
     expect(screen.getByRole("option", { name: /Analyst/ })).toBeVisible();
     expect(screen.getByRole("option", { name: /Retired support/ })).toBeVisible();
@@ -93,7 +103,7 @@ describe("the filter bar", () => {
     const { onAgentChange } = mount();
     await openFilters();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: /Analyst/ }));
 
     expect(onAgentChange).toHaveBeenCalledWith("a-1");
@@ -106,7 +116,7 @@ describe("the filter bar", () => {
     const { onAgentChange } = mount({ agentId: "a-1" });
     await openFilters();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by agent" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Agent" }));
     await userEvent.click(screen.getByRole("option", { name: "All agents" }));
 
     expect(onAgentChange).toHaveBeenCalledWith(null);
@@ -149,7 +159,7 @@ describe("the filter bar", () => {
     const { onSortChange } = mount();
     await openFilters();
 
-    await userEvent.click(screen.getByRole("combobox", { name: "Sort conversations" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Sort" }));
     await userEvent.click(screen.getByRole("option", { name: "Title A–Z" }));
 
     expect(onSortChange).toHaveBeenCalledWith("title:asc");
@@ -161,7 +171,7 @@ describe("conversations opened over the API (#2122)", () => {
   it("hides them with one switch", async () => {
     const { onHideApiChange } = mount();
     await openFilters();
-    const toggle = screen.getByRole("switch", { name: "Hide conversations opened over the API" });
+    const toggle = screen.getByRole("switch", { name: "Hide chats opened over the API" });
 
     expect(toggle).toHaveAttribute("aria-checked", "false");
     await userEvent.click(toggle);
@@ -172,9 +182,7 @@ describe("conversations opened over the API (#2122)", () => {
     const { onHideApiChange } = mount({ hideApi: true });
     await openFilters();
 
-    await userEvent.click(
-      screen.getByRole("switch", { name: "Hide conversations opened over the API" }),
-    );
+    await userEvent.click(screen.getByRole("switch", { name: "Hide chats opened over the API" }));
     expect(onHideApiChange).toHaveBeenCalledWith(false);
   });
 });
@@ -198,4 +206,38 @@ it("moves between active and archived with one keyboard radio-group stop", async
   await userEvent.keyboard("{ArrowRight}");
   expect(onViewChange).toHaveBeenCalledWith("archived");
   expect(screen.getByRole("radio", { name: "Archived" })).toHaveFocus();
+});
+
+describe("the list's layout", () => {
+  it("switches between project bands and one recency list from the same popover", async () => {
+    const { onGroupedChange } = mount();
+    await openFilters();
+    await userEvent.click(screen.getByRole("switch", { name: "Group chats by project" }));
+    expect(onGroupedChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("the status filter", () => {
+  it("narrows to one status, to chats without one, or back to every chat", async () => {
+    const onWorkStatusChange = vi.fn();
+    mount({ workStatus: "done", onWorkStatusChange });
+    await openFilters();
+
+    const status = screen.getByRole("combobox", { name: "Status" });
+    expect(status).toHaveTextContent("Done");
+    await userEvent.click(status);
+    await userEvent.click(screen.getByRole("option", { name: "No status" }));
+    expect(onWorkStatusChange).toHaveBeenLastCalledWith("none");
+
+    await userEvent.click(status);
+    await userEvent.click(screen.getByRole("option", { name: "All statuses" }));
+    expect(onWorkStatusChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("is left out where the list cannot filter by status", async () => {
+    mount();
+    await openFilters();
+
+    expect(screen.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
+  });
 });

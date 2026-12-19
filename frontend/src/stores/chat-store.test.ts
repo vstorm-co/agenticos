@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useChatStore } from "./chat-store";
+import { messageMark, useChatStore } from "./chat-store";
 import type { ChatMessage, ToolCall } from "@/types";
 
 function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
@@ -716,4 +716,82 @@ it("uses authoritative saved question corrections while keeping receipts scoped 
     message({ toolCalls: [{ ...question, id: "different-call", result: "{}" }] }),
   ]);
   expect(store().messages[0]?.toolCalls?.[0]?.result).toBe("{}");
+});
+
+it("keeps witnessed outcomes through a partial reread without restoring omitted output", () => {
+  const done = toolCall({ status: "completed", result: "live" });
+  const pending = toolCall({ status: "unfinished" });
+  store().addMessage(message({ toolCalls: [done] }));
+  store().rereadMessages([
+    message({
+      toolCalls: [pending, { ...pending, id: "different" }],
+      parts: [{ type: "tool", id: "part", toolCall: pending }],
+    }),
+  ]);
+  const saved = store().messages[0];
+  expect(saved?.toolCalls?.map((call) => call.status)).toEqual(["completed", "unfinished"]);
+  expect(saved?.parts?.[0]?.toolCall?.status).toBe("completed");
+  expect(saved?.toolCalls?.[0]?.result).toBeUndefined();
+  store().rereadMessages([message({ toolCalls: [toolCall({ status: "error" })] })]);
+  expect(store().messages[0]?.toolCalls?.[0]?.status).toBe("error");
+});
+
+describe("taking back a replaced model response", () => {
+  it("cuts the part it extended back to where the request began", () => {
+    store().addMessage(message());
+    store().appendThinkingDelta("m-1", "Kept reasoning.");
+    const mark = messageMark(store().messages[0]!);
+    store().appendThinkingDelta("m-1", " Replaced reasoning.");
+    store().appendTextDelta("m-1", "Replaced text.");
+    store().addToolCallPart("m-1", toolCall());
+
+    store().rewindMessage("m-1", mark);
+
+    expect(timeline()).toEqual(["thinking:Kept reasoning."]);
+    expect(store().messages[0]).toMatchObject({
+      content: "",
+      thinking: "Kept reasoning.",
+      toolCalls: [],
+    });
+  });
+
+  it("keeps a tool call that came before the mark whole", () => {
+    store().addMessage(message({ parts: [] }));
+    store().addToolCallPart("m-1", toolCall());
+    const mark = messageMark(store().messages[0]!);
+    store().appendTextDelta("m-1", "Replaced.", true);
+
+    store().rewindMessage("m-1", mark);
+
+    expect(timeline()).toEqual(["tool:tc-1"]);
+    expect(store().messages[0]?.thinking).toBeUndefined();
+  });
+
+  it("keeps a correction that reached the model during the replaced response", () => {
+    store().addMessage(message());
+    store().appendTextDelta("m-1", "Before. ");
+    const mark = messageMark(store().messages[0]!);
+    store().appendTextDelta("m-1", "A draft.");
+    store().updateMessage("m-1", (msg) => ({
+      ...msg,
+      parts: [...(msg.parts ?? []), { id: "s-1", type: "steer", content: "Use metric units." }],
+    }));
+
+    store().rewindMessage("m-1", mark);
+
+    expect(timeline()).toEqual(["text:Before. ", "steer:Use metric units."]);
+    expect(store().messages[0]?.content).toBe("Before. ");
+  });
+
+  it("empties a message that had nothing when the request began", () => {
+    store().addMessage(message());
+    store().addMessage(message({ id: "m-2", content: "Another turn." }));
+    const mark = messageMark(store().messages[0]!);
+    store().appendTextDelta("m-1", "Replaced.");
+
+    store().rewindMessage("m-1", mark);
+
+    expect(timeline()).toEqual([]);
+    expect(store().messages[1]?.content).toBe("Another turn.");
+  });
 });

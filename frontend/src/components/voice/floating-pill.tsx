@@ -67,6 +67,6 @@ export function FloatingPill({
 export const VOICE_SURFACE =
   "bg-card text-foreground border-border flex w-full min-w-0 items-center gap-2 rounded-2xl border p-2 shadow-sm";
 export const VOICE_SURFACE_BUTTON =
-  "size-9 shrink-0 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground pointer-coarse:size-11";
+  "size-9 shrink-0 rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground touch-hit";
 export const VOICE_SURFACE_DONE =
-  "size-9 shrink-0 rounded-xl bg-foreground text-background hover:bg-foreground/90 pointer-coarse:size-11";
+  "size-9 shrink-0 rounded-xl bg-foreground text-background hover:bg-foreground/90 touch-hit";

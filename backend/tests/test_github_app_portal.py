@@ -120,6 +120,8 @@ def _trigger(
         organization_id=ORG,
         portal_key=portal_key,
         event_source="github",
+        prompt="Review the issue",
+        event_prompt_template=False,
         source_id=None,
         provider_target=target,
         event_config={"actions": list(actions)},

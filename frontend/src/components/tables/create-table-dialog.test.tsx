@@ -43,6 +43,26 @@ describe("CreateTableDialog", () => {
     );
   });
 
+  it("renders on a plain-HTTP page, where the browser has no randomUUID", () => {
+    // Over http:// from a LAN host `crypto.randomUUID` is undefined; calling it
+    // while rendering took the whole Tables page down.
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    try {
+      render(
+        <CreateTableDialog
+          open
+          onOpenChange={vi.fn()}
+          onCreate={vi.fn()}
+          isCreating={false}
+          error={null}
+        />,
+      );
+      expect(screen.getByRole("button", { name: /create table/i })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("submit is disabled until a name is typed", () => {
     render(
       <CreateTableDialog
@@ -505,8 +525,27 @@ describe("CreateTableDialog", () => {
             ["Globex", "12", "no", "b", "y", "two"],
           ],
           labels: ["Company", "Seats", "Paid", "Column 4", "Company 2", null],
+          file: expect.any(File),
+          delimiter: ",",
+          whole: true,
         },
       );
+    });
+
+    it("reads only the first rows of a large file, which is imported in the background", async () => {
+      renderDialog();
+      const file = new File(["Company,Seats\nAcme,3\nGlobex,1"], "Leads.csv");
+      Object.defineProperty(file, "size", { value: 3 * 1024 * 1024 * 1024 });
+      await act(async () => {
+        fireEvent.change(screen.getByLabelText("Start from a CSV file"), {
+          target: { files: [file] },
+        });
+      });
+
+      expect(
+        screen.getByText("Leads.csv - 3.00 GB, imported in the background"),
+      ).toBeInTheDocument();
+      expect(screen.getAllByLabelText("Column label")).toHaveLength(2);
     });
 
     it("keeps a name already typed, and shortens a header too long for a label", async () => {
@@ -565,7 +604,22 @@ it("names organization identity column types in the creation picker", async () =
   }
 });
 
-it("creates colored options with a typed default without changing other columns", async () => {
+it("offers no remove on the only column", async () => {
+  render(
+    <CreateTableDialog
+      open
+      onOpenChange={vi.fn()}
+      onCreate={vi.fn()}
+      isCreating={false}
+      error={null}
+    />,
+  );
+  expect(screen.queryByRole("button", { name: "Remove column" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Add column" }));
+  expect(screen.getAllByRole("button", { name: "Remove column" })).toHaveLength(2);
+});
+
+it("creates colored options without changing other columns", async () => {
   const create = vi.fn();
   render(
     <CreateTableDialog
@@ -586,16 +640,12 @@ it("creates colored options with a typed default without changing other columns"
   });
   await userEvent.click(screen.getByRole("combobox", { name: "Color for Open" }));
   await userEvent.click(screen.getByRole("option", { name: "Green" }));
-  await userEvent.click(screen.getAllByRole("button", { name: "Default value" })[1]!);
-  await userEvent.click(screen.getByRole("combobox", { name: "Default value" }));
-  await userEvent.click(screen.getByRole("option", { name: "Open" }));
   await userEvent.click(screen.getByRole("button", { name: "Create table" }));
   expect(create.mock.calls[0]?.[0].columns).toEqual([
     { label: "Name", type: "text" },
     expect.objectContaining({
       label: "Status",
       type: "single_select",
-      default: "Open",
       options: [
         { label: "Open", color: "green" },
         { label: "Done", color: null },

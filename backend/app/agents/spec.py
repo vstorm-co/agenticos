@@ -41,6 +41,7 @@ from pydantic import (
     model_serializer,
     model_validator,
 )
+from pydantic_ai.tools import ToolUIVisibility
 
 from app.agents.capabilities import LOAD_CAPABILITY, CapabilityBinding, ToolOverride
 from app.agents.table_bindings import TableGrant
@@ -461,6 +462,18 @@ class BudgetSpec(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     monthly_usd: float | None = Field(default=None, gt=0)
+    hourly_percent: float = Field(
+        default=10,
+        gt=0,
+        le=100,
+        # A budget that keeps the default stores as it did before the field existed.
+        exclude_if=lambda value: value == 10,
+        description=(
+            "How much of `monthly_usd` the agent may spend in one clock hour before "
+            "its unattended runs - routines, watches, triggers, schedules - stop until "
+            "the hour ends. Chats keep working. Read only with a monthly cap."
+        ),
+    )
     monetary_inputs: dict[str, CurrencyAmount] = Field(default_factory=dict, exclude=True)
     monetary_terms: dict[Literal["monthly_usd"], MonetaryTerm] = Field(
         default_factory=dict, exclude_if=lambda value: not value
@@ -474,7 +487,8 @@ class LoopGuardSpec(BaseModel):
     calls the same tool with the same arguments again and again spends its
     budget and returns nothing. The first loop is a warning to the model; a loop
     after the warning ends the run as `loop_stopped`, with the reason. Calls
-    with different arguments are never a loop. See `app/agents/loop_guard.py`.
+    with different arguments and different results are never a loop. See
+    `app/agents/loop_guard.py`.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -484,13 +498,17 @@ class LoopGuardSpec(BaseModel):
         default=4,
         ge=2,
         le=20,
-        description="How many identical calls in a row - same tool, same arguments - are a loop.",
+        description="How many times in a row one call - same tool, same arguments - may return the same result, with no progress, before it is a loop.",
     )
     cycles: int = Field(
         default=3,
         ge=2,
         le=10,
-        description="How many times a cycle of two or three different calls may repeat.",
+        description="How many times two different calls may alternate, with no progress, before it is a loop.",
+    )
+    within_response: bool = Field(
+        default=False,
+        description="Also catch a loop inside one response: the same call many times at once, or a repeated passage.",
     )
 
 
@@ -1006,6 +1024,29 @@ this is how its reads run anyway - and how one write a server marks correctly
 runs without `none` letting every other one run too.
 """
 
+
+def _hidden_tools(shown: dict[str, ToolUIVisibility]) -> dict[str, ToolUIVisibility]:
+    """The tools whose calls are hidden, sorted by name; `public` is a missing key."""
+    return {tool: seen for tool, seen in sorted(shown.items()) if seen != "public"}
+
+
+McpToolVisibility = Annotated[dict[str, ToolUIVisibility], AfterValidator(_hidden_tools)]
+"""What the people using the agent see of each MCP tool's calls, by the server's tool name.
+
+`ToolOverride.ui_visibility` for a server's tools, whose names a capability
+binding cannot hold because they come from the server at run time. Only an
+organization binding holds it: a personal account and the platform's server act
+as the person asking, who sees what was done in their name.
+"""
+
+_TOOL_UI_VISIBILITY_DESCRIPTION = (
+    "What the people using the agent see of a tool's calls, keyed by the name the server "
+    "gives the tool: 'redacted' the call without its result, 'private' nothing. A tool "
+    "not named is public. Whoever may view the agent's configuration still sees every "
+    "call. Left out of the stored spec while no tool is hidden."
+)
+
+
 _TOOL_APPROVAL_DESCRIPTION = (
     "Per-tool overrides on top of `approval`, keyed by the name the server gives "
     "the tool - the names `allowed_tools` holds. `required` asks before that tool "
@@ -1059,6 +1100,11 @@ class OrgMcpServerRef(BaseModel):
         default_factory=dict,
         exclude_if=lambda decided: not decided,
         description=_TOOL_APPROVAL_DESCRIPTION,
+    )
+    tool_ui_visibility: McpToolVisibility = Field(
+        default_factory=dict,
+        exclude_if=lambda hidden: not hidden,
+        description=_TOOL_UI_VISIBILITY_DESCRIPTION,
     )
 
 
@@ -1176,6 +1222,29 @@ class PlatformMcpServerRef(BaseModel):
             "no tool has one."
         ),
     )
+
+
+def _project_policy(
+    ref: PlatformMcpServerRef, legacy: CapabilityBindingSpec
+) -> PlatformMcpServerRef:
+    """Keep disabled workspace operations and explicit approval requirements on upgrade."""
+    from app.services.platform_mcp import platform_tool_catalog
+    from app.services.platform_mcp._projects import ProjectMcpContext, project_tools
+
+    names = {tool.name for tool in project_tools(ProjectMcpContext())}
+    if not legacy.enabled:
+        existing = ref.allowed_tools
+        if existing is None:
+            existing = [tool.name for tool in platform_tool_catalog()]
+        return ref.model_copy(update={"allowed_tools": [n for n in existing if n not in names]})
+    approvals = dict(ref.tool_approval)
+    for name in sorted(names):
+        previous = name.replace("_current_project_file", "_project_file")
+        if (ref.allowed_tools is None or name in ref.allowed_tools) and legacy.tool_approval.get(
+            previous, legacy.approval
+        ) == "required":
+            approvals[name] = "required"
+    return ref.model_copy(update={"tool_approval": approvals})
 
 
 McpServerRef = Annotated[
@@ -1442,6 +1511,13 @@ class SpecialistSpec(BaseModel):
     def _withdraw_tables_capability(cls, data: Any) -> Any:
         return _without_table_capability(data, keep_grants=False)
 
+    @field_validator("capabilities")
+    @classmethod
+    def _withdraw_projects(
+        cls, bindings: list[CapabilityBindingSpec]
+    ) -> list[CapabilityBindingSpec]:
+        return [binding for binding in bindings if binding.id != "projects"]
+
     @model_validator(mode="before")
     @classmethod
     def _migrate_version_12_browsers(cls, data: Any) -> Any:
@@ -1604,6 +1680,40 @@ class PromptVariableSpec(BaseModel):
     description: str | None = Field(default=None, max_length=200)
 
 
+class AttachmentReaderSpec(BaseModel):
+    """What reads the text of a document attached to this agent's chats.
+
+    Set to read this agent's attachments differently from the organization's
+    default: a vision model for an agent that is sent scans, nothing at all for an
+    agent that reads originals in its workspace. Left out, the organization's
+    default applies.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["builtin", "connection", "none"] = Field(
+        description=(
+            "`builtin` reads with the built-in readers; `connection` with the document "
+            "parser connection `connection_id` names, in the background; `none` reads "
+            "nothing, and the agent gets the file only, in its workspace."
+        )
+    )
+    connection_id: UUID | None = Field(
+        default=None,
+        # An exported agent carries the connection as a reference the import maps.
+        json_schema_extra={"x-resource": "local_service"},
+        description="The `document_parser` service connection, when `kind` is `connection`",
+    )
+
+    @model_validator(mode="after")
+    def _connection_named_once(self) -> AttachmentReaderSpec:
+        if (self.kind == "connection") != (self.connection_id is not None):
+            raise ValueError(
+                "`connection_id` names the connection when `kind` is `connection`, and only then"
+            )
+        return self
+
+
 class AgentSpec(BaseModel):
     """Everything that defines an agent's behaviour.
 
@@ -1632,6 +1742,22 @@ class AgentSpec(BaseModel):
             "The system prompt. The agent's behaviour lives here, not in code. "
             "`{{name}}` is filled in when each run starts, from a system variable "
             "or one of `variables`."
+        ),
+    )
+    skip_document_text_companions: bool = Field(
+        default=False,
+        description=(
+            "Skip writing extracted text beside PDF, Word, spreadsheet and presentation "
+            "attachments when staging or restoring workspace files. Enable this when the "
+            "agent can read the original formats using its own tools. The original, "
+            "short preview and email handling are preserved."
+        ),
+    )
+    attachment_reader: AttachmentReaderSpec | None = Field(
+        default=None,
+        description=(
+            "What reads the text of PDFs, office documents and emails attached to this "
+            "agent's chats. Null uses the organization's default."
         ),
     )
     variables: list[PromptVariableSpec] = Field(
@@ -1792,7 +1918,10 @@ class AgentSpec(BaseModel):
             "rather than prose. The model is asked for an object of this shape "
             "and its answer is validated against it before the run ends, on every "
             "surface: the API returns it as `structured`, the chat shows it, and "
-            "an `agent.run` step hands it on. Null is a free-text answer."
+            "an `agent.run` step hands it on. Null is a free-text answer. Patterns "
+            "are matched in linear time, so publishing refuses a lookaround or a "
+            "backreference, a `$ref` outside the schema, a `$schema` below its root "
+            "and `unevaluatedProperties` beside `patternProperties`."
         ),
     )
 
@@ -1818,6 +1947,18 @@ class AgentSpec(BaseModel):
         description=(
             "Whether the agent calls its tools from one sandboxed `run_code` script. "
             "Defaulted off, so a spec written before it existed is unchanged."
+        ),
+    )
+
+    unattended_approval: Literal["wait", "continue"] = Field(
+        default="wait",
+        description=(
+            "What a call that needs approval does when nobody is following the run - "
+            "a routine, a watch, a trigger, a schedule, a table cell. `wait` parks the "
+            "run until a person decides, as every agent did before this existed. "
+            "`continue` refuses the call at once and lets the agent carry on, putting "
+            "what the call would have sent or saved in its answer. Chats, channels, "
+            "the API and workflow steps always wait."
         ),
     )
 
@@ -1903,6 +2044,22 @@ class AgentSpec(BaseModel):
         Reached only by delegating, so none while `subagents` is off.
         """
         return list(self.external_agents) if self._serves(_DELEGATION_CAPABILITY) else []
+
+    @model_validator(mode="after")
+    def _withdraw_projects(self) -> AgentSpec:
+        """Read old versions without ever connecting MCP or widening a tool list."""
+        legacy = next((item for item in self.capabilities if item.id == "projects"), None)
+        if legacy is None:
+            return self
+        logger.warning(
+            "Removing withdrawn Projects capability. Use AgenticOS MCP for project operations."
+        )
+        self.capabilities = [item for item in self.capabilities if item.id != "projects"]
+        self.mcp_servers = [
+            _project_policy(ref, legacy) if isinstance(ref, PlatformMcpServerRef) else ref
+            for ref in self.mcp_servers
+        ]
+        return self
 
     @model_validator(mode="before")
     @classmethod

@@ -23,6 +23,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from pydantic_ai.messages import ModelMessage, ModelRequest, SystemPromptPart
 from pydantic_ai.tools import DeferredToolRequests
 from pydantic_ai.usage import RequestUsage
@@ -57,6 +61,7 @@ from app.services.agent_runner import (
     ApprovalChannel,
     PersonalServiceGap,
     PreparedRun,
+    UnavailableSkillNotice,
 )
 from app.services.message_history import ModelHistory
 
@@ -216,7 +221,7 @@ def _prepared(output: object = "the refund window is 30 days") -> PreparedRun:
         # `keep_plan` would otherwise write a plan through a mocked session.
         run=MagicMock(id=uuid.uuid4(), conversation_id=None),
         agent=MagicMock(),
-        spec=MagicMock(),
+        spec=MagicMock(skip_document_text_companions=False),
         built=built,
         approvals=MagicMock(parked={"approval-1": "call-1"}, requested=[]),
     )
@@ -235,10 +240,14 @@ def _runner(
     `membership=None` is someone with no standing in the organization.
     """
     with (
-        patch("app.services.agent_chat.member_repo") as members,
+        patch("app.services.authz.principals.member_repo") as members,
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
         patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
     ):
-        members.get = AsyncMock(return_value=membership)
+        members.get_active = AsyncMock(return_value=membership)
         runner_cls.return_value.prepare = AsyncMock(return_value=prepared)
         runner_cls.return_value.finish = AsyncMock()
         runner_cls.return_value.keep_plan = AsyncMock()
@@ -264,6 +273,7 @@ async def _run(
     attachments: Any = None,
     subagent_events: Any = None,
     on_personal_gaps: Any = None,
+    on_unavailable_skills: Any = None,
     request_connection: Any = None,
     steering: Any = None,
     on_sandbox_wait: Any = None,
@@ -283,31 +293,55 @@ async def _run(
         stream=stream,
         subagent_events=subagent_events,
         on_personal_gaps=on_personal_gaps,
+        on_unavailable_skills=on_unavailable_skills,
         request_connection=request_connection,
         steering=steering,
         on_sandbox_wait=on_sandbox_wait,
     )
 
 
-@pytest.mark.security
-async def test_what_the_person_typed_reaches_preparation_even_without_its_row():
-    """A page it names may be fetched unasked although writing the prompt failed."""
-    prepared = _prepared()
-    with _runner(prepared) as runner:
-        await ChatAgentRunner(_db()).run(
-            user=_user(),
-            organization_id=uuid.uuid4(),
-            agent_id=uuid.uuid4(),
-            user_input="read https://example.com/pricing\n\n[briefing]",
-            said="read https://example.com/pricing",
-            message_history=[],
-            conversation_id=uuid.uuid4(),
-            prompt_message_id=None,
-            ask_user=AsyncMock(return_value=[]),
-            stream=_nothing,
-        )
+async def test_socket_turns_store_distinct_exported_traces() -> None:
+    provider = TracerProvider()
+    exporter = InMemorySpanExporter()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    tracer = provider.get_tracer(__name__)
+    first, second = _prepared(), _prepared()
+    first.built.agent.instrument = second.built.agent.instrument = None
+    observed: dict[uuid.UUID, int] = {}
 
-    assert runner.prepare.await_args.kwargs["said"] == "read https://example.com/pricing"
+    async def finish(prepared: PreparedRun, **kwargs: object) -> None:
+        observed[prepared.run.id] = trace.get_current_span().get_span_context().trace_id
+
+    async def turn(prepared: PreparedRun) -> None:
+        async def stream(agent_run: object) -> None:
+            with tracer.start_as_current_span(str(prepared.run.id)):
+                await asyncio.sleep(0)
+
+        await _run(_db(), stream=stream)
+        assert trace.get_current_span() is socket
+
+    with (
+        tracer.start_as_current_span("socket") as socket,
+        patch("app.agents.observability.trace.get_tracer", provider.get_tracer),
+        _runner(first) as runner,
+    ):
+        runner.prepare.side_effect = [first, second]
+        runner.finish.side_effect = finish
+        await asyncio.gather(asyncio.create_task(turn(first)), asyncio.create_task(turn(second)))
+        assert trace.get_current_span() is socket
+
+    spans = exporter.get_finished_spans()
+    socket_context = socket.get_span_context()
+    assert len(set(observed.values())) == 2
+    for prepared in (first, second):
+        child = next(span for span in spans if span.name == str(prepared.run.id))
+        assert child.context is not None
+        trace_id = observed[prepared.run.id]
+        assert trace_id == child.context.trace_id
+        assert trace_id != socket_context.trace_id
+        root = next(span for span in spans if span.context == child.parent)
+        assert root.parent is None
+        assert [link.context for link in root.links] == [socket_context]
 
 
 class TestKeepingASummary:
@@ -624,13 +658,17 @@ class TestMeteringWhatTheTurnEmbedded:
         reads the row.
         """
         with (
-            patch("app.services.agent_chat.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch.object(AgentRunnerService, "prepare", AsyncMock(side_effect=prepared)),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finish_run,
         ):
-            members.get = AsyncMock(return_value=_membership())
+            members.get_active = AsyncMock(return_value=_membership())
             yield finish_run
 
     @staticmethod
@@ -1267,6 +1305,51 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
 
         assert any(path.startswith("/uploads/") for path in document.files)
 
+    @pytest.mark.parametrize("skip_companions", [False, True])
+    async def test_document_attachments_follow_the_agent_setting(self, skip_companions: bool):
+        from pydantic_ai_backends import StateBackend
+
+        from app.services.attachments import workspace_path
+        from tests.workspaces import document_workspace
+
+        attachment = SimpleNamespace(
+            id=uuid.uuid4(),
+            filename="report.xlsx",
+            mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            size=512,
+            storage_path="u/1/report.xlsx",
+            file_type="spreadsheet",
+            parsed_content="month,total",
+            read_status="ready",
+            read_by="builtin",
+            read_error=None,
+        )
+        workspace = document_workspace(StateBackend())
+        prepared = _prepared()
+        prepared.spec = AgentSpec(name="Clerk", skip_document_text_companions=skip_companions)
+        prepared.workspace = SimpleNamespace(workspace=workspace, parses_documents=False)
+
+        with (
+            _runner(prepared),
+            patch(
+                "app.services.attachments.get_file_storage",
+                return_value=SimpleNamespace(load=AsyncMock(return_value=b"original spreadsheet")),
+            ),
+            # The organization reads with the built-in reader, as a new one does.
+            patch(
+                "app.services.attachment_reading.organization_repo.get_by_id",
+                new=AsyncMock(return_value=None),
+            ),
+        ):
+            await _run(_db(), attachments=[attachment])
+
+        path = workspace_path(attachment)
+        assert await workspace.read_bytes(path) == b"original spreadsheet"
+        assert await workspace.exists(f"{path}.txt") is (not skip_companions)
+        prompt = prepared.built.agent.iter.call_args.args[0]
+        assert "month,total" in prompt
+        assert (f"{path}.txt" in prompt) is (not skip_companions)
+
     @pytest.mark.security
     async def test_a_file_the_input_edge_refuses_is_not_written(self):
         """Screened before routing, not only on the first model request: a refused
@@ -1285,6 +1368,9 @@ class TestAttachmentsAreRoutedHereAndNotBySurfaces:
             storage_path="u/1/raport.csv",
             file_type="text",
             parsed_content="month,total\nXYZZY,10",
+            read_status="ready",
+            read_by=None,
+            read_error=None,
         )
         document = StateBackend()
         prepared = _prepared()
@@ -1419,6 +1505,25 @@ class TestTellingTheChatWhatThePersonCannotReach:
 
         with _runner(_prepared()):
             await _run(_db(), on_personal_gaps=sink)
+
+        sink.assert_not_awaited()
+
+    async def test_the_unavailable_skills_reach_their_sink_before_the_run(self):
+        prepared = _prepared()
+        notice = UnavailableSkillNotice(name="refunds", reason="version_deleted")
+        prepared.unavailable_skills = [notice]
+        sink = AsyncMock()
+
+        with _runner(prepared):
+            await _run(_db(), on_unavailable_skills=sink)
+
+        sink.assert_awaited_once_with([notice])
+
+    async def test_a_turn_with_every_skill_loaded_says_nothing_of_skills(self):
+        sink = AsyncMock()
+
+        with _runner(_prepared()):
+            await _run(_db(), on_unavailable_skills=sink)
 
         sink.assert_not_awaited()
 

@@ -80,14 +80,18 @@ class Visuals(AbstractCapability[AgentDeps]):
 
     async def _instructions(self, ctx: RunContext[AgentDeps]) -> str:
         earlier = await self._earlier(ctx)
-        return f"{maps_line()}\n\n{earlier}" if earlier else maps_line()
+        instructions = (
+            f"{maps_line()}\n\nCall `list_visuals` if you need a drawing's ID, "
+            "including after context compaction."
+        )
+        return f"{instructions}\n\n{earlier}" if earlier else instructions
 
     async def _earlier(self, ctx: RunContext[AgentDeps]) -> str:
         """The conversation's earlier visuals by id, read once per run.
 
         An earlier turn reaches the model as its text alone, so without this the
         model would not know a drawing it made yesterday exists, let alone its id.
-        Once per run: a turn's own drawings are in its messages already.
+        This is a startup snapshot. The `list_visuals` tool reads the current inventory.
         """
         deps = ctx.deps
         if deps.run_id is None or deps.organization_id is None:

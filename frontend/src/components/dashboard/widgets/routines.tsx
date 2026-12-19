@@ -260,6 +260,9 @@ function outcome(
   )
     return [t(`status.${run.status}`), "err"];
   if (run.down_rated) return [t("ratedDown"), "warn"];
+  // Completed is the run's status, not a verdict on its answer: one that wrapped up
+  // short is something to look at, not "ok".
+  if (run.status === "completed" && run.partial_reason != null) return [t("partial"), "warn"];
   if (run.status === "completed") return [t("succeeded"), "ok"];
   return [t(`status.${run.status}`), "neutral"];
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "75b237584572"
+source_sha: "1017d37ae720"
 ---
 
 # Los servicios de ML { #the-ml-services }
@@ -82,8 +82,8 @@ hash del archivo:
 `parser` elige entre `liteparse`, que conserva la maquetación y lee formatos de
 ofimática donde LibreOffice está instalado, y `pymupdf`, que lee PDF y `.docx` y es más
 rápido. Un `.docx` lo lee el motor elegido, no un lector integrado aparte. `chunk_size`, `chunk_overlap` y `chunking_strategy` dan forma a los
-chunks preparados; las estrategias son `recursive`, `fixed` y `markdown`, y una
-cuarta grafía se rechaza en vez de tratarse en silencio como `recursive`.
+chunks preparados; las estrategias son `recursive`, `fixed`, `markdown` y
+`structured`, y cualquier otra grafía se rechaza en vez de tratarse en silencio como `recursive`.
 
 `chunk_overlap` tiene que ser **menor** que `chunk_size`. Igual se rechaza, y no
 por prolijidad: el splitter lo acepta y entonces avanza más o menos un separador
@@ -448,7 +448,7 @@ línea.
 
 ## Límites { #limits }
 
-Una sola llamada acepta hasta `ML_MAX_UPLOAD_SIZE_MB` megabytes, 25 por defecto,
+Una sola llamada acepta hasta `ML_MAX_UPLOAD_SIZE_MB` megabytes, 100 por defecto,
 y solo esa cantidad de bytes se lee del cuerpo: una entrega demasiado grande se
 rechaza sin haberse copiado antes a memoria. Un escaneo lee como mucho 200000
 caracteres, y un escaneo que incluye `phone` como mucho 10.000 dígitos: buscar

@@ -91,7 +91,6 @@ from app.schemas.skill import SkillCreate, skill_name_refusal
 from app.schemas.skill_improvement import MERGE_ASK, MergeTexts, SkillEdits, SkillProblems
 from app.services import authoring_hunks
 from app.services.access import AGENT, CONTEXT, SKILL, resolve_access
-from app.services.api_key import job_context
 from app.services.authoring_config import ConfigurationService
 from app.services.authoring_evidence import (
     EvidencePack,
@@ -99,6 +98,7 @@ from app.services.authoring_evidence import (
     PackedRun,
     render_runs,
 )
+from app.services.authz import PrincipalService
 from app.services.improvement_pipeline import EarlierAttempt, ImprovementPipelineService
 from app.services.skills import SKILL_BODY_CHARS, SkillService
 from app.services.step_failure import failure_code
@@ -684,7 +684,7 @@ class AuthoringRun:
     async def execute(self) -> None:
         # Authority is read as it is now: what the starter could do when they
         # asked may have been taken away while the request waited.
-        if not self.ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(self.ctx, Perm.RUNS_VIEW):
             raise Stopped("no_runs_view", "Whoever started this may no longer read runs.")
         if self.request.skill_improvement_run_id is not None:
             await self._skill_session()
@@ -1704,8 +1704,7 @@ class AuthoringWorker:
             if request is None or request.status != AuthoringStatus.QUEUED.value:
                 return
             try:
-                ctx = await job_context(
-                    db,
+                ctx = await PrincipalService(db).for_job(
                     organization_id=request.organization_id,
                     user_id=request.created_by_user_id,
                     api_key_id=request.created_by_api_key_id,

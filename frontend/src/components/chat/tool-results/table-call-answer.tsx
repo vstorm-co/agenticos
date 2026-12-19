@@ -123,6 +123,22 @@ export function TableCallAnswerView({
     return <p className="text-xs">{t(answer.exists ? "exists" : "missing")}</p>;
   }
   if (answer.kind === "deleted") return <p className="text-xs">{t("deleted")}</p>;
+  if (answer.kind === "imported") {
+    return (
+      <div className="space-y-1 text-xs">
+        <p>{t("imported", { created: answer.created, updated: answer.updated })}</p>
+        {answer.failed.length > 0 && (
+          <ul className="text-destructive space-y-0.5">
+            {answer.failed.map((row) => (
+              <li key={row.index} className="line-clamp-2 break-words">
+                {t("importFailed", { row: row.index + 1, reason: row.message })}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
   const title = titleColumn(table.columns);
   const label = title === null ? "" : recordText(title, answer.record);
   return (

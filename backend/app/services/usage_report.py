@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.compaction import ContextGauge
 from app.core.permissions import AuthContext
-from app.db.models.agent_run import AgentRun
+from app.db.models.agent_run import AgentRun, PartialReason
 from app.repositories import agent_workspace_repo
 from app.services.channels.base import DEFAULT_USAGE_REPORTING
 from app.services.sandbox_connection import SandboxConnectionService
@@ -120,6 +120,8 @@ class UsageReport:
     output_tokens: int
     cost_usd: Decimal
     cost_is_partial: bool = False
+    partial_reason: PartialReason | None = None
+    """Why the answer is only part of what was asked, or `None` when it is whole."""
     cache_read_tokens: int = 0
     """Of `input_tokens`, those read from the provider's cache (#2170)."""
     cache_write_tokens: int = 0
@@ -262,6 +264,9 @@ class UsageReportService:
             cache_write_tokens=run.cache_write_tokens,
             cost_usd=run.cost_usd,
             cost_is_partial=run.cost_is_partial,
+            partial_reason=(
+                None if run.partial_reason is None else PartialReason(run.partial_reason)
+            ),
             period_spend_usd=period_spend_usd,
             budget_usd=budget_usd,
             agent_spend_usd=agent_spend_usd,
@@ -346,6 +351,7 @@ def usage_frame(report: UsageReport | None) -> dict[str, Any] | None:
         "cache_write_tokens": report.cache_write_tokens,
         "cost_usd": str(report.cost_usd),
         "cost_is_partial": report.cost_is_partial,
+        "partial_reason": (None if report.partial_reason is None else report.partial_reason.value),
         "budget_percent": report.budget_percent,
         "agent_budget_percent": report.agent_budget_percent,
         "sandbox": None,

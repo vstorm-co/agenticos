@@ -39,7 +39,14 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent import Agent
-from app.db.models.agent_run import AgentRun, RunStatus, RunSurface
+from app.db.models.agent_run import (
+    AgentRun,
+    ApprovalStatus,
+    PartialReason,
+    RunStatus,
+    RunSurface,
+    ToolApproval,
+)
 from app.db.models.agent_trigger import AgentTrigger
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_session import ChannelMessageSource, ChannelSession
@@ -51,7 +58,7 @@ from app.db.models.conversation_share import ConversationShare
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
-from app.schemas.conversation import HistoryCheckpointFrontier
+from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
 # transcript never needs `parsed_content`, the upload's whole extracted text. It is
@@ -241,6 +248,43 @@ async def count_by_agent(
     return {agent_id: count for agent_id, count in result.all() if agent_id is not None}
 
 
+async def lock_for_agent_admission(
+    db: AsyncSession, *, conversation_id: UUID, organization_id: UUID
+) -> Conversation | None:
+    """Serialize reservations against other prompts and assistant message writes."""
+    return await db.scalar(
+        select(Conversation)
+        .where(
+            Conversation.id == conversation_id,
+            Conversation.organization_id == organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+async def answering_agents(db: AsyncSession, conversation_id: UUID) -> list[UUID]:
+    """The agents that have answered in a conversation, in the order each first did.
+
+    A conversation is not had with one agent: a person may bring another in with
+    `@`, and one agent may pass the turn to another, so this is who takes part.
+    Unscoped by organization for the reason `get_recent_messages` is: callers pass
+    a conversation they have already resolved inside one.
+    """
+    first = func.min(Message.ordinal).label("first")
+    result = await db.execute(
+        select(Message.agent_id, first)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not(None),
+        )
+        .group_by(Message.agent_id)
+        .order_by(first)
+    )
+    return [agent_id for agent_id, _ in result.all() if agent_id is not None]
+
+
 async def get_conversation_by_id(
     db: AsyncSession,
     conversation_id: UUID,
@@ -306,25 +350,13 @@ async def get_guardrail_revision(db: AsyncSession, conversation_id: UUID) -> int
     )
 
 
-async def words_of(
-    db: AsyncSession, conversation_id: UUID, *, author_user_id: UUID, limit: int
-) -> list[str]:
-    """What one member wrote in a conversation, newest first, as they wrote it.
-
-    `content` only: `model_content` is the turn as the model received it, with a
-    briefing about each attached file added by this deployment.
-    """
-    rows = await db.scalars(
-        select(Message.content)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "user",
-            Message.author_user_id == author_user_id,
-        )
-        .order_by(Message.ordinal.desc())
-        .limit(limit)
-    )
-    return list(rows)
+def with_work_status(work_status: WorkStatusFilter | None) -> tuple[ColumnElement[bool], ...]:
+    """What narrows a listing to one work status; `none` is the chats without one."""
+    if work_status is None:
+        return ()
+    if work_status == "none":
+        return (Conversation.work_status.is_(None),)
+    return (Conversation.work_status == work_status,)
 
 
 def _list_filters(
@@ -338,6 +370,7 @@ def _list_filters(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> list[ColumnElement[bool]]:
     """The predicates both conversation listings narrow by.
 
@@ -374,6 +407,7 @@ def _list_filters(
         filters.append(Conversation.project_id.is_not(None))
     elif project_scope == "exclude":
         filters.append(Conversation.project_id.is_(None))
+    filters.extend(with_work_status(work_status))
     if hide_api:
         # Null for every conversation opened in the console or a channel.
         filters.append(or_(Conversation.origin.is_(None), Conversation.origin != "api"))
@@ -637,6 +671,7 @@ LISTED_COLUMNS = (
     Conversation.organization_id,
     Conversation.title,
     Conversation.is_archived,
+    Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
     Conversation.created_at,
@@ -886,6 +921,21 @@ async def unread_ids(
     return set(result.scalars().all())
 
 
+async def read_times(
+    db: AsyncSession, *, user_id: UUID, conversation_ids: Collection[UUID]
+) -> dict[UUID, datetime]:
+    """When this reader last opened each of these conversations; unopened ones are absent."""
+    if not conversation_ids:
+        return {}
+    result = await db.execute(
+        select(ConversationLastRead.conversation_id, ConversationLastRead.read_at).where(
+            ConversationLastRead.user_id == user_id,
+            ConversationLastRead.conversation_id.in_(list(conversation_ids)),
+        )
+    )
+    return dict(result.tuples().all())
+
+
 async def set_favourite(
     db: AsyncSession, *, user_id: UUID, conversation_id: UUID, favourite: bool
 ) -> None:
@@ -947,6 +997,7 @@ async def get_conversations_by_user(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> list[Conversation]:
     """Get one organization's conversations, optionally narrowed to one user.
 
@@ -989,6 +1040,7 @@ async def get_conversations_by_user(
         project_id=project_id,
         for_model=for_model,
         project_scope=project_scope,
+        work_status=work_status,
     ):
         query = query.where(condition)
     orders = [] if favourites_first_for is None else [favourited_by(favourites_first_for).desc()]
@@ -1071,6 +1123,7 @@ async def count_conversations(
     project_id: UUID | None = None,
     for_model: bool = False,
     project_scope: Literal["include", "only", "exclude"] = "include",
+    work_status: WorkStatusFilter | None = None,
 ) -> int:
     """Count one organization's conversations, optionally narrowed to one user.
 
@@ -1098,6 +1151,7 @@ async def count_conversations(
         project_id=project_id,
         for_model=for_model,
         project_scope=project_scope,
+        work_status=work_status,
     ):
         query = query.where(condition)
     result = await db.execute(query)
@@ -1635,6 +1689,7 @@ async def fork_conversation(
                     tool_name=call.tool_name,
                     tool_id=call.tool_id,
                     presentation_kind=call.presentation_kind,
+                    ui_visibility=call.ui_visibility,
                     args=call.args,
                     result=call.result,
                     status=call.status,
@@ -1768,10 +1823,20 @@ async def update_conversation(
     *,
     db_conversation: Conversation,
     update_data: dict[str, Any],
+    keep_activity: bool = False,
 ) -> Conversation:
-    """Update a conversation."""
+    """Update a conversation.
+
+    `keep_activity` leaves `updated_at` - the chat's last activity, which the list
+    sorts and dates by - where it was. Without it the column's `onupdate` stamps
+    the write as activity; an explicit value in the same UPDATE wins over it.
+    """
     for field, value in update_data.items():
         setattr(db_conversation, field, value)
+    if keep_activity:
+        # The column itself, so the UPDATE writes back the stored value whether or
+        # not this instance has it loaded.
+        db_conversation.updated_at = Conversation.updated_at
 
     db.add(db_conversation)
     await db.flush()
@@ -1852,13 +1917,14 @@ async def recent_tool_calls(
 
 
 class ToolCallArgs(NamedTuple):
-    """A recorded call's name and arguments, and the agent and run whose turn made it."""
+    """A recorded call's name, arguments and visibility, and the agent and run that made it."""
 
     tool_call_id: str
     tool_name: str
     args: dict[str, Any]
     agent_id: UUID | None = None
     run_id: UUID | None = None
+    ui_visibility: str | None = None
 
 
 def _tool_named(names: Collection[str]) -> ColumnElement[bool]:
@@ -1881,25 +1947,41 @@ def _succeeded(result_prefixes: Collection[str]) -> ColumnElement[bool]:
     return or_(*(ToolCall.result.startswith(prefix, autoescape=True) for prefix in result_prefixes))
 
 
-async def tool_calls_named(
+class VisualCallSummary(NamedTuple):
+    tool_call_id: str
+    tool_name: str
+    title: str
+    kind: str
+    visual_id: str
+    characters: int
+
+
+def _text_tool_arg(name: str) -> ColumnElement[str]:
+    value = ToolCall.args[name]
+    return case((func.jsonb_typeof(value) == "string", value.astext), else_="")
+
+
+async def visual_call_summaries(
     db: AsyncSession,
     *,
     conversation_id: UUID,
     names: Collection[str],
     result_prefixes: Collection[str],
-    limit: int,
-) -> list[ToolCallArgs]:
-    """The conversation's latest calls of these tools that succeeded, oldest first.
+    limit: int | None,
+) -> list[VisualCallSummary]:
+    """Summaries of succeeded visual calls in one conversation, oldest first.
 
     A call succeeded when it completed with a result opening on one of
     `result_prefixes` - see `_succeeded`.
     """
-    newest = (
+    result = await db.execute(
         select(
             ToolCall.tool_call_id,
-            func.coalesce(ToolCall.tool_id, ToolCall.tool_name).label("tool_name"),
-            ToolCall.args,
-            ToolCall.started_at,
+            func.coalesce(ToolCall.tool_id, ToolCall.tool_name),
+            _text_tool_arg("title"),
+            _text_tool_arg("kind"),
+            _text_tool_arg("visual_id"),
+            func.char_length(_text_tool_arg("content")),
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(
@@ -1908,16 +1990,10 @@ async def tool_calls_named(
             ToolCall.status == "completed",
             _succeeded(result_prefixes),
         )
-        .order_by(ToolCall.started_at.desc())
+        .order_by(ToolCall.started_at.desc(), ToolCall.id.desc())
         .limit(limit)
-        .subquery()
     )
-    result = await db.execute(
-        select(newest.c.tool_call_id, newest.c.tool_name, newest.c.args).order_by(
-            newest.c.started_at.asc()
-        )
-    )
-    return [ToolCallArgs(*row) for row in result.all()]
+    return [VisualCallSummary(*row) for row in reversed(result.all())]
 
 
 async def tool_call_in_conversation(
@@ -1930,7 +2006,7 @@ async def tool_call_in_conversation(
 ) -> ToolCallArgs | None:
     """One succeeded call of these tools, by the provider's id, within one conversation.
 
-    Succeeded as `tool_calls_named` means it.
+    A call must have completed with one of the given result prefixes.
 
     The conversation is the boundary: the id is the model's to name, and a call in
     any other conversation is not one it may reach.
@@ -1942,6 +2018,7 @@ async def tool_call_in_conversation(
             ToolCall.args,
             Message.agent_id,
             Message.run_id,
+            ToolCall.ui_visibility,
         )
         .join(Message, Message.id == ToolCall.message_id)
         .where(
@@ -2122,6 +2199,22 @@ async def get_message_by_id(db: AsyncSession, message_id: UUID) -> Message | Non
     return await db.get(Message, message_id)
 
 
+async def last_answer_before(
+    db: AsyncSession, conversation_id: UUID, ordinal: int
+) -> Message | None:
+    """The newest agent answer written before the turn holding `ordinal`."""
+    return await db.scalar(
+        select(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.role == "assistant",
+            Message.ordinal < ordinal,
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(1)
+    )
+
+
 async def get_messages_by_conversation(
     db: AsyncSession,
     conversation_id: UUID,
@@ -2273,6 +2366,50 @@ class RunOutcome(NamedTuple):
     duration_ms: int | None
     started_at: datetime | None = None
     error: str | None = None
+
+
+class CallDecision(NamedTuple):
+    """How an approved tool call was let run: its approval row, and by what (#3959 review)."""
+
+    approval_id: UUID
+    decided_via: str
+    plan_approval_id: UUID | None
+
+
+async def call_decisions(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    run_ids: Collection[UUID],
+    tool_call_ids: Collection[str],
+) -> dict[tuple[UUID, str | None], CallDecision]:
+    """The approved decision behind each of these runs' gated calls, by run and call id.
+
+    One query for a page of messages. A call that was never gated has none, and a
+    call decided more than once - parked again after a resume - takes its latest.
+    """
+    rows = await db.execute(
+        select(
+            ToolApproval.run_id,
+            ToolApproval.tool_call_id,
+            ToolApproval.id,
+            ToolApproval.decided_via,
+            ToolApproval.plan_approval_id,
+        )
+        .where(
+            ToolApproval.organization_id == organization_id,
+            ToolApproval.run_id.in_(list(run_ids)),
+            ToolApproval.tool_call_id.in_(list(tool_call_ids)),
+            # A delegate numbers its own calls; its rows are not the transcript's.
+            ToolApproval.subagent_name.is_(None),
+            ToolApproval.status == ApprovalStatus.APPROVED.value,
+        )
+        .order_by(ToolApproval.created_at)
+    )
+    return {
+        (run_id, call_id): CallDecision(approval_id, decided_via, plan_id)
+        for run_id, call_id, approval_id, decided_via, plan_id in rows.tuples()
+    }
 
 
 async def run_outcomes(db: AsyncSession, run_ids: Collection[UUID]) -> dict[UUID, RunOutcome]:
@@ -2659,6 +2796,7 @@ async def create_message(
     cache_write_tokens: int | None = None,
     cost_usd: Decimal | None = None,
     cost_is_partial: bool | None = None,
+    partial_reason: PartialReason | None = None,
     context_used_tokens: int | None = None,
     agent_id: UUID | None = None,
     agent_version_id: UUID | None = None,
@@ -2670,6 +2808,13 @@ async def create_message(
 ) -> Message:
     """Create a new message."""
     await _lock_message_order(db, conversation_id)
+    if role == "assistant":
+        # PostgreSQL text cannot store NULs an assistant echoes from tool output.
+        content = content.replace("\x00", "")
+        if model_content is not None:
+            model_content = model_content.replace("\x00", "")
+        if thinking is not None:
+            thinking = thinking.replace("\x00", "")
     message = Message(
         conversation_id=conversation_id,
         role=role,
@@ -2690,6 +2835,7 @@ async def create_message(
         cache_write_tokens=cache_write_tokens,
         cost_usd=cost_usd,
         cost_is_partial=cost_is_partial,
+        partial_reason=None if partial_reason is None else partial_reason.value,
         context_used_tokens=context_used_tokens,
         agent_id=agent_id,
         agent_version_id=agent_version_id,
@@ -2712,7 +2858,7 @@ async def create_message(
     )
 
     if message.guardrail_refused:
-        await _invalidate_refused_history(db, conversation_id, message.ordinal)
+        await _invalidate_history_from(db, conversation_id, message.ordinal)
     return message
 
 
@@ -2739,6 +2885,7 @@ async def save_workflow_message(
     row is inserted. An identical redelivery keeps its ordinal, so a terminal
     answer already compacted into a summary is not replayed a second time.
     """
+    content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = pg_insert(Message).values(
         id=uuid5(workflow_run_id, "workflow-chat-message"),
@@ -2796,6 +2943,8 @@ async def create_voice_turn(
     retried write after a timeout must not leave the turn twice. Like
     :func:`create_message`, a written turn moves the conversation up the list.
     """
+    if role == "assistant":
+        content = content.replace("\x00", "")
     await _lock_message_order(db, conversation_id)
     statement = (
         pg_insert(Message)
@@ -2854,9 +3003,35 @@ async def link_message_to_run(
     )
 
 
-async def _invalidate_refused_history(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
-) -> None:
+async def forget_history_from_file(db: AsyncSession, file_id: UUID) -> None:
+    """Drop a checkpoint that covers the message this file was sent with (#3986).
+
+    A document parser connection can settle a file after its turn: the checkpoint
+    saved then holds the "still being read" briefing, and only the transcript path
+    adds what the read came to. The revision moves too, so a run in flight cannot
+    store a checkpoint built before the read settled (Codex on #3991).
+    """
+    await _forget_history_from(
+        db,
+        Message.id == select(ChatFile.message_id).where(ChatFile.id == file_id).scalar_subquery(),
+    )
+
+
+async def forget_history_from_message(db: AsyncSession, message_id: UUID) -> None:
+    """`forget_history_from_file` for a message whose files are linked only now: an
+    API or channel turn records them with its transcript, after the model answered."""
+    await _forget_history_from(db, Message.id == message_id)
+
+
+async def _forget_history_from(db: AsyncSession, sent_as: ColumnElement[bool]) -> None:
+    sent = (
+        await db.execute(select(Message.conversation_id, Message.ordinal).where(sent_as))
+    ).one_or_none()
+    if sent is not None:
+        await _invalidate_history_from(db, sent.conversation_id, sent.ordinal)
+
+
+async def _invalidate_history_from(db: AsyncSession, conversation_id: UUID, ordinal: int) -> None:
     covered = Conversation.summary_ordinal >= ordinal
     await db.execute(
         sql_update(Conversation)
@@ -2880,7 +3055,7 @@ async def _mark_refused(db: AsyncSession, predicate: ColumnElement[bool]) -> Non
     for conversation_id, ordinal in rows.all():
         earliest[conversation_id] = min(earliest.get(conversation_id, ordinal), ordinal)
     for conversation_id, ordinal in earliest.items():
-        await _invalidate_refused_history(db, conversation_id, ordinal)
+        await _invalidate_history_from(db, conversation_id, ordinal)
 
 
 async def mark_run_messages_refused(db: AsyncSession, *, run_id: UUID) -> None:
@@ -2940,6 +3115,34 @@ async def delete_message(db: AsyncSession, message_id: UUID) -> bool:
         await db.flush()
         return True
     return False
+
+
+async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
+    """The rows one answer is drawn from: every segment its run wrote for the same agent.
+
+    A run that calls tools between texts writes several assistant rows, and the
+    console shows them as one answer. Anything other than a run's answer is itself.
+    """
+    if message.role != "assistant" or message.run_id is None:
+        return [message]
+    rows = await db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id == message.conversation_id,
+            Message.run_id == message.run_id,
+            Message.role == "assistant",
+            Message.agent_id.is_not_distinct_from(message.agent_id),
+        )
+        .order_by(Message.ordinal)
+    )
+    return list(rows)
+
+
+async def remove_message_from_history(db: AsyncSession, message: Message) -> None:
+    """Delete a message, and the checkpoint that would still replay it to the model."""
+    await _invalidate_history_from(db, message.conversation_id, message.ordinal)
+    await db.delete(message)
+    await db.flush()
 
 
 async def get_tool_call_by_id(db: AsyncSession, tool_call_id: UUID) -> ToolCall | None:
@@ -3062,6 +3265,7 @@ async def create_tool_call(
     mcp_connection_id: UUID | None = None,
     tool_id: str | None = None,
     presentation_kind: Literal["draft", "generic", "platform"] | None = None,
+    ui_visibility: str | None = None,
     mcp_app: Mapping[str, Any] | None = None,
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
@@ -3072,7 +3276,12 @@ async def create_tool_call(
     reloaded conversation read the one call somebody has to decide about as a
     step that ran (#601). `complete_tool_call` closes the row whichever way the
     call ends - a resume, a rejection replayed, or an expiry.
+
+    A `private` call that parks is stored `redacted`: the person asked to decide
+    had to see the call, so it stays shown once decided.
     """
+    if ui_visibility == "private" and status in ("awaiting_approval", "awaiting_answer"):
+        ui_visibility = "redacted"
     tool_call = ToolCall(
         message_id=message_id,
         tool_call_id=tool_call_id,
@@ -3083,6 +3292,7 @@ async def create_tool_call(
         mcp_connection_id=mcp_connection_id,
         tool_id=tool_id,
         presentation_kind=presentation_kind,
+        ui_visibility=ui_visibility,
         mcp_app=dict(mcp_app) if mcp_app is not None else None,
         script_calls=script_calls,
     )
@@ -3114,7 +3324,7 @@ async def complete_tool_call(
     script_calls: ScriptCalls | None = None,
 ) -> ToolCall:
     """Mark a tool call as completed, with what its script called when it is `run_code`."""
-    db_tool_call.result = result
+    db_tool_call.result = result.replace("\x00", "")
     if mcp_app is not None:
         db_tool_call.mcp_app = dict(mcp_app)
     db_tool_call.completed_at = completed_at
@@ -3229,6 +3439,23 @@ async def set_model_content(
         .values(model_content=content)
     )
     await db.flush()
+
+
+async def answer_message(
+    db: AsyncSession, message_id: UUID, *, run_id: UUID, organization_id: UUID
+) -> Message | None:
+    """One saved answer of this tenant's run, by its id; `None` for any other message."""
+    result = await db.execute(
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(
+            Message.id == message_id,
+            Message.run_id == run_id,
+            Message.role == "assistant",
+            Conversation.organization_id == organization_id,
+        )
+    )
+    return result.scalar_one_or_none()
 
 
 async def add_channel_reference(

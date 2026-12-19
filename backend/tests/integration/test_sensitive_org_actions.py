@@ -304,7 +304,10 @@ class TestWhatTheTrailRecords:
     ) -> None:
         newcomer = await _person(db)
         invite, _ = await InvitationService(db).invite(
-            org.organization.id, newcomer.email, "member", org.owner.id
+            org.organization.id,
+            newcomer.email,
+            "member",
+            AuthContext(user_id=org.owner.id, organization_id=org.organization.id, role="owner"),
         )
 
         await InvitationService(db).revoke(invite.token, newcomer.id)

@@ -20,7 +20,7 @@ the bytes twice stops being worth it.
 import functools
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any
@@ -31,6 +31,7 @@ from pydantic_ai.messages import BinaryContent
 from pydantic_ai.workspaces import Workspace, WorkspaceError
 
 from app.agents.capabilities.guardrails import GuardrailBlocked
+from app.agents.untrusted_text import as_data
 from app.core.blocking import run_blocking
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError
@@ -201,6 +202,22 @@ def _head(text: str) -> str:
     return "\n".join(text.splitlines()[:HEAD_LINES])[:HEAD_CHARS]
 
 
+_NAME_CHARS = 200
+"""How much of a file's name the model is told."""
+
+
+def _named(filename: str) -> str:
+    """A file's name as the model reads it: one line, no fence, a bounded length.
+
+    The name is whatever the uploader called the file and sits on its own line
+    outside the fence around the file's text, so it cannot break that line, open
+    or close a fence, or run on.
+    """
+    printable = "".join(char if char.isprintable() else " " for char in filename)
+    flat = " ".join(printable.replace("`", "").split())
+    return flat[:_NAME_CHARS] or "unnamed"
+
+
 def _size(chat_file: ChatFile) -> str:
     if chat_file.size >= 1024 * 1024:
         return f"{chat_file.size / (1024 * 1024):.1f} MB"
@@ -218,15 +235,112 @@ def _pasted(chat_file: ChatFile) -> str:
     exists in the file (#1591, §7 finding 9).
     """
     body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
-    return f"\n---\nAttached file: {chat_file.filename}\n```\n{body}\n```"
+    return f"\n---\nAttached file: {_named(chat_file.filename)}\n{as_data('Its text', body or '')}"
 
 
 def _shown_once(filename: str) -> str:
     """How a later turn's history names a picture that was sent as bytes."""
     return (
-        f"\n---\nAttached image: {filename} - it was shown with this message and is "
+        f"\n---\nAttached image: {_named(filename)} - it was shown with this message and is "
         "not repeated; ask for it again if you need to look at it."
     )
+
+
+def _read_by_connection(chat_file: ChatFile) -> bool:
+    """Whether the file's text came from a document parser connection (#3986).
+
+    That text is kept beside the original even for an agent that reads originals
+    itself: somebody chose a better reader than the agent's own on purpose.
+    """
+    return (chat_file.read_by or "").startswith("connection:")
+
+
+STILL_BEING_READ = "Its text is still being read by the document parser and is not ready yet."
+"""The note a turn's briefing carries for a file it could not wait for; history looks
+for it to add how the read ended since (`read_since_sent`)."""
+
+
+_PENDING_READER = re.compile(r"\[read by ([^\]\s]+)\]")
+"""Which reader a stored briefing was waiting on, so a later turn adds only that
+reader's result: another run may have read the file since with a reader this
+conversation's agent does not use (Codex on #3991)."""
+
+
+def still_being_read_by(context: str, filename: str) -> str | None:
+    """The reader a stored briefing said was still reading this file, if it said so."""
+    header = f"Attached file: {_named(filename)}"
+    for block in context.split("\n---\n"):
+        first = block.split("\n", 1)[0]
+        if (first == header or first.startswith(header + " ")) and STILL_BEING_READ in block:
+            reader = _PENDING_READER.search(block)
+            return None if reader is None else reader.group(1)
+    return None
+
+
+def read_since_sent(chat_file: ChatFile) -> str:
+    """What a later turn's history adds for a file whose read ended after its turn.
+
+    The briefing stored with that turn says the text was not ready, and a message
+    about the file without attaching it again carries no file to read: without this,
+    an agent with no workspace never sees the text, nor why there is none (Codex on
+    #3991).
+    """
+    if chat_file.read_status == "failed":
+        reason = _read_error(chat_file)
+        return f"\n---\nThe document parser could not read {_named(chat_file.filename)}." + (
+            f" {reason}" if reason else ""
+        )
+    body = cap_text(chat_file.parsed_content, settings.CHAT_PROMPT_TEXT_MAX_CHARS)
+    return (
+        f"\n---\nThe document parser has since read {_named(chat_file.filename)}.\n"
+        f"{as_data('Its text', body or '')}"
+    )
+
+
+def read_since_its_turn(context: str, files: Sequence[ChatFile]) -> str:
+    """What a stored prompt gains from the files of it a parser read after its turn.
+
+    Only a file its briefing (`context`) said was still being read, by the reader that
+    read it since, and within the
+    turn's text budget as `build_prompt` keeps it: the briefing already spent part of
+    it, and a prompt grown past the history's own bound would be dropped whole, the
+    person's message with it (Codex on #3991).
+    """
+    remaining = settings.CHAT_TURN_TEXT_MAX_CHARS - len(context)
+    parts: list[str] = []
+    for chat_file in files:
+        reader = still_being_read_by(context, chat_file.filename)
+        if reader is None or reader != chat_file.read_by:
+            continue
+        block = read_since_sent(chat_file)
+        if len(block) > remaining:
+            parts.append(_TURN_TRUNCATED)
+            break
+        parts.append(block)
+        remaining -= len(block)
+    return "".join(parts)
+
+
+def _reading_note(chat_file: ChatFile) -> str:
+    """What the model is told about a document whose text is not there to read.
+
+    `pending` and `failed` come from a document parser connection reading in the
+    background: the turn waited for it as long as it may (see `attachment_reading`).
+    """
+    if chat_file.read_status == "pending":
+        return (
+            f"\n{STILL_BEING_READ} Say so if you need it, rather than guessing at what it "
+            f"holds. [read by {chat_file.read_by}]"
+        )
+    if chat_file.read_status == "failed":
+        reason = _read_error(chat_file)
+        return "\nThe document parser could not read its text." + (f" {reason}" if reason else "")
+    return ""
+
+
+def _read_error(chat_file: ChatFile) -> str:
+    """Why the read failed, on one line and bounded: our own words (`read_error`)."""
+    return " ".join((chat_file.read_error or "").split())[:300]
 
 
 def _skips_sibling(file_type: str, *, can_parse: bool) -> bool:
@@ -273,19 +387,20 @@ def _referenced(chat_file: ChatFile, path: str, *, sibling: str | None) -> str:
     """
     if chat_file.file_type == ARCHIVE:
         parts = [
-            f"\n---\nAttached archive: {chat_file.filename} ({_size(chat_file)}), "
+            f"\n---\nAttached archive: {_named(chat_file.filename)} ({_size(chat_file)}), "
             f"unpacked into your workspace at {path}/ - the same tree the archive holds"
         ]
     else:
         parts = [
-            f"\n---\nAttached file: {chat_file.filename} "
+            f"\n---\nAttached file: {_named(chat_file.filename)} "
             f"({_size(chat_file)}, {chat_file.file_type}), "
             f"in your workspace at {path}"
         ]
     if sibling is not None:
         parts.append(f"\nIts text, extracted for you, is beside it at {sibling}")
+    parts.append(_reading_note(chat_file))
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
 
 
@@ -297,7 +412,7 @@ def _too_large_to_show(chat_file: ChatFile) -> str:
     the fix is a smaller image rather than a better question.
     """
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - too large "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - too large "
         "to show, and this agent has no workspace to read it from. Attach a smaller "
         "version, or give the agent the Sandbox capability."
     )
@@ -324,13 +439,27 @@ def _unstored(chat_file: ChatFile) -> str:
     cost it a tool call to discover a file that is not there.
     """
     parts = [
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - it could not be written to "
         "your workspace, so there is no file to open. Do not guess at why"
     ]
     if chat_file.parsed_content:
-        parts.append(f"\nFirst {HEAD_LINES} lines:\n```\n{_head(chat_file.parsed_content)}\n```")
+        parts.append("\n" + as_data(f"First {HEAD_LINES} lines", _head(chat_file.parsed_content)))
     return "".join(parts)
+
+
+def _not_read(chat_file: ChatFile) -> str:
+    """A document nothing was set to read, sent to an agent with no workspace.
+
+    The reader chosen for it is none - the file is meant for an agent that opens
+    originals itself - and this one cannot, so the model is told so rather than
+    shown nothing.
+    """
+    return (
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
+        f"({_size(chat_file)}, {chat_file.file_type}) - its text was not read: attachments "
+        "here go to agents as files, and this agent has no workspace to open it from."
+    )
 
 
 def _unreadable(chat_file: ChatFile) -> str:
@@ -343,10 +472,10 @@ def _unreadable(chat_file: ChatFile) -> str:
     be opened.
     """
     return (
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - its text could not be extracted, "
         "and this agent has no workspace to open it from."
-    )
+    ) + _reading_note(chat_file)
 
 
 def _archive_without_workspace(chat_file: ChatFile) -> str:
@@ -357,7 +486,7 @@ def _archive_without_workspace(chat_file: ChatFile) -> str:
     skipped, so the person learns the fix is an agent with a workspace.
     """
     return (
-        f"\n---\nAttached archive: {chat_file.filename} ({_size(chat_file)}) - not "
+        f"\n---\nAttached archive: {_named(chat_file.filename)} ({_size(chat_file)}) - not "
         "opened: this agent has no workspace to unpack it into, so none of its files "
         "are available. Say so plainly, and do not guess at what it holds. Attach it "
         "to an agent with the Sandbox capability instead."
@@ -373,7 +502,7 @@ def _unprocessable(chat_file: ChatFile) -> str:
     all it can honestly say about it.
     """
     return (
-        f"\n---\nAttached file: {chat_file.filename} "
+        f"\n---\nAttached file: {_named(chat_file.filename)} "
         f"({_size(chat_file)}, {chat_file.file_type}) - it arrived but could not be "
         "processed, so its contents are unavailable."
     )
@@ -395,7 +524,7 @@ def _inline_budget_spent(chat_file: ChatFile) -> str:
     file deliberately if the answer needs it.
     """
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - not shown "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - not shown "
         "inline: this turn has already reached the limit on how much image data it "
         "can carry."
     )
@@ -404,7 +533,7 @@ def _inline_budget_spent(chat_file: ChatFile) -> str:
 def _tiff_unshowable(chat_file: ChatFile) -> str:
     """A TIFF that yielded no usable page - a bomb, or every page over the cap."""
     return (
-        f"\n---\nAttached image: {chat_file.filename} ({_size(chat_file)}) - it could "
+        f"\n---\nAttached image: {_named(chat_file.filename)} ({_size(chat_file)}) - it could "
         "not be converted to an image the model can view."
     )
 
@@ -420,11 +549,11 @@ def _tiff_note(chat_file: ChatFile, conversion: TiffConversion) -> str | None:
     shown = len(conversion.images)
     if conversion.total is not None:
         return (
-            f"\n(Showing {shown} of {conversion.total} pages of {chat_file.filename}; "
+            f"\n(Showing {shown} of {conversion.total} pages of {_named(chat_file.filename)}; "
             "the rest are in the original.)"
         )
     return (
-        f"\n(Showing the first {shown} pages of {chat_file.filename}; additional pages "
+        f"\n(Showing the first {shown} pages of {_named(chat_file.filename)}; additional pages "
         "were omitted.)"
     )
 
@@ -457,12 +586,7 @@ class AttachmentRouter:
         is named here rather than repeated: the history carries text, and paying
         for the image again on every turn is what the workspace path avoids for
         documents."""
-        # Whether the workspace can read a PDF, a `.docx` or a spreadsheet *itself*.
-        # True only for a runtime this deployment describes, which is the same
-        # condition as having told the model it has `lit` - so the caller passes
-        # `workspace.briefing is not None` rather than guessing from the backend
-        # kind. A `state` workspace is files with no shell; a Daytona sandbox and
-        # somebody's own runtime carry whatever their image carries.
+        # The runtime advertises lit, or the agent declares its own document parser.
         self._can_parse = can_parse
 
     async def build_prompt(self, user_message: str, files: list[ChatFile]) -> str | list[Any]:
@@ -625,6 +749,8 @@ class AttachmentRouter:
             return AttachmentPlan(reference=_too_large_to_show(chat_file), inline=[])
         if chat_file.parsed_content:
             return AttachmentPlan(reference=_pasted(chat_file), inline=[])
+        if chat_file.read_status == "unread":
+            return AttachmentPlan(reference=_not_read(chat_file), inline=[])
         return AttachmentPlan(reference=_unreadable(chat_file), inline=[])
 
     async def _into_workspace(
@@ -723,13 +849,15 @@ class AttachmentRouter:
         return sibling if await workspace.exists(sibling) else None
 
     def _skips_sibling(self, chat_file: ChatFile) -> bool:
-        """Whether the extracted-text sibling is redundant for this file.
+        """Whether the agent can use the original instead of its extracted text.
 
-        Only where the runtime carries `lit` *and* `lit` can read the format
-        itself. An `email` (`.msg`) is never skipped: `lit` reads office documents
-        but not Outlook messages, so its extracted text is the only readable form
-        (#1591, §5 #7)."""
-        return _skips_sibling(chat_file.file_type, can_parse=self._can_parse)
+        Email keeps its sibling because lit cannot read Outlook messages, and so
+        does text a document parser connection read (`_read_by_connection`).
+        """
+        return _skips_sibling(
+            chat_file.file_type,
+            can_parse=self._can_parse and not _read_by_connection(chat_file),
+        )
 
     async def _write_extracted_text(
         self, workspace: Workspace, chat_file: ChatFile, path: str

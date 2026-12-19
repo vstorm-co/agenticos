@@ -195,3 +195,57 @@ async def _run_as(usages: list[RequestUsage], *, marks_key: str) -> RunRecorder:
 
     await agent.run("go", deps=AgentDeps())
     return recorder
+
+
+@pytest.mark.parametrize("strategy", ["sliding_window", "summarize"])
+async def test_a_prefix_a_compaction_rewrote_is_not_a_bust(strategy: str) -> None:
+    """Compacting mid-run rewrites the start of the history, so the next request
+    reads nothing back by design. That is the compaction's cost, not a bust."""
+    from app.agents.capabilities.compaction import (
+        CompactionConfig,
+        CompactionTrigger,
+        MeteredCompaction,
+        NotifyingSummarizingCompaction,
+        build_strategy,
+    )
+
+    recorder = RunRecorder()
+    wrapped = build_strategy(CompactionConfig(strategy=strategy, keep_messages=2))
+    if isinstance(wrapped, NotifyingSummarizingCompaction):
+        wrapped.model = FunctionModel(
+            lambda _messages, _info: ModelResponse(parts=[TextPart("SUMMARY")]),
+            model_name="summary",
+        )
+    usages = [
+        RequestUsage(input_tokens=10_000, cache_write_tokens=10_000),
+        RequestUsage(input_tokens=10_500, cache_read_tokens=10_000, cache_write_tokens=500),
+        RequestUsage(input_tokens=2_000, cache_write_tokens=2_000),
+    ]
+    requests: list[int] = []
+
+    def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+        requests.append(len(messages))
+        step = len(requests) - 1
+        if step == len(usages) - 1:
+            return ModelResponse(parts=[TextPart("done")], usage=usages[step])
+        return ModelResponse(parts=[ToolCallPart("look", {"n": step})], usage=usages[step])
+
+    agent = Agent[AgentDeps, str](
+        RecordingModel(FunctionModel(respond), recorder),
+        capabilities=[
+            CacheWatch(recorder=recorder, marks_key=str(uuid.uuid4())),
+            MeteredCompaction(
+                trigger=CompactionTrigger(fraction=0.5, context_window=4_000), wrapped=wrapped
+            ),
+        ],
+    )
+
+    @agent.tool_plain
+    def look(n: int) -> str:
+        return "seen " * 1_000 if n == 1 else str(n)
+
+    result = await agent.run("go", deps=AgentDeps())
+
+    assert result.compactions
+    assert _caches(recorder)[-1] == (None, 0)
+    assert tally(recorder) == CacheTally(busts=0, expiries=0, missed_tokens=0)

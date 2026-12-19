@@ -431,6 +431,26 @@ class TestReadingSessions:
             "label": "Next step: propose changes"
         }
 
+    async def test_a_search_session_waiting_after_understand_offers_its_search(
+        self, server: FastMCP, api: MagicMock
+    ) -> None:
+        api.request = _responder(
+            {
+                ("GET", SESSIONS): [_session("waiting", next_step="search")],
+                ("POST", f"{SESSION_PATH}/continue/estimate"): QUOTE,
+            }
+        )
+
+        listed = await _call(server, "list_skill_improvements", skill_id=SKILL)
+
+        [newest] = listed["items"]
+        assert newest["waiting_for"] == {
+            "after": "Understand",
+            "next_step": "search variants",
+            "price": {k: QUOTE[k] for k in QUOTE},
+        }
+        assert newest["next_actions"] == ["Next step: search variants", "End the session"]
+
     async def test_history_lists_every_session_and_an_unwaiting_one_is_not_priced(
         self, server: FastMCP, api: MagicMock
     ) -> None:

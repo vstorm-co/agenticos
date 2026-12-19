@@ -182,7 +182,7 @@ export function PublicForm({ page, token, onSubmitValues, preview = false }: Pub
       )}
       <Button
         type="submit"
-        className="h-11 w-full"
+        className="h-10 w-full"
         disabled={sending || preview}
         style={formButtonStyle(page.appearance?.accent)}
       >

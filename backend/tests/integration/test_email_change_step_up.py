@@ -271,8 +271,8 @@ class TestSigningInWithAProviderByAddress:
 
         assert user.oauth_id == "the-owners-id"
 
-    async def test_an_account_with_no_identity_there_is_linked_as_before(self, db):
-        user = await _user(db)
+    async def test_an_account_whose_address_was_confirmed_is_linked_as_before(self, db):
+        user = await _user(db, email_verified_at=datetime.now(UTC))
 
         account = await UserService(db).get_or_create_oauth_account(
             provider="google", provider_id="first-link", email=user.email

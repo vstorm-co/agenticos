@@ -110,8 +110,8 @@ const approval = (id: string, extra = {}) => ({
   run_id: "r",
   agent_id: "a",
   agent_name: "Support",
-  tool_id: "send_email",
-  tool_args: { to: "a@b.c" },
+  tool_id: "send_chat_message",
+  tool_args: { text: "Private message contents" },
   ...extra,
 });
 const run = (id: string, extra = {}) => ({
@@ -157,7 +157,7 @@ describe("MobileBridge", () => {
   });
 
   it("shows an approval with its buttons and the person's own running runs", () => {
-    env.approvals = [approval("ap1"), approval("ap2", { agent_name: null })];
+    env.approvals = [approval("ap1"), approval("ap2", { agent_name: null, run_id: "r&2" })];
     env.runs = [run("r1"), run("r2", { agent_id: "unknown", started_at: null })];
     mount();
     expect(env.runsQuery).toMatchObject({
@@ -169,13 +169,18 @@ describe("MobileBridge", () => {
       {
         id: "approval:ap1",
         kind: "approval",
-        title: "Support wants to run send_email",
-        body: "to: a@b.c",
-        path: "/runs?tab=approvals",
+        title: "Send channel message",
+        body: "Support needs your approval",
+        path: "/runs?tab=approvals&approval=ap1&approvalRun=r",
         approvalId: "ap1",
         approveLabel: "Review approval",
       },
-      expect.objectContaining({ id: "approval:ap2", title: "An agent wants to run send_email" }),
+      expect.objectContaining({
+        id: "approval:ap2",
+        path: "/runs?tab=approvals&approval=ap2&approvalRun=r%262",
+        title: "Send channel message",
+        body: "An agent needs your approval",
+      }),
       {
         id: "run:r1",
         kind: "run",
@@ -231,6 +236,28 @@ describe("MobileBridge", () => {
     expect(env.updateWidget).toHaveBeenCalledWith({ approvals: 0, running: 1, budget_left: null });
   });
 
+  it("retries a question and a call without a linked conversation or agent name", async () => {
+    env.agents = [];
+    useLiveCallStore.getState().set({
+      callId: "c1",
+      runId: null,
+      agentId: "a",
+      conversationId: null,
+      startedAt: 1000,
+      asking: false,
+    });
+    env.runs = [run("q1", { status: "awaiting_answer", conversation_id: null })];
+    env.show.mockRejectedValueOnce(new Error("not ready"));
+    mount();
+    await waitFor(() => expect(env.report).toHaveBeenCalled());
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(env.show.mock.calls.map(([activity]) => activity)).toEqual([
+      expect.objectContaining({ id: "call:c1", path: "/chat" }),
+      expect.objectContaining({ id: "question:q1", path: "/runs?run=q1" }),
+      expect.objectContaining({ id: "call:c1", path: "/chat" }),
+    ]);
+  });
+
   it("publishes remaining budget, with no budget disclosure when access is denied", () => {
     env.cap = "100";
     env.spend = { month_to_date_usd: "25" };
@@ -278,7 +305,16 @@ describe("MobileBridge", () => {
     expect(env.show).toHaveBeenCalledTimes(3);
   });
 
-  it("redraws only what changed and ends what is over, and everything when it goes", () => {
+  it("reconciles an unacknowledged activity on return to the foreground", async () => {
+    env.runs = [run("r1")];
+    env.show.mockRejectedValueOnce(new Error("not ready"));
+    mount();
+    await waitFor(() => expect(env.report).toHaveBeenCalled());
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    expect(env.show).toHaveBeenCalledTimes(2);
+  });
+
+  it("redraws only what changed and ends what is over, and everything when it goes", async () => {
     env.approvals = [approval("ap1")];
     env.runs = [run("r1")];
     const view = mount();
@@ -291,7 +327,7 @@ describe("MobileBridge", () => {
     ]);
     env.approvals = [];
     view.again();
-    expect(env.end).toHaveBeenCalledWith("approval:ap1");
+    await waitFor(() => expect(env.end).toHaveBeenCalledWith("approval:ap1"));
     env.end.mockClear();
     view.unmount();
     expect(env.end.mock.calls.map(([id]) => id).sort()).toEqual(["run:r1", "run:r2"]);
@@ -369,6 +405,15 @@ describe("MobileBridge", () => {
     expect(env.takeShared).toHaveBeenCalledTimes(2);
   });
 
+  it("retires a cached request when approval access is withdrawn", async () => {
+    env.approvals = [approval("ap1")];
+    const view = mount();
+    env.can = false;
+    view.again();
+    await waitFor(() => expect(env.end).toHaveBeenCalledWith("approval:ap1"));
+    expect(env.updateWidget).toHaveBeenLastCalledWith(expect.objectContaining({ approvals: 0 }));
+  });
+
   it("reads nothing a person may not, and opens review without deciding", async () => {
     env.can = false;
     env.take.mockImplementation(async () => ({
@@ -395,9 +440,8 @@ describe("MobileBridge", () => {
     env.end.mockRejectedValue(new Error("no"));
     view.again();
     view.unmount();
-    await waitFor(() => expect(env.report).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(env.report).toHaveBeenCalledTimes(6));
     expect(env.report.mock.calls.map(([what]) => what).sort()).toEqual([
-      "could not end a live activity",
       "could not end a live activity",
       "could not read an activity's action",
       "could not read what was shared",

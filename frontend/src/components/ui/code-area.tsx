@@ -188,8 +188,9 @@ export function CodeArea({
           shared,
           // The text itself is invisible - the underlay is what you read - but
           // the placeholder has to be its own colour, or an empty file is a
-          // blank rectangle with nothing to say what goes in it.
-          "caret-foreground text-foreground/0 placeholder:text-muted-foreground selection:bg-foreground/15 absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-none selection:text-transparent",
+          // blank rectangle with nothing to say what goes in it - dimmer than
+          // muted text, as in every form control, or it reads as saved text.
+          "caret-foreground text-foreground/0 placeholder:text-muted-foreground/70 selection:bg-foreground/15 absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent outline-none selection:text-transparent",
         )}
       />
     </div>

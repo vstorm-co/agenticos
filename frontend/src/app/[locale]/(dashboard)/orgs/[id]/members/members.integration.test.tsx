@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import MembersPage from "./page";
+import {
+  OrganizationSettingsLayout,
+  useOrganizationSettings,
+} from "@/components/orgs/organization-settings-layout";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { DEFAULT_CHAT_HOME, type ConsoleExperience } from "@/lib/console-experience-api";
 import { apiClient } from "@/lib/api-client";
@@ -43,10 +47,11 @@ vi.mock("@/lib/api-client", async () => {
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 // The tenant is the organization in the path, so this file needs to move it.
 // The rest are what `vitest.setup.ts` provides, and for its reason.
+const replace = vi.fn();
 const path = vi.fn(() => "/");
 const query = vi.fn(() => new URLSearchParams());
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace, prefetch: vi.fn() }),
   useSearchParams: () => query(),
   usePathname: () => path(),
   useParams: () => ({}),
@@ -142,6 +147,7 @@ function serve(
       : [member("user-owner", "owner@acme.test", "owner", mayChangeRole(role, "owner"))]),
   ];
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
+    if (url === "/auth/me") return Promise.resolve(useAuthStore.getState().user);
     if (url === "/users/me/console-experience") return Promise.resolve(CONSOLE_EXPERIENCE);
     if (url === "/roles/catalog") return Promise.resolve(ROLE_CATALOG);
     if (url.startsWith("/me/permissions"))
@@ -190,7 +196,9 @@ async function mount(orgId = "org-1") {
           organization the path names, and it has to happen before the page's
           own requests go out (#1032). */}
       <ActiveOrgGuard />
-      <Suspense>{children}</Suspense>
+      <Suspense>
+        <OrganizationSettingsLayout id={orgId}>{children}</OrganizationSettingsLayout>
+      </Suspense>
     </QueryClientProvider>
   );
   const params = Promise.resolve({ id: orgId });
@@ -207,6 +215,12 @@ async function roleCell(email: string): Promise<HTMLElement> {
   const row = cell.closest("tr");
   if (row === null) throw new Error(`no row for ${email}`);
   return row as HTMLElement;
+}
+
+async function openMember(email: string) {
+  const row = await roleCell(email);
+  await userEvent.click(within(row).getByRole("button", { name: /Details for/ }));
+  return within(screen.getByRole("dialog"));
 }
 
 beforeEach(() => {
@@ -228,12 +242,31 @@ beforeEach(() => {
 });
 
 describe("the members table's role control", () => {
+  it("requires the tenant settings layout to provide page state", () => {
+    expect(() => renderHook(useOrganizationSettings)).toThrow(
+      "Organization settings must be rendered inside their layout",
+    );
+  });
+
+  it("redirects a direct members link without reading a directory the role cannot view", async () => {
+    serve("custom");
+    await mount();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/orgs/org-1/roles"));
+    expect(screen.queryByRole("link", { name: "Members" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Groups" })).toBeNull();
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([url]) => url.includes("/members") || url.includes("/invitations")),
+    ).toEqual([]);
+  });
+
   it("offers an Admin only the roles they outrank, on a row they may change", async () => {
     serve("admin");
     await mount();
 
-    const row = await roleCell("builder@acme.test");
-    await userEvent.click(within(row).getByRole("combobox"));
+    const details = await openMember("builder@acme.test");
+    await userEvent.click(details.getByRole("combobox"));
 
     const labels = screen.getAllByRole("option").map((option) => option.textContent?.trim());
     expect(labels).toEqual(["builder", "operator", "member", "viewer"]);
@@ -252,7 +285,8 @@ describe("the members table's role control", () => {
     const row = await roleCell("peer@acme.test");
 
     await waitFor(() => expect(within(row).getByText("admin")).toBeVisible());
-    expect(within(row).queryByRole("combobox")).toBeNull();
+    const details = await openMember("peer@acme.test");
+    expect(details.queryByRole("combobox")).toBeNull();
   });
 
   it("judges the organization in its URL, not whichever one is active", async () => {
@@ -311,8 +345,8 @@ describe("the members table's role control", () => {
 
     await mount(URL_ORG);
 
-    const row = await roleCell("peer@acme.test");
-    await userEvent.click(within(row).getByRole("combobox"));
+    const details = await openMember("peer@acme.test");
+    await userEvent.click(details.getByRole("combobox"));
 
     // An Owner's five, not an Admin's four - and `admin` selectable rather than
     // the disabled placeholder an Admin would see on this row.
@@ -369,7 +403,6 @@ describe("the members table's role control", () => {
     await mount();
 
     const builder = await roleCell("builder@acme.test");
-    await waitFor(() => expect(within(builder).getByRole("combobox")).toBeVisible());
     const badge = within(builder).getByText("Directory");
     expect(badge.closest("[title]")).toHaveAttribute(
       "title",
@@ -378,12 +411,66 @@ describe("the members table's role control", () => {
     expect(within(await roleCell("peer@acme.test")).queryByText("Directory")).toBeNull();
   });
 
+  it("confirms before replacing a directory-managed membership role", async () => {
+    serve("admin");
+    vi.mocked(apiClient.patch).mockResolvedValue(
+      member("user-builder", "builder@acme.test", "viewer", true),
+    );
+    await mount();
+
+    const details = await openMember("builder@acme.test");
+    await userEvent.click(details.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "viewer" }));
+    const confirmation = within(screen.getByRole("dialog", { name: /Role for builder/ }));
+    expect(confirmation.getByText(/Changing the role here takes it over/)).toBeVisible();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    await userEvent.click(confirmation.getByRole("button", { name: "Cancel" }));
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await userEvent.click(details.getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "viewer" }));
+    await userEvent.click(
+      within(screen.getByRole("dialog", { name: /Role for builder/ })).getByRole("button", {
+        name: "Save",
+      }),
+    );
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1/members/user-builder", {
+        role: "viewer",
+      }),
+    );
+    await waitFor(() => expect(details.queryByText("Directory")).not.toBeInTheDocument());
+  });
+
+  it("saves a manually assigned role directly and returns focus to the roster", async () => {
+    serve("admin");
+    vi.mocked(apiClient.patch).mockResolvedValue(
+      member("user-deployment-admin", "deployment@acme.test", "operator", true, "manual", true),
+    );
+    await mount();
+
+    const row = await roleCell("deployment@acme.test");
+    const opener = within(row).getByRole("button", { name: /Details for/ });
+    await userEvent.click(opener);
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("combobox"));
+    await userEvent.click(screen.getByRole("option", { name: "operator" }));
+
+    expect(apiClient.patch).toHaveBeenCalledWith("/orgs/org-1/members/user-deployment-admin", {
+      role: "operator",
+    });
+    await waitFor(() => expect(within(dialog).getByRole("combobox")).toHaveTextContent("operator"));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+
   it("shows a deployment admin badge independently of the member's organization role", async () => {
     serve("admin");
     await mount();
 
     const deploymentAdmin = within(await roleCell("deployment@acme.test"));
-    expect(deploymentAdmin.getByRole("combobox")).toHaveTextContent("member");
+    expect(deploymentAdmin.getByText("member", { exact: true })).toBeVisible();
     expect(deploymentAdmin.getByText("Deployment admin")).toBeVisible();
     expect(
       deploymentAdmin.getByText(
@@ -402,7 +489,7 @@ describe("the members table's role control", () => {
 
     const builder = await roleCell("builder@acme.test");
     expect(within(builder).getByText("Directory")).toBeVisible();
-    expect(within(builder).queryByRole("combobox")).toBeNull();
+    expect((await openMember("builder@acme.test")).queryByRole("combobox")).toBeNull();
   });
 
   it("links to the groups for everyone, and to the directory only for a member manager", async () => {
@@ -430,9 +517,59 @@ describe("the members table's role control", () => {
     serve("owner");
     await mount();
 
-    const row = await roleCell("peer@acme.test");
+    const details = await openMember("peer@acme.test");
+    expect(details.getByRole("combobox")).toBeVisible();
+  });
+});
 
-    await waitFor(() => expect(within(row).getByRole("combobox")).toBeVisible());
+describe("members' account activity", () => {
+  function activityRequests() {
+    return vi
+      .mocked(apiClient.get)
+      .mock.calls.filter(([path]) => path.startsWith("/audit/member-accounts"));
+  }
+
+  it("fetches organization-wide activity only when an Owner opens its tab", async () => {
+    serve("owner", [
+      { permission: Perm.orgDelete, scope: "all" },
+      { permission: Perm.orgSettings, scope: "all" },
+    ]);
+    await mount();
+
+    await screen.findByText("peer@acme.test");
+    await userEvent.click(await screen.findByRole("link", { name: "Security" }));
+    expect(screen.queryByText("Members' account activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+    await userEvent.click(screen.getByRole("link", { name: "Account activity" }));
+
+    expect(await screen.findByText("Nothing yet.")).toBeVisible();
+    expect(apiClient.get).toHaveBeenCalledWith("/audit/member-accounts?limit=20", {
+      headers: { "X-Organization-Id": "org-1" },
+    });
+  });
+
+  it("lets an Admin read the selected member's history without opening the whole trail", async () => {
+    serve("admin", [{ permission: Perm.auditRead, scope: "all" }]);
+    await mount();
+    expect(screen.queryByRole("link", { name: "Account activity" })).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
+
+    const details = await openMember("peer@acme.test");
+
+    expect(await details.findByText("Nothing yet.")).toBeVisible();
+    expect(activityRequests()).toEqual([
+      ["/audit/member-accounts/user-peer?limit=20", { headers: { "X-Organization-Id": "org-1" } }],
+    ]);
+  });
+
+  it("leaves activity out of a regular member's details", async () => {
+    serve("member");
+    await mount();
+
+    const details = await openMember("peer@acme.test");
+
+    expect(details.queryByText("Recent security activity")).not.toBeInTheDocument();
+    expect(activityRequests()).toEqual([]);
   });
 });
 
@@ -440,8 +577,10 @@ describe("organization settings tabs", () => {
   it("keeps setup controls outside the tablist", async () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
     await mount();
-    await screen.findByRole("tab", { name: "AI & services" });
-    expect(within(screen.getByRole("tablist")).queryByRole("button")).not.toBeInTheDocument();
+    await screen.findByRole("link", { name: "AI & services" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Organizations" })).queryByRole("button"),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the workspace in a modal and guards closing an edited name", async () => {
@@ -468,7 +607,7 @@ describe("organization settings tabs", () => {
   it("keeps public data controls reachable with only the settings grant", async () => {
     serve("viewer", [{ permission: Perm.orgSettings, scope: "all" }]);
     await mount();
-    await userEvent.click(await screen.findByRole("tab", { name: "Budget and approvals" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Budget and approvals" }));
     expect(screen.getByRole("switch", { name: "Public pages with live data" })).toBeVisible();
   });
 
@@ -477,14 +616,14 @@ describe("organization settings tabs", () => {
     serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
     await mount();
     await waitFor(() =>
-      expect(screen.getByRole("tab", { name: "AI & services" })).toHaveAttribute(
-        "aria-selected",
-        "true",
+      expect(screen.getByRole("link", { name: "AI & services" })).toHaveAttribute(
+        "aria-current",
+        "page",
       ),
     );
     expect(document.querySelector('[data-tour="org-voice"]')).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+    expect(screen.getAllByRole("region", { name: "AI & services" })).toHaveLength(1);
   });
 
   it("follows a profile deep link without remounting", async () => {
@@ -509,14 +648,23 @@ describe("organization settings tabs", () => {
       { proactive_model_profile_id: "profile-1" },
     );
     await mount();
-    await screen.findByRole("tab", { name: "AI & services" });
-    expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual([
+    await screen.findByRole("link", { name: "AI & services" });
+    expect(
+      within(screen.getByRole("navigation", { name: "Organizations" }))
+        .getAllByRole("link")
+        .map((item) => item.textContent),
+    ).toEqual([
       "Members",
+      "AI & services",
+      "Groups",
+      "Directory",
       "Budget and approvals",
       "Security",
-      "AI & services",
+      "Data retention",
+      "Reports",
+      "Roles",
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "AI & services" }));
+    await userEvent.click(screen.getByRole("link", { name: "AI & services" }));
     const expand = screen.getByRole("button", {
       name: "Daily briefing & suggestions",
     });
@@ -530,13 +678,30 @@ describe("organization settings tabs", () => {
     await userEvent.click(expand);
     expect(nightly).toBeVisible();
     expect(limit).not.toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Members" }));
-    await userEvent.click(screen.getByRole("tab", { name: "AI & services" }));
+    await userEvent.click(screen.getByRole("link", { name: "Members" }));
+    await userEvent.click(screen.getByRole("link", { name: "AI & services" }));
     await userEvent.click(expand);
     expect(nightly).toBeChecked();
     expect(nightly).toBeVisible();
     expect(limit).toHaveValue("5");
     expect(limit).toBeVisible();
+  });
+
+  it("clears the old section anchor when opening a different organization tab", async () => {
+    serve("owner", [{ permission: Perm.orgSettings, scope: "all" }]);
+    query.mockReturnValue(new URLSearchParams("tab=voice"));
+    window.history.replaceState({}, "", "/orgs/org-1/members?tab=voice#voice");
+    await mount();
+
+    expect(await screen.findByRole("link", { name: "AI & services" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    const security = screen.getByRole("link", { name: "Security" });
+    await userEvent.click(security);
+    expect(security).toHaveAttribute("aria-current", "page");
+    expect(window.location.search).toBe("?tab=security");
+    expect(window.location.hash).toBe("");
   });
 
   it("uses one service-card header for all seven functions, with independent keyboard disclosures", async () => {
@@ -568,8 +733,8 @@ describe("organization settings tabs", () => {
       return original(url);
     });
     await mount();
-    await userEvent.click(await screen.findByRole("tab", { name: "AI & services" }));
-    const aiServices = screen.getByRole("tabpanel", { name: "AI & services" });
+    await userEvent.click(await screen.findByRole("link", { name: "AI & services" }));
+    const aiServices = screen.getByRole("region", { name: "AI & services" });
     const titles = [
       "Memory maintenance",
       "AI Architect",
@@ -590,7 +755,9 @@ describe("organization settings tabs", () => {
       const header = card.querySelector("header");
       expect(header).not.toBeNull();
       headers.push(header!);
-      expect(header!.querySelector('[data-slot="service-icon"] > svg')).not.toBeNull();
+      // A title and its description, with no icon tile beside them.
+      expect(header!.querySelector("h2")).toHaveTextContent(title);
+      expect(header!.querySelector('[data-slot="service-icon"]')).toBeNull();
       if (title === "AI Architect") {
         expect(within(card).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
         expect(within(header!).queryByRole("link", { name: "Open in Agent Builder" })).toBeNull();
@@ -622,7 +789,7 @@ describe("organization settings tabs", () => {
   it("groups background services without adding a second interactive disclosure", async () => {
     serve("viewer", [{ permission: Perm.budgetsManage, scope: "all" }]);
     await mount();
-    await userEvent.click(await screen.findByRole("tab", { name: "AI & services" }));
+    await userEvent.click(await screen.findByRole("link", { name: "AI & services" }));
     expect(screen.getByRole("heading", { name: "Background services", level: 2 })).toBeVisible();
     expect(
       screen.getByRole("heading", { name: "Assistant and conversations", level: 2 }),
@@ -633,7 +800,7 @@ describe("organization settings tabs", () => {
     expect(screen.queryByRole("heading", { name: "Voice" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "AI Architect" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Speech to text" })).not.toBeInTheDocument();
-    const services = screen.getByRole("tabpanel", { name: "AI & services" });
+    const services = screen.getByRole("region", { name: "AI & services" });
     const cards = services.querySelectorAll('[data-slot="service-card"]');
     expect(Array.from(cards, (card) => card.getAttribute("aria-label"))).toEqual([
       "Daily briefing & suggestions",
@@ -657,12 +824,12 @@ describe("organization settings tabs", () => {
       },
     );
     await mount();
-    const services = await screen.findByRole("tab", { name: "AI & services" });
+    const services = await screen.findByRole("link", { name: "AI & services" });
     await waitFor(() =>
       expect(services).toHaveAccessibleDescription(/Voice has no default provider/),
     );
     expect(services).not.toHaveAccessibleDescription(/Nightly suggestions|Memory maintenance/);
-    expect(screen.queryByRole("tab", { name: "Workspace" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Workspace" })).not.toBeInTheDocument();
   });
 
   it("filters members by name or email and role, with a recoverable empty result", async () => {
@@ -689,8 +856,12 @@ describe("organization settings tabs", () => {
       serve("viewer");
       await mount();
       await screen.findByText("peer@acme.test");
-      expect(screen.getByRole("tab", { name: "Members" })).toHaveAttribute("aria-selected", "true");
-      expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["Members"]);
+      expect(screen.getByRole("link", { name: "Members" })).toHaveAttribute("aria-current", "page");
+      expect(
+        within(screen.getByRole("navigation", { name: "Organizations" }))
+          .getAllByRole("link")
+          .map((item) => item.textContent),
+      ).toEqual(["Members", "Groups", "Roles"]);
     },
   );
 });
@@ -720,33 +891,47 @@ it("shows the membership's onboarding status and readable current step", async (
 });
 
 describe("transferring ownership", () => {
-  /** Wait until the page knows the organization and the caller's permissions. */
-  async function settled() {
-    await screen.findByRole("heading", { name: "Acme", level: 1 });
-    await screen.findByRole("button", { name: "Remove peer" });
+  async function actions(email = "peer@acme.test") {
+    const details = await openMember(email);
+    await userEvent.click(details.getByRole("tab", { name: "Account actions" }));
+    return details;
   }
 
-  it("is offered to the Owner on another member's row, never on their own", async () => {
+  it("does not offer a transfer to the Owner themselves", async () => {
     serve("owner", [], { is_personal: false });
     await mount();
-    await settled();
-
     expect(
-      within(await roleCell("peer@acme.test")).getByRole("button", {
-        name: "Transfer ownership to peer…",
-      }),
-    ).toBeVisible();
-    expect(
-      within(await roleCell("me@acme.test")).queryByRole("button", { name: /Transfer ownership/ }),
+      (await actions("me@acme.test")).queryByRole("button", { name: /Transfer ownership/ }),
     ).toBeNull();
   });
 
-  it("is not offered to an Admin, who manages members but does not own the organization", async () => {
-    serve("admin");
+  it("waits for the signed-in user even when permissions say Owner", async () => {
+    serve("owner", [], { is_personal: false });
+    useAuthStore.setState({ user: null });
     await mount();
-    await settled();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
 
-    expect(screen.queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  it("hides the action when a deployment admin impersonates the Owner", async () => {
+    serve("owner", [], { is_personal: false });
+    useAuthStore.setState({
+      user: {
+        ...useAuthStore.getState().user!,
+        impersonation: {
+          session_id: "s-1",
+          impersonator: { id: "admin", email: "admin@acme.test" },
+          expires_at: "2030-01-01T00:00:00Z",
+        },
+      },
+    });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
+
+  it("is not offered to an Admin, who manages members but does not own the organization", async () => {
+    serve("admin", [], { is_personal: false });
+    await mount();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
   });
 
   it("is not offered to a deployment admin who is not the Owner, whatever they may do", async () => {
@@ -760,43 +945,60 @@ describe("transferring ownership", () => {
         : served(url),
     );
     await mount();
-    await settled();
-
-    expect(screen.queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
   });
 
   it("is not offered in a personal organization, which cannot change owner", async () => {
     serve("owner", [], { is_personal: true });
     await mount();
-    await settled();
+    expect((await actions()).queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  });
 
-    expect(screen.queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+  it("returns to the member's actions without posting when the Owner cancels", async () => {
+    serve("owner", [], { is_personal: false });
+    await mount();
+    const details = await actions();
+    const transfer = details.getByRole("button", { name: "Transfer ownership to peer…" });
+    await userEvent.click(transfer);
+    const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(dialog).not.toBeInTheDocument();
+    expect(transfer).toBeVisible();
+    expect(apiClient.post).not.toHaveBeenCalled();
   });
 
   it("names the new owner, says what the caller keeps, and drops the owner's controls", async () => {
     serve("owner", [], { is_personal: false });
     // The server's answers after the transfer: the caller is an Admin, the peer the Owner.
-    vi.mocked(apiClient.post).mockImplementation(async () =>
-      serve("admin", [], { is_personal: false }, "owner"),
-    );
+    const transfer = Promise.withResolvers<void>();
+    vi.mocked(apiClient.post).mockImplementation(async () => {
+      await transfer.promise;
+      serve("admin", [], { is_personal: false }, "owner");
+    });
     await mount();
-    await settled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Transfer ownership to peer…" }));
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
     expect(dialog).toHaveTextContent(
       "peer@acme.test becomes the owner of this organization and you become an admin. Only the new owner can give ownership back.",
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
 
-    expect(apiClient.post).toHaveBeenCalledWith("/orgs/org-1/transfer-ownership", {
+    expect(within(dialog).getByRole("button", { name: "Transfer ownership" })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
+    transfer.resolve();
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/orgs/org-1/transfer-ownership", {
       new_owner_user_id: "user-peer",
     });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
     expect(within(await roleCell("peer@acme.test")).getByText("owner")).toBeVisible();
     expect(within(await roleCell("me@acme.test")).getByText("admin")).toBeVisible();
-    expect(screen.queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+    expect(
+      (await actions("builder@acme.test")).queryByRole("button", { name: /Transfer ownership/ }),
+    ).toBeNull();
   });
 
   it("leaves no owner's control behind when the permissions cannot be read again", async () => {
@@ -811,16 +1013,18 @@ describe("transferring ownership", () => {
       );
     });
     await mount();
-    await settled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Transfer ownership to peer…" }));
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
 
     // The permissions read is retried once, a second later, before it fails for good.
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), { timeout: 3000 });
-    expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
-    expect(screen.queryByRole("button", { name: /Transfer ownership/ })).toBeNull();
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Ownership transferred"), {
+      timeout: 3000,
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await screen.findByText("Service unavailable")).toBeVisible();
   });
 
   it.each([
@@ -829,6 +1033,7 @@ describe("transferring ownership", () => {
       400,
       "BAD_REQUEST",
       "The new owner already owns as many organizations as this deployment allows",
+      { limit: 1 },
     ],
     // The API client keeps this refusal when the owner cancels its sign-in prompt.
     [
@@ -836,16 +1041,17 @@ describe("transferring ownership", () => {
       403,
       "STEP_UP_REQUIRED",
       "Confirm it's you to continue",
+      null,
     ],
-  ])("keeps the dialog open and usable when %s", async (_, status, code, reason) => {
+  ])("keeps the dialog open and usable when %s", async (_, status, code, reason, details) => {
     serve("owner", [], { is_personal: false });
     vi.mocked(apiClient.post).mockRejectedValue(
-      new ApiError(status, reason, { error: { code, message: reason } }),
+      new ApiError(status, reason, { error: { code, message: reason, details } }),
     );
     await mount();
-    await settled();
-
-    await userEvent.click(screen.getByRole("button", { name: "Transfer ownership to peer…" }));
+    await userEvent.click(
+      (await actions()).getByRole("button", { name: "Transfer ownership to peer…" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Transfer ownership to peer?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Transfer ownership" }));
 

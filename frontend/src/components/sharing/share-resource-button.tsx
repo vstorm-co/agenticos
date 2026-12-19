@@ -45,7 +45,7 @@ export function ShareResourceButton({
         variant="outline"
         onClick={() => setOpen(true)}
         aria-label={t("share")}
-        className={cn(compact && "max-md:size-11 max-md:p-0", className)}
+        className={cn(compact && "max-md:size-9 max-md:p-0", className)}
       >
         <UserPlus className="h-4 w-4" />
         <span className={cn(compact && "max-md:sr-only")}>{t("share")}</span>

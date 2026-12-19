@@ -104,37 +104,6 @@ describe("Markdown table cells", () => {
     expect(change).toHaveBeenCalledWith(source);
   });
 
-  it("edits in an expanded dialog, commits once on Done and keeps the draft after closing", async () => {
-    const change = vi.fn();
-    render(<RecordCellEditor column={column} value={source} onChange={change} />);
-    await userEvent.click(screen.getByRole("button", { name: "Expand editor" }));
-    const dialog = within(screen.getByRole("dialog", { name: "Notes" }));
-    fireEvent.change(dialog.getByRole("textbox", { name: "Notes" }), {
-      target: { value: markdownDocument(source).body + "More\n" },
-    });
-    await userEvent.click(dialog.getByRole("button", { name: "Done" }));
-    expect(change).toHaveBeenCalledTimes(1);
-    expect(change).toHaveBeenCalledWith(source + "More\n");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue(
-      markdownDocument(source).body + "More\n",
-    );
-  });
-
-  it("commits once on Escape and returns focus from the expanded dialog", async () => {
-    const change = vi.fn();
-    render(<RecordCellEditor column={column} value={source} onChange={change} />);
-    await userEvent.click(screen.getByRole("button", { name: "Expand editor" }));
-    const editor = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Notes" });
-    await userEvent.click(editor);
-    fireEvent.change(editor, { target: { value: markdownDocument(source).body + "Updated" } });
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(change).toHaveBeenCalledTimes(1);
-    expect(change).toHaveBeenCalledWith(source + "Updated");
-    expect(screen.getByRole("button", { name: "Expand editor" })).toHaveFocus();
-  });
-
   it("starts read-only cells in preview and renders images while refusing executable HTML", async () => {
     render(
       <RecordCellEditor
@@ -265,30 +234,6 @@ it("ignores a completed image upload after the record editor unmounts", async ()
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(change).not.toHaveBeenCalled();
   expect(discardTableImage).toHaveBeenCalledWith("table", "late");
-});
-
-it("opens a full-page document in Write and returns to Preview in its side panel", () => {
-  const metadata = { created_at: "2026-10-31T00:00:00Z", updated_at: null };
-  const { rerender } = render(
-    <RecordCellEditor
-      column={column}
-      value="# A document"
-      metadata={metadata}
-      onChange={vi.fn()}
-    />,
-  );
-  expect(screen.getByRole("button", { name: "Write" })).toBeInTheDocument();
-  rerender(
-    <RecordCellEditor
-      column={column}
-      value="# A document"
-      metadata={metadata}
-      fillEditor
-      onChange={vi.fn()}
-    />,
-  );
-  expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("# A document");
-  expect(screen.getByRole("button", { name: "Preview" })).toBeInTheDocument();
 });
 
 it("releases earlier pasted images when a later upload fails", async () => {

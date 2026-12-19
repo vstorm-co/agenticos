@@ -6,6 +6,8 @@ import {
   agentCard,
   nowListed,
   nowMatching,
+  nameModelProfile,
+  openConnectionSettings,
   pageHeading,
   pageStatus,
   submitDialog,
@@ -144,10 +146,6 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // whole of the decision. The named profile is what falls out of it.
   await page.locator('[id$="-add-model-provider"]:visible').click();
   await page.getByRole("option", { name: PROVIDER_LABEL, exact: true }).click();
-  await page.locator('[id$="-add-model-id"]:visible').click();
-  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
-  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
-
   // Bound to the key stored in step 1 rather than to whichever one the
   // organization had already: the point of this journey is that *that* key is
   // the one this run bills against. The picker only appears once a provider has
@@ -155,13 +153,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // decide, and the form says which it is using instead.
   // Existing profiles keep connection details folded; open them before choosing
   // the credential and endpoint so this run exercises the intended connection.
-  const connectionSettings = page.getByRole("button", { name: /^Connection settings ·/ });
-  if (
-    (await connectionSettings.isVisible()) &&
-    (await connectionSettings.getAttribute("aria-expanded")) === "false"
-  ) {
-    await connectionSettings.click();
-  }
+  await openConnectionSettings(page);
 
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {
@@ -175,8 +167,19 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // is a faithful stand-in rather than a special case.
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
 
-  await page.getByRole("button", { name: "Name it something else" }).click();
-  await page.locator('[id$="-add-model-label"]:visible').fill(modelLabel);
+  await nameModelProfile(page, modelLabel);
+
+  // The model last: the picker saves a model chosen from its list at once, so
+  // the key, the endpoint and the name are set before it. A typed endpoint and
+  // a name of its own keep the Add model button for the choice to be confirmed.
+  await page.locator('[id$="-add-model-id"]:visible').click();
+  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
+  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
+  // The model list is a modal popover: until it has closed, the rest of the
+  // dialog is hidden from the accessibility tree, and a role query below would
+  // read the connection settings as absent.
+  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
+
   await page.getByRole("button", { name: "Add model" }).click();
 
   // Created and selected in one step. Asserted on the summary rather than on the
@@ -228,6 +231,11 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // 5. publishing
   const publish = page.getByRole("button", { name: "Publish" });
   await expect(publish, "the owner must be able to publish agents").toBeVisible();
+  // The toasts sit top right, over the header's actions, and Sonner holds one open
+  // while the pointer rests on it - which a click aimed at Publish beneath does.
+  for (const close of await page.locator(".console-toasts [data-close-button]").all())
+    await close.click().catch(() => undefined);
+  await expect(page.locator(".console-toasts [data-sonner-toast]")).toHaveCount(0);
   await publish.click();
 
   // The first publish creates the production environment, and the dialog says
@@ -235,9 +243,12 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
 
   // Publishing validates the draft first, so this is also the assertion that the
-  // spec the Builder wrote is one the API accepts. The status badge lives in the
-  // page title, and it is the only thing that unlocks the chat action below.
-  await expect(pageStatus(page)).toContainText("published", { timeout: 30_000 });
+  // spec the Builder wrote is one the API accepts. The state is the ring round
+  // the avatar beside the page title - green, and the word for a screen reader -
+  // and it is the only thing that unlocks the chat action below.
+  const state = pageStatus(page);
+  await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
+  await expect(state).toContainText("published");
   await expect(page.getByText("This agent cannot be published yet")).toHaveCount(0);
 
   // 6. running it
@@ -254,7 +265,7 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // Disabled until the websocket is up; "Live" is the proof it reached the
   // backend rather than merely rendered.
   await expect(page.getByText("Live")).toBeVisible({ timeout: 30_000 });
-  const composer = page.getByRole("textbox", { name: "Type a message..." });
+  const composer = page.getByRole("textbox", { name: /^Message / });
   await expect(composer).toBeEnabled();
   await composer.fill("Say the word.");
   await page.getByRole("button", { name: "Send message" }).click();
@@ -262,7 +273,11 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   // The composer clears on send, so the assertion below can only match the
   // model's answer, never the text that was typed into it.
   await expect(composer).toHaveText("");
-  await expect(page.getByRole("main").getByText(answerToken)).toBeVisible({ timeout: 120_000 });
+  // In the transcript, not `main`: the conversation list beside it previews the
+  // answer too.
+  await expect(page.locator("[data-chat-scroller]").getByText(answerToken)).toBeVisible({
+    timeout: 120_000,
+  });
 
   // 7. the same agent, reached by a link and nothing else
   //
@@ -494,9 +509,14 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   const projectQuestion = `Project question ${stamp}`;
   await composer.fill(projectQuestion);
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByRole("main").getByText(answerToken, { exact: true })).toBeVisible();
+  // In the transcript, not `main`: the conversation list beside it previews the
+  // earlier chat's answer, which is the same token. The reload waits for the new
+  // conversation's address, or it would open an empty draft.
+  const transcript = page.locator("[data-chat-scroller]");
+  await expect(transcript.getByText(answerToken, { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/[?&]id=/);
   await page.reload();
-  await expect(page.getByRole("main").getByText(answerToken, { exact: true })).toBeVisible();
+  await expect(transcript.getByText(answerToken, { exact: true })).toBeVisible();
   await page.goto(`/projects/${projectId}?tab=chats`);
   await nowMatching(
     page.request,
@@ -507,7 +527,9 @@ test("an agent goes from a stored key to a run with a cost", async ({ page, brow
   const projectChat = page.getByRole("row").filter({ hasText: projectQuestion });
   await expect(projectChat).toBeVisible();
   await projectChat.click();
-  await expect(page.getByRole("main").getByText(answerToken, { exact: true })).toBeVisible();
+  await expect(
+    page.locator("[data-chat-scroller]").getByText(answerToken, { exact: true }),
+  ).toBeVisible();
 
   // 10. cleaning up
   // This is the one spec that creates a whole agent, and it runs on every push -

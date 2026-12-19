@@ -105,12 +105,17 @@ export function TableListView({
               />
             </span>
             {secondary.length > 0 && (
-              <span className="flex min-w-0 flex-wrap gap-x-6 gap-y-2 text-xs sm:pl-10">
+              <span className="flex w-full min-w-0 flex-wrap gap-x-6 gap-y-2 text-xs max-sm:flex-col sm:pl-10">
                 {secondary.slice(0, 3).map((column) => {
                   const value = recordCellText(column, record, boolLabel, locale, display);
                   return value ? (
-                    <span key={column.id} className="flex max-w-64 min-w-0 items-center gap-2">
-                      <span className="text-muted-foreground">{column.label}</span>{" "}
+                    <span
+                      key={column.id}
+                      className="flex min-w-0 items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] max-sm:items-start sm:max-w-64"
+                    >
+                      <span className="text-muted-foreground max-sm:wrap-anywhere">
+                        {column.label}
+                      </span>{" "}
                       <span
                         className={cn(
                           "min-w-0",

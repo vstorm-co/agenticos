@@ -78,7 +78,7 @@ export function NotificationRoutes() {
               </SelectContent>
             </Select>
             {selected && !selected.available && (
-              <p className="text-muted-foreground mt-1 text-xs">{t("unavailable")}</p>
+              <p className="text-muted-foreground mt-1 text-[13px]">{t("unavailable")}</p>
             )}
           </FormField>
         );
@@ -86,7 +86,7 @@ export function NotificationRoutes() {
     </div>
   );
   return (
-    <SectionCard className="h-full" title={t("title")} description={t("description")}>
+    <SectionCard framed title={t("title")} description={t("description")}>
       {error ? (
         <ErrorState
           description={getErrorMessage(error, errors, t("loadFailed"))}
@@ -110,7 +110,7 @@ export function NotificationRoutes() {
           )}
           {remaining.length > 0 && (
             <MoreOptions label={t("platformOptions")}>
-              <p className="text-muted-foreground text-xs leading-relaxed">{t("connect")}</p>
+              <p className="text-muted-foreground text-[13px] leading-5">{t("connect")}</p>
               {renderChannels(remaining)}
             </MoreOptions>
           )}

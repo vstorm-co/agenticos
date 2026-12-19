@@ -220,7 +220,7 @@ class KnowledgeTransfer:
                         update={
                             "llamaparse_secret_id": None,
                             "ocr_endpoint_id": None,
-                            "docling_connection_id": None,
+                            "parser_connection_id": None,
                         }
                     )
                     config = config.model_copy(

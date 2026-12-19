@@ -40,7 +40,7 @@ def _matches_glob(path: str, pattern: str) -> bool:
 
 # Directories whose contents are entirely platform layer: everything AgenticOS
 # adds on top of the generated template. Every file here must be gated.
-PLATFORM_PACKAGES = ("app/agents",)
+PLATFORM_PACKAGES = ("app/agents", "app/services/authz")
 
 # Individual platform modules living in directories we share with the template.
 PLATFORM_MODULES = (
@@ -59,9 +59,22 @@ PLATFORM_MODULES = (
     "app/worker/child.py",
     "app/repositories/background_job.py",
     "app/services/background_jobs.py",
+    "app/services/channels/whatsapp_interactive.py",
+    "app/services/channels/whatsapp_templates.py",
+    "app/services/channels/whatsapp_window.py",
     "app/services/api_runs.py",
     "app/db/vector_tables.py",
     "app/services/access.py",
+    "app/services/api_key_policy.py",
+    "app/services/approval_policy.py",
+    "app/services/collection_policy.py",
+    "app/services/membership_policy.py",
+    "app/services/notification_content_policy.py",
+    "app/services/personal_policy.py",
+    "app/db/models/custom_role.py",
+    "app/schemas/custom_role.py",
+    "app/services/custom_role.py",
+    "app/repositories/custom_role.py",
     "app/services/agent_chat.py",
     "app/services/agent_environment.py",
     "app/services/solution.py",
@@ -77,6 +90,8 @@ PLATFORM_MODULES = (
     "app/services/audit.py",
     "app/services/impersonation.py",
     "app/services/channels/mentions.py",
+    "app/services/channels/public_line.py",
+    "app/services/channel_binding_requests.py",
     "app/services/channels/handback.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
@@ -101,6 +116,7 @@ PLATFORM_MODULES = (
     "app/db/models/intercepted_tool_call.py",
     "app/repositories/intercepted_tool_call.py",
     "app/repositories/agent_exposure.py",
+    "app/repositories/channel_binding_request.py",
     "app/repositories/mcp_connection.py",
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",

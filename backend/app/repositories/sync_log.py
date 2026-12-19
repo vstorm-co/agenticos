@@ -4,7 +4,8 @@ Contains database operations for SyncLog entities.
 """
 
 from dataclasses import dataclass
-from typing import Any
+from datetime import datetime
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import Select, and_, false, func, or_, select, true, update
@@ -100,6 +101,45 @@ async def get_all(
     return list(result.scalars().all())
 
 
+class NewestRun(NamedTuple):
+    """What a source's list row shows of its newest run."""
+
+    status: str
+    started_at: datetime
+    error_message: str | None
+
+
+async def newest_by_source(
+    db: AsyncSession, *, scope: SyncLogScope, sync_source_ids: list[UUID]
+) -> dict[UUID, NewestRun]:
+    """Each source's newest authorized run, in one query.
+
+    The same scope and order as `get_all`, so the newest run here is the first
+    row of that source's history. A source with no run is absent.
+    """
+    if not sync_source_ids:
+        return {}
+    newest = (
+        _scoped_query(scope, None)
+        .where(SyncLog.sync_source_id.in_(sync_source_ids))
+        .order_by(SyncLog.sync_source_id, SyncLog.started_at.desc(), SyncLog.id.desc())
+        .distinct(SyncLog.sync_source_id)
+        .subquery()
+    )
+    rows = await db.execute(
+        select(
+            newest.c.sync_source_id,
+            newest.c.status,
+            newest.c.started_at,
+            newest.c.error_message,
+        )
+    )
+    return {
+        source_id: NewestRun(status, started_at, error_message)
+        for source_id, status, started_at, error_message in rows.tuples()
+    }
+
+
 async def count_all(db: AsyncSession, *, scope: SyncLogScope, sync_source_id: UUID) -> int:
     """Count the same immutable authorized history that a page reads."""
     return (
@@ -151,10 +191,19 @@ async def update_status(
     removed: int | None = None,
     error_message: str | None = None,
     completed_at: Any = None,
+    expected_status: str | None = None,
 ) -> SyncLog | None:
-    """Update the status and counters of a sync log."""
-    log = await db.get(SyncLog, sync_id)
-    if not log:
+    """Update the status and counters of a sync log.
+
+    With `expected_status`, a compare-and-set: the row is locked and only
+    updated while it still has that status, else `None`. That is what keeps a
+    run finishing and a cancel landing at once from overwriting each other.
+    """
+    if expected_status is None:
+        log = await db.get(SyncLog, sync_id)
+    else:
+        log = await db.get(SyncLog, sync_id, with_for_update=True, populate_existing=True)
+    if not log or (expected_status is not None and log.status != expected_status):
         return None
     log.status = status
     if total_files is not None:

@@ -80,6 +80,13 @@ def _job() -> ClaimedJob:
     )
 
 
+def test_an_idle_pool_looks_for_due_jobs_every_fifteen_seconds() -> None:
+    """Every enqueue notifies its pool, so the poll only bounds a missed
+    notification or a `run_after` coming due; at 5 seconds the idle pools
+    queried the queue about once a second between them."""
+    assert WorkerSettings(worker_id="w", hostname="h").poll_every == 15.0
+
+
 @pytest.mark.parametrize(
     "outages,cap,expected",
     [

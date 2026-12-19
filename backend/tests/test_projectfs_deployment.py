@@ -74,7 +74,7 @@ def test_gateway_overlay_keeps_supervisor_out_of_proxy_and_agents_out_of_control
     assert sandbox == {"networks": ["projectfs_gateway"]}
     assert overlay["networks"]["projectfs_gateway"] == {"driver": "bridge", "internal": False}
     base = yaml.safe_load((ROOT / "docker-compose-prod.yml").read_text())
-    assert base["services"]["sandboxd"]["networks"] == ["data"]
+    assert base["services"]["sandboxd"]["networks"] == ["data", "sandbox-egress"]
     assert not base["services"]["sandboxd"].get("ports")
     assert base["services"]["sandboxd"]["environment"]["SANDBOXD_NETWORK_MODE"] == "none"
 
@@ -119,7 +119,7 @@ def test_deployer_gateway_overlay_survives_a_target_that_predates_the_file(
     )
     resolved = json.loads(result.stdout)
     sandbox = resolved["services"]["sandboxd"]
-    assert set(sandbox["networks"]) == {"data", "projectfs_gateway"}
+    assert set(sandbox["networks"]) == {"data", "sandbox-egress", "projectfs_gateway"}
     assert not sandbox.get("ports")
     assert sandbox["environment"]["SANDBOXD_NETWORK_MODE"] == "none"
     assert resolved["networks"]["data"]["internal"] is True

@@ -47,6 +47,11 @@ export interface CanvasInteraction {
   warningTexts?: ReadonlyMap<string, readonly string[]>;
   /** When two versions are compared: how each step differs - one the same is absent. */
   changes?: ReadonlyMap<string, StepChange>;
+  /**
+   * Whether the published version's unattended trigger is on, said on that trigger's
+   * card; null or absent when there is none, or nothing is published yet.
+   */
+  triggerActive?: boolean | null;
 }
 
 const CanvasInteractionContext = createContext<CanvasInteraction | null>(null);

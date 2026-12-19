@@ -61,3 +61,46 @@ for (const recovering of [false, true]) {
     await expect(page.getByRole("button", { name: "Scan a code" })).toBeVisible();
   });
 }
+
+test("native welcome explains what to do without a server", async ({ page }) => {
+  const [html, script, styles] = await Promise.all(
+    ["index.html", "onboarding.js", "onboarding.css"].map((name) =>
+      readFile(resolve("../mobile/ui", name), "utf8"),
+    ),
+  );
+  await page.addInitScript(() => {
+    const opened: string[] = [];
+    Object.assign(window, {
+      __opened: opened,
+      __TAURI__: {
+        core: {
+          invoke: async (command: string) => {
+            if (command === "server_url" || command === "startup_notice") return null;
+            throw new Error(`Unexpected native request: ${command}`);
+          },
+        },
+        opener: { openUrl: async (url: string) => void opened.push(url) },
+      },
+    });
+  });
+  await page.route("http://onboarding.test/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/") await route.fulfill({ contentType: "text/html", body: html });
+    else if (path === "/onboarding.js")
+      await route.fulfill({ contentType: "text/javascript", body: script });
+    else if (path === "/onboarding.css")
+      await route.fulfill({ contentType: "text/css", body: styles });
+    else await route.abort();
+  });
+  await page.goto("http://onboarding.test/");
+
+  await page.getByRole("button", { name: "I don't have a server" }).tap();
+  await expect(page.getByRole("heading", { name: "No server yet?" })).toBeVisible();
+  await page.getByRole("button", { name: "Get the desktop app" }).tap();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened))
+    .toEqual(["https://github.com/vstorm-co/agenticos/releases/latest"]);
+
+  await page.getByRole("button", { name: "Back", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Scan a code" })).toBeVisible();
+});

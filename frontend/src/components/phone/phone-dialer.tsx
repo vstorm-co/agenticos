@@ -1,4 +1,5 @@
 "use client";
+import { clientUuid } from "@/lib/ids";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Checkbox, Label, Textarea } from "@/components/ui";
@@ -15,7 +16,7 @@ export function PhoneDialer({
   onCall: (data: PhoneCallCreate) => void;
 }) {
   const t = useTranslations("phone");
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(() => clientUuid());
   const [endpoint, setEndpoint] = useState("");
   const [agent, setAgent] = useState("");
   const [reportMode, setReportMode] = useState(false);

@@ -15,9 +15,36 @@ the platform knows (the date and time, who is signed in and their
 [groups](../departments.md), the organization, the agent, the channel) or one of the agent's own `variables`. `time_zone` decides
 which clock `{{current_time}}` reads. Publishing refuses a name that is neither.
 
+`{{platform_name}}` is the name set under Admin → Settings → Identity, or `AgenticOS`
+when none is set, and `{{channel}}` names the web console with it ("the AgenticOS
+console"). See [what the deployment's name reaches](../deployment.md#identity). An agent that
+defines its own `platform_name` variable keeps its value: the name became a system
+variable after agents could define it.
+
 `{{language}}` is the run subject’s saved account language, written as a language name (English, Polish, German, Turkish, French, Dutch, Brazilian Portuguese or Ukrainian). It defaults to English when the run has no person or supported preference; unattended runs do not borrow the publisher’s language.
 
 The person briefing treats this value as a fallback: explicit agent language requirements and user requests retain their instruction priority; otherwise replies follow the current user message, then the established conversation language when the message is ambiguous, and only then the account preference. Quoted sources and tool output do not set the reply language. Published instructions remain immutable: review and republish an older AgenticOS copy that explicitly mandates the account language if you want this conversation-first default; keep deliberate fixed-language agent instructions unchanged.
+
+Four system variables read the platform rather than the request, and a run reads each
+only when its own agent's instructions name it:
+
+| Variable | What it holds |
+|---|---|
+| `{{automations}}` | This agent's routines and watches the person set up: schedule, next run, whether it is on, paused or stopped, and a last run's error |
+| `{{waiting_for_user}}` | Approvals waiting for the person, their unread Inbox cards, and their tasks due today or overdue, in their own time zone |
+| `{{user_connections}}` | The person's own and the organization's connected accounts and MCP servers, and whether each is connected, needs sign-in or is switched off |
+| `{{user_role}}` | The person's role in the organization and the permissions it gives them, narrowed by an API key's scopes |
+
+They are read as the person, under their permissions, and written in only where the
+person alone reads the answer: their own chat, a direct message, or their own
+scheduled routine. A group chat, a chat shared with anyone or by a link, a project chat,
+a visitor, an API key, an event trigger and a run quoting what others wrote, such as
+an agent filling a table column, get a line saying the state is not shown there.
+
+A routine cannot read the Inbox, so its `{{waiting_for_user}}` says so and
+lists tasks only. Delegates read the same values; a state variable the run's own
+agent does not name renders empty. Lists stop at ten entries and say how many more
+there are. An agent that defines its own variable of one of these names keeps it.
 
 ::: app.agents.spec.PromptVariableSpec
 

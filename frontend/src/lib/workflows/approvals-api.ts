@@ -7,10 +7,21 @@ import { apiClient } from "@/lib/api-client";
 import type { WorkflowApprovalList, WorkflowApprovalRead } from "@/lib/workflows/types";
 
 const ROOT = "/workflow-approvals";
+export const WORKFLOW_APPROVAL_PAGE_SIZE = 50;
 
-/** The organization's pending requests, oldest first. */
-export async function listWorkflowApprovals(): Promise<WorkflowApprovalList> {
-  return apiClient.get<WorkflowApprovalList>(ROOT);
+/** One page of the caller's pending requests, oldest first. */
+export async function listWorkflowApprovals(skip = 0): Promise<WorkflowApprovalList> {
+  if (skip === 0) return apiClient.get<WorkflowApprovalList>(ROOT);
+  return apiClient.get<WorkflowApprovalList>(ROOT, {
+    params: { skip: String(skip), limit: String(WORKFLOW_APPROVAL_PAGE_SIZE) },
+  });
+}
+
+/** The pending requests of one workflow run's steps that the caller may see. */
+export async function listRunWorkflowApprovals(
+  workflowRunId: string,
+): Promise<WorkflowApprovalList> {
+  return apiClient.get<WorkflowApprovalList>(ROOT, { params: { workflow_run_id: workflowRunId } });
 }
 
 /** The first `limit` pending requests the caller may decide, and how many there are in all. */

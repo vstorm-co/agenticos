@@ -88,7 +88,6 @@ export function OrganizationProfileSettings({
 
   const colors = canManage && (
     <div>
-      {!onContinue && <p className="text-muted-foreground mb-2 text-xs">{t("avatarColour")}</p>}
       <AvatarColorPicker
         value={org.avatar_color}
         onChange={handleColorChange}

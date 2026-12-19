@@ -18,7 +18,7 @@ TOOLS = frozenset(
         "react_to_chat_message",
     }
 )
-CROSS_CHANNEL_PLATFORMS = frozenset({"mattermost", "slack"})
+CROSS_CHANNEL_PLATFORMS = frozenset({"mattermost", "slack", "matrix"})
 REACTION_PLATFORMS = frozenset({"mattermost", "slack", "telegram", "discord", "imessage", "matrix"})
 PLATFORMS = CROSS_CHANNEL_PLATFORMS | REACTION_PLATFORMS
 

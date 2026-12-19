@@ -76,7 +76,8 @@ it("lists each sign-in with the accounts filed under it, and the risk", async ()
   expect(antigravity.getByRole("button", { name: "Add account" })).toBeInTheDocument();
   const claude = await rowOf("Claude Code (Pro, Max)");
   expect(claude.getByText("Not connected")).toBeInTheDocument();
-  expect(screen.getByRole("note")).toHaveTextContent("at your own risk");
+  await userEvent.click(screen.getByRole("button", { name: "More information" }));
+  expect(await screen.findByText(/at your own risk/)).toBeInTheDocument();
 });
 
 it("explains a deployment without a gateway instead of rendering a blank page", async () => {

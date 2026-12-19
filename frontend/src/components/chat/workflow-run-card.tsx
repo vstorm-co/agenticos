@@ -45,7 +45,7 @@ function WorkflowRunCardView({ run, children }: { run: WorkflowRunPart; children
   const t = useTranslations("chat.workflowRun");
   return (
     <div className="bg-card flex w-full max-w-md items-start gap-3 rounded-xl border p-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300">
+      <span className="bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
         <Workflow aria-hidden="true" className="size-4" />
       </span>
       <div className="min-w-0 flex-1 space-y-1">

@@ -1,6 +1,7 @@
 """Guarantees only the database can make about a service connection's key."""
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -77,6 +78,25 @@ async def test_a_deployment_owned_connection_cannot_hold_a_key(db):
     with pytest.raises(IntegrityError) as raised:
         await db.flush()
     assert "service_connections_ck_service_connections_deployment_k_44ad" in str(raised.value)
+
+
+async def test_only_an_embedding_connection_holds_a_price(db):
+    org = await _org(db)
+    priced = _connection(organization_id=org.id)
+    priced.price_per_million_tokens = Decimal("0.02")
+    db.add(priced)
+    await db.flush()
+    await db.refresh(priced)
+    assert priced.price_per_million_tokens == Decimal("0.020000")
+
+    ocr = _connection(organization_id=org.id)
+    ocr.kind = "ocr"
+    ocr.provider = "liteparse"
+    ocr.price_per_million_tokens = Decimal(1)
+    db.add(ocr)
+    with pytest.raises(IntegrityError) as raised:
+        await db.flush()
+    assert "service_connections_price_embedding_check" in str(raised.value)
 
 
 @pytest.mark.security

@@ -78,6 +78,8 @@ interface ChatEmptyStateProps {
   showSuggestions?: boolean;
   showGreeting?: boolean;
   showDiscoveryHints?: boolean;
+  /** Draw the starters as a skeleton - whether to show them is not known yet. */
+  startersPending?: boolean;
 }
 
 export function ChatEmptyState({
@@ -86,6 +88,7 @@ export function ChatEmptyState({
   showSuggestions = true,
   showGreeting = true,
   showDiscoveryHints = true,
+  startersPending = false,
 }: ChatEmptyStateProps) {
   // Whoever will answer, so the page opens on them rather than on a generic
   // sparkle and a line about streaming and tool calls. The list is the one the
@@ -108,8 +111,10 @@ export function ChatEmptyState({
     <Welcome
       agent={agent}
       starters={own.length ? own : agent?.slug === STARTER_SLUG ? (personal.data ?? []) : []}
-      loading={waiting}
+      loading={waiting || startersPending}
       suggestionsSlot={showStarters ? suggestionsSlot : null}
+      // Without a model the chat still opens as the chat: whatever is sent,
+      // a suggestion included, brings the agent's setup reply with the card.
       showSuggestions={showSuggestions}
       showGreeting={showGreeting}
       showDiscoveryHints={showDiscoveryHints}
@@ -139,7 +144,10 @@ function Welcome({
   const th = useTranslations("workspaceHome");
   const { user } = useAuth();
   const hour = useLocalClock()?.getHours() ?? null;
-  const firstName = user?.full_name?.split(" ")[0] || user?.email?.split("@")[0];
+  // A name the person gave, or none: the part of an address before the @ is
+  // often not what anybody is called (`j.kowalski`, `office`), so without a
+  // name the greeting is the neutral one.
+  const firstName = user?.full_name?.trim().split(/\s+/)[0];
   const description = agent?.description?.trim();
   // The published list already carries capabilities; no second request for home hints.
   const draws = agent?.published_capabilities?.includes(VISUALS_ID) === true;
@@ -173,6 +181,7 @@ function Welcome({
             hasAvatar={agent.has_avatar}
             colorSlot={agent.avatar_color}
             size="lg"
+            alive
           />
         ) : loading ? (
           <Skeleton className="size-14 rounded-full" data-testid="welcome-agent-loading" />

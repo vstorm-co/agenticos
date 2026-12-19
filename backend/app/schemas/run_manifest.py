@@ -59,6 +59,21 @@ class ManifestToolSearch(BaseSchema):
     exclude_tools: list[str] = Field(default_factory=list)
 
 
+class ManifestAttempt(BaseSchema):
+    """An earlier attempt at a request that a fallback or a retry moved on from.
+
+    Attributes:
+        error: The exception class, where the attempt raised. Never its message,
+            for the reason `ManifestRequest.failed` gives.
+    """
+
+    model: str
+    provider: str | None = None
+    outcome: Literal["error", "rejected"]
+    error: str | None = None
+    duration_ms: int = 0
+
+
 class ManifestRequest(BaseSchema):
     """One model request the run made, and what it cost in time.
 
@@ -100,9 +115,36 @@ class ManifestRequest(BaseSchema):
             "tokens it never sent again"
         ),
     )
+    packed_tokens: int = Field(
+        default=0,
+        description=(
+            "Estimated tokens, at four characters each, that tool output limits' pack "
+            "action took out of this request's tool results"
+        ),
+    )
     tool_counts: ManifestToolCounts | None = None
     visible_tool_names: list[str] | None = Field(
         default=None, description="Visible names in provider order; null when unrecorded or trimmed"
+    )
+    step: int | None = Field(
+        default=None, description="The run's request step this answered; null on older recordings"
+    )
+    attempt: int = Field(default=1, ge=1, description="Which attempt at that step, from 1")
+    replaced: bool = Field(
+        default=False, description="A later attempt at the same step replaced this response"
+    )
+    state: Literal["complete", "incomplete", "suspended", "interrupted"] | None = Field(
+        default=None,
+        description=(
+            "`incomplete` when the stream ended before the provider's final event, "
+            "`suspended` when the provider paused the turn for a continuation request, "
+            "`interrupted` when it was cut off. Null for a request that raised, and "
+            "on older recordings"
+        ),
+    )
+    failed_attempts: list[ManifestAttempt] = Field(
+        default_factory=list,
+        description="What a fallback or a retry tried before this response, in order",
     )
 
 
@@ -158,6 +200,60 @@ class ManifestCodeRun(BaseSchema):
     omitted_calls: int = 0
 
 
+class ManifestInstructionSource(BaseSchema):
+    """A source of the run's instructions that reached the model below operator authority.
+
+    The agent's published instructions are the operator speaking. Text a member,
+    the person or a third party wrote is sent below that, so it can never outrank
+    them; this names each such source and its level, and never its text.
+
+    Attributes:
+        kind: What the source is: `project`, `person`, `local_instructions`,
+            `skills`, `skill_catalog`, `context_files`, `mcp_server`, `delegates`,
+            `channel_context`, `account_labels`, `integration_accounts` or
+            `specialist_instructions`.
+        authority: The level it was sent at: `user`, followed as the user's
+            request, or `none`, read as information.
+        name: Which one, where a run can have several of a kind: the MCP server's
+            name, or the product an integration's accounts belong to.
+    """
+
+    kind: Literal[
+        "project",
+        "person",
+        "local_instructions",
+        "skills",
+        "skill_catalog",
+        "context_files",
+        "mcp_server",
+        "delegates",
+        "channel_context",
+        "account_labels",
+        "integration_accounts",
+        "specialist_instructions",
+    ]
+    authority: Literal["user", "none"]
+    name: str | None = None
+
+
+class ManifestRelaxedKeyword(BaseSchema):
+    """A keyword of the agent's answer schema this run could not enforce.
+
+    The version was published before publishing refused schemas the answer
+    validator cannot take, so the run dropped that keyword and validated the
+    rest. Republishing with a supported schema enforces it again.
+
+    Attributes:
+        path: JSON Pointer to the schema node the keyword was on; empty for the root.
+        keyword: The keyword that went unchecked.
+        note: The same, as a sentence for the agent's author.
+    """
+
+    path: str
+    keyword: str
+    note: str
+
+
 class RunManifestRead(BaseSchema):
     """The whole record, as `GET /runs/{run_id}/manifest` answers it.
 
@@ -177,6 +273,10 @@ class RunManifestRead(BaseSchema):
             model saw at the end of the run, retries and tool returns included,
             excluding request-only channel reference parts with personal
             transport metadata. Channel author references remain opaque.
+        relaxed_output_schema: Keywords of the answer schema the run could not
+            enforce, on a version published before they were refused.
+        instruction_sources: The sources sent below operator authority, with
+            their level and without their text.
         truncated: Whether the record was trimmed to fit its size ceiling. A
             reader must be able to tell a run that sent little from a record that
             was cut.
@@ -198,4 +298,6 @@ class RunManifestRead(BaseSchema):
     )
     reviews: list[ManifestReview] = Field(default_factory=list)
     code_runs: list[ManifestCodeRun] = Field(default_factory=list)
+    relaxed_output_schema: list[ManifestRelaxedKeyword] = Field(default_factory=list)
+    instruction_sources: list[ManifestInstructionSource] = Field(default_factory=list)
     truncated: bool = False

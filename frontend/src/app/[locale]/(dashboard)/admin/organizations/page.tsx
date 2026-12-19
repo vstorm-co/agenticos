@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "next/navigation";
+import { ChevronRight, Search } from "lucide-react";
+import { OrganizationDetailDrawer } from "@/components/admin/organization-detail-drawer";
 
 import { ErrorState } from "@/components/states";
+import { ListFilters } from "@/components/ui/list-filters";
 import {
-  Badge,
+  Button,
   DataTable,
   EntityAvatar,
   ListCard,
@@ -23,6 +26,8 @@ import {
 import { ADMIN_ORG_SORT_KEYS, useAdminOrganizations, useUrlSort } from "@/hooks";
 import type { AdminOrgKind } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
+import { ROUTES } from "@/lib/constants";
+import { useRouter } from "@/lib/locale-navigation";
 import { formatDate } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -83,6 +88,22 @@ export default function AdminOrganizationsPage() {
     kind,
   });
 
+  // A row opens the tenant beside the list, as a user row opens that user; its
+  // own address (`/admin/organizations/<id>`, linked from a user's memberships)
+  // shows this list with that tenant open.
+  const router = useRouter();
+  const linked = useParams<{ id?: string }>()?.id ?? null;
+  const [openId, setOpenId] = useState<string | null>(linked);
+  const [drawerOpen, setDrawerOpen] = useState(linked !== null);
+  const openOrganization = useCallback((org: AdminOrganization) => {
+    setOpenId(org.id);
+    setDrawerOpen(true);
+  }, []);
+  const closeOrganization = (open: boolean) => {
+    setDrawerOpen(open);
+    if (!open && linked !== null) router.replace(ROUTES.ADMIN_ORGANIZATIONS);
+  };
+
   const columns = useMemo<Column<AdminOrganization>[]>(
     () => [
       {
@@ -102,28 +123,41 @@ export default function AdminOrganizationsPage() {
               ariaHidden
               className="shrink-0"
             />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span title={org.name} className="text-foreground truncate font-medium">
+            <div className="min-w-0">
+              <p title={org.name} className="text-foreground truncate text-sm font-medium">
                 {org.name}
-              </span>
-              <span className="text-muted-foreground block w-full truncate font-mono text-xs sm:hidden">
-                {org.slug}
-              </span>
-              {org.is_personal && (
-                <Badge variant="outline" className="text-xs">
-                  {t("personal")}
-                </Badge>
-              )}
+              </p>
+              {/* The slug under the name, the way a user's address sits under
+                  theirs, rather than a column of its own. A personal workspace
+                  is usually named "Personal" already, so the word is added
+                  only when the name does not say it. */}
+              <p className="text-muted-foreground truncate text-xs">
+                <span>{org.slug}</span>
+                {org.is_personal && org.name !== t("personal") && <> · {t("personal")}</>}
+              </p>
             </div>
           </div>
         ),
       },
       {
-        key: "slug",
+        key: "owner",
         hideBelow: "sm",
-        header: t("slug"),
-        sortable: true,
-        cell: (org) => <span className="text-muted-foreground font-mono text-xs">{org.slug}</span>,
+        header: t("owner"),
+        // Who to ask about this tenant. An organization whose last owner left
+        // is the state only the deployment admin can fix, so it is marked.
+        cell: (org) =>
+          org.owner_email ? (
+            <div className="min-w-0">
+              <p className="text-foreground truncate text-sm">
+                {org.owner_name || org.owner_email.split("@")[0]}
+              </p>
+              <p title={org.owner_email} className="text-muted-foreground truncate text-xs">
+                {org.owner_email}
+              </p>
+            </div>
+          ) : (
+            <span className="text-warning text-xs">{t("noOwner")}</span>
+          ),
       },
       {
         key: "members",
@@ -145,87 +179,129 @@ export default function AdminOrganizationsPage() {
         key: "created_at",
         hideBelow: "sm",
         header: t("created"),
-        align: "right",
-        className: "pr-5",
         sortable: true,
         cell: (org) => (
-          <span className="text-muted-foreground text-xs">
+          <span className="text-muted-foreground text-sm whitespace-nowrap">
             {formatDate(org.created_at, locale)}
           </span>
         ),
       },
+      {
+        key: "open",
+        header: "",
+        align: "right",
+        className: "w-0 px-1 sm:pe-5",
+        cell: (org) => (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("inspect", { name: org.name })}
+            onClick={(event) => {
+              event.stopPropagation();
+              openOrganization(org);
+            }}
+          >
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
+          </Button>
+        ),
+      },
     ],
-    [t, locale],
+    [t, locale, openOrganization],
   );
 
   return (
-    <ListCard
-      fill
-      namedByPage
-      title={t("organizations2")}
-      counted={isLoading && organizations.length === 0 ? null : t("totalCount", { count: total })}
-      controls={
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
-            <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {KINDS.map((entry) => (
-                <SelectItem key={entry.value} value={entry.value}>
-                  {t(entry.labelKey)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <SearchInput value={search} onChange={setSearch} placeholder={t("searchOrganizations")} />
-        </div>
-      }
-      contentClassName="p-0"
-    >
-      <DataTable<AdminOrganization>
-        fillHeight
-        columns={columns}
-        rows={organizations}
-        getRowKey={(org) => org.id}
-        loading={isLoading && organizations.length === 0}
-        skeletonRows={4}
-        sort={sort}
-        onSort={setSort}
-        error={
-          error ? (
-            <ErrorState description={t("organizationsCouldNotBeRead")} className="m-5" />
-          ) : null
-        }
-        empty={
-          term ? (
-            <ListCardEmpty
-              icon={Search}
-              title={t("noOrganizationsMatch", { query: term })}
-              onClearFilters={() => {
-                setSearch("");
-                setPage(0);
-              }}
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <ListCard
+        fill
+        namedByPage
+        title={t("organizations2")}
+        counted={isLoading && organizations.length === 0 ? null : t("totalCount", { count: total })}
+        controls={
+          // On a phone the kind is a filter beside search, not a second "All
+          // organizations" select under the page's own section picker.
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-wrap">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder={t("searchOrganizations")}
+              className="min-w-0 max-sm:flex-1"
             />
-          ) : (
-            t("noOrganizationsYet")
-          )
+            <ListFilters
+              mobilePopover
+              active={0}
+              desktopInline={{
+                active: kind === "all" ? 0 : 1,
+                controls: (
+                  <Select value={kind} onValueChange={(value) => setKind(value as AdminOrgKind)}>
+                    <SelectTrigger className="w-44" aria-label={t("filterByKind")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {KINDS.map((entry) => (
+                        <SelectItem key={entry.value} value={entry.value}>
+                          {t(entry.labelKey)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ),
+              }}
+            >
+              {null}
+            </ListFilters>
+          </div>
         }
-        className="rounded-none border-0 bg-transparent [&_table]:min-w-[36rem]"
-      />
+        contentClassName="p-0"
+      >
+        <DataTable<AdminOrganization>
+          fillHeight
+          columns={columns}
+          rows={organizations}
+          getRowKey={(org) => org.id}
+          loading={isLoading && organizations.length === 0}
+          skeletonRows={4}
+          onRowClick={openOrganization}
+          sort={sort}
+          onSort={setSort}
+          error={
+            error ? (
+              <ErrorState description={t("organizationsCouldNotBeRead")} className="m-5" />
+            ) : null
+          }
+          empty={
+            term ? (
+              <ListCardEmpty
+                icon={Search}
+                title={t("noOrganizationsMatch", { query: term })}
+                onClearFilters={() => {
+                  setSearch("");
+                  setPage(0);
+                }}
+              />
+            ) : (
+              t("noOrganizationsYet")
+            )
+          }
+          className="rounded-none border-0 bg-transparent [&_table]:min-w-[36rem]"
+        />
 
-      {!error && (
-        <ListCardFootRow>
-          <PaginationBar
-            showSinglePage
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={total}
-            isLoading={isLoading}
-            onPage={setPage}
-          />
-        </ListCardFootRow>
-      )}
-    </ListCard>
+        {!error && (
+          <ListCardFootRow>
+            <PaginationBar
+              page={page}
+              pageSize={PAGE_SIZE}
+              total={total}
+              isLoading={isLoading}
+              onPage={setPage}
+            />
+          </ListCardFootRow>
+        )}
+      </ListCard>
+      <OrganizationDetailDrawer
+        organizationId={openId}
+        open={drawerOpen}
+        onOpenChange={closeOrganization}
+      />
+    </div>
   );
 }

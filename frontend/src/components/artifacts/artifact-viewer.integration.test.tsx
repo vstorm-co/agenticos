@@ -1,4 +1,13 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  act,
+  fireEvent,
+  render as renderView,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import type { PropsWithChildren, ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +35,14 @@ import type {
  * and, behind Share, who else can, and has nothing to press.
  */
 
+function render(view: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  function Wrapper({ children }: PropsWithChildren) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  return renderView(view, { wrapper: Wrapper });
+}
+
 const useArtifactMock = vi.fn();
 const useArtifactViewMock = vi.fn();
 const useArtifactDataMock = vi.fn();
@@ -50,6 +67,9 @@ vi.mock("@/hooks/use-artifacts", () => ({
 const IDLE_ACTIONS = {
   pending: null,
   paused: [],
+  agentRuns: [],
+  answered: () => {},
+  dismiss: () => {},
   cancel: () => {},
   confirm: async () => {},
   onLoad: () => {},
@@ -59,6 +79,14 @@ vi.mock("@/hooks/use-artifact-actions", async (importActual) => ({
   useArtifactActions: () => useArtifactActionsMock(),
   useAskingGate: (await importActual<typeof import("@/hooks/use-artifact-actions")>())
     .useAskingGate,
+}));
+// The App task bar and bridge have their own tests; here no task is open.
+const useOpenAppTaskMock = vi.fn(() => ({ open: null, missing: false }));
+vi.mock("@/hooks/use-app-tasks", () => ({
+  useOpenAppTask: () => useOpenAppTaskMock(),
+  useRefreshAppTask: () => () => {},
+  useAppTasks: () => ({ tasks: [], total: 0, isLoading: false, error: null }),
+  useAppTaskActions: () => ({}),
 }));
 const requestsMock = vi.fn();
 const reviewMock = vi.fn();
@@ -161,6 +189,7 @@ function state(artifact: ArtifactDetailData | null, overrides: Record<string, un
     withdrawPublicData: mutation(),
     setAutoConsent: mutation(),
     changeOwner: mutation(),
+    rename: mutation(),
     ...overrides,
   };
 }
@@ -353,7 +382,7 @@ describe("ArtifactViewer", () => {
     ] as const) {
       useArtifactMock.mockReturnValue(state(detail(overrides)));
       rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: label })).toHaveAttribute("title", label);
     }
   });
 
@@ -506,6 +535,56 @@ describe("ArtifactViewer", () => {
     expect(hooks.archive.mutate).toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(hooks.remove.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("retitles the page from its title in the strip", async () => {
+    const hooks = state(detail({ can_edit: true }));
+    useArtifactMock.mockReturnValue(hooks);
+    const user = userEvent.setup();
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await user.click(screen.getByRole("button", { name: "Weekly report", description: "Rename" }));
+    const field = screen.getByRole("textbox", { name: "Rename Weekly report" });
+    await user.clear(field);
+    await user.type(field, "Monthly report{Enter}");
+
+    expect(hooks.rename.mutateAsync).toHaveBeenCalledWith("Monthly report");
+    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+  });
+
+  it("opens the title as a field from the menu, and shows the server's refusal there", async () => {
+    const hooks = state(detail({ can_edit: true }));
+    hooks.rename.mutateAsync.mockRejectedValue(
+      new ApiError(422, "String should have at most 200 characters"),
+    );
+    useArtifactMock.mockReturnValue(hooks);
+    const user = userEvent.setup();
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    const field = await screen.findByRole("textbox", { name: "Rename Weekly report" });
+    expect(field).toHaveFocus();
+    await user.type(field, " 2026{Enter}");
+
+    expect(await screen.findByText("String should have at most 200 characters")).toBeVisible();
+    expect(field).toHaveValue("Weekly report 2026");
+  });
+
+  it("offers no rename to a reader, or on an archived page", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: false })));
+    const { unmount } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.getByRole("heading", { name: "Weekly report" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Weekly report" })).toBeNull();
+    unmount();
+
+    useArtifactMock.mockReturnValue(
+      state(detail({ can_edit: true, archived_at: "2026-10-01T09:00:00Z" })),
+    );
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.queryByRole("button", { name: "Weekly report" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
   });
 
   it("offers a reader no Archive, and nothing else that changes the page", () => {
@@ -1842,16 +1921,17 @@ describe("what a page can run, in the viewer", () => {
     useAuthStore.setState({ user: { id: "u1" } as User });
   });
 
-  it("names the workflows in the strip and links each to its runs", async () => {
+  it("keeps the strip compact and links each workflow to its runs", async () => {
     useArtifactViewMock.mockReturnValue({
       ...STATIC_VIEW,
       data: { ...STATIC_VIEW.data, actions_enabled: true, actions: ACTIONS },
     });
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "This page can run: Send report, Archive deals" }),
-    );
+    const trigger = screen.getByRole("button", { name: "Workflows" });
+    expect(trigger).toHaveAttribute("title", "This page can run: Send report, Archive deals");
+    expect(screen.queryByText("Send report")).not.toBeInTheDocument();
+    await userEvent.click(trigger);
     expect(screen.getByRole("menuitem", { name: "Send report" })).toHaveAttribute(
       "href",
       "/workflows/w1/runs",
@@ -1862,10 +1942,37 @@ describe("what a page can run, in the viewer", () => {
     );
   });
 
+  it("links an agent the page runs to the agent (#3898)", async () => {
+    const agent = {
+      kind: "agent",
+      workflow_id: null,
+      agent_id: "ag1",
+      name: "Reviewer",
+      label: "Review",
+      fields: [],
+    };
+    useArtifactViewMock.mockReturnValue({
+      ...STATIC_VIEW,
+      data: { ...STATIC_VIEW.data, actions_enabled: true, actions: [ACTIONS[0], agent] },
+    });
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Run" }));
+    expect(screen.getByText("Agents and workflows this page runs")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Reviewer" })).toHaveAttribute(
+      "href",
+      "/agents/ag1",
+    );
+    expect(screen.getByRole("menuitem", { name: "Send report" })).toHaveAttribute(
+      "href",
+      "/workflows/w1/runs",
+    );
+  });
+
   it("draws nothing for a page that offers none", () => {
     useArtifactViewMock.mockReturnValue(STATIC_VIEW);
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
-    expect(screen.queryByRole("button", { name: /This page can run/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Workflows" })).not.toBeInTheDocument();
   });
 
   it("points at a run that waits on someone", () => {

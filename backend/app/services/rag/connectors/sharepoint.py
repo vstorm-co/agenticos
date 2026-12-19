@@ -26,31 +26,35 @@ the configured folder or not - makes the next run list the folder again. What it
 lists it then downloads and hashes, and an unchanged file is skipped before it
 is embedded (#990).
 
-**Three hosts, and the token goes to two.** `login.microsoftonline.com` issues
-the token, `graph.microsoft.com` is asked with it, and a file's bytes come from
-the pre-authenticated `*.sharepoint.com` URL Graph hands back for it, fetched
-without the token. A `@odata.nextLink` or a delta link is followed only on Graph.
-None of the three is typed by a source's editor - the site URL only ever becomes
-part of a Graph path - so there is no address for a tenant to aim inside the
-deployment's network, and no `PinnedAsyncClient` is needed.
+**Two hosts, and the token goes to one.** `login.microsoftonline.com` issues
+the token and `graph.microsoft.com` is asked with it - a file's bytes included,
+through the item's `contentStream`. The pre-authenticated (`tempauth`)
+`*.sharepoint.com` URL that `@microsoft.graph.downloadUrl` and a `/content`
+redirect hand out is not used: a tenant can already refuse it with HTTP 401, and
+Microsoft retires it for every tenant on 1 April 2027. Microsoft documents
+`contentStream` only under `beta`, though `v1.0` answers it and the retirement
+notice recommends it; a `v1.0` 404 or 400 on every file points here first. A
+`@odata.nextLink` or a
+delta link is followed only on Graph, and no redirect is followed at all, so the
+token never leaves it. Neither host is typed by a source's editor - the site URL
+only ever becomes part of a Graph path - so there is no address for a tenant to
+aim inside the deployment's network, and no `PinnedAsyncClient` is needed.
 
 Microsoft's national clouds (US Government, China) have other hosts and are not
 supported.
 """
 
-import asyncio
 import logging
 import re
 import time
 from collections import deque
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing
-from dataclasses import dataclass
 from datetime import datetime
-from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import quote, urlsplit
+from uuid import UUID
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -58,13 +62,22 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from app.core.config import settings
 from app.core.exceptions import AppException, BadRequestError, ExternalServiceError, NotFoundError
 from app.core.secret_kinds import EntraAppSecret, SecretKind, StorableSecret
+from app.services.integrations import AccountToken
 from app.services.rag.connectors import (
     BaseSyncConnector,
     ConfigRefusal,
+    ConnectionCheck,
     ConnectorConfig,
     RemoteFile,
     RemoteListing,
+    SourceCredentialRefused,
     WithdrawnFile,
+)
+from app.services.rag.connectors._http import (
+    Retry,
+    retry_after_seconds,
+    with_retries,
+    write_capped,
 )
 
 logger = logging.getLogger(__name__)
@@ -77,8 +90,6 @@ _TIMEOUT = httpx.Timeout(30.0)
 _ATTEMPTS = 4
 _MAX_RETRY_AFTER = 60.0
 _TRANSIENT = frozenset({429, 500, 502, 503, 504})
-_REDIRECTS = frozenset({301, 302, 303, 307, 308})
-_MAX_REDIRECTS = 3
 # A token is renewed this many seconds before Graph would stop accepting it, so
 # a request made just before expiry is not refused half-way through a sync.
 _TOKEN_MARGIN = 300.0
@@ -103,6 +114,12 @@ class SharePointConfig(BaseModel):
     `secret_id` (#937). `site_url` is the one required field: a library defaults
     to the site's own, the folder to the whole library.
     """
+
+    connection_id: UUID | None = Field(
+        default=None,
+        title="Connected Microsoft account",
+        description="An organization connected account. Leave the vault credential empty when using this.",
+    )
 
     site_url: str = Field(
         title="Site URL",
@@ -233,7 +250,6 @@ class _Item(BaseModel):
     folder: dict[str, object] | None = None
     root: dict[str, object] | None = None
     last_modified: datetime | None = Field(default=None, alias="lastModifiedDateTime")
-    download_url: str | None = Field(default=None, alias="@microsoft.graph.downloadUrl")
 
 
 class _Page(BaseModel):
@@ -247,21 +263,13 @@ class _Token(BaseModel):
     expires_in: int
 
 
-@dataclass(frozen=True)
-class _Retry:
-    """A transient answer: try again after `wait` seconds, or `None` for the local backoff."""
-
-    wait: float | None
-
-
 class _ResyncRequired(Exception):
     """A delta link Graph no longer honours (HTTP 410): the library must be listed again."""
 
 
 def _retry_after(value: str | None) -> float | None:
     """Graph's `Retry-After`, which it sends in seconds, capped; `None` when absent."""
-    stripped = (value or "").strip()
-    return min(float(stripped), _MAX_RETRY_AFTER) if stripped.isdigit() else None
+    return retry_after_seconds(value, cap=_MAX_RETRY_AFTER)
 
 
 def _graph_id(value: str) -> str:
@@ -296,6 +304,42 @@ def _error_code(response: httpx.Response) -> str | None:
     return code if isinstance(code, str) and _ERROR_CODE.fullmatch(code) else None
 
 
+def _raise_for_refusal(response: httpx.Response, *, what: str) -> None:
+    """Raise for any Graph answer that is not a 2xx; a redirect is one, and is not followed.
+
+    Raises:
+        NotFoundError: Graph found nothing (404).
+        BadRequestError: Graph refused the app (401, 403).
+        ExternalServiceError: anything else that is not a 2xx.
+    """
+    status = response.status_code
+    if 200 <= status < 300:
+        return
+    if status == 401:
+        raise BadRequestError(
+            message=(
+                f"Microsoft Graph did not accept the app's token for {what}. The app registration "
+                "needs a Microsoft Graph application permission, such as Sites.Selected, with "
+                "administrator consent."
+            )
+        )
+    if status == 403:
+        raise BadRequestError(
+            message=(
+                f"Microsoft Graph denied the app access to {what} ({_error_code(response) or 'HTTP 403'}). "
+                "Grant the app registration read access to this site - Sites.Selected, granted on "
+                "the site - and sync again."
+            ),
+            details={"code": _error_code(response)},
+        )
+    if status == 404:
+        raise NotFoundError(message=f"Microsoft Graph found no {what}.")
+    raise ExternalServiceError(
+        message=f"Microsoft Graph answered HTTP {status} for {what} ({_error_code(response) or 'no code'}).",
+        details={"status": status},
+    )
+
+
 class _Graph:
     """One sync's Microsoft Graph session: the app's token, retries, and which hosts get what.
 
@@ -307,7 +351,7 @@ class _Graph:
     """
 
     def __init__(
-        self, credential: EntraAppSecret, client: httpx.AsyncClient, backoff: float
+        self, credential: EntraAppSecret | AccountToken, client: httpx.AsyncClient, backoff: float
     ) -> None:
         self._credential = credential
         self._client = client
@@ -328,42 +372,18 @@ class _Graph:
             _ResyncRequired: a delta link Graph no longer honours (410).
         """
 
-        async def attempt() -> httpx.Response | _Retry:
+        async def attempt() -> httpx.Response | Retry:
             response = await self._client.get(
                 url, headers={"Authorization": f"Bearer {await self._bearer()}"}
             )
             if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
+                return Retry(_retry_after(response.headers.get("retry-after")))
             return response
 
         response = await self._with_retries(attempt, what=what)
-        status = response.status_code
-        if status == 401:
-            raise BadRequestError(
-                message=(
-                    f"Microsoft Graph did not accept the app's token for {what}. The app registration "
-                    "needs a Microsoft Graph application permission, such as Sites.Selected, with "
-                    "administrator consent."
-                )
-            )
-        if status == 403:
-            raise BadRequestError(
-                message=(
-                    f"Microsoft Graph denied the app access to {what} ({_error_code(response) or 'HTTP 403'}). "
-                    "Grant the app registration read access to this site - Sites.Selected, granted on "
-                    "the site - and sync again."
-                ),
-                details={"code": _error_code(response)},
-            )
-        if status == 404:
-            raise NotFoundError(message=f"Microsoft Graph found no {what}.")
-        if status == 410:
+        if response.status_code == 410:
             raise _ResyncRequired
-        if not 200 <= status < 300:
-            raise ExternalServiceError(
-                message=f"Microsoft Graph answered HTTP {status} for {what} ({_error_code(response) or 'no code'}).",
-                details={"status": status},
-            )
+        _raise_for_refusal(response, what=what)
         try:
             body = response.json()
             return _Page.model_validate(body) if "value" in body else _Item.model_validate(body)
@@ -419,70 +439,28 @@ class _Graph:
         return False
 
     async def download(self, url: str, dest: Path, *, what: str, limit: int) -> None:
-        """Stream a file's pre-authenticated download URL to `dest`, without the token.
+        """Stream a Graph `contentStream` URL to `dest`, with the token, following no redirect.
 
         Raises:
-            BadRequestError: the file is larger than `limit`.
-            ExternalServiceError: the URL is not SharePoint's, or the download failed.
+            NotFoundError: Graph found no such file (404).
+            BadRequestError: Graph refused the app (401, 403), or the file is larger than `limit`.
+            ExternalServiceError: Graph stayed unavailable, or answered anything but a 2xx.
         """
-        target = url
-        for _ in range(_MAX_REDIRECTS + 1):
-            status, location = await self._with_retries(
-                partial(
-                    self._download_once,
-                    self._download_url(target, what=what),
-                    dest,
-                    what=what,
-                    limit=limit,
-                ),
-                what=what,
-            )
-            if 200 <= status < 300:
-                return
-            if status not in _REDIRECTS or location is None:
-                raise ExternalServiceError(
-                    message=f"SharePoint answered HTTP {status} when {what} was downloaded.",
-                    details={"status": status},
-                )
-            # A `Location` may be relative to the URL that answered it.
-            target = urljoin(target, location)
-        raise ExternalServiceError(
-            message=f"SharePoint redirected the download of {what} too many times."
-        )
 
-    async def _download_once(
-        self, url: str, dest: Path, *, what: str, limit: int
-    ) -> tuple[int, str | None] | _Retry:
-        """One download attempt: the status and `Location`, with the body written on a 2xx."""
-        async with self._client.stream("GET", url) as response:
-            if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
-            if not 200 <= response.status_code < 300:
-                return response.status_code, response.headers.get("location")
-            await self._write_capped(response, dest, what=what, limit=limit)
-            return response.status_code, None
+        async def attempt() -> Retry | None:
+            headers = {"Authorization": f"Bearer {await self._bearer()}"}
+            async with self._client.stream("GET", url, headers=headers) as response:
+                if response.status_code in _TRANSIENT:
+                    return Retry(_retry_after(response.headers.get("retry-after")))
+                if not 200 <= response.status_code < 300:
+                    # Read so `_raise_for_refusal` can name Graph's error code; the
+                    # error body is small, and a redirect's is empty.
+                    await response.aread()
+                    _raise_for_refusal(response, what=what)
+                await write_capped(response, dest, what=what, limit=limit)
+                return None
 
-    @staticmethod
-    def _download_url(url: str, *, what: str) -> str:
-        parts = urlsplit(url)
-        if parts.scheme != "https" or not _SITE_HOST.fullmatch(parts.hostname or ""):
-            raise ExternalServiceError(
-                message=f"Microsoft Graph pointed the download of {what} outside SharePoint, so it was not read."
-            )
-        return url
-
-    @staticmethod
-    async def _write_capped(response: httpx.Response, dest: Path, *, what: str, limit: int) -> None:
-        written = 0
-        with dest.open("wb") as handle:
-            async for chunk in response.aiter_bytes():
-                written += len(chunk)
-                if written > limit:
-                    raise BadRequestError(
-                        message=f"{what} is larger than the {limit // _MIB} MB a synced file may be.",
-                        details={"limit_bytes": limit},
-                    )
-                handle.write(chunk)
+        await self._with_retries(attempt, what=what)
 
     async def _bearer(self) -> str:
         """The app's Graph token, signed in for once and renewed shortly before it expires.
@@ -491,6 +469,8 @@ class _Graph:
             BadRequestError: Entra refused the tenant, the app or its secret.
             ExternalServiceError: Entra stayed unavailable.
         """
+        if isinstance(self._credential, AccountToken):
+            return (await self._credential.current_token()).get_secret_value()
         if self._token is not None and time.monotonic() < self._token_expires_at:
             return self._token
         credential = self._credential
@@ -501,24 +481,21 @@ class _Graph:
             "scope": _SCOPE,
         }
 
-        async def attempt() -> httpx.Response | _Retry:
+        async def attempt() -> httpx.Response | Retry:
             response = await self._client.post(
                 f"{LOGIN}/{credential.tenant_id}/oauth2/v2.0/token", data=form
             )
             if response.status_code in _TRANSIENT:
-                return _Retry(_retry_after(response.headers.get("retry-after")))
+                return Retry(_retry_after(response.headers.get("retry-after")))
             return response
 
         response = await self._with_retries(attempt, what="signing in to Microsoft Entra")
         if response.status_code in (400, 401):
             code = _error_code(response) or f"HTTP {response.status_code}"
-            raise BadRequestError(
-                message=(
-                    f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
-                    "tenant id, the client id and the client secret in the Vault, and whether the "
-                    "secret has expired."
-                ),
-                details={"code": _error_code(response)},
+            raise SourceCredentialRefused(
+                f"Microsoft Entra refused the app registration's credentials ({code}). Check the "
+                "tenant id, the client id and the client secret in the Vault, and whether the "
+                "secret has expired."
             )
         if response.status_code != 200:
             raise ExternalServiceError(
@@ -536,38 +513,11 @@ class _Graph:
         return self._token
 
     async def _with_retries[T](
-        self, attempt: Callable[[], Awaitable[T | _Retry]], *, what: str
+        self, attempt: Callable[[], Awaitable[T | Retry]], *, what: str
     ) -> T:
-        """Run `attempt` until it answers, a transient failure `_ATTEMPTS` times at most.
-
-        Raises:
-            ExternalServiceError: the last attempt was still transient.
-        """
-        number = 1
-        while True:
-            backoff = self._backoff * 2 ** (number - 1)
-            try:
-                outcome = await attempt()
-            except httpx.TransportError as exc:
-                if number == _ATTEMPTS:
-                    raise ExternalServiceError(
-                        message=f"Microsoft 365 could not be reached for {what} ({type(exc).__name__})."
-                    ) from exc
-                wait = backoff
-            else:
-                if not isinstance(outcome, _Retry):
-                    return outcome
-                if number == _ATTEMPTS:
-                    raise ExternalServiceError(
-                        message=(
-                            f"Microsoft 365 stayed unavailable or kept throttling {what} after "
-                            f"{_ATTEMPTS} attempts."
-                        )
-                    )
-                wait = backoff if outcome.wait is None else outcome.wait
-            logger.info("Retrying %s after a transient failure (attempt %d)", what, number)
-            await asyncio.sleep(wait)
-            number += 1
+        return await with_retries(
+            attempt, attempts=_ATTEMPTS, backoff=self._backoff, service="Microsoft 365", what=what
+        )
 
 
 class SharePointConnector(BaseSyncConnector):
@@ -699,24 +649,24 @@ class SharePointConnector(BaseSyncConnector):
         config: ConnectorConfig,
         credential: StorableSecret | None,
     ) -> None:
-        """Download one file to the path the base class chose.
+        """Download one file to the path the base class chose, through Graph's `contentStream`.
 
-        The item is read again rather than trusted from the listing: its
-        download URL lives about an hour, and a file deleted since the listing
-        is not a failure but a file the library no longer holds.
+        The item is read again rather than trusted from the listing: its size
+        may have changed, and a file deleted since the listing is not a failure
+        but a file the library no longer holds.
         """
         graph = self._session(credential)
         drive_id, _, item_id = file.source_path.removeprefix("sharepoint://").partition("/")
+        item_url = f"{GRAPH}/drives/{_graph_id(drive_id)}/items/{_graph_id(item_id)}"
+        withdrawn = f"{file.name} was deleted from the library before it was read."
         try:
+            # Selected, so Graph does not mint a `tempauth` download URL nobody reads.
             item = await graph.item(
-                f"{GRAPH}/drives/{_graph_id(drive_id)}/items/{_graph_id(item_id)}",
-                what=f"the file {file.name}",
+                f"{item_url}?$select=id,size,file", what=f"the file {file.name}"
             )
         except NotFoundError:
-            raise WithdrawnFile(
-                f"{file.name} was deleted from the library before it was read."
-            ) from None
-        if item.file is None or not item.download_url:
+            raise WithdrawnFile(withdrawn) from None
+        if item.file is None:
             raise WithdrawnFile(f"{file.name} is no longer a file SharePoint can download.")
         limit = settings.MAX_UPLOAD_SIZE_MB * _MIB
         if item.size is not None and item.size > limit:
@@ -727,7 +677,29 @@ class SharePointConnector(BaseSyncConnector):
                 ),
                 details={"size_bytes": item.size, "limit_bytes": limit},
             )
-        await graph.download(item.download_url, dest_path, what=file.name, limit=limit)
+        try:
+            await graph.download(
+                f"{item_url}/contentStream", dest_path, what=file.name, limit=limit
+            )
+        except NotFoundError:
+            raise WithdrawnFile(withdrawn) from None
+
+    async def check(
+        self, config: ConnectorConfig, credential: StorableSecret | None
+    ) -> ConnectionCheck:
+        """Sign in, then find the library and the start folder, as a sync would.
+
+        Each refusal along the way is a finding, so the person sees why before
+        saving rather than in a sync log.
+        """
+        parsed = SharePointConfig.model_validate(config)
+        try:
+            graph = self._session(credential)
+            drive_id = await self._drive_id(graph, parsed)
+            await self._start_folder(graph, drive_id, parsed)
+        except AppException as exc:
+            return ConnectionCheck(ok=False, findings=[exc.message])
+        return ConnectionCheck(ok=True)
 
     async def aclose(self) -> None:
         """End the Graph session. Safe to call twice, and before one was opened."""
@@ -749,7 +721,9 @@ class SharePointConnector(BaseSyncConnector):
                     "and choose it as the source's credential."
                 )
             )
-        if not isinstance(credential, EntraAppSecret):
+        if not isinstance(credential, EntraAppSecret) and not (
+            isinstance(credential, AccountToken) and credential.provider == "microsoft"
+        ):
             raise BadRequestError(
                 message="A SharePoint source needs a Microsoft Entra app credential, and the one it names is not one."
             )

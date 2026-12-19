@@ -61,6 +61,7 @@ GATING_JOBS = (
     "test-frontend",
     "docs",
     "security",
+    "parsing-eval",
 )
 
 # Commands that prepare a runner rather than check anything. They have no place in

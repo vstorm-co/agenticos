@@ -157,6 +157,17 @@ export function parseCurl(command: string): ParsedCurl | CurlProblem {
     } else if (WITH_VALUE.has(flag)) {
       index += 1;
       value = words[index];
+    } else if (
+      // curl glues a short option to its value (`-XPUT`, `-d{...}`). A boolean
+      // cluster such as `-sS` is longer than two characters too, but its first
+      // two are not a flag that takes a value, so it stays one ignored word.
+      flag.length > 2 &&
+      flag.startsWith("-") &&
+      !flag.startsWith("--") &&
+      WITH_VALUE.has(flag.slice(0, 2))
+    ) {
+      value = flag.slice(2);
+      flag = flag.slice(0, 2);
     }
     if (!flag.startsWith("-")) {
       url ??= flag;

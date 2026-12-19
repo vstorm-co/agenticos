@@ -7,34 +7,25 @@ afterEach(() => vi.restoreAllMocks());
 function panel(onClose = vi.fn(), contained = false) {
   return render(
     <ChatSidePanel label="Files" panelId="test-panel" contained={contained} onClose={onClose}>
-      {({ fullscreen, toggleFullscreen }) => (
-        <>
-          <ChatPanelHeader
-            title="Files"
-            icon={<span aria-hidden />}
-            closeLabel="Close files"
-            onClose={onClose}
-            fullscreen={fullscreen}
-            toggleFullscreen={toggleFullscreen}
-            actions={<button>Download</button>}
-            subtitle="Personal workspace"
-          />
-          <button>Open file</button>
-        </>
-      )}
+      <ChatPanelHeader
+        title="Files"
+        icon={<span aria-hidden />}
+        closeLabel="Close files"
+        onClose={onClose}
+        actions={<button>Download</button>}
+        subtitle="Personal workspace"
+      />
+      <button>Open file</button>
     </ChatSidePanel>,
   );
 }
-it("shares keyboard resizing, expansion and one close action", async () => {
+it("shares keyboard resizing and one close action, with no maximise toggle", async () => {
   const close = vi.fn();
   const view = panel(close);
   expect(screen.getByRole("complementary", { name: "Files" })).toHaveAttribute("id", "test-panel");
   fireEvent.keyDown(screen.getByRole("separator"), { key: "ArrowLeft" });
   expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "57");
-  await userEvent.click(screen.getByRole("button", { name: "Maximize" }));
-  expect(screen.queryByRole("separator")).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Back beside the chat" }));
-  expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "57");
+  expect(screen.queryByRole("button", { name: "Maximize" })).toBeNull();
   expect(screen.getByText("Personal workspace")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Close files" }));
   expect(close).toHaveBeenCalledOnce();
@@ -90,16 +81,7 @@ it("does not take focus back after the reader moved elsewhere", () => {
 it("keeps an embedded panel within its conversation and permits a bare header", () => {
   const view = render(
     <ChatSidePanel label="Sources" contained onClose={vi.fn()}>
-      {({ fullscreen, toggleFullscreen }) => (
-        <ChatPanelHeader
-          title="Sources"
-          icon={null}
-          closeLabel="Close sources"
-          onClose={vi.fn()}
-          fullscreen={fullscreen}
-          toggleFullscreen={toggleFullscreen}
-        />
-      )}
+      <ChatPanelHeader title="Sources" icon={null} closeLabel="Close sources" onClose={vi.fn()} />
     </ChatSidePanel>,
   );
   expect(view.container.querySelector("aside")).toHaveClass("absolute");

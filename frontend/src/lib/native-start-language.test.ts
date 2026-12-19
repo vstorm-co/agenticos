@@ -12,6 +12,7 @@ it("recognizes supported languages without accepting a URL as a locale", () => {
   expect(languageOf("TR-tr")).toBe("tr");
   expect(languageOf("nl-BE")).toBe("nl");
   expect(languageOf("uk-UA")).toBe("uk");
+  expect(languageOf("VI-vn")).toBe("vi");
   expect(languageOf("https://example.com")).toBe("en");
   expect(translated("Get started", "pl")).toBe("Zacznij");
   expect(translated(" Get started ", "pl")).toBe(" Zacznij ");
@@ -47,7 +48,7 @@ it("uses Ukrainian system preferences in the native start", async () => {
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
 });
 
-it.each(["pl", "de", "tr", "pt", "nl", "uk"] as const)(
+it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi"] as const)(
   "translates the complete native catalog in %s",
   (locale) => {
     for (const [source, translations] of Object.entries(TRANSLATIONS)) {
@@ -56,3 +57,16 @@ it.each(["pl", "de", "tr", "pt", "nl", "uk"] as const)(
     }
   },
 );
+
+it("keeps Vietnamese native copy and connection language together", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("vi-VN");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="vi">Tiếng Việt</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+  await startLanguage(invoke);
+  expect(document.documentElement.lang).toBe("vi");
+  expect(document.querySelector("h1")?.textContent).toBe("Bắt đầu");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "vi" });
+  expect(translated("Continue setup", "vi")).toBe("Tiếp tục thiết lập");
+  expect(translated("Your workspace could not start", "vi")).toBe("Không khởi động được workspace");
+});

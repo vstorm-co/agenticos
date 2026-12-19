@@ -2,8 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { useStart } from "@/hooks/use-start";
 import { useChanged } from "@/hooks/use-changed";
 import { useOrganizations, useOrganizationList } from "@/hooks/use-organizations";
@@ -12,23 +10,21 @@ import { START_SCOPES, type Onboarding, type StartScope } from "@/lib/onboarding
 import {
   availableStartScopes,
   canReviewStartScope,
-  personalStartStep,
   scopeForStartStep,
 } from "@/lib/onboarding/scopes";
 import { setUrlParam } from "@/lib/utils";
-import { Button } from "@/components/ui";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
+import { quickStepFrom } from "@/lib/onboarding/quick-start";
+import { StartQuickSetup } from "./start-quick-setup";
+import { StartQuickReview } from "./start-quick-summary";
 import { StartScopeProvider } from "./start-scope-context";
-import { StartScopeProgress } from "./start-scope-progress";
 import { StartSharedJourney } from "./start-shared-journey";
-import { StartPreferences } from "./start-preferences";
 import { StartMember } from "./start-member";
-import styles from "./administration.module.css";
 import { StartSkeleton } from "./start-skeleton";
-import { rememberStartPosition } from "./start-position";
 
 /** Selection reviews earlier stages; server state determines which stage is still required. */
 export function StartScopedHub({ data, children }: { data: Onboarding; children?: ReactNode }) {
-  const t = useTranslations("start.scopes");
   const state = useStart();
   const { activeOrg, switchOrg } = useOrganizations();
   const organizations = useOrganizationList();
@@ -42,12 +38,25 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
   const [review, setReview] = useState<StartScope | null>(() =>
     requested && canReviewStartScope(scopes, requested) ? requested : required,
   );
-  const [preferencesDone, setPreferencesDone] = useState(false);
+  const appAdmin = useAuthStore((store) => store.user?.is_app_admin === true);
+  const { can } = usePermissions();
+  // Whoever sets up the deployment or an organization has the conversation,
+  // in chapters by role, not the three stages. Sticky once chosen: its last
+  // step records every stage finished and must stay on screen while the
+  // person picks a task. An explicit `start-scope` (the Finish setup list's
+  // links) opens the full stage instead, and `change` is the finished
+  // setup's summary changing one answer.
+  const [quick] = useState(
+    () =>
+      (appAdmin || can(Perm.orgSettings)) &&
+      !search.has("start-scope") &&
+      !search.has("change") &&
+      (quickStepFrom(search.get("start-step")) !== null ||
+        required === "deployment" ||
+        required === "organization"),
+  );
   const changed = useChanged(`${userId}:${data.organization_id}`);
-  if (changed) {
-    setReview(required);
-    setPreferencesDone(false);
-  }
+  if (changed) setReview(required);
   if (review && !canReviewStartScope(scopes, review)) setReview(required);
   const current = review && canReviewStartScope(scopes, review) ? review : required;
   const reviewingComplete =
@@ -80,19 +89,10 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
       },
     );
   }
-  const personal = scopes.find((scope) => scope.scope === "personal");
-  const requestedPersonal =
-    search.get("workspace") === data.organization_id
-      ? personalStartStep(search.get("start-step"))
-      : null;
-  const resume =
-    requestedPersonal ?? personalStartStep(personal?.current_step ?? data.current_step);
-  const preferences =
-    current === "personal" &&
-    !preferencesDone &&
-    (requestedPersonal?.startsWith("preferences.") ||
-      (!data.completed && !resume?.startsWith("member.")));
-  if (!userId || activeOrg?.id !== data.organization_id) return <StartSkeleton view="workspace" />;
+  if (!userId || activeOrg?.id !== data.organization_id)
+    return (
+      <StartSkeleton view={quick ? "quick" : current === "personal" ? "member" : "workspace"} />
+    );
   return (
     <StartScopeProvider
       value={{
@@ -111,18 +111,12 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           : undefined,
       }}
     >
-      {children}
-      {current === null ? (
-        <div className={styles.shell}>
-          <div className={styles.frame}>
-            <StartScopeProgress />
-            <h1 className="text-2xl font-semibold">{t("allDoneTitle")}</h1>
-            <p className="text-muted-foreground mt-3">{t("allDoneHint")}</p>
-            <Button asChild className="mt-6">
-              <Link href="/chat">{t("openApp")}</Link>
-            </Button>
-          </div>
-        </div>
+      {/* A conversation fills the screen, so it places the slot itself. */}
+      {!quick && current !== null && current !== "personal" && children}
+      {quick ? (
+        <StartQuickSetup data={data} notice={children} />
+      ) : current === null ? (
+        <StartQuickReview data={data} notice={children} />
       ) : current !== "personal" ? (
         <StartSharedJourney
           key={`${userId}:${data.organization_id}:${current}`}
@@ -134,26 +128,8 @@ export function StartScopedHub({ data, children }: { data: Onboarding; children?
           onComplete={complete}
           pending={state.saveScope.isPending}
         />
-      ) : preferences ? (
-        <StartPreferences
-          initialStage={resume === "preferences.appearance" ? "appearance" : "language"}
-          continuing={state.save.isPending}
-          onContinue={() =>
-            state.save.mutate(
-              { current_step: "member.welcome" },
-              {
-                onSuccess: () => {
-                  if (owns()) {
-                    setPreferencesDone(true);
-                    rememberStartPosition("member.welcome", data.organization_id, "personal");
-                  }
-                },
-              },
-            )
-          }
-        />
       ) : (
-        <StartMember key={`${userId}:${data.organization_id}`} data={data} resumeStep={resume} />
+        <StartMember key={`${userId}:${data.organization_id}`} data={data} notice={children} />
       )}
     </StartScopeProvider>
   );

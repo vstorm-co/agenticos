@@ -1,5 +1,5 @@
 ---
-source_sha: "10b9dc4e266d"
+source_sha: "1accf3382ed5"
 ---
 
 # Einen Sync-Connector hinzufügen { #add-a-sync-connector }
@@ -122,6 +122,31 @@ beantworten kann, die sie stellt. `GitConnector` in
 |------|---------|---------------------|
 | `remote_version(config, credential, previous)` | `None`: jeder Lauf listet auf | Die Quelle kann günstig sagen, auf welchem Stand ihr gesamter Inhalt ist, etwa ein Commit oder ein Change-Token. Nach einem Lauf ohne fehlgeschlagene Datei speichert der Sync den Wert zusammen mit einem Fingerabdruck der Konfiguration. Der nächste Lauf, der dasselbe Paar vorfindet, hält vor `list_files()` an. Der Wert muss sich ändern, sobald sich eine aufgelistete Datei oder die Auflistung selbst geändert haben könnte. `previous` ist der Wert, den der letzte saubere Lauf unter derselben Konfiguration gespeichert hat, oder `None`. Eine Quelle, die nur melden kann, was sich *seit* einem Punkt geändert hat, etwa ein Graph-Delta-Link, antwortet mit `previous`, wenn sich nichts geändert hat. |
 | `aclose()` | nichts | Der Connector hält zwischen `list_files()` und den Downloads etwas vor, etwa einen Klon oder eine Session. Es wird aufgerufen, sobald der Sync vorbei ist, ob er erfolgreich war oder nicht. |
+
+### Was ein Connector sonst noch melden kann { #what-else-a-connector-can-report }
+
+`DropboxConnector` in `app/services/rag/connectors/dropbox.py` nutzt jedes davon:
+
+- **`RemoteFile.revision`**: ein Wert, der sich ändert, wenn sich der Inhalt der
+  Datei ändert, und nicht, wenn sie umbenannt oder verschoben wird. Eine Datei,
+  deren Revision der gespeicherten gleicht, wird vor dem Download übersprungen.
+  `None` heißt unbekannt, und die Datei wird heruntergeladen und gehasht.
+- **`check(config, credential)`**: die Quelle so erreichen, wie ein Sync es täte,
+  und ein `ConnectionCheck` zurückgeben, dessen `findings` Ihre eigenen Sätze
+  sind. Der Assistent bietet **Test connection** nur für einen Connector an, der
+  es überschreibt.
+- **`SourceCredentialRefused`**: auslösen, wenn der Dienst die Zugangsdaten
+  ablehnt. Der Sync hält an, entfernt nichts und markiert die Quelle, bis sich ein
+  Sync wieder anmeldet.
+- **`SourceChangedDuringSync`**: auslösen, wenn sich die Quelle selbst während des
+  Laufs geändert hat, sodass jede weitere Datei auf dieselbe Weise scheitern würde.
+
+Eine `remote_version` muss alles nennen, wovon ein gespeicherter Cursor abhängt.
+Dropbox stellt einen Cursor pro Ordner aus, und ein Cursor, der unter einer
+Path-Root ausgestellt wurde (`Dropbox-API-Path-Root`, das der Team space sendet),
+gilt unter keiner anderen. Deshalb nennt die Version den Bereich und die Root
+zusammen mit den Cursorn, und eine Version aus einem anderen Bereich oder einer
+anderen Root zählt als kein vorheriger Lauf.
 
 ## Schritt für Schritt: ein Notion-Connector { #step-by-step-a-notion-connector }
 

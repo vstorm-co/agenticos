@@ -324,6 +324,7 @@ class TestRefusalsSpendNothing:
                 requires_key=True,
                 organization_id=_ORG,
                 id=uuid.uuid4(),
+                price_per_million_tokens=None,
             )
         )
 
@@ -528,6 +529,28 @@ class TestAProbeOfAKnowledgeBase:
 
         assert (await service.estimate_kb_change(_ctx(), kb.id)).calls == 1
 
+    async def test_each_chunk_is_re_embedded_as_the_text_it_was_stored_from(
+        self, identity: TargetIdentity
+    ) -> None:
+        """A chunk marked with the rules loses its address; one stored before keeps it."""
+        kb = _kb()
+        linked = "Prices are on [the pricing page](https://example.com/pricing)."
+        stored = [
+            StoredChunk(content=linked, embedding=[1.0, 0.0]),
+            StoredChunk(content=linked + " Updated.", embedding=[0.0, 1.0], embedding_text=2),
+        ]
+        by_text = {linked: [1.0, 0.0], "Prices are on the pricing page. Updated.": [0.0, 1.0]}
+
+        with patch(
+            _EMBED, new=AsyncMock(side_effect=lambda **kwargs: by_text[kwargs["text"]])
+        ) as embed:
+            result = await _service(_store(**{kb.collection_name: stored}), kb).probe_kb_change(
+                _ctx(), kb.id, KbEmbeddingProbeRequest()
+            )
+
+        assert result.passed
+        assert [call.kwargs["text"] for call in embed.await_args_list] == list(by_text)
+
     async def test_only_what_the_request_names_is_proposed(self, identity: TargetIdentity) -> None:
         kb = _kb()
         service = _service(_store(), kb)
@@ -551,8 +574,26 @@ class TestAProbeOfAConnection:
             "secret_id": None,
             "requires_key": False,
             "organization_id": _ORG,
+            "price_per_million_tokens": None,
         }
         return SimpleNamespace(**(fields | overrides))
+
+    @pytest.mark.security
+    async def test_a_builder_cannot_test_a_new_address_at_an_existing_rate(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        row = self._connection(requires_key=True, price_per_million_tokens=Decimal("0"))
+        service = _service(_store())
+        builder = AuthContext(user_id=uuid.uuid4(), organization_id=_ORG, role="builder")
+        monkeypatch.setattr(service.connections, "_editable", AsyncMock(return_value=row))
+        with (
+            patch(_EMBED, new=AsyncMock()) as embed,
+            pytest.raises(AuthorizationError, match="budgets:manage"),
+        ):
+            await service.probe_connection_change(
+                builder, row.id, ConnectionProbeRequest(base_url="https://replacement.example/v1")
+            )
+        embed.assert_not_awaited()
 
     async def test_a_deployment_connection_probes_every_base_across_organizations_in_its_own_scope(
         self, identity: TargetIdentity, monkeypatch: pytest.MonkeyPatch

@@ -22,6 +22,7 @@ import {
   Input,
   Label,
 } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import { CategoryInput, categorySuggestions } from "@/components/skills/category-input";
 import { FileEditor } from "@/components/files";
 import { FileTree, formatSize, NewFileForm, UploadButton } from "@/components/skills/skill-files";
@@ -29,10 +30,9 @@ import { buildTree } from "@/lib/file-tree";
 import { readsAsText, resolveFileKind } from "@/lib/file-kinds";
 import { cn } from "@/lib/utils";
 import { useSkills } from "@/hooks";
-import { apiClient } from "@/lib/api-client";
 import { submitFailure } from "@/lib/api-error";
 import { useTranslations } from "next-intl";
-import { DIALOG_CANVAS, DIALOG_FILL } from "@/lib/dialog-sizes";
+import { DIALOG_BROAD } from "@/lib/dialog-sizes";
 
 /** What the backend accepts, so an over-long value is refused before it is sent. */
 const MAX_NAME = 64;
@@ -82,6 +82,14 @@ interface CreateSkillDialogProps {
 const PHONE_SCROLLS = "max-md:overflow-y-auto";
 
 /**
+ * A fixed height, because the editor pane is the body and a pane that grows
+ * with its text would make the dialog jump - but a height sized to the form,
+ * not the window: a create dialog that fills the screen reads as a page.
+ */
+const EDITOR_HEIGHT =
+  "flex h-[min(var(--dialog-available-height),46rem)] min-h-0 flex-col overflow-hidden max-sm:h-[var(--dialog-available-height)] max-sm:p-4";
+
+/**
  * New skill, laid out as the editor it becomes.
  *
  * The same arrangement as `SkillWorkbench`, deliberately: a strip of facts on
@@ -91,10 +99,8 @@ const PHONE_SCROLLS = "max-md:overflow-y-auto";
  * nothing like the first - and the create form was the only place in the
  * product where a skill did not look like a folder.
  *
- * What differs from the workbench is only what cannot exist yet: the name is
- * editable here because it is being chosen, there is no Enabled switch because
- * the files are local File objects held until
- * the skill exists to attach them to.
+ * The name is still editable. Files stay local until the server can save
+ * them with the instructions in one version under creation permission.
  */
 export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkillDialogProps) {
   const tErrors = useTranslations("errors");
@@ -105,15 +111,11 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   const [audience, setAudience] = useState<Audience>(EVERYONE);
   const [category, setCategory] = useState("");
   const [content, setContent] = useState("");
-  // Held until the skill exists. A dropped folder is the common way a skill
-  // arrives, and making somebody create an empty one first to attach it is the
-  // step this avoids.
   const [files, setFiles] = useState<File[]>([]);
   // `null` is the body. Every other value is a pending file's path.
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const [submitting, setSubmitting] = useState(false);
 
   const setters: Record<Field, (value: string) => void> = {
     name: setName,
@@ -152,13 +154,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   );
   const selected = files.find((file) => pathOf(file) === openPath) ?? null;
 
-  /** The same multipart write the editor's upload makes, once the id exists. */
-  async function uploadFiles(skillId: string, picked: File[]) {
-    await apiClient.uploadMany(`/skills/${skillId}/resources/upload`, picked, pathOf);
-  }
-
   async function handleCreate() {
-    setSubmitting(true);
     try {
       const skill = await create.mutateAsync({
         name: normalizeIdentifier(name),
@@ -168,14 +164,8 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
         // string but takes null as uncategorized.
         category: category.trim() === "" ? null : category.trim(),
         ...audiencePayload(audience),
+        files,
       });
-      // Files go up after the skill exists, because a resource hangs off a
-      // skill id - there is nothing to attach them to before this point. A
-      // failure here leaves the skill created and says so, rather than
-      // pretending nothing happened and leaving a half-made one behind.
-      if (files.length > 0) {
-        await uploadFiles(skill.id, files);
-      }
       setName("");
       setDescription("");
       setCategory("");
@@ -198,23 +188,26 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
       );
       setErrors(failure.fields);
       if (failure.toast) toast.error(failure.toast);
-    } finally {
-      setSubmitting(false);
     }
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn(DIALOG_FILL, DIALOG_CANVAS, PHONE_SCROLLS)}>
+      <DialogContent className={cn(DIALOG_BROAD, EDITOR_HEIGHT, PHONE_SCROLLS)}>
         <DialogHeader>
           <DialogTitle>{t("newSkill")}</DialogTitle>
           <DialogDescription>{t("availableEveryAgentOrganization")}</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-h-0 flex-1 flex-col gap-3 max-md:flex-none">
-          <div className="flex flex-wrap items-start gap-4 rounded-md border p-3">
-            <div className="w-full shrink-0 space-y-1.5 md:w-56" data-tour="skill-dialog-name">
-              <Label htmlFor="new-skill-name">{t("name")}</Label>
+          {/* One row of three fields on a wide screen, no frame round them: the
+              dialog is the frame, and the explanations wait behind each label's
+              mark rather than running five lines under a narrow field. */}
+          <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)_12rem]">
+            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-name">
+              <FieldLabel htmlFor="new-skill-name" help={t("howModelRefersSkill")}>
+                {t("name")}
+              </FieldLabel>
               <Input
                 id="new-skill-name"
                 data-initial-focus
@@ -233,27 +226,31 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 className="font-mono"
                 aria-invalid={errors.name ? true : undefined}
               />
-              <div id="new-skill-name-hint">
-                <FieldNote error={errors.name}>{t("howModelRefersSkill")}</FieldNote>
-              </div>
+              <FieldNote id="new-skill-name-hint" error={errors.name}>
+                {t("howModelRefersSkill")}
+              </FieldNote>
             </div>
-            <div
-              className="min-w-0 flex-1 basis-72 space-y-1.5"
-              data-tour="skill-dialog-description"
-            >
-              <Label htmlFor="new-skill-description">{t("description")}</Label>
+            <div className="min-w-0 space-y-1.5" data-tour="skill-dialog-description">
+              <FieldLabel htmlFor="new-skill-description" help={t("onlyPartModelReads")}>
+                {t("description")}
+              </FieldLabel>
               <Input
                 id="new-skill-description"
                 value={description}
                 onChange={(event) => edit("description", event.target.value)}
                 placeholder={t("howRefundsTheirExceptions")}
                 maxLength={MAX_DESCRIPTION}
+                aria-describedby="new-skill-description-hint"
                 aria-invalid={errors.description ? true : undefined}
               />
-              <FieldNote error={errors.description}>{t("onlyPartModelReads")}</FieldNote>
+              <FieldNote id="new-skill-description-hint" error={errors.description}>
+                {t("onlyPartModelReads")}
+              </FieldNote>
             </div>
-            <div className="w-full shrink-0 space-y-1.5 md:w-56">
-              <Label htmlFor="new-skill-category">{t("category")}</Label>
+            <div className="min-w-0 space-y-1.5">
+              <FieldLabel htmlFor="new-skill-category" help={t("optionalGroupsListingNever")}>
+                {t("category")}
+              </FieldLabel>
               <CategoryInput
                 id="new-skill-category"
                 value={category}
@@ -261,7 +258,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                 suggestions={categorySuggestions(categories, suggestedCategories)}
                 maxLength={MAX_CATEGORY}
               />
-              <FieldNote error={errors.category}>{t("optionalGroupsListingNever")}</FieldNote>
+              <FieldNote error={errors.category} />
             </div>
           </div>
 
@@ -331,7 +328,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   onCancel={() => setAdding(false)}
                   onSubmit={(draft) => {
                     // A typed draft becomes a File so it rides the same upload
-                    // as a picked one once the skill exists.
+                    // as a picked one at creation.
                     addFiles([new File([draft.content], draft.name, { type: "text/plain" })]);
                     setAdding(false);
                     setOpenPath(draft.name);
@@ -354,14 +351,9 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
                   placeholder={t("bodyPlaceholder")}
                   onChange={(next) => edit("content", next)}
                   footer={
-                    <p
-                      className={cn(
-                        "text-xs",
-                        errors.content ? "text-destructive" : "text-muted-foreground",
-                      )}
-                    >
-                      {errors.content ?? t("markdownYouCanFill")}
-                    </p>
+                    errors.content ? (
+                      <p className="text-destructive text-xs">{errors.content}</p>
+                    ) : undefined
                   }
                 />
               )}
@@ -374,7 +366,7 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
             </Button>
             <Button
               onClick={handleCreate}
-              loading={submitting || create.isPending}
+              loading={create.isPending}
               disabled={!name.trim() || !description.trim()}
               data-tour="skill-dialog-create"
             >
@@ -387,10 +379,49 @@ export function CreateSkillDialog({ open, onOpenChange, onCreated }: CreateSkill
   );
 }
 
-/** A field's helper line, or the refusal that replaced it. */
-function FieldNote({ error, children }: { error?: string; children: React.ReactNode }) {
-  if (error) return <p className="text-destructive text-xs">{error}</p>;
-  return <p className="text-muted-foreground text-xs">{children}</p>;
+/** A field's label, with its explanation behind the info mark beside it. */
+function FieldLabel({
+  htmlFor,
+  help,
+  children,
+}: {
+  htmlFor: string;
+  help: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-6 items-center gap-1">
+      <Label htmlFor={htmlFor}>{children}</Label>
+      <ContextHelp>{help}</ContextHelp>
+    </div>
+  );
+}
+
+/**
+ * The refusal under a field, or - for assistive technology only - the
+ * explanation its info mark holds, so the field still describes itself.
+ */
+function FieldNote({
+  id,
+  error,
+  children,
+}: {
+  id?: string;
+  error?: string;
+  children?: React.ReactNode;
+}) {
+  if (error)
+    return (
+      <p id={id} className="text-destructive text-xs">
+        {error}
+      </p>
+    );
+  if (!children) return null;
+  return (
+    <p id={id} className="sr-only">
+      {children}
+    </p>
+  );
 }
 
 /**

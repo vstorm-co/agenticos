@@ -109,6 +109,30 @@ and a connector overrides one when its source can answer the question it asks.
 | `remote_version(config, credential, previous)` | `None`: every run lists | The source can say cheaply what its whole content is at, such as a commit or a change token. After a run with nothing failed, the sync stores the value with a fingerprint of the configuration. The next run that finds the same pair stops before `list_files()`. The value must change whenever any listed file, or the listing itself, could have changed. `previous` is the value the last clean run stored under the same configuration, or `None`. A source that can only report what changed *since* a point, such as a Graph delta link, answers `previous` back when nothing has changed. |
 | `aclose()` | nothing | The connector keeps something between `list_files()` and the downloads, such as a clone or a session. It is called once the sync is over, whether the sync succeeded or not. |
 
+### What else a connector can report
+
+`DropboxConnector` in `app/services/rag/connectors/dropbox.py` uses each of
+these:
+
+- **`RemoteFile.revision`**: a value that changes when the file's content does,
+  and not when it is renamed or moved. A file whose revision equals the stored
+  one is skipped before the download. `None` means unknown, and the file is
+  downloaded and hashed.
+- **`check(config, credential)`**: reach the source as a sync would and return a
+  `ConnectionCheck` whose `findings` are your own sentences. The wizard offers
+  **Test connection** only for a connector that overrides it.
+- **`SourceCredentialRefused`**: raise it when the service refuses the
+  credential. The sync stops, removes nothing, and flags the source until a sync
+  signs in again.
+- **`SourceChangedDuringSync`**: raise it when the source itself changed under
+  the run, so every later file would fail the same way.
+
+A `remote_version` must name everything a stored cursor depends on. Dropbox
+issues a cursor per folder, and a cursor issued under one path root
+(`Dropbox-API-Path-Root`, which the team space sends) is not valid under another.
+So the version names the space and the root with the cursors, and a version from
+another space or root counts as no previous run.
+
 ## Step by step: a Notion connector
 
 This example implements a Notion connector that fetches pages from a Notion

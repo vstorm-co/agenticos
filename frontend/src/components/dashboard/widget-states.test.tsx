@@ -1,16 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { WidgetEmptyBody, WidgetErrorBody } from "./widget-states";
 
-it("keeps empty-state guidance available behind its summary", async () => {
+it("shows an empty card's guidance without folding it away", () => {
   const { container } = render(
     <WidgetEmptyBody title="No runs yet" description="Start an agent to see its runs." />,
   );
-  const summary = screen.getByText("No runs yet");
-  expect(container.querySelector("details")).not.toHaveAttribute("open");
-  await userEvent.click(summary);
-  expect(container.querySelector("details")).toHaveAttribute("open");
+  expect(container.querySelector("details")).toBeNull();
+  expect(screen.getByText("No runs yet")).toBeVisible();
   expect(screen.getByText("Start an agent to see its runs.")).toBeVisible();
 });
 

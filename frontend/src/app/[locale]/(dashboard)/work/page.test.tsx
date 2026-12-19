@@ -33,29 +33,21 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("WorkPage", () => {
-  it("measures one shared selection marker while keeping task counts and pressed state", async () => {
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(96);
-    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      return this.textContent?.startsWith("History") ? 120 : 0;
-    });
+  it("draws its views as the page's tabs above the card, keeping the task counts", async () => {
     render(<WorkPage />);
-    const strip = screen.getByRole("group", { name: "Background work" });
-    const active = screen.getByRole("button", { name: /In progress/ });
-    const history = screen.getByRole("button", { name: /History/ });
-    expect(strip).toHaveAttribute("data-tab-indicator", "line");
-    expect(strip).toHaveAttribute("data-indicator-ready");
-    expect(strip.style.getPropertyValue("--tab-x")).toBe("0px");
-    expect(strip.style.getPropertyValue("--tab-width")).toBe("96px");
-    expect(active).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("tablist", { name: "Background work" })).toHaveAttribute(
+      "data-tab-indicator",
+      "line",
+    );
+    const active = screen.getByRole("tab", { name: /In progress/ });
+    const history = screen.getByRole("tab", { name: /History/ });
+    expect(active).toHaveAttribute("aria-selected", "true");
     expect(active).toHaveTextContent("1");
     expect(history).toHaveTextContent("1");
-    fireEvent.click(history);
-    await waitFor(() => expect(strip.style.getPropertyValue("--tab-x")).toBe("120px"));
-    expect(history).toHaveAttribute("aria-pressed", "true");
-    expect(active).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("Research result")).toBeInTheDocument();
+    fireEvent.mouseDown(history);
+    await waitFor(() => expect(history).toHaveAttribute("aria-selected", "true"));
+    expect(active).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("tabpanel")).toHaveTextContent("Research result");
   });
   it("separates ongoing tasks from results while preserving stop and conversation links", () => {
     render(<WorkPage />);
@@ -67,7 +59,7 @@ describe("WorkPage", () => {
     expect(screen.queryByText("Task done")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Stop.*Task active/ }));
     expect(state.stop).toHaveBeenCalledWith("active");
-    fireEvent.click(screen.getByRole("button", { name: /History/ }));
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /History/ }));
     expect(screen.getByText("Research result")).toBeInTheDocument();
     expect(screen.queryByText("Task active")).toBeNull();
   });

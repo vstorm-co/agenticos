@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import { withAuthLock } from "@/lib/auth-lock";
 import { accessTokenIdentity } from "@/lib/access-token-identity";
 import type { User } from "@/types";
+import { clearDropboxDraft } from "@/lib/dropbox-draft";
 import { clearNativeAccount } from "@/lib/desktop/account-cleanup";
 import { reportShellFailure } from "@/lib/desktop/shell";
 import { useStepUpStore } from "./step-up-store";
@@ -156,17 +157,21 @@ export const useAuthStore = create<AuthState>()(
         const generation = get().sessionGeneration;
         try {
           set({ isLoading: true });
-          await withAuthLock(async () => {
-            if (generation !== get().sessionGeneration) return;
-            const response = await fetch("/api/auth/me");
-            if (generation !== get().sessionGeneration) return;
-            if (response.ok) {
-              const user = await response.json();
-              if (generation === get().sessionGeneration) get().setUser(user);
-            } else {
-              get().setUser(null);
-            }
-          });
+          await withAuthLock(
+            async (signal) => {
+              if (generation !== get().sessionGeneration) return;
+              const response = await fetch("/api/auth/me", { signal });
+              if (generation !== get().sessionGeneration) return;
+              if (response.ok) {
+                const user = await response.json();
+                if (generation === get().sessionGeneration) get().setUser(user);
+              } else {
+                get().setUser(null);
+              }
+            },
+            undefined,
+            { cancelOnTimeout: true },
+          );
         } catch {
           if (generation === get().sessionGeneration) get().setUser(null);
         }
@@ -184,6 +189,8 @@ export const useAuthStore = create<AuthState>()(
           impersonationRevoked: false,
         });
         clearNativeIdentity();
+        // What was typed before leaving for Dropbox belongs to this session too.
+        void clearDropboxDraft();
       },
     }),
     {

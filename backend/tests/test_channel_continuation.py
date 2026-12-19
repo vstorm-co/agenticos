@@ -18,12 +18,14 @@ import pytest
 
 from app.agents.capabilities.channel_tools._directory import ChannelDestination
 from app.core.audit import current_impersonator, set_impersonator
-from app.core.exceptions import BadRequestError, RunExecutionError
+from app.core.exceptions import BadRequestError, NoSpendingLimitError, RunExecutionError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent_run import ApprovalStatus, RunStatus
 from app.services.agent_runner import RunSegment
+from app.services.authz import PrincipalService
 from app.services.channels.continuation import (
     ChatDelivery,
+    _refuse,
     continue_in_chat,
     deliver_in_chat,
 )
@@ -144,7 +146,7 @@ class _Patched:
             ),
             patch(f"{_MODULE}.agent_run_repo.record_chat_notice", new=self.record_chat_notice),
             patch(f"{_MODULE}.channel_prompt_repo.settle_open", new=self.settle_open),
-            patch(f"{_MODULE}.decider_context", new=self.decider_context),
+            patch.object(PrincipalService, "for_continuation", new=self.decider_context),
             patch(f"{_MODULE}.incoming_for_run", new=self.incoming_for_run),
             patch(f"{_MODULE}.ChannelMessageRouter", return_value=router),
             patch(f"{_MODULE}.AgentRunnerService", return_value=runner),
@@ -246,7 +248,7 @@ class TestContinuing:
         other.tool_id, other.always_asks = "slack_post_message", False
         seen: list[uuid.UUID | None] = []
         with _Patched(run=_run(user_id=person, parked_on=(APPROVAL, other.id))) as p:
-            p.decider_context.side_effect = lambda db, *, organization_id, user_id: AuthContext(
+            p.decider_context.side_effect = lambda *, organization_id, user_id: AuthContext(
                 user_id=user_id, organization_id=organization_id, role=OrgRoleName.MEMBER
             )
             p.pending = [_approved_platform_call(), other]
@@ -404,7 +406,7 @@ class TestRefusing:
         """Nobody else may continue past it, so the run's last decider does not stand in."""
         person = uuid.uuid4()
         with _Patched(run=_run(user_id=person)) as p:
-            p.decider_context.side_effect = lambda db, *, organization_id, user_id: (
+            p.decider_context.side_effect = lambda *, organization_id, user_id: (
                 None if user_id == person else _decider()
             )
             p.pending = [_approved_platform_call()]
@@ -457,6 +459,24 @@ class TestRefusing:
         p.post_notice.assert_awaited_once()
         assert p.post_notice.await_args.args[1][0].text == REFUSED_NOTICE
         p.record_chat_notice.assert_awaited_once()
+        p.deliver.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_continuation_with_no_spending_limit_left_is_refused_and_stays_parked(
+        self,
+    ) -> None:
+        """The run was admitted under a ceiling that is gone by the time a member decides it:
+        the resume refuses, the run stays parked and the chat is told once."""
+        with (
+            _Patched() as p,
+            patch(f"{_MODULE}._refuse", wraps=_refuse) as refuse,
+        ):
+            p.resume.side_effect = NoSpendingLimitError(details={"agent_id": "a"})
+            await _continue()
+        assert refuse.await_args.args[3] == "NoSpendingLimitError"
+        p.savepoint.rollback.assert_awaited_once()
+        p.post_notice.assert_awaited_once()
+        assert p.post_notice.await_args.args[1][0].text == REFUSED_NOTICE
         p.deliver.assert_not_awaited()
 
     async def test_a_savepoint_the_resume_already_closed_is_not_rolled_back_again(self) -> None:

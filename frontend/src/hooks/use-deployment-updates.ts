@@ -33,6 +33,7 @@ const statusSchema = z.object({
   configured: z.boolean(),
   reachable: z.boolean(),
   pipeline_url: z.string().nullable(),
+  managed_by: z.enum(["desktop"]).nullable(),
   operation: operationSchema.nullable(),
 });
 

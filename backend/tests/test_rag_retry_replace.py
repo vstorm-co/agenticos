@@ -112,3 +112,53 @@ async def test_a_lookup_that_fails_keeps_the_stored_document() -> None:
 
     with patch.object(rag_tasks, "get_worker_db_context", broken):
         assert await rag_tasks._untracked_by_others("vec-1", str(uuid4()), "docs") is False
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("found", "at_path", "replaced"),
+    [
+        # The file's own earlier document, as the caller found it before ingesting.
+        ("vec-mine", [], "vec-mine"),
+        # Another writer put a document at this path since (two sources listing one
+        # address, syncing at once): still this file's own address, so replaced.
+        ("vec-since", ["vec-since"], "vec-since"),
+        # Another file's document matched by content alone: never this file's to replace.
+        ("vec-other", ["vec-mine"], None),
+    ],
+)
+async def test_a_synced_file_replaces_only_a_document_at_its_own_address(
+    found: str, at_path: list[str], replaced: str | None
+) -> None:
+    service, store = _service(found=found)
+    store.document_ids_at = AsyncMock(return_value=at_path)
+
+    result = await service.ingest_file(
+        filepath=Path("copy.md"),
+        collection_name="docs",
+        replace=True,
+        source_path="dropbox://id:copy",
+        may_replace=service.replaces_only_its_own("docs", "dropbox://id:copy", "vec-mine"),
+    )
+
+    assert result.status is IngestionStatus.DONE
+    assert result.replaced_document_id == replaced
+    assert store.delete_document.await_count == (0 if replaced is None else 1)
+    if found != "vec-mine":
+        assert store.document_ids_at.await_args.kwargs["source_path"] == "dropbox://id:copy"
+
+
+async def test_a_file_with_no_earlier_document_replaces_nothing_found_by_content() -> None:
+    service, store = _service(found="vec-other")
+    store.document_ids_at = AsyncMock(return_value=[])
+
+    result = await service.ingest_file(
+        filepath=Path("copy.md"),
+        collection_name="docs",
+        replace=True,
+        source_path="/srv/docs/b/copy.md",
+        may_replace=service.replaces_only_its_own("docs", "/srv/docs/b/copy.md", None),
+    )
+
+    assert result.replaced_document_id is None
+    store.delete_document.assert_not_awaited()

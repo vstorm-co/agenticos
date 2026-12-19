@@ -16,14 +16,22 @@ import pytest
 from app.api.deps import require, require_any
 from app.core.exceptions import AuthorizationError
 from app.core.permissions import (
+    CUSTOM_ROLE,
+    NOT_IN_CUSTOM_ROLES,
     RESOURCE_PERMS,
     ROLE_PERMS,
     AuthContext,
     OrgRoleName,
     Perm,
     Scope,
+    assignable_by,
     assignable_roles,
+    outranks,
+    parse_role_perms,
+    role_has,
 )
+from app.services.authz import PrincipalService
+from app.services.personal_policy import in_person_for
 
 pytestmark = pytest.mark.security
 
@@ -58,6 +66,29 @@ class TestCatalogInvariants:
             for perm, scope in perms.items():
                 if perm not in RESOURCE_PERMS:
                     assert scope is Scope.ALL, f"{role}.{perm} is global but scoped {scope}"
+
+    def test_every_editable_resource_has_its_own_create(self):
+        """Adding a row is never read off `edit`, which a grant widens on one row."""
+        editable = {
+            perm.value.split(":")[0] for perm in RESOURCE_PERMS if perm.value.endswith(":edit")
+        }
+        missing = {resource for resource in editable if f"{resource}:create" not in set(Perm)}
+        assert not missing, f"{sorted(missing)} can be edited but have no create permission"
+
+    def test_create_is_global(self):
+        creates = [perm for perm in Perm if perm.value.endswith(":create")]
+        assert creates and not set(creates) & RESOURCE_PERMS
+
+    def test_a_built_in_role_creates_exactly_where_it_edits(self):
+        """Splitting create from edit changed nobody's access, and a later edit must not either."""
+        for role, perms in ROLE_PERMS.items():
+            for create in (perm for perm in Perm if perm.value.endswith(":create")):
+                edit = f"{create.value.removesuffix(':create')}:edit"
+                if edit not in set(Perm):
+                    continue
+                assert (create in perms) == (Perm(edit) in perms), (
+                    f"{role} holds {create.value} and {edit} differently"
+                )
 
     def test_owner_holds_everything(self):
         assert set(ROLE_PERMS[OrgRoleName.OWNER]) == set(Perm)
@@ -105,19 +136,19 @@ class TestScopeOrdering:
 class TestAuthContext:
     def test_member_edits_only_their_own(self):
         ctx = _ctx(OrgRoleName.MEMBER)
-        assert ctx.scope_for(Perm.AGENTS_EDIT) is Scope.OWN
-        assert ctx.scope_for(Perm.AGENTS_VIEW) is Scope.SHARED
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.OWN
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.SHARED
 
     def test_builder_sees_all_but_edits_shared(self):
         ctx = _ctx(OrgRoleName.BUILDER)
-        assert ctx.scope_for(Perm.AGENTS_VIEW) is Scope.ALL
-        assert ctx.scope_for(Perm.AGENTS_EDIT) is Scope.SHARED
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) is Scope.ALL
+        assert PrincipalService.scope_for(ctx, Perm.AGENTS_EDIT) is Scope.SHARED
 
     def test_operator_runs_but_does_not_build(self):
         ctx = _ctx(OrgRoleName.OPERATOR)
-        assert ctx.has(Perm.AGENTS_RUN)
-        assert ctx.has(Perm.APPROVALS_DECIDE)
-        assert not ctx.has(Perm.AGENTS_EDIT)
+        assert PrincipalService.holds(ctx, Perm.AGENTS_RUN)
+        assert PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+        assert not PrincipalService.holds(ctx, Perm.AGENTS_EDIT)
 
     def test_operator_watches_connections_but_does_not_manage_them(self):
         """The whole point of splitting the permission: an operator can read a
@@ -125,8 +156,8 @@ class TestAuthContext:
         - which is what pointing a connection at an address and attaching its
         vault secret would have been."""
         ctx = _ctx(OrgRoleName.OPERATOR)
-        assert ctx.has(Perm.CONNECTIONS_VIEW)
-        assert not ctx.has(Perm.CONNECTIONS_MANAGE)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+        assert not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
 
     @pytest.mark.parametrize("role", [OrgRoleName.OWNER, OrgRoleName.ADMIN, OrgRoleName.BUILDER])
     def test_managing_connections_carries_watching_them(self, role: OrgRoleName):
@@ -134,17 +165,30 @@ class TestAuthContext:
         that manages connections is given the read explicitly or loses the
         listing it had before the split."""
         ctx = _ctx(role)
-        assert ctx.has(Perm.CONNECTIONS_MANAGE)
-        assert ctx.has(Perm.CONNECTIONS_VIEW)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE)
+        assert PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW)
+
+    @pytest.mark.parametrize("role", list(OrgRoleName))
+    def test_model_profile_split_preserves_built_in_access(self, role: OrgRoleName):
+        ctx = _ctx(role)
+        was_manager = role in {OrgRoleName.OWNER, OrgRoleName.ADMIN, OrgRoleName.BUILDER}
+        assert PrincipalService.holds(ctx, Perm.MODELS_MANAGE) is was_manager
+
+    @pytest.mark.parametrize("role", list(OrgRoleName))
+    def test_api_key_split_preserves_built_in_access(self, role: OrgRoleName):
+        ctx = _ctx(role)
+        was_manager = role in {OrgRoleName.OWNER, OrgRoleName.ADMIN}
+        assert PrincipalService.holds(ctx, Perm.API_KEYS_VIEW) is was_manager
+        assert PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE) is was_manager
 
     def test_unknown_role_holds_nothing(self):
         ctx = _ctx("not-a-role")
-        assert ctx.permissions == {}
-        assert not ctx.has(Perm.AGENTS_VIEW)
+        assert PrincipalService.effective_permissions(ctx) == {}
+        assert not PrincipalService.holds(ctx, Perm.AGENTS_VIEW)
 
     def test_app_admin_holds_everything_regardless_of_role(self):
         ctx = _ctx(OrgRoleName.VIEWER, is_app_admin=True)
-        assert all(ctx.has(perm) for perm in Perm)
+        assert all(PrincipalService.holds(ctx, perm) for perm in Perm)
 
 
 class TestAssignableRoles:
@@ -279,7 +323,23 @@ class TestRequireDependency:
 def test_acts_in_person_is_the_person_or_a_key_they_issued(changes, in_person) -> None:
     """Standing consent needs its explicit key scope; a private chat keeps its live authority."""
     ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
-    assert dataclasses.replace(ctx, **changes).acts_in_person is in_person
+    assert in_person_for(dataclasses.replace(ctx, **changes)) is in_person
+
+
+@pytest.mark.parametrize(
+    ("changes", "member"),
+    [
+        ({}, True),
+        ({"subject_is_publisher_fallback": True, "routine_id": uuid.uuid4()}, True),
+        ({"subject_is_publisher_fallback": True}, False),
+        ({"user_id": None}, False),
+    ],
+    ids=["person", "routine-author", "publisher-fallback", "anonymous"],
+)
+def test_runs_for_member_is_a_person_or_a_routines_author(changes, member) -> None:
+    """A publisher standing in for a visitor lends authority nobody chose to lend."""
+    ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
+    assert dataclasses.replace(ctx, **changes).runs_for_member is member
 
 
 @pytest.mark.anyio
@@ -297,3 +357,47 @@ async def test_any_permission_gate_accepts_workflow_key_but_preserves_key_ceilin
     with pytest.raises(AuthorizationError) as exc:
         await dependency(narrowed)
     assert exc.value.details == {"required_any": ["agents:edit", "workflows:create"]}
+
+
+class TestCustomRoles:
+    def test_a_context_holds_exactly_its_custom_roles_grants(self):
+        grants = ((Perm.AGENTS_VIEW, Scope.ALL), (Perm.BUDGETS_MANAGE, Scope.ALL))
+        ctx = AuthContext(
+            user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE, role_perms=grants
+        )
+        assert PrincipalService.effective_permissions(ctx) == dict(grants)
+        assert PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE) and not PrincipalService.holds(
+            ctx, Perm.AGENTS_EDIT
+        )
+
+    def test_custom_without_its_grants_holds_nothing(self):
+        """A `custom` context built without the role's row must fail closed."""
+        ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=CUSTOM_ROLE)
+        assert PrincipalService.effective_permissions(ctx) == {}
+        assert not role_has(CUSTOM_ROLE, Perm.MEMBERS_VIEW)
+
+    def test_a_built_in_role_ignores_stray_grants(self):
+        ctx = AuthContext(
+            user_id=uuid.uuid4(),
+            organization_id=uuid.uuid4(),
+            role=OrgRoleName.VIEWER,
+            role_perms=((Perm.ORG_SETTINGS, Scope.ALL),),
+        )
+        assert not PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
+
+    def test_a_stored_role_keeps_only_what_the_catalog_knows(self):
+        assert parse_role_perms(
+            {"agents:view": "shared", "agents:teleport": "all", "runs:view": "none", "x": "y"}
+        ) == {Perm.AGENTS_VIEW: Scope.SHARED}
+
+    def test_role_has_reads_a_custom_roles_grants(self):
+        assert role_has(CUSTOM_ROLE, Perm.RUNS_VIEW, ((Perm.RUNS_VIEW, Scope.ALL),))
+
+    def test_outranking_is_strict(self):
+        viewer = ROLE_PERMS[OrgRoleName.VIEWER]
+        assert outranks(ROLE_PERMS[OrgRoleName.MEMBER], viewer)
+        assert not outranks(viewer, viewer)
+        assert assignable_by(ROLE_PERMS[OrgRoleName.ADMIN]) == assignable_roles(OrgRoleName.ADMIN)
+
+    def test_no_custom_role_may_administer_roles_or_members(self):
+        assert {Perm.ROLES_MANAGE, Perm.MEMBERS_MANAGE, Perm.ORG_DELETE} == NOT_IN_CUSTOM_ROLES

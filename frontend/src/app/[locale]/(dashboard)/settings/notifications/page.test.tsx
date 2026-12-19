@@ -6,6 +6,7 @@ import NotificationsSettingsPage from "./page";
 import { apiClient } from "@/lib/api-client";
 import type { User } from "@/types";
 import type { NotificationPreference } from "@/lib/notification-preferences-api";
+import { presetPairs } from "@/components/settings/notification-event-catalog";
 
 /**
  * The guard for a page that once lied.
@@ -31,13 +32,14 @@ vi.mock("@/lib/api-client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { error: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 vi.mock("@/components/settings/notification-routes", () => ({ NotificationRoutes: () => null }));
 
 const setUser = vi.fn();
 const setPreference = vi.fn();
+const applyPreset = vi.fn();
 const retryPreferences = vi.fn();
 let currentUser: Partial<User>;
 let currentPreferences: NotificationPreference[];
@@ -57,6 +59,13 @@ vi.mock("@/hooks", () => ({
       return stored?.enabled ?? true;
     },
     setPreference,
+    applyPreset,
+    setChannel: vi.fn(),
+    restore: vi.fn(),
+    channelSummary: (channel: string) => {
+      const pairs = currentPreferences.filter((p) => p.channel === channel);
+      return { on: pairs.filter((p) => p.enabled).length, total: pairs.length };
+    },
     retry: retryPreferences,
   }),
 }));
@@ -76,6 +85,11 @@ function makeUser(overrides: Partial<User> = {}): Partial<User> {
     notify_usage_reports: true,
     ...overrides,
   };
+}
+
+/** The event-by-channel switches sit behind the "Custom" preset. */
+async function customize() {
+  await userEvent.click(screen.getByRole("radio", { name: "Custom" }));
 }
 
 describe("the notifications settings page", () => {
@@ -100,10 +114,33 @@ describe("the notifications settings page", () => {
     expect(screen.getByRole("switch", { name: "Usage reports" })).toBeInTheDocument();
   });
 
+  it("announces each email switch with the run that triggers it", () => {
+    render(<NotificationsSettingsPage />);
+
+    expect(screen.getByRole("switch", { name: "Budget alerts" })).toHaveAccessibleDescription(
+      "An agent run stops because a spending limit was reached.",
+    );
+  });
+
+  it("folds the emails nobody can switch off into a card of their own", async () => {
+    render(<NotificationsSettingsPage />);
+
+    const toggle = screen.getByRole("button", { name: "Always sent" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getByText(
+        "Once, when your account is created - and again for each sign-in link you request.",
+      ),
+    ).toBeVisible();
+  });
+
   it("offers exactly the togglable pairs the backend produces", async () => {
     render(<NotificationsSettingsPage />);
+    await customize();
     const available = new Set<string>();
-    for (let page = 0; page < 5; page++) {
+    while (true) {
       for (const item of screen.getAllByRole("switch"))
         available.add(item.getAttribute("aria-label") ?? "");
       const next = screen.getByRole("button", { name: "Next page" });
@@ -111,13 +148,7 @@ describe("the notifications settings page", () => {
       await userEvent.click(next);
     }
 
-    // run_completed, run_failed, artifact_version_published, resource_shared,
-    // budget_warning, mcp_server_down, mcp_server_recovered, ingestion_completed,
-    // ingestion_failed, announcement, suggestion, finding and capability_requested
-    // and the four workflow/page events offer both channels (17*2 = 34); budget_exceeded, approval_requested,
-    // usage_report and agent_usage_report offer only in-app (4*1 = 4). 34 + 4 =
-    // 38; and all twenty-one offer push (#2097), 38 + 21 = 59; plus the three
-    // 76 email/in-app switches plus the 28 selected chat-channel switches.
+    // In-app for each of 35 events; push and the selected chat channel for all but the inbox-only one; email for all but that one and the four with legacy columns; plus the three agent-activity email switches in the card above.
     expect(available.has("Run completed - In-app")).toBe(true);
     expect(available.has("Run completed - Email")).toBe(true);
     expect(available.has("Per-agent usage report - In-app")).toBe(true);
@@ -132,6 +163,7 @@ describe("the notifications settings page", () => {
     expect(available.has("Workflow log alerts - Email")).toBe(true);
     expect(available.has("Page ownership changes - In-app")).toBe(true);
     expect(available.has("Page requests - In-app")).toBe(true);
+    expect(available.has("Reported messages - Push")).toBe(true);
     expect(available.has("Page requests - Email")).toBe(true);
     expect(available.has("Run completed - Push")).toBe(true);
     expect(available.has("Per-agent usage report - Push")).toBe(true);
@@ -146,6 +178,17 @@ describe("the notifications settings page", () => {
       expect(available.has(`${event} - Email`)).toBe(true);
     }
     for (const event of [
+      "Test finished",
+      "Test questions ready",
+      "Improvement session finished",
+      "Suite result re-evaluated",
+      "An eval suite failed",
+      "A promotion went past its evals",
+      "A change went live for your agent",
+    ]) {
+      expect(available.has(`${event} - Push`)).toBe(true);
+    }
+    for (const event of [
       "Workflow notifications",
       "Workflow log alerts",
       "Page ownership changes",
@@ -153,7 +196,22 @@ describe("the notifications settings page", () => {
     ]) {
       expect(available.has(`${event} - Push`)).toBe(true);
     }
-    expect(available.size).toBe(104);
+    for (const event of ["Binding requests", "Binding decisions"]) {
+      for (const channel of ["In-app", "Email", "Push"]) {
+        expect(available.has(`${event} - ${channel}`)).toBe(true);
+      }
+    }
+    expect(available.has("Mentions - In-app")).toBe(true);
+    expect(
+      [...available].filter((label) => label.startsWith("Memory deadline changes - ")),
+    ).toEqual(["Memory deadline changes - In-app"]);
+    for (const channel of ["In-app", "Email", "Push", "Slack"]) {
+      expect(available.has(`Workflow approvals and questions - ${channel}`)).toBe(true);
+    }
+    for (const channel of ["In-app", "Email", "Push"]) {
+      expect(available.has(`Cells to review - ${channel}`)).toBe(true);
+    }
+    expect(available.size).toBe(136);
   });
 
   it("renders the stored preference, not a hardcoded on", () => {
@@ -222,9 +280,25 @@ describe("the notifications settings page", () => {
     expect(screen.getByRole("switch", { name: "Run failed - In-app" })).toBeChecked();
   });
 
+  it("leads with a preset and keeps the per-event switches behind Custom", async () => {
+    applyPreset.mockResolvedValue(undefined);
+    render(<NotificationsSettingsPage />);
+
+    // Nothing stored means every pair is on: that is the "Everything" preset.
+    expect(screen.getByRole("radio", { name: "Everything" })).toBeChecked();
+    expect(screen.queryByRole("switch", { name: "Run completed - In-app" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("radio", { name: "What needs me" }));
+    expect(applyPreset).toHaveBeenCalledWith(presetPairs("important"));
+
+    await customize();
+    expect(screen.getByRole("switch", { name: "Run completed - In-app" })).toBeInTheDocument();
+  });
+
   it("flipping a preference switch calls setPreference with the pair and the new value", async () => {
     setPreference.mockResolvedValue(undefined);
     render(<NotificationsSettingsPage />);
+    await customize();
 
     await userEvent.click(screen.getByRole("switch", { name: "Run completed - In-app" }));
 
@@ -264,7 +338,6 @@ describe("the notifications settings page", () => {
     expect(screen.getByText("Welcome")).toBeInTheDocument();
     expect(screen.getByText("Password reset")).toBeInTheDocument();
     expect(screen.getByText("Organization invitation")).toBeInTheDocument();
-    expect(screen.getAllByText(/Not optional/)).toHaveLength(3);
   });
 
   it("claims no category this deployment has no sender for", () => {
@@ -283,6 +356,7 @@ describe("the notifications settings page", () => {
 
   it("searches all pages and resets to the first after an unmatched search", async () => {
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.queryByRole("switch", { name: "Run completed - Email" })).not.toBeInTheDocument();
     const search = screen.getByPlaceholderText("Find notifications…");
@@ -309,6 +383,7 @@ describe("the notifications settings page", () => {
     const held = Promise.withResolvers<void>();
     setPreference.mockReturnValueOnce(held.promise);
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.click(screen.getByRole("switch", { name: "Run completed - Slack" }));
     expect(screen.getByRole("switch", { name: "Run completed - Slack" })).toBeDisabled();
     expect(screen.getByRole("switch", { name: "Run completed - Email" })).toBeEnabled();
@@ -330,6 +405,7 @@ describe("the notifications settings page", () => {
   it("offers both channels for improvement completion and reviewed suite verdicts", async () => {
     setPreference.mockResolvedValue(undefined);
     render(<NotificationsSettingsPage />);
+    await customize();
     await userEvent.type(
       screen.getByPlaceholderText("Find notifications…"),
       "Improvement session finished",
@@ -357,6 +433,7 @@ it("selects event preferences independently for each supported chat channel", as
   preferencesError = null;
   preferencesLoading = false;
   render(<NotificationsSettingsPage />);
+  await customize();
   await userEvent.click(screen.getByRole("combobox", { name: "Chat channel preferences" }));
   await userEvent.click(await screen.findByRole("option", { name: "Telegram" }));
   expect(screen.queryByRole("switch", { name: "Run completed - Slack" })).not.toBeInTheDocument();

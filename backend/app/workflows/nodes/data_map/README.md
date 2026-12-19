@@ -26,11 +26,12 @@ Coercion is lax, the way a form field is: `"42"` becomes `42`, and `"true"` or
 with `MAPPING_COERCION_FAILED` and names the field. A node downstream never sees
 a value of the wrong type. `json` keeps the value as it is.
 
-## What it deliberately does not do
+## Expressions
 
-It does not evaluate code, templates or formulas. The expression language is
-JMESPath restricted to pure functions (see `logic.if`), and it is checked when
-the graph is validated.
+Use `source.records[0].fields.number + 1` to increment a number from the first
+record, or `source.records[1:]` to select the remaining records. Graph validation
+checks the syntax and the list of allowed functions. See [If](../logic_if/README.md)
+for arithmetic and type rules.
 
 ## Effect kind and retries
 

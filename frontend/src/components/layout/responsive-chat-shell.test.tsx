@@ -19,6 +19,10 @@ function State() {
     <output>{JSON.stringify([layout?.collapseConversations, layout?.collapseNavigation])}</output>
   );
 }
+function Rail() {
+  const layout = useResponsiveChatShell();
+  return <span data-testid="rail">{String(layout?.preferNavigationRail)}</span>;
+}
 function Controls() {
   const workspace = useRequiredChatWorkspace();
   return (
@@ -26,7 +30,6 @@ function Controls() {
       <button onClick={() => workspace.openEnvironment("browser")}>Browser</button>
       <button onClick={() => workspace.openEnvironment("desktop")}>Desktop</button>
       <button onClick={() => workspace.openPanel("files")}>Files</button>
-      <button onClick={() => workspace.setFullscreen(true)}>Expand</button>
       <button onClick={workspace.close}>Close</button>
     </>
   );
@@ -48,6 +51,7 @@ function mount(main = true) {
   return render(
     <ResponsiveChatShell>
       <State />
+      <Rail />
       <MainChatContext.Provider value={main}>
         <ChatWorkspaceProvider shared environmentPanels={["browser", "desktop"]}>
           <Controls />
@@ -89,13 +93,7 @@ it("gives up the conversation list before navigation and restores both without c
   expect(screen.getByRole("status")).toHaveTextContent("[true,false]");
   expect(useSidebarStore.getState().isCollapsed).toBe(preference);
 });
-it("does not reserve split view space for explicitly expanded or embedded workspaces", () => {
-  const view = mount();
-  narrow(1340);
-  fireEvent.click(screen.getByText("Browser"));
-  fireEvent.click(screen.getByText("Expand"));
-  expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
-  view.unmount();
+it("does not reserve split view space for embedded workspaces", () => {
   mount(false);
   fireEvent.click(screen.getByText("Desktop"));
   expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
@@ -107,4 +105,17 @@ it("disconnects the observer and leaves other pages' navigation alone", () => {
   expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
   view.unmount();
   expect(disconnect).toHaveBeenCalled();
+});
+it("starts the chat's navigation as icons at every width, and only on the chat", () => {
+  mount();
+  expect(screen.getByTestId("rail")).toHaveTextContent("true");
+  narrow(2560);
+  expect(screen.getByTestId("rail")).toHaveTextContent("true");
+  expect(screen.getByRole("status")).toHaveTextContent("[false,false]");
+});
+it("leaves other pages' navigation as it was in a laptop window", () => {
+  pathname = "/en/agents";
+  mount();
+  narrow(1200);
+  expect(screen.getByTestId("rail")).toHaveTextContent("false");
 });

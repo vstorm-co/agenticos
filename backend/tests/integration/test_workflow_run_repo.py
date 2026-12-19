@@ -20,7 +20,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.db.models.agent import Agent
+from app.core.permissions import Scope
+from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
@@ -37,8 +38,10 @@ from app.db.models.workflow_run import (
     WorkflowRunMode,
     WorkflowRunStatus,
 )
+from app.repositories import agent_run as agent_run_repo
 from app.repositories import background_task_kind as kind_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.repositories.workflow_run import TaskWorkReader
 from app.services.workflow_execution import dispatcher
 from app.services.workflow_execution.reconciler import WorkflowReconcilerService
 
@@ -176,6 +179,48 @@ class TestCreateRun:
         workflow = await _workflow(db, org)
         with pytest.raises(IntegrityError):
             await _run(db, org, workflow, workflow_version_id=None, draft_graph_snapshot=None)
+
+
+class TestNotifyPrincipalWhenDone:
+    """#3959 review: a run an agent stopped waiting on tells its person when it ends."""
+
+    async def test_a_live_run_of_the_caller_is_marked_and_no_other(self, db: AsyncSession):
+        org = await _org(db)
+        workflow = await _workflow(db, org)
+        person, stranger = await _user(db), await _user(db)
+        run = await _run(db, org, workflow, execution_principal_user_id=person.id)
+        other_org = await _org(db)
+
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=stranger.id
+        )
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=other_org.id, user_id=person.id
+        )
+        assert await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=person.id
+        )
+        await db.refresh(run)
+        assert run.notify_when_done is True
+
+    @pytest.mark.parametrize(
+        "status", [status for status in WorkflowRunStatus if status.is_terminal]
+    )
+    async def test_an_ended_run_is_left_as_it_ended(
+        self, db: AsyncSession, status: WorkflowRunStatus
+    ):
+        org = await _org(db)
+        workflow = await _workflow(db, org)
+        person = await _user(db)
+        run = await _run(
+            db, org, workflow, execution_principal_user_id=person.id, status=status.value
+        )
+
+        assert not await workflow_run_repo.notify_principal_when_done(
+            db, run_id=run.id, organization_id=org.id, user_id=person.id
+        )
+        await db.refresh(run)
+        assert run.notify_when_done is False
 
 
 class TestGetRunIsScoped:
@@ -1155,7 +1200,10 @@ class TestListRuns:
         run_a = await _run(db, org, workflow_a)
         await _run(db, org, workflow_b)
         items, total = await workflow_run_repo.list_runs(
-            db, organization_id=org.id, workflow_id=workflow_a.id
+            db,
+            organization_id=org.id,
+            workflow_id=workflow_a.id,
+            task_reader=TaskWorkReader(every=True),
         )
         assert total == 1
         assert [item.id for item in items] == [run_a.id]
@@ -1178,7 +1226,11 @@ class TestListRuns:
         runs = {wf.id: await _run(db, org, wf) for wf in (mine, org_wide, shared, private)}
 
         items, total = await workflow_run_repo.list_runs(
-            db, organization_id=org.id, visible_to_user_id=me, shared_workflow_ids=[shared.id]
+            db,
+            organization_id=org.id,
+            visible_to_user_id=me,
+            shared_workflow_ids=[shared.id],
+            task_reader=TaskWorkReader(every=True),
         )
 
         assert total == 3
@@ -1193,8 +1245,92 @@ class TestListRuns:
         workflow = await _workflow(db, org)
         await _run(db, org, workflow)
         await _run(db, org, workflow)
-        _items, total = await workflow_run_repo.list_runs(db, organization_id=org.id)
+        _items, total = await workflow_run_repo.list_runs(
+            db, organization_id=org.id, task_reader=TaskWorkReader(every=True)
+        )
         assert total == 2
+
+
+class TestStandInAttempt:
+    async def test_an_attempt_keeps_the_stand_in_it_was_created_with(self, db: AsyncSession):
+        org = await _org(db)
+        node_run = await _node_run(db, await _run(db, org, await _workflow(db, org)))
+        kinds = []
+        for number, stand_in in enumerate(("reused", "pinned", None), start=1):
+            attempt = await workflow_run_repo.create_attempt(
+                db,
+                organization_id=org.id,
+                node_run_id=node_run.id,
+                attempt_no=number,
+                idempotency_key=f"k{number}",
+                retry_guarantee=RetryGuarantee.IDEMPOTENT.value,
+                started_at=datetime.now(UTC),
+                stand_in=stand_in,
+            )
+            kinds.append(attempt.stand_in)
+        assert kinds == ["reused", "pinned", None]
+
+
+class TestAgentVersionNumbers:
+    async def _run_of(
+        self, db: AsyncSession, org: Organization, agent: Agent, number: int | None
+    ) -> AgentRun:
+        version_id = None
+        if number is not None:
+            version = AgentVersion(
+                id=uuid.uuid4(), organization_id=org.id, agent_id=agent.id, version=number, spec={}
+            )
+            db.add(version)
+            await db.flush()
+            version_id = version.id
+        agent_run = AgentRun(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            agent_id=agent.id,
+            agent_version_id=version_id,
+            surface="workflow",
+            status=RunStatus.COMPLETED.value,
+            started_at=datetime.now(UTC),
+        )
+        db.add(agent_run)
+        await db.flush()
+        return agent_run
+
+    async def test_names_each_runs_version_in_one_query_and_skips_runs_without_one(
+        self, db: AsyncSession
+    ):
+        org = await _org(db)
+        agent = Agent(id=uuid.uuid4(), organization_id=org.id, slug="vn", name="A", draft_spec={})
+        db.add(agent)
+        await db.flush()
+        three = await self._run_of(db, org, agent, 3)
+        seven = await self._run_of(db, org, agent, 7)
+        unversioned = await self._run_of(db, org, agent, None)
+
+        found = await agent_run_repo.version_numbers_of(
+            db,
+            organization_id=org.id,
+            run_ids=[three.id, seven.id, unversioned.id, uuid.uuid4()],
+        )
+
+        assert found == {three.id: 3, seven.id: 7}
+        assert await agent_run_repo.version_numbers_of(db, organization_id=org.id, run_ids=[]) == {}
+
+    async def test_never_names_a_run_of_another_organization(self, db: AsyncSession):
+        org, other = await _org(db), await _org(db)
+        agent = Agent(
+            id=uuid.uuid4(), organization_id=other.id, slug="vn-x", name="A", draft_spec={}
+        )
+        db.add(agent)
+        await db.flush()
+        foreign = await self._run_of(db, other, agent, 2)
+
+        assert (
+            await agent_run_repo.version_numbers_of(
+                db, organization_id=org.id, run_ids=[foreign.id]
+            )
+            == {}
+        )
 
 
 class TestFindNodeRunWaitingOnAgentRun:
@@ -1541,7 +1677,7 @@ class TestWaitingOnPeople:
 
         assert (
             await workflow_run_repo.count_waiting_on_people(
-                db, organization_id=org.id, user_id=user.id, see_all=True, shared_ids=[]
+                db, organization_id=org.id, user_id=user.id, view_scope=Scope.ALL, shared_ids=[]
             )
             == 1
         )

@@ -1,5 +1,5 @@
 ---
-source_sha: "b4b7a56be679"
+source_sha: "c4eb6f6f1e15"
 ---
 
 # Tests { #testing }
@@ -676,6 +676,32 @@ eines Services, der einen Job einreiht, patcht `enqueue` dort, wo der Service es
 importiert hat, und prüft den Payload, so wie die Fixture `queued_fires` in
 `tests/test_agent_triggers.py`.
 
+## Der PDF-Korpus { #the-pdf-corpus }
+
+**Was ein Parser aus einem PDF macht, wird an PDFs getestet, die echte Werkzeuge
+exportiert haben.** Ein PDF, das ein Test mit PyMuPDF schreibt, hat die Struktur,
+die sein Autor meinte; eines, das LibreOffice, Chrome oder Pages geschrieben hat,
+hat die Struktur, die diese Werkzeuge tatsächlich schreiben: getaggte
+Überschriften, abgerundete Rahmen in Stücken gezeichnet, eine Hervorhebung als
+gefülltes Rechteck. `backend/tests/fixtures/pdf_corpus/` enthält solche PDFs, die
+Quellen, aus denen sie exportiert wurden, und `build.py`, das sie auf einem Mac mit
+LibreOffice, Chrome und Pages erneut exportiert. Die Dateien `docs-*` sind Seiten
+dieser Website, von Chrome gedruckt; keine Datei enthält Kundendaten.
+
+`tests/test_pdf_corpus.py` liest jede davon durch den Prozessor, mit PyMuPDF und
+LiteParse und einem Beschreiber, der `A picture.` antwortet, und prüft den genauen
+Text der Chunks: eine Tabellenzeile, ein verschachteltes Listenelement, eine
+Warnung, wo die Beschreibung eines Bildes landet. Was LiteParse noch nicht schafft,
+ist mit `xfail(strict=True)` markiert, mit der Lücke der Engine als Grund, sodass
+die Markierung an dem Tag entfernt werden muss, an dem LiteParse sie schließt. Ein
+neuer Parsing-Fall bekommt hier seine Quelle und sein PDF und eine Prüfung des
+Chunk-Texts, den eine Suche treffen würde.
+
+Der [Parsing-Benchmark](parsing-eval.md) misst viel mehr PDFs mit Zahlen statt
+mit exakten Chunks: Wörter, Reihenfolge, Überschriften, Listen und Tabellen von
+126 erfundenen Dokumenten, von Fließtext bis zu Scans und kaputten Dateien, gegen
+eine Baseline, an der der CI-Job `parsing-eval` jede Änderung misst.
+
 ## Zusammenfassung { #recap }
 
 - **Vier Ebenen**: Unit, Integration, API, E2E. Wählen Sie danach, was für den
@@ -691,17 +717,35 @@ importiert hat, und prüft den Payload, so wie die Fixture `queued_fires` in
 ## Verteilung in CI { #ci-distribution }
 
 Die Backend-Suite läuft in vier isolierten Jobs, jeweils mit eigenem PostgreSQL,
-Redis und Objektspeicher. Jede vollständige Testdatei wird genau einmal zugeteilt;
-die anfängliche Verteilung gleicht die Quellgrößen aus. Jeder Shard nutzt bis zu
-vier pytest-Worker und sammelt Coverage ohne Schwelle für eine Teilsuite. Der
+Redis und Objektspeicher. Jede vollständige Testdatei wird genau einmal zugeteilt.
+Die Verteilung gleicht die Shards anhand der Laufzeiten je Datei aus den
+JUnit-Berichten aus. Jeder Shard nutzt bis zu vier pytest-Worker und sammelt
+Coverage ohne Schwelle für eine Teilsuite. Der
 erforderliche Check `test` verweigert erfolglose Shards und fehlende, zusätzliche,
 leere oder beschädigte Daten, kombiniert alle vier Berichte und wendet die
 unveränderte **100%-Coverage-Schwelle der Plattform** an. Relative Pfade erlauben
 das Kombinieren von Daten aus unterschiedlichen Checkouts.
 
-JUnit-Berichte und die 30 langsamsten Testphasen bleiben pro Shard verfügbar.
-Dateigröße ist eine erste Schätzung; die tatsächliche Beschleunigung muss in CI
-gemessen werden. `make test` behält die vollständige lokale Suite samt Schwelle;
+Bei Dateien ohne Messwert multipliziert das Skript die aktuelle Dateigröße mit
+der Summe der gemessenen Sekunden, geteilt durch die aktuelle Gesamtgröße der
+Dateien mit Messwert in Byte. Haben die Dateien mit Messwert im aktuellen
+Verzeichnisbaum zusammen null Byte, verteilt das Skript nach Quellgröße.
+
+Um `scripts/backend_test_timings.json` zu aktualisieren, wähle einen erfolgreichen
+CI-Lauf auf `main` mit den Artefakten aller vier Backend-Shards. Setze `RUN_ID`
+auf die ID des Laufs und führe diese Befehle im Stammverzeichnis des Repositorys
+aus. Gib die Lauf-ID und den Commit-SHA im PR an.
+
+```bash
+reports=$(mktemp -d)
+gh run download "$RUN_ID" -R vstorm-co/agenticos --pattern 'backend-shard-*' --dir "$reports"
+(cd backend && uv run python ../scripts/ci_backend_shards.py refresh-timings --reports-dir "$reports")
+```
+
+Die Sekunden aus JUnit dienen als Gewichte für die Verteilung. Miss die
+tatsächliche Dauer der Shard-Jobs und ihrer Testschritte in CI. CI speichert
+auch die 30 langsamsten Testphasen pro Shard. `make test` behält die vollständige
+lokale Suite samt Schwelle bei.
 `make coverage-all REUSE_COVERAGE=1` nutzt kombinierte Daten ohne erneute Tests.
 
 Frontend-Lint, Produktionsbuild und vier Test-Shards laufen unabhängig. Die Shards

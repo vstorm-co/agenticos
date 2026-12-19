@@ -283,6 +283,16 @@ async def for_session(
     return list(result.scalars().all())
 
 
+async def count_on_connection(db: AsyncSession, *, connection_id: UUID) -> int:
+    """How many workspaces were opened on a connection."""
+    result = await db.execute(
+        select(func.count())
+        .select_from(AgentWorkspace)
+        .where(AgentWorkspace.connection_id == connection_id)
+    )
+    return result.scalar_one()
+
+
 async def list_for_organization(db: AsyncSession, *, organization_id: UUID) -> list[AgentWorkspace]:
     result = await db.execute(
         select(AgentWorkspace)
@@ -323,9 +333,10 @@ async def list_for_reader(
 ) -> list[AgentWorkspace]:
     """The workspaces one person may see, most recently used first.
 
-    `see_all` is for a caller holding `connections:manage` - the permission that
-    already decides who may see where sandboxes run, and the honest bar for a
-    listing that crosses other people's conversations.
+    `see_all` is for a caller holding `connections:manage`: org-wide agent,
+    channel, user and run workspaces. Conversation-scoped rows still require the
+    caller to be in that conversation (same as `_may_read`), so operators do not
+    see private-chat titles they cannot open (F-203).
 
     Everybody else sees the workspaces they are actually part of, and the three
     predicates are the three ways a person reaches one:
@@ -372,7 +383,26 @@ async def list_for_reader(
             else false(),
         )
     )
-    if not see_all:
+    if see_all:
+        # Operators see org-wide agent/channel/user/run workspaces, but not
+        # colleagues' private conversation workspaces: `_may_read` sends those
+        # through ConversationService, which has no connections:manage branch
+        # (F-203). Listing them would disclose titles the read-by-id then refuses.
+        mine = (
+            select(Conversation.id).where(Conversation.user_id == user_id)
+            if user_id is not None
+            else None
+        )
+        query = query.where(
+            or_(
+                AgentWorkspace.scope != "conversation",
+                AgentWorkspace.conversation_id.in_(mine) if mine is not None else false(),
+                AgentWorkspace.conversation_id == readable_conversation_id
+                if readable_conversation_id is not None
+                else false(),
+            )
+        )
+    else:
         if user_id is None:
             # An anonymous caller is part of no conversation, so the honest answer
             # is nothing at all - never the organization's whole listing.

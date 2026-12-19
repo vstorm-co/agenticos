@@ -2,7 +2,6 @@
 import { ArrowLeft, FolderTree, Layers, Network, RefreshCw, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, Input } from "@/components/ui";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 
 export function WikiToolbar({
   search,
@@ -15,8 +14,6 @@ export function WikiToolbar({
   groupsOpen,
   onGroups,
   onRefresh,
-  expanded,
-  onExpand,
   onClose,
 }: {
   search: string;
@@ -29,8 +26,6 @@ export function WikiToolbar({
   groupsOpen: boolean;
   onGroups: () => void;
   onRefresh: () => void;
-  expanded: boolean;
-  onExpand: () => void;
   onClose: () => void;
 }) {
   const t = useTranslations("wikiGraph");
@@ -95,7 +90,6 @@ export function WikiToolbar({
       >
         <Layers className="size-4" />
       </Button>
-      <WorkspaceFullscreenButton expanded={expanded} onToggle={onExpand} />
     </div>
   );
 }

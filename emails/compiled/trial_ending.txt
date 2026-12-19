@@ -7,6 +7,8 @@ Your free trial of [[app_name]] ends in [[days_left]] days. Upgrade now to keep 
 Upgrade your plan:
 [[upgrade_url]]
 
-If you have any questions about pricing, just reply to this email.
+If you have any questions about pricing, reply to this email.
 
-- The [[app_name]] Team
+--
+You received this because you started a [[app_name]] trial.
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

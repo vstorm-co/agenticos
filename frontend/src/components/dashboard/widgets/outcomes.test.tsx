@@ -41,6 +41,28 @@ const rowFor = (name: string): HTMLElement => screen.getByText(name).closest("li
 beforeEach(() => useUsageStatsMock.mockReset());
 
 describe("the outcomes widget", () => {
+  it("links the clean row and the partial row to the runs each counts", () => {
+    useUsageStatsMock.mockReturnValue({
+      usage: {
+        total_runs: 10,
+        partial_runs: 3,
+        by_status: [
+          { status: "completed", runs: 8 },
+          { status: "failed", runs: 2 },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderWidget();
+
+    const clean = within(rowFor("Completed")).getByRole("link").getAttribute("href");
+    const partial = within(rowFor("Partial answer")).getByRole("link").getAttribute("href");
+    expect(clean).toContain("status=whole");
+    expect(partial).toContain("status=partial");
+  });
+
   it("keeps a status that did not happen, at zero", () => {
     withStatuses([
       { status: "completed", runs: 56 },
@@ -51,6 +73,38 @@ describe("the outcomes widget", () => {
     const budget = rowFor(messages.dashboard.widgets.outcomes.status.budget_exceeded);
     expect(within(budget).getByText("0")).toBeInTheDocument();
     expect(within(budget).getByText("0%")).toBeInTheDocument();
+  });
+
+  it("counts partial answers apart from clean completions", () => {
+    // A completed run that wrapped up at a limit is a status of `completed` on
+    // the wire; read as a clean completion it would flatter the window.
+    useUsageStatsMock.mockReturnValue({
+      usage: {
+        total_runs: 10,
+        by_status: [{ status: "completed", runs: 10 }],
+        partial_runs: 4,
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderWidget();
+
+    const partial = rowFor(messages.dashboard.widgets.outcomes.status.partial);
+    expect(within(partial).getByText("4")).toBeInTheDocument();
+    expect(within(partial).getByText("40%")).toBeInTheDocument();
+    const completed = rowFor(messages.dashboard.widgets.outcomes.status.completed);
+    expect(within(completed).getByText("6")).toBeInTheDocument();
+  });
+
+  it("keeps a window with no partial answers exactly as it was", () => {
+    withStatuses([{ status: "completed", runs: 5 }]);
+    renderWidget();
+
+    const partial = rowFor(messages.dashboard.widgets.outcomes.status.partial);
+    expect(within(partial).getByText("0")).toBeInTheDocument();
+    const completed = rowFor(messages.dashboard.widgets.outcomes.status.completed);
+    expect(within(completed).getByText("5")).toBeInTheDocument();
   });
 
   it("prints each status's share as well as its count", () => {
@@ -78,7 +132,7 @@ describe("the outcomes widget", () => {
     const swatches = Array.from(container.querySelectorAll<HTMLElement>("li span[style]")).map(
       (span) => span.style.background,
     );
-    expect(new Set(swatches).size).toBe(5);
+    expect(new Set(swatches).size).toBe(6);
   });
 
   it("says how often a run needed attention, and only when one did", () => {

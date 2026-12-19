@@ -289,6 +289,38 @@ async def test_active_shares_are_filtered_before_pagination_and_counting(db: Asy
     )
 
 
+async def test_shared_chats_narrow_to_one_work_status(db: AsyncSession) -> None:
+    """A board's column holds the chats shared with the reader too (#3745)."""
+    from app.db.models.organization import OrganizationMember
+
+    owner, reader = await _user(db), await _user(db)
+    org = Organization(
+        name="Acme", slug=f"acme-{uuid.uuid4().hex[:8]}", created_by_user_id=owner.id
+    )
+    db.add(org)
+    await db.flush()
+    db.add(OrganizationMember(organization_id=org.id, user_id=reader.id))
+    done = Conversation(user_id=owner.id, organization_id=org.id, title="Done", work_status="done")
+    open_ = Conversation(user_id=owner.id, organization_id=org.id, title="No status")
+    db.add_all([done, open_])
+    await db.flush()
+    for conversation in (done, open_):
+        await conversation_share_repo.create(
+            db, conversation_id=conversation.id, shared_by=owner.id, shared_with=reader.id
+        )
+
+    listed = await conversation_share_repo.get_conversations_shared_with_user(
+        db, reader.id, organization_id=org.id, work_status="done"
+    )
+    assert [row.id for row in listed] == [done.id]
+    assert (
+        await conversation_share_repo.count_conversations_shared_with_user(
+            db, reader.id, organization_id=org.id, work_status="none"
+        )
+        == 1
+    )
+
+
 async def test_shared_pagination_uses_activity_dates_and_a_stable_tie_breaker(
     db: AsyncSession,
 ) -> None:

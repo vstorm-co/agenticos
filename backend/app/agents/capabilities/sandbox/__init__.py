@@ -32,6 +32,7 @@ from app.agents.capabilities.sandbox._identity import (
     WorkspaceScopeUnavailable,
     scope_key,
 )
+from app.agents.capabilities.sandbox._present import FilePresenterPort
 from app.agents.capabilities.sandbox._project import (
     PROJECT_WORKSPACE_RESOURCE,
     ProjectWorkspacePort,
@@ -127,7 +128,8 @@ class SandboxConfig(BaseModel):
         max_length=64,
         description=(
             "Optional provider-specific runtime override, up to 64 characters: "
-            "a sandboxd alias, E2B template, Daytona snapshot or OpenSandbox image. "
+            "a sandboxd alias, E2B template, Daytona snapshot, OpenSandbox image "
+            "or boxd snapshot. "
             "Empty uses the connection's default; configure longer OpenSandbox "
             "image references on the connection."
         ),
@@ -181,4 +183,5 @@ def _build(ctx: CapabilityBuildContext) -> CombinedCapability[Any]:
     return build_workspace(
         include_execute=config.include_execute,
         project_port=port if isinstance(port, ProjectWorkspacePort) else None,
+        present_port=port if isinstance(port, FilePresenterPort) else None,
     )

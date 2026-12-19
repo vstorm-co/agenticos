@@ -23,9 +23,10 @@ from app.agents.spec import (
 )
 from app.core.secret_kinds import SecretRequirement
 from app.db.models.agent import AgentKind
-from app.db.models.agent_run import RunStatus
+from app.db.models.agent_run import PartialReason, RunStatus
 from app.db.models.resource_grant import Visibility
 from app.schemas.base import BaseSchema
+from app.schemas.mcp_connection import McpPersonalField
 from app.schemas.promotion_gate import PromotionOverrideRead
 from app.schemas.resource_grant import AudienceChoice
 
@@ -157,7 +158,11 @@ class AgentRead(BaseSchema):
     )
     setup_required: bool = Field(
         default=False,
-        description="Listing marker for a never-published starter draft eligible for setup guidance, not execution.",
+        description=(
+            "Listing marker: a chat turn to this agent gets setup guidance rather than a run "
+            "until a model is chosen - the never-published starter or enabled Architect, or "
+            "the starter published without a model. Not a grant of draft execution."
+        ),
     )
     description: str | None = None
     status: str
@@ -232,6 +237,10 @@ class AgentRead(BaseSchema):
             "endpoints answer with the default rather than paying a count nobody reads."
         ),
     )
+    my_departments: list[str] = Field(
+        default_factory=list,
+        description="Departments the current member belongs to that have a grant on this resource.",
+    )
     shared_groups: list[str] = Field(
         default_factory=list,
         description=(
@@ -242,7 +251,7 @@ class AgentRead(BaseSchema):
     channels: list[str] = Field(
         default_factory=list,
         description=(
-            "Surfaces with an active binding - 'slack', 'telegram', 'mattermost'. "
+            "Surfaces with an active binding - 'slack', 'telegram', 'mattermost', 'teams', 'discord', 'whatsapp'. "
             "Filled by the listing, same bargain as shared_user_count."
         ),
     )
@@ -259,13 +268,27 @@ class AgentRead(BaseSchema):
     context_window_tokens: int | None = Field(
         default=None,
         description=(
-            "How many tokens the model this agent publishes on accepts. What a chat "
+            "The published compaction window override or the published model window. What a chat "
             "draws its context gauge against - the share is resolved where the model is "
             "known, because the window belongs to the model answering next and that can "
             "be switched between turns. Read off the profile the frozen spec names, "
             "falling back to the pricing registry; null when neither can say, and a "
             "surface then draws no share rather than one against a guess. Filled by the "
             "listing, same bargain as shared_user_count."
+        ),
+    )
+    compaction_window_override: int | None = Field(
+        default=None,
+        description=(
+            "The explicit context window in tokens, set in the published compaction binding. "
+            "Null when the binding leaves the window to the model. Filled by the listing."
+        ),
+    )
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
         ),
     )
     can_view_configuration: bool = False
@@ -384,6 +407,13 @@ class AgentCard(BaseSchema):
     can_edit: bool = False
     can_publish: bool = False
     can_view_configuration: bool
+    hides_tool_calls: bool = Field(
+        default=False,
+        description=(
+            "Whether the published version hides some tool calls from the people using it. "
+            "Asking about every tool then needs permission to view the configuration."
+        ),
+    )
     starters: list[str] = Field(default_factory=list)
 
 
@@ -590,11 +620,26 @@ class CapabilityRequest(BaseSchema):
     reason: str = Field(min_length=1, max_length=300, description="What it was needed for")
 
 
+MAX_UPDATE_CALLERS = 50
+"""How many callers one publish may move. The publish dialog ticks at most this many."""
+
+
 class AgentPublish(BaseSchema):
     note: str | None = Field(
         default=None,
         max_length=500,
         description="Why this version exists - a commit message for agents",
+    )
+    update_callers: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_UPDATE_CALLERS,
+        description=(
+            "Agents that delegate to this one to move onto the new version in the "
+            "same publish: each is republished with its pin moved, and its draft "
+            "takes the same change. Every id must be a caller listed by "
+            "`GET /agents/{agent_id}/callers` that you may publish; otherwise "
+            "nothing is published."
+        ),
     )
 
 
@@ -644,11 +689,7 @@ class AgentVersionRead(BaseSchema):
     published_by_user_id: UUID | None = None
     published_by_email: str | None = Field(
         default=None,
-        description=(
-            "Who published it. A uuid answers 'who changed this' with another "
-            "question; null means that account has since left the organization, "
-            "which is itself the answer somebody is looking for."
-        ),
+        description="Publisher email, or null without members:view or a current membership.",
     )
     created_at: datetime | None = None
     overrides: list[PromotionOverrideRead] = Field(
@@ -657,6 +698,42 @@ class AgentVersionRead(BaseSchema):
             "Each time this version was promoted onto an environment past eval suites "
             "that had not passed on it - who, why, and each suite's state then"
         ),
+    )
+
+
+class CallerUpdated(BaseSchema):
+    """A caller republished because the delegate it pins was published."""
+
+    agent_id: UUID
+    name: str
+    version: int = Field(description="The caller's new version number.")
+
+
+class AgentPublished(AgentVersionRead):
+    """The version just published, and the callers moved onto it."""
+
+    callers_updated: list[CallerUpdated] = Field(default_factory=list)
+
+
+class AgentCaller(BaseSchema):
+    """An agent whose published version pins this one as a delegate."""
+
+    agent_id: UUID
+    name: str
+    pinned_version: int | None = Field(
+        default=None, description="The pinned version's number, when it still exists."
+    )
+    stale: bool = Field(description="The pin is behind this agent's current version.")
+    can_publish: bool = Field(description="Whether you may republish the caller.")
+
+
+class AgentCallerList(BaseSchema):
+    """The callers a publish can move along with it."""
+
+    items: list[AgentCaller]
+    hidden: int = Field(
+        default=0,
+        description="Callers you may not see; a publish never moves them.",
     )
 
 
@@ -876,6 +953,9 @@ class McpCatalogCheck(BaseSchema):
 class McpCatalogEntry(BaseSchema):
     """One connectable MCP server, curated, mirrored or custom."""
 
+    personal_fields: tuple[McpPersonalField, ...] = ()
+    field_revision: str | None = None
+
     key: str
     name: str
     description: str
@@ -993,6 +1073,14 @@ class PlatformMcpTool(BaseSchema):
             "approval says; every call requires a fresh human confirmation"
         ),
     )
+    waivable: bool = Field(
+        default=False,
+        description=(
+            "Whether a tool that always asks may be set to `never`, which releases it only in "
+            "a conversation with the person the agent runs for; routines, triggers, workflows, "
+            "group chats and delegates still ask"
+        ),
+    )
     held: bool = Field(
         default=False,
         description=(
@@ -1080,6 +1168,14 @@ class AgentRunRequest(BaseSchema):
 class ParkedCall(BaseSchema):
     can_remember: bool = False
     subagent_name: str | None = None
+    subagent_agent_id: UUID | None = Field(
+        default=None,
+        description=(
+            "That delegate's own agent, for a link to it. Null for an inline "
+            "specialist, which is defined inside its parent's spec and has no agent "
+            "of its own"
+        ),
+    )
     """A tool call a run is waiting on a decision for."""
 
     id: UUID = Field(description="The approval to decide, which is what a client posts to.")
@@ -1160,6 +1256,10 @@ class RunStep(BaseSchema):
     tool_name: str
     tool_id: str | None = None
     presentation_kind: Literal["draft", "generic", "platform"] | None = None
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
     args: dict[str, Any] = Field(default_factory=dict)
     result: str | None = Field(
         default=None,
@@ -1178,6 +1278,10 @@ class SettledCall(BaseSchema):
         description="The step a surface already drew, which is the one to update rather than add."
     )
     result: str
+    ui_visibility: Literal["redacted", "private"] | None = Field(
+        default=None,
+        description="How the agent's author hid this call; null for a public call.",
+    )
 
 
 class SettledDelegation(BaseSchema):
@@ -1220,6 +1324,16 @@ class AgentRunResult(BaseSchema):
             "price entry, whose request the ledger books at zero. The chat draws the "
             "resumed turn's cost from here, so without it a continuation reports a "
             "figure that lies where the parked half did not."
+        ),
+    )
+    partial_reason: PartialReason | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Set when the run completed but its answer is only part of what was asked: "
+            "`request_limit` or `tool_calls_limit` when it wrapped up at a limit, "
+            "`goal_unmet` when its goal was not reached, `unverified` when a required "
+            "check did not run. Absent when the answer is whole"
         ),
     )
     input_tokens: int

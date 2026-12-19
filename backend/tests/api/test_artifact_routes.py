@@ -50,6 +50,7 @@ from app.services import rate_limit
 from app.services.artifact import ArtifactService
 from app.services.artifact_public_data import ArtifactPublicDataService
 from app.services.artifact_request_service import ArtifactRequestService
+from app.services.authz import PrincipalService
 from app.services.sharing import Deferred, SharingService
 from app.services.virtual_tables import BoundRows, TableSource, VirtualTableService
 
@@ -262,6 +263,8 @@ class TestMembers:
             patch(f"{PATH}.resource_grant_repo.delete_for_resource", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.lock_for_delete", new=AsyncMock()),
             patch(f"{PATH}.artifact_repo.delete_artifact", new=AsyncMock()),
+            patch(f"{PATH}.app_task_repo.task_ids_of", new=AsyncMock(return_value=[])),
+            patch(f"{PATH}.app_task_repo.storage_paths", new=AsyncMock(return_value=[])),
             patch(f"{PATH}.record_audit", new=AsyncMock()),
             patch(f"{PATH}.spawn_after_commit") as after_commit,
         ):
@@ -269,7 +272,8 @@ class TestMembers:
                 read = await http.get(_url(f"/{row.id}"))
                 retitled = await http.patch(_url(f"/{row.id}"), json={"title": "New"})
                 deleted = await http.delete(_url(f"/{row.id}"))
-        after_commit.call_args.args[1].close()
+        for call in after_commit.call_args_list:
+            call.args[1].close()
         assert read.status_code == 200
         assert read.json()["name"] == "weekly-report"
         assert retitled.status_code == 200
@@ -323,7 +327,7 @@ class TestMembers:
         with (
             patch(f"{PATH}.artifact_repo.get", new=AsyncMock(return_value=row)),
             patch(f"{PATH}.artifact_repo.latest_version", new=AsyncMock(return_value=version)),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=object())),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=object())),
         ):
             async with client() as http:
                 plain = await http.get(_url(f"/{row.id}/view"))
@@ -356,6 +360,36 @@ class TestMembers:
 
 
 class TestActions:
+    async def test_an_agent_action_is_queued_and_its_run_read_by_its_request(
+        self, client: OpenClient
+    ) -> None:
+        request_id = uuid.uuid4()
+        started = ArtifactActionRunStarted(run_id=request_id, status="queued")
+        state = ArtifactActionRun(
+            status="awaiting_answer", finished=False, paused=True, run_path=None
+        )
+        page, version, agent = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        with (
+            patch.object(
+                ArtifactService, "start_agent_action", new=AsyncMock(return_value=started)
+            ) as start,
+            patch.object(
+                ArtifactService, "agent_action_run", new=AsyncMock(return_value=state)
+            ) as read_run,
+        ):
+            async with client() as http:
+                created = await http.post(
+                    _url(f"/{page}/versions/{version}/agent-actions/{agent}/runs"),
+                    json={"input": {"prompt": "Check"}},
+                )
+                read = await http.get(_url(f"/{page}/actions/agent-runs/{request_id}"))
+        assert created.status_code == 201
+        assert created.json() == {"run_id": str(request_id), "status": "queued"}
+        assert start.await_args.args[1:4] == (page, version, agent)
+        assert start.await_args.args[4].input == {"prompt": "Check"}
+        assert read_run.await_args.args[1:] == (page, request_id)
+        assert read.json()["paused"] is True
+
     async def test_starting_an_action_is_created_and_reading_its_run_is_the_projection(
         self, client: OpenClient
     ) -> None:
@@ -394,6 +428,16 @@ class TestActions:
             "output_text",
             "output_structured",
             "error_message",
+            # A run in an App task also says what it delivered, by name and id only.
+            "task_id",
+            "files",
+            "delivering",
+            "delivery_error",
+            # An agent run's own: its questions, run, conversation and presented files.
+            "questions",
+            "agent_run_id",
+            "conversation_id",
+            "results",
         }
 
     async def test_a_start_without_a_body_object_is_refused_at_the_edge(
@@ -430,7 +474,9 @@ class TestStrangers:
             "published_at",
             "view",
             "show_agenticos_attribution",
+            "interactive_url",
         }
+        assert response.json()["interactive_url"] is None
         assert response.json()["show_agenticos_attribution"] is enabled
 
     @pytest.mark.security
@@ -735,6 +781,7 @@ class TestStrangersWithAPassword:
                     json={"password": "wrong-one"},
                 )
         assert asked.json() == {
+            "interactive_url": None,
             "show_agenticos_attribution": True,
             "password_required": True,
             "title": None,
@@ -946,7 +993,7 @@ class TestWhoIsServedAPagesData:
                 new=AsyncMock(return_value=MagicMock(id=membership)),
             ),
             patch(f"{PATH}.resolve_access", new=access),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)),
+            patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=owner)),
             patch(f"{PATH}.virtual_table_repo.statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.virtual_table_repo.restore_statement_timeout", new=AsyncMock()),
             patch(f"{PATH}.page_source", new=AsyncMock(return_value=source)),
@@ -1752,7 +1799,13 @@ class TestTheOldPaths:
     def test_the_old_paths_are_marked_deprecated_and_the_new_ones_are_not(self) -> None:
         paths = app.openapi()["paths"]
         old = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/artifacts")]
-        new = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/apps")]
+        # Born after the rename, so there is no old path to keep: an App's tasks (#3712).
+        born_as_apps = {f"{settings.API_V1_STR}/apps/{{artifact_id}}/tasks"}
+        new = [
+            p
+            for p in paths
+            if p.startswith(f"{settings.API_V1_STR}/apps") and p not in born_as_apps
+        ]
 
         assert old and len(old) == len(new)
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
@@ -1777,6 +1830,23 @@ class TestTheVisualFrame:
         assert response.headers["cache-control"] == "no-cache"
         assert response.headers["x-content-type-options"] == "nosniff"
         assert "__agenticosVisualDocument" in response.text
+
+    @pytest.mark.security
+    async def test_diagram_frame_has_no_network_images_even_when_tiles_are_configured(
+        self, client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(settings, "VISUAL_MAP_TILES", "openstreetmap")
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.get(
+                f"{settings.API_V1_STR}/artifact-content/visual-frame?diagram=true"
+            )
+        assert response.status_code == 200
+        directives = response.headers["content-security-policy"].split("; ")
+        assert "sandbox allow-scripts" in directives
+        assert "img-src data: blob:" in directives
+        assert "connect-src 'none'" in directives
+        assert "frame-src 'none'" in directives
 
     async def test_a_module_library_answers_cors_for_an_opaque_origin(
         self, client: OpenClient

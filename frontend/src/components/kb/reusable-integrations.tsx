@@ -7,7 +7,11 @@ import { Copy, Pencil, Plug, Plus, Server, Trash2 } from "lucide-react";
 import { ServiceConnectionIcon } from "@/components/kb/service-connection-icon";
 import { ServiceConnectionDialog } from "@/components/kb/service-connection-dialog";
 import { ServiceConnectionRemove } from "@/components/kb/service-connections";
-import type { ServiceConnectionKind, ServiceConnectionRecord } from "@/lib/service-connections-api";
+import type {
+  ServiceConnectionKind,
+  ServiceConnectionRecord,
+  ServiceConnectionStyle,
+} from "@/lib/service-connections-api";
 import { ConnectorIcon } from "@/components/rag/connector-icon";
 import { ErrorState } from "@/components/states";
 import { SyncSourceWizard } from "@/components/rag/sync-source-wizard";
@@ -67,7 +71,9 @@ const API_STYLE_LABELS = {
   openai_compatible: "apiStyleOpenAICompatible",
   liteparse: "apiStyleLiteparse",
   docling: "apiStyleDocling",
-} as const;
+  openai_vision: "apiStyleVision",
+  markdown_http: "apiStyleMarkdown",
+} as const satisfies Record<ServiceConnectionStyle, string>;
 
 /**
  * Connectors configured once and cloned into collections as they are needed.
@@ -93,7 +99,7 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const mayManage = can(Perm.connectionsManage);
 
-  const { integrations, connectors, isLoading, error, create, remove, cloneInto } =
+  const { integrations, connectors, isLoading, error, create, check, remove, cloneInto } =
     useReusableIntegrations(mayManage ? activeOrgId : null);
 
   const local = useServiceConnections(mayManage);
@@ -311,6 +317,7 @@ export function KnowledgeIntegrations({ targets }: KnowledgeIntegrationsProps) {
         // not for.
         collections={[]}
         onSubmit={handleCreate}
+        onCheck={check}
         submitting={submitting}
       />
 

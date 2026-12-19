@@ -4,13 +4,14 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, ShieldAlert, SlidersHorizontal, Wrench } from "lucide-react";
+import { ShieldAlert, SlidersHorizontal, Wrench } from "lucide-react";
 
 import { CODING_AGENT_ID, capabilityConfigErrors } from "@/lib/agent-spec";
 import { getErrorMessage } from "@/lib/api-error";
 import type { FieldProblem } from "@/lib/api-error";
 import { useCapabilityFieldCopy } from "@/components/agents/capability-field-copy";
 import { SchemaForm } from "@/components/agents/schema-form";
+import type { ToolChoice } from "@/components/agents/tool-budgets-editor";
 import { ContextHelp } from "@/components/ui/context-help";
 import {
   Badge,
@@ -32,6 +33,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import { InlineChatGPTSignIn } from "@/components/vault/chatgpt-sign-in";
+import { IntegrationAccountFields } from "./integration-account-fields";
 import { InlineSecret } from "@/components/vault/inline-secret";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { useSecrets } from "@/hooks";
@@ -46,6 +48,7 @@ import type {
   CapabilityToolContract,
   JsonSchema,
   ToolOverride,
+  ToolUIVisibility,
   ToolParameterSchema,
 } from "@/types/agents";
 import { acceptsKind, addressOf, secretIsOffered, secretIsRequired } from "@/types/secrets";
@@ -72,6 +75,12 @@ interface CapabilitySettingsProps {
 const APPROVAL_OPTIONS: { value: ApprovalMode; words: string }[] = [
   { value: "required", words: "approvalAlways" },
   { value: "never", words: "approvalNever" },
+];
+
+const VISIBILITY_OPTIONS: { value: ToolUIVisibility; words: string }[] = [
+  { value: "public", words: "callsShownAll" },
+  { value: "redacted", words: "callsShownArgs" },
+  { value: "private", words: "callsShownNone" },
 ];
 
 /** What approval comes out to once every rule has been applied: ask, or don't. */
@@ -127,8 +136,7 @@ export function resolveToolApproval(
 }
 
 /**
- * Legacy `default` remains ungated. Newly added bindings use `required`, while
- * opening an existing spec must neither change its policy nor write it back.
+ * Legacy `default` remains ungated. Opening an existing spec must neither change its policy nor write it back.
  */
 function resolveCapabilityApproval(mode: ApprovalMode): ResolvedApproval {
   return mode === "required" ? "required" : "never";
@@ -288,6 +296,12 @@ interface CapabilityDetailProps {
    * any approval set on it, so neither the capability's nor a tool's is offered.
    */
   approvals?: boolean;
+  /**
+   * Every tool this agent has, by stable id, for a setting that names tools - a
+   * run's per-tool budgets. Absent where the form is not for an agent's own
+   * capabilities, which then lists none to pick from.
+   */
+  toolChoices?: readonly ToolChoice[];
 }
 
 /**
@@ -319,6 +333,7 @@ export function CapabilityDetail({
   settingsFooter,
   resolvedConfig,
   approvals = true,
+  toolChoices,
 }: CapabilityDetailProps) {
   const t = useTranslations("agents");
   const keyed =
@@ -327,13 +342,36 @@ export function CapabilityDetail({
       : { ...binding, config: { ...resolvedConfig, ...binding.config } };
   const configErrors = capabilityConfigErrors(configProblems ?? [], binding.id);
   const copyFor = useCapabilityFieldCopy(binding.id);
+  const integrationProvider = definition.config_schema?.["x-integration-provider"];
   const settings = (
     <>
       {settingsExtra}
+      {integrationProvider && (
+        <IntegrationAccountFields
+          productId={binding.id}
+          provider={integrationProvider}
+          configErrors={configErrors}
+          config={keyed.config}
+          disabled={disabled || readOnly}
+          onChange={(config) => onChange({ ...binding, config })}
+        />
+      )}
 
       {definition.config_schema && !hideConfigForm && (
         <SchemaForm
-          hiddenFields={binding.id === "context" ? ["file_settings"] : undefined}
+          hiddenFields={
+            definition.category === "integrations"
+              ? [
+                  "disabled_tools",
+                  ...(integrationProvider
+                    ? ["account", "account_name", "connection_id", "connection_ids"]
+                    : []),
+                  ...(["slack", "teams"].includes(binding.id) ? [] : ["channels"]),
+                ]
+              : binding.id === "context"
+                ? ["file_settings"]
+                : undefined
+          }
           idPrefix={binding.id}
           schema={definition.config_schema}
           value={binding.config}
@@ -341,6 +379,7 @@ export function CapabilityDetail({
           errors={configErrors}
           copyFor={copyFor}
           rememberConditionalValues={binding.id === CODING_AGENT_ID}
+          toolChoices={toolChoices}
           onChange={(config) => onChange({ ...binding, config })}
         />
       )}
@@ -414,6 +453,7 @@ export function CapabilityDetail({
     <ToolList
       binding={binding}
       tools={definition.tools}
+      native={definition.category === "integrations"}
       contracts={definition.contracts}
       onChange={onChange}
       disabled={disabled}
@@ -508,7 +548,6 @@ function SchemaPreview({ schema }: { schema: JsonSchema }) {
   return (
     <NativeDisclosure className="group">
       <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-        <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
         {t("configurationSchema")}
       </summary>
       <pre className="text-muted-foreground bg-muted/50 mt-1.5 max-h-64 overflow-auto rounded-md p-3 text-xs">
@@ -688,6 +727,7 @@ function SecretField({
 }: SecretFieldProps) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("agents");
+  const tVault = useTranslations("vault");
   const { secrets, isLoading, listError } = useSecrets();
   const fieldId = `${binding.id}-secret`;
   const errorId = `${fieldId}-error`;
@@ -752,7 +792,7 @@ function SecretField({
         >
           <SelectValue placeholder={placeholderFor(state, requirement, t)} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent empty={tVault("noKeysYet")}>
           {optional && <SelectItem value={NO_SECRET}>{t("noSecret")}</SelectItem>}
           {usable.map((secret) => (
             <SelectItem key={secret.id} value={secret.id} textValue={secret.name}>
@@ -991,6 +1031,7 @@ function StaleToolSettingsNotice({ binding, onChange, disabled }: StaleSecretNot
 }
 
 interface ToolListProps {
+  native?: boolean;
   binding: CapabilityBindingSpec;
   tools: CapabilityTool[];
   contracts: CapabilityToolContract[];
@@ -1009,7 +1050,15 @@ interface ToolListProps {
  * because the alternative is walking back through every row to find which of
  * them stopped following it.
  */
-function ToolList({ binding, tools, contracts, onChange, disabled, approvals }: ToolListProps) {
+function ToolList({
+  binding,
+  tools,
+  contracts,
+  onChange,
+  disabled,
+  native,
+  approvals,
+}: ToolListProps) {
   const t = useTranslations("agents");
   const changed = tools.filter((tool) => isToolOverridden(binding, tool.id));
 
@@ -1045,6 +1094,7 @@ function ToolList({ binding, tools, contracts, onChange, disabled, approvals }: 
             key={tool.id}
             binding={binding}
             tool={tool}
+            native={native}
             contract={contracts.find((entry) => entry.tool_id === tool.id)}
             onChange={onChange}
             disabled={disabled}
@@ -1057,6 +1107,7 @@ function ToolList({ binding, tools, contracts, onChange, disabled, approvals }: 
 }
 
 interface ToolRowProps {
+  native?: boolean;
   binding: CapabilityBindingSpec;
   tool: CapabilityTool;
   /** What the model is really told. Absent only if the catalog could not read it. */
@@ -1066,7 +1117,7 @@ interface ToolRowProps {
   approvals: boolean;
 }
 
-function ToolRow({ binding, tool, contract, onChange, disabled, approvals }: ToolRowProps) {
+function ToolRow({ binding, tool, contract, onChange, disabled, native, approvals }: ToolRowProps) {
   const t = useTranslations("agents");
   const fieldId = (suffix: string) => `${binding.id}-tool-${tool.id}-${suffix}`;
   const approval = overrideFor(binding, tool.id);
@@ -1074,6 +1125,9 @@ function ToolRow({ binding, tool, contract, onChange, disabled, approvals }: Too
   const nameKey = toolNameError(name);
   const nameError = nameKey === null ? null : t(nameKey);
   const changed = isToolOverridden(binding, tool.id);
+  const disabledTools = Array.isArray(binding.config.disabled_tools)
+    ? binding.config.disabled_tools.filter((id): id is string => typeof id === "string")
+    : [];
 
   const edit = (field: ToolTextField, value: string) =>
     onChange(withToolOverride(binding, tool.id, field, value));
@@ -1099,10 +1153,29 @@ function ToolRow({ binding, tool, contract, onChange, disabled, approvals }: Too
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground font-mono text-xs">{tool.id}</span>
+        {native && (
+          <Switch
+            aria-label={t("enableIntegrationTool", { tool: tool.id })}
+            checked={!disabledTools.includes(tool.id)}
+            disabled={disabled}
+            onCheckedChange={(checked) =>
+              onChange({
+                ...binding,
+                config: {
+                  ...binding.config,
+                  disabled_tools: checked
+                    ? disabledTools.filter((id) => id !== tool.id)
+                    : [...disabledTools, tool.id],
+                },
+              })
+            }
+          />
+        )}
+
         {changed && <Badge variant="secondary">{t("overridden")}</Badge>}
       </div>
 
-      <div className={cn("grid gap-3", approvals && "sm:grid-cols-2")}>
+      <div className={cn("grid gap-3 sm:grid-cols-2", approvals && "lg:grid-cols-3")}>
         <ToolField
           htmlFor={fieldId("name")}
           label={t("name2")}
@@ -1149,6 +1222,26 @@ function ToolRow({ binding, tool, contract, onChange, disabled, approvals }: Too
             </Select>
           </ToolField>
         )}
+        <ToolField htmlFor={fieldId("visibility")} label={t("callsShown")} disabled={disabled}>
+          <Select
+            value={binding.tool_overrides[tool.id]?.ui_visibility ?? "public"}
+            disabled={disabled}
+            onValueChange={(value) =>
+              onChange(withToolVisibility(binding, tool.id, value as ToolUIVisibility))
+            }
+          >
+            <SelectTrigger id={fieldId("visibility")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VISIBILITY_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {t(option.words)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ToolField>
       </div>
 
       <ToolField
@@ -1201,7 +1294,6 @@ function ToolContract({ contract }: { contract: CapabilityToolContract }) {
       {names.length > 0 && (
         <NativeDisclosure className="group">
           <summary className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-1.5 text-xs">
-            <ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />
             {t("argumentsCount", { count: names.length })}
           </summary>
           <ul className="mt-1.5 space-y-1">
@@ -1329,8 +1421,27 @@ function isToolOverridden(binding: CapabilityBindingSpec, toolId: string): boole
   return (
     overrideFor(binding, toolId) !== undefined ||
     overriddenText(binding, toolId, "name") ||
-    overriddenText(binding, toolId, "description")
+    overriddenText(binding, toolId, "description") ||
+    binding.tool_overrides[toolId]?.ui_visibility !== undefined
   );
+}
+
+/** Shown to everyone is stored as the absence of a key, like every other default here. */
+function withToolVisibility(
+  binding: CapabilityBindingSpec,
+  toolId: string,
+  visibility: ToolUIVisibility,
+): CapabilityBindingSpec {
+  const { ui_visibility: _previous, ...rest } = binding.tool_overrides[toolId] ?? {};
+  const entry: ToolOverride =
+    visibility === "public" ? rest : { ...rest, ui_visibility: visibility };
+  const tool_overrides = { ...binding.tool_overrides };
+  if (Object.keys(entry).length === 0) {
+    delete tool_overrides[toolId];
+  } else {
+    tool_overrides[toolId] = entry;
+  }
+  return { ...binding, tool_overrides };
 }
 
 /** Following the capability is stored as the absence of a key, not as a value. */
@@ -1388,7 +1499,11 @@ function withoutToolOverride(
   // An emptied entry is not the same as no entry to `isDirty`, which compares
   // the spec on screen against the one the server holds - leaving `{}` behind
   // would mark the draft unsaved for as long as it stayed open.
-  if (remaining.name === undefined && remaining.description === undefined) {
+  if (
+    remaining.name === undefined &&
+    remaining.description === undefined &&
+    remaining.ui_visibility === undefined
+  ) {
     delete tool_overrides[toolId];
   } else {
     tool_overrides[toolId] = remaining;

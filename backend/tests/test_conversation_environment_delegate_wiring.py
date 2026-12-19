@@ -6,6 +6,7 @@ from uuid import uuid4
 import pytest
 
 from app.agents.capabilities.computer_use._backends import ComputerFactoryDecorator
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
 from app.agents.spec import AgentSpec, CapabilityBindingSpec
 from app.core.permissions import AuthContext
 from app.db.models.agent_run import AgentRun
@@ -54,6 +55,7 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
     )
     parent_only = object()
     parent = {
+        STANDING_TEXTS_RESOURCE: [StandingText("project", "The parent's project guidance.")],
         NESTED_DESKTOP_AUTHORITY: scope,
         "conversation_desktop": parent_only,
         "conversation_browser": parent_only,
@@ -85,10 +87,12 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
     delegation.isolation = None
     delegation.answering_call = None
     delegation.user_id = str(ctx.user_id)
+    delegation.runs_as_agent = False
     delegation.user_name = None
     delegation.recorders = []
     delegation.budget = MagicMock()
     delegation.approvals = MagicMock()
+    delegation.stash = MagicMock()
     built = MagicMock()
     build = MagicMock(return_value=built)
     monkeypatch.setattr(runners, "build_agent", build)
@@ -102,6 +106,7 @@ async def test_actual_delegate_resource_filter_and_builder_use_child_specific_dr
         extra_toolsets=[],
     )()
     actual = build.call_args.kwargs["resources"]
+    assert STANDING_TEXTS_RESOURCE not in resources and STANDING_TEXTS_RESOURCE not in actual
     assert (isinstance(actual.get("conversation_desktop"), ComputerFactoryDecorator)) is shared
     assert "conversation_browser" not in actual
     assert actual.get("conversation_desktop") is not parent_only

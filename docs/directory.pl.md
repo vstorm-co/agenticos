@@ -1,5 +1,5 @@
 ---
-source_sha: "c3245b98d9c8"
+source_sha: "40b5934ed4c8"
 ---
 
 # Logowanie katalogowe i grupy { #directory-sign-in-and-groups }
@@ -96,13 +96,17 @@ katalogowe są porównywane z mapowaniami każdej organizacji:
 Grupy są porównywane bez względu na wielkość liter i otaczające spacje, bo każdy
 katalog porównuje je w ten sposób.
 
-Gdy w jednej organizacji pasuje kilka mapowań, rolą jest pierwsza z poniższych,
-którą wskazuje którekolwiek z nich:
+Mapowanie na rolę Admin zawsze wygrywa. W pozostałych przypadkach wygrywa mapowanie o najwyższym
+**priorytecie**. Wśród mapowań o równym priorytecie rolą jest pierwsza z
+poniższych, którą wskazuje którekolwiek z nich, a
+[rola własna](permissions.md#custom-roles) idzie po nich wszystkich:
 
 **admin → builder → operator → member → viewer**
 
 Role nie układają się w jedną linię władzy. Builder i operator mają każdy coś,
-czego drugi nie ma, więc kolejność jest tu podana wprost, a nie wyliczana.
+czego drugi nie ma, a rola własna może być czymkolwiek, więc kolejność jest tu
+podana wprost, a nie wyliczana. Każde mapowanie zaczyna z priorytetem 0; nadaj
+mapowaniu na rolę własną wyższy, jeśli ma wygrywać.
 
 ### Czego synchronizacja nigdy nie dotyka { #what-the-sync-never-touches }
 
@@ -171,7 +175,10 @@ Konto jest kluczowane po stabilnym identyfikatorze samego katalogu:
 OpenLDAP i FreeIPA. Nie jest kluczowane po adresie, więc osoba, której zmieniono
 nazwę, zachowuje swoją historię. Przy pierwszym logowaniu konto jest tworzone
 zgodnie z [polityką rejestracji](deployment.md#who-may-register), a istniejące
-konto z tym samym adresem jest z nim łączone.
+konto z tym samym adresem jest z nim łączone, o ile ten adres został potwierdzony.
+Konto, którego adresu nikt nie potwierdził, jest odrzucane, a na adres wysyłany
+jest link logowania: jego otwarcie potwierdza adres i następne logowanie przez
+katalog łączy konta.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

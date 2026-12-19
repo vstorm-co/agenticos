@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { completedShare, formatCompletedShare, statusTally, versionTally } from "./run-outcomes";
+import {
+  completedSeries,
+  completedShare,
+  formatCompletedShare,
+  statusTally,
+  versionTally,
+} from "./run-outcomes";
 import type { RunStatus } from "@/types/runs";
 import type { StatusCount, VersionUsageRow } from "@/types/stats";
 
@@ -58,6 +64,43 @@ describe("statusTally", () => {
   });
 });
 
+describe("partial answers", () => {
+  it("leave `completed` but stay in the total", () => {
+    const tally = statusTally(
+      [
+        { status: "completed", runs: 4 },
+        { status: "failed", runs: 1 },
+      ],
+      1,
+    );
+
+    expect(tally).toEqual({ completed: 3, total: 5 });
+  });
+
+  it("never take more than the completed runs there are", () => {
+    expect(statusTally([{ status: "completed", runs: 1 }], 5)).toEqual({ completed: 0, total: 1 });
+  });
+
+  it("are taken out of a version's completed runs the same way", () => {
+    expect(versionTally({ runs: 5, completed_runs: 4, partial_runs: 1 })).toEqual({
+      completed: 3,
+      total: 5,
+    });
+    expect(versionTally({ runs: 5, completed_runs: 4 })).toEqual({ completed: 4, total: 5 });
+  });
+
+  it("give the donut and the version strip one share over one window", () => {
+    const byStatus: StatusCount[] = [
+      { status: "completed", runs: 4 },
+      { status: "failed", runs: 1 },
+    ];
+    const version = { ...fromRuns([]).version, runs: 5, completed_runs: 4, partial_runs: 2 };
+
+    expect(completedShare(statusTally(byStatus, 2))).toBe(completedShare(versionTally(version)));
+    expect(completedShare(statusTally(byStatus, 2))).toBe(2 / 5);
+  });
+});
+
 describe("versionTally", () => {
   it("is the row's completed runs over all of its runs", () => {
     expect(versionTally({ runs: 3, completed_runs: 1 })).toEqual({ completed: 1, total: 3 });
@@ -100,5 +143,21 @@ describe("the version strip and the Outcomes donut agree on the same rows", () =
     expect(completedShare(versionTally(none.version))).toBe(
       completedShare(statusTally(none.byStatus)),
     );
+  });
+});
+
+describe("completedSeries", () => {
+  it("plots the clean completions, with each step's partial answers taken out", () => {
+    expect(
+      completedSeries([
+        { completed: 5, partial: 2 },
+        { completed: 3, partial: 0 },
+        { completed: 4 },
+      ]),
+    ).toEqual([3, 3, 4]);
+  });
+
+  it("never goes below zero", () => {
+    expect(completedSeries([{ completed: 1, partial: 3 }])).toEqual([0]);
   });
 });

@@ -68,7 +68,9 @@ describe("@-mentions in the composer", () => {
     expect(menu).toHaveTextContent("MCP servers");
     const [only, ...others] = screen.getAllByRole("option");
     expect(others).toEqual([]);
-    expect(only).toHaveTextContent("Google Drivegdrive_*");
+    // A server's tool prefix is an identifier, not something to read.
+    expect(only).toHaveTextContent("Google Drive");
+    expect(only).not.toHaveTextContent("gdrive_*");
 
     await userEvent.keyboard("{Enter}");
     expect(screen.queryByRole("listbox")).toBeNull();
@@ -90,13 +92,41 @@ describe("@-mentions in the composer", () => {
     expect(messageOf(box)).toBe("");
   });
 
+  it("offers other agents to bring in, each once, and sends the one named", async () => {
+    const finance: Mentionable = {
+      kind: "participant",
+      id: "a-review",
+      name: "Reviewer",
+      slug: "reviewer",
+    };
+    const legal: Mentionable = { kind: "participant", id: "a-legal", name: "Legal", slug: "legal" };
+    const { box, onSend } = composer({ participants: [finance, legal] });
+    await userEvent.type(box, "@");
+
+    // The agent the chat's agent delegates to is offered as somebody to answer,
+    // not twice.
+    expect(screen.getByRole("listbox")).toHaveTextContent("Bring into this chat");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Reviewer",
+      "Legal",
+      "Google Drive",
+      "Contracts",
+      "Web research",
+    ]);
+
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await userEvent.type(box, "check clause 4{Enter}");
+    expect(onSend).toHaveBeenCalledWith("@Legal check clause 4", undefined, undefined, [legal]);
+  });
+
   it("moves through the menu with the arrows and Tab, and closes on Escape", async () => {
     const { box, marked } = composer();
     await userEvent.type(box, "@");
     expect(screen.getAllByRole("option")).toHaveLength(4);
 
-    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}{ArrowUp}");
-    expect(screen.getAllByRole("option")[3]).toHaveAttribute("aria-selected", "true");
+    // Agents, servers, knowledge, then capabilities: the third row is Contracts.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowUp}");
+    expect(screen.getAllByRole("option")[2]).toHaveAttribute("aria-selected", "true");
     await userEvent.keyboard("{Tab}");
     expect(marked()).toEqual(["@Contracts"]);
 
@@ -226,5 +256,74 @@ describe("a project from @", () => {
     const { box } = composer();
     await userEvent.type(box, "@laun");
     expect(screen.queryByRole("option")).toBeNull();
+  });
+});
+
+describe("a person from @", () => {
+  const TOM: Mentionable = { kind: "member", id: "u-tom", name: "Tom Teammate", detail: "tom@x" };
+
+  it("is offered as a person and asked about before the message goes out", async () => {
+    let answer: (sent: Mentionable[] | null) => void = () => undefined;
+    const confirmMentions = vi.fn(
+      () => new Promise<Mentionable[] | null>((resolve) => (answer = resolve)),
+    );
+    const { box, onSend, marked } = composer({ people: [TOM], confirmMentions });
+    await userEvent.type(box, "over to @tom");
+
+    expect(screen.getByRole("listbox")).toHaveTextContent("People");
+    await userEvent.keyboard("{Enter}");
+    expect(marked()).toEqual(["@Tom Teammate"]);
+    await userEvent.keyboard("{Enter}");
+
+    expect(confirmMentions).toHaveBeenCalledWith([TOM]);
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box).toHaveAttribute("contenteditable", "false");
+    const form = box.closest("form");
+    if (!form) throw new Error("Missing composer form");
+    fireEvent.submit(form);
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(
+      fireEvent.paste(box, { clipboardData: { files: [], getData: () => "extra text" } }),
+    ).toBe(false);
+    fireEvent.input(box);
+    expect(confirmMentions).toHaveBeenCalledTimes(1);
+    answer([{ ...TOM, share: "view" }]);
+    await vi.waitFor(() =>
+      expect(onSend).toHaveBeenCalledWith("over to @Tom Teammate", undefined, undefined, [
+        { ...TOM, share: "view" },
+      ]),
+    );
+    expect(messageOf(box)).toBe("");
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(box).toHaveAttribute("contenteditable", "true");
+  });
+
+  it("keeps the message in the box when the author goes back to it", async () => {
+    const confirmMentions = vi
+      .fn<(mentions: Mentionable[]) => Promise<Mentionable[] | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([TOM]);
+    const { box, onSend } = composer({ people: [TOM], confirmMentions });
+    await userEvent.type(box, "@tom");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.type(box, "look{Enter}");
+
+    await vi.waitFor(() => expect(confirmMentions).toHaveBeenCalled());
+    expect(onSend).not.toHaveBeenCalled();
+    expect(messageOf(box)).toBe("@Tom Teammate look");
+    await vi.waitFor(() => expect(box).toHaveAttribute("contenteditable", "true"));
+    fireEvent.keyDown(box, { key: "Enter" });
+    await vi.waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+  });
+
+  it("sends a message naming nobody without asking", async () => {
+    const confirmMentions = vi.fn();
+    const { box, onSend } = composer({ people: [TOM], confirmMentions });
+    await userEvent.type(box, "@goo");
+    await userEvent.keyboard("{Enter}");
+    await userEvent.type(box, "go{Enter}");
+
+    expect(confirmMentions).not.toHaveBeenCalled();
+    expect(onSend).toHaveBeenCalledWith("@Google Drive go", undefined, undefined, [DRIVE]);
   });
 });

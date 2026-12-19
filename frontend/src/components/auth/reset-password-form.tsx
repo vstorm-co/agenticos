@@ -1,18 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { useBranding } from "@/components/branding/branding-provider";
 import { ProviderSignIn } from "@/components/auth/provider-sign-in";
 import { AuthHeading } from "@/components/auth/auth-heading";
+import { BackToSignIn } from "@/components/auth/back-to-sign-in";
+import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { Button, Input, Label } from "@/components/ui";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { signInPageHref } from "@/lib/auth-landing";
 import { ROUTES } from "@/lib/constants";
 import { getPasswordStrength } from "@/lib/utils";
 
@@ -20,12 +23,19 @@ interface Props {
   token: string;
 }
 
+/**
+ * Set a new password from an emailed link, then sign in where the visitor was headed.
+ *
+ * The link carries the `returnTo` the reset was requested with - an invitation's
+ * pending landing, typically - and the sign-in page it sends on to keeps it (#3730).
+ */
 export function ResetPasswordForm({ token }: Props) {
   const branding = useBranding();
   const tErrors = useTranslations("errors");
 
   const t = useTranslations("auth.resetPassword");
   const router = useRouter();
+  const signInHref = signInPageHref(ROUTES.LOGIN, useSearchParams().get("returnTo"));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -59,7 +69,7 @@ export function ResetPasswordForm({ token }: Props) {
         new_password: password,
       });
       toast.success(t("successToast"));
-      router.push(ROUTES.LOGIN);
+      router.push(signInHref);
     } catch (err) {
       const msg = err instanceof ApiError ? getErrorMessage(err, tErrors) : t("invalidLink");
       setError(msg);
@@ -70,16 +80,15 @@ export function ResetPasswordForm({ token }: Props) {
   if (!branding.passwordSignInEnabled) return <ProviderSignIn />;
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <span className="text-muted-foreground text-sm font-medium">{t("eyebrow")}</span>
+    <div className="space-y-6">
+      <div className="space-y-1.5">
         <AuthHeading>{t("heading")}</AuthHeading>
-        <p className="text-foreground/65 text-sm">{t("intro")}</p>
+        <p className="text-muted-foreground text-[13px] leading-5">{t("intro")}</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="new-pw" className="text-foreground text-sm font-medium">
+          <Label htmlFor="new-pw" className="text-foreground text-[13px] font-medium">
             {t("newPassword")}
           </Label>
           <Input
@@ -90,6 +99,7 @@ export function ResetPasswordForm({ token }: Props) {
             required
             autoComplete="new-password"
             disabled={submitting}
+            className={AUTH_FIELD}
           />
           {password && (
             <div className="space-y-1.5 pt-1">
@@ -118,7 +128,7 @@ export function ResetPasswordForm({ token }: Props) {
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="confirm-pw" className="text-foreground text-sm font-medium">
+          <Label htmlFor="confirm-pw" className="text-foreground text-[13px] font-medium">
             {t("confirm")}
           </Label>
           <Input
@@ -129,47 +139,32 @@ export function ResetPasswordForm({ token }: Props) {
             required
             autoComplete="new-password"
             disabled={submitting}
+            className={AUTH_FIELD}
             aria-invalid={Boolean(confirm && !matches)}
           />
           {confirm && !matches && (
-            <p className="text-destructive inline-flex items-center gap-1 text-xs">
+            <p className="text-destructive-ink inline-flex items-center gap-1 text-xs">
               <X className="h-3 w-3" />
               {t("passwordsDontMatch")}
-            </p>
-          )}
-          {confirm && matches && (
-            <p className="text-brand inline-flex items-center gap-1 text-xs">
-              <Check className="h-3 w-3" />
-              {t("passwordsMatch")}
             </p>
           )}
         </div>
 
         {error && (
-          <p className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm">
+          <p
+            role="alert"
+            className="border-destructive/35 bg-destructive/[0.07] text-foreground rounded-lg border px-3 py-2 text-sm"
+          >
             {error}
           </p>
         )}
 
-        <Button type="submit" disabled={submitting} size="lg" className="w-full">
-          {submitting ? (
-            t("submitting")
-          ) : (
-            <>
-              {t("submit")}
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </>
-          )}
+        <Button type="submit" disabled={submitting} className="mt-1 w-full md:h-9">
+          {submitting ? t("submitting") : t("submit")}
         </Button>
-
-        <Link
-          href={ROUTES.LOGIN}
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm font-medium"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t("backToSignIn")}
-        </Link>
       </form>
+
+      <BackToSignIn href={signInHref} label={t("backToSignIn")} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -33,6 +33,13 @@ class SyncSource(TimestampMixin, Base):
     """
 
     __tablename__ = "sync_sources"
+    # A schedule is a positive number of minutes; manual is `NULL`. The dispatcher treats
+    # any other value as a schedule, so `0` would sync on every tick.
+    __table_args__ = (
+        CheckConstraint(
+            "schedule_minutes IS NULL OR schedule_minutes > 0", name="schedule_minutes_positive"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
@@ -86,6 +93,11 @@ class SyncSource(TimestampMixin, Base):
     last_sync_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_sync_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Since when the connector has reported the source's credential refused;
+    # `None` while it works. A sync that authenticated clears it.
+    credential_refused_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # What the source's content was at when its last clean run finished, as
     # `SyncState` - a repository branch's head commit and a fingerprint of the
     # configuration it was read under. Written only by a run that finished with
@@ -93,3 +105,14 @@ class SyncSource(TimestampMixin, Base):
     # skipped as current (#987). `None` for a connector that cannot answer
     # `remote_version`, and for a source that has not finished a run yet.
     sync_state: Mapped[dict[str, str] | None] = mapped_column(JSONB, nullable=True)
+    # Who bound this source to its organization connected account (F-971). The
+    # worker rebuilds their context for every grant. Losing the creator through
+    # SET NULL must never turn a checked source into a pre-migration binding.
+    legacy_account_binding: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )

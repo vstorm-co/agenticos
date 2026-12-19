@@ -8,21 +8,26 @@ import { ACCESS_TOKEN_COOKIE } from "@/lib/session-cookie";
  *
  * The pending landing names its flow in `?flow=`, and the handle rides the `httpOnly`
  * cookie of that name, which this route reads and the browser cannot. It is forwarded
- * to the backend in a header, redeemed there exactly once, and the invitation accepted
- * as the caller - with the caller's own address forwarded, since the backend rate
+ * to the backend in a header, redeemed there once the invitation is accepted as the
+ * caller - with the caller's own address forwarded, since the backend rate
  * limits this per IP and would otherwise count every invitee against the frontend
  * container.
  *
- * The cookie is cleared once the redeem has run - on success and on an invitation-level
- * refusal - because the handle is then spent and a stale cookie would only mislead.
- * It is kept wherever the redeem may not have run: a 401 (the session is rejected
- * first), a 429 (the rate limit runs before the redeem, so the handle is unspent and
- * the advertised retry needs it), and a 5xx or an unreachable backend, where nothing
- * says which side of the redeem the failure fell on and a retry answering a miss is
- * cheaper than an invitation lost.
+ * The backend's refusal is passed through whole, code and details included: the card
+ * answers a wrong account, a full organization and a membership the person already
+ * holds with different ways forward, and a bare message would leave it one generic
+ * failure.
+ *
+ * The backend spends the handle only on a successful acceptance (#3730), so the cookie
+ * goes with it then. On a refusal it is cleared only where nothing it names can be
+ * accepted from this browser any more: a dead invitation (400), a handle the server no
+ * longer holds (404), a membership the person already has (409). It is kept wherever
+ * the same flow can still finish - another account signing in after a wrong-account
+ * 403, a seat freeing up after a 402, a retry after a 429, a 5xx or an unreachable
+ * backend - because a retry answering a miss is cheaper than an invitation lost.
  */
-function handleIsSpent(status: number): boolean {
-  return status >= 400 && status < 500 && status !== 401 && status !== 429;
+function nothingLeftToAccept(status: number): boolean {
+  return status === 400 || status === 404 || status === 409;
 }
 
 export async function POST(request: NextRequest) {
@@ -49,8 +54,8 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     if (error instanceof BackendApiError) {
-      const response = bffJson({ detail: error.message }, { status: error.status });
-      if (handleIsSpent(error.status)) response.cookies.delete(cookieName);
+      const response = bffJson(error.data ?? { detail: error.message }, { status: error.status });
+      if (nothingLeftToAccept(error.status)) response.cookies.delete(cookieName);
       return response;
     }
     return bffRefusal("INTERNAL_SERVER_ERROR", 500);

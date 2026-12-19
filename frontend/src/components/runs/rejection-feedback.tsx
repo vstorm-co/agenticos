@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MessageSquareText } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button, Textarea } from "@/components/ui";
@@ -24,10 +25,12 @@ export function RejectionFeedback({
   requests,
   disabled,
   onReject,
+  compact = false,
 }: {
   requests: { id: string; label?: string }[];
   disabled: boolean;
   onReject: (notes: (string | undefined)[]) => void;
+  compact?: boolean;
 }) {
   const t = useTranslations("approvalFeedback");
   const common = useTranslations("common");
@@ -38,8 +41,15 @@ export function RejectionFeedback({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" size="sm" variant="ghost" disabled={disabled}>
-          {t("trigger")}
+        <Button
+          type="button"
+          size={compact ? "icon-sm" : "sm"}
+          variant="ghost"
+          disabled={disabled}
+          aria-label={compact ? t("trigger") : undefined}
+          title={compact ? t("trigger") : undefined}
+        >
+          {compact ? <MessageSquareText aria-hidden /> : t("trigger")}
         </Button>
       </DialogTrigger>
       <DialogContent mobilePresentation="sheet" className={cn(DIALOG_FORM, DIALOG_SCROLL)}>

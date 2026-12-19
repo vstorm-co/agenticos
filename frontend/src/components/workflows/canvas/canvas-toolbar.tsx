@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ListChecks,
   Keyboard,
-  LayoutGrid,
   Map as MapIcon,
   Palette,
   Plus,
@@ -49,8 +48,6 @@ interface CanvasToolbarProps {
   /** Whether the graph in view has no steps - the picker then opens from its middle. */
   empty: boolean;
   onAdd: (definition: NodeDefinition, config?: Record<string, unknown>) => void;
-  /** Arrange the steps in view left to right. */
-  onTidy: () => void;
 }
 
 /**
@@ -63,14 +60,7 @@ interface CanvasToolbarProps {
  * graph's way; the step picker and the problem list open from them rather than
  * sitting beside the graph.
  */
-export function CanvasToolbar({
-  catalog,
-  problems,
-  readOnly,
-  empty,
-  onAdd,
-  onTidy,
-}: CanvasToolbarProps) {
+export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: CanvasToolbarProps) {
   const t = useTranslations("workflows");
   const problemsRevealed = useWorkflowEditorStore((state) => state.problemsRevealed);
   const graph = useWorkflowEditorStore((state) => state.graph);
@@ -138,7 +128,8 @@ export function CanvasToolbar({
                   variant="outline"
                   aria-label={t("toolbarAddStep")}
                   title={t("toolbarAddStep")}
-                  className="h-8 rounded-lg"
+                  data-tour="workflow-add-step"
+                  className="touch:min-h-11 h-8 rounded-lg"
                 >
                   <Plus className="h-4 w-4" />
                   {t("toolbarAddStep")}
@@ -147,17 +138,12 @@ export function CanvasToolbar({
               {picker}
             </Popover>
           )}
-          {!readOnly && !empty && (
-            <ToolbarIcon label={t("toolbarTidy")} onClick={onTidy}>
-              <LayoutGrid className="h-4 w-4" />
-            </ToolbarIcon>
-          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 size="icon"
                 variant="outline"
-                className="size-8 rounded-lg border-transparent bg-transparent shadow-none"
+                className="touch:size-11 size-8 rounded-lg border-transparent bg-transparent shadow-none"
                 aria-label={t("toolbarDisplay")}
               >
                 <Settings2 className="size-4" />
@@ -201,7 +187,7 @@ export function CanvasToolbar({
                   <button
                     type="button"
                     className={cn(
-                      "bg-background/90 border-border hover:bg-accent flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
+                      "bg-background/90 border-border hover:bg-accent touch:min-h-11 flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur",
                       problemsRevealed ? "text-destructive" : "text-muted-foreground",
                     )}
                   >
@@ -269,7 +255,10 @@ export function CanvasToolbar({
           {!readOnly && (
             <Popover open={startOpen} onOpenChange={setStartOpen}>
               <PopoverTrigger asChild>
-                <Button className="pointer-events-auto shadow-sm">
+                <Button
+                  className="touch:min-h-11 pointer-events-auto shadow-sm"
+                  data-tour="workflow-add-step"
+                >
                   <Plus className="h-4 w-4" />
                   {t("toolbarAddStep")}
                 </Button>
@@ -281,7 +270,8 @@ export function CanvasToolbar({
         </div>
       )}
       {!readOnly && selected.length > 1 && (
-        <div className="panel absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl px-3 py-2">
+        // Above the zoom bar, which holds the bottom centre.
+        <div className="panel absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-2xl px-3 py-2">
           <span className="text-sm">{t("panelMultiSelected", { count: selected.length })}</span>
           <Button
             size="sm"
@@ -295,35 +285,6 @@ export function CanvasToolbar({
         </div>
       )}
     </>
-  );
-}
-
-function ToolbarIcon({
-  label,
-  pressed,
-  onClick,
-  children,
-}: {
-  label: string;
-  pressed?: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Button
-      size="icon"
-      variant="outline"
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        "size-8 rounded-lg border-transparent bg-transparent shadow-none",
-        pressed && "bg-accent",
-      )}
-    >
-      {children}
-    </Button>
   );
 }
 

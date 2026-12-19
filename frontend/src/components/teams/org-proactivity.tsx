@@ -6,14 +6,17 @@ import { canonicalUsd } from "@/lib/money";
 import { useMoney } from "@/components/providers/currency-provider";
 
 import { useState, type ReactNode } from "react";
-import { CalendarClock, MessageCircle, Moon, Radar, Wallet, type LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { ModelProfilePicker } from "@/components/agents/model-profile-picker";
 import { SetupIndicator } from "@/components/settings/setup-indicator";
 import { proactivitySetupHints } from "@/lib/setup-hints";
-import { SettingsSection } from "@/components/settings/settings-section";
+import {
+  SETTINGS_ROWS,
+  SettingsRow,
+  SettingsSection,
+} from "@/components/settings/settings-section";
 import { ServiceCard } from "@/components/settings/service-card";
 import {
   Button,
@@ -28,6 +31,7 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { useModelProviders, useOrganizations, usePermissions } from "@/hooks";
 import { useChanged } from "@/hooks/use-changed";
+import { useSettingsDraft } from "@/components/settings/settings-drafts";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useSystemAgents } from "@/hooks/use-system-agents";
 import { SystemAgentActivity } from "./org-system-agents";
@@ -62,7 +66,8 @@ interface Proactivity {
 /** What the organization has saved, as the form edits it; "1.000000" reads as "1". */
 function stored(org: Organization): Proactivity {
   return {
-    enabled: Boolean(org.proactive_enabled && org.proactive_model_profile_id),
+    // On with no model is a real state (#3959): suggestions wait for a model.
+    enabled: Boolean(org.proactive_enabled),
     modelId: org.proactive_model_profile_id ?? null,
     limit: canonicalUsd(org.proactive_limit_usd ?? "1"),
     days: org.proactive_days ?? [1, 2, 3, 4, 5],
@@ -75,7 +80,8 @@ function stored(org: Organization): Proactivity {
 
 /**
  * What the platform does for people on its own initiative (#2301), and whether
- * it does it at all: off until an organization turns it on.
+ * it does it at all: on in a new organization, with suggestions waiting for a
+ * model somebody chooses (#3959).
  *
  * Two settings with two owners. The nightly look and the watches over people's
  * connections share a per-person background budget managed by `budgets:manage`.
@@ -129,7 +135,6 @@ function FeaturePanel({
   title,
   status,
   description,
-  icon: Icon,
   id,
   checked,
   disabled,
@@ -141,7 +146,6 @@ function FeaturePanel({
   title: string;
   status?: ReactNode;
   description: string;
-  icon: LucideIcon;
   id: string;
   checked: boolean;
   disabled: boolean;
@@ -156,7 +160,6 @@ function FeaturePanel({
     <ServiceCard
       title={title}
       description={description}
-      icon={Icon}
       status={status}
       id={`${id}-settings`}
       collapsible={collapsible}
@@ -213,11 +216,11 @@ function NightlyForm({
     setErrors({});
   };
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     const limit = form.limit.trim();
     if (form.limit.trim() === "" || !money.plan(money.inputValue(limit))) {
       setErrors({ [LIMIT_FIELD]: t("invalid") });
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -238,14 +241,29 @@ function NightlyForm({
       );
       monetary.reset();
       toast.success(form.enabled || form.watches ? t("saved") : t("off"));
+      return true;
     } catch (failure) {
       const problem = submitFailure(failure, { fields: [MODEL_FIELD, LIMIT_FIELD] }, tErrors);
       setErrors(problem.fields);
       if (problem.toast) toast.error(problem.toast);
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  const discard = () => {
+    setForm(saved);
+    monetary.reset();
+    setErrors({});
+  };
+  // A model being created in the picker holds the save the way a save in flight
+  // does: saving before it lands would store the form without it.
+  const inBar = useSettingsDraft(`org-proactivity:${org.id}`, {
+    dirty: changed,
+    saving: saving || pendingCreations > 0,
+    save,
+    discard,
+  });
 
   return (
     <div className="space-y-4">
@@ -255,90 +273,80 @@ function NightlyForm({
         title={t("nightly")}
         status={<SetupIndicator hints={proactivitySetupHints(org)} />}
         description={t("nightlyHint")}
-        icon={Moon}
         id="org-proactive-enabled"
         checked={form.enabled}
-        disabled={saving || form.modelId === null}
+        disabled={saving}
         onChange={(enabled) => edit({ enabled })}
       >
-        <p className="text-muted-foreground max-w-4xl text-xs leading-relaxed">
+        <p className="text-muted-foreground max-w-4xl text-[13px] leading-5">
           {t("runAttribution")}
         </p>
-        {
-          <div className="bg-card rounded-xl border p-4 sm:p-5">
-            <fieldset
-              id="org-proactive-model"
-              className="min-w-0 space-y-2"
-              disabled={saving}
-              aria-invalid={!!errors[MODEL_FIELD]}
-              aria-describedby={
+        {/* One column of rows, the settings-page rhythm (#3959): the model in a
+            box of its own and two side-by-side columns of different heights
+            read as crooked, and each control sat at a width of its own. */}
+        <div className={SETTINGS_ROWS}>
+          <fieldset
+            id="org-proactive-model"
+            className="min-w-0"
+            disabled={saving}
+            aria-invalid={!!errors[MODEL_FIELD]}
+            aria-describedby={
+              errors[MODEL_FIELD] ? "org-proactive-model-error" : "org-proactive-model-hint"
+            }
+          >
+            <legend className="sr-only">{t("model")}</legend>
+            <SettingsRow
+              tour="org-proactivity-model"
+              label={t("model")}
+              descriptionId={
                 errors[MODEL_FIELD] ? "org-proactive-model-error" : "org-proactive-model-hint"
               }
+              description={
+                errors[MODEL_FIELD] ? (
+                  <span className="text-destructive">{errors[MODEL_FIELD]}</span>
+                ) : form.enabled && form.modelId === null ? (
+                  t("waitingForModel")
+                ) : (
+                  t("modelHint")
+                )
+              }
             >
-              <legend className="text-sm font-medium" data-tour="org-proactivity-model">
-                {t("model")}
-              </legend>
               <ModelProfilePicker
                 profiles={profiles}
                 generationSettings
                 profilesStatus={profilesStatus}
                 value={form.modelId}
-                onChange={(modelId) =>
-                  edit({ modelId, ...(modelId === null ? { enabled: false } : {}) })
-                }
+                onChange={(modelId) => edit({ modelId })}
                 onCreationPendingChange={(pending) =>
                   setPendingCreations((count) => count + (pending ? 1 : -1))
                 }
-                allowAdd={can(Perm.connectionsManage)}
+                allowAdd={can(Perm.modelsManage)}
                 disabled={saving}
               />
-              {errors[MODEL_FIELD] ? (
-                <p id="org-proactive-model-error" className="text-destructive text-xs">
-                  {errors[MODEL_FIELD]}
-                </p>
-              ) : (
-                <p id="org-proactive-model-hint" className="text-muted-foreground text-xs">
-                  {t("modelHint")}
-                </p>
-              )}
-            </fieldset>
-          </div>
-        }
-        {(form.enabled || form.watches) && (
-          <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-            <div className="min-w-0 space-y-4">
-              <h3 className="text-sm font-semibold">{t("budgetTitle")}</h3>
-              <div className="mb-3 flex items-center gap-2 text-sm">
-                <Wallet aria-hidden className="text-muted-foreground size-4 shrink-0" />
-                <p className="text-muted-foreground leading-relaxed">{t("budgetHint")}</p>
-              </div>
+            </SettingsRow>
+          </fieldset>
+          {(form.enabled || form.watches) && (
+            <>
               <FormField
+                layout="row"
                 label={t("label", { currency: money.currency ?? "—" })}
                 htmlFor="org-proactive-limit"
+                description={t("budgetHint")}
                 error={errors[LIMIT_FIELD] ?? null}
               >
                 <MonetaryInput
                   id="org-proactive-limit"
                   monetary={monetary}
                   field={LIMIT_FIELD}
-
                   value={form.limit}
                   disabled={saving}
                   onValueChange={(value) => edit({ limit: value })}
                 />
               </FormField>
-            </div>
-            <div className="min-w-0 space-y-4">
-              <h3 className="text-sm font-semibold">{t("deliveryTitle")}</h3>
-              <div className="mb-4 flex items-start gap-2 text-sm">
-                <CalendarClock
-                  aria-hidden
-                  className="text-muted-foreground mt-0.5 size-4 shrink-0"
-                />
-                <p className="text-muted-foreground leading-relaxed">{t("deliveryHint")}</p>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label={t("days")} htmlFor="org-proactive-days" className="sm:col-span-2">
+              <SettingsRow
+                label={t("days")}
+                description={t("deliveryHint")}
+                control={
                   <div
                     id="org-proactive-days"
                     role="group"
@@ -361,7 +369,7 @@ function NightlyForm({
                             })
                           }
                           className={cn(
-                            "touch:min-h-11 touch:min-w-11 min-h-9 min-w-9 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
+                            "touch-hit min-h-9 min-w-9 rounded-lg border px-2.5 py-1.5 text-sm font-medium transition-colors",
                             on
                               ? "border-foreground/20 bg-accent text-foreground"
                               : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -372,54 +380,54 @@ function NightlyForm({
                       );
                     })}
                   </div>
-                </FormField>
-                <FormField label={t("timing")} htmlFor="org-proactive-timing">
-                  <Select
-                    value={form.timing}
-                    onValueChange={(timing) => edit({ timing: timing as ProactiveTiming })}
-                    disabled={saving}
-                  >
-                    <SelectTrigger id="org-proactive-timing">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="fixed">{t("timingFixed")}</SelectItem>
-                      <SelectItem value="before_work">{t("timingBeforeWork")}</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField
-                  label={t("hour")}
-                  htmlFor="org-proactive-hour"
-                  description={form.timing === "fixed" ? t("hourHint") : t("hourFallbackHint")}
+                }
+              />
+              <FormField layout="row" label={t("timing")} htmlFor="org-proactive-timing">
+                <Select
+                  value={form.timing}
+                  onValueChange={(timing) => edit({ timing: timing as ProactiveTiming })}
+                  disabled={saving}
                 >
-                  <Select
-                    value={String(form.hour)}
-                    onValueChange={(hour) => edit({ hour: Number(hour) })}
-                    disabled={saving}
-                  >
-                    <SelectTrigger id="org-proactive-hour">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {HOURS.map((hour) => (
-                        <SelectItem key={hour} value={String(hour)}>
-                          {`${String(hour).padStart(2, "0")}:00`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </div>
-            </div>
-          </div>
-        )}
+                  <SelectTrigger id="org-proactive-timing">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fixed">{t("timingFixed")}</SelectItem>
+                    <SelectItem value="before_work">{t("timingBeforeWork")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField
+                layout="row"
+                label={t("hour")}
+                htmlFor="org-proactive-hour"
+                description={form.timing === "fixed" ? t("hourHint") : t("hourFallbackHint")}
+              >
+                <Select
+                  value={String(form.hour)}
+                  onValueChange={(hour) => edit({ hour: Number(hour) })}
+                  disabled={saving}
+                >
+                  <SelectTrigger id="org-proactive-hour">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {HOURS.map((hour) => (
+                      <SelectItem key={hour} value={String(hour)}>
+                        {`${String(hour).padStart(2, "0")}:00`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+            </>
+          )}
+        </div>
         {briefing && <SystemAgentActivity agent={briefing} />}
       </FeaturePanel>
       <FeaturePanel
         title={t("watches")}
         description={t("watchesHint")}
-        icon={Radar}
         id="org-proactive-watches"
         checked={form.watches}
         disabled={saving}
@@ -428,24 +436,20 @@ function NightlyForm({
       >
         <WatchPolicy minutes={form.watchMinutes} disabled={saving} onChange={edit} />
       </FeaturePanel>
-      {changed && (
+      {changed && !inBar && (
         <div className="bg-card sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 grid gap-3 rounded-xl border p-3 shadow-lg sm:flex sm:flex-wrap sm:items-center sm:justify-between">
           <p role="status" className="text-muted-foreground text-sm">
             {t("unsavedChanges")}
           </p>
-          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-            <Button
-              variant="ghost"
-              disabled={saving || pendingCreations > 0}
-              onClick={() => {
-                setForm(saved);
-                monetary.reset();
-                setErrors({});
-              }}
-            >
+          <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+            <Button variant="ghost" disabled={saving || pendingCreations > 0} onClick={discard}>
               {t("discardChanges")}
             </Button>
-            <Button onClick={save} disabled={saving || pendingCreations > 0} loading={saving}>
+            <Button
+              onClick={() => void save()}
+              disabled={saving || pendingCreations > 0}
+              loading={saving}
+            >
               {t("save")}
             </Button>
           </div>
@@ -470,6 +474,7 @@ function WatchPolicy({
   return (
     <div>
       <FormField
+        layout="row"
         label={t("watchMinutes")}
         htmlFor="org-watch-minutes"
         description={t("watchMinutesHint")}
@@ -506,7 +511,7 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
   if (useChanged(JSON.stringify(saved))) setForm(saved);
   const changed = form.enabled !== saved.enabled || form.text.trim() !== saved.text;
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setSaving(true);
     try {
       await setWelcomeDm(org.id, {
@@ -515,21 +520,32 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
       });
       setError(null);
       toast.success(t("welcomeSaved"));
+      return true;
     } catch (failure) {
       const problem = submitFailure(failure, { fields: [TEXT_FIELD] }, tErrors);
       setError(problem.fields[TEXT_FIELD] ?? null);
       if (problem.toast) toast.error(problem.toast);
+      return false;
     } finally {
       setSaving(false);
     }
   };
+  const discard = () => {
+    setForm(saved);
+    setError(null);
+  };
+  const inBar = useSettingsDraft(`org-welcome:${org.id}`, {
+    dirty: changed,
+    saving,
+    save,
+    discard,
+  });
 
   return (
     <FeaturePanel
       title={t("welcome")}
       collapsible={collapsible}
       description={t("welcomeHint")}
-      icon={MessageCircle}
       id="org-welcome-enabled"
       checked={form.enabled}
       disabled={saving}
@@ -557,23 +573,16 @@ function WelcomeForm({ org, collapsible }: { org: Organization; collapsible: boo
               />
             </FormField>
           }
-          {changed && (
+          {changed && !inBar && (
             <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
               <p role="status" className="text-muted-foreground text-sm">
                 {t("unsavedChanges")}
               </p>
-              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-11 max-sm:[&>button]:whitespace-normal">
-                <Button
-                  variant="ghost"
-                  disabled={saving}
-                  onClick={() => {
-                    setForm(saved);
-                    setError(null);
-                  }}
-                >
+              <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:items-center max-sm:[&>button]:h-auto max-sm:[&>button]:min-h-9 max-sm:[&>button]:whitespace-normal">
+                <Button variant="ghost" disabled={saving} onClick={discard}>
                   {t("discardChanges")}
                 </Button>
-                <Button onClick={save} disabled={saving} loading={saving}>
+                <Button onClick={() => void save()} disabled={saving} loading={saving}>
                   {t("save")}
                 </Button>
               </div>

@@ -20,7 +20,7 @@ vi.mock("@/hooks/use-subscription-accounts", async () => ({
 }));
 const secretRead = { isLoading: false, listError: null as Error | null };
 const listedProfiles = vi.fn<() => ModelProfile[]>(() => []);
-const listedSecrets = vi.fn<() => { id: string; purpose: string }[]>(() => []);
+const listedSecrets = vi.fn<() => { id: string; purpose: string; name?: string }[]>(() => []);
 const listedModels = vi.fn<() => ProviderModel[]>(() => []);
 const refusedModels = vi.fn<() => string[]>(() => []);
 const loadingModels = vi.fn(() => false);
@@ -34,8 +34,8 @@ const profileRead: { isLoading: boolean; profilesStatus: ProfilesStatus } = {
 };
 /**
  * Two permissions, and this picker needs both. Choosing a model creates an
- * organization-wide profile (`connections:manage`), which is the gate on the form
- * itself; the key it runs on is a vault write (`secrets:edit`), which is the gate
+ * organization-wide profile (`models:manage`), which is the gate on the form
+ * itself; the key it runs on is a vault write (`secrets:create`), which is the gate
  * inside `InlineSecret`. Everything below describes the form, so it holds both.
  * `chat-model-picker.integration.test.tsx` covers the outer gate against the real
  * hook.
@@ -192,7 +192,7 @@ beforeEach(() => {
   listedModels.mockReturnValue([]);
   refusedModels.mockReturnValue([]);
   loadingModels.mockReturnValue(false);
-  held.permissions = [Perm.connectionsManage, Perm.secretsEdit];
+  held.permissions = [Perm.modelsManage, Perm.secretsEdit, Perm.secretsCreate];
 });
 
 describe("the chat's two-step model picker", () => {
@@ -650,7 +650,7 @@ describe("the chat's two-step model picker", () => {
 
   it("shows the model to a caller who may not change it, and withholds only the fields", () => {
     // Reading which model the conversation runs on is agents:view, not
-    // connections:manage - the person who may not change it most wants to know.
+    // models:manage - the person who may not change it most wants to know.
     held.permissions = [];
     renderExpandedPicker(
       <ChatModelPicker
@@ -666,30 +666,31 @@ describe("the chat's two-step model picker", () => {
     );
 
     expect(screen.getByText("Claude Sonnet")).toBeInTheDocument();
-    expect(screen.getByText(/permission you do not hold/)).toBeInTheDocument();
+    expect(screen.getByText(/Only people who can manage this organization’s models/)).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Provider" })).toBeNull();
   });
 });
 
 describe("storing the key the chosen model runs on", () => {
   /**
-   * `POST /secrets` is `secrets:edit`, which is not what lets somebody open this
+   * `POST /secrets` is `secrets:create`, which is not what lets somebody open this
    * popover - so a member who may run an agent was offered the form and refused
    * after pasting a key in (#361).
    */
 
-  it("offers the key form to a caller who may write to the vault", async () => {
+  it("offers the key form with secrets:create even without secrets:edit", async () => {
+    held.permissions = [Perm.modelsManage, Perm.secretsCreate];
     renderExpandedPicker(<ChatModelPicker value={null} agentModel={null} onChange={vi.fn()} />);
     await pickProvider("OpenAI");
 
     expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeInTheDocument();
   });
 
-  it("keeps the model form and drops only the key form without secrets:edit", async () => {
-    // The two are separable: `connections:manage` really does allow defining a
+  it("keeps the model form and drops only the key form without secrets:create", async () => {
+    // The two are separable: `models:manage` really does allow defining a
     // profile on a key somebody else stored, and taking the whole picker away
-    // for want of `secrets:edit` would refuse something they hold.
-    held.permissions = [Perm.connectionsManage];
+    // for want of `secrets:create` would refuse something they hold.
+    held.permissions = [Perm.modelsManage, Perm.secretsEdit];
     renderExpandedPicker(<ChatModelPicker value={null} agentModel={null} onChange={vi.fn()} />);
     await pickProvider("OpenAI");
 
@@ -955,7 +956,7 @@ it("applies a catalog model with the explicitly selected provider key", async ()
       onChange={onChange}
     />,
   );
-  await userEvent.click(screen.getByRole("tab", { name: "Key" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Advanced" }));
   await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
   await userEvent.click(screen.getByRole("option", { name: /Team key/ }));
   await userEvent.click(screen.getByRole("tab", { name: "Models" }));
@@ -1175,4 +1176,51 @@ it("brands API provider connection screens like subscription screens", async () 
   );
   expect(screen.getByRole("heading", { name: "OpenAI" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Add a key: OpenAI" })).toBeVisible();
+});
+
+describe("picking another key for the chat's model", () => {
+  const onFirstKey = { ...profile("on-k1", "openrouter", "demo/model"), secret_id: "k1" };
+  beforeEach(() => {
+    listedSecrets.mockReturnValue([
+      { id: "k1", purpose: "openrouter", name: "OpenRouter" },
+      { id: "k2", purpose: "openrouter", name: "OpenRouter-1" },
+    ]);
+  });
+  const pickSecondKey = async () => {
+    await userEvent.click(screen.getByRole("combobox", { name: "Key" }));
+    await userEvent.click(screen.getByRole("option", { name: /OpenRouter-1/ }));
+  };
+
+  it("moves the chat to the same model on a profile that already uses that key", async () => {
+    const onSecondKey = { ...profile("on-k2", "openrouter", "demo/model"), secret_id: "k2" };
+    listedProfiles.mockReturnValue([onFirstKey, onSecondKey]);
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="on-k1" agentModel={null} onChange={onChange} />);
+    await pickSecondKey();
+    expect(onChange).toHaveBeenCalledWith("on-k2");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("creates the model's profile on that key when the organization has none", async () => {
+    listedProfiles.mockReturnValue([onFirstKey]);
+    mutateAsync.mockResolvedValue({ ...onFirstKey, id: "created-k2", secret_id: "k2" });
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="on-k1" agentModel={null} onChange={onChange} />);
+    await pickSecondKey();
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ provider: "openrouter", model: "demo/model", secret_id: "k2" }),
+    );
+    expect(onChange).toHaveBeenCalledWith("created-k2");
+  });
+
+  it("only narrows the listing while the chat runs on another provider", async () => {
+    listedProfiles.mockReturnValue([{ ...profile("gpt", "openai", "gpt-5"), secret_id: "o1" }]);
+    const onChange = vi.fn();
+    renderExpandedPicker(<ChatModelPicker value="gpt" agentModel={null} onChange={onChange} />);
+    await pickProvider("OpenRouter");
+    await pickSecondKey();
+    expect(modelCatalog).toHaveBeenLastCalledWith("openrouter", undefined, "k2");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
 });

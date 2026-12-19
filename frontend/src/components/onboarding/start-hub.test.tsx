@@ -31,7 +31,10 @@ vi.mock("./start-administration", () => ({
     <h1>{appAdmin ? "Application setup" : "Organization setup"}</h1>
   ),
 }));
-vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: env.push }) }));
+vi.mock("@/lib/locale-navigation", () => ({
+  useRouter: () => ({ push: env.push }),
+  usePathname: () => "/onboarding",
+}));
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizations: () => ({ activeOrg: env.orgAdmin ? { id: "org", is_personal: false } : null }),
   useOrganizationList: () => ({
@@ -204,9 +207,7 @@ it("hands only an explicitly requested task to the selected runnable agent", asy
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who answers" }), "second");
   await userEvent.click(screen.getByRole("button", { name: "Try this task" }));
   await waitFor(() =>
-    expect(env.push).toHaveBeenCalledWith(
-      expect.stringMatching(/^\/chat\?with=second&new=.*&example=meeting$/),
-    ),
+    expect(env.push).toHaveBeenCalledWith(expect.stringMatching(/^\/chat\?new=[^&]+&with=second$/)),
   );
   expect(env.save).toHaveBeenCalledWith({ goal: "meeting" });
 });
@@ -276,11 +277,12 @@ it("lets a member finish the walkthrough without configuring or running an agent
   expect(env.save).not.toHaveBeenCalled();
 });
 
-it("gives a fresh member a personal welcome instead of the administrator's configuration", () => {
+it("gives a fresh member their setup conversation instead of the administrator's configuration", () => {
   if (!env.data) throw new Error("missing fixture");
   env.data.completed = false;
   render(<StartHub />);
-  expect(screen.getByRole("heading", { name: "Welcome to Acme" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Get started in Acme" })).toBeInTheDocument();
+  expect(screen.getByRole("log", { name: "Setup conversation" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Application setup" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Organization setup" })).not.toBeInTheDocument();
 });
@@ -296,7 +298,7 @@ it("lets a member enter the trusted draft setup chat instead of blocking on admi
   const url = pushedUrl();
   expect(url.pathname).toBe("/chat");
   expect(url.searchParams.get("with")).toBe("starter");
-  expect(url.searchParams.get("example")).toBe("meeting");
+  expect(url.searchParams.has("example")).toBe(false);
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.queryByText("Can add a model")).not.toBeInTheDocument();
 });

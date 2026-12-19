@@ -308,10 +308,6 @@ function ComputerWorkOn({ agentEnabled }: { agentEnabled: boolean }) {
               : folderName(target.folder)
             : t(localAgent ? "asksFirst" : agentEnabled ? "cloud" : "off")}
         </span>
-        <ChevronDown
-          className="text-muted-foreground size-3.5 transition-transform group-open:rotate-180"
-          aria-hidden
-        />
       </summary>
       <div className="mt-3">
         <div className="mb-2 flex justify-end">

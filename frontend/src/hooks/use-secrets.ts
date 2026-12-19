@@ -3,12 +3,13 @@
 import type { ChatGPTSignInKind } from "@/types/secrets";
 
 import { useCallback, useMemo } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { getErrorMessage } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
+import { persistedQuery } from "@/lib/persisted-query";
 import { invalidateSpeechSettings } from "@/lib/dictation-api";
 import { qk } from "@/lib/query-keys";
 import { resetCredentialCatalogs } from "@/lib/provider-catalog-cache";
@@ -20,6 +21,7 @@ import type {
   SecretKindList,
   SecretList,
   SecretPurposeList,
+  SecretUpdated,
   SecretVisibility,
   StorableSecretKind,
 } from "@/types/secrets";
@@ -37,19 +39,47 @@ import type {
  * field added to `AwsCredentialsSecret` from being a field this app never
  * offers.
  */
-export function useSecrets() {
+/** How old a kept purpose list may be: it changes on redeploy, read again hourly. */
+const KEPT_PURPOSES_AGE = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * What a secret can be for, kept in the browser: the model picker's provider
+ * column is drawn from it, and should be there when the picker opens.
+ */
+export function secretPurposesQuery() {
+  return queryOptions({
+    queryKey: qk.secrets.purposes(),
+    ...persistedQuery(
+      qk.secrets.purposes(),
+      () => apiClient.get<SecretPurposeList>("/secrets/purposes"),
+      KEPT_PURPOSES_AGE,
+    ),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The organization's secrets, as `useSecrets` reads them, for a prefetch. */
+export function secretListQuery() {
+  return queryOptions({
+    queryKey: qk.secrets.list(),
+    queryFn: () => apiClient.get<SecretList>("/secrets"),
+  });
+}
+
+export function useSecrets({
+  enabled = true,
+  kindsEnabled = enabled,
+}: { enabled?: boolean; kindsEnabled?: boolean } = {}) {
   const tErrors = useTranslations("errors");
   const t = useTranslations("vault");
   const queryClient = useQueryClient();
 
-  const secrets = useQuery({
-    queryKey: qk.secrets.list(),
-    queryFn: () => apiClient.get<SecretList>("/secrets"),
-  });
+  const secrets = useQuery({ ...secretListQuery(), enabled });
 
   const kinds = useQuery({
     queryKey: qk.secrets.kinds(),
     queryFn: () => apiClient.get<SecretKindList>("/secrets/kinds"),
+    enabled: kindsEnabled,
     // The set of shapes changes when the platform is redeployed, never while a
     // dialog is open. Refetching it on every focus buys nothing.
     staleTime: Infinity,
@@ -66,6 +96,8 @@ export function useSecrets() {
     // An organization-visible key is one of the credentials speech to text is
     // sent with, so which providers are usable can change with it.
     await invalidateSpeechSettings(queryClient);
+    await queryClient.cancelQueries({ queryKey: qk.connectedAccounts.all() });
+    await queryClient.invalidateQueries({ queryKey: qk.connectedAccounts.all() });
   }, [queryClient]);
 
   // Neither writing mutation toasts its failure: a name already in use is the
@@ -84,7 +116,8 @@ export function useSecrets() {
   });
 
   const rotate = useMutation({
-    mutationFn: ({ id, ...data }: SecretEdit) => apiClient.patch<Secret>(`/secrets/${id}`, data),
+    mutationFn: ({ id, ...data }: SecretEdit) =>
+      apiClient.patch<SecretUpdated>(`/secrets/${id}`, data),
     onSuccess: async (secret, { id, value }) => {
       await Promise.all([
         ...(value === undefined ? [] : [resetCredentialCatalogs(queryClient, id, secret.purpose)]),
@@ -94,14 +127,24 @@ export function useSecrets() {
       // something: the id survives, so every agent bound to it keeps working,
       // and the value it used a second ago is gone.
       toast.success(t("secretRotated", { name: secret.name, hint: secret.hint }));
+      // What became of the Dropbox authorization the new value replaced.
+      if (secret.previous_authorization === "revoking") {
+        toast.info(t("dropboxPreviousRevoking"));
+      } else if (secret.previous_authorization === "kept") {
+        toast.info(t("dropboxPreviousKept"));
+      }
     },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => apiClient.delete<void>(`/secrets/${id}`),
-    onSuccess: async (_result, id) => {
+    onSuccess: async (_, id) => {
+      // Read before the list is refetched: the row is gone from it afterwards.
+      const kind = queryClient
+        .getQueryData<SecretList>(qk.secrets.list())
+        ?.items.find((item) => item.id === id)?.kind;
       await Promise.all([resetCredentialCatalogs(queryClient, id), invalidate()]);
-      toast.success(t("secretDeleted"));
+      toast.success(t(kind === "dropbox_app" ? "secretDeletedDropbox" : "secretDeleted"));
     },
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
@@ -113,7 +156,7 @@ export function useSecrets() {
     /**
      * Why the list is empty, when it is empty because the request failed.
      *
-     * `GET /secrets` is gated on `connections:manage`, which a member editing
+     * `GET /secrets` is gated on `secrets:view`, which a member editing
      * their own agent does not have - so a refusal arrives here as a 403 and an
      * empty array. Anything that says something *about the organization* on the
      * strength of an empty list ("no API key stored yet") has to look here
@@ -150,12 +193,8 @@ const PROVIDER_PRIORITY: Readonly<Record<string, number>> = {
  * the moment one is added - and the symptom is a provider nobody can key.
  * Cached indefinitely; it changes on redeploy, not on a mutation.
  */
-export function useSecretPurposes() {
-  const { data, isLoading } = useQuery({
-    queryKey: qk.secrets.purposes(),
-    queryFn: () => apiClient.get<SecretPurposeList>("/secrets/purposes"),
-    staleTime: Infinity,
-  });
+export function useSecretPurposes({ enabled = true }: { enabled?: boolean } = {}) {
+  const { data, isLoading } = useQuery({ ...secretPurposesQuery(), enabled });
 
   const purposes = useMemo(
     () =>

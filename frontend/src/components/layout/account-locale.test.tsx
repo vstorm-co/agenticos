@@ -58,6 +58,27 @@ describe("AccountLocale", () => {
     window.history.replaceState({}, "", "/");
   });
 
+  it("preserves the query and fragment while following a newly selected account language", () => {
+    route.path = "/sandboxes";
+    window.history.replaceState(
+      {},
+      "",
+      "/sandboxes?qa_locale_probe=owned-regression#language-proof",
+    );
+    useAuthStore.setState({ user: { ...ADA, locale: "vi" } });
+
+    try {
+      render(<AccountLocale />);
+
+      expect(replace).toHaveBeenCalledWith(
+        "/sandboxes?qa_locale_probe=owned-regression#language-proof",
+        { locale: "vi" },
+      );
+    } finally {
+      window.history.replaceState({}, "", "/");
+    }
+  });
+
   it("stays put when the page is already in it", () => {
     useAuthStore.setState({ user: { ...ADA, locale: "en" } });
 

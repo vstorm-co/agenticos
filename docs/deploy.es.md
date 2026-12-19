@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Despliega en un servidor { #deploy-to-a-server }
@@ -440,7 +440,7 @@ IPv6. Instala la plantilla dentro del contexto `http`, por ejemplo como
 `/etc/nginx/conf.d/agenticos.conf`, y ejecuta `nginx -t` antes de recargar.
 
 El host de la API y las rutas multipart enumeradas de la consola fijan
-`client_max_body_size 55m;`: el mayor de
+`client_max_body_size 105m;`: el mayor de
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` y
 `ML_MAX_UPLOAD_SIZE_MB`, más 5 MiB para el formato multipart. Aumenta los límites
 del proxy en **ambos** hosts cuando subas el mayor ajuste. Nginx permite solo
@@ -571,6 +571,10 @@ o `0` en Docker Desktop, donde el socket montado pertenece a la VM. Un `DOCKER_G
 explícito en el entorno o en la línea de comandos de `make` tiene prioridad. No hace falta nada más en `.env`: el backend llega al
 demonio a través de una *conexión* de sandbox que alguien crea en la consola, y
 `http://sandboxd:8080` se reconoce como propio de este despliegue.
+
+Para mantener las compilaciones pesadas fuera de este host, ejecuta la sandbox en
+una máquina propia, en su lugar o a su lado:
+[Ejecutar los sandboxes en una máquina propia](howto/remote-sandbox.md).
 
 !!! warning "Un perfil del que no se avisa a compose es un servicio que compose detiene"
 

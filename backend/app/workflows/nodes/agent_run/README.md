@@ -2,8 +2,25 @@
 
 Asks a published agent a question and hands its answer to the next step. The
 step pins an agent **and** one of its published versions, and it runs that
-version whatever is published later. There is no "latest" option, so a workflow
-reviewed against version 4 keeps running version 4 until someone edits the step.
+version whatever is published later, so a workflow reviewed against version 4
+keeps running version 4 until someone edits the step.
+
+## Following the live version
+
+`agent.follow_live` replaces the version: each run resolves whatever the agent
+has published when the step runs (`AgentRegistryService.get_runnable_spec`, the
+version a direct run uses). Exactly one of `version_id` and `follow_live` is set;
+stored pins with a `version_id` load unchanged.
+
+- Publishing the workflow checks the live version is runnable by its author.
+- A run whose live version cannot run (archived, never published, the assistant
+  switched off, `agents:run` lost) fails the step with that reason. It never falls
+  back to a pinned or an older version.
+- The agent run records the version it resolved, and the run view shows it.
+  A step's conversation is keyed by the resolved version, so each new live version
+  starts a fresh conversation, as re-pinning does.
+- A bundle export keeps `follow_live` (the agent is chosen again on import). The
+  legacy portable workflow export drops the whole `agent` object, as it does a pin.
 
 ## An agent configured in the step
 
@@ -73,9 +90,17 @@ agent runs with that JSON Schema in place of its own, the model answers with an
 object of it, and an answer that breaks it is sent back to be fixed. The object
 is checked once more before the next step runs, naming the path and the rule
 broken but never the answer. An agent that never fits fails the step with
-`AGENT_RUN_FAILED`; an answer with no object where one was asked for fails it
-with `STRUCTURED_OUTPUT_MISMATCH`. Nothing downstream, such as a table write,
-sees an answer of the wrong shape.
+`AGENT_RUN_FAILED`, its message naming the rule the last answer broke, or saying
+the model kept answering in another form; an answer with no object where one was
+asked for fails it with `STRUCTURED_OUTPUT_MISMATCH`. Nothing downstream, such
+as a table write, sees an answer of the wrong shape.
+
+The schema goes to the model as Pydantic AI chooses for the request: a forced
+call to an `answer` tool, or, for a model that cannot be forced to call a tool
+while it thinks (Claude, which thinks by default from the 5 family), the
+provider's own JSON schema output. A schema a strict grammar cannot express,
+such as one with a free JSON value or numeric bounds, always goes as a
+non-strict tool, which such a model may answer in prose and be sent back.
 
 ## Failures
 
@@ -86,7 +111,7 @@ sees an answer of the wrong shape.
 | Awaiting answer | Waits for its person, then resumes the same run |
 | Budget exceeded | `AGENT_BUDGET_EXCEEDED` |
 | Guardrail blocked | `AGENT_GUARDRAIL_BLOCKED` |
-| Anything else | `AGENT_RUN_FAILED` |
+| Anything else | `AGENT_RUN_FAILED`, with the run's stored failure sentence |
 
 ## Effect kind and retries
 

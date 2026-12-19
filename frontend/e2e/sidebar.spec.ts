@@ -163,7 +163,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 420 });
     await readAppearanceAs(page, theme);
     await page.goto("/chat");
-    await expect(page.getByRole("textbox", { name: "Type a message..." })).toBeEnabled();
+    await expect(page.getByRole("textbox", { name: /^Message / })).toBeEnabled();
     const beforeUrl = page.url();
     await page.keyboard.press("Control+k");
     const dialog = page.getByRole("dialog", { name: "Command palette" });
@@ -183,9 +183,12 @@ for (const theme of ["light", "dark"] as const) {
     expect(bounds.y).toBeGreaterThanOrEqual(0);
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(420);
     expect(bounds.width).toBeLessThanOrEqual(390 - 16);
+    // Controls keep their desktop size on a phone; a touch screen adds an
+    // invisible 44px target round the close button (`touch-hit`).
     expect(closeBounds.width).toBeGreaterThanOrEqual(43.5);
-    expect(closeBounds.height).toBeGreaterThanOrEqual(43.5);
-    expect(inputBounds.height).toBeGreaterThanOrEqual(43.5);
+    expect(closeBounds.height).toBeGreaterThanOrEqual(39.5);
+    await expect(close).toHaveClass(/\btouch-hit\b/);
+    expect(inputBounds.height).toBeGreaterThanOrEqual(39.5);
     expect(await dialog.evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe(
       "none",
     );

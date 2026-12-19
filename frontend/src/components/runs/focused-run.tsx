@@ -23,6 +23,7 @@ import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { RunStatusBadge } from "@/components/agents/status-badge";
+import { PartialBadge } from "@/components/runs/partial-badge";
 import { ModalityBadge, SurfaceIcon, surfaceLabel } from "@/components/runs/surface-icon";
 import { RunManifest } from "@/components/runs/run-manifest";
 import { RunMoreMenu } from "@/components/runs/run-more-menu";
@@ -38,8 +39,17 @@ import { ApiError } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 import { cn, formatDateTime, formatRunDuration, timeAgo } from "@/lib/utils";
 import { Perm } from "@/types/permissions";
-import type { AgentRun, EvalCaseLink, RunSkillUse } from "@/types/runs";
+import type { AgentRun, EvalCaseLink, RunOutcome, RunSkillUse } from "@/types/runs";
 import { RunTable } from "./run-table";
+
+/** What `undelivered_reason` says; a reason this build does not know reads `undeliveredOther`. */
+const UNDELIVERED_KEY: Record<
+  string,
+  "undeliveredWindowNoTemplate" | "undeliveredWindowTemplateFailed" | undefined
+> = {
+  window_no_template: "undeliveredWindowNoTemplate",
+  window_template_failed: "undeliveredWindowTemplateFailed",
+};
 
 /**
  * One run as a trace: what went in, what the agent did, what it cost, and the
@@ -197,6 +207,7 @@ export function FocusedRun({
       </div>
     );
   }
+  const usedTokens = run.input_tokens > 0 || run.output_tokens > 0;
 
   return (
     // `Tabs` is the shell rather than a section of it, because the strip belongs
@@ -225,6 +236,7 @@ export function FocusedRun({
               header simply starts at the status - never a request that 403s. */}
             {can(Perm.agentsView) && <AgentIdentity agentId={run.agent_id} />}
             <RunStatusBadge status={run.status} />
+            <PartialBadge reason={run.partial_reason} status={run.status} />
             {run.eval_case && (
               <Link
                 href={evalCaseHref(run.eval_case)}
@@ -321,19 +333,24 @@ export function FocusedRun({
         {/* The three numbers somebody opens a run to check, on one filled
             strip rather than four columns of capitals - a date there wrapped
             onto two lines and set the strip's height. */}
+        {/* A run that never reached the model has no tokens to report, and
+            "0 → 0" beside its error only reads as a second failure. */}
         <dl
           className={cn(
-            "bg-muted/50 divide-foreground/[0.06] grid grid-cols-3 divide-x rounded-xl",
+            "bg-muted/50 divide-foreground/[0.06] grid divide-x rounded-xl",
+            usedTokens ? "grid-cols-3" : "grid-cols-2",
             settling && "opacity-60",
           )}
         >
-          <Fact label={t("tokens")}>
-            {run.input_tokens.toLocaleString(locale)}
-            <span className="text-muted-foreground"> → </span>
-            {run.output_tokens.toLocaleString(locale)}
-          </Fact>
+          {usedTokens && (
+            <Fact label={t("tokens")}>
+              {run.input_tokens.toLocaleString(locale)}
+              <span className="text-muted-foreground"> → </span>
+              {run.output_tokens.toLocaleString(locale)}
+            </Fact>
+          )}
           <Fact label={t("cost")}>
-            {formatMoney(run.cost_usd, locale, 4)}
+            {formatMoney(run.cost_usd, locale)}
             {run.cost_is_partial && (
               <span className="text-muted-foreground" title={t("modelRunHadNo")}>
                 {" +"}
@@ -343,10 +360,18 @@ export function FocusedRun({
           <Fact label={t("took")}>{formatRunDuration(run.started_at, run.ended_at, locale)}</Fact>
         </dl>
 
+        {run.outcomes && run.outcomes.length > 0 && <RunOutcomes outcomes={run.outcomes} />}
+
         {!!run.tool_args_repaired && (
           <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             <Wrench className="size-3.5 shrink-0" aria-hidden />
             {t("toolArgsRepaired", { count: run.tool_args_repaired })}
+          </p>
+        )}
+
+        {run.undelivered_reason && (
+          <p role="status" className="text-warning text-xs">
+            {t(UNDELIVERED_KEY[run.undelivered_reason] ?? "undeliveredOther")}
           </p>
         )}
 
@@ -502,6 +527,38 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
       <dt className="text-muted-foreground text-xs">{label}</dt>
       <dd className="text-foreground truncate text-sm font-medium tabular-nums">{children}</dd>
     </div>
+  );
+}
+
+const VERDICT_TONE: Record<RunOutcome["verdict"], string> = {
+  good: "text-success",
+  bad: "text-destructive",
+  neutral: "text-muted-foreground",
+};
+
+/** What came of the run, as reported after it ended. */
+function RunOutcomes({ outcomes }: { outcomes: RunOutcome[] }) {
+  const t = useTranslations("pages.runs");
+  const locale = useLocale();
+  return (
+    <section aria-label={t("outcomes")} className="space-y-1.5">
+      <h3 className="text-muted-foreground text-xs">{t("outcomes")}</h3>
+      <ul className="space-y-1 text-sm">
+        {outcomes.map((outcome) => (
+          <li key={outcome.id} className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-mono">{outcome.label}</span>
+            <span className={cn("text-xs font-medium", VERDICT_TONE[outcome.verdict])}>
+              {t("outcomeVerdict", { verdict: outcome.verdict })}
+            </span>
+            {outcome.value !== null && <span className="tabular-nums">{outcome.value}</span>}
+            {outcome.note && <span className="text-muted-foreground">{outcome.note}</span>}
+            <span className="text-muted-foreground text-xs">
+              {formatDateTime(outcome.observed_at, locale)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

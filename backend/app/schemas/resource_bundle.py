@@ -35,6 +35,7 @@ class BundleResourceKind(StrEnum):
     CONTEXT = "context"
     KNOWLEDGE_BASE = "knowledge_base"
     MCP_CONNECTION = "mcp_connection"
+    CONNECTED_ACCOUNT = "connected_account"
     MODEL_PROFILE = "model_profile"
     EMBEDDING_ENDPOINT = "embedding_endpoint"
     LOCAL_SERVICE = "local_service"
@@ -123,6 +124,7 @@ class BundleAsset(BaseSchema):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     size_bytes: int = Field(ge=0)
     media_type: str = Field(min_length=1, max_length=255)
+    is_directory: bool = Field(False, strict=True, exclude_if=lambda value: not value)
 
     @field_validator("name")
     @classmethod
@@ -143,12 +145,59 @@ class BundleAsset(BaseSchema):
         return f"assets/{self.sha256}"
 
 
+_OLD_PARSER_FIELD = "docling_connection_id"
+_PARSER_FIELD = "parser_connection_id"
+
+
+def _parser_field_renamed(holder: JsonValue) -> JsonValue:
+    """`holder` with an ingestion configuration from before the parser connection field
+    was renamed (migration 0429) under the current name."""
+    if not isinstance(holder, dict):
+        return holder
+    config = holder.get("ingestion_config")
+    if not isinstance(config, dict) or _OLD_PARSER_FIELD not in config:
+        return holder
+    renamed = {key: value for key, value in config.items() if key != _OLD_PARSER_FIELD}
+    renamed.setdefault(_PARSER_FIELD, config[_OLD_PARSER_FIELD])
+    return {**holder, "ingestion_config": renamed}
+
+
+def _parser_path_renamed(reference: JsonValue) -> JsonValue:
+    if (
+        isinstance(reference, dict)
+        and isinstance(path := reference.get("path"), list)
+        and path[-2:] == ["ingestion_config", _OLD_PARSER_FIELD]
+    ):
+        return {**reference, "path": [*path[:-1], _PARSER_FIELD]}
+    return reference
+
+
 class BundleResource(BaseSchema):
     """A reference-only entry or a selected definition, independent of activation."""
 
     model_config = ConfigDict(
         extra="forbid", frozen=True, str_strip_whitespace=False, allow_inf_nan=False
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def current_parser_field(cls, data: object) -> object:
+        """A knowledge base exported before #3986 named its parser connection
+        `docling_connection_id`, in its definition and in the reference to it: both
+        are read under the current name, so such a bundle still imports."""
+        if not isinstance(data, dict) or data.get("kind") != BundleResourceKind.KNOWLEDGE_BASE:
+            return data
+        renamed = dict(data)
+        definition = _parser_field_renamed(data.get("definition"))
+        if isinstance(definition, dict) and isinstance(
+            documents := definition.get("documents"), list
+        ):
+            definition = {**definition, "documents": [_parser_field_renamed(d) for d in documents]}
+        if "definition" in data:
+            renamed["definition"] = definition
+        if isinstance(references := data.get("references"), list):
+            renamed["references"] = [_parser_path_renamed(reference) for reference in references]
+        return renamed
 
     key: BundleKey
     kind: BundleResourceKind
@@ -181,6 +230,9 @@ class ResourceBundle(BaseSchema):
 
     format: Literal["agenticos.bundle"] = "agenticos.bundle"
     format_version: Literal[1] = 1
+    agenticos_version: str | None = Field(
+        default=None, max_length=64, exclude_if=lambda value: value is None
+    )
     roots: tuple[BundleKey, ...] = Field(min_length=1, max_length=100)
     resources: tuple[BundleResource, ...] = Field(min_length=1, max_length=10_000)
     assets: tuple[BundleAsset, ...] = Field(default=(), max_length=100_000)
@@ -201,6 +253,10 @@ class ResourceBundle(BaseSchema):
             owner = by_key.get(asset.resource)
             if owner is None or asset.layer not in owner.included:
                 raise ValueError("Assets must belong to a resource's selected content layer")
+            if asset.is_directory and (
+                asset.layer != BundleContentLayer.PROJECT_FILES or asset.size_bytes != 0
+            ):
+                raise ValueError("Only empty project directory markers are allowed")
             identity = (asset.resource, asset.layer, asset.name)
             if identity in names:
                 raise ValueError("Logical resource asset names must be unique within a layer")
@@ -215,6 +271,11 @@ class BundleSelection(BaseSchema):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
+    published: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="Use current published agent specifications and workflow graphs instead of drafts.",
+    )
     resources: dict[BundleKey, BundleLayers] = Field(max_length=10_000)
 
 

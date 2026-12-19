@@ -18,7 +18,7 @@ per HTTP call so its receipt is durable before a retry checks the monthly cap.
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Index, Integer, Numeric, String
+from sqlalchemy import ForeignKey, Index, Integer, Numeric, String, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -69,7 +69,15 @@ class IngestionSpend(Base, TimestampMixin):
     # Declared here as well as in the migration: the integration tests build
     # the schema from the models, and the monthly lookup queries exactly this
     # shape - one organization, one window.
-    __table_args__ = (Index("ix_ingestion_spend_org_created", "organization_id", "created_at"),)
+    __table_args__ = (
+        # A retention delete of the parent finds these rows through it.
+        Index(
+            "ix_ingestion_spend_rag_document_id",
+            "rag_document_id",
+            postgresql_where=text("rag_document_id IS NOT NULL"),
+        ),
+        Index("ix_ingestion_spend_org_created", "organization_id", "created_at"),
+    )
 
     def __repr__(self) -> str:
         return f"<IngestionSpend(org={self.organization_id}, cost=${self.cost_usd})>"

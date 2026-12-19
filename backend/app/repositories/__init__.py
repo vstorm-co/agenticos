@@ -15,6 +15,8 @@ from app.repositories import chat_file as chat_file_repo
 
 from app.repositories import conversation_share as conversation_share_repo
 from app.repositories import message_rating as message_rating_repo
+from app.repositories import message_reaction as message_reaction_repo
+from app.repositories import run_outcome as run_outcome_repo
 
 from app.repositories import knowledge_base as knowledge_base_repo
 from app.repositories import service_connection as service_connection_repo
@@ -31,6 +33,7 @@ from app.repositories import agent_embed as agent_embed_repo
 from app.repositories import embed_visitor as embed_visitor_repo
 from app.repositories import agent_environment as agent_environment_repo
 from app.repositories import agent_exposure as agent_exposure_repo
+from app.repositories import agent_presence as agent_presence_repo
 from app.repositories import agent_run as agent_run_repo
 from app.repositories import agent_trigger as agent_trigger_repo
 from app.repositories import intercepted_tool_call as intercepted_tool_call_repo
@@ -60,6 +63,8 @@ from app.repositories import api_key as api_key_repo
 from app.repositories import oauth as oauth_repo
 from app.repositories import artifact as artifact_repo
 from app.repositories import artifact_share_request as artifact_share_request_repo
+from app.repositories import channel_binding_request as channel_binding_request_repo
+from app.repositories import content_report as content_report_repo
 from app.repositories import context as context_repo
 from app.repositories import context_proposal as context_proposal_repo
 from app.repositories import case_score as case_score_repo
@@ -73,6 +78,8 @@ from app.repositories import improvement as improvement_repo
 from app.repositories import knowledge_gap as knowledge_gap_repo
 from app.repositories import promotion_gate as promotion_gate_repo
 from app.repositories import virtual_table as virtual_table_repo
+from app.repositories import table_column_fill as table_column_fill_repo
+from app.repositories import table_import as table_import_repo
 from app.repositories import table_view as table_view_repo
 from app.repositories import memory as memory_repo
 from app.repositories import outcome as outcome_repo
@@ -80,6 +87,7 @@ from app.repositories import primary_conversation as primary_conversation_repo
 from app.repositories import system_agent as system_agent_repo
 
 from app.repositories import invitation as invitation_repo
+from app.repositories import custom_role as custom_role_repo
 from app.repositories import member as member_repo
 from app.repositories import organization as organization_repo
 from app.repositories import channel_prompt as channel_prompt_repo
@@ -102,8 +110,11 @@ from app.repositories import mcp_server_check as mcp_server_check_repo
 from app.repositories import organization_secret as organization_secret_repo
 
 from app.repositories import notification as notification_repo
+from app.repositories import oidc_username as oidc_username_repo
 from app.repositories import voice_call as voice_call_repo
 from app.repositories import generated_media as generated_media_repo
+from app.repositories import customer_erasure as customer_erasure_repo
+from app.repositories import whatsapp_customer as whatsapp_customer_repo
 
 __all__ = [
     "onboarding_repo",
@@ -116,6 +127,8 @@ __all__ = [
     "chat_file_repo",
     "conversation_share_repo",
     "message_rating_repo",
+    "message_reaction_repo",
+    "run_outcome_repo",
     "knowledge_base_repo",
     "service_connection_repo",
     "ml_service_call_repo",
@@ -133,6 +146,7 @@ __all__ = [
     "teams_conversation_repo",
     "organization_assistant_repo",
     "member_repo",
+    "custom_role_repo",
     "invitation_repo",
     "user_slash_command_repo",
     "dashboard_layout_repo",
@@ -154,6 +168,7 @@ __all__ = [
     "agent_exposure_repo",
     "agent_embed_repo",
     "embed_visitor_repo",
+    "agent_presence_repo",
     "agent_run_repo",
     "agent_trigger_repo",
     "intercepted_tool_call_repo",
@@ -172,6 +187,9 @@ __all__ = [
     "oauth_repo",
     "artifact_repo",
     "context_proposal_repo",
+    "artifact_share_request_repo",
+    "channel_binding_request_repo",
+    "content_report_repo",
     "context_repo",
     "case_score_repo",
     "dataset_repo",
@@ -187,16 +205,20 @@ __all__ = [
     "skill_improvement_repo",
     "skill_check_repo",
     "skill_merge_repo",
-    "artifact_share_request_repo",
     "virtual_table_repo",
+    "table_column_fill_repo",
+    "table_import_repo",
     "table_view_repo",
     "memory_repo",
     "outcome_repo",
     "primary_conversation_repo",
     "system_agent_repo",
     "notification_repo",
+    "oidc_username_repo",
     "voice_call_repo",
     "generated_media_repo",
+    "customer_erasure_repo",
+    "whatsapp_customer_repo",
 ]
 
 from app.repositories import onboarding as onboarding_repo

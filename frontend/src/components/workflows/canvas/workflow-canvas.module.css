@@ -1,28 +1,8 @@
 .canvas {
   --xy-background-color: var(--color-background);
-  --xy-background-pattern-color: color-mix(in oklab, var(--color-foreground) 16%, transparent);
-  --xy-controls-button-background-color: var(--color-card);
-  --xy-controls-button-background-color-hover: var(--color-control-hover);
-  --xy-controls-button-color: var(--color-foreground);
-  --xy-controls-button-color-hover: var(--color-foreground);
-  --xy-controls-button-border-color: var(--color-border);
-  --xy-controls-box-shadow: var(--shadow-float);
-}
-.canvas :global(.react-flow__controls) {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 1rem;
-}
-.canvas :global(.react-flow__controls-button) {
-  width: 34px;
-  height: 34px;
-  transition:
-    background-color var(--duration-fast),
-    color var(--duration-fast);
-}
-.canvas :global(.react-flow__controls-button:focus-visible) {
-  outline: 2px solid var(--color-foreground);
-  outline-offset: -4px;
+  /* A fine dot grid: small, close and faint, so it reads as paper rather than a pattern.
+     1.5 px, because xyflow scales the dots with the zoom and a 1 px dot vanishes below 100%. */
+  --xy-background-pattern-color: color-mix(in oklab, var(--color-foreground) 18%, transparent);
 }
 .canvas :global(.react-flow__handle)::after {
   content: "";
@@ -33,14 +13,4 @@
 .canvas :global(.react-flow__minimap) {
   border-color: var(--color-border);
   box-shadow: var(--shadow-float);
-}
-.canvas :global(.react-flow__node.selected) > [data-node-id] {
-  border-color: var(--color-foreground);
-}
-
-@media (pointer: coarse) {
-  .canvas :global(.react-flow__controls-button) {
-    min-width: 44px;
-    min-height: 44px;
-  }
 }

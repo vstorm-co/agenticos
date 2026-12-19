@@ -11,10 +11,13 @@ import logging
 import posixpath
 from uuid import UUID
 
+from pydantic_ai.workspaces import Workspace
 from pydantic_ai_backends import StateBackend
+from pydantic_ai_backends.workspaces import SandboxdWorkspace
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import record_audit
+from app.core.background import spawn_after_commit
 from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
@@ -33,12 +36,14 @@ from app.repositories import (
     agent_repo,
     agent_workspace_repo,
     conversation_repo,
+    deployment_settings_repo,
     organization_assistant_repo,
     personal_data_repo,
     project_repo,
     resource_grant_repo,
     sandbox_connection_repo,
 )
+from app.repositories import app_task as app_task_repo
 from app.repositories import background_job as job_repo
 from app.schemas.project import (
     ProjectCreate,
@@ -47,6 +52,7 @@ from app.schemas.project import (
     ProjectRead,
     ProjectUpdate,
 )
+from app.schemas.workspace import WorkspaceUploadProgress
 from app.services.access import (
     AGENT,
     PROJECT,
@@ -54,7 +60,10 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
+from app.services.file_limits import check_capacity, check_single_upload
+from app.services.file_storage import delete_files_best_effort
 from app.services.project_workspace_guard import require_available, workspace_move_read
 from app.services.resource_usage import groups_sharing, shared_with_group
 from app.services.sandbox_connection import SandboxConnectionService
@@ -65,6 +74,8 @@ from app.services.sandbox_workspace import (
     WorkspaceFlushFailure,
 )
 from app.services.sharing import SharingService
+from app.services.task_access import may_edit_board_table
+from app.services.workspace_upload import WorkspacePart, write_workspace_part
 
 logger = logging.getLogger(__name__)
 
@@ -107,6 +118,64 @@ def _in_platform_folder(path: str) -> bool:
     normal = posixpath.normpath(f"/{path.strip()}").lstrip("/")
     reserved = tuple(prefix.strip("/") for prefix in NOT_BROWSABLE)
     return any(normal == prefix or normal.startswith(f"{prefix}/") for prefix in reserved)
+
+
+async def _check_project_upload(
+    db: AsyncSession,
+    workspace: Workspace,
+    target: str,
+    size: int,
+    *,
+    container_upload: bool = False,
+) -> None:
+    """Measure under the project's existing write lock, only for a configured quota.
+
+    Directory listings carry file sizes on sandboxd. Avoid a round trip for
+    every file and never open the contents to work out how much space is left.
+    """
+    if not container_upload:
+        await check_single_upload(db, size)
+    limit = await deployment_settings_repo.file_limit_mb(db, "project")
+    if limit is None:
+        return
+    root = posixpath.normpath(await workspace.working_dir())
+    pending = [root]
+    used = previous = 0
+    while pending:
+        parent = pending.pop()
+        for entry in await workspace.list_dir(parent):
+            path = posixpath.normpath(posixpath.join(parent, entry.path))
+            if posixpath.dirname(path) != parent or path == parent:
+                raise BadRequestError(message="Cannot measure this project safely", details={})
+            relative = posixpath.relpath(path, root)
+            if _in_platform_folder(relative):
+                continue
+            if entry.is_dir:
+                if posixpath.normpath(await workspace.realpath(path)) != path:
+                    raise BadRequestError(
+                        message="Cannot measure a linked folder", details={"path": relative}
+                    )
+                pending.append(path)
+                continue
+            length = entry.size
+            if length is None:
+                length = (await workspace.stat(path)).size
+            if length is None or length < 0:
+                raise BadRequestError(
+                    message="Cannot measure a project file", details={"path": relative}
+                )
+            used += length
+            if relative == target:
+                previous = length
+    check_capacity("project", limit, used, size - previous)
+
+
+async def _holds(workspace: Workspace, path: str, data: bytes) -> bool:
+    """Whether `path` is a file holding exactly `data`; its size is checked first."""
+    entry = await workspace.stat(path)
+    if entry.is_dir or (entry.size is not None and entry.size != len(data)):
+        return False
+    return await workspace.read_bytes(path) == data
 
 
 class ProjectService:
@@ -173,7 +242,7 @@ class ProjectService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
             search=search,
             only_ids=await shared_with_group(
@@ -187,7 +256,12 @@ class ProjectService:
     async def read(self, ctx: AuthContext, project: Project) -> ProjectRead:
         """One project as the API shows it, with what the caller may do with it."""
         (read,) = await self._read_many(ctx, [project])
-        return read
+        # Only the detail page offers tracker setup. Avoid a board lookup
+        # per project in the list for members who rely on explicit grants.
+        can_edit_board = read.can_use and await may_edit_board_table(
+            self.db, ctx, "project", project.id
+        )
+        return read.model_copy(update={"can_edit_task_board": can_edit_board})
 
     async def _read_many(self, ctx: AuthContext, projects: list[Project]) -> list[ProjectRead]:
         ids = [project.id for project in projects]
@@ -269,7 +343,7 @@ class ProjectService:
         return reads
 
     async def create(self, ctx: AuthContext, data: ProjectCreate) -> Project:
-        """Create a shared file workspace; a sandbox requires an explicit selection.
+        """Create the shared workspace and pin the selected backend.
 
         Raises:
             BadRequestError: For a default agent the caller may not run, or an
@@ -277,7 +351,7 @@ class ProjectService:
         """
         if data.default_agent_id is not None:
             await self._check_default_agent(ctx, data.default_agent_id)
-        # Explicit automatic selection pins its current connection. Registering
+        # Automatic selection pins its current connection. Registering
         # or changing a default host later must not move a project's files.
         connection = None
         if data.backend == "state":
@@ -288,7 +362,7 @@ class ProjectService:
         else:
             connections = SandboxConnectionService(self.db)
             if data.sandbox_connection_id is not None:
-                if not ctx.has(Perm.CONNECTIONS_VIEW):
+                if not PrincipalService.holds(ctx, Perm.CONNECTIONS_VIEW):
                     raise AuthorizationError(
                         message="Viewing connections is required to choose a sandbox"
                     )
@@ -392,7 +466,12 @@ class ProjectService:
         await claim_repo.delete_for_scope(
             self.db, organization_id=ctx.organization_id, scope_key=project_owner_key(project.id)
         )
+        # An App task of the project keeps its own copies of its inputs; they go with it.
+        task_files = await app_task_repo.storage_paths(
+            self.db, await app_task_repo.task_ids_of(self.db, project_id=project.id)
+        )
         await project_repo.delete(self.db, project)
+        spawn_after_commit(self.db, delete_files_best_effort(task_files), name="app-task-files")
         await record_audit(
             self.db,
             actor_user_id=ctx.subject_id,
@@ -523,6 +602,8 @@ class ProjectService:
                     message="This file changed since you opened it. Reopen it before saving.",
                     details={"path": target},
                 )
+            if len(data) > len(current):
+                await _check_project_upload(self.db, opened.workspace, target, len(data))
             await opened.workspace.write_bytes(target, data)
             completed = True
         except FileNotFoundError as exc:
@@ -603,6 +684,7 @@ class ProjectService:
         opened = await self.workspaces.open_project(ctx, project)
         completed = False
         try:
+            await _check_project_upload(self.db, opened.workspace, target, len(data))
             parent = posixpath.dirname(target)
             if parent:
                 await opened.workspace.make_dir(parent)
@@ -613,6 +695,99 @@ class ProjectService:
             if completed and isinstance(result, WorkspaceFlushFailure):
                 raise result.error
         await self._touched(ctx, project, "project.file_added", target)
+        return target
+
+    async def add_file_part(
+        self, ctx: AuthContext, project_id: UUID, part: WorkspacePart
+    ) -> WorkspaceUploadProgress:
+        """Publish an original in the current project generation after its final slice."""
+        project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
+        target = project_path(part.path)
+        if project.backend != "service":
+            raise BadRequestError(message="Large files require a sandboxd container", details={})
+        opened = await self.workspaces.open_project(ctx, project)
+        try:
+            if not isinstance(opened.sandbox, SandboxdWorkspace):
+                raise BadRequestError(
+                    message="Large files require a sandboxd container", details={}
+                )
+            if part.check_quota:
+                await _check_project_upload(
+                    self.db, opened.workspace, target, part.size, container_upload=True
+                )
+            progress = await write_workspace_part(
+                opened.workspace,
+                ctx,
+                binding=f"{project_id}:{project.workspace_generation}",
+                target=target,
+                part=part,
+            )
+        finally:
+            result = await self.workspaces.close(opened)
+            if isinstance(result, WorkspaceFlushFailure):
+                raise result.error
+        if part.final:
+            await self._touched(ctx, project, "project.file_added", target)
+        return progress
+
+    async def add_file_beside(
+        self,
+        ctx: AuthContext,
+        project_id: UUID,
+        *,
+        folder: str,
+        name: str,
+        data: bytes,
+        reuse_identical: bool = False,
+    ) -> str:
+        """Put a file in `folder` under `name`, or the first free `name (2)`, `name (3)`...
+
+        Never replaces a file: an App task writes its originals and deliverables here
+        (#3712), and a second result of the same name must not silently overwrite the
+        first one somebody may already have opened. With `reuse_identical`, a file of
+        that name or one of its numbered copies holding exactly `data` is answered
+        instead of a new copy - so a delivery repeated after a crash, or a run that
+        produced the same file again, adds nothing.
+
+        Raises:
+            BadRequestError: For a folder outside the project, or a file over the
+                upload limit.
+        """
+        project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
+        parent = project_path(folder)
+        limit = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+        if len(data) > limit:
+            raise BadRequestError(
+                message=f"A file in a project may be up to {settings.MAX_UPLOAD_SIZE_MB} MB",
+                details={"path": parent, "size": len(data)},
+            )
+        stem, dot, suffix = name.rpartition(".")
+        if not dot or not stem:
+            stem, suffix = name, ""
+        opened = await self.workspaces.open_project(ctx, project)
+        completed = False
+        try:
+            target = posixpath.join(parent, name)
+            copy = 1
+            reused = False
+            while await opened.workspace.exists(target):
+                if reuse_identical and await _holds(opened.workspace, target, data):
+                    reused = True
+                    break
+                copy += 1
+                numbered = f"{stem} ({copy})" + (f".{suffix}" if suffix else "")
+                target = posixpath.join(parent, numbered)
+            if not reused:
+                await _check_project_upload(self.db, opened.workspace, target, len(data))
+                await opened.workspace.make_dir(parent)
+                await opened.workspace.write_bytes(target, data)
+            completed = True
+        finally:
+            result = await self.workspaces.close(opened)
+            if completed and isinstance(result, WorkspaceFlushFailure):
+                raise result.error
+        if not reused:
+            await self._touched(ctx, project, "project.file_added", target)
         return target
 
     async def add_folder(self, ctx: AuthContext, project_id: UUID, *, path: str) -> str:

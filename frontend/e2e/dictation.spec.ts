@@ -101,26 +101,14 @@ async function readyComposer(page: Page) {
   await expect(page.getByText("Live", { exact: true })).toBeAttached();
   await engine;
 
-  const input = page.getByRole("textbox", { name: "Type a message..." });
+  const input = page.getByRole("textbox", { name: /^Message / });
   await expect(page.getByRole("button", { name: "Voice input" })).toBeEnabled();
   return input;
 }
 
-/**
- * Start recording: from the composer's mic, or - once a draft has turned that
- * mic into Send - from the "+" menu.
- */
-async function startDictating(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Add to message" }).click();
-  await page
-    .getByRole("dialog", { name: "Add to message" })
-    .getByRole("button", { name: "Voice input", exact: true })
-    .click();
-}
-
 /** Record for at least a second: anything shorter is refused before it is sent. */
 async function recordASecond(page: Page): Promise<void> {
-  await startDictating(page);
+  await page.getByRole("button", { name: "Voice input", exact: true }).click();
   await expect(page.getByRole("timer", { name: "Recording time" })).toHaveText(/0:0[1-9]/);
   await page.getByRole("button", { name: "Stop and transcribe" }).click();
 }
@@ -234,7 +222,7 @@ test.describe("Server dictation", () => {
     });
 
     const composer = await readyComposer(page);
-    await startDictating(page);
+    await page.getByRole("button", { name: "Voice input", exact: true }).click();
 
     // Nothing is pressed: the organization's 10 s limit stops it.
     const strip = page.getByTestId("dictation-strip");

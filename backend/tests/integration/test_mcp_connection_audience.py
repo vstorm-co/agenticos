@@ -1,7 +1,7 @@
 """A department's MCP server stays the department's (#2072).
 
-Everyone who manages MCP servers sees and binds an organization connection, unless
-it is narrowed to groups or people: then they, and whoever created it, alone do.
+Management follows the role scope and explicit grants. An organization-wide
+server can be bound by workflow editors with no management permission.
 The run itself is not refused - an agent bound to it answers whoever may run the
 agent - so the Builder says so instead.
 """
@@ -9,6 +9,7 @@ agent - so the Builder says so instead.
 import uuid
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -17,13 +18,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec, OrgMcpServerRef
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.group import Group, GroupMember
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import ResourceGrant, Visibility
 from app.db.models.user import User
-from app.schemas.mcp_connection import OrgMcpConnectionCreate, OrgMcpConnectionUpdate
+from app.schemas.mcp_connection import (
+    McpFieldTemplate,
+    McpPersonalField,
+    OrgMcpConnectionCreate,
+    OrgMcpConnectionUpdate,
+)
 from app.schemas.resource_grant import AudienceChoice
 from app.services import mcp_connection as mcp_connection_module
 from app.services.agent_registry import AgentRegistryService
@@ -79,10 +86,10 @@ async def _setup(db: AsyncSession) -> tuple[Organization, AuthContext]:
 @pytest.fixture(autouse=True)
 def _any_url(monkeypatch: pytest.MonkeyPatch) -> None:
     # The address check resolves the host; these servers are never called.
-    async def checked(url: str) -> str:
+    async def checked(url: str, **_kwargs: object) -> str:
         return url
 
-    monkeypatch.setattr(mcp_connection_module, "_checked_url", checked)
+    monkeypatch.setattr(mcp_connection_module, "validate_mcp_url", checked)
 
 
 async def _server(
@@ -99,6 +106,39 @@ async def _listed(db: AsyncSession, ctx: AuthContext) -> list[str]:
     return [row.name for row in rows]
 
 
+async def test_personal_template_publish_and_withdraw_are_audited(db: AsyncSession) -> None:
+    organization, owner = await _setup(db)
+    service = McpConnectionService(db)
+    data = McpFieldTemplate(
+        name="Helpdesk",
+        url="https://helpdesk.example/mcp",
+        personal_fields=(McpPersonalField(name="KEY", label="API key", header="X-Service-Key"),),
+    )
+
+    published = await service.publish_template(owner, "a", data=data, revision=None)
+    assert published is not None
+    assert published.key == f"org-a-{organization.id.hex}"
+    await db.refresh(organization)
+    assert published.key in (organization.mcp_field_templates or {})
+
+    await service.publish_template(owner, "a", data=None, revision=published.field_revision)
+    await db.refresh(organization)
+    assert published.key not in (organization.mcp_field_templates or {})
+
+    audit_rows = await db.scalars(
+        select(AppAdminAuditLog)
+        .where(
+            AppAdminAuditLog.organization_id == organization.id,
+            AppAdminAuditLog.target_type == "mcp_template",
+        )
+        .order_by(AppAdminAuditLog.seq)
+    )
+    assert [(row.action, row.target_id, row.actor_user_id) for row in audit_rows] == [
+        ("mcp_template.published", "a", owner.user_id),
+        ("mcp_template.removed", "a", owner.user_id),
+    ]
+
+
 async def test_a_server_is_the_whole_organization_s_unless_limited(db: AsyncSession) -> None:
     organization, owner = await _setup(db)
     builder = await _member(db, organization, "builder")
@@ -107,6 +147,33 @@ async def test_a_server_is_the_whole_organization_s_unless_limited(db: AsyncSess
 
     assert server.visibility == Visibility.ORG.value
     assert await _listed(db, builder) == ["wiki"]
+
+
+@pytest.mark.security
+async def test_managing_own_servers_keeps_grants_and_workflow_bindings_separate(
+    db: AsyncSession,
+) -> None:
+    organization, owner = await _setup(db)
+    manager = replace(
+        await _member(db, organization, "member"),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.MCP_MANAGE, Scope.OWN),),
+    )
+    shared = await _server(db, owner, "shared")
+    own = await _server(db, manager, "mine")
+    granted = await _server(db, owner, "granted", user_ids=[manager.subject_id])
+    await _server(db, owner, "private", group_ids=[(await _department(db, organization)).id])
+    service = McpConnectionService(db)
+
+    assert set(await _listed(db, manager)) == {"mine", "granted"}
+    for server in (own, granted):
+        assert (await service.get_org_connection(manager, server.id)).id == server.id
+    with pytest.raises(NotFoundError):
+        await service.delete_for_org(manager, connection_id=shared.id)
+    assert {row.name for row in await service.list_usable(manager)} == {"mine", "granted", "shared"}
+    config = workflow_mcp.McpCallConfig(connection_id=shared.id, tool="find", approval="none")
+    assert await workflow_mcp.check_resources(db, manager, config) == []
 
 
 async def test_finance_s_server_is_seen_by_finance_its_creator_and_the_owner(

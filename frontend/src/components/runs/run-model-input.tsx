@@ -270,7 +270,10 @@ function ToolRow({ tool }: { tool: ManifestTool }) {
   return (
     <li className="px-4 py-3">
       <NativeDisclosure className="group">
-        <summary className="cursor-pointer list-none space-y-1.5 [&::-webkit-details-marker]:hidden">
+        <summary
+          data-plain
+          className="cursor-pointer list-none space-y-1.5 [&::-webkit-details-marker]:hidden"
+        >
           <div className="flex items-start justify-between gap-3">
             <ChevronRight
               className="text-muted-foreground mt-0.5 size-3 shrink-0 transition-transform group-open:rotate-90"

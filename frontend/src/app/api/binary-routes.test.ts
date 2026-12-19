@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as uploadFile } from "./files/upload/route";
 import { GET as readTableImage } from "./tables/[tableId]/media/[mediaId]/route";
+import { GET as readDocumentPicture } from "./rag/pictures/[pictureId]/route";
 import { GET as readFile } from "./files/[id]/route";
 import { GET as readGeneratedImage } from "./generated/[filename]/route";
 import { GET as callback } from "./me/mcp-connections/oauth/callback/route";
@@ -41,7 +42,11 @@ function serve(
 
 function request(
   url: string,
-  { signedIn = true, form }: { signedIn?: boolean; form?: FormData } = {},
+  {
+    signedIn = true,
+    form,
+    organization,
+  }: { signedIn?: boolean; form?: FormData; organization?: string } = {},
 ): NextRequest {
   if (!form) {
     return new NextRequest(url, {
@@ -53,6 +58,7 @@ function request(
   const withBody = new Request(url, { method: "POST", body: form });
   const headers = new Headers(withBody.headers);
   if (signedIn) headers.set("cookie", "agenticos_access_token=at");
+  if (organization) headers.set("X-Organization-Id", organization);
   return new NextRequest(new Request(withBody, { headers }));
 }
 
@@ -92,6 +98,39 @@ describe("uploading a file to a conversation", () => {
     expect(url).toBe("http://localhost:8000/api/v1/files/upload");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer at");
     expect(init.body).toBeInstanceOf(FormData);
+  });
+
+  it("passes on the agent the file is for, which decides how it is read", async () => {
+    serve(JSON.stringify({ id: "f-1" }), { headers: { "content-type": "application/json" } });
+
+    await uploadFile(
+      request("http://localhost:3000/api/files/upload?agent_id=a-1&draft=true", { form: file() }),
+    );
+
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      "http://localhost:8000/api/v1/files/upload?agent_id=a-1&draft=true",
+    );
+  });
+
+  it("keeps the active organization, in which the agent and its reader are found", async () => {
+    serve(JSON.stringify({ id: "f-1" }), { headers: { "content-type": "application/json" } });
+
+    await uploadFile(
+      request("http://localhost:3000/api/files/upload?agent_id=a-1", {
+        form: file(),
+        organization: "org-2",
+      }),
+    );
+
+    const headers = fetchMock.mock.calls[0]![1].headers as Record<string, string>;
+    expect(headers["X-Organization-Id"]).toBe("org-2");
+  });
+
+  it("sends no organization header when the console names none", async () => {
+    await uploadFile(request("http://localhost:3000/api/files/upload", { form: file() }));
+
+    const headers = fetchMock.mock.calls[0]![1].headers as Record<string, string>;
+    expect(headers["X-Organization-Id"]).toBeUndefined();
   });
 
   it("refuses an upload from somebody with no session", async () => {
@@ -356,6 +395,51 @@ describe("reading a generated image back", () => {
 
     expect(response.status).toBe(416);
     expect(response.headers.get("content-range")).toBe("bytes */4");
+  });
+
+  it("copies the selected organization onto the backend request and keeps the range", async () => {
+    // A player cannot set X-Organization-Id. The address carries the selection,
+    // and a member of several organizations is refused without that header (#3823).
+    serve("0123", {
+      status: 206,
+      headers: {
+        "content-type": "audio/mpeg",
+        "content-range": "bytes 0-3/9",
+        "content-length": "4",
+      },
+    });
+    const ranged = new NextRequest(
+      "http://localhost:3000/api/generated/clip.mp3?organization_id=org-a&download=true",
+      { headers: { cookie: "agenticos_access_token=at", range: "bytes=0-3" } },
+    );
+
+    const response = await readGeneratedImage(ranged, {
+      params: Promise.resolve({ filename: "clip.mp3" }),
+    });
+
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      "http://localhost:8000/api/v1/generated/clip.mp3?organization_id=org-a&download=true",
+    );
+    const sent = fetchMock.mock.calls[0]![1] as RequestInit;
+    const headers = sent.headers as Record<string, string>;
+    expect(headers.Authorization).toBe("Bearer at");
+    expect(headers["X-Organization-Id"]).toBe("org-a");
+    expect(headers.Range).toBe("bytes=0-3");
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 0-3/9");
+    expect(response.headers.get("accept-ranges")).toBe("bytes");
+  });
+
+  it("does not invent an organization header when the address names none", async () => {
+    serve("bytes", { headers: { "content-type": "audio/mpeg" } });
+
+    await readGeneratedImage(
+      request("http://localhost:3000/api/generated/abc123_image.png"),
+      params,
+    );
+
+    const sent = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect((sent.headers as Record<string, string>)["X-Organization-Id"]).toBeUndefined();
   });
 
   it("asks for the whole file when the browser asked for no range", async () => {
@@ -1005,6 +1089,20 @@ it("serves pasted table images with the explicit tenant and session cookie", asy
   expect(options.headers["X-Organization-Id"]).toBe("org");
   expect(options.headers.Authorization).toBe("Bearer at");
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([137, 80, 78, 71]));
+});
+
+it("serves document pictures with the explicit tenant and session cookie", async () => {
+  serve(new Uint8Array([255, 216, 255]), {
+    headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400" },
+  });
+  const response = await readDocumentPicture(
+    request("http://localhost:3000/api/rag/pictures/picture?organization_id=org"),
+  );
+  expect(response.status).toBe(200);
+  const [url, options] = fetchMock.mock.calls[0]!;
+  expect(String(url)).toContain("/rag/pictures/picture");
+  expect(options.headers["X-Organization-Id"]).toBe("org");
+  expect(options.headers.Authorization).toBe("Bearer at");
 });
 
 describe("connected-account callback identity", () => {

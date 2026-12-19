@@ -23,7 +23,7 @@ export function CopyCode({ code }: { code: string }) {
       <button
         type="button"
         onClick={copy}
-        className="text-muted-foreground hover:text-foreground bg-background touch:min-h-11 touch:min-w-11 absolute top-1.5 right-1.5 inline-flex h-7 touch-manipulation items-center gap-1 rounded-md border px-2 text-xs"
+        className="text-muted-foreground hover:text-foreground bg-background touch-hit absolute top-1.5 right-1.5 inline-flex h-7 touch-manipulation items-center gap-1 rounded-md border px-2 text-xs"
       >
         {copied ? (
           <Check className="h-3.5 w-3.5" aria-hidden />

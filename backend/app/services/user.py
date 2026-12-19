@@ -3,9 +3,11 @@ import contextlib
 import logging
 import secrets
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, NamedTuple
+from urllib.parse import urlencode
 from uuid import UUID
 
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -22,11 +24,13 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     ConfigurationError,
     ConflictError,
+    EmailConfirmationRequiredError,
     ExternalServiceError,
     NotFoundError,
     RateLimitError,
 )
 from app.core.field_errors import refused_field
+from app.core.matrix_ids import is_localpart
 from app.core.security import (
     create_email_change_cancel_token,
     create_email_change_token,
@@ -46,11 +50,15 @@ from app.db.locks import (
 )
 from app.db.models.organization import Organization
 from app.db.models.user import User
+from app.db.session import get_db_context
 from app.db.updates import writable
 from app.repositories import (
+    channel_identity_repo,
     conversation_repo,
+    invitation_repo,
     knowledge_base_repo,
     member_repo,
+    oidc_username_repo,
     organization_repo,
     organization_secret_repo,
     personal_data_repo,
@@ -58,20 +66,30 @@ from app.repositories import (
     user_repo,
 )
 from app.schemas.conversation_share import AdminUserList, AdminUserRead
+from app.schemas.credential_revocation import RevocationReason
 from app.schemas.user import (
     AdminUserDetail,
     AdminUserMembership,
     UserCreate,
     UserUpdate,
 )
-from app.services import rate_limit
+from app.services import background_jobs, rate_limit
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.email.service import get_email_service
+from app.services.email_confirmation import (
+    confirmation_required,
+    is_held_back,
+    require_confirmed_address,
+)
 from app.services.file_storage import avatar_filename, delete_files_best_effort, get_file_storage
 from app.services.generated_media import GeneratedMediaService
+from app.services.invitation_admission import admits
 from app.services.organization import OrganizationService
 from app.services.personal_data import PersonalDataService
+from app.services.security_notice import queue_security_notice
+from app.services.session import SessionService
 from app.services.signup_policy import check_may_register
+from app.worker import jobs
 
 if TYPE_CHECKING:
     from app.services.rag.vectorstore import BaseVectorStore
@@ -83,6 +101,18 @@ _ACCOUNT_LOCK_SECONDS = 10.0
 
 _DEADLOCK_DETECTED = "40P01"
 """The SQLSTATE of the statement Postgres aborts to break a deadlock."""
+
+ProofMethod = Literal["sign_in_link", "password_reset", "provider", "operator", "administrator"]
+"""How whoever holds an account's address showed it."""
+
+
+class SignInLinkUse(NamedTuple):
+    """A spent sign-in link: whose it was, where it was headed, and whether confirming
+    the address with it ended what came before - the password among it."""
+
+    user: User
+    return_to: str | None
+    password_cleared: bool = False
 
 
 @dataclass(frozen=True)
@@ -308,6 +338,7 @@ class UserService:
                     full_name=user.full_name,
                     is_active=user.is_active,
                     is_app_admin=user.is_app_admin,
+                    email_verified_at=user.email_verified_at,
                     conversation_count=conv_count,
                     created_at=user.created_at,
                     last_seen_at=last_seen,
@@ -356,20 +387,44 @@ class UserService:
                 is_first_user=False,
                 invitation_token=user_in.invitation_token,
             )
+        pending_invite = (
+            await invitation_repo.get_by_token(self.db, user_in.invitation_token)
+            if user_in.invitation_token is not None
+            else None
+        )
+        held_back = not is_first_user and await confirmation_required(self.db)
+        pending_id = (
+            pending_invite.id
+            if held_back
+            and pending_invite is not None
+            and admits(pending_invite, email=user_in.email)
+            else None
+        )
         user = await user_repo.create(
             self.db,
             email=user_in.email,
             hashed_password=hashed_password,
             full_name=user_in.full_name,
             is_app_admin=is_first_user,
+            pending_registration_invitation_id=pending_id,
         )
-        await OrganizationService(self.db).settle_new_account(
+        waits_for_proof = await OrganizationService(self.db).settle_new_account(
             user.id,
             user_in.email,
             invitation_token=user_in.invitation_token,
             admitted_by_policy=admission == "policy",
+            address_proved=not held_back,
         )
         await self._queue_welcome(user)
+        if held_back:
+            user.joins_default_on_confirmation = waits_for_proof
+            await background_jobs.enqueue(
+                self.db,
+                jobs.SEND_ADDRESS_PROOF,
+                jobs.AddressProof(user_id=user.id),
+                dedupe_key=f"address-proof:{user.id}",
+                dedupe_active=True,
+            )
         return user
 
     async def get_or_create_oauth_account(
@@ -398,6 +453,10 @@ class UserService:
         """
         existing = await user_repo.get_by_oauth(self.db, provider, provider_id)
         if existing:
+            if existing.email_verified_at is None and existing.email.lower() == email.lower():
+                await self.prove_address(
+                    existing, email=existing.email, method="provider", keeps_access=False
+                )
             return OAuthAccount(existing, False)
 
         by_email = await user_repo.get_by_email(self.db, email)
@@ -410,6 +469,15 @@ class UserService:
                         "This account is linked to a different account at this provider. "
                         "Sign in with that one, or with your password."
                     )
+                )
+            if by_email.email_verified_at is None:
+                await self.offer_address_proof(by_email)
+                raise AuthorizationError(
+                    message=(
+                        "An account with this address exists, but the address has not been "
+                        "confirmed. We sent a sign-in link to it: open it, then sign in here again."
+                    ),
+                    details={"reason": "address_unconfirmed"},
                 )
             await user_repo.update(
                 self.db,
@@ -439,6 +507,7 @@ class UserService:
             oauth_provider=provider,
             oauth_id=provider_id,
             is_app_admin=is_first_user,
+            email_verified_at=datetime.now(UTC),
         )
         await OrganizationService(self.db).settle_new_account(
             user.id,
@@ -455,9 +524,146 @@ class UserService:
             self.db, db_user=user, update_data={"oidc_mfa_verified_at": datetime.now(UTC)}
         )
 
+    async def record_oidc_username(self, user: User, username: str) -> None:
+        """Bind the provider's `preferred_username` to this account, if nobody else had it (#3736).
+
+        A name this account stops presenting links nobody new, and keeps the
+        links it made: the homeserver kept `@name` with this person. A name a
+        second account presents links nobody, and its links are undone: the
+        first account to present it need not be the person the homeserver gave
+        that localpart. A name that is not a Matrix localpart exactly as sent is
+        recorded as no name.
+        """
+        keep = username if is_localpart(username) else None
+        await oidc_username_repo.retire_others(self.db, user_id=user.id, keep=keep)
+        if keep is None or await oidc_username_repo.claim(self.db, user_id=user.id, username=keep):
+            return
+        unlinked = await channel_identity_repo.unlink_vouched_by(self.db, username=keep)
+        if unlinked:
+            logger.warning(
+                "channel_identity_vouch_revoked",
+                extra={
+                    "contested_by_user_id": str(user.id),
+                    "identity_ids": [str(identity_id) for identity_id in unlinked],
+                },
+            )
+
     async def lock_for_sign_in(self, user_id: UUID) -> User | None:
         """Read the credential version while holding the account through session creation."""
         return await user_repo.lock_for_authentication(self.db, user_id)
+
+    async def offer_address_proof(self, user: User) -> None:
+        """Queue a sign-in link to the account's address while this request is being refused.
+
+        In a transaction of its own, because the refusal rolls the request's back.
+        Counted against the same per-address limit as the sign-in link form, and
+        one queued link per account is enough.
+        """
+        decision = await rate_limit.consume(
+            surface="auth_magic_link",
+            caller=f"id:{user.email.strip().lower()}",
+            limit=rate_limit.auth_limit(),
+        )
+        if not decision.allowed:
+            return
+        async with get_db_context() as db:
+            await background_jobs.enqueue(
+                db,
+                jobs.SEND_ADDRESS_PROOF,
+                jobs.AddressProof(user_id=user.id),
+                dedupe_key=f"address-proof:{user.id}",
+                dedupe_active=True,
+            )
+
+    async def issue_address_proof(self, user_id: UUID) -> tuple[User, str] | None:
+        """A sign-in link for an account whose address is not confirmed yet, else None."""
+        user = await user_repo.get_by_id(self.db, user_id)
+        if user is None or user.email_verified_at is not None:
+            return None
+        return await self.issue_magic_link_token(user.email)
+
+    async def prove_address(
+        self,
+        user: User,
+        *,
+        email: str,
+        method: ProofMethod,
+        keeps_access: bool = True,
+        actor_user_id: UUID | None = None,
+    ) -> bool:
+        """Record that whoever holds `email` showed it, and finish what waited for that.
+
+        Nothing happens unless `email` is still the account's address and it was
+        not confirmed before. `operator` is the deployment's operator vouching
+        for an account they created, and `administrator` an application
+        administrator marking it confirmed (`actor_user_id`); the audit entry says
+        which.
+
+        Until this moment anybody could have registered the address and set the
+        password, so unless `keeps_access` says the proof came from the person
+        holding that password, the earlier password (unless just reset), sessions
+        and listed acting credentials end, everything that runs on its own as the
+        account is paused, and what it set up before waits for its owner's review
+        (`app/services/pre_confirmation.py`). Nothing is deleted. The address is
+        told.
+
+        Returns:
+            Whether what came before the proof was ended.
+        """
+        if not await user_repo.mark_address_proved(self.db, user_id=user.id, email=email):
+            return False
+        ended = not keeps_access and user.hashed_password is not None
+        # Finish registration writes before revocation takes any audit-chain lock.
+        await self._join_default_if_waiting(user, email)
+        if ended:
+            await self._end_earlier_access(
+                user, clear_password=method in ("sign_in_link", "provider")
+            )
+        await record_audit(
+            self.db,
+            actor_user_id=actor_user_id or user.id,
+            action="user.email_verified",
+            target_type="user",
+            target_id=str(user.id),
+            details={"method": method, "ended_earlier_access": ended},
+        )
+        return ended
+
+    async def _join_default_if_waiting(self, user: User, email: str) -> None:
+        """Settle registration placement, preserving an invitation's current authority."""
+        pending_id = user.pending_registration_invitation_id
+        if user.joins_default_on_confirmation and await user_repo.claim_default_placement(
+            self.db, user_id=user.id
+        ):
+            await OrganizationService(self.db).settle_proved_account(
+                user.id, email, pending_invitation_id=pending_id
+            )
+        if pending_id is not None:
+            await user_repo.update(
+                self.db, db_user=user, update_data={"pending_registration_invitation_id": None}
+            )
+
+    async def _revoke_credentials(self, user: User, *, reason: RevocationReason) -> None:
+        # Revoking reaches the change feed, whose socket auth imports this module.
+        from app.services.credential_revocation import CredentialRevocationService
+
+        await CredentialRevocationService(self.db).revoke_all(
+            user.id, reason=reason, actor_user_id=user.id
+        )
+
+    async def _end_earlier_access(self, user: User, *, clear_password: bool) -> None:
+        # Revoking reaches the change feed, whose socket auth imports this module.
+        from app.services.pre_confirmation import PreConfirmationService
+
+        update_data: dict[str, object] = {"credential_version": user.credential_version + 1}
+        if clear_password:
+            update_data["hashed_password"] = None
+        await user_repo.update(self.db, db_user=user, update_data=update_data)
+        await session_repo.deactivate_all_user_sessions(self.db, user.id)
+        # Before revocation, which audits last and holds the chain lock from then on.
+        await PreConfirmationService(self.db).hold(user)
+        await self._revoke_credentials(user, reason="address_confirmed")
+        await queue_security_notice(self.db, user_id=user.id, event="earlier_access_ended")
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await user_repo.get_by_email(self.db, email)
@@ -474,7 +680,17 @@ class UserService:
             )
         if not user.is_active:
             raise AuthenticationError(message="User account is disabled")
+        if await is_held_back(self.db, user):
+            await self.offer_address_proof(user)
+            raise EmailConfirmationRequiredError(details={"reason": "email_unconfirmed"})
+        # An account that waited for confirmation to join the default organization
+        # joins on sign-in once the requirement is off.
+        await self._join_default_if_waiting(user, user.email)
         return user
+
+    async def require_confirmed_address(self, user: User) -> None:
+        """Refuse an account this deployment holds back until its address is confirmed."""
+        await require_confirmed_address(self.db, user)
 
     async def update(
         self, user_id: UUID, user_in: UserUpdate, *, current_session_id: UUID | None = None
@@ -745,6 +961,7 @@ class UserService:
             )
         previous = user.email
         claimed = user.pending_email
+        waited_for_proof = user.email_verified_at is None
         # Two accounts can stage the same address and confirm at the same
         # moment: each locks its own row, so neither read above sees the other,
         # and the unique index decides. Inside a savepoint, so the loser is a
@@ -763,12 +980,15 @@ class UserService:
                         "pending_email": None,
                         "email_change_nonce": None,
                         "magic_link_nonce": None,
+                        "email_verified_at": datetime.now(UTC),
                     },
                 )
         except IntegrityError as exc:
             raise AlreadyExistsError(
                 message="Email already registered", details={"email": claimed}
             ) from exc
+        if waited_for_proof:
+            await self._join_default_if_waiting(updated, updated.email)
         await record_audit(
             self.db,
             actor_user_id=user.id,
@@ -780,7 +1000,11 @@ class UserService:
         return updated, previous
 
     async def change_password(
-        self, user: User, *, current_password: str, new_password: str
+        self,
+        user: User,
+        *,
+        current_password: str,
+        new_password: str,
     ) -> User:
         """Change a signed-in user's own password, proving they know the current one.
 
@@ -815,7 +1039,16 @@ class UserService:
         )
         if not ok:
             raise AuthenticationError(message="Current password is incorrect")
-        return await self.update(locked.id, UserUpdate(password=new_password))
+        updated = await self.update(locked.id, UserUpdate(password=new_password))
+        await record_audit(
+            self.db,
+            actor_user_id=updated.id,
+            action="user.password_changed",
+            target_type="user",
+            target_id=str(updated.id),
+        )
+        await queue_security_notice(self.db, user_id=updated.id, event="password_changed")
+        return updated
 
     async def prove_password(self, user: User, password: str) -> None:
         """Check `user`'s own password, to confirm it is them before a sensitive action.
@@ -882,6 +1115,23 @@ class UserService:
         """
         return await self._delete_locked(await self._lock_account(user_id))
 
+    async def delete_own(
+        self, user_id: UUID, *, verify_sign_in: Callable[[], Awaitable[None]]
+    ) -> None:
+        """Erase a regular account after its own session confirms the request."""
+        locked = await self._lock_account(user_id)
+        # Authentication loaded the user before the row was locked. A concurrent
+        # promotion has to be read from the locked row before allowing deletion.
+        await self.db.refresh(locked.user, attribute_names=["is_app_admin"])
+        if locked.user.is_app_admin:
+            raise AuthorizationError(
+                message="An app administrator must ask another app administrator to delete their account."
+            )
+        # Step-up also locks the user's row. Do it after deletion has acquired
+        # the account and organization locks in its established order.
+        await verify_sign_in()
+        await self._delete_locked(locked)
+
     async def _delete_locked(self, locked: _LockedAccount) -> User:
         """`delete`, once `_lock_account` holds what the deletion locks."""
         user = locked.user
@@ -935,14 +1185,15 @@ class UserService:
         fresh read under READ COMMITTED - rather than 500ing on a CHECK/RESTRICT
         blocker that landed between the reconcile and the DELETE.
 
-        The heirs are locked here too, and in a stable order with self, because
+        The peer owners are locked here too, and in a stable order with self, because
         `reassign_creator` hands a solely-created shared org to an heir and so
         takes FOR KEY SHARE on the heir's user row through the FK. Two users who
         co-own each other's shared orgs self-deleting at once would each hold a
         lock on their own row and then wait for the other's - a cycle Postgres
         breaks by aborting one with a 40P01 500. Taking every user-row lock in
         ascending id order makes both requests queue on the lower id first, so
-        the cycle cannot form (#1134).
+        the cycle cannot form (#1134). The same locks serialize concurrent
+        deletion of the last two owners even when neither created the organization.
 
         Self is FOR UPDATE (for #1115); the heirs are FOR NO KEY UPDATE, one step
         weaker. It still conflicts with the other self-delete's FOR UPDATE, so the
@@ -965,12 +1216,18 @@ class UserService:
         administrators: list[UUID] = []
         if app_admins:
             administrators = await user_repo.app_admin_ids_for_no_key_update(self.db, nowait=nowait)
+        shared_org_ids = {
+            org.id
+            for org in await organization_repo.list_created_by(self.db, user_id)
+            if not org.is_personal
+        }
+        shared_org_ids.update(
+            org.id for org in await organization_repo.list_owned_by(self.db, user_id)
+        )
         heir_ids: set[UUID] = set()
-        for org in await organization_repo.list_created_by(self.db, user_id):
-            if org.is_personal:
-                continue
+        for org_id in shared_org_ids:
             heir = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
+                self.db, organization_id=org_id, exclude_user_id=user_id
             )
             if heir is not None:
                 heir_ids.add(heir)
@@ -1024,50 +1281,33 @@ class UserService:
         # the heir each shared org is handed to is captured here and reused below
         # rather than re-read after the cleanup.
         created = await organization_repo.list_created_by(self.db, user_id)
+        # Ownership can move without the creator FK. The same guard protects
+        # each shared organization the user owns or created.
+        shared_org_ids = {org.id for org in created if not org.is_personal}
+        shared_org_ids.update(
+            org.id for org in await organization_repo.list_owned_by(self.db, user_id)
+        )
         heirs: dict[UUID, UUID] = {}
-        for org in created:
-            if org.is_personal:
-                continue
+        for org_id in shared_org_ids:
             heir = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
+                self.db, organization_id=org_id, exclude_user_id=user_id
             )
             if heir is None:
                 raise BadRequestError(
                     message="Cannot delete the sole owner of a shared organization; "
                     "transfer ownership or delete the organization first",
-                    details={"user_id": user_id, "organization_id": org.id},
+                    details={"user_id": user_id, "organization_id": org_id},
                 )
             if heir not in locked_heirs:
-                # Ownership moved between the lock pass and this one. Handing the
-                # org to somebody whose row is not locked takes their FK lock
-                # outside the ascending sequence, which is the deadlock #1134
-                # closed. Refusing is safe and the caller can simply try again;
-                # taking the lock here is not (#1268).
+                # The replacement owner's own deletion could already be in
+                # progress. Taking their lock here would break the row order
+                # above, including the creator handoff protected by #1268.
                 raise BadRequestError(
                     message="Ownership of one of this account's organizations changed while "
                     "the deletion was being prepared; try again",
-                    details={"user_id": user_id, "organization_id": org.id},
+                    details={"user_id": user_id, "organization_id": org_id},
                 )
-            heirs[org.id] = heir
-
-        # Ownership moves without the creator FK, so a user can be the sole Owner
-        # of an org they did not create - one `list_created_by` never returns.
-        # Deleting them cascades that last owner membership away and leaves the
-        # org ownerless: no 500, but nobody can manage it through the owner-gated
-        # APIs (#1117). Refuse, unless another owner is there to keep it.
-        created_ids = {org.id for org in created}
-        for org in await organization_repo.list_owned_by(self.db, user_id):
-            if org.id in created_ids:
-                continue
-            other_owner = await member_repo.other_owner_id(
-                self.db, organization_id=org.id, exclude_user_id=user_id
-            )
-            if other_owner is None:
-                raise BadRequestError(
-                    message="Cannot delete the sole owner of a shared organization; "
-                    "transfer ownership or delete the organization first",
-                    details={"user_id": user_id, "organization_id": org.id},
-                )
+            heirs[org_id] = heir
 
         await organization_secret_repo.promote_owned_private_to_org(self.db, owner_user_id=user_id)
         # A project's chat is the team's, not its starter's: teammates read and
@@ -1284,6 +1524,30 @@ class UserService:
         await user_repo.app_admin_ids_for_update(self.db)
         return await self.update(user_id, user_in)
 
+    async def admin_set_address_confirmed(
+        self, user_id: UUID, *, confirmed: bool, acting_admin_id: UUID
+    ) -> User:
+        """An app admin marking a person's address confirmed, or not.
+
+        Confirming is the administrator vouching for the address: nothing the
+        account had before ends, and what waited for the confirmation - the
+        default organization - follows. Unconfirming makes the next sign-in link
+        the address's first proof again, with everything a first proof does.
+
+        Locks the app-admin set first, as `admin_update` does, because the route
+        notifies administrators after it audits.
+        """
+        await user_repo.app_admin_ids_for_update(self.db)
+        user = await self.get_by_id(user_id)
+        if confirmed:
+            await self.prove_address(
+                user, email=user.email, method="administrator", actor_user_id=acting_admin_id
+            )
+        else:
+            await user_repo.clear_address_proof(self.db, user_id=user.id)
+        await self.db.refresh(user)
+        return user
+
     async def admin_delete(self, user_id: UUID, *, acting_admin_id: UUID) -> User:
         """An app admin deleting a user, refusing self-deletion.
 
@@ -1330,8 +1594,10 @@ class UserService:
         return user, token
 
     @staticmethod
-    def password_reset_url(token: str) -> str:
-        return f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?token={token}"
+    def password_reset_url(token: str, *, return_to: str | None = None) -> str:
+        """The reset page for `token`, carrying on where the visitor was headed, if anywhere."""
+        query = {"token": token} | ({"returnTo": return_to} if return_to else {})
+        return f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?{urlencode(query)}"
 
     async def admin_password_reset(
         self,
@@ -1374,6 +1640,11 @@ class UserService:
         return url if delivery == "link" else None
 
     async def confirm_password_reset(self, token: str, new_password: str) -> User:
+        """Set a new password from a reset link, ending every session.
+
+        What acts as the person without a session stays, unless the reset is the
+        first confirmation of the address (:meth:`prove_address`).
+        """
         payload = verify_special_token(token, expected_type="password_reset")
         if payload is None or "sub" not in payload:
             raise AuthenticationError(message="Reset link is invalid or has expired")
@@ -1409,6 +1680,17 @@ class UserService:
         # outlive a password reset. The current request returns no tokens - the
         # user must log in again.
         await session_repo.deactivate_all_user_sessions(self.db, user.id)
+        await self.prove_address(
+            user, email=user.email, method="password_reset", keeps_access=False
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=user.id,
+            action="user.password_reset",
+            target_type="user",
+            target_id=str(user.id),
+        )
+        await queue_security_notice(self.db, user_id=user.id, event="password_reset")
         return user
 
     async def issue_magic_link_token(
@@ -1452,7 +1734,9 @@ class UserService:
             name="sign-in-link-email",
         )
 
-    async def consume_magic_link_token(self, token: str) -> tuple[User, str | None]:
+    async def consume_magic_link_token(
+        self, token: str, *, current_refresh_token: str | None = None
+    ) -> SignInLinkUse:
         """The account the link is for, and where it was headed.
 
         Caller is responsible for minting access/refresh tokens for the returned
@@ -1462,7 +1746,9 @@ class UserService:
         judgement for a password login, an OAuth callback and this (#1214).
 
         The link signs in once: it is spent here, and refused if a newer link was
-        sent since, or the password changed since it was.
+        sent since, or the password changed since it was. A link that confirms the
+        address keeps the password only when `current_refresh_token` names a live
+        session of this account signed in with it (:meth:`prove_address`).
         """
         payload = verify_special_token(token, expected_type="magic_link")
         if payload is None or "sub" not in payload:
@@ -1487,5 +1773,16 @@ class UserService:
             )
         ):
             raise AuthenticationError(message="Magic link is invalid or has expired")
+        cleared = False
+        sent_to = payload.get("email")
+        if isinstance(sent_to, str):
+            cleared = await self.prove_address(
+                user,
+                email=sent_to,
+                method="sign_in_link",
+                keeps_access=await SessionService(self.db).opened_with_password(
+                    user.id, current_refresh_token
+                ),
+            )
         claimed = payload.get("rt")
-        return user, claimed if isinstance(claimed, str) else None
+        return SignInLinkUse(user, claimed if isinstance(claimed, str) else None, cleared)

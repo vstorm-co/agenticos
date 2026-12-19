@@ -41,7 +41,7 @@ function Harness({
     content = useRef<HTMLDivElement>(null),
     spacer = useRef<HTMLDivElement>(null),
     dock = useRef<HTMLDivElement>(null);
-  const { bindScroller } = useChatViewport({
+  const { bindScroller, behind, jumpToLatest } = useChatViewport({
     conversationId,
     messages,
     sentTurnId,
@@ -95,6 +95,9 @@ function Harness({
       <div ref={dock} data-testid="dock">
         <input aria-label="Composer" />
       </div>
+      <button data-testid="latest" data-behind={behind} onClick={jumpToLatest}>
+        Latest
+      </button>
     </>
   );
 }
@@ -108,6 +111,21 @@ function readQuestion(view: ReturnType<typeof render>) {
   fireEvent.scroll(scrolling);
   card.querySelector<HTMLElement>('[role="group"]')?.focus({ preventScroll: true });
 }
+
+it("keeps the dock on the transcript rail when the scrollbar takes up space", () => {
+  const view = render(<Harness />);
+  const scroller = view.getByTestId("scroll");
+  const dock = view.getByTestId("dock");
+  Object.defineProperties(scroller, {
+    offsetWidth: { configurable: true, value: 800 },
+    clientWidth: { configurable: true, value: 784 },
+  });
+
+  act(() => resized?.());
+
+  expect(dock.style.getPropertyValue("--chat-scroll-gutter")).toBe("8px");
+});
+
 beforeEach(() => {
   bodyHeight = 1200;
   dockSize = 144;
@@ -228,6 +246,51 @@ it("starts an empty chat at its welcome and follows after the first message", ()
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(744);
 });
+it("keeps the sent turn reachable while reading history through save and resize", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" conversationId={null} />);
+  const scrolling = view.getByTestId("scroll");
+  const space = view.getByTestId("space");
+  expect(space.style.height).toBe("332px");
+  fireEvent.scroll(scrolling);
+  fireEvent.wheel(scrolling, { deltaY: -176 });
+  scrolling.scrollTop = 1000;
+  fireEvent.scroll(scrolling);
+  view.rerender(<Harness messages={[old, sent]} sentTurnId="sent" conversationId="saved" />);
+  expect(scrolling.scrollTop).toBe(1000);
+  bodyHeight += 40;
+  dockSize += 20;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1000);
+  expect(space.style.height).toBe("272px");
+  scrolling.scrollTop = scrolling.scrollHeight - scrolling.clientHeight;
+  fireEvent.scroll(scrolling);
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1176);
+  expect(space.style.height).toBe("272px");
+  bodyHeight = 2000;
+  act(() => resized?.());
+  bodyHeight += 100;
+  act(() => resized?.());
+  expect(space.style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(scrolling.scrollHeight - scrolling.clientHeight);
+});
+
+it("uses up the spare space without pulling a reader out of history", () => {
+  bodyHeight = 1300;
+  const view = render(<Harness messages={[old, sent]} sentTurnId="sent" />);
+  const scrolling = view.getByTestId("scroll");
+  scrolling.scrollTop = 200;
+  fireEvent.scroll(scrolling);
+  bodyHeight += 40;
+  act(() => resized?.());
+  expect(view.getByTestId("space").style.height).toBe("292px");
+  bodyHeight += 500;
+  act(() => resized?.());
+  expect(view.getByTestId("space").style.height).toBe("0px");
+  expect(scrolling.scrollTop).toBe(200);
+});
+
 it("keeps the anchor across first-save identity and hands following back when the answer fills the viewport", () => {
   bodyHeight = 1300;
   const view = render(<Harness messages={[old, sent]} sentTurnId="sent" conversationId={null} />);
@@ -616,4 +679,24 @@ it("does not mistake initial HTTP transcript hydration for a live question arriv
   view.rerender(<Harness pending messages={[old]} />);
   act(() => resized?.());
   expect(view.getByTestId("scroll").scrollTop).toBe(1344);
+});
+
+it("says when the newest message is out of view, and goes back to it and follows", () => {
+  const view = render(<Harness />);
+  const scrolling = view.getByTestId("scroll");
+  const latest = view.getByTestId("latest");
+  expect(latest.dataset.behind).toBe("false");
+
+  fireEvent.wheel(scrolling, { deltaY: -1 });
+  scrolling.scrollTop = 0;
+  fireEvent.scroll(scrolling);
+  expect(latest.dataset.behind).toBe("true");
+
+  fireEvent.click(latest);
+  expect(scrolling.scrollTop).toBe(744);
+  expect(latest.dataset.behind).toBe("false");
+
+  bodyHeight = 1500;
+  act(() => resized?.());
+  expect(scrolling.scrollTop).toBe(1044);
 });

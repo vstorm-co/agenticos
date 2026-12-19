@@ -3,8 +3,10 @@
 Three kinds today. `embedding`: an OpenAI-compatible embeddings endpoint a knowledge
 base embeds through - an Ollama on the deployment's network, or any gateway the
 organization registers. `ocr`: the LiteParse OCR sidecar a parse may send its pages
-to. `document_parser`: a Docling Serve a collection's documents are parsed by, with an
-optional key. The first two began as environment variables (`EMBEDDING_OLLAMA_BASE_URL`,
+to. `document_parser`: a server a collection's documents - and, where the organization
+or the agent chooses it, chat attachments - are parsed by, with an optional key: a
+Docling Serve, a vision model behind an OpenAI-compatible API, or any server that
+answers the Markdown contract (`docs/file-processing.md#markdown-http`). The first two began as environment variables (`EMBEDDING_OLLAMA_BASE_URL`,
 `LITEPARSE_OCR_SERVER_URL`): one address per deployment was wrong for the same reason
 `SANDBOXD_URL` was, since a deployment can run more than one, an organization may run
 its own, and there was nowhere in the product to see or change either.
@@ -24,10 +26,11 @@ deleted reads as missing its key rather than as a keyless endpoint.
 """
 
 import uuid
+from decimal import Decimal
 from enum import StrEnum
 
 import sqlalchemy as sa
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, String
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -54,6 +57,14 @@ class ServiceConnection(Base, TimestampMixin):
             "organization_id IS NOT NULL OR secret_id IS NULL",
             name="ck_service_connections_deployment_keyless",
         ),
+        CheckConstraint(
+            "price_per_million_tokens IS NULL OR kind = 'embedding'",
+            name="price_embedding",
+        ),
+        CheckConstraint(
+            "(provider = 'openai_vision') = (model IS NOT NULL)",
+            name="vision_model",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -72,11 +83,16 @@ class ServiceConnection(Base, TimestampMixin):
     provider: Mapped[str] = mapped_column(String(32), nullable=False)
     """The API style. For an `embedding` connection, the catalog entry reached
     through a connection - `ollama`, or `openai_compatible` for any OpenAI-style
-    endpoint; for an `ocr` one, the parser that sends pages to it (`liteparse`). The
+    endpoint; for an `ocr` one, the parser that sends pages to it (`liteparse`); for
+    a `document_parser` one, `docling`, `openai_vision` or `markdown_http`. The
     kind decides what `base_url` means, so a collection naming a row does not carry
     it. Immutable after creation."""
     name: Mapped[str] = mapped_column(String(128), nullable=False)
     base_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    """The model an `openai_vision` connection asks to read each page, as the server
+    names it (`rednote-hilab/dots.ocr`). Required for that provider and null for every
+    other: a vision server is one model behind one address, so the row says which."""
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     """Turned off rather than deleted, so a collection naming it keeps its meaning
     and its refusal says the service is paused rather than gone."""
@@ -93,6 +109,12 @@ class ServiceConnection(Base, TimestampMixin):
     )
     """Set once a key has been given and never cleared by the key's deletion: a
     keyed endpoint that lost its key refuses by name instead of being called bare."""
+    price_per_million_tokens: Mapped[Decimal | None] = mapped_column(Numeric(13, 6), nullable=True)
+    """What the endpoint charges, in US dollars per million input tokens, for an
+    `embedding` connection whose model has no published price - a self-hosted or
+    gateway model. Null is the published price, or none. With it set, an
+    organization's dollar budget can be enforced on the endpoint; `0` says it is
+    free."""
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

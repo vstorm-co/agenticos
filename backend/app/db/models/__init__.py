@@ -8,14 +8,20 @@ from app.db.models.project_tracking import ProjectTracking
 from app.db.models.routine_delivery import RoutineDelivery
 from app.db.models.personal_context import PersonalContextCache
 from app.db.models.user import User
+from app.db.models.oidc_username import OidcUsername
 from app.db.models.session import Session, SessionRefreshHistory
 from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.conversation_task import ConversationTask, ConversationTurnClaim
 from app.db.models.coding_task_change import CodingTaskChange
 from app.db.models.chat_file import ChatFile
 from app.db.models.message_rating import MessageRating
+from app.db.models.message_reaction import MessageReaction
+from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_claim import RAGDocumentClaim
+from app.db.models.rag_document_picture import RAGDocumentPicture
+from app.db.models.rag_image_description import RAGImageDescription
+from app.db.models.rag_model_call import RagModelCall
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.conversation_favourite import ConversationFavourite
@@ -30,6 +36,7 @@ from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.channel_link_request import ChannelLinkRequest
 from app.db.models.channel_session import ChannelSession
+from app.db.models.custom_role import CustomRole
 from app.db.models.organization import Invitation, Organization, OrganizationMember
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.audit_checkpoint import AppAdminAuditCheckpoint
@@ -56,6 +63,7 @@ from app.db.models.agent_workspace import AgentWorkspace
 from app.db.models.sandbox_connection import SandboxConnection
 from app.db.models.sandbox_operation import SandboxOperation
 from app.db.models.agent_exposure import AgentExposure, ExposureSurface
+from app.db.models.agent_pin import AgentPin
 from app.db.models.channel_observation import ChannelObservation, ChannelObservationReceipt
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
 from app.db.models.agent_trigger import AgentTrigger, ScheduleKind, TriggerAttempt
@@ -117,12 +125,26 @@ from app.db.models.credential import ModelProfile
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.context import ContextFile, ContextMode
 from app.db.models.context_proposal import ContextProposal
-from app.db.models.memory import AgentMemoryFile
-from app.db.models.memory_claim import MemoryClaim, MemoryScopeState
+from app.db.models.memory import AgentMemoryFile, MemoryNoteRevision
+from app.db.models.memory_claim import (
+    MemoryClaim,
+    MemoryClaimEvidence,
+    MemoryClaimRevision,
+    MemoryInboxDecision,
+    MemoryInboxRule,
+    MemoryMailEvent,
+    MemoryMailSource,
+    MemoryObject,
+    MemoryObjectBackfill,
+    MemoryObjectMerge,
+    MemoryScopeState,
+    SharedMemoryNote,
+)
 from app.db.models.primary_conversation import PrimaryConversation
 from app.db.models.system_agent_profile import SystemAgentProfile
 from app.db.models.virtual_table import (
     VirtualTable,
+    VirtualTableCounter,
     VirtualTableMedia,
     VirtualTableOutbox,
     VirtualTableReceipt,
@@ -130,6 +152,9 @@ from app.db.models.virtual_table import (
     VirtualTableRecordHistory,
     VirtualTableSchemaVersion,
 )
+from app.db.models.table_column_fill import TableColumnFill, TableFillAttempt
+from app.db.models.table_import import TableImport
+from app.db.models.record_comment import RecordComment, RecordCommentAnswer
 from app.db.models.table_view import TableView
 from app.db.models.skill import Skill, SkillResource
 from app.db.models.skill_usage import RunSkillUse
@@ -161,6 +186,7 @@ from app.db.models.project import Project
 from app.db.models.project_filesystem import ProjectFilesystemBinding, ProjectFilesystemLease
 from app.db.models.suggestion import RoutineFindingRevision, Suggestion
 from app.db.models.watch import Watch
+from app.db.models.whatsapp_customer import WhatsAppCustomer, WhatsAppHeldRun
 from app.db.models.teams_conversation import TeamsConversation
 from app.db.models.oauth import (
     OAuthAuthorizationCode,
@@ -219,6 +245,7 @@ from app.db.models.workflow_exposure import (
 from app.db.models.workflow_approval import WorkflowApproval, WorkflowApprovalStatus
 from app.db.models.workflow_eval import WorkflowEvalRun, WorkflowStepEval
 from app.db.models.workflow_file import WorkflowFile
+from app.db.models.app_task import AppTask, AppTaskEvent, AppTaskFile
 from app.db.models.workflow_log_alert import WorkflowLogAlertFiring, WorkflowLogAlertRule
 from app.db.models.workflow_log_entry import WorkflowLogEntry
 from app.db.models.virtual_table_trigger import (
@@ -229,8 +256,13 @@ from app.db.models.virtual_table_trigger import (
     VirtualTableTriggerRevision,
 )
 from app.db.models.artifact_share_request import ArtifactShareRequest
+from app.db.models.channel_binding_request import ChannelBindingRequest
+from app.db.models.content_report import ContentReport, MemberBlock
 
 __all__ = [
+    "ContentReport",
+    "MemberBlock",
+    "CustomRole",
     "ConversationEnvironment",
     "ConversationEnvironmentDriver",
     "ProjectResource",
@@ -263,6 +295,8 @@ __all__ = [
     "RoutineFindingRevision",
     "Suggestion",
     "Watch",
+    "WhatsAppCustomer",
+    "WhatsAppHeldRun",
     "TeamsConversation",
     "OAuthAuthorizationCode",
     "OAuthAuthorizationRequest",
@@ -273,6 +307,7 @@ __all__ = [
     "ArtifactFollower",
     "ArtifactMediaType",
     "ArtifactShareRequest",
+    "ChannelBindingRequest",
     "ArtifactVersion",
     "CaseGeneration",
     "CaseKeyDraft",
@@ -298,10 +333,16 @@ __all__ = [
     "ToolCall",
     "ChatFile",
     "MessageRating",
+    "MessageReaction",
+    "RunOutcomeReport",
     "RAGDocument",
     "RAGDocumentClaim",
+    "RAGDocumentPicture",
+    "RAGImageDescription",
+    "RagModelCall",
     "SyncLog",
     "SyncSource",
+    "AgentPin",
     "ConversationFavourite",
     "ConversationLastRead",
     "ConversationShare",
@@ -309,6 +350,7 @@ __all__ = [
     "ChannelIdentity",
     "ChannelLinkRequest",
     "ChannelSession",
+    "OidcUsername",
     "Organization",
     "OrganizationMember",
     "Invitation",
@@ -405,16 +447,33 @@ __all__ = [
     "ContextMode",
     "AgentMemoryFile",
     "MemoryClaim",
+    "MemoryClaimEvidence",
+    "MemoryClaimRevision",
+    "MemoryInboxDecision",
+    "MemoryInboxRule",
+    "MemoryMailEvent",
+    "MemoryMailSource",
+    "MemoryNoteRevision",
+    "MemoryObject",
+    "MemoryObjectBackfill",
+    "MemoryObjectMerge",
+    "SharedMemoryNote",
     "MemoryScopeState",
     "PrimaryConversation",
     "SystemAgentProfile",
     "VirtualTable",
+    "VirtualTableCounter",
     "VirtualTableMedia",
     "VirtualTableOutbox",
     "VirtualTableReceipt",
     "VirtualTableRecord",
     "VirtualTableRecordHistory",
     "VirtualTableSchemaVersion",
+    "TableColumnFill",
+    "TableFillAttempt",
+    "TableImport",
+    "RecordComment",
+    "RecordCommentAnswer",
     "TableView",
     "RunSkillUse",
     "Skill",
@@ -478,6 +537,9 @@ __all__ = [
     "WorkflowStepEval",
     "WorkflowApprovalStatus",
     "WorkflowFile",
+    "AppTask",
+    "AppTaskEvent",
+    "AppTaskFile",
     "WorkflowLogAlertFiring",
     "WorkflowLogAlertRule",
     "WorkflowLogEntry",

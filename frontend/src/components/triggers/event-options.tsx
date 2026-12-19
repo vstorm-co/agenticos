@@ -59,7 +59,36 @@ export function EventOptions({
   return (
     <div className="space-y-4">
       {source === "github" && <GithubAuthorsField config={config} onChange={onChange} />}
-      {source === "gmail" && text("label", "mailLabelFilter")}
+      {(source === "slack" || source === "teams") && (
+        <>
+          {text("channels", "integrationConversations", true)}
+          {text("contains", "textFilterLabel")}
+          {toggle("mentions_only", "integrationMentions")}
+          {source === "slack" && toggle("direct_only", "integrationDirect")}
+        </>
+      )}
+      {source === "imap_mail" && text("contains", "textFilterLabel")}
+      {source === "google_sheets" && (
+        <>
+          {text("spreadsheet_id", "integrationSpreadsheet")}
+          {text("sheet_name", "integrationSheet")}
+        </>
+      )}
+      {source === "gmail" && (
+        <>
+          {text("label", "mailLabelFilter")}
+          <FormField label={t("gmailBodyLimit")} htmlFor="event-option-body-limit">
+            <Input
+              id="event-option-body-limit"
+              type="number"
+              min={1}
+              max={20000}
+              value={typeof config.body_limit === "number" ? config.body_limit || "" : 2000}
+              onChange={(event) => onChange({ ...config, body_limit: Number(event.target.value) })}
+            />
+          </FormField>
+        </>
+      )}
       {source === "outlook" && text("folder", "mailFolderFilter")}
       {source === "outlook" && canManageConnections && text("mailbox", "sharedMailboxFilter")}
       {(source === "google_drive" || source === "microsoft_files") &&
@@ -92,8 +121,21 @@ export function EventOptions({
   );
 }
 
-/** Keep incomplete calendar leads in the form until they satisfy the API contract. */
-export function eventOptionsValid(config: Record<string, unknown>): boolean {
+/** Keep incomplete numeric options in the form until they satisfy the API contract. */
+export function eventOptionsValid(config: Record<string, unknown>, source?: EventSource): boolean {
+  if (
+    source === "google_sheets" &&
+    (typeof config.spreadsheet_id !== "string" || !/^[A-Za-z0-9_-]+$/.test(config.spreadsheet_id))
+  )
+    return false;
+  if (source === "slack" && (!Array.isArray(config.channels) || config.channels.length === 0))
+    return false;
+  const limit = config.body_limit;
+  if (
+    limit !== undefined &&
+    (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 20000)
+  )
+    return false;
   const lead = config.minutes_before;
   return (
     lead === undefined ||

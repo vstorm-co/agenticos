@@ -92,6 +92,10 @@ describe("the Me view's header", () => {
       useUsageStatsMock.mockReturnValue({ usage: null });
       mount();
       expect(screen.getByRole("heading")).toHaveTextContent("Good evening, Kacper");
+      expect(screen.getByRole("heading")).toHaveAttribute(
+        "data-compact-title",
+        "Good evening, Kacper",
+      );
       act(() => vi.advanceTimersByTime(1_000));
       expect(screen.getByRole("heading")).toHaveTextContent("Hello, Kacper");
     } finally {

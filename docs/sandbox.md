@@ -50,10 +50,14 @@ flowchart LR
 
 `sandboxd` is the server from [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 shipped as `ghcr.io/vstorm-co/sandboxd`; the backend talks to it over HTTP with
-the token in `SANDBOXD_TOKEN`. The other sandbox backends — `daytona` and `e2b`
-connections, and `state` — are hosted services and a document in Postgres, and
+the token in `SANDBOXD_TOKEN`. The other sandbox backends — `daytona`, `e2b`
+and `boxd` connections, and `state` — are hosted services and a document in Postgres, and
 none of them involves any of the above; neither does the person's own computer
 (see [Beyond sandboxd](#beyond-sandboxd)).
+
+`sandboxd` can also run on a machine of its own, away from the API and the
+database, as a second connection beside the local one:
+[Run sandboxes on their own machine](howto/remote-sandbox.md).
 
 ### Live project files in the agent sandbox
 
@@ -562,7 +566,7 @@ What holds:
 - no network at all unless the runtime asks for one, and both shipped runtimes do;
 - 2 CPUs, 512 processes and a 64 MiB `tmpfs` at `/tmp` per sandbox, plus
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) on every command and
-  `SANDBOXD_MAX_READ_BYTES` (8 MiB) on every read;
+  `SANDBOXD_MAX_READ_BYTES` (100 MiB in Compose) on every read;
 - `SANDBOXD_SANDBOX_UID: 10001` — a sandbox runs as an unprivileged user rather
   than as root, and every file an agent writes is owned by that uid on the host. It
   **has to be the service's own uid**: opening a session `chown`s the workspace to
@@ -701,7 +705,7 @@ A file that cannot be read after the download has started is left out and named,
 with the host's reason, in a `NOT-INCLUDED.txt` in the zip's top folder
 (`_NOT-INCLUDED.txt` if the folder has a file of that name). That is a file deleted
 since the listing, or one larger than the host's own read limit
-(`SANDBOXD_MAX_READ_BYTES`, 8 MiB by default). If the host stops answering, or the
+(`SANDBOXD_MAX_READ_BYTES`, 100 MiB in Compose by default). If the host stops answering, or the
 files grow past the byte limit after the listing, the stream stops, and the download
 is incomplete and will not open.
 
@@ -784,6 +788,39 @@ Local OpenShift 5.0.0 validation also exercised Kubernetes BatchSandbox, Secure 
 
  Downgrading migration `0317_opensandbox_connections.py` is refused while OpenSandbox connections or runtime names longer than 64 characters remain.
 
+**A boxd connection.** A sandbox connection of kind `boxd` runs each workspace
+in its own [boxd](https://boxd.sh/?ref=agenticos) machine, a Linux virtual
+machine with its own disk, on the organization's own boxd account. Create an API
+key for the boxd organization, store it in the vault, and select `boxd` in
+**Settings → Sandboxes → Connections**. The connection's default runtime names a
+boxd snapshot new machines start from; empty starts from boxd's default image.
+Every create, attach and delete is made with that key, never with a
+`BOXD_API_KEY` the deployment's process has or the credential of a boxd machine
+the deployment itself runs in, so each organization's machines run, and are
+billed, in its own boxd organization.
+
+Every machine is created isolated: it has no route to the organization's other
+boxd machines and holds no boxd credential. AgenticOS refuses to attach to or
+delete a machine that is not isolated, so a tampered reference cannot point an
+agent at another machine. Machines are named `agenticos-` and a random suffix.
+Save a default snapshot from a machine on no named boxd network: a machine made
+from a snapshot keeps the networks of the machine it was saved from, and
+AgenticOS refuses a machine on one, so every turn on that connection fails.
+
+A machine keeps its files between turns; when it is idle, the boxd
+organization's own settings suspend or hibernate it, and the next command wakes
+it. A later turn attaches to its recorded machine. As with OpenSandbox, a
+missing machine is refused and its reference is kept rather than replaced with
+an empty machine, and one found stopped is started again. A `run`-scoped
+workspace's machine is deleted when the run ends, and deleting a conversation
+deletes its machine through the destroy queue above.
+
+Computer use's sandbox
+desktop is not offered on this connection, because its runtime names a snapshot
+rather than the `desktop` runtime. The agent's tools read and write the files;
+the console's Files panel and the sandboxd session panels do not describe this
+provider.
+
 **The person's own computer.** In the [desktop app](desktop.md#work-on-this-computer)
 a chat can work in a folder on the computer it runs on. The tools reach it
 through the app's connection to the server, and the app - not this server -
@@ -832,10 +869,10 @@ An authorized browser viewer fits an idle page to the actual panel width, height
 
 A retained sandbox desktop requires a conversation-, user-, agent- or project-scoped container-backed executor. Existing run-lifetime desktops using ephemeral run/channel executors keep their original per-run factory and cannot be opened manually between runs. End and idle expiry close the owned view and control session; they do not destroy a shared daemon or workspace container, whose lifecycle follows its own configuration. Owned browser contexts and separate E2B desktops are disposed.
 
-A retained private Docker desktop can keep a separate [Project files
-path](projects.md#what-an-agent-gets-in-a-project) after its agent run ends. The first
-actual Project tool may prepare that desktop. Its file requests never extend idle
-expiry; ending the environment revokes the path.
+A private Docker desktop can keep its own [project file path](projects.md#what-an-agent-gets-in-a-project)
+after an agent run ends. A command in the agent workspace can prepare this desktop.
+Direct project file tools work without opening it. File access leaves the idle
+deadline unchanged. Ending the desktop revokes the path.
 
 ## State after browser and desktop sleep
 

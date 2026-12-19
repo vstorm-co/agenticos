@@ -1,5 +1,5 @@
 ---
-source_sha: "c07aa10da6a0"
+source_sha: "c57f1845adb8"
 ---
 
 # Eine Knowledge Base einrichten { #set-up-a-knowledge-base }
@@ -15,7 +15,9 @@ das Rezept.
 
 **Knowledge → New**. Geben Sie ihr einen Namen, den ein Mensch wiedererkennt — er
 ist das, was später jemand aus einer Liste auswählt — und einen Geltungsbereich,
-der entscheidet, ob sie Ihnen gehört oder der Organisation.
+der entscheidet, ob sie Ihnen gehört oder der Organisation. Sie können sie später auf
+ihrer Seite umbenennen oder ihre Beschreibung ändern: **More actions →
+Edit details**. Eine Umbenennung ändert nichts an dem, was indexiert ist.
 
 !!! danger "Das Embedding-Model ist bei der Erstellung eingefroren"
 

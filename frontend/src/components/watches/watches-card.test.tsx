@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { WatchConnection } from "@/hooks/use-watches";
 import { WatchesCard, useCanWatch } from "./watches-card";
 import type { Watch } from "@/lib/watches-api";
 
@@ -14,6 +15,7 @@ import type { Watch } from "@/lib/watches-api";
 const state = vi.hoisted(() => ({
   orgOn: true as boolean | undefined,
   connections: [{ id: "c-gh", authorized: true }] as { id: string; authorized: boolean }[],
+  watchableAccounts: [] as WatchConnection[],
   watches: [] as Watch[],
   update: vi.fn(),
   remove: vi.fn(),
@@ -39,6 +41,7 @@ vi.mock("@/hooks", () => ({
   }),
 }));
 vi.mock("@/hooks/use-watches", () => ({
+  useWatchConnections: () => ({ connections: state.watchableAccounts }),
   useWatches: () => ({
     watches: state.watches,
     isLoading: state.loading,
@@ -93,9 +96,24 @@ const watch = (overrides: Partial<Watch> = {}): Watch => ({
   ...overrides,
 });
 
+const githubAccount: WatchConnection = {
+  id: "c-gh",
+  name: "GitHub",
+  label: null,
+  catalog_key: "github",
+};
+const nativeAccount: WatchConnection = {
+  id: "c-google",
+  name: "Google",
+  label: "Work calendar",
+  catalog_key: "google",
+  products: ["google_calendar"],
+};
+
 beforeEach(() => {
   state.orgOn = true;
   state.connections = [{ id: "c-gh", authorized: true }];
+  state.watchableAccounts = [githubAccount];
   state.watches = [];
   state.update.mockReset().mockResolvedValue(undefined);
   state.remove.mockReset().mockResolvedValue(undefined);
@@ -176,14 +194,15 @@ describe("WatchesCard", () => {
     expect(screen.getByText("Off for the organization")).toBeInTheDocument();
   });
 
-  it("sends a person with no account to connect one, and one with an account to start", async () => {
+  it("sends a person with no account to connect one, and one with a native account to start", async () => {
     state.connections = [];
+    state.watchableAccounts = [];
     const { unmount } = render(<WatchesCard onNew={onNew} />);
     await userEvent.click(screen.getByRole("button", { name: "Open MCP servers" }));
     expect(state.push).toHaveBeenCalledWith("/mcp-servers");
     unmount();
 
-    state.connections = [{ id: "c-gh", authorized: true }];
+    state.watchableAccounts = [nativeAccount];
     render(<WatchesCard onNew={onNew} />);
     expect(screen.getByText("No watches yet", { selector: "p" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Monitor and inform" }));
@@ -276,10 +295,18 @@ describe("useCanWatch", () => {
     return <p>{String(useCanWatch())}</p>;
   }
 
-  it("needs the organization's switch and an account of the person's own", () => {
+  it("allows a native-only account when the organization enables watches", () => {
+    state.connections = [];
+    state.watchableAccounts = [nativeAccount];
     const { rerender } = render(<Probe />);
     expect(screen.getByText("true")).toBeInTheDocument();
-    state.connections = [];
+
+    state.orgOn = false;
+    rerender(<Probe />);
+    expect(screen.getByText("false")).toBeInTheDocument();
+
+    state.orgOn = true;
+    state.watchableAccounts = [];
     rerender(<Probe />);
     expect(screen.getByText("false")).toBeInTheDocument();
   });

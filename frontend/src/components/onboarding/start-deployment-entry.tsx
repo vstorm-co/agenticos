@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useDeploymentStart } from "@/hooks/use-deployment-start";
 import { useOrganizations, useOrganizationList } from "@/hooks/use-organizations";
-import { ErrorState } from "@/components/states";
 import { availableStartScopes } from "@/lib/onboarding/scopes";
+import { StartFailure } from "./start-failure";
 import { StartSkeleton } from "./start-skeleton";
 import { StartScopeProvider } from "./start-scope-context";
 import { StartScopeProgress } from "./start-scope-progress";
@@ -25,14 +25,12 @@ export function StartDeploymentEntry() {
   if (!state.allowed) return <StartSkeleton view="deployment" />;
   if (state.error || organizations.error)
     return (
-      <ErrorState
+      <StartFailure
         title={t("loadFailed")}
-        cta={{
-          label: common("retry"),
-          onClick: () => {
-            void state.refetch();
-            void organizations.refetch();
-          },
+        retryLabel={common("retry")}
+        onRetry={() => {
+          void state.refetch();
+          void organizations.refetch();
         }}
       />
     );
@@ -43,9 +41,10 @@ export function StartDeploymentEntry() {
   if (deployment && !deployment.completed && !review) setReview(true);
   if (!deployment)
     return (
-      <ErrorState
+      <StartFailure
         title={t("loadFailed")}
-        cta={{ label: common("retry"), onClick: () => void state.refetch() }}
+        retryLabel={common("retry")}
+        onRetry={() => void state.refetch()}
       />
     );
   return (

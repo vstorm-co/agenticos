@@ -48,7 +48,7 @@ export function BrandingImageField({
   const stored = brandingImageUrl(kind, version);
 
   return (
-    <div className="bg-background/50 flex flex-wrap items-center gap-3 rounded-xl p-4">
+    <div className="flex flex-wrap items-center gap-3">
       <span className="bg-muted text-muted-foreground flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg">
         {busy ? (
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />

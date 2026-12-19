@@ -78,9 +78,14 @@ the action failed. Check its execution status before retrying.
 |---|---|
 | `invalid_arguments` | `correct_arguments`: fix the named field before trying again. |
 | `tool_unavailable` | `rediscover_tools`: find the tools and invocation routes available in this context. |
+| `capacity_reached` | `stop`: the platform is at a capacity limit and nothing ran; tell the person what the error says to do. |
 | `permission_denied` | `stop`: explain the refusal. |
 | `transient_failure` | `retry` when the outcome is known and another attempt is safe; otherwise `inspect_execution_status`. |
 | `execution_unknown` | `inspect_execution_status`: establish the existing action's outcome first. |
+
+If workspace policy refuses a path before dispatch, the tool returns
+`permission_denied` with `execution: not_started`. The refused operation stops,
+and the agent can still explain the refusal to the user.
 
 Discovery does not make every returned tool name directly callable. A registration
 failure says the tool is unavailable in the current invocation context; it does
@@ -115,10 +120,9 @@ across the sandbox boundary.
 
 | id | Name | Category | Tools | Scope | Key | Voice |
 |---|---|---|---|---|---|---|
-| `knowledge` | Knowledge search | knowledge | `search_documents` | `knowledge:read` | — | as-is |
+| `knowledge` | Knowledge search | knowledge | `search_documents`, `view_picture` | `knowledge:read` | — | as-is |
 | `skills` | Skills | knowledge | `read_skill_resource` | `knowledge:read` | — | adapted |
 | `context` | Context | knowledge | `list_context`, `read_context` | — | — | as-is |
-| `projects` | Projects | knowledge | `search_projects`, `select_project_context`, `list_project_files`, `read_project_file`, `write_project_file` | `projects:read`, `projects:write` | — | as-is |
 | `memory_files` | Memory | knowledge | `list_memory`, `read_memory`, `write_memory`, `edit_memory`, `delete_memory`, `remember`, `recall`, `correct_memory`, `share_memory` | — | — | as-is |
 | `conversation_search` | Past conversations | knowledge | `search_conversations`, `read_conversation` | `conversations:read` | — | as-is |
 | `workflows` | Workflows | automation | `list_workflows`, `run_workflow`, `get_workflow_run` | `workflows:run` | — | as-is |
@@ -129,7 +133,7 @@ across the sandbox boundary.
 | `code_execution` | Calculations | analysis | `run_python` | `code:execute` | — | as-is |
 | `mirage` | Virtual terminal | analysis | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` | — | per folder, via the `mirage` extra | handed off |
 | `charts` | Charts | analysis | `create_chart` | — | — | as-is |
-| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `read_visual`, `preview_visual` | — | — | as-is |
+| `visuals` | Visuals | analysis | `draw`, `revise_visual`, `list_visuals`, `read_visual`, `preview_visual` | — | — | as-is |
 | `image_generation` | Image generation | analysis | `generate_image` | — | required | as-is |
 | `text_to_speech` | Text to speech | analysis | `generate_speech` | — | required | as-is |
 | `video_generation` | Video generation | analysis | `generate_video` | — | required | handed off |
@@ -145,13 +149,16 @@ across the sandbox boundary.
 | `guardrails` | Guardrails | utility | none, by design | — | — | on transcripts |
 | `compaction` | Long conversations | utility | none, by design | — | — | no effect |
 | `media` | Media offload | utility | none, by design | — | — | no effect |
+| `run_limits` | [Run limits](#run-limits) | utility | none, by design | — | — | no effect |
+| `require_verification` | [Require verification](#require-verification) | utility | none, by design | — | — | no effect |
+| `completion_check` | [Completion check](#completion-check) | utility | none, by design | — | — | no effect |
 | `tool_output_limits` | Tool output limits | utility | `read_tool_result` | — | — | as-is |
 | `artifacts` | Apps | utility | `publish_artifact`, `read_artifact`, `list_artifacts`, `preview_artifact`, `export_artifact`, `share_artifact` | — | — | as-is |
 | `channel_tools` | Chat channel lookup | channels | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` | — | — | not available |
 | `phone_calls` | [Telephone calls](../voice.md#telephone-calls) | channels | `get_phone_contact_policy`, `call_me`, `list_phone_transfer_contacts`, `transfer_phone_call`, `end_phone_call` | `endpoint_id` | — | — |
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
-| `follow_ups` | Follow-ups | utility | `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
 rather than what it can reach, `clock` puts the date in the instructions,
@@ -160,6 +167,8 @@ has deferred tools — in isolation it declares nothing — `guardrails` inspect
 rewrites the text flowing through a run, `compaction` rewrites the history a
 request carries, `media` rewrites what a compacted history is *stored* as, and
 `system_reminders` appends steering text to the request tail.
+
+`run_limits`, `require_verification` and `completion_check` also have none: they hold a run to limits and checks.
 
 None of the seven leaves anything for a person to approve, so none
 declares a tool. A capability with genuinely no
@@ -214,18 +223,36 @@ and records:
 | `coding_agent` | `run_coding_agent` |
 | `computer_use` | `computer_screenshot`, `computer_act`, `computer_apps`, `computer_save_screenshot` |
 | `drafts` | `write_draft` |
+| `excel` | `excel_append_rows` |
 | `external_acp` | `run_acp_agent`, `inspect_acp_agent` |
-| `follow_ups` | `suggest_next_steps`, `propose_setup` |
+| `follow_ups` | `offer_buttons`, `suggest_next_steps`, `propose_setup` |
+| `gmail` | `gmail_create_draft`, `gmail_modify_labels`, `gmail_send_message` |
+| `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
+| `google_docs` | `google_docs_batch_update`, `google_docs_create` |
+| `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
+| `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |
 | `memory_files` | `write_memory`, `edit_memory`, `delete_memory`, `remember`, `correct_memory`, `share_memory` |
+| `microsoft_files` | `microsoft_files_upload_file` |
 | `mirage` | `mirage_ls`, `mirage_read_file`, `mirage_glob`, `mirage_grep`, `mirage_write_file`, `mirage_edit_file`, `mirage_execute` |
 | `monitor` | `start_monitor`, `list_monitors`, `stop_monitor` |
+| `odoo_accounting` | `odoo_accounting_create_invoice_lines`, `odoo_accounting_create_invoices`, `odoo_accounting_post_invoices`, `odoo_accounting_update_invoice_lines`, `odoo_accounting_update_invoices` |
+| `odoo_contacts` | `odoo_contacts_create_contacts`, `odoo_contacts_update_contacts` |
+| `odoo_crm` | `odoo_crm_create_leads`, `odoo_crm_update_leads` |
+| `odoo_inventory` | `odoo_inventory_confirm_transfers`, `odoo_inventory_create_moves`, `odoo_inventory_create_products`, `odoo_inventory_create_transfers`, `odoo_inventory_reserve_transfers`, `odoo_inventory_update_moves`, `odoo_inventory_update_products`, `odoo_inventory_update_transfers`, `odoo_inventory_validate_transfers` |
+| `odoo_projects` | `odoo_projects_create_projects`, `odoo_projects_create_tasks`, `odoo_projects_update_projects`, `odoo_projects_update_tasks` |
+| `odoo_sales` | `odoo_sales_confirm_orders`, `odoo_sales_create_order_lines`, `odoo_sales_create_orders`, `odoo_sales_update_order_lines`, `odoo_sales_update_orders` |
+| `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
+| `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `projects` | `write_project_file`, `transfer_project_file` |
 | `sandbox` | `write_file`, `edit_file`, `execute` |
+| `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
+| `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
 | `video_generation` | `generate_video` |
 | `visuals` | `draw`, `revise_visual`, `read_visual` |
+| `word` | `word_write_document` |
 | `workflows` | `run_workflow` |
 
 Every other tool above only reads, but reading is not enough to run in an eval.
@@ -240,8 +267,29 @@ these, recorded with the reason `external`:
 | `artifacts` | `preview_artifact` |
 | `channel_actions` | `list_chat_connections`, `find_chat_channels`, `read_chat_messages` |
 | `channel_tools` | `get_channel_info`, `list_channel_members`, `search_channels`, `read_channel_history`, `send_channel_file` |
+| `excel` | `excel_list_sheets` |
+| `gmail` | `gmail_list_labels`, `gmail_read_message`, `gmail_read_thread`, `gmail_search_threads` |
+| `google_calendar` | `google_calendar_free_busy`, `google_calendar_list_events` |
+| `google_docs` | `google_docs_read` |
+| `google_drive` | `google_drive_file_metadata`, `google_drive_read_file`, `google_drive_search_files` |
+| `google_sheets` | `google_sheets_read`, `google_sheets_read_range` |
+| `google_slides` | `google_slides_read` |
+| `imap_mail` | `imap_mail_read_message`, `imap_mail_search_messages` |
+| `microsoft_files` | `microsoft_files_list_children`, `microsoft_files_read_file`, `microsoft_files_read_metadata`, `microsoft_files_search_files` |
+| `odoo_accounting` | `odoo_accounting_fields_invoice_lines`, `odoo_accounting_fields_invoices`, `odoo_accounting_read_invoice_lines`, `odoo_accounting_read_invoices`, `odoo_accounting_search_invoice_lines`, `odoo_accounting_search_invoices` |
+| `odoo_contacts` | `odoo_contacts_fields_contacts`, `odoo_contacts_read_contacts`, `odoo_contacts_search_contacts` |
+| `odoo_crm` | `odoo_crm_fields_leads`, `odoo_crm_read_leads`, `odoo_crm_search_leads` |
+| `odoo_inventory` | `odoo_inventory_fields_moves`, `odoo_inventory_fields_products`, `odoo_inventory_fields_stock_levels`, `odoo_inventory_fields_transfers`, `odoo_inventory_read_moves`, `odoo_inventory_read_products`, `odoo_inventory_read_stock_levels`, `odoo_inventory_read_transfers`, `odoo_inventory_search_moves`, `odoo_inventory_search_products`, `odoo_inventory_search_stock_levels`, `odoo_inventory_search_transfers` |
+| `odoo_projects` | `odoo_projects_fields_projects`, `odoo_projects_fields_tasks`, `odoo_projects_read_projects`, `odoo_projects_read_tasks`, `odoo_projects_search_projects`, `odoo_projects_search_tasks` |
+| `odoo_sales` | `odoo_sales_fields_order_lines`, `odoo_sales_fields_orders`, `odoo_sales_read_order_lines`, `odoo_sales_read_orders`, `odoo_sales_search_order_lines`, `odoo_sales_search_orders` |
+| `outlook_calendar` | `outlook_calendar_free_busy`, `outlook_calendar_list_events` |
+| `outlook_mail` | `outlook_mail_read_message`, `outlook_mail_search_messages` |
+| `slack` | `slack_list_channels`, `slack_list_users`, `slack_lookup_user`, `slack_my_mentions`, `slack_read_history`, `slack_read_thread`, `slack_search_messages` |
+| `teams` | `teams_list_chats`, `teams_read_channel`, `teams_read_messages` |
+| `visuals` | `preview_visual` |
 | `web_fetch` | `web_fetch`, whatever its `allowed_domains` |
 | `web_research` | `web_search` |
+| `word` | `word_read_document` |
 
 A binding of `web_fetch` or `web_research` that hands the call to the model
 provider (`native`, or `auto` for a fetch) is built with this deployment's own
@@ -295,6 +343,24 @@ ingested earlier needs no re-ingestion.
 | `query_analysis_mode` | `off` | `off`, `multi_query`, `hyde` |
 | `query_analysis_max_variants` | 3 | 1–5 |
 | `parent_context` | `off` | `off`, `window`, `parent` |
+
+`view_picture` — *Open a picture from a document, to look at it and show it to the
+user.*
+
+A described picture reaches the index as
+`<image_description id="…">…</image_description>` inside the chunk where it stood.
+When the tag carries an `id`, the model can pass it to `view_picture`: the picture
+comes back to the model as an image and shows in the chat under its document name
+and page. The same scope as the search applies - a picture from a collection the
+agent is not bound to is reported as not found. A picture that is not PNG, JPEG,
+GIF or WebP is refused, and the run's file quota applies, reserved before the
+picture is read. One run opens at most 8 pictures, and none larger than 10 MiB.
+
+To put a picture into text it writes - an answer, a table cell, an email - the
+model writes `![caption](picture:<id>)` with the same id, without opening it. The
+console draws it for a reader who can read the knowledge base. Written into a
+table's rich text column, the picture is copied into the table, so the table's
+readers see it under the table's grants.
 
 `default_top_k` applies only when the model does not ask for a number itself.
 
@@ -474,13 +540,13 @@ there is nothing for the agent to get wrong.
   there is no store, and the tools say so rather than saving somewhere. A run
   started with an [API key](../api.md#organization-api-keys) has none either:
   the key acts for its issuer, but whoever holds it is not that person.
-- In a chat other people read - a project's, or one shared with somebody to
-  edit - there is no personal store. The agent neither shows, recalls nor saves
-  what it knows about the person there; it still reads the project's and the
-  organization's claims. Sharing a chat to edit, or moving it into a project,
-  shows its history, answers written while it was private included; from that
-  moment, later answers use no personal memory. A chat shared only to view
-  shows every answer, later ones written with personal memory included.
+- In a chat other people read - a project's, or one shared at all, to edit, to
+  view or by a public link - there is no personal store, and no group's claims
+  either. The agent neither shows, recalls nor saves what it knows about the
+  person there; it still reads the project's and the organization's claims.
+  Sharing a chat, or moving it into a project, shows its history, answers
+  written while it was private included; from that moment, later answers use no
+  personal memory.
 - On a schedule or an event trigger there is no store either, even though the
   run executes as the trigger's creator. The creator lends the run their
   authority, not their identity, so nobody is listening and the tools refuse.
@@ -489,14 +555,139 @@ there is nothing for the agent to get wrong.
   creator](../concepts.md#unless-its-creator-lets-it-run-as-them): a schedule then
   reads and writes the creator's store, and an event only reads it.
 
-There is no organisation-wide store. One existed and was removed: it was a second
-mechanism for what [context files](../context.md) already do — standing knowledge
-a person authors and binds to agents — and one job with two mechanisms is how the
-two disagree. Memory is what the *agent* learned; anything a human writes belongs
-in context.
+Use [context files](../context.md) for authored standing instructions. Agents keep
+their working notes in the person or room store. A member with organization-wide
+`context:edit` can publish a reviewed copy of a personal note or claim to the
+organization or one of its groups from Settings.
+
+### Business objects and history { #memory-business-objects }
+
+To add an entry yourself, open **Settings → Memory** and choose **Personal** or
+**Organization**. In **Memories**, use **Add memory** for a fact, preference or
+decision. You can also add a claim directly from an object's timeline. Edits
+record a correction and keep the previous entry in history.
+
+In **Notes**, use **Add note** and enter a name and a body. For a personal note,
+choose the agent whose store should hold it. In the organization library, members
+with organization-wide `context:edit` can create notes and claims and edit shared
+entries within the audiences they can read. Editing a shared copy changes that
+copy independently of the personal original. The shared notes library is for
+members to browse. Use [Context files](../context.md) to give agents standing
+reference material.
+
+**Settings → Memory** has Personal and Organization views. Each contains Memories
+and Notes. In Memories, filter Objects by person, company/client, business project
+or commitment. Business projects have their own identity and may exist without a
+workspace in Projects. The current member's group memberships determine which
+group publications are visible. Publishing a note takes a snapshot at the
+reviewed revision. Deleting the personal source removes its published notes.
+
+Use `remember` for durable facts, preferences and decisions. Use `write_memory`
+for working notes such as handoffs and checklists, even if they fit on one line.
+
+An optional `object_ref` names a business object, and `value` carries an
+exact scalar property. Use `recall(as_of=…)` for validity on a date and
+`known_at` to cut off knowledge before a later correction. Explicit time ranges
+are half-open. A claim with no start date remains available in current search.
+Historical queries need a dated observation. Open a completed interval in a personal object's timeline and use **Correct** to revise that interval while preserving the earlier knowledge snapshot. History of status changes starts
+with the new schema. Existing claims and their IDs remain available.
+
+Use `recall(include_notes=True)` to find active notes by name, description or
+body in the conversation's note store. Open a match with `read_memory`.
+Use `object_id` and `subject` for an exact fact lookup. Current results can
+include typed values, validity and accessible source evidence. Historical
+recall ranks claims by the status known at its cutoff. Maintenance updates
+an opted-in note by replacing one exact, uniquely matching block, with a
+version check and a recorded source.
+
+Record a typed relationship with `remember(object_ref=…, relation=…)`.
+The predicates are `client` (project to company), `responsible` (project
+to person) and `part_of` (commitment to project). Both objects stay in
+the same audience. The relationship retains the claim's dates and evidence.
+Both object timelines show it. Use `recall(related_to=…)` to find incoming
+relationships by target object ID. A reviewed share copies both objects.
+
+### Workflow observations { #memory-gmail }
+
+A published workflow can record a verified delivery in organization memory.
+Use the existing **Gmail** or **Webhook** trigger and add
+[Record memory observation](workflow-nodes.md#memory-observe). Configure
+the business object key and property in the workflow editor. For Gmail,
+set a full verified sender address in the trigger and choose the `deadline`
+property. The accepted email line is `Deadline: YYYY-MM-DD` or
+`Deadline: cancelled`. A draft run leaves memory unchanged.
+
+A signed Webhook trigger can receive a typed observation from a CRM relay.
+The workflow principal needs organization-wide `context:edit` at publish
+and run time. Use existing approval and notification steps where the
+workflow calls for them. The action returns `changed` when an eligible source
+advances an existing value. Replays, disputes and late
+observations can be routed separately through their status.
+
+To combine evidence from a workflow and chat, use the same business object
+key, property and typed value. Publish the chat claim to the organization
+after review. Agreement for overlapping validity keeps one entry with
+independent support. Revoking Gmail access stops new observations, including
+waiting writes. Facts and excerpts already recorded remain subject to the
+organization's memory permissions, retention and deletion rules.
+
+Open **Organization → Memories → Conflicts only** to review contradictory
+values. An editor with organization-wide `context:edit` confirms the value.
+The alternatives stay on the timeline, and the decision is audited. If the
+set of candidates changes, the editor reviews the updated list. Text-only
+consolidation leaves typed observations and their disputes intact.
 
 One switch, **Allow personal memory**, drops the per-person store entirely for
 compliance or privacy; the notes kept in group chats stay.
+
+Corrections keep the current typed value when you edit the wording. Change **Recorded value** in the editor or pass `value` to `correct_memory` to replace it. A new label for an existing external key keeps the object's history under the same ID.
+
+An organization owner can use `GET /memory/source-authorities` and
+`PUT /memory/source-authorities` to assign a workflow ID per object kind
+and property. Set `workflow_id` to null to clear a selection. An admitted
+observation from that workflow can advance the property at a strictly later
+effective time. A different workflow can supply evidence or a dispute. The
+rule applies to future admissions and updates are audited.
+
+### Object aliases and backfill { #memory-object-operations }
+
+In an object's timeline, open **Object aliases** to review another object of
+the same type and audience before merging it. Personal merges belong to the
+memory owner. Shared merges require organization-wide `context:edit` and
+access to both identities. The primary timeline shows the histories together,
+and links to the alias open that timeline. Each claim keeps its original
+object and source. **Undo merge** restores the separate histories, including
+claims added after the merge. Both actions are audited. To move an identity
+that already has aliases, undo those links first.
+
+An organization owner can start or resume **Link older memories** under
+**Memory → Organization → Alerts & linking**. A worker commits each bounded batch with
+its checkpoint, then queues the next batch. Backfill links an older claim only
+when all its recorded predecessors identify the same external object in the
+same audience, agent and property. Ambiguous or unlinked claims stay
+available in Memories. The backfill keeps their content, sources and
+timestamps and creates no Inbox cards.
+
+### Commitment changes in Inbox { #memory-inbox }
+
+An organization owner configures **Deadline change alerts** under
+**Memory → Organization → Alerts & linking**. The rule covers changed or cancelled
+deadlines on shared commitments and optionally routes disputed dates for
+review. It starts **Off**; sources and recipients appear once it runs. **Count
+only** records counts by result and rule version and sends nothing.
+
+**On** writes a card with the previous and new date, the source and a
+link to the object timeline. The worker rechecks the current revision,
+retained evidence, organization membership and group access. Inbox also checks
+access each time it shows a card. Retries for the same revision, rule and
+recipient settle once. A workflow may still use its own notification step
+for a separate action.
+
+With **Also ask a model what it would do** enabled in **Count only**, eligible changes
+also reach a budgeted job using the Memory Maintenance profile. The model
+suggests notify, digest, review or ignore. Counts compare the model with the
+deterministic rule for the selected version. The job checks the source,
+current revision and recipient access again before storing the recommendation.
 
 ### Facts, preferences and decisions { #memory-claims }
 
@@ -535,12 +726,26 @@ Such a correction through `correct_memory` also waits for a person every time, w
 - **A person's word outranks an inference.** An agent claim that contradicts what
   a person said is kept aside as *disputed* and is never offered as established.
   Two agents disagreeing is a dispute too, until somebody settles it.
-- **Consolidation folds agreement only.** Every fifteen minutes the claims of each
-  scope that *changed* are merged: identical statements become one derived claim
-  that names its sources, disagreement is marked disputed. It is deterministic -
-  no model call - so an unchanged scope costs nothing, and a second pass changes
-  nothing. Retracting a derived claim returns its sources and it is not drawn
-  again.
+- **Consolidation folds agreement and settles a sourced change.** Every fifteen
+  minutes the claims of each scope that *changed* are merged: identical statements
+  become one derived claim that names its sources. When agents' claims about one
+  subject disagree, the newest wins if it names the run, conversation or message
+  it came from and is strictly newer than the rest; the older ones stay in history
+  as *superseded*, closed at its time. Otherwise they are marked disputed. A
+  person's word is never overruled. It is deterministic - no model call - so an
+  unchanged scope costs nothing, and a second pass changes nothing. Retracting a
+  derived claim returns its sources and it is not drawn again.
+- **A fact with a last day expires.** Automatic memory records the last day a
+  quote states - a deadline, a dated event, "closed until 2026-12-24" - and stops
+  reading the fact after it. A fact whose last day has already passed is not
+  recorded.
+- **An edit of a draft teaches a style.** When a person rewrites part of a
+  [draft](#drafts) in their own chat, memory maintenance compares the two once.
+  An edit that shows a lasting preference - tone, length, greeting, sign-off -
+  becomes one `preference` claim about their writing style in the person-agent
+  relationship; an edit that only fixes this draft's facts teaches nothing, and
+  neither does one an administrator makes while impersonating the person. The
+  edited text itself is not kept, however the job that reads it ends.
 - **Ancestry is access-filtered.** A claim shared to the project does not reveal
   the private claim it was copied from to anybody who may not read it.
 
@@ -617,6 +822,12 @@ Explicit work in a fresh topic that outlives its source reply. The source agent 
 
 `search_conversations`, `read_conversation`
 
+The default AgenticOS agent uses `recall` for recorded facts and conversation
+search for original wording, reasoning, missing details or a disputed claim.
+In a private interactive chat, recall can link to the exact source message if
+the person can still read it. Search and source links are unavailable in group
+channels and shared transcripts, including project chats.
+
 Finds a past conversation by what was **said** in it, and opens it in full. Memory
 can only recall what some earlier turn thought worth writing down; everything else
 was said, stored, and until this existed unreachable — so "what did we decide about
@@ -691,7 +902,7 @@ to recognise rather than a product to choose.
 - **`tavily`** — results summarised for a model to read.
 - **`brave`** — an index of its own.
 - **`exa`** — search by meaning rather than by keyword.
-- **`keenable`** — no account needed; an optional API key from the organization's secrets switches it to the keyed endpoint.
+- **`keenable`** — no account needed. An optional API key from the organization's secrets switches it to the keyed endpoint. With either endpoint, the agent can pass an optional `objective` of one to three sentences describing what it wants to find, which Keenable uses to rerank results.
 
 The three paid methods need an API key from the organization's
 [secrets](../secrets.md), named by the binding's `secret_id`. The requirement is
@@ -722,7 +933,6 @@ Local fetch accepts a character `offset` and `limit` for long pages. Start at ze
 | `max_content_chars` | 50000 | 1000–200000, ignored by `native` |
 | `allowed_domains` | — | bare hostnames the agent may fetch; null means any |
 | `blocked_domains` | — | bare hostnames it may never fetch |
-| `named_pages_without_approval` | `false` | when each fetch asks, fetch a page whose exact address the person wrote without asking — see [below](#a-page-the-person-wrote) |
 
 - **`local`** — this deployment fetches the page. The default, because it is the
   only method that behaves identically on every model.
@@ -815,34 +1025,6 @@ running until it is edited, rather than going on fetching unapproved.
 A page arrives as Markdown, truncated at `max_content_chars`; a PDF or an image
 arrives as binary content the model reads natively. Nothing summarises it — what
 to do with a page belongs to the agent's instructions.
-
-### A page the person wrote { #a-page-the-person-wrote }
-
-When the binding asks before every fetch, `named_pages_without_approval` lets a
-fetch run unasked if the person wrote its exact address in this conversation.
-"Summarise https://example.com/pricing" then needs no approval for the page the
-person just gave. The starter agent and the Architect turn it on.
-
-- **Only the person's own words count:** their messages in this conversation and
-  the corrections they send while the run works. A page, a file, a tool result, a
-  knowledge passage, the agent's own text and another person's message in a shared
-  chat never release a fetch.
-- **The match is on the whole address.** Scheme, host, port, path and query must be
-  the same; a trailing slash and the fragment are ignored, and a default port
-  equals none. A domain written without a scheme, such as `example.com`, names its
-  root page `https://example.com/` and nothing under it. Any other address on the
-  same host still asks, because a host match would let fetched content steer
-  further requests to that host.
-- **A host is compared as the request spells it**, in ASCII. A name the two IDNA
-  standards spell differently matches nothing, and a look-alike host is another
-  host.
-- **A released fetch stays on its host.** A redirect to another site is not
-  followed: the model is told where it leads, and fetching that address asks.
-- **Only the binding's own approval is lifted.** A tool set to always ask, a chat
-  session that asks about everything, a routine's approval floor and a paused
-  code-mode call still ask.
-- **Routines, the API, workflows, email and embedded widgets release nothing**:
-  no person typed what those runs read.
 
 ## Web browser { #browser-automation }
 
@@ -1014,6 +1196,25 @@ A hosted browser
 (`hosted_url`) attaches to a browser service over `wss://` instead - Browserbase,
 Steel or one of your own - with the binding's secret as its key, added to the
 address's query under `hosted_key_param` (`apiKey` by default).
+
+Some services hand out one complete address with the key already in it, such as
+`wss://browser.example.com/connect/br_123?token=…`, under a query parameter of their
+own. Split it before saving: the address without the key goes in `hosted_url`, the
+parameter's name in `hosted_key_param`, and the key's value in the vault, stored for
+that address - a key added from the binding's form is. The browse puts it back
+together when it connects. An address that still carries its key parameter is
+refused at publish, because the key would otherwise sit in the spec, its YAML export
+and every version of it.
+
+```yaml
+capabilities:
+  - id: browser_use
+    secret_id: 6f1d2c3e-0000-4000-8000-000000000000  # the token, stored for the address below
+    config:
+      connection: hosted
+      hosted_url: wss://browser.example.com/connect/br_123
+      hosted_key_param: token
+```
 
 A hosted browser never
 starts with a person's kept sign-ins: its address is the agent's author's choice,
@@ -1227,19 +1428,6 @@ memory are the only limits worth setting.
     An author raising a limit for one data-heavy agent should not need an
     operator or a redeploy — and the ceilings are capped rather than open-ended.
 
-## Projects
-
-`search_projects`, `select_project_context`, `list_project_files`, `read_project_file`,
-`write_project_file` work with projects the current member may use. The capability
-declares `projects:read` and `projects:write`; the run rechecks the write scope. Only
-`write_project_file` changes content. It does not grant shell execution.
-
-Selection opens no runtime, lasts one run and reports the separate command target.
-Linked private channel senders can use it; an unverified room audience cannot.
-Project text tools are bounded to 100 directory entries and 256 KB UTF-8 files;
-reserved paths, escaping symlinks and concurrent changes after a read are refused.
-See [Projects](../projects.md) for executor choices and file origins.
-
 ## Sandbox { #files-shell }
 
 `select_project_workspace` is the legacy file-context selector; it does not change
@@ -1251,6 +1439,11 @@ retain the selection; a later ordinary chat turn starts without it.
 
 `ls`, `read_file`, `glob`, `grep` — *reading.*
 `write_file`, `edit_file`, `execute` — *writing and running.*
+`present_file` — *showing a file a script saved under the answer as a card with
+**Open** and **Download**, where it already is: nothing is copied or rewritten.
+The file must sit in the workspace's own folders, the ones the file browser lists;
+one under `/tmp` or a toolchain folder such as `node_modules` is refused with a
+request to copy it into the workspace first.*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
@@ -1671,7 +1864,7 @@ the run must have made the image itself.
 
 | Config | Default | Values |
 |---|---|---|
-| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba` |
+| `provider` | `google` | `google`, `byteplus`, `xai`, `alibaba`, `giky` |
 | `model` | `gemini-omni-1.1-flash` | That provider's models, from `app/core/catalog/video_models.json` |
 | `resolution` | the model's first | The default; the agent may ask for another per clip, up to `max_resolution` |
 | `max_resolution` | none: any the model renders | The highest the agent may ask for; at least `resolution` |
@@ -1685,8 +1878,8 @@ the run must have made the image itself.
 
 **What each model can make is data.** The catalog states each model's length
 range, aspect ratios, resolutions, whether its clips carry sound and whether it
-starts from an image, and the Builder offers only those. BytePlus is a
-[secret purpose](../secrets.md) in the vault; Google, xAI and Alibaba Cloud are
+starts from an image, and the Builder offers only those. BytePlus and Giky are
+[secret purposes](../secrets.md) in the vault; Google, xAI and Alibaba Cloud are
 model providers already. OpenAI is absent: its video API was shut down on
 2026-09-24.
 
@@ -1701,11 +1894,11 @@ with the usual one as the default, and sound is offered only where the model
 makes it optional.
 
 **A clip is a job, waited for like a picture.** Gemini answers in the request;
-BytePlus, xAI and Alibaba take a job that is polled. Either way the call waits,
-for a minute or several, up to `timeout_seconds`. A job past it is cancelled
-where the provider allows it - BytePlus, while still queued - and the call is
-answered rather than retried, because xAI and Alibaba document no cancel and may
-still finish and bill the job. The clip is downloaded before the provider's
+BytePlus, xAI, Alibaba and Giky take a job that is polled. Either way the call
+waits, for a minute or several, up to `timeout_seconds`. A job past it is
+cancelled where the provider allows it - BytePlus and Giky, while still queued -
+and the call is answered rather than retried, because xAI and Alibaba document no
+cancel and may still finish and bill the job. The clip is downloaded before the provider's
 address expires, and the key is never sent to a storage host.
 
 **The budget is asked with the clip's price.** Every provider bills by the second
@@ -1726,7 +1919,29 @@ around it. A job past the time limit, or cancelled with the run, is booked at it
 estimate once its request may have reached the provider, since the provider may
 still finish and bill it.
 A clip that was made but could not be fetched is booked too, and answered rather
-than steered: a second attempt would be billed again.
+than steered: a second attempt would be billed again. So is a job the call lost
+track of after the provider took it - a status read refused, or failed in a way
+not worth retrying, a status it cannot read, or a job id no address can carry -
+since it may still be made and billed.
+
+**Giky is opt-in, for a team that already bills video to a Giky API account.**
+It offers Wan 3.0 (`wan-3-0`), 2 to 30 seconds at 480p, 720p or 1080p, with
+optional sound, from text or from a starting image at the same price. Giky takes
+an image only by address, so a starting image is first uploaded to Giky's
+temporary storage, and the task names the signed address it returns. A failed
+upload, or one that leaves less than 30 seconds of the time limit - too little
+for any clip - ends the call before any task exists, so nothing is booked. A
+call submits at most one task, with its own `Idempotency-Key` and never submits
+it again. A task in `needs_review` is under reconciliation, not failed: the call
+keeps polling it, and at the time limit it is answered and booked as any other
+job past its limit. A queued task Giky confirms cancelling was never charged and
+books nothing. A 5xx answer to the submission may still have created the task,
+so it is booked and answered as a request whose answer was lost. Outputs are
+read only from a `succeeded` task and fetched without the key. The catalog's
+price for the resolution and length is the estimate the budget is asked with.
+When the task states a settled `billed_usd`, that figure is booked in place of
+the estimate, even if the clip then cannot be fetched. While it is null, the
+bill is unknown and the estimate stays booked.
 
 ## Coding agent { #coding-agent }
 
@@ -1912,6 +2127,7 @@ Lets an agent start a command that runs for a long time - a test watcher, a log 
 `draw` — *Draw a picture in the conversation: a diagram, a map, a flow, an
 explainer, a 3D scene.*
 `revise_visual` — *Change a visual by exact replacements, without drawing it again.*
+`list_visuals` — *List the IDs and titles of visuals drawn in this conversation.*
 `read_visual` — *Read a visual in this conversation as it now is, revisions applied.*
 `preview_visual` — *Inspect a visual in this conversation: a screenshot and rendering diagnostics.*
 
@@ -1963,11 +2179,12 @@ and Mermaid redraws at each complete line. Scripts run once, when the call is
 complete: until then the markup is shown with every script and `on*` handler
 removed, so a half-written scene never starts.
 
-**It lives in the conversation.** Nothing is stored but the tool call, which the
-transcript already keeps, so a reload and a shared thread draw it again. An
-earlier turn reaches the model as its text alone, so the capability names the
-conversation's earlier visuals in its instructions, by id and title, and
-`read_visual` brings one back before a revision.
+**It lives in the conversation.** The transcript keeps the drawing's tool call
+so reloading or sharing the thread renders it again. The startup instructions name
+up to 20 recent visuals. Call `list_visuals` for the IDs and titles of all drawings
+and revisions in the conversation, including ones completed in the current run
+before context compaction. Use `read_visual` to retrieve the source before editing.
+An unknown ID returns guidance without using a tool retry.
 
 **The model hears how it rendered.** While somebody watches in the web chat, the
 console reports each drawing's script errors, failed loads and refused requests,
@@ -2164,9 +2381,12 @@ the YAML export and the permission model can all see it.
 | `max_fanout` | 3 | 1–10 |
 | `max_result_chars` | 2000 | 200–20000 |
 | `allow_any_agent` | false | Use other accessible agents |
+| `delegate_without_asking` | false | Delegate routine work without asking |
 | `share_with_delegates` | none | capability ids this agent is itself bound to, except `subagents` |
 
-`allow_any_agent` optionally resolves other runnable published agents in this organization at interactive-run start, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, honors use grants and API-key ceilings, and does not widen anonymous or unattended runs. It is off by default; large catalogs increase setup work and context.
+`allow_any_agent` optionally resolves other runnable published agents in this organization at the start of each run, using `agent-<slug>` handles. It preserves explicit pins, excludes ancestors, and honors use grants and API-key ceilings. Routines and watches use their reviewed delegates. Anonymous and publisher-fallback runs get no catalog. It is off by default; large catalogs increase setup work and context.
+
+`delegate_without_asking` lets the agent hand routine work to a fitting delegate without asking the person first; its reply says who did what. Decisions that are the person's still come back to them, and an action that needs approval still waits for it. The built-in AgenticOS agent ships with it on, which is what makes it a chief of staff; turn it off on its Delegation card to have it ask before every hand-off.
 
 **The mode is the author's decision, not the model's.**
 
@@ -2380,7 +2600,7 @@ legible after the model wrote it and before the turn ends — so the chat delega
 panel can offer to keep it while the run is still on screen, and the Builder offers
 the same on an inline specialist.
 
-Promotion creates a draft owned by whoever promoted it, gated on `agents:edit`, and
+Promotion creates a draft owned by whoever promoted it, gated on `agents:create`, and
 stops there: it does not publish, does not pin the new agent as a delegate, and does
 not remove the specialist it came from.
 
@@ -2664,7 +2884,19 @@ unless set, between 5 and 300.
 
 `list_workflows` names the ones the agent may start with the input fields each
 declares. `run_workflow` starts one with those fields and waits for its answer,
-and `get_workflow_run` reads a run still going when the wait ended. Each start is
+and `get_workflow_run` waits again for a run still going when the wait ended.
+
+While a run works, each answer says how long it has run, so the loop guard does not
+mistake waiting for a loop. A run waiting for an approval, an answer or someone's
+attention comes back at once, and the agent tells the person instead of polling;
+asking about it again and again is still a loop.
+
+
+A run still going when a call stops waiting, or held for a person, is not left
+unwatched: the person the agent acts for is told in their notifications when it
+ends, with a link to the run, so the agent can end its turn instead of polling.
+
+Each start is
 the API's own request, made as the member the run acts for, rebuilt from their
 membership on each call: their access, the declared input, budgets and admission
 quotas all hold, and the run says it was started by **An agent**.
@@ -2682,6 +2914,11 @@ unlinked channel sender, an agent event trigger's delivery) starts none.
 No tools. Puts the current date and time into the agent's instructions, so it
 stops assuming one — the failure this fixes is an agent confidently reasoning
 about "this quarter" from its training cutoff.
+
+The time is read once when a run starts and stays the same for every request
+in that run, so the instructions stay byte-identical and the provider's prompt
+cache holds across a long run. The next message in the conversation is a new
+run and reads the time again.
 
 | Config | Default | |
 |---|---|---|
@@ -2744,17 +2981,16 @@ fires. `context_window` overrides everything and is the answer to both — a
 provider publishes the maximum a model *can* be made to accept, and a beta- or
 tier-gated deployment gets less.
 
-**The trigger allows for what every request carries.** It measures the message
-parts; a request also carries the instructions and every tool schema. On a real
-agent the estimator saw 60 tokens where the provider charged for 3,865 — so the
-overhead is measured against each response and the trigger's window is moved down
-by it, which is what keeps the gauge and the trigger describing one ceiling rather
-than two.
+**The trigger counts what every request carries.** A request also carries the
+instructions and every tool schema, which the message parts alone do not show: on
+a real agent the estimator saw 60 tokens where the provider charged for 3,865. So
+the trigger measures from the provider's own count for the last request, which
+includes them, and estimates only what came after.
 
-It waits for a response to measure from, so the first request of a run triggers on
-the messages alone. And it gives up when the overhead alone is past the trigger:
-no summary can get under it, the schemas are not in the history, and a corrected
-window would buy a summary on every request for ever.
+Before a run's first response there is nothing to measure from, so its first
+request counts the messages alone. And it gives up when the overhead alone is past
+the trigger: no summary can get under it, because the schemas are not in the
+history, and asking would buy a summary on every request for ever.
 
 **When it gives up, it says so.** A `context_window` smaller than the agent's own
 overhead is that case, and doing nothing about it is indistinguishable on screen
@@ -2763,6 +2999,10 @@ window it was measured against, which is the pair somebody needs to pick a numbe
 that works. Once per run, because it describes a configuration rather than an
 event, and it is displaced the moment a summary actually runs.
 
+**A request the provider refuses as too long is compacted and sent once more**,
+whatever the trigger said, so a window the profile overstated costs a compaction
+rather than the turn. A summary request counts towards the run's request limit.
+
 **A summary says it is happening.** It is a whole model request between two of the
 turn's own, where nothing else streams — the chat used to stop dead for the length
 of it, which reads as a broken screen and gets the page reloaded, cancelling the
@@ -2770,10 +3010,16 @@ turn. The chat now shows what is being summarised while it happens. Only the
 summarising strategy: the others edit a list and return.
 
 **A summary is metered.** The strategy writes it through an agent it builds
-itself, which no budget guard wraps, so the capability measures the run's usage
-across the hook and books the difference against the run's ledger. It is recorded
-rather than prevented: the guard refuses on the *next* request, so a compaction
-that crosses a cap stops the run after it, not during it.
+itself, which no budget guard wraps, so each response that agent is billed for is
+booked against the run's ledger, with the provider's own bill where it gives one.
+A summary is skipped when the run is already at a cap, and one that crosses a cap
+stops the run before the request it was made for goes out.
+
+**A run records every tool call it made, whatever was compacted.** A compaction
+partway through a run takes the run's earlier messages out of the history it ends
+with. Its transcript, its approvals and what it hands to a workflow step or a
+channel still list each of its calls with the result it returned, read from what
+the compaction replaced. Calls from earlier turns are not recorded again.
 
 **The gauge beside it is not part of this binding.** How full the window was is
 reported by every agent, whether or not it compacts — see
@@ -2821,6 +3067,77 @@ request goes out, which is what keeps the run correct. Rewriting them to a URL
 the model fetches itself is a different feature and would need the public URL
 this store deliberately does not issue.
 
+## Run limits { #run-limits }
+
+`run_limits` holds an agent's runs to limits the step limit alone cannot express.
+It contributes no tools.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `report_remaining` | on | Tell the model how many steps are left, in the newest request only, so the earlier prompt stays cached. Steps only, never an amount of money |
+| `total_tool_calls` | unset | The most tool calls one run may make |
+| `per_tool` | none | The most calls to one tool, keyed by the tool's stable id, so renaming a tool does not break it. The Builder edits these per tool |
+
+- **Answer at the limit.** Always on with the capability. When the step or
+  tool-call limit leaves room for one more request, that request is the last:
+  tools are off and the model answers with what it has. The run completes and is
+  recorded as partial (`request_limit` or `tool_calls_limit`).
+- **A call past a budget is refused.** The model is told and the run goes on.
+  The budget is checked before the approval gate, so a call over budget is refused
+  without asking anybody; a call parked for approval keeps its slot and is not
+  counted again once approved.
+- **Across an approval** the counts are carried, so a resumed run does not get its
+  limits back.
+
+## Require verification { #require-verification }
+
+`require_verification` sends an agent that edited code in its sandbox back to test
+it before the run may end. It contributes no tools and is opt in per agent.
+Publishing needs the Sandbox capability on a connection that allows shell
+commands.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `max_attempts` | 2 (1 to 5) | How many times one run is sent back to test its edits |
+
+- **What counts as an edit.** A write or edit with the sandbox's file tools, or a
+  shell command that changes files, makes earlier test results stale.
+- **What counts as a check.** A test, lint, type-check or build command whose exit
+  status is the command's own. A timeout, a transport error or output cut short
+  does not read as a pass.
+- **What it records.** A run that ends without a passing check stays `completed`
+  and is recorded as partial (`unverified`); the mark is taken back if something
+  later in the run verifies it. At the last allowed request the model is asked
+  nothing more, and the run is recorded as stopped by the limit.
+- **Across an approval** the attempts already used are carried.
+- **Limit.** Edits an external coding harness makes (`coding_agent`,
+  `external_acp`) are not seen by this capability.
+
+## Completion check { #completion-check }
+
+`completion_check` checks an unattended run's answer before the run may end. It
+contributes no tools and is opt in per agent.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `criteria` | empty | The standing bar every answer must meet, up to 4000 characters. Required to publish when the check is on |
+| `refine_rounds` | 0 (0 to 2) | How many times the agent reviews and revises its answer |
+| `goal` | off | Have a judge model check the answer against the criteria and send the agent back with what remains |
+| `model_profile_id` | none | The judge model. Required to publish when the check is on |
+| `effort` | none | How hard the judge reasons. Required to publish when the check is on |
+
+- **What the judge reads.** The criteria, the request the run was given, what the
+  tools returned and the answer. A judge at low effort refuses correct answers.
+- **It never blocks a run.** A judge call the budget or moderation refuses, or
+  that fails, leaves the answer unchecked: the run completes, recorded as partial
+  (`unverified`). A judge that never accepts is heard through the last output
+  retry, then the answer stands, recorded as `goal_unmet`. At the last allowed
+  request no review or rejection happens.
+- **Where it runs.** On API, A2A, schedule, workflow and eval runs. Never in chat
+  or on a channel, and never on a delegate, even when its own spec carries it.
+- **Cost.** Each judge call and review round is a model request, metered and
+  reported on the run. The rounds already used are carried across an approval.
+
 ## Tool output limits
 
 One tool, `read_tool_result`. Where `compaction` trims history *inside* the window
@@ -2836,8 +3153,9 @@ produced, and lets the reduced form persist. The reduction itself is
 
 | Config | Default | |
 |---|---|---|
-| `action` | `spill` | `spill`, `truncate`, `summarize` |
+| `action` | `spill` | `spill`, `truncate`, `summarize`, `pack` |
 | `threshold` | 60000 | size at or above which a return is reduced; 15000 when `over_tokens` is set |
+| `pack_threshold` | 10000 | for `pack`: characters above which a result from an earlier turn is sent as an excerpt; below the size limit |
 | `over_tokens` | `false` | measure the threshold in estimated tokens, not characters |
 | `max_chars` | 20000 | characters kept when a return is truncated, or a spill falls back to one; left unset, never more than the threshold |
 | `truncation_strategy` | `head_tail` | `head`, `tail`, `head_tail` — which end(s) to keep |
@@ -2885,6 +3203,41 @@ through an `Agent` the harness builds itself, outside the budget guard, so its
 tokens are booked against the run's ledger through the same ambient-usage path — see
 [how a run's cost is counted](../governance.md). `spill` and `truncate` call no model
 and cost nothing.
+
+**`pack` sends earlier turns' large results as excerpts.** A conversation keeps
+every tool result in its history, so each request of every later turn sends a large
+one again. `pack` spills at `threshold` exactly as `spill` does, and also replaces
+results over `pack_threshold` from *earlier turns* with a placeholder: a handle, the
+size and whole lines from both ends. The model reads the rest through
+`read_tool_result`, as it reads a spill. Only the copy each request carries changes;
+the run's history, the transcript and the stored conversation keep the whole result.
+
+It packs only after the provider's prompt cache has expired. Replacing a result moves
+the cached prefix, so the next request writes everything after it again. At
+Anthropic's prices a cache read costs 0.1 and a cache write 1.25 times the input
+price. Packing a 2,500-token result (about 10,000 characters) into a 350-token
+placeholder saves 0.1 × 2,150 ≈ 215 token-prices on each later request.
+
+While the cache is warm, the request that packs the result also writes the tokens
+behind it again instead of reading them, which costs about 1.15 times their number
+more. With 10,000 tokens of history behind the result that is some 11,500, repaid
+only after more than 50 later requests. Once the cache has expired that request writes
+its prefix anyway, so packing only saves. A higher threshold does not change this;
+the moment does.
+
+So a result is packed only once it lies before the latest gap between two runs
+longer than the cache retention: what the model's settings ask for, else what the
+provider documents, else an hour. A missing run id or timestamp, as in history
+replayed from a transcript, counts as a gap the cache survived. A run never packs
+its own results, so a delegate, which starts from an empty history, packs nothing;
+one resumed after an approval that outlasted the retention packs what came before.
+
+Results that failed, that carry a file, that have a typed shape, or that were read
+back with `read_tool_result` always go out whole. A handle names the result, not a
+file: it resolves only in the run that packed it, and nothing is written to the
+agent's backend. The run manifest records per request how many tokens packing
+removed (`packed_tokens`), and [`agenticos cmd tool-output-report`](../commands.md)
+prices both packing rules from real runs before you turn it on.
 
 The harness composes reductions from an ordered list of size *bands*; here an author
 picks one `action` at one `threshold`, because the Builder form cannot draw a nested
@@ -3111,9 +3464,13 @@ into a link without breaking it, so a match there blocks. Because the bytes
 no longer decide, the check before the write predicts a turn with a picture as it
 does any other.
 
-**Tool-result screening is the reason this edge matters most.** It is the only guard
-on untrusted content entering the loop — a fetched page, a file, an MCP server's
-response — where a prompt-injection payload would otherwise reach the model unread.
+**Tool-result screening redacts and blocks; it does not detect instructions.** It
+scrubs secrets and personal data from what a tool returned and blocks on listed words.
+It does not recognise an instruction planted in a fetched page, a file or an MCP
+server's response. What stops such an instruction from acting is the
+[approval gate](../governance.md) on tools that change something. What reaches the
+model from outside - a document passage, a web search result, an outside MCP server's
+response, an attached file - is fenced and labelled as data, not instructions.
 
 One thing is deliberately out of scope: the harness's tool
 `approve` verdict is not ported: [approvals](../governance.md) already park a run per
@@ -3181,6 +3538,11 @@ In console chat, the run saves its questions and pauses before showing the card
 the conversation on another device restores the unanswered card. The console
 answers through its live chat connection, so a delegate can ask follow-up
 questions during the continuation. A disconnected card waits for reconnection.
+
+Answers are saved the moment they are accepted, and later turns of the
+conversation carry them - in a project, a shared or a channel conversation too -
+so the agent reads what was already answered instead of asking again, even when
+the continuation failed or reached its step limit.
 
 Only the person asked can answer. API clients can use
 `POST /runs/{run_id}/answers`; `GET /runs/{run_id}/questions` reads the card back.
@@ -3250,6 +3612,13 @@ It is on by default in every new agent, every template and the agents the
 Architect creates, and an author can switch it off. Existing agents are
 unchanged until their author turns it on and publishes a new version.
 
+In the person's own conversation each text or markdown part has an **Edit**
+button. Their version replaces the agent's in the card and in what Copy gives,
+for as long as the page is open; the stored draft does not change. Where the
+agent keeps [personal memory](#memory-claims) and memory maintenance is on, the edit is
+also read once for how they like such drafts written, and the agent
+[remembers it](#memory-claims). Shared transcripts and code parts have no Edit.
+
 !!! note "Limit: a renamed tool"
     The console finds the card by the tool's name, as it does for `draw` and
     `create_chart`. A binding that renames `write_draft` loses the card: the
@@ -3257,6 +3626,8 @@ unchanged until their author turns it on and publishes a new version.
     [#2740](https://github.com/vstorm-co/agenticos/issues/2740).
 
 ## Follow-ups { #follow-ups }
+
+On Teams, Slack, WhatsApp and Telegram, **Follow-ups** also gives the main agent `offer_buttons` for explicit actions on a completed channel reply. No suggestion model is required. Ask for up to three buttons. A link opens an HTTPS address. A reply sends its visible label as the next message and replaces automatic suggestions for that turn. A reply grants no approval.
 
 Buttons are supported in console chat and the messaging channels above.
 Public widgets, hosted pages and raw embed sockets do not consume suggestion
@@ -3321,7 +3692,7 @@ change four things:
 | `config` | Validated against that capability's schema **at publish**, not at run time |
 | `approval` | `default` \| `required` \| `never` for every tool the capability contributes |
 | `tool_approval` | The same, per tool, overriding `approval` |
-| `tool_overrides` | The `name` and `description` the model sees, per tool |
+| `tool_overrides` | Per tool: the `name` and `description` the model sees, and `ui_visibility`, who sees its calls |
 | `secret_id` | Which organization secret satisfies a declared key requirement |
 | `enabled` | Off without losing the configuration |
 
@@ -3344,6 +3715,8 @@ asks nobody; `side_effecting` only tells the Builder which tools act on the worl
     side-effecting call then goes unattended with nothing reporting it. An id no such capability exposes
 is refused at publish, and so is a name no model could call, or one another of the agent's tools already has - another capability's, or one the platform adds itself, such as `request_capability`. Nor may a rename start with `agenticos_`, which names the platform's own tools. Who may approve a call never depends on its name: the platform binding marks its own tools, and a call records that mark when it waits for approval.
 
+`ui_visibility` decides what people see of a tool's calls; the model always reads the whole result. `public`, the default, shows everything. `redacted` shows the call's name and arguments and replaces its result with `[REDACTED]`. `private` leaves the call out. Anyone who may view the agent's configuration still sees every call, marked with a badge. [Hidden tool calls](../governance.md#hidden-tool-calls) lists every surface the setting reaches.
+
 ## Scopes
 
 A capability may declare scopes the organization must have granted, checked when
@@ -3357,8 +3730,6 @@ the agent is assembled:
 | `web:fetch` | `web_fetch` |
 | `web:browse` | `browser_use` |
 | `code:execute` | `code_execution` |
-| `projects:read` | `projects` |
-| `projects:write` | `projects` |
 | `sandbox:execute` | `sandbox` |
 | `agents:delegate` | `subagents` |
 | `tables:read` | every [table workflow node](workflow-nodes.md#virtual-tables) |
@@ -3475,6 +3846,12 @@ While local coding sessions run, `[session:api] Use the EU numbers` redirects th
 
  Sandbox coding tasks in the same toolset queue so their workspace snapshots do not overlap; independent local sessions still run in parallel.
 
+
+Built-in Google, Microsoft, Slack and IMAP connections also work here. See [built-in integrations](../integrations.md) for setup, account selection, capabilities, workflow operations, knowledge sync and durable change feeds.
+
+### Odoo business areas
+
+`odoo_contacts`, `odoo_crm`, `odoo_sales`, `odoo_accounting`, `odoo_inventory` and `odoo_projects` use the same account settings as the other built-in integrations. Search/read and field-inspection tools are read-only; create/update tools always require approval. Stock levels are read-only. The JSON-2 transport, installed-module requirements, change-feed limits and selected-field knowledge sync are described under [Odoo](../integrations.md#odoo). Binding an organization account requires access to that connection; execution rechecks the published version author's current authority.
 
 ## Connected chat apps (`channel_actions`)
 

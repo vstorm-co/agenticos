@@ -22,7 +22,9 @@ export type ExposureSurface =
   | "email"
   | "discord"
   | "matrix"
-  | "imessage";
+  | "google_chat"
+  | "imessage"
+  | "whatsapp";
 
 export interface ChannelObservationConfig {
   enabled: boolean;
@@ -43,6 +45,8 @@ export interface Exposure {
   channel_bot_id: string;
   /** Resolved server-side, so the section can name a place without reading bots. */
   channel_bot_name: string;
+  /** Whether the bot answers people who have not linked an account, so customers talk to the agent here. */
+  public_line?: boolean;
   /** Which named environment answers here; null = the default. */
   environment_id: string | null;
   /**
@@ -122,7 +126,7 @@ export interface ExposureTool {
 }
 
 export interface ExposureList {
-  items: Exposure[];
+  items: (Exposure | Pick<Exposure, "surface" | "is_active">)[];
   total: number;
 }
 
@@ -132,6 +136,8 @@ export interface ExposureTarget {
   platform: ExposureSurface;
   name: string;
   is_active: boolean;
+  /** Whether the bot answers people who have not linked an account. */
+  public_line?: boolean;
 }
 
 export interface ExposureTargetList {

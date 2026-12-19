@@ -1,5 +1,8 @@
 """The workflows a published page may start (#1976): what a version declares, and the checks.
 
+A page may also run one of its publishing agent's subagents (#3898); that path is
+`app.services.app_agent_actions`, and the declaration of both is checked here.
+
 A page cannot act on its own: it names workflows, and a member viewing it starts one as
 themselves. What it may name is part of what its publisher reviewed - the workflows bound
 in the publishing agent's Workflows capability - so the declaration is checked here, at
@@ -23,9 +26,11 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.workflow import Workflow, WorkflowStatus
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunTrigger
+from app.repositories import app_task as app_task_repo
 from app.repositories import member_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
+from app.schemas.app_task import AppTaskDeliverable
 from app.schemas.artifact import (
     ActionDisclosure,
     ActionRequest,
@@ -36,11 +41,12 @@ from app.schemas.artifact import (
     ArtifactActionView,
 )
 from app.schemas.workflow_run import WorkflowRunRead
-from app.services import rate_limit
+from app.services import app_agent_actions, rate_limit
 from app.services.access import WORKFLOW, resolve_access
 from app.services.artifact_consent import as_themselves
 from app.services.workflow_execution import WorkflowExecutionService
 from app.services.workflow_execution.exceptions import WorkflowRunNotFoundError
+from app.services.workflow_execution.staged_files import StagedFile
 from app.workflows.contracts.fields import InputField
 from app.workflows.nodes.core_input._handler import TriggerInputConfig
 from app.workflows.triggers import BY_HAND, DECLARES_FIELDS
@@ -88,7 +94,12 @@ def clean_label(label: str | None, fallback: str, limit: int = MAX_LABEL) -> str
 
 def stored(actions: Sequence[ArtifactAction]) -> list[dict[str, str]]:
     """Actions as a version column holds them."""
-    return [{"workflow_id": str(a.workflow_id), "label": a.label} for a in actions]
+    return [
+        {"agent_id": str(a.agent_id), "label": a.label}
+        if a.agent_id is not None
+        else {"workflow_id": str(a.workflow_id), "label": a.label}
+        for a in actions
+    ]
 
 
 def actions_of(rows: Sequence[dict[str, object]]) -> list[ArtifactAction]:
@@ -103,13 +114,16 @@ async def check_actions(
     requested: Sequence[ActionRequest],
     person: AuthContext,
     allowed: Collection[UUID],
+    allowed_agents: Collection[UUID] = (),
 ) -> ActionsChecked:
-    """Resolve and check the workflows a publish asks to declare.
+    """Resolve and check the workflows and agents a publish asks to declare.
 
-    Each is named by id or exact name and must be one of `allowed` - what the agent's
-    Workflows capability binds - in this organization, live, starting from Manual or API,
-    and viewable and runnable by `person`. One `person` cannot reach is answered like an
-    unbound one, so a refusal never names it.
+    A workflow is named by id or exact name and must be one of `allowed` - what the
+    agent's Workflows capability binds - in this organization, live, starting from Manual
+    or API, and viewable and runnable by `person`. An agent must be one of
+    `allowed_agents` - the publishing agent's subagents - published, not archived, and
+    runnable by `person`. One `person` cannot reach is answered like an unbound one, so a
+    refusal never names it.
     """
     if len(requested) > MAX_ACTIONS:
         return ActionsChecked(
@@ -118,10 +132,28 @@ async def check_actions(
             ]
         )
     bound = await _bound(db, organization_id, allowed, person)
+    agents = (
+        await app_agent_actions.bound_agents(db, allowed_agents, person)
+        if any(request.agent is not None for request in requested)
+        else {}
+    )
     actions: list[ArtifactAction] = []
     disclosures: list[ActionDisclosure] = []
     problems: list[str] = []
     for request in requested:
+        if request.agent is not None:
+            agent = app_agent_actions.find_agent(agents, request.agent)
+            if isinstance(agent, str):
+                problems.append(agent)
+                continue
+            if any(a.agent_id == agent.id for a in actions):
+                problems.append(f"Agent {agent.name!r} is declared twice.")
+                continue
+            label = clean_label(request.label, agent.name)
+            actions.append(ArtifactAction(agent_id=agent.id, label=label))
+            disclosures.append(ActionDisclosure(agent=agent.name, label=label))
+            continue
+        assert request.workflow is not None, "an action names a workflow or an agent"
         found = _find(bound, request.workflow)
         if isinstance(found, str):
             problems.append(found)
@@ -150,12 +182,31 @@ async def reresolve_actions(
     organization_id: UUID,
     person: AuthContext,
     allowed: Collection[UUID],
+    allowed_agents: Collection[UUID] = (),
 ) -> list[str]:
     """Why a restored version's actions no longer stand, one sentence each; empty when
-    every one is still allowed - bound, live, by hand, and viewable and runnable by `person`."""
+    every one is still allowed - bound, live, by hand, and viewable and runnable by `person`;
+    for an agent, still a subagent of the page's agent and runnable by `person`."""
     bound = await _bound(db, organization_id, allowed, person)
+    agents = await app_agent_actions.bound_agents(
+        db,
+        [
+            a.agent_id
+            for a in stored_actions
+            if a.agent_id is not None and a.agent_id in allowed_agents
+        ],
+        person,
+    )
     problems: list[str] = []
     for action in stored_actions:
+        if action.agent_id is not None:
+            if action.agent_id not in agents:
+                problems.append(
+                    f"Action {action.label!r} runs an agent that is no longer a subagent of "
+                    "the page's agent, that is gone, or that you may not run."
+                )
+            continue
+        assert action.workflow_id is not None, "an action names a workflow or an agent"
         workflow = bound.get(action.workflow_id)
         if workflow is None:
             problems.append(
@@ -223,7 +274,7 @@ def _problem(workflow: Workflow) -> str | None:
     return None
 
 
-def _fields(graph: dict[str, Any]) -> list[InputField]:
+def fields_of(graph: dict[str, Any]) -> list[InputField]:
     """The fields a version's entry declares, as its run dialog asks for them."""
     entry = next(
         (node for node in graph.get("nodes", []) if node.get("id") == graph.get("entry_node_id")),
@@ -237,7 +288,18 @@ def _fields(graph: dict[str, Any]) -> list[InputField]:
     return list(config.fields)
 
 
-async def _runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
+async def action_fields(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> list[InputField]:
+    """The fields the workflow's live version asks for, when `ctx` may run it now; else none."""
+    workflow = await runnable(db, ctx, workflow_id)
+    if workflow is None or workflow.current_version_id is None:
+        return []
+    current = await workflow_repo.get_version(
+        db, workflow.current_version_id, organization_id=ctx.organization_id
+    )
+    return fields_of(current.graph if current is not None else {})
+
+
+async def runnable(db: AsyncSession, ctx: AuthContext, workflow_id: UUID) -> Workflow | None:
     """The workflow, when `ctx` may view and run it now and it can still start by hand."""
     workflow = await workflow_repo.get(db, workflow_id, organization_id=ctx.organization_id)
     if workflow is None or _problem(workflow) is not None:
@@ -257,7 +319,13 @@ async def viewer_actions(
     archived, no longer started by hand, or beyond their access - is left out, not named."""
     shown: list[ArtifactActionView] = []
     for action in actions_of(version.actions):
-        workflow = await _runnable(db, ctx, action.workflow_id)
+        if action.agent_id is not None:
+            agent = await app_agent_actions.runnable_agent(db, ctx, action.agent_id)
+            if agent is not None:
+                shown.append(app_agent_actions.view_of(agent, action.label))
+            continue
+        assert action.workflow_id is not None, "an action names a workflow or an agent"
+        workflow = await runnable(db, ctx, action.workflow_id)
         if workflow is None or workflow.current_version_id is None:
             continue
         current = await workflow_repo.get_version(
@@ -270,7 +338,7 @@ async def viewer_actions(
                 label=action.label,
                 fields=[
                     ArtifactActionField.model_validate(f.model_dump())
-                    for f in _fields(current.graph if current is not None else {})
+                    for f in fields_of(current.graph if current is not None else {})
                 ],
             )
         )
@@ -284,11 +352,16 @@ async def start_action(
     version: ArtifactVersion,
     workflow_id: UUID,
     run_input: dict[str, Any],
+    *,
+    project_id: UUID | None = None,
+    app_task_id: UUID | None = None,
+    staged_files: Sequence[StagedFile] = (),
 ) -> ArtifactActionRunStarted:
     """Start the workflow `version` declares, as `ctx`, from the page `artifact`.
 
     The caller has decided `version` is the one `ctx` is served. The run is `ctx`'s own:
-    their access, their budget, their principal - the page confers nothing.
+    their access, their budget, their principal - the page confers nothing. An App task
+    (`app.services.app_task`) passes its Project, itself and its staged input files.
 
     Raises:
         AuthorizationError: Not a member acting as themselves.
@@ -296,29 +369,12 @@ async def start_action(
             now; the two are told alike.
         RateLimitError: `ctx` started too many runs from this page in the last minute.
     """
-    if (
-        not as_themselves(ctx)
-        or ctx.user_id is None
-        or await member_repo.get_active(
-            db, organization_id=ctx.organization_id, user_id=ctx.user_id
-        )
-        is None
-    ):
-        raise AuthorizationError(message=AS_THEMSELVES, details={"artifact_id": str(artifact.id)})
+    await require_member(db, ctx, artifact)
     if all(a.workflow_id != workflow_id for a in actions_of(version.actions)):
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
-    if await _runnable(db, ctx, workflow_id) is None:
+    if await runnable(db, ctx, workflow_id) is None:
         raise NotFoundError(message=NOT_FOUND, details={"artifact_id": str(artifact.id)})
-    decision = await rate_limit.consume_with_local_floor(
-        surface="artifact_action",
-        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}:artifact:{artifact.id}",
-        limit=rate_limit.artifact_action_limit(),
-    )
-    if not decision.allowed:
-        raise RateLimitError(
-            message="This page started too many runs in the last minute. Wait and try again.",
-            details={"retry_after_seconds": decision.retry_after_seconds},
-        )
+    await admit(ctx, artifact)
     run = await WorkflowExecutionService(db).start(
         ctx,
         workflow_id,
@@ -326,6 +382,9 @@ async def start_action(
         run_input=run_input,
         source_artifact_id=artifact.id,
         source_version_number=version.number,
+        project_id=project_id,
+        app_task_id=app_task_id,
+        staged_files=staged_files,
     )
     # The input is the person's and can be anything: the trail names the run, which holds it.
     await record_audit(
@@ -340,12 +399,48 @@ async def start_action(
             "version": version.number,
             "workflow_id": str(workflow_id),
             "run_id": str(run.id),
+            **({"app_task_id": str(app_task_id)} if app_task_id is not None else {}),
         },
     )
     return ArtifactActionRunStarted(run_id=run.id, status=run.status.value)
 
 
-def _short(message: object) -> str | None:
+async def require_member(db: AsyncSession, ctx: AuthContext, artifact: Artifact) -> None:
+    """Refuse anyone but a member acting as themselves: only they start a page's action.
+
+    Raises:
+        AuthorizationError: An impersonated session, a key, or someone no longer a member.
+    """
+    if (
+        not as_themselves(ctx)
+        or ctx.user_id is None
+        or await member_repo.get_active(
+            db, organization_id=ctx.organization_id, user_id=ctx.user_id
+        )
+        is None
+    ):
+        raise AuthorizationError(message=AS_THEMSELVES, details={"artifact_id": str(artifact.id)})
+
+
+async def admit(ctx: AuthContext, artifact: Artifact) -> None:
+    """Count one start from `artifact` by `ctx` against the page's per-minute allowance.
+
+    Raises:
+        RateLimitError: `ctx` started too many runs from this page in the last minute.
+    """
+    decision = await rate_limit.consume_with_local_floor(
+        surface="artifact_action",
+        caller=f"org:{ctx.organization_id}:user:{ctx.subject_id}:artifact:{artifact.id}",
+        limit=rate_limit.artifact_action_limit(),
+    )
+    if not decision.allowed:
+        raise RateLimitError(
+            message="This page started too many runs in the last minute. Wait and try again.",
+            details={"retry_after_seconds": decision.retry_after_seconds},
+        )
+
+
+def short_error(message: object) -> str | None:
     """The first line of an error's message as plain text of at most :data:`MAX_ERROR`
     characters, so a trace or a long dump behind it never reaches a page."""
     if not isinstance(message, str):
@@ -354,17 +449,17 @@ def _short(message: object) -> str | None:
     return clean_label(lines[0] if lines else None, "", MAX_ERROR) or None
 
 
-def _without_files(value: Any) -> Any:
+def without_files(value: Any) -> Any:
     """`value` with every file reference removed, wherever it sits in the JSON."""
     if isinstance(value, dict):
         return {
-            key: _without_files(item)
+            key: without_files(item)
             for key, item in value.items()
             if not (isinstance(item, dict) and item.get("kind") == "file")
         }
     if isinstance(value, list):
         return [
-            _without_files(item)
+            without_files(item)
             for item in value
             if not (isinstance(item, dict) and item.get("kind") == "file")
         ]
@@ -392,6 +487,22 @@ async def run_state(
     ):
         raise NotFoundError(message="Run not found", details={"run_id": str(run_id)})
     run = await _read(db, ctx, row)
+    deliverables = (
+        [
+            AppTaskDeliverable(
+                id=file.id, name=file.filename, content_type=file.content_type, size=file.byte_size
+            )
+            for file in await app_task_repo.deliverables_of_run(db, row.id)
+            if file.storage_path is not None or file.project_path is not None
+        ]
+        if row.app_task_id is not None
+        else []
+    )
+    delivery = (
+        await app_task_repo.delivery_of(db, row.id)
+        if row.app_task_id is not None and row.status == "succeeded"
+        else None
+    )
     output = run.output or {}
     finished = run.status.is_terminal
     paused = run.status.value in _PAUSED
@@ -407,11 +518,19 @@ async def run_state(
         ),
         output_text=output.get("text") if isinstance(output.get("text"), str) else None,
         output_structured=(
-            _without_files(structured)
+            without_files(structured)
             if isinstance(structured, dict) and structured.get("kind") != "file"
             else None
         ),
-        error_message=_short((run.error or {}).get("message")),
+        error_message=short_error((run.error or {}).get("message")),
+        task_id=row.app_task_id,
+        files=deliverables,
+        delivering=row.app_task_id is not None and row.status == "succeeded" and delivery is None,
+        delivery_error=(
+            short_error(delivery.details.get("reason"))
+            if delivery is not None and delivery.kind == "delivery_failed"
+            else None
+        ),
     )
 
 

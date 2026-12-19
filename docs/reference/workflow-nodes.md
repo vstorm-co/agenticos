@@ -43,7 +43,7 @@ starts, is refused at publish.
 ::: app.workflows.contracts.io.WorkflowInputPayload
 
 Its **Input fields** make the input a contract. A field has a name, a type - text, list of text,
-number, whole number, yes or no, date or choice - and whether it is required. With
+number, whole number, yes or no, date, choice, file or files - and whether it is required. With
 neither fields nor a schema, a run takes any JSON object. With fields, **Start a run** asks for each by name,
 a run whose input misses one, sends one of the wrong type or sends one not declared
 is refused before it starts with `WORKFLOW_RUN_INPUT_INVALID`, and a binding to
@@ -60,6 +60,16 @@ The form trims each line and drops blank lines, preserving order and duplicates.
 A blank required list needs an item; a blank optional list is omitted. API values
 are preserved exactly, including whitespace and empty strings. The same field type
 is available on Manual, Form and Called by a workflow triggers.
+
+**File** (`file`) and **Files** (`files`, up to 20) take files an
+[App task](../artifacts.md#app-tasks) supplies, or files uploaded as the run starts:
+**Start a run** and **Test draft** ask for them from disk, and the API takes them with
+[`POST /api/v1/workflow-runs/with-files`](../api.md#running-a-workflow). Downstream
+steps read each as a file reference - `{kind, file_id, content_type, byte_size}` -
+that file steps and agent steps open. An uploaded file becomes one of the run's own
+files, so run retention removes it. A reference written into the input by hand is
+refused with `file_not_supplied` before the run exists. A retry and a workflow the run
+calls get the same files. A Form trigger cannot declare them.
 
 ::: app.workflows.contracts.fields.InputField
 
@@ -357,6 +367,12 @@ browser-policy headers.
 ::: app.workflows.nodes.webhook_respond.WebhookRespondConfig
 
 ## data.map { #data-map }
+
+Workflow expressions support numeric `+`, `-`, `*`, `/` and `%` and list slices such as
+`source[1:]`. Map exposes `source`, If and Switch expose `value`, and Filter and Edit fields
+expose `item` and `index`. In these steps a top-level `@` means the wrapper. To check for
+results, use `length(value) > 0`. In a node output binding, `expression` applies to the
+selected value after `field_path`.
 
 Builds a small typed record from earlier outputs. Each mapping reads one value
 with a JMESPath expression and converts it to `string`, `number`, `integer`,
@@ -761,6 +777,36 @@ is posted into the thread, never as a quoted reply. An empty `thread_id` posts t
 channel itself. A channel or thread id with a `:` in it, or a Telegram thread that is
 not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 
+A Teams bot has two steps of its own and nothing to listen with: a workflow can post
+as a Teams bot but not be started by one. **Send a message** (`teams.message.send`) posts
+`text` as Markdown to a team channel and hands on the `message_id` Teams gave it,
+with the channel's `conversation_id` and the `thread_id` it answered in, if any.
+**Update a message** (`teams.message.update`) takes those three ids and replaces the
+message's text; setting the same text twice leaves the same message, so it is
+retried.
+
+The channel is the id `GET /channels/teams-conversations` lists, a team
+channel the step's bot is in: another bot's channel, a group chat, or a channel Teams
+says the bot left fails with `CHANNEL_NOT_IN_CONVERSATION`. `reply_to` answers in the
+thread of a channel post, given that post's `message_id`; a message id Teams does not
+know fails with `CHANNEL_MESSAGE_NOT_FOUND`. Bots cannot add emoji reactions in Teams,
+so there is no reaction step.
+
+A send is never retried, because a second try posts a second message. When Teams
+posts the message but returns no id for it, the step fails with
+`CHANNEL_SENT_WITHOUT_ID`; when Teams stops answering after the message was sent, it
+fails with `CHANNEL_SEND_UNCERTAIN`. Check the channel before you run either again.
+
+In **Send a message** for Teams, Slack, Telegram or WhatsApp, add up to three **Buttons**. A link opens an HTTPS address. A reply pauses this step until the first person in the chat picks an option. Bind `choice` in the next step to read the value, or the label if you left the value blank. Anyone in the chat can answer. Use an approval step for authorization.
+
+Links alone continue immediately. Waiting 24 hours without a reply fails with `CHANNEL_CHOICE_TIMEOUT`. In `whatsapp.message.send`, set `channel_id` to the customer’s business-scoped user ID and leave the thread empty. The bot needs an open 24-hour messaging window or the step fails with `CHANNEL_WINDOW_CLOSED`. Each link arrives separately.
+
+**Teams Adaptive Cards.** In either Teams step, enter `card_title` to put the required `text` in a card. You can bind `card_status`, `card_subtitle`, `card_logo_url` and up to three pairs from `card_label_1` and `card_value_1` through `card_label_3` and `card_value_3`. For example, compare *Planned* (12 units) with *Counted* (15 units). Teams controls the styling. Use public HTTPS addresses without credentials. Teams loads the logo.
+
+Set `card_details` for extra text and optionally `card_details_label` for the toggle. Everyone who receives the card also receives the hidden text. Expanding it or opening a link leaves the workflow waiting for any reply buttons. Keep essential information in `text` for clients without the toggle.
+
+After a choice, bind the three IDs from Send to Update. For a compact receipt, set `card_completed` to true, supply a short title and text, and omit the comparison. Update replaces the whole message and shows ✅ beside the title. Bind both `card_link_label` and `card_link_url` again to keep a link. Update accepts no reply buttons. A card over 24,000 serialized bytes fails with `CHANNEL_CARD_TOO_LARGE` before delivery.
+
 ::: app.workflows.nodes._channels.ChannelBotConfig
 
 ::: app.workflows.nodes.channel_read._handler.ChannelReadConfig
@@ -773,11 +819,47 @@ not a number, fails with `CHANNEL_TARGET_INVALID` before anything is sent.
 
 ::: app.workflows.nodes.channel_find._handler.ChannelFindOutput
 
+## memory.observe { #memory-observe }
+
+Record a verified Gmail or signed webhook delivery in organization memory.
+This write step needs a published workflow and organization-wide `context:edit`
+at publish and run time. Its configuration sets the object type, display name,
+external business key and property. Draft runs return `preview`.
+
+For [Gmail](#trigger-gmail), use the full sender address in the trigger and
+configure `deadline`. The handler reads one exact `Deadline: YYYY-MM-DD` or
+`Deadline: cancelled` line from the admitted message. It checks the original
+mailbox authorization before writing.
+
+For [Webhook](#trigger-webhook), the signed JSON body has `record_key`,
+`object_key`, `subject`, `value`, `quote` and `effective_at`. The object
+key and subject must match the step configuration. Use a string, integer,
+boolean or null for the value and an ISO timestamp with an offset.
+
+The output provides `claim_id`, `status` and `changed`. Branch on
+`changed` and use [Notify members](#notification-send) when you want to
+announce a revision. Duplicate, disputed and late observations report
+their own status. The existing workflow delivery and node retry rules apply.
+
+For multiple objects of the same type and property, enable **Allow a signed
+webhook namespace** and configure a prefix such as `crm:deals/`. The signed
+body then needs `object_name` and an `object_key` such as `crm:deals/42`.
+Without the option, the key and the display name stay fixed in the workflow.
+Gmail uses a fixed key.
+
 ## agent.run { #agent-run }
 
-Asks a published agent, at the exact version the step pins, through the same
+Asks a published agent, at the exact version the step pins or, with
+`agent.follow_live`, at whichever version is live when the step runs, through the same
 runner as chat and the API, with the agent's budget, approvals, guardrails and
-run history. The run is recorded with the surface `workflow`. Bound `sources`
+run history.
+
+A live version that cannot run - the agent was archived, never
+published, switched off, or the run's principal lost `agents:run` - fails the step
+with the registry's reason; it never falls back to an older version. The agent run
+records the version that answered, and the run view shows it as "live (vN)".
+
+The run is recorded with the surface `workflow`. Bound `sources`
 are appended to the prompt as numbered context. An approval-gated tool call
 parks the step, and the decision resumes the same agent run.
 
@@ -799,8 +881,21 @@ An agent with an answer format of its own hands its object on as `structured`.
 with that schema, and an answer that breaks it is sent back to the model to be
 fixed. The object is checked once more before anything downstream runs. An
 agent that never produces one that fits fails the step with `AGENT_RUN_FAILED`,
-and an answer with no object where one was asked for fails it with
+and the error message says the last answer did not match the schema, or that
+the model kept answering in another form. It never quotes the answer. An answer
+with no object where one was asked for fails the step with
 `STRUCTURED_OUTPUT_MISMATCH`.
+
+Publishing refuses a schema the validator cannot check, such as a pattern with a
+lookaround or a backreference. A step published before that refusal runs with
+that keyword left unchecked.
+
+A model that cannot be forced to call a tool while it thinks, such as Claude,
+which thinks by default from the 5 family, gets the schema through its
+provider's own JSON schema output instead of an `answer` tool. A schema that a
+strict grammar cannot express, such as one with a free JSON value or numeric
+bounds, is always sent as a non-strict tool. Such a model can answer it in text
+and be sent back to try again.
 
 | Agent run ended | Step result |
 |---|---|
@@ -809,7 +904,7 @@ and an answer with no object where one was asked for fails it with
 | Awaiting answer | Waits for the person, then resumes the same conversation |
 | Budget exceeded | `AGENT_BUDGET_EXCEEDED` |
 | Guardrail blocked | `AGENT_GUARDRAIL_BLOCKED` |
-| Otherwise | `AGENT_RUN_FAILED` |
+| Otherwise | `AGENT_RUN_FAILED`, with the reason the run stored |
 
 Bound `attachments` are images from the run's files - a download, a rendered PDF
 page, a transformed photo - shown to the agent as pictures rather than as a link it
@@ -983,6 +1078,55 @@ key, so a retried step sends again.
 
 ::: app.workflows.nodes.email_send._handler.EmailSendOutput
 
+## outlook.message.mark { #outlook-message-mark }
+
+**Mark a message** gives a message in the organization's Outlook mailbox a status
+people can see and filter on in Outlook. It adds `categories`, can mark the
+message as read or unread, and optionally moves it into `move_to_folder`. Bind `message_id` and
+`mailbox` to the output of [trigger.outlook](#trigger-outlook). The folder is written
+as the trigger's folder: a well-known name or a path of display names.
+
+Enable either `mark_read` or `mark_unread`. Leave both off to preserve the current
+read state. If both are on, the step fails validation at run time before
+contacting Outlook.
+
+The step reads the message's categories first and adds only the missing ones, case
+ignored. A category that somebody set by hand stays, and a retry adds nothing twice.
+The change names the version of the message it was merged into, so a category that
+another run or a person adds at the same moment is read again and kept.
+
+The folder is looked up before anything changes, so a missing folder changes nothing. The
+categories and the read state change next, and the move comes last. The step
+hands on the id that Graph returns for the moved message, so later steps bind to
+this step's `message_id`. A move into a folder that another Outlook trigger watches
+can start that trigger, if the move comes within a few minutes of the message's
+arrival.
+
+The step does not create Outlook's master categories or set their colours: that
+needs `MailboxSettings.ReadWrite`, which the connection does not ask for. Create each
+category once in Outlook, with its colour. A category that Outlook does not know is
+still added, without a colour.
+
+Changing mail needs the delegated `Mail.ReadWrite` and `Mail.ReadWrite.Shared`
+permissions, which the Outlook connection asks for beside its read permissions. A
+connection made before it asked for them keeps polling, and its triggers keep
+working. Only this step fails, with `OUTLOOK_WRITE_NOT_GRANTED`, until somebody with
+`mcp:manage` reconnects the mailbox from the step's panel and accepts the new
+permission.
+
+The run's principal must also hold `mcp:manage`, or the step fails with
+`OUTLOOK_MARK_NOT_ALLOWED`. A deleted or moved message fails with
+`OUTLOOK_MESSAGE_NOT_FOUND`, and a folder the mailbox does not have fails with
+`OUTLOOK_FOLDER_NOT_FOUND`. If Graph cannot be reached, throttles the step or fails
+with a 5xx status, the step fails with `OUTLOOK_UNREACHABLE` and is retried. A
+failure carries Graph's status and error codes, never its error text. When the move
+fails after the categories or the read state changed, the failure's `applied` names
+those changes (`categories`, `read`, `unread`).
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkInput
+
+::: app.workflows.nodes.outlook_message_mark._handler.OutlookMessageMarkOutput
+
 ## human.approval { #human-approval }
 
 **Ask for approval** stops the run until a person approves or rejects what it is
@@ -991,9 +1135,12 @@ step's `title` and the `details` bound to it, in the **Approvals** tab of
 Activity or over `GET /api/v1/workflow-approvals`. `approvers` and
 `approver_groups` name who may decide: those people and the group members
 holding `approvals:decide` ([approval groups](../governance.md#approval-groups)).
-They are notified in the app. With both left empty, anyone holding
-`approvals:decide` may decide, and they are all notified. The request also leads the
-Inbox of whoever may decide it. Past `timeout_hours` the request expires and the step
+They are notified in the app. With both lists empty, the active member who
+started the run receives the request. Unattended runs use the workflow's owner
+if they are an active member. If neither is available, organization members with
+`approvals:decide` receive it. A member can decide a personal assignment from
+their signed-in session. The request leads the Inbox of whoever may decide it.
+Past `timeout_hours` the request expires and the step
 leaves by `rejected` with `decision: "expired"`. Cancelling the run cancels what
 it asked, and so does cancelling a workflow that called the run. Each run of the step asks once, so a retry or a loop iteration never
 asks twice for the same thing.
@@ -1274,6 +1421,13 @@ leave by exactly one port, and a `logic.merge` can join the branches again.
 
 `table.record.exists` and `table.record.query` accept select option labels as well as IDs in saved filters. They resolve labels against the current table before querying; unknown or ambiguous labels remain validation errors.
 
+A filter can take its value from an earlier step. Select the column and operator,
+then choose **Data** next to **Value**. For example, to read one email thread,
+use `eq` on the thread ID column. In the graph, bind `filters/0/value` to the
+manual trigger's `out` port with `field_path` set to `["payload", "thread_id"]`.
+The first row has index 0. A missing value stops the step before the query.
+Text in the configuration is literal. Filters inside a Python action stay fixed.
+
 ::: app.workflows.nodes.table_list._handler.TableListOutput
 
 ::: app.workflows.nodes.table_describe._handler.TableDescribeOutput
@@ -1309,8 +1463,20 @@ grants nothing. A run's files are listed and downloaded from its page.
 | `convert.csv_to_json` | A CSV file as a JSON file of rows | write |
 | `convert.json_to_csv` | A JSON list of flat objects as a CSV file | write |
 | `convert.text_to_file` | Text as a TXT file | write |
+| `convert.markdown_to_email` | Markdown as an email body, its table and document images attached inline | read |
 | `convert.pdf_to_png` | Chosen PDF pages as PNG images | write |
 | `image.transform` | Crops, resizes, rotates or converts an image | write |
+
+`convert.markdown_to_email` turns a rich text cell or an agent's answer into an
+email body. Each image the text shows from a table, or from a knowledge base
+document as `picture:<id>`, is read as the run's principal and attached inline,
+named in the HTML by `cid:`; a public `https://` image is left as written.
+
+Its
+`body` and `attachments` are in the shape Microsoft Graph takes, so they bind
+straight into the `message` of the Outlook *Send mail* or *Create draft* step. An
+image the run cannot read is `EMAIL_IMAGE_NOT_FOUND`, and images past 3 MiB in all
+are `EMAIL_IMAGES_TOO_LARGE`, under the 4 MB Graph accepts in one request.
 
 A download follows the same SSRF and credential rules as `http.request`, up to five
 redirects. Its body is counted as it arrives and refused past `max_bytes`, and its
@@ -1362,13 +1528,17 @@ record = workflow__table_record_get(
 record["found"]
 ```
 
-Saved function bindings still work. You can edit their fixed settings or remove them in the editor. Pass the action's input fields and bindable data fields, such as a filename or URL, as keyword arguments. The function returns the same output object as its canvas step.
+Choose **Bind function** to select an action and give it a Python name. After adding the binding, use the same pickers as on the canvas to set fixed options, such as a table or the people and groups who can approve an MCP call. You can edit or remove bindings in the editor.
+
+Call a bound function with keyword arguments for the action's inputs and bindable data fields, such as a filename or URL. The function returns the same output object as its canvas step.
 
 If you saved **Compare texts** as `compare`, `compare(a=args["expected"], b=args["actual"])["score"]` passes just the similarity score to the next step as `result`.
 
 If you saved an MCP tool binding as `lookup`, call `lookup(arguments={"hostname": "leaf-01"})` and read its `structured` or `text` field. An action failure follows the Python step's workflow error policy, not a Python `except` clause. Use a normal result, such as an approval decision, for branches you expect.
 
-Calls run in order, up to 100 per script. The interpreter saves its place before each call (up to 512 KiB of interpreter state). An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
+Calls run in order, up to 100 per script. The interpreter saves its place before each call. The interpreter compresses states larger than 512 KiB. It accepts up to 4 MiB before compression and stores up to 512 KiB. In a pagination loop, clear the previous page and loop variables before fetching the next page.
+
+An approval belongs to that call, not the entire script. A write whose outcome is unknown follows the action's own recovery rules. Retrying a failed run reuses completed calls with matching arguments; it does not silently repeat an unconfirmed write. Triggers, graph routing and both Finish steps stay on the canvas.
 
 Replaying a stored result reserves no budget. If a pure action or an HTTP GET receives different arguments on retry, the same bound action runs again with the new values. A failed write can run in a new retry if every prior attempt recorded that it stopped before sending. A timeout after sending, or an older attempt without that evidence, is not safe to repeat automatically.
 
@@ -1384,7 +1554,7 @@ A paused **Python with actions** step can only resume with the Monty version tha
 | Several calls are awaited at once | `PYTHON_ACTION_ASYNC` |
 | The script makes a 101st call | `PYTHON_ACTION_LIMIT` |
 | The call arguments exceed the inline byte limit | `PYTHON_ACTION_INPUT_TOO_LARGE` |
-| The interpreter state at a call exceeds 512 KiB | `PYTHON_CHECKPOINT_TOO_LARGE` |
+| The state exceeds 4 MiB or still exceeds 512 KiB after compression | `PYTHON_CHECKPOINT_TOO_LARGE` |
 | The interpreter cannot restore a saved checkpoint | `PYTHON_CHECKPOINT_INVALID`, never bypassed |
 | A bound action or its resources are no longer available to the run | `SCRIPT_ACTION_UNAVAILABLE`, the run ends |
 | A retry cannot prove an earlier write was not sent | `SCRIPT_ACTION_RETRY_UNSAFE`, the run ends |

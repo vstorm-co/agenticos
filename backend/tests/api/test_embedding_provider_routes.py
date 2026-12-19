@@ -96,7 +96,11 @@ class TestWhatTheCatalogOffers:
         body = (await client.get(f"{_V1}/rag/embedding-models")).json()
 
         providers = {entry["provider"]: entry for entry in body["providers"]}
-        assert {"openrouter", "openai"} <= set(providers)
+        assert {"openrouter", "openai", "bedrock", "mistral"} <= set(providers)
+        assert {"google/gemini-embedding-2", "google/gemini-embedding-001"} <= {
+            item["model"] for item in providers["openrouter"]["models"]
+        }
+        assert providers["bedrock"]["secret_kind"] == "aws_credentials"
         assert all(entry["models"] or entry["any_model"] for entry in body["providers"])
 
     async def test_no_provider_is_offered_as_the_deployments_key(self, client: AsyncClient):

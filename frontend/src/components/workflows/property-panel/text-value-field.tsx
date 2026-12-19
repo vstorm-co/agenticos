@@ -1,10 +1,11 @@
 "use client";
 
-import { type DragEvent, useMemo, useRef, useState } from "react";
+import { type DragEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Label } from "@/components/ui";
-import { droppedField } from "@/lib/workflows/field-drag";
+import { cn } from "@/lib/utils";
+import { carriesField, droppedField } from "@/lib/workflows/field-drag";
 import {
   parseTemplate,
   placeholderText,
@@ -21,11 +22,54 @@ import {
 } from "@/lib/workflows/types";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
 
-import { candidateForField, sourceCandidates, type SourceCandidate } from "./bindings";
+import { referenceCandidate, sourceCandidates, type SourceCandidate } from "./bindings";
 import { DataSourceMenu } from "./data-source";
 import { nodeNames } from "./problems";
-import { TemplateBox } from "./template-box";
+import { TemplateBox, templateOffsetAt } from "./template-box";
 import { templateSuggestions } from "./template-suggest";
+
+/** How many lines a preview shows before the rest is offered. Keep in step with `line-clamp-4`. */
+const PREVIEW_LINES = 4;
+
+/** What the text will read as, with its line breaks, folded when it runs long. */
+function ValuePreview({ text, label }: { text: string; label: string }) {
+  const t = useTranslations("workflows");
+  const body = useRef<HTMLParagraphElement>(null);
+  const [open, setOpen] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  // Lines are counted, which is also what a layout-less test can see; a long line that
+  // wraps past the clamp is caught by measuring.
+  const long = overflows || text.split("\n").length > PREVIEW_LINES;
+  useLayoutEffect(() => {
+    // The paragraph renders with the preview, so it is there once layout runs.
+    const element = body.current as HTMLParagraphElement;
+    const measure = () => setOverflows(!open && element.scrollHeight > element.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text, open]);
+  return (
+    <div className="text-muted-foreground space-y-0.5 text-xs">
+      <p className="text-foreground/70 text-[10px] font-semibold tracking-wide uppercase">
+        {label}
+      </p>
+      <p ref={body} className={cn("break-words whitespace-pre-wrap", !open && "line-clamp-4")}>
+        {text}
+      </p>
+      {(long || open) && (
+        <button
+          type="button"
+          onClick={() => setOpen((shown) => !shown)}
+          aria-expanded={open}
+          className="text-brand hover:underline"
+        >
+          {open ? t("templatePreviewLess") : t("templatePreviewMore")}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** A placeholder may name any value in reach: whatever it holds becomes text. */
 const ANY_VALUE = {};
@@ -40,6 +84,11 @@ function refOf(candidate: SourceCandidate, extraPath: readonly string[] = []): N
   };
 }
 
+/** The step and output a reference reads from, as the picker names them. */
+function sourceOf(ref: NodeOutputRef): { nodeId: Uuid; port: string } {
+  return { nodeId: ref.node_id, port: ref.port };
+}
+
 /** What the field holds as text: a literal string, or a template written out. */
 function textOf(binding: Binding | undefined, names: ReadonlyMap<Uuid, string>): string {
   if (binding?.source.kind === "template") return templateText(binding.source, names);
@@ -50,6 +99,7 @@ function textOf(binding: Binding | undefined, names: ReadonlyMap<Uuid, string>):
 }
 
 export interface TextValueFieldProps {
+  expressionAction?: React.ReactNode;
   targetNodeId: Uuid;
   targetField: string;
   label: string;
@@ -83,6 +133,7 @@ export interface TextValueFieldProps {
  * the step renames it here. With a test run's data, the result is previewed.
  */
 export function TextValueField({
+  expressionAction,
   targetNodeId,
   targetField,
   label,
@@ -105,8 +156,8 @@ export function TextValueField({
   const names = useMemo(() => nodeNames(graph, catalog), [graph, catalog]);
   const stepNames = useMemo(() => [...names.values()], [names]);
   const candidates = useMemo(
-    () => sourceCandidates(graph, catalog, targetNodeId, ANY_VALUE),
-    [graph, catalog, targetNodeId],
+    () => sourceCandidates(graph, catalog, targetNodeId, ANY_VALUE, undefined, stepData),
+    [graph, catalog, targetNodeId, stepData],
   );
   const suggestions = useMemo(
     () => templateSuggestions(candidates, stepData, names),
@@ -123,7 +174,15 @@ export function TextValueField({
   }
 
   const resolve = (nodeId: Uuid, path: string[]): NodeOutputRef | null => {
-    const found = candidateForField(candidates, nodeId, path);
+    const found = referenceCandidate(
+      candidates,
+      graph,
+      catalog,
+      targetNodeId,
+      ANY_VALUE,
+      nodeId,
+      path,
+    );
     return found === undefined ? null : refOf(found.candidate, found.extraPath);
   };
 
@@ -155,23 +214,51 @@ export function TextValueField({
     write(next, false);
   };
 
-  /** Put `ref`'s placeholder at the cursor, or at the end, and write the result. */
-  const insert = (ref: NodeOutputRef) => {
+  const lastCaret = useRef<number | null>(null);
+  const pendingCaret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const at = pendingCaret.current;
+    if (at === null) return;
+    pendingCaret.current = null;
+    box.current?.setSelectionRange(at, at);
+  }, [text]);
+
+  const insert = (ref: NodeOutputRef, point?: number) => {
     const element = box.current;
-    const focused = element !== null && document.activeElement === element;
-    const at = focused ? (element.selectionStart ?? text.length) : text.length;
-    change(
-      `${text.slice(0, at)}${placeholderText(ref.node_id, ref.field_path, names)}${text.slice(at)}`,
-    );
+    const cursor =
+      element && document.activeElement === element ? element.selectionStart : lastCaret.current;
+    const at = Math.min(point ?? cursor ?? text.length, text.length);
+    const placeholder = placeholderText(ref.node_id, ref.field_path, names);
+    lastCaret.current = pendingCaret.current = at + placeholder.length;
+    change(text.slice(0, at) + placeholder + text.slice(at));
+  };
+
+  const dragOver = (event: DragEvent) => {
+    const element = box.current;
+    if (disabled || !element || event.target !== element || !carriesField(event)) return;
+    event.preventDefault();
+    const at = templateOffsetAt(element, event.clientX, event.clientY);
+    if (at === undefined) return;
+    element.focus({ preventScroll: true });
+    element.setSelectionRange(at, at);
   };
 
   const drop = (event: DragEvent) => {
     const field = droppedField(event);
     if (field === null) return;
     event.preventDefault();
+    if (disabled) return;
     const ref = resolve(field.nodeId, field.path);
     if (ref === null) setUnknown(placeholderText(field.nodeId, field.path, names));
-    else insert(ref);
+    else {
+      const element = box.current;
+      insert(
+        ref,
+        element && event.target === element
+          ? templateOffsetAt(element, event.clientX, event.clientY)
+          : undefined,
+      );
+    }
   };
 
   const template = binding?.source.kind === "template" ? binding.source : undefined;
@@ -186,19 +273,23 @@ export function TextValueField({
   return (
     // A dropped field becomes a placeholder; the Data menu is the keyboard's way.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
-    <div className="space-y-1.5" onDrop={drop}>
+    <div className="space-y-1.5" onDrop={drop} onDragOver={dragOver}>
       <div className="flex min-h-6 items-center justify-between gap-2">
         <Label htmlFor={id}>
           {label}
           {required && <span className="text-muted-foreground"> *</span>}
         </Label>
         {!disabled && (
-          <DataSourceMenu
-            candidates={candidates}
-            names={names}
-            label={t("dataSourceInsert", { field: label })}
-            onPick={(candidate) => insert(refOf(candidate))}
-          />
+          <div className="flex items-center">
+            <DataSourceMenu
+              candidates={candidates}
+              names={names}
+              label={t("dataSourceInsert", { field: label })}
+              referenced={template === undefined ? [] : outputRefs(template).map(sourceOf)}
+              onPick={(candidate) => insert(refOf(candidate))}
+            />
+            {expressionAction}
+          </div>
         )}
       </div>
       <TemplateBox
@@ -213,17 +304,16 @@ export function TextValueField({
         placeholder={placeholder}
         invalid={error !== undefined || unknown !== null}
         onChange={change}
-        onBlur={() => write(text, true)}
+        onBlur={() => {
+          lastCaret.current = box.current?.selectionStart ?? null;
+          write(text, true);
+        }}
       />
       {hint !== undefined && <p className="text-muted-foreground text-xs">{hint}</p>}
       {unknown !== null && (
         <p className="text-destructive text-xs">{t("templateUnknown", { placeholder: unknown })}</p>
       )}
-      {previewed && (
-        <p className="text-muted-foreground text-xs">
-          <span className="font-medium">{t("templatePreview")}</span> {preview.text}
-        </p>
-      )}
+      {previewed && <ValuePreview text={preview.text} label={t("templatePreview")} />}
       {error !== undefined && <p className="text-destructive text-xs">{error}</p>}
     </div>
   );

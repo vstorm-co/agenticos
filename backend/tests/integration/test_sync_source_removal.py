@@ -458,6 +458,7 @@ class TestTwoSourcesClaimingOneDocument:
             vector_document_id="vec-new",
             chunk_count=1,
             replaced_document_id="vec-old",
+            warnings=None,
             attempt=1,
         )
 
@@ -628,3 +629,39 @@ class TestTheStoredSyncState:
         await db.refresh(source)
 
         assert source.sync_state == state
+
+
+class TestTheCredentialRefusedFlag:
+    async def test_a_refusal_keeps_its_first_time_and_an_accepted_run_clears_it(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        source = SyncSource(
+            id=uuid.uuid4(), organization_id=org.id, name="Docs", connector_type="git", config={}
+        )
+        db.add(source)
+        await db.flush()
+
+        async def settle(refused: bool | None) -> None:
+            await sync_source_repo.update_sync_status(
+                db,
+                source.id,
+                expected_knowledge_base_id=None,
+                last_sync_at=datetime.now(UTC),
+                last_sync_status="error",
+                credential_refused=refused,
+            )
+            await db.refresh(source)
+
+        await settle(True)
+        first = source.credential_refused_at
+        assert first is not None
+
+        await settle(None)
+        assert source.credential_refused_at == first
+
+        await settle(True)
+        assert source.credential_refused_at == first
+
+        await settle(False)
+        assert source.credential_refused_at is None

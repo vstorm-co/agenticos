@@ -3,21 +3,25 @@
 import re
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, EmailStr, Field, JsonValue, field_validator
 
 from app.core.chat_costs import ChatCostVisibility
 from app.core.currency import CurrencyCode
-from app.core.permissions import OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName
 from app.db.models.organization import MembershipSourceLiteral, OnboardingStep, ProactiveTiming
 from app.db.models.watch import MIN_WATCH_MINUTES
 from app.schemas.base import BaseSchema, TimestampSchema
 from app.schemas.console_experience import ChatHomeOverrides, OnboardingReminderOverrides
 from app.schemas.console_presentation import ConsoleNotices, RoleConsoleChanges, StoredRoleConsole
 from app.schemas.currency import MonetaryInputSchema
+from app.schemas.onboarding import MemberSetupPolicy
 from app.schemas.user import UserRead
+
+MAX_AGENTS_PER_CHAT = 20
+"""The most agents an organization may let take part in one console chat."""
 
 _ID = UUID
 
@@ -68,12 +72,25 @@ class OrganizationUpdate(MonetaryInputSchema):
     console_role_defaults: RoleConsoleChanges | None = None
     console_notices: ConsoleNotices | None = None
     chat_cost_visibility: ChatCostVisibility | None = None
+    attachment_reader: Literal["builtin", "connection", "none"] | None = Field(
+        default=None,
+        description=(
+            "What reads the text of PDFs, office documents and emails attached to chats: "
+            "`builtin`, the document parser connection `attachment_reader_connection_id` "
+            "names, or `none` (agents get the file only). An agent may choose its own."
+        ),
+    )
+    attachment_reader_connection_id: UUID | None = Field(
+        default=None,
+        description="The document parser connection, when `attachment_reader` is `connection`",
+    )
     currency: CurrencyCode | None = Field(
         default=None,
         description="Preferred reporting currency; null inherits the deployment default. Existing prices and limits keep their original units.",
     )
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     name: str | None = Field(default=None, min_length=2, max_length=128)
     avatar_url: str | None = Field(default=None, max_length=500)
     avatar_color: int | None = Field(
@@ -105,8 +122,9 @@ class OrganizationUpdate(MonetaryInputSchema):
         default=None,
         description=(
             "Whether the platform looks at each person's week on its own initiative and "
-            "proposes what would save them time. Turning it on needs a "
-            "`proactive_model_profile_id`. Needs 'budgets:manage'."
+            "proposes what would save them time. Suggestions wait for a "
+            "`proactive_model_profile_id`; until one is chosen the morning briefing says "
+            "so to whoever may choose it. Needs 'budgets:manage'."
         ),
     )
     proactive_model_profile_id: UUID | None = Field(
@@ -184,6 +202,14 @@ class OrganizationUpdate(MonetaryInputSchema):
             "name."
         ),
     )
+    routines_may_trust_agent: bool | None = Field(
+        default=None,
+        description=(
+            "Whether a routine's creator may let it trust its agent: follow the "
+            "agent's future access without a new review. Omit to leave it alone. "
+            "Changing it needs 'approvals:decide'."
+        ),
+    )
     public_agenticos_attribution: bool | None = Field(
         default=None,
         description="Show the AgenticOS GitHub footer on public pages and shared chats. Needs org:settings.",
@@ -222,6 +248,15 @@ class OrganizationUpdate(MonetaryInputSchema):
     dictation_max_seconds: int | None = Field(
         default=None, ge=10, le=600, description="Longest dictation, in seconds (10-600)."
     )
+    max_agents_per_chat: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_AGENTS_PER_CHAT,
+        description=(
+            "How many agents may take part in one console chat (1-20). Omit to leave "
+            "it alone; 1 keeps every chat to the agent it started with."
+        ),
+    )
 
 
 class OrganizationRead(BaseSchema, TimestampSchema):
@@ -231,9 +266,12 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     console_role_defaults: dict[str, StoredRoleConsole] = Field(default_factory=dict)
     console_notices: ConsoleNotices = Field(default_factory=ConsoleNotices)
     chat_cost_visibility: ChatCostVisibility = ChatCostVisibility.EVERYONE
+    attachment_reader: Literal["builtin", "connection", "none"] = "builtin"
+    attachment_reader_connection_id: UUID | None = None
     currency: CurrencyCode | None = None
     chat_home_defaults: ChatHomeOverrides | None = None
     onboarding_reminders: OnboardingReminderOverrides | None = None
+    member_setup: MemberSetupPolicy | None = None
     id: _ID
     name: str
     slug: str
@@ -254,12 +292,12 @@ class OrganizationRead(BaseSchema, TimestampSchema):
         default=Decimal("1"),
         description="What background work may spend per person per month; zero is off.",
     )
-    proactive_enabled: bool = False
+    proactive_enabled: bool = True
     proactive_model_profile_id: UUID | None = None
     proactive_days: list[int] = Field(default_factory=lambda: [1, 2, 3, 4, 5])
     proactive_hour: int = 5
     proactive_timing: ProactiveTiming = "fixed"
-    proactive_watches_enabled: bool = False
+    proactive_watches_enabled: bool = True
     proactive_watch_min_minutes: int = 60
     welcome_dm_enabled: bool = False
     welcome_dm_text: str | None = None
@@ -269,6 +307,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
             "Whether a chat session here may grant standing consent to gated tool "
             "calls. The chat reads it to decide whether to offer the control at "
             "all; who may then use it is `approvals:decide`."
+        ),
+    )
+    routines_may_trust_agent: bool = Field(
+        default=True,
+        description=(
+            "Whether a routine's creator may let it trust its agent. Who may then "
+            "choose it is `approvals:decide`, and only for a schedule."
         ),
     )
     public_agenticos_attribution: bool = Field(
@@ -294,6 +339,13 @@ class OrganizationRead(BaseSchema, TimestampSchema):
     )
     speech_to_text_language: str | None = None
     dictation_max_seconds: int = 300
+    max_agents_per_chat: int = Field(
+        default=6,
+        description=(
+            "How many agents may take part in one console chat: the one it started "
+            "with and those brought in with `@`."
+        ),
+    )
 
 
 class OrganizationList(BaseSchema):
@@ -313,6 +365,9 @@ class OrganizationMemberRead(BaseSchema):
     organization_id: _ID
     user_id: _ID
     role: str
+    custom_role_id: _ID | None = None
+    """The custom role held when `role` is `custom`."""
+    custom_role_name: str | None = None
     is_app_admin: bool = Field(
         description=(
             "Whether the member's account is a deployment admin. This grants all organization "
@@ -334,17 +389,15 @@ class OrganizationMemberRead(BaseSchema):
 
 
 class OrganizationMemberUpdate(BaseSchema):
-    role: str = Field(description="New role for the member")
+    role: str = Field(description="New role for the member: a built-in role, or `custom`")
+    custom_role_id: UUID | None = Field(
+        default=None, description="The custom role to give, with the role `custom`"
+    )
 
     @field_validator("role")
     @classmethod
     def role_valid(cls, v: str) -> str:
-        # A role change cannot make a second owner - ownership transfers
-        # explicitly, and transfer-ownership demotes the outgoing owner (#672).
-        allowed = {role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}
-        if v not in allowed:
-            raise ValueError(f"Role must be one of: {', '.join(sorted(allowed))}")
-        return v
+        return _assignable_role(v)
 
 
 class OrganizationMemberList(BaseSchema):
@@ -352,11 +405,17 @@ class OrganizationMemberList(BaseSchema):
     total: int
 
 
-def _invitable_role(v: str) -> str:
-    allowed = {role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}
+def _assignable_role(v: str) -> str:
+    # A role change or an invitation cannot make a second owner - ownership
+    # transfers explicitly, and transfer-ownership demotes the outgoing owner
+    # (#672). `custom` names one of the organization's custom roles by id.
+    allowed = ({role.value for role in OrgRoleName} - {OrgRoleName.OWNER.value}) | {CUSTOM_ROLE}
     if v not in allowed:
         raise ValueError(f"Role must be one of: {', '.join(sorted(allowed))}")
     return v
+
+
+_invitable_role = _assignable_role
 
 
 # An invitation cannot make someone an owner - ownership transfers explicitly.
@@ -368,12 +427,15 @@ InvitableRole = Annotated[str, AfterValidator(_invitable_role)]
 class InvitationCreate(BaseSchema):
     email: EmailStr = Field(max_length=255)
     role: InvitableRole = "member"
+    custom_role_id: UUID | None = None
+    """The custom role offered, with the role `custom`."""
 
 
 class InviteLinkCreate(BaseSchema):
     """A shareable link, as an administrator asks for one."""
 
     role: InvitableRole = "member"
+    custom_role_id: UUID | None = None
     max_uses: int | None = Field(
         default=None,
         ge=1,
@@ -407,6 +469,8 @@ class InvitationRead(BaseSchema):
     # Null makes this a link rather than an invitation to one address.
     email: str | None = None
     role: str
+    custom_role_id: _ID | None = None
+    custom_role_name: str | None = None
     status: str
     max_uses: int | None = None
     used_count: int = 0
@@ -483,6 +547,20 @@ class InvitationStaged(BaseSchema):
     handle: str
 
 
+class StagedInvitationPreview(BaseSchema):
+    """What a staged invitation offers, shown before the invitee signs in.
+
+    Read with the handle only, so it tells the holder of a live invitation what
+    they already hold: the organization, the role and the address it was sent to.
+    """
+
+    organization_name: str
+    organization_avatar_color: int | None = None
+    role: str
+    custom_role_name: str | None = None
+    email: str | None = None
+
+
 class TransferOwnershipRequest(BaseSchema):
     new_owner_user_id: _ID
 
@@ -496,4 +574,5 @@ class ReceivedInvitation(BaseSchema):
     organization_has_avatar: bool = False
     organization_avatar_color: int | None = None
     role: str
+    custom_role_name: str | None = None
     expires_at: datetime

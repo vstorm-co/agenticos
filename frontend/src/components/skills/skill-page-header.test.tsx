@@ -3,16 +3,32 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { PageMenuEntries } from "@/components/dashboard/page-menu";
 import type { Skill } from "@/types/providers";
 import { SkillPageHeader, type Merges } from "./skill-page-header";
 
-const state = vi.hoisted(() => ({ runsView: true }));
+const state = vi.hoisted(() => ({
+  runsView: true,
+  menu: undefined as PageMenuEntries | undefined,
+}));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({ can: () => state.runsView, isLoading: false }),
 }));
-vi.mock("@/components/dashboard/page-header", () => ({
-  PageHeader: ({ actions }: { actions: ReactNode }) => <div>{actions}</div>,
-}));
+vi.mock("@/components/dashboard/page-header", async () => {
+  const { PageMenuDropdown, presentEntries } = await import("@/components/dashboard/page-menu");
+  return {
+    PageHeader: ({ actions, menu }: { actions: ReactNode; menu?: PageMenuEntries }) => {
+      state.menu = menu;
+      const entries = presentEntries(menu);
+      return (
+        <div>
+          {actions}
+          {entries.length > 0 && <PageMenuDropdown entries={entries} />}
+        </div>
+      );
+    },
+  };
+});
 
 const SKILL = { id: "k1", name: "refunds", version: 7, can_edit: true } as Skill;
 const MERGES = {
@@ -87,6 +103,30 @@ describe("SkillPageHeader", () => {
     expect(screen.queryByRole("link", { name: /main/ })).not.toBeInTheDocument();
   });
 
+  it("does nothing when the held move to main is selected anyway", () => {
+    const onEdit = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <SkillPageHeader
+        skill={SKILL}
+        line="returns"
+        improveHref="/skills/k1/improve/new?fork=f1"
+        merges={{ fork: "returns", catchUp: null, toMain: null, empty: true }}
+        onEdit={onEdit}
+        onFork={null}
+        onDelete={onDelete}
+      />,
+    );
+    const held = (state.menu ?? []).find(
+      (entry) => entry && entry.kind === "item" && entry.disabled === true,
+    );
+    if (!held || held.kind !== "item") throw new Error("no held entry in the menu");
+    expect(held.label).toBe("Move “returns” to main");
+    expect(held.onSelect()).toBeUndefined();
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onDelete).not.toHaveBeenCalled();
+  });
+
   it("offers returning a fork with nothing of its own to main", async () => {
     const open = vi.fn();
     render(
@@ -124,7 +164,7 @@ describe("SkillPageHeader", () => {
     expect(screen.queryByRole("menuitem", { name: "Move “returns” to main" })).toBeNull();
   });
 
-  it("offers deleting the skill beside Edit to an editor", async () => {
+  it("offers deleting the skill under More to an editor", async () => {
     const onDelete = vi.fn();
     render(
       <SkillPageHeader
@@ -136,7 +176,9 @@ describe("SkillPageHeader", () => {
         onDelete={onDelete}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+    await more();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(onDelete).toHaveBeenCalled();
   });
 

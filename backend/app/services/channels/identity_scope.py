@@ -2,48 +2,22 @@
 
 from typing import TYPE_CHECKING, TypedDict
 
-import httpx
+from app.core.config import settings
+from app.core.matrix_ids import canonical_matrix_server as canonical_matrix_server
+from app.core.matrix_ids import split_user_id
+from app.services.mfa import organization_requires_mfa
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
     from app.db.models.channel_bot import ChannelBot
+    from app.db.models.channel_identity import ChannelIdentity
 
 
 class IdentityScope(TypedDict, total=False):
     server_url: str
-
-
-def canonical_matrix_server(api_base_url: str | None) -> str:
-    """The exact homeserver authority, without cosmetic URL differences.
-
-    Paths remain significant: two services hosted below one origin must not
-    share identities. Credentials, queries and fragments cannot define a scope
-    or appear on the account-link confirmation page.
-    """
-    if not api_base_url:
-        raise ValueError("A Matrix identity requires its homeserver URL")
-    try:
-        url = httpx.URL(api_base_url)
-    except httpx.InvalidURL:
-        raise ValueError("A Matrix identity requires a valid homeserver URL") from None
-    if (
-        url.scheme not in {"http", "https"}
-        or not url.host
-        or any(char in url.host for char in "[]%")
-    ):
-        raise ValueError("A Matrix identity requires an HTTP or HTTPS homeserver URL")
-    if (
-        url.username
-        or url.password
-        or url.query
-        or url.fragment
-        or "?" in api_base_url
-        or "#" in api_base_url
-    ):
-        raise ValueError("A Matrix homeserver URL cannot contain credentials, query or fragment")
-    canonical = str(url).rstrip("/")
-    if len(canonical) > 500:
-        raise ValueError("A Matrix homeserver URL cannot exceed 500 characters")
-    return canonical
 
 
 def identity_scope(bot: ChannelBot) -> IdentityScope:
@@ -51,3 +25,31 @@ def identity_scope(bot: ChannelBot) -> IdentityScope:
     if bot.platform != "matrix":
         return {}
     return {"server_url": canonical_matrix_server(bot.api_base_url)}
+
+
+def unlink_holds_everywhere(identity: ChannelIdentity) -> bool:
+    """Whether unlinking this identity also declines the account's vouch under other homeserver URLs.
+
+    Only where the row belongs to the homeserver the operator maps for the
+    account's server (`MATRIX_OIDC_HOMESERVERS`): any other homeserver can
+    claim the same user id, and its unlink must not stop the real account's
+    vouch.
+    """
+    if identity.platform != "matrix":
+        return False
+    sender = split_user_id(identity.platform_user_id)
+    return (
+        sender is not None
+        and settings.MATRIX_OIDC_HOMESERVERS.get(sender[1]) == identity.server_url
+    )
+
+
+async def vouch_requires_manual_link(
+    db: AsyncSession, organization_id: UUID, identity: ChannelIdentity
+) -> bool:
+    """Require a manual link before using a Matrix username vouch in an MFA organization."""
+    return (
+        identity.platform == "matrix"
+        and identity.vouched_username is not None
+        and await organization_requires_mfa(db, organization_id)
+    )

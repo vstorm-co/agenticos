@@ -1,7 +1,7 @@
 """The organization's AI Architect, as the console's widget and settings read it (#2063).
 
-The legacy widget read installs defaults. MCP uses the side-effect-free
-configuration read and explicit installation instead.
+The Architect is off by default: reading it never installs it. Switching it on
+(`PATCH` with `enabled`) or the explicit installation does.
 """
 
 from typing import Any
@@ -23,7 +23,7 @@ router = APIRouter()
 
 @router.get("", response_model=AssistantRead)
 async def get_assistant(service: AssistantSvc, ctx: Auth) -> Any:
-    """The assistant every member of the organization can talk to, installed on first look."""
+    """The organization's assistant as it stands; `disabled` with no agent until switched on."""
     return await service.state(ctx)
 
 
@@ -44,7 +44,7 @@ async def read_assistant_configuration(service: AssistantSvc, ctx: Auth) -> Any:
 )
 async def install_assistant(service: AssistantSvc, ctx: Auth) -> Any:
     """Explicitly install/refresh shipped assistants; ready defaults may be published."""
-    return await service.state(ctx)
+    return await service.install(ctx)
 
 
 @router.get("/signals", response_model=AssistantSignals)
@@ -59,5 +59,8 @@ async def get_assistant_signals(service: AssistantSvc, ctx: Auth) -> Any:
     dependencies=[ASSISTANT, Depends(require(Perm.ORG_SETTINGS))],
 )
 async def update_assistant(data: AssistantUpdate, service: AssistantSvc, ctx: Auth) -> Any:
-    """Change its greeting, or switch it off. Everything else is its agent's, in the Builder."""
+    """Change its greeting, or switch it on or off; switching it on installs it.
+
+    Everything else is its agent's, in the Builder.
+    """
     return await service.update(ctx, data)

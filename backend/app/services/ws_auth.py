@@ -20,6 +20,7 @@ from app.core.exceptions import AuthenticationError, NotFoundError
 from app.core.security import verify_token
 from app.schemas.mfa import MFA_METHODS
 from app.services.api_key import ApiKeyService, KeyCaller, is_api_key
+from app.services.email_confirmation import require_confirmed_address
 from app.services.impersonation import ImpersonationService
 from app.services.mfa import (
     deployment_requires_mfa,
@@ -110,6 +111,8 @@ async def authenticate_socket_session(
 
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    if payload.get("act") is None:
+        await require_confirmed_address(db, user)
 
     return user, verified
 

@@ -31,10 +31,13 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
 from app.db.models.user import User
+from app.repositories import background_job as background_job_repo
 from app.repositories import knowledge_base_repo
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
+from app.services.rag_sync import RAGSyncService
 from app.services.sync_source import SyncSourceService
+from app.worker.jobs import SYNC_SOURCE, sync_source_key
 from app.worker.tasks import rag_tasks
 
 pytestmark = pytest.mark.anyio
@@ -252,3 +255,63 @@ async def test_a_job_that_finds_its_source_paused_ends_without_syncing(
             assert finished.status == "error"
             assert finished.error_message == PAUSED_SOURCE
             assert finished.completed_at is not None
+
+
+async def test_a_queued_run_cancelled_before_it_starts_reports_nothing(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cancelled, then paused: no refusal is notified and the source keeps its status."""
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory() as db:
+        organization = await _org(db)
+        kb = _kb(organization.id, uuid.uuid4(), "docs", None)
+        db.add(kb)
+        await db.flush()
+        source = await _source(db, organization, knowledge_base_id=kb.id, last_sync_status="done")
+        log = await SyncSourceService(db).trigger_sync(str(source.id))
+        await RAGSyncService(db).cancel_sync(str(log.id))
+        source.is_active = False
+        await db.commit()
+        source_id, log_id = str(source.id), str(log.id)
+
+    @contextlib.asynccontextmanager
+    async def worker_db() -> AsyncGenerator[AsyncSession]:
+        async with factory() as db:
+            yield db
+            await db.commit()
+
+    notified = AsyncMock()
+    monkeypatch.setattr(rag_tasks, "get_worker_db_context", worker_db)
+    monkeypatch.setattr(rag_tasks.NotificationService, "sync_failed", notified)
+
+    answer = await rag_tasks._sync_source(source_id, log_id)
+
+    assert answer == {"status": "cancelled"}
+    notified.assert_not_awaited()
+    async with factory() as db:
+        kept = await db.get(SyncSource, uuid.UUID(source_id))
+        assert kept is not None and kept.last_sync_status == "done"
+        cancelled = await db.get(SyncLog, uuid.UUID(log_id))
+        assert cancelled is not None and cancelled.status == "cancelled"
+
+
+async def test_syncing_again_after_a_queued_run_was_cancelled_queues_a_real_run(
+    db: AsyncSession,
+) -> None:
+    """Joining the cancelled log would drop the request: the job stops at once."""
+    organization = await _org(db)
+    kb = _kb(organization.id, uuid.uuid4(), "docs", None)
+    db.add(kb)
+    await db.flush()
+    source = await _source(db, organization, knowledge_base_id=kb.id)
+    service = SyncSourceService(db)
+    first = await service.trigger_sync(str(source.id))
+    await RAGSyncService(db).cancel_sync(str(first.id))
+
+    second = await service.trigger_sync(str(source.id))
+
+    assert second.id != first.id
+    assert second.status == "running"
+    queued = await background_job_repo.latest_with_dedupe_key(db, sync_source_key(source.id))
+    assert queued is not None
+    assert SYNC_SOURCE.load(queued.payload).sync_log_id == second.id

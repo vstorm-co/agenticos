@@ -28,7 +28,7 @@ from app.core.permissions import AuthContext
 from app.db.models.artifact import Artifact
 from app.db.models.background_job import BackgroundJob
 from app.db.models.organization import Organization, OrganizationMember
-from app.db.models.resource_grant import Visibility
+from app.db.models.resource_grant import ResourceGrant, Visibility
 from app.db.models.user import User
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import (
@@ -293,7 +293,14 @@ class TestRoutesWithTheRealService:
         assert run.status == WorkflowRunStatus.CANCELLED.value
 
 
-async def _run_on(db: AsyncSession, workflow: Workflow, *, started_by: User) -> WorkflowRun:
+async def _run_on(
+    db: AsyncSession,
+    workflow: Workflow,
+    *,
+    started_by: User,
+    caused_by: WorkflowRun | None = None,
+    public_origin: bool = False,
+) -> WorkflowRun:
     """A run of `workflow`, written directly: these tests are about who may
     see or stop it, not about how it was admitted."""
     run = await workflow_run_repo.create_run(
@@ -303,16 +310,17 @@ async def _run_on(db: AsyncSession, workflow: Workflow, *, started_by: User) -> 
         workflow_version_id=None,
         draft_graph_snapshot=workflow.draft_graph,
         mode=WorkflowRunMode.TEST.value,
-        triggered_by="api",
+        triggered_by="api" if caused_by is None else "workflow_call",
         execution_principal_user_id=started_by.id,
         budget_limit=None,
         node_count=1,
         deadline_at=None,
-        root_run_id=None,
-        causation_run_id=None,
+        root_run_id=caused_by.root_run_id if caused_by is not None else None,
+        causation_run_id=caused_by.id if caused_by is not None else None,
         visited_trigger_ids=[],
-        depth=0,
+        depth=caused_by.depth + 1 if caused_by is not None else 0,
         started_at=datetime.now(UTC),
+        public_origin=public_origin,
     )
     return await workflow_run_repo.update_run(
         db, run=run, update_data={"status": WorkflowRunStatus.RUNNING.value}
@@ -341,6 +349,91 @@ class TestWhoSeesAndStopsARun:
 
         assert listed.total == 2
         assert {item.id for item in listed.items} == {runs[mine.id].id, runs[org_wide.id].id}
+
+    async def test_a_source_run_reference_requires_access_to_its_own_workflow(
+        self, db: AsyncSession
+    ):
+        owner = await _user(db)
+        org = await _org(db, owner=owner)
+        viewer = await _user(db)
+        await _member(db, org=org, user=viewer, role="viewer")
+        source_workflow = await _workflow(db, org=org, owner=owner)
+        child_workflow = await _workflow(db, org=org, owner=owner, visibility=Visibility.ORG)
+        source = await _run_on(db, source_workflow, started_by=owner)
+        child = await _run_on(db, child_workflow, started_by=owner, caused_by=source)
+        db.expunge(source_workflow)
+        ctx = _ctx(viewer, org, "viewer")
+        service = WorkflowExecutionService(db)
+
+        listed = await service.list(ctx, workflow_id=child_workflow.id)
+        detail = await service.get(ctx, child.id)
+        assert listed.items[0].causing_run is detail.causing_run is None
+        assert listed.items[0].causation_run_id == detail.causation_run_id == source.id
+
+        db.add(
+            ResourceGrant(
+                organization_id=org.id,
+                subject_user_id=viewer.id,
+                resource_type="workflow",
+                resource_id=source_workflow.id,
+                level="read",
+            )
+        )
+        await db.flush()
+
+        listed = await service.list(ctx, workflow_id=child_workflow.id)
+        detail = await service.get(ctx, child.id)
+        reference = detail.causing_run
+        assert reference is not None
+        assert reference.model_dump() == {
+            "run_id": source.id,
+            "workflow_id": source_workflow.id,
+            "workflow_name": source_workflow.name,
+        }
+        assert listed.items[0].causing_run == reference
+        cancelled = await service.cancel(_ctx(owner, org), child.id)
+        assert cancelled.causing_run == reference
+
+    @pytest.mark.parametrize("source_is_public", [True, False])
+    async def test_an_api_key_only_gets_a_reference_to_a_public_origin_run(
+        self, db: AsyncSession, source_is_public: bool
+    ):
+        owner = await _user(db)
+        org = await _org(db, owner=owner)
+        source_workflow = await _workflow(db, org=org, owner=owner)
+        child_workflow = await _workflow(db, org=org, owner=owner)
+        source = await _run_on(
+            db, source_workflow, started_by=owner, public_origin=source_is_public
+        )
+        child = await _run_on(
+            db, child_workflow, started_by=owner, caused_by=source, public_origin=True
+        )
+        ctx = AuthContext(
+            user_id=owner.id, organization_id=org.id, role="owner", api_key_id=uuid.uuid4()
+        )
+        service = WorkflowExecutionService(db)
+
+        listed = await service.list(ctx, workflow_id=child_workflow.id)
+        detail = await service.get(ctx, child.id)
+
+        assert (detail.causing_run is not None) == source_is_public
+        assert listed.items[0].causing_run == detail.causing_run
+
+    async def test_a_source_reference_cannot_cross_organizations(self, db: AsyncSession):
+        owner = await _user(db)
+        org = await _org(db, owner=owner)
+        other_org = await _org(db, owner=owner)
+        source_workflow = await _workflow(db, org=other_org, owner=owner)
+        child_workflow = await _workflow(db, org=org, owner=owner)
+        source = await _run_on(db, source_workflow, started_by=owner)
+        child = await _run_on(db, child_workflow, started_by=owner, caused_by=source)
+        ctx = _ctx(owner, org)
+        service = WorkflowExecutionService(db)
+
+        listed = await service.list(ctx)
+        detail = await service.get(ctx, child.id)
+
+        assert listed.items[0].causing_run is detail.causing_run is None
 
     async def test_a_member_cannot_cancel_a_colleagues_run_they_can_see(self, db: AsyncSession):
         owner = await _user(db)

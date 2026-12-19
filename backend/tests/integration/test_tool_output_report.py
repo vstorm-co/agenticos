@@ -6,10 +6,13 @@ that content.
 """
 
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
 import pytest
+from sqlalchemy import event
 
 from app.agents.spec import AgentSpec
 from app.core.exceptions import NotFoundError
@@ -20,6 +23,7 @@ from app.db.models.organization import Organization
 from app.db.models.resource_grant import Visibility
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.repositories import tool_output_report as report_repo
 from app.services.tool_output_report import ToolOutputReportService, as_json, render_text
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -78,6 +82,9 @@ async def _run(
     parent: AgentRun | None = None,
     started_at: datetime = _NOW,
     conversation: Conversation | None = None,
+    model: str = "stub",
+    cache: tuple[int, int] = (7, 3),
+    packed: int | None = None,
     **extra,
 ) -> AgentRun:
     """A run with one assistant turn calling `results` and, unless None, a manifest.
@@ -132,10 +139,11 @@ async def _run(
                         {
                             "index": index,
                             "input_tokens": tokens,
-                            "cache_read_tokens": 7,
-                            "cache_write_tokens": 3,
+                            "cache_read_tokens": cache[0],
+                            "cache_write_tokens": cache[1],
                             "tool_calls": calls,
-                            "model": "stub",
+                            "model": model,
+                            **({} if packed is None else {"packed_tokens": packed}),
                         }
                         for index, (tokens, calls) in enumerate(requests)
                     ],
@@ -360,3 +368,124 @@ async def test_nothing_a_model_was_sent_reaches_the_report(db) -> None:
 async def test_an_organization_that_does_not_exist_is_refused(db) -> None:
     with pytest.raises(NotFoundError):
         await ToolOutputReportService(db).build(uuid.uuid4(), started_from=_TODAY, ended=_TODAY)
+
+
+async def test_earlier_turns_and_their_large_results_are_read_for_one_organization(db) -> None:
+    owner = await _owner(db)
+    mine = await _org(db, owner)
+    theirs = await _org(db, owner)
+    support = await _agent(db, mine, owner, "Support")
+    other = await _agent(db, theirs, owner, "Other")
+    first = await _run(db, support, owner, results={"read": 40_000, "small": 500}, requests=None)
+    conversation = await db.get(Conversation, first.conversation_id)
+    delegate = await _run(
+        db,
+        support,
+        owner,
+        results={"read": 50_000},
+        requests=None,
+        parent=first,
+        conversation=conversation,
+    )
+    foreign = await _run(db, other, owner, results={"read": 40_000}, requests=None)
+    assert first.conversation_id is not None and foreign.conversation_id is not None
+
+    turns = await report_repo.list_conversation_turns(
+        db,
+        organization_id=mine.id,
+        conversation_ids=[first.conversation_id, foreign.conversation_id],
+    )
+    large = await report_repo.list_large_results(
+        db, organization_id=mine.id, run_ids=[first.id, delegate.id, foreign.id], over=10_000
+    )
+
+    assert [turn.run_id for turn in turns] == [first.id]
+    assert sorted((result.run_id, result.size) for result in large) == sorted(
+        [(first.id, 40_000), (delegate.id, 50_000)]
+    )
+    assert (
+        await report_repo.list_conversation_turns(
+            db, organization_id=theirs.id, conversation_ids=[first.conversation_id]
+        )
+        == []
+    )
+    assert (
+        await report_repo.list_large_results(
+            db, organization_id=theirs.id, run_ids=[first.id], over=10_000
+        )
+        == []
+    )
+
+
+async def test_a_follow_up_after_the_cache_expired_prices_packing_its_earlier_turns(db) -> None:
+    owner = await _owner(db)
+    organization = await _org(db, owner)
+    support = await _agent(db, organization, owner, "Support")
+    first = await _run(
+        db,
+        support,
+        owner,
+        results={"read": 40_000},
+        requests=None,
+        started_at=_NOW - timedelta(hours=2),
+        ended_at=_NOW - timedelta(hours=2) + timedelta(minutes=1),
+    )
+    conversation = await db.get(Conversation, first.conversation_id)
+    await _run(
+        db,
+        support,
+        owner,
+        results={},
+        requests=[(30_000, []), (31_000, [])],
+        conversation=conversation,
+        model="claude-sonnet-4-5",
+        cache=(0, 0),
+        packed=9_000,
+    )
+
+    report = await _report(db, organization)
+    row = report.resend[0]
+
+    assert row.packed_tokens == 9_000 * 2
+
+    assert (report.boundaries.cold, report.boundaries.warm) == (1, 0)
+    assert row.input_cost_usd is not None
+    assert Decimal(row.projected_saving_usd["cold_turns@10000"]) > 0
+    assert Decimal(row.projected_saving_usd["in_run@10000"]) == 0
+
+
+async def test_a_tool_result_is_only_ever_measured_never_selected(db) -> None:
+    owner = await _owner(db)
+    organization = await _org(db, owner)
+    support = await _agent(db, organization, owner, "Support")
+    first = await _run(
+        db,
+        support,
+        owner,
+        results={"read": 40_000},
+        requests=[(100, ["read"]), (100, [])],
+        started_at=_NOW - timedelta(hours=1),
+        ended_at=_NOW - timedelta(minutes=50),
+    )
+    conversation = await db.get(Conversation, first.conversation_id)
+    await _run(db, support, owner, results={}, requests=[(100, [])], conversation=conversation)
+    statements: list[str] = []
+    engine = db.sync_session.get_bind()
+
+    def seen(_conn, _cursor, statement, *_args) -> None:
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", seen)
+    try:
+        await _report(db, organization)
+    finally:
+        event.remove(engine, "before_cursor_execute", seen)
+
+    reads = [
+        statement for statement in statements if re.search(r"\btool_calls\.result\b", statement)
+    ]
+    assert reads
+    for statement in reads:
+        stripped = re.sub(r"length\(tool_calls\.result\)", "", statement)
+        stripped = re.sub(r"tool_calls\.result IS NOT NULL", "", stripped)
+        assert "tool_calls.result" not in stripped, statement

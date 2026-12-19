@@ -24,9 +24,11 @@ Four edges, each configured independently:
   summarised history. A delegate's streamed text and reasoning pass the same check
   in its delegation panel (`SubagentRuntime.output_screen`, #2000). Such an agent
   streams a step at a time.
-- **tool result** — what a tool returned, before the model reads it. This is the
-  only guard on untrusted content entering the loop: a fetched page, a file, an MCP
-  server's response.
+- **tool result** — what a tool returned, before the model reads it: a fetched page,
+  a file, an MCP server's response. It redacts secrets and personal data and blocks
+  listed words; it does not detect instructions planted in that content. What stops
+  a planted instruction from acting is the approval gate on side-effecting tools,
+  and what reaches the model from outside is framed as data where it is read.
 - **tool arguments** — what the agent passes a tool. `ScreenedToolArgs` screens
   every string in a call's arguments as the model's response arrives, so the tool,
   the transcript and the stream all hold the screened value, and holds a streamed
@@ -85,9 +87,6 @@ Redaction keeps the harness semantics: `replace` rewrites and the run finishes.
 - **No `guard=<callable>`.** An agent is data, not code. The config selects and
   parameterises detectors; it cannot carry a Python function. A detector the config
   cannot express is a follow-up to the detector library, not a hole here.
-- **No tool-argument screening.** The harness's text detectors adapt to the prompt,
-  the output and a tool *result*; tool *arguments* are a structured mapping with no
-  text adapter. Screening them needs a bespoke, non-shipped adapter — out of scope.
 - **No `approve` verdict.** The harness tool guard can defer a call for human
   approval. AgenticOS already has that: the approval gate (`approval/`) parks a run
   at `AWAITING_APPROVAL` per tool. A second, rule-driven path to the same mechanism

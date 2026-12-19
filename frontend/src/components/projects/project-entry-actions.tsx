@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FolderInput, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Download, FolderInput, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   Button,
@@ -32,13 +32,16 @@ export function ProjectEntryActions({
   folders,
   onMove,
   onRemove,
+  onDownload,
 }: {
   path: string;
   folders: string[];
   onMove: (source: string, destination: string) => Promise<void>;
   onRemove?: (path: string) => void;
+  onDownload?: () => void;
 }) {
   const t = useTranslations("projects.fileManager");
+  const tf = useTranslations("files");
   const segments = path.split("/").filter(Boolean);
   const normalized = segments.join("/");
   const name = segments.at(-1) ?? path;
@@ -66,7 +69,13 @@ export function ProjectEntryActions({
             <MoreHorizontal className="h-4 w-4" aria-hidden />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="touch:[&_[role=menuitem]]:min-h-11">
+          {onDownload && (
+            <DropdownMenuItem className="sm:hidden" onSelect={onDownload}>
+              <Download aria-hidden />
+              {tf("download")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() => {
               setMode("rename");

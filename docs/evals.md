@@ -257,6 +257,10 @@ That role is read again before each case. When the starter has left the
 organization, lost access to the agent or the dataset, or had their key revoked,
 the run fails before it answers another case.
 
+An agent with a [completion check](reference/capabilities.md#completion-check) is
+checked in its evals too, so a case's run carries the same review rounds and may
+be recorded as partial.
+
 Each case runs **isolated**, as [Environments](environments.md#in-an-eval)
 describes: a tool with a test connection on the run's environment runs against
 it, a read of this deployment's own data runs on the normal connection, and
@@ -305,7 +309,7 @@ provider allows the organization.
 Cancelling (`POST /api/v1/eval-runs/{id}/cancel`, by whoever started it or
 anyone who may edit the agent) stops what has not started: cases already running
 finish and are kept, and no other case starts. Cancelling a run's job in
-**Admin** → **Background jobs** before a worker took it cancels the run the
+**Admin** → **System** → **Background jobs** before a worker took it cancels the run the
 same way, within seconds.
 
 A run its worker cannot finish - the database lost mid-run, say - ends `failed`
@@ -639,6 +643,10 @@ threshold and how it last came out. Opening one lists every result, why it fell
 short, the cases that broke and a link to the eval run behind it; that run's
 page names the suite that started it.
 
+The suite list and detail return `owner_email` only to readers with
+`members:view`. Other readers can still see the suites they have access to,
+with `null` in that field.
+
 ### When a suite runs { #when-a-suite-runs }
 
 Any combination of:
@@ -694,6 +702,8 @@ minimum the pass rate misses even were every undecided case to pass. It names
 the cases left undecided.
 
 A guardrail block is graded as a refusal, including its recorded reason; content withheld by an output guardrail is not scored. Waiting for approval or a person's answer, cancellation and an unfinished run leave a case incomplete. A failed run, a stopped loop or a step limit counts as a crash. The crash count records first answers independently of the settled majority: any such crash fails a suite even if reruns pass or tie.
+
+An isolated case never waits for a person: an approval or a question that reaches the end of a step, in the agent or in any delegate, is settled inside the run: the approval is refused in the words the isolation guard uses, the question is told that nobody can answer it, and the answer is graded with that in it.
 
 A guard holds its judge publication as well as its dataset and scoring. Republishing the judge does not change guard runs or their rescoring. Moving that pin needs `promotions:override` and records the old and new judge versions in `agent.environment_guards_changed`. A missing pinned judge leaves grading incomplete; it never falls back to a new publication. After upgrade, old runs without a recorded judge pin cannot open a guard.
 

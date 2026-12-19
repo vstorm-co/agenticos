@@ -53,7 +53,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.secrets = [secret()];
   state.create = { mutate: vi.fn(), isPending: false };
-  state.permissions = [Perm.secretsEdit];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
 });
 
 describe("the tracing card", () => {
@@ -134,12 +134,6 @@ describe("the tracing card", () => {
       expect.anything(),
     );
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ token_secret_id: "s-new" }));
-  });
-
-  it("says the spec keeps a reference once there is something to pick", () => {
-    mount();
-
-    expect(screen.getByText(/never the token/)).toBeInTheDocument();
   });
 
   it("locks the service name and environment until a token is chosen", () => {

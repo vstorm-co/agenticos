@@ -31,6 +31,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 
 from app.agents.spec import CapabilityBindingSpec, StarterIcon, StarterIcons, StarterTitles
+from app.core.permissions import Scope
 from app.db.locks import LockScope, hold_subject_shared
 from app.db.models.agent import Agent, AgentKind, AgentStatus, AgentVersion
 from app.db.models.agent_environment import AgentEnvironment
@@ -39,8 +40,8 @@ from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.context import ContextFile
 from app.db.models.organization_assistant import OrganizationAssistant
 from app.db.models.project import Project
-from app.db.models.resource_grant import Visibility
 from app.db.models.skill import Skill, SkillResource
+from app.repositories._visibility import visible_to_caller
 from app.schemas.agent import PublishedCodingAgent
 
 
@@ -99,6 +100,17 @@ async def list_live(db: AsyncSession, *, organization_id: UUID) -> list[Agent]:
         select(Agent).where(
             Agent.organization_id == organization_id,
             Agent.status != AgentStatus.ARCHIVED.value,
+        )
+    )
+    return list(result.scalars().all())
+
+
+async def list_archived(db: AsyncSession, *, organization_id: UUID) -> list[Agent]:
+    """Every archived agent of the organization."""
+    result = await db.execute(
+        select(Agent).where(
+            Agent.organization_id == organization_id,
+            Agent.status == AgentStatus.ARCHIVED.value,
         )
     )
     return list(result.scalars().all())
@@ -259,7 +271,7 @@ def _visible_clauses(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool,
     include_archived: bool,
@@ -289,25 +301,17 @@ def _visible_clauses(
                 Agent.id.in_(archive_shared_ids),
             )
         )
-    if shared_with_me:
-        where.append(
-            and_(
-                or_(
-                    Agent.visibility == Visibility.ORG.value,
-                    Agent.id.in_(shared_ids) if shared_ids else false(),
-                ),
-                # IS DISTINCT FROM, not !=: an ownerless row is not the caller's.
-                Agent.owner_user_id.is_distinct_from(user_id),
-            )
+    where.append(
+        visible_to_caller(
+            Agent.owner_user_id,
+            Agent.visibility,
+            Agent.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
+            shared_with_me=shared_with_me,
         )
-    elif not see_all:
-        where.append(
-            or_(
-                Agent.owner_user_id == user_id,
-                Agent.visibility == Visibility.ORG.value,
-                Agent.id.in_(shared_ids) if shared_ids else false(),
-            )
-        )
+    )
     return where
 
 
@@ -316,7 +320,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     include_archived: bool = False,
@@ -332,8 +336,7 @@ async def list_visible(
     """Agents this member may see, with a total count.
 
     Args:
-        see_all: True when the role reaches the whole organization; the
-            ownership predicate is then skipped entirely.
+        view_scope: How far the caller may see before explicit grants.
         shared_ids: Agent ids explicitly shared with this member.
         shared_with_me: Narrow to rows deliberately shared with the caller -
             org-visible or explicitly granted, and not their own. Applied
@@ -352,7 +355,7 @@ async def list_visible(
     where = _visible_clauses(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         include_archived=include_archived,
@@ -382,7 +385,7 @@ async def list_visible_labels(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     shared_with_me: bool = False,
     include_archived: bool = False,
@@ -401,7 +404,7 @@ async def list_visible_labels(
     where = _visible_clauses(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=shared_with_me,
         include_archived=include_archived,
@@ -525,6 +528,23 @@ async def published_capabilities(
             for binding in _CAPABILITY_BINDINGS.validate_python([] if raw is None else raw)
             if binding.enabled
         ]
+        for version_id, raw in result.all()
+    }
+
+
+async def published_bindings(
+    db: AsyncSession, *, version_ids: Sequence[UUID]
+) -> dict[UUID, list[CapabilityBindingSpec]]:
+    """Each frozen version's capability bindings, never its editable draft's."""
+    if not version_ids:
+        return {}
+    result = await db.execute(
+        select(AgentVersion.id, AgentVersion.spec["capabilities"]).where(
+            AgentVersion.id.in_(list(version_ids))
+        )
+    )
+    return {
+        version_id: _CAPABILITY_BINDINGS.validate_python([] if raw is None else raw)
         for version_id, raw in result.all()
     }
 
@@ -737,6 +757,29 @@ async def list_current_versions(db: AsyncSession) -> list[tuple[Agent, AgentVers
         .order_by(Agent.organization_id, Agent.slug)
     )
     return list(result.all())
+
+
+async def pinning_callers(
+    db: AsyncSession, *, agent_id: UUID, organization_id: UUID
+) -> list[tuple[Agent, AgentVersion]]:
+    """Live agents whose current published version pins `agent_id` as a delegate.
+
+    Each is paired with that version. A containment test on the frozen spec's
+    `subagents` list, so a draft that pins it but was never published is not a
+    caller: nothing runs it yet.
+    """
+    result = await db.execute(
+        select(Agent, AgentVersion)
+        .join(AgentVersion, AgentVersion.id == Agent.current_version_id)
+        .where(
+            Agent.organization_id == organization_id,
+            Agent.status != AgentStatus.ARCHIVED.value,
+            Agent.id != agent_id,
+            AgentVersion.spec["subagents"].contains([{"agent_id": str(agent_id)}]),
+        )
+        .order_by(Agent.name, Agent.id)
+    )
+    return list(result.tuples().all())
 
 
 async def list_environment_versions(db: AsyncSession) -> list[tuple[Agent, AgentVersion]]:
@@ -1400,7 +1443,7 @@ async def delegation_candidates(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     after: UUID | None,
     limit: int = 100,
@@ -1408,7 +1451,7 @@ async def delegation_candidates(
     where = _visible_clauses(
         organization_id=organization_id,
         user_id=user_id,
-        see_all=see_all,
+        view_scope=view_scope,
         shared_ids=shared_ids,
         shared_with_me=False,
         include_archived=False,

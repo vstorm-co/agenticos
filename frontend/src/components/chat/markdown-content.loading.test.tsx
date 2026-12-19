@@ -21,3 +21,10 @@ it("treats pending content as text rather than executable markup", () => {
   expect(container.querySelector("img")).toBeNull();
   expect(screen.getByText(/<img src=x/)).toBeVisible();
 });
+
+it("keeps approval link destinations visible and inert while the renderer loads", () => {
+  render(<MarkdownContent content="See [report](https://example.test/report)" inertLinks />);
+
+  expect(screen.getByText("https://example.test/report")).toBeVisible();
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+});

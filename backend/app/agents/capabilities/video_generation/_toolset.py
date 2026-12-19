@@ -20,8 +20,12 @@ parameter with nothing to choose is not offered at all.
 **The budget is asked before the job is submitted, with the clip's price.** Video
 is sold per second at a rate set by the resolution, so a clip's cost is known in
 advance - at the model's longest where the model decides its own length - and a
-run is refused one that would carry it past a cap. What it cost is booked after,
-by the length the provider reports where it reports one.
+run is refused one that would carry it past a cap. What it cost is booked after:
+the provider's own settled bill where it states one (Giky's `billed_usd`), else
+the price by the length the provider reports where it reports one. A settled bill
+stands even when the clip then cannot be fetched. An estimate is never taken for a
+settlement: a provider that has not settled leaves the bill unknown, and the clip
+is booked at its price.
 
 **Whose mistake decides the shape of a failure** (`_failures.py`). A prompt, a
 length, a ratio or an image the model can fix is steered, as is a provider that
@@ -29,7 +33,10 @@ is down. A refused key, a spent budget, a content-policy refusal and a job past
 the binding's time limit are returned: the model cannot fix the first two, a
 retry prompt on a refusal invites it to look for a way around one, and a retry of
 a slow job is a second bill. A job past its time limit is still booked, at its
-estimate: the provider may finish it and bill it after the call has given up.
+estimate: the provider may finish it and bill it after the call has given up -
+unless the provider confirmed cancelling it before any charge. So is a job whose
+status read the provider refused after taking it, and it is answered rather than
+steered: the job may still be made and billed.
 """
 
 import asyncio
@@ -62,6 +69,7 @@ from app.services.video_generation import (
     VideoFailure,
     VideoProviderError,
     generate_video,
+    prompt_sendable,
 )
 from app.services.video_models import by_provider, price_per_second
 
@@ -246,6 +254,10 @@ def build_video_toolset(
             return steer(ctx, "Video generation has no API key configured.")
         if not prompt.strip():
             return steer(ctx, "`prompt` is empty. Describe the shot to make.")
+        if not prompt_sendable(prompt):
+            return steer(
+                ctx, "`prompt` holds a character that cannot be sent. Write it again in plain text."
+            )
         entry = by_provider(settings.provider)
         model = entry.model(settings.model) if entry is not None else None
         if entry is None or model is None:
@@ -307,6 +319,8 @@ def build_video_toolset(
             # How far the job got, as the client reports it: what the provider may
             # bill no longer depends on whether a clip comes back.
             stages: set[str] = set()
+            # The provider's settled bill, told before the clip is fetched.
+            settled: list[Decimal] = []
             try:
                 clip = await generate_video(
                     entry,
@@ -320,33 +334,37 @@ def build_video_toolset(
                     audio=sound,
                     first_frame=frame,
                     reached=stages.add,
+                    billed=settled.append,
                     base_url=settings.base_url,
                 )
             except asyncio.CancelledError:
                 # The run went away - a person pressed stop, a call hung up - while
                 # the provider had the job. It may still finish and bill it, so its
-                # estimate is booked, or the next clip would spend the same money.
-                if stages & {"sent", "submitted"}:
-                    record_ambient_cost(ledger_name, estimate)
+                # estimate is booked, or the next clip would spend the same money -
+                # unless the provider confirmed cancelling it before any charge.
+                if stages & {"sent", "submitted"} and "withdrawn" not in stages:
+                    record_ambient_cost(ledger_name, settled[-1] if settled else estimate)
                 raise
             except VideoProviderError as exc:
                 if "made" in stages:
                     # Finished and billed; only fetching the clip failed. Booked, and
                     # answered rather than retried: a second attempt is a second bill.
-                    record_ambient_cost(ledger_name, estimate)
+                    record_ambient_cost(ledger_name, settled[-1] if settled else estimate)
                     return (
                         "Not delivered: the video was made and billed, but it could not be "
                         "fetched from the provider. Tell the user rather than trying again - a "
                         "second attempt is billed again."
                     )
                 if "sent" in stages:
-                    # The request may have reached the provider with nothing to say
-                    # whether a job came of it, so it is treated as one that did.
+                    # The provider may have the job with nothing to say what became of
+                    # it - the request went unanswered, or a status read was refused -
+                    # so it is treated as one that will be made and billed.
                     record_ambient_cost(ledger_name, estimate)
                     return (
-                        "Not confirmed: the request reached the video provider, but its answer "
-                        "was lost, so the video may still be made and billed. Tell the user "
-                        "rather than trying again - a second attempt may be billed again."
+                        "Not confirmed: the request reached the video provider, but no answer "
+                        "says what became of it, so the video may still be made and billed. "
+                        "Tell the user rather than trying again - a second attempt may be "
+                        "billed again."
                     )
                 match exc.failure:
                     case VideoFailure.CREDENTIALS:
@@ -357,13 +375,14 @@ def build_video_toolset(
                     case VideoFailure.TIMED_OUT:
                         # Submitted and not cancelled in time, so possibly billed: an
                         # estimate booked is a cap held, where nothing booked would let
-                        # the next clip spend the same money again.
-                        if "submitted" in stages:
+                        # the next clip spend the same money again. A cancel the
+                        # provider confirmed was never charged.
+                        if "submitted" in stages and "withdrawn" not in stages:
                             record_ambient_cost(ledger_name, estimate)
                         return (
                             f"Not made: the video was not ready within {settings.timeout_seconds} "
-                            "seconds. Tell the user rather than trying again - a second attempt is "
-                            "billed again."
+                            "seconds. Tell the user rather than trying again - another attempt is "
+                            "billed as a new video."
                         )
                     case VideoFailure.POLICY:
                         return (
@@ -382,9 +401,11 @@ def build_video_toolset(
                 if clip.seconds is not None and math.isfinite(clip.seconds) and clip.seconds > 0
                 else priced_seconds
             )
-            record_ambient_cost(
-                ledger_name, None if price is None else price * Decimal(str(made_seconds))
-            )
+            if settled:
+                cost = settled[-1]
+            else:
+                cost = None if price is None else price * Decimal(str(made_seconds))
+            record_ambient_cost(ledger_name, cost)
             stored = await store_generated(ctx, clip.data, filename="video.mp4", slot=slot)
             return GeneratedVideo(
                 filename=stored.filename,

@@ -41,10 +41,15 @@ export function DashboardHeader({
   const now = useLocalClock();
   const greeting = now === null ? "night" : partOfDay(now.getHours());
   const name = firstName(user?.full_name, user?.email);
+  const salutation = name === null ? t(greeting) : t(`${greeting}Named`, { name });
   return (
     <PageHeader
-      className="mb-4 [&>div>p]:line-clamp-2 [&>div>p]:min-h-[2lh]"
+      // On a phone the action sits beside the greeting rather than on a row of
+      // its own under the summary.
+      className="mb-4 max-md:[&_.page-actions]:order-none [&>div>p]:line-clamp-2"
+      compactTitle={salutation}
       descriptionMode="summary"
+      help={t("help")}
       title={
         <span className="flex flex-col">
           <span className="text-muted-foreground text-sm font-normal">
@@ -55,7 +60,7 @@ export function DashboardHeader({
                 month: "long",
               }).format(now)}
           </span>
-          <span>{name === null ? t(greeting) : t(`${greeting}Named`, { name })}</span>
+          <span>{salutation}</span>
         </span>
       }
       description={description}

@@ -125,6 +125,33 @@ async def test_a_parser_outside_the_offering_never_reaches_the_service(
     assert response.status_code == 422
 
 
+async def test_a_chunking_strategy_outside_the_offering_never_reaches_the_service(
+    client: AsyncClient,
+) -> None:
+    """An unknown name would otherwise be chunked as `recursive` with nothing to say so."""
+    with patch(f"{_FACADE}.analyze_document", new=AsyncMock()) as called:
+        response = await client.post(
+            f"{_V1}/ml/documents/analyze",
+            files={"file": ("notes.pdf", b"%PDF", "application/pdf")},
+            data={"chunking_strategy": "structure"},
+        )
+
+    assert response.status_code == 422
+    called.assert_not_awaited()
+
+
+async def test_the_structured_chunking_strategy_is_offered(client: AsyncClient) -> None:
+    with patch(f"{_FACADE}.analyze_document", new=AsyncMock(return_value=_document())) as called:
+        response = await client.post(
+            f"{_V1}/ml/documents/analyze",
+            files={"file": ("notes.pdf", b"%PDF", "application/pdf")},
+            data={"chunking_strategy": "structured"},
+        )
+
+    assert response.status_code == 200
+    assert called.await_args.kwargs["chunking_strategy"] == "structured"
+
+
 async def test_recognition_passes_the_language_and_the_named_server_through(
     client: AsyncClient,
 ) -> None:

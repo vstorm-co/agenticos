@@ -4,11 +4,13 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { roleChoice } from "@/lib/assignable-roles";
 import { apiClient } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/api-error";
+import { isNetworkFailure, permissionsInvalidator } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
-import type { OrganizationMember, OrganizationMemberList, OrgRole } from "@/types";
+import type { OrganizationMember, OrganizationMemberList } from "@/types";
 
 /** The largest page the route serves - `limit` is capped at 100. */
 const PAGE = 100;
@@ -78,11 +80,11 @@ export function useMembers(orgId: string) {
   }, [queryClient, orgId]);
 
   const changeRole = useCallback(
-    async (userId: string, role: OrgRole) => {
+    async (userId: string, roleKey: string) => {
       try {
         const updated = await apiClient.patch<OrganizationMember>(
           `/orgs/${orgId}/members/${userId}`,
-          { role },
+          roleChoice(roleKey),
         );
         writeCache((prev) => ({
           ...prev,
@@ -92,12 +94,13 @@ export function useMembers(orgId: string) {
               : m,
           ),
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("roleUpdated"));
       } catch {
         toast.error(t("failedRole"));
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   const removeMember = useCallback(
@@ -108,6 +111,7 @@ export function useMembers(orgId: string) {
           items: prev.items.filter((m) => m.user_id !== userId),
           total: prev.total - 1,
         }));
+        await queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) });
         toast.success(t("memberRemoved"));
         return true;
       } catch {
@@ -115,35 +119,44 @@ export function useMembers(orgId: string) {
         return false;
       }
     },
-    [orgId, writeCache, t],
+    [orgId, queryClient, writeCache, t],
   );
 
   const transferOwnership = useCallback(
     async (userId: string): Promise<boolean> => {
+      const forgetPermissions = permissionsInvalidator();
+      const resetPermissions = async () => {
+        await forgetPermissions();
+        // Before the organization selection settles, usePermissions uses "current".
+        await Promise.all(
+          [orgId, "current"].map((id) =>
+            queryClient.resetQueries({ queryKey: qk.organizations.permissions(id) }),
+          ),
+        );
+      };
       try {
         await apiClient.post(`/orgs/${orgId}/transfer-ownership`, { new_owner_user_id: userId });
-        // Two roles moved, the caller's among them: the member list, the caller's
-        // permissions, the organizations list and the deployment admin's views of
-        // this organization and of both people all answer differently now. The
-        // caller's permissions are reset rather than invalidated, so a failed
-        // re-read leaves no Owner controls.
-        await Promise.all([
-          queryClient.resetQueries({ queryKey: qk.organizations.permissions(orgId) }),
-          queryClient.invalidateQueries({ queryKey: qk.organizations.all() }),
-          queryClient.invalidateQueries({ queryKey: qk.admin.organizations({}) }),
-          queryClient.invalidateQueries({ queryKey: qk.admin.organizationDetail(orgId) }),
-          ...[callerId, userId]
-            .filter((person) => person !== undefined)
-            .map((person) =>
-              queryClient.invalidateQueries({ queryKey: qk.admin.userDetail(person) }),
-            ),
-        ]);
-        toast.success(t("ownershipTransferred"));
-        return true;
       } catch (error) {
+        // A lost response can mean a committed transfer.
+        if (isNetworkFailure(error)) await resetPermissions();
         toast.error(getErrorMessage(error, tErrors));
         return false;
       }
+      await Promise.all([
+        resetPermissions(),
+        queryClient.invalidateQueries({ queryKey: qk.organizations.members(orgId) }),
+        queryClient.invalidateQueries({ queryKey: qk.organizations.roleCatalog(orgId) }),
+        queryClient.invalidateQueries({ queryKey: qk.organizations.list() }),
+        queryClient.invalidateQueries({ queryKey: qk.admin.organizations({}) }),
+        queryClient.invalidateQueries({ queryKey: qk.admin.organizationDetail(orgId) }),
+        ...[callerId, userId]
+          .filter((person) => person !== undefined)
+          .map((person) =>
+            queryClient.invalidateQueries({ queryKey: qk.admin.userDetail(person) }),
+          ),
+      ]);
+      toast.success(t("ownershipTransferred"));
+      return true;
     },
     [orgId, callerId, queryClient, t, tErrors],
   );

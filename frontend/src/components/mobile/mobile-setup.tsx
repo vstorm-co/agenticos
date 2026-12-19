@@ -28,6 +28,7 @@ import { useAgents } from "@/hooks/use-agents";
 import { useTenantId } from "@/hooks/use-organizations";
 import { useAuthStore } from "@/stores";
 import { isMobileShell } from "@/lib/desktop/shell";
+import { DIALOG_BODY, DIALOG_COLUMN } from "@/lib/dialog-sizes";
 import { mobileSettings } from "@/lib/mobile/settings";
 import { iphonePush } from "@/lib/mobile/apns";
 import { phonePushStatus } from "@/lib/mobile/push";
@@ -164,7 +165,7 @@ export function MobileSetupPanel() {
   const shell = useShell();
   const t = useTranslations("mobile.setup");
   return isMobileShell(shell) ? (
-    <SectionCard title={t("title")}>
+    <SectionCard framed title={t("title")}>
       <Panel platform={shell.platform} />
     </SectionCard>
   ) : null;
@@ -221,13 +222,15 @@ function Gate({ platform }: { platform: string }) {
         if (!value) close();
       }}
     >
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent mobilePresentation="sheet" className={DIALOG_COLUMN}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("welcome")}</DialogDescription>
         </DialogHeader>
-        <Panel platform={platform} />
-        <DialogFooter>
+        <div className={DIALOG_BODY}>
+          <Panel platform={platform} />
+        </div>
+        <DialogFooter className="shrink-0">
           <Button variant="outline" asChild onClick={close}>
             <Link href="/settings/mobile">{t("settings")}</Link>
           </Button>

@@ -37,8 +37,14 @@ test.describe("voice provider catalog", () => {
       "Scribe v3",
     );
     await page.screenshot({ path: testInfo.outputPath("elevenlabs-scribe.png"), fullPage: true });
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    // Nothing is saved until the page's save bar says so: the choice only made
+    // the page unsaved, and Discard in that bar puts the stored provider back
+    // and takes the bar away again.
+    const unsaved = page.getByRole("region", { name: "Unsaved changes", exact: true });
+    await expect(unsaved.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+    await unsaved.getByRole("button", { name: "Discard", exact: true }).click();
     await expect(provider).toHaveText(previous);
+    await expect(unsaved).toHaveCount(0);
   });
 });
 
@@ -60,7 +66,11 @@ async function expectGeometry(first: Locator, second: Locator, touch: boolean): 
       const bounds = await first.boundingBox();
       return bounds ? Math.round(bounds.height * 100) / 100 : 0;
     })
-    .toBeGreaterThanOrEqual(touch ? 44 : 40);
+    // 40px on a phone too: form controls keep their desktop size there now, as
+    // buttons do (a button's 44px touch area is an invisible ring round it). What
+    // a touch layout has to hold is that the help text beside a field does not
+    // shrink it or push its neighbour out of line, which the poll above checks.
+    .toBeGreaterThanOrEqual(40);
 }
 
 for (const touch of [false, true]) {

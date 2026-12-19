@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Globe } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -55,7 +54,6 @@ function PublicLiveDataSwitch({ org }: { org: Organization }) {
   return (
     <div data-tour="org-public-live-data">
       <ServiceCard
-        icon={Globe}
         action={
           <Switch
             checked={org.public_live_data}
@@ -67,7 +65,7 @@ function PublicLiveDataSwitch({ org }: { org: Organization }) {
         title={t("publicLiveData")}
         description={t("publicLiveDataDescription")}
       >
-        <p className="text-muted-foreground text-xs leading-relaxed">{t("publicLiveDataHint")}</p>
+        <p className="text-muted-foreground text-[13px] leading-5">{t("publicLiveDataHint")}</p>
       </ServiceCard>
       <ConfirmDialog
         open={asking}

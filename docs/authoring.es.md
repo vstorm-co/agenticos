@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f5be95ac2f"
+source_sha: "687510422f79"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -39,7 +39,10 @@ agent de los últimos 30 días:
 - runs que fallaron, alcanzaron un budget o fueron bloqueados por un guardrail;
 - respuestas valoradas positivamente, como contraste.
 
-Un run sin valorar que salió bien no dice nada y no se lee. Tampoco una prueba
+Un [resultado posterior](#outcomes) cuenta como una valoración: uno `bad` con las
+respuestas valoradas negativamente, con su etiqueta y nota leídas como su
+comentario, uno `good` como contraste. Un run sin valorar que salió bien no dice
+nada y no se lee. Tampoco una prueba
 del panel de pruebas del Builder ni el run de un delegado.
 
 El asistente integrado no tiene herramientas. Un agent auxiliar elegido en su
@@ -55,6 +58,24 @@ Cuando hay más que leer de lo que cabe en una petición, los runs se leen prime
 en grupos y las sugerencias se escriben a partir de lo que mostró cada grupo.
 
 Si se elimina la cuenta de una persona cuyos datos sirven como evidencia mientras trabaja el modelo, se descarta todo el resultado generado, incluidos los resúmenes, los contenidos propuestos y las entradas y salidas del modelo registradas por el ayudante. La solicitud termina con una explicación y puede iniciarse de nuevo con evidencias actuales. Los costes ya incurridos siguen registrados.
+
+### Resultados informados después { #outcomes }
+
+Si una respuesta funcionó a menudo solo se sabe después del run: el cliente
+respondió, el trato se cerró, el correo rebotó. Infórmalo con
+`POST /runs/{run_id}/outcomes` - una `label` como `deal_won`, un `verdict` entre
+`good`, `bad` o `neutral` y, opcionalmente, `value`, `note` y cuándo ocurrió - o
+deja que un agent lo informe con la herramienta de la plataforma
+`report_run_outcome`. Ambos necesitan `runs:view` y `agents:run`, así que una
+clave de solo lectura no puede escribir evidencia, y un run que sigue en marcha se
+rechaza. Informar de nuevo la misma etiqueta la reemplaza, así que un sistema que
+reintenta no cuenta dos veces; un run admite como máximo 20 etiquetas.
+
+Un resultado `bad` se lee entonces aquí, y un caso guardado de esa respuesta con
+**Añadir al dataset** lo toma como nota cuando nadie comentó la respuesta; las
+evals de ese dataset se miden contra él. El detalle del run en Activity lista sus
+resultados. Una nota son las palabras de quien informa: su exportación de datos
+la incluye, y borrar a esa persona la elimina allí donde se copió.
 
 ### Cada cita se comprueba { #every-quote-is-checked }
 
@@ -221,7 +242,7 @@ refiere, nunca un identificador.
 | Modelo | Cambiar el perfil de modelo |
 | Ajustes del modelo | Fijar la temperatura, top-p, el máximo de tokens, el timeout o las llamadas paralelas a herramientas |
 | Límite de pasos | Fijar `max_steps` |
-| Capabilities | Añadir o quitar una, o cambiar sus ajustes - solo donde los ajustes tratan únicamente de calidad, como cuánto conocimiento recuperar o cuándo compactar; los ajustes que llegan a una URL, un dominio, una conexión, un proveedor o datos personales nunca cambian, y Subagents nunca se añade ni se reconfigura. Una capability cuyas herramientas llegan más allá del despliegue - a la web, a un navegador o un escritorio, a un canal de mensajería o un teléfono, a un servicio montado, a un sandbox, a un workflow o a otro agent - nunca se añade. Una salvaguarda - Guardrails - solo se puede añadir: nunca quitar ni reconfigurar, se nombre como se nombre en la sugerencia |
+| Capabilities | Añadir o quitar una, o cambiar sus ajustes - solo donde los ajustes tratan únicamente de calidad, como cuánto conocimiento recuperar o cuándo compactar; los ajustes que llegan a una URL, un dominio, una conexión, un proveedor o datos personales nunca cambian, y Subagents nunca se añade ni se reconfigura. Una capability cuyas herramientas llegan más allá del despliegue - a la web, a un navegador o un escritorio, a un canal de mensajería o un teléfono, a un servicio montado, a una cuenta nativa como Gmail o Teams, a un sandbox, a un workflow o a otro agent - nunca se añade. Una salvaguarda - Guardrails - solo se puede añadir: nunca quitar ni reconfigurar, se nombre como se nombre en la sugerencia |
 | Aprobación | Hacer que una capability o una de sus herramientas pregunte antes |
 | Especialistas | Reescribir la descripción de un [especialista](reference/capabilities.md#delegation) integrado |
 | Bases de conocimiento | Vincular o desvincular una |
@@ -335,7 +356,7 @@ cambio a un skill como para un archivo.
 
 ## Describir un agent nuevo { #describing-a-new-agent }
 
-La acción **Create with Architect** del diálogo abre el widget del [Architect](console.md#the-assistant), sin enviar un prompt ni crear un agent. Describe lo que necesitas en esa conversación; el Architect pregunta antes de crear un draft normal.
+La acción **Create with AgenticOS** del diálogo abre un chat nuevo con AgenticOS con una petición para crear un agent escrita en el cuadro de mensaje, sin enviar nada. Describe lo que necesitas en esa conversación; AgenticOS pregunta antes de crear un draft normal. **Make an agent of this** y **Make a skill of this** bajo un turno del chat, y las tarjetas de agent de las sugerencias y propuestas de configuración, abren el mismo chat con su petición escrita.
 
 ## Coste y budget { #cost-and-budget }
 
@@ -643,17 +664,20 @@ sin avances durante una hora falla como `stalled` y se puede reintentar.
 Por defecto, el juez del dataset califica las variantes con su propio modelo;
 `grading_model_profile_id` las califica en su lugar con un modelo más barato o
 local. La comprobación después de **Changes** siempre la califica el juez del
-dataset. Las respuestas
-de una variante no son ejecuciones de eval: no aparecen en la pestaña **Evals** ni
-en las comparaciones, y la sesión muestra lo que costaron. Los trabajos de la
-búsqueda se ejecutan de uno en uno por organización, sin ocupar los huecos de las
-ejecuciones de eval. Buscar en el contenido de un skill aún no está disponible.
+dataset. Las respuestas de una variante no son ejecuciones de eval: no aparecen en
+la pestaña **Evals** ni en las comparaciones, y la sesión muestra lo que costaron.
+
+Los trabajos de la búsqueda se ejecutan de uno en uno por organización, sin ocupar
+los huecos de las ejecuciones de eval, y la búsqueda de un skill comparte ese mismo
+hueco. El contenido de un skill se busca igual, con un agente de su línea
+respondiendo: vea [Buscar variantes de un
+skill](skills.md#searching-variants-of-a-skill).
 
 ### Proponer un skill nuevo { #proposing-a-new-skill }
 
 El asistente puede proponer **Worth creating a skill** cuando un procedimiento reutilizable aparece en al menos tres respuestas distintas de las evidencias. Cada cita debe figurar en la respuesta misma; los comentarios no demuestran por sí solos un procedimiento repetido. La tarjeta muestra nombre, descripción, contenido completo, motivo y citas verificadas. Una evaluación vincula un skill temporal solo al candidato: no crea ningún registro ni versión publicada.
 
-**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:edit` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
+**Accept** crea el skill privado y lo vincula al borrador del agente en la misma transacción. Requiere `skills:create` y acceso de edición al agente. Sin permiso de creación se puede leer y comprobar la propuesta, pero Accept queda deshabilitado y explica el motivo. **Dismiss** no crea nada. **Undo** elimina el vínculo y conserva el skill independiente; una nueva aceptación lo reutiliza solo si conserva su nombre y contenido. Los skills contienen instrucciones y no conceden herramientas. El acceso adicional necesita propuestas independientes verificadas por la política; las herramientas de escritura requieren aprobación.
 
 Un procedimiento que procede de menos de tres respuestas distintas no se propone como sugerencia. Espera en **To review**, en el grupo New skills, con su texto completo. **Dismiss** lo pasa a **Decided** y Deshacer lo devuelve. **Create skill** abre una vista previa: el nombre, la descripción y el contenido se pueden editar, y un aviso indica en cuántas respuestas se basa. **Create skill** en la vista previa crea el skill en la biblioteca y lo vincula al borrador del agente, nunca a una versión publicada. Requiere los mismos permisos que Accept y no llama a ningún modelo. Un segundo clic devuelve el skill ya creado.
 

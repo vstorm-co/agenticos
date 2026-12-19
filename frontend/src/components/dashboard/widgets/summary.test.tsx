@@ -57,7 +57,22 @@ describe("the summary strip", () => {
     // donut two rows below it cannot print different percentages of one window.
     // Excluding them would read 30 of 36, or 83%.
     expect(screen.getByText("75%")).toBeVisible();
-    expect(screen.getByText("of 40 runs")).toBeVisible();
+    expect(screen.getByText(/of 40 runs/)).toBeVisible();
+    // The failures are named beside the share, and lead to them.
+    expect(screen.getByRole("link", { name: "6 failed" }).getAttribute("href")).toContain(
+      "status=problems",
+    );
+  });
+
+  it("does not count a partial answer as a clean completion", () => {
+    withUsage({
+      ...USAGE,
+      partial_runs: 10,
+    } as unknown as UsageStats);
+    renderWidget(<SummaryWidget title="At a glance" hint="" period={PERIOD} />);
+
+    // 30 completed, 10 of them partial, of 40 runs.
+    expect(screen.getByText("50%")).toBeVisible();
   });
 
   it("reads the window's cost and people rather than asking for them again", () => {

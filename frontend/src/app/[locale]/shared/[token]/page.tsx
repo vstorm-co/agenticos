@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Bot, Lock, UserRound } from "lucide-react";
+import { Lock, UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { DraftCardView } from "@/components/chat/draft-card";
 import { MarkdownContent } from "@/components/chat/markdown-content";
 import { SharedVisuals, type SharedVisual } from "@/components/chat/shared-visuals";
+import { AvatarFace } from "@/components/ui/avatar-face";
 import { ChatIcon } from "@/components/icons/product-icons";
 import { AgenticosAttribution } from "@/components/shared/agenticos-attribution";
 import type { DraftCard } from "@/lib/drafts";
@@ -100,16 +101,21 @@ export default async function SharedConversationPage({ params }: SharedConversat
           <ol className="min-w-0 space-y-6 sm:space-y-8">
             {messages.map((msg) => {
               const isUser = msg.role === "user";
-              const Speaker = isUser ? UserRound : Bot;
               return (
                 <li
                   key={msg.id}
                   className={cn("flex min-w-0 flex-col gap-2.5", isUser && "items-end")}
                 >
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full">
-                      <Speaker className="size-3.5" aria-hidden />
-                    </span>
+                    {isUser ? (
+                      <span className="bg-muted text-muted-foreground grid size-7 shrink-0 place-items-center rounded-full">
+                        <UserRound className="size-3.5" aria-hidden />
+                      </span>
+                    ) : (
+                      // Agents are faces everywhere else. A public link carries
+                      // no agent handle, so every shared answer gets one face.
+                      <AvatarFace seed="agent" className="size-7 shrink-0" />
+                    )}
                     <span className="text-sm font-medium">
                       {isUser ? t("sharedConversationUser") : chat("agent")}
                     </span>

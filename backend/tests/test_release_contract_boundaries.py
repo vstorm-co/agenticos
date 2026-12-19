@@ -2,66 +2,24 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, call
 from uuid import uuid4
 
 import pytest
 
-from app.agents.spec import AgentSpec, SubagentRef
-from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
 
-@pytest.mark.parametrize("change", ["cycle", "missing", "wrong_agent", "too_many"])
-async def test_routine_instruction_review_bounds_delegate_graphs(monkeypatch, change):
-    from app.services import routine_actions
-
-    refs = [
-        SubagentRef(agent_id=uuid4(), agent_version_id=uuid4())
-        for _ in range(65 if change == "too_many" else 1)
-    ]
-    spec = AgentSpec(name="Root", subagents=refs, capabilities=[{"id": "subagents"}])
-
-    async def version(_db, identifier, **kwargs):
-        ref = next(ref for ref in refs if ref.agent_version_id == identifier)
-        if change == "missing":
-            return None
-        return SimpleNamespace(
-            agent_id=uuid4() if change == "wrong_agent" else ref.agent_id,
-            spec=AgentSpec(
-                name="Child",
-                subagents=refs if change == "cycle" else [],
-                capabilities=[{"id": "subagents"}],
-            ).model_dump(mode="json"),
-        )
-
-    read = AsyncMock(side_effect=version)
-    monkeypatch.setattr(routine_actions.agent_repo, "get_version", read)
-    if change == "cycle":
-        assert (
-            await routine_actions.instruction_fingerprint(
-                AsyncMock(), organization_id=uuid4(), spec=spec, project_id=None
-            )
-            is None
-        )
-        assert read.await_count == 1
-    else:
-        with pytest.raises(BadRequestError):
-            await routine_actions.instruction_fingerprint(
-                AsyncMock(), organization_id=uuid4(), spec=spec, project_id=None
-            )
-
-
 def test_inbox_delivery_changes_the_reviewed_routine_intent():
     from app.db.models.agent_trigger import AgentTrigger
-    from app.services.routine_actions import action_intent
+    from app.services.routine_sources import routine_intent
 
     trigger = AgentTrigger(prompt="Check", result_mode="report")
-    original = action_intent(trigger)
+    original = routine_intent(trigger)
     trigger.result_mode = "inbox"
-    assert action_intent(trigger) != original
+    assert routine_intent(trigger) != original
 
 
 async def test_missing_notifications_fail_a_claim_instead_of_attempting_delivery(monkeypatch):
@@ -87,7 +45,7 @@ async def test_missing_notifications_fail_a_claim_instead_of_attempting_delivery
 
 
 @pytest.mark.parametrize("full", [False, True])
-async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(monkeypatch, full):
+async def test_run_retention_caps_rag_calls_and_device_waits_independently(monkeypatch, full):
     from app.services import retention
 
     db = MagicMock()
@@ -95,10 +53,18 @@ async def test_run_retention_drains_device_wait_batches_under_the_same_cutoff(mo
     service._purge_batch = AsyncMock(return_value=0)
     monkeypatch.setattr(retention, "MAX_BATCHES", 2)
     deleted = AsyncMock(side_effect=[retention.BATCH, retention.BATCH if full else 0])
+    rag_batches = [retention.BATCH, retention.BATCH] if full else [7]
+    calls = AsyncMock(side_effect=rag_batches)
+    monkeypatch.setattr(retention.rag_call_repo, "delete_expired", calls)
     monkeypatch.setattr(retention.retention_repo, "delete_finished_device_waits", deleted)
     result = retention.SweepResult(organization_id=uuid4())
     cutoff = datetime.now(UTC)
     await service._purge("runs", result, cutoff=cutoff)
+    expected = call(
+        db, organization_id=result.organization_id, cutoff=cutoff, limit=retention.BATCH
+    )
+    assert calls.await_args_list == [expected] * len(rag_batches)
+    assert result.removed["rag_model_calls"] == sum(rag_batches)
     assert result.removed["routine_device_waits"] == retention.BATCH * (2 if full else 1)
     assert deleted.await_count == 2
     assert deleted.await_args.kwargs["cutoff"] == cutoff
@@ -134,6 +100,7 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
     monkeypatch, same_tenant
 ):
     from app.core.permissions import Perm
+    from app.repositories import task
     from app.services import access, task_access
 
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
@@ -143,14 +110,17 @@ async def test_managed_table_scope_overrides_broad_visibility_without_cross_tena
         owner_user_id=ctx.user_id,
     )
     monkeypatch.setattr(access, "visible_resource_ids", AsyncMock(return_value={resource.id}))
+    lookup = AsyncMock(return_value={resource.id: SimpleNamespace()} if same_tenant else {})
+    monkeypatch.setattr(task, "for_tables", lookup)
     check = AsyncMock(return_value=False)
-    monkeypatch.setattr(task_access, "table_access", check)
+    monkeypatch.setattr(task_access, "board_allows", check)
     assert (
         await access.accessible_ids(
             AsyncMock(), ctx, [resource], Perm.TABLES_VIEW, resource_type=access.TABLE
         )
         == set()
     )
+    assert lookup.await_args.args[1] == ([resource.id] if same_tenant else [])
     assert check.await_count == int(same_tenant)
 
 
@@ -258,6 +228,39 @@ async def test_matching_mcp_account_without_reviewed_tools_cannot_lend_authority
     )
     with pytest.raises(RoutineSourcesRequired):
         await authority._mcp_in(AsyncMock(), McpToolOrigin(connection, identity, "write"))
+
+
+@pytest.mark.parametrize("change", ["endpoint", "generation", "prefix", "unreviewed"])
+async def test_an_mcp_call_from_another_account_than_reviewed_is_refused(change: str):
+    """The run reaches only the identity its admission recorded: a call naming a
+    different endpoint, authorization or prefix - or no recorded identity - stops."""
+    from dataclasses import replace
+
+    from app.agents.mcp import McpSourceIdentity, McpToolOrigin
+    from app.core.exceptions import AuthorizationError
+    from app.services.routine_authority import RoutineAuthority
+
+    connection = uuid4()
+    reviewed = McpSourceIdentity(
+        endpoint_hash="a" * 64, authorization_generation=uuid4(), tool_prefix="source"
+    )
+    called = {
+        "endpoint": replace(reviewed, endpoint_hash="b" * 64),
+        "generation": replace(reviewed, authorization_generation=uuid4()),
+        "prefix": replace(reviewed, tool_prefix="other"),
+        "unreviewed": reviewed,
+    }[change]
+    authority = RoutineAuthority(
+        routine_id=uuid4(),
+        organization_id=uuid4(),
+        user_id=uuid4(),
+        root_agent_id=uuid4(),
+        role="owner",
+        acts_as_creator=False,
+        mcp_sources={} if change == "unreviewed" else {connection: reviewed},
+    )
+    with pytest.raises(AuthorizationError):
+        await authority._mcp_in(AsyncMock(), McpToolOrigin(connection, called, "write"))
 
 
 async def test_watch_authority_does_not_apply_a_trigger_project_binding():

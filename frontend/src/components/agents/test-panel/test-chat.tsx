@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Ban, HelpCircle, Pin, UserRound } from "lucide-react";
+import { Ban, CircleHelp, Pin, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
@@ -13,7 +13,7 @@ import { useChatStore } from "@/stores";
 
 /** The questions worth asking any agent under test, before its own pinned ones exist. */
 const STARTERS = [
-  { key: "Scope", icon: HelpCircle },
+  { key: "Scope", icon: CircleHelp },
   { key: "OffTopic", icon: Ban },
   { key: "Identity", icon: UserRound },
 ] as const;

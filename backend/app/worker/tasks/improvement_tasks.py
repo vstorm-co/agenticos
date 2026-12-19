@@ -1,7 +1,12 @@
 """Transactional improvement transitions and recovery of queued child completions."""
 
 from app.db.session import get_worker_db_context
-from app.worker.jobs import AdvanceImprovement, AdvanceSkillImprovement, SearchImprovement
+from app.worker.jobs import (
+    AdvanceImprovement,
+    AdvanceSkillImprovement,
+    SearchImprovement,
+    SearchSkillImprovement,
+)
 
 
 async def advance_improvement(job: AdvanceImprovement) -> None:
@@ -35,6 +40,12 @@ async def search_improvement(job: SearchImprovement) -> None:
     from app.services.improvement_search import SearchWorker
 
     await SearchWorker(job.run_id, job.organization_id).run()
+
+
+async def search_skill_improvement(job: SearchSkillImprovement) -> None:
+    from app.services.skill_improvement_search import SkillSearchWorker
+
+    await SkillSearchWorker(job.run_id, job.organization_id).run()
 
 
 async def sweep_improvements() -> int:

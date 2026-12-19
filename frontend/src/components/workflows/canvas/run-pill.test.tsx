@@ -13,10 +13,33 @@ const running = (startedAt: string | null): NodeRunSummary => ({
   items: null,
   durationMs: null,
   startedAt,
+  standIn: null,
+  agentVersion: null,
+  reusedFrom: null,
 });
 
 beforeEach(() => vi.useFakeTimers({ now: Date.parse("2026-10-19T10:00:02.000Z") }));
 afterEach(() => vi.useRealTimers());
+
+describe("RunPill stand-ins", () => {
+  it("reads Reused with the time the original run took", () => {
+    render(
+      <RunPill
+        state="reused"
+        summary={{ ...running(null), status: "running", standIn: "reused", durationMs: 4200 }}
+      />,
+    );
+    expect(screen.getByText("Reused · 4.2 s")).toBeInTheDocument();
+    expect(screen.queryByText("Running")).toBeNull();
+  });
+
+  it("reads Pinned, and Reused alone when no time is known", () => {
+    const { rerender } = render(<RunPill state="pinned" summary={null} />);
+    expect(screen.getByText("Pinned")).toBeInTheDocument();
+    rerender(<RunPill state="reused" summary={null} />);
+    expect(screen.getByText("Reused")).toBeInTheDocument();
+  });
+});
 
 describe("RunPill", () => {
   it("says a step handed its work is starting, without a timer yet", () => {

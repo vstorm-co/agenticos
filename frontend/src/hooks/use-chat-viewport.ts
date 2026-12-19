@@ -19,6 +19,9 @@ type Mode = "following" | "reading" | "sent";
 /** One owner for following, intentional sends, reading anchors and dock resizing. */
 export function useChatViewport(options: ViewportOptions) {
   const [dockHeight, setDockHeight] = useState(0);
+  // Whether the latest message is more than half a screen below what is in
+  // view: the jump-to-latest button shows then, and only then.
+  const [behind, setBehind] = useState(false);
   const [mountedScroller, setMountedScroller] = useState<HTMLDivElement | null>(null);
   const current = useRef(options);
   useLayoutEffect(() => {
@@ -30,8 +33,9 @@ export function useChatViewport(options: ViewportOptions) {
     current.current.scroller.current = element;
     setMountedScroller(element);
   }, []);
-  const controller = useRef<{ sent: (id: string) => void } | null>(null);
+  const controller = useRef<{ sent: (id: string) => void; latest: () => void } | null>(null);
   const previousSent = useRef<string | null>(null);
+  const readingSent = useRef<string | null>(null);
   const previousConversation = useRef(options.conversationId);
 
   useLayoutEffect(() => {
@@ -55,7 +59,9 @@ export function useChatViewport(options: ViewportOptions) {
           message.role === "user" &&
           [message.id, message.clientMessageId, message.renderKey].includes(initialSent),
       );
-    let mode: Mode = ownsSent ? "sent" : "following";
+    // A new conversation can receive its server id after the reader has already scrolled.
+    const resumeReading = ownsSent && readingSent.current === initialSent;
+    let mode: Mode = resumeReading ? "reading" : ownsSent ? "sent" : "following";
     let anchor: Anchor | null = null;
     let sentKey: string | null = ownsSent ? initialSent : null;
     let writtenTop: number | null = null;
@@ -112,6 +118,10 @@ export function useChatViewport(options: ViewportOptions) {
       }
       questionPending = pending;
       hasTranscript = current.current.messages.length > 0;
+      // The scroller reserves equal gutters for non-overlay scrollbars. The
+      // floating dock sits outside it and needs the same inline inset.
+      const gutter = (scrolling.offsetWidth - scrolling.clientWidth) / 2;
+      docking.style.setProperty("--chat-scroll-gutter", `${gutter}px`);
       const height = docking.offsetHeight;
       setDockHeight((previous) => (previous === height ? previous : height));
       scrolling.style.paddingBottom = `${height}px`;
@@ -120,7 +130,10 @@ export function useChatViewport(options: ViewportOptions) {
         write(0);
         return;
       }
-      if (mode === "sent" && sentKey) {
+      // Reading history releases automatic positioning, but the end of the
+      // scroll range must still let the reader return to the same turn.
+      let reserve = 0;
+      if (sentKey) {
         const row = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
           (row) => row.dataset.chatMessageKey === sentKey || row.dataset.messageId === sentKey,
         );
@@ -130,19 +143,21 @@ export function useChatViewport(options: ViewportOptions) {
             transcript.getBoundingClientRect().bottom -
             row.getBoundingClientRect().top -
             space.offsetHeight;
-          const reserve = Math.max(
-            0,
-            Math.round(scrolling.clientHeight - height - contentBelow - inset),
-          );
-          space.style.height = `${reserve}px`;
-          write(scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset);
-          if (reserve === 0) {
-            mode = pausedForQuestion ? "reading" : "following";
-            remember();
+          reserve = Math.max(0, Math.round(scrolling.clientHeight - height - contentBelow - inset));
+          if (reserve === 0) sentKey = null;
+          if (mode === "sent") {
+            space.style.height = `${reserve}px`;
+            write(scrolling.scrollTop + row.getBoundingClientRect().top - viewportTop() - inset);
+            if (reserve === 0) {
+              mode = pausedForQuestion ? "reading" : "following";
+              remember();
+            }
+            return;
           }
-          return;
+        } else {
+          sentKey = null;
+          mode = "reading";
         }
-        mode = "reading";
       }
       if (mode === "following") {
         space.style.height = "0px";
@@ -155,8 +170,11 @@ export function useChatViewport(options: ViewportOptions) {
           anchor.offset;
         // Collapsing a card must not clamp away the reader's existing position.
         const withoutReserve = scrolling.scrollHeight - space.offsetHeight - scrolling.clientHeight;
-        space.style.height = `${Math.max(0, Math.ceil(desired - withoutReserve))}px`;
+        space.style.height = `${Math.max(reserve, Math.ceil(desired - withoutReserve))}px`;
         write(desired);
+      } else {
+        space.style.height = `${reserve}px`;
+        writtenExtent = scrolling.scrollHeight;
       }
     };
     const lockReadingAnchor = (target: Element, restore = true) => {
@@ -207,11 +225,18 @@ export function useChatViewport(options: ViewportOptions) {
         return;
       }
       if (scrolling.scrollHeight !== writtenExtent) return;
-      if (scrolling.scrollHeight - scrolling.clientHeight - top <= 8 && mode !== "sent") {
-        mode = "following";
+      if (scrolling.scrollHeight - scrolling.clientHeight - top <= 8 && top > lastTop) {
+        // At the end of a short turn keep its reserve until the reply fills it.
+        mode = sentKey ? "sent" : "following";
       } else if (top < lastTop - 1) mode = "reading";
       lastTop = top;
       remember();
+    };
+    const report = () => {
+      const below =
+        scrolling.scrollHeight - space.offsetHeight - scrolling.clientHeight - scrolling.scrollTop;
+      const away = below > scrolling.clientHeight / 2;
+      setBehind((previous) => (previous === away ? previous : away));
     };
     const onWheel = (event: WheelEvent) => {
       cancelRelease();
@@ -286,6 +311,7 @@ export function useChatViewport(options: ViewportOptions) {
     observer.observe(scrolling);
     observer.observe(docking);
     scrolling.addEventListener("scroll", onScroll, { passive: true });
+    scrolling.addEventListener("scroll", report, { passive: true });
     scrolling.addEventListener("wheel", onWheel, { passive: true });
     scrolling.addEventListener("touchstart", onTouchStart, { passive: true });
     scrolling.addEventListener("touchmove", onTouchMove, { passive: true });
@@ -305,12 +331,27 @@ export function useChatViewport(options: ViewportOptions) {
         mode = "sent";
         resize();
       },
+      // Back to the newest message, and following it again from there.
+      latest: () => {
+        cancelRelease();
+        pointerActive = false;
+        nativeControlScroll = false;
+        preserveAnchor = false;
+        pausedForQuestion = false;
+        sentKey = null;
+        mode = "following";
+        resize();
+        report();
+      },
     };
     remember();
     resize();
+    report();
     return () => {
+      readingSent.current = mode === "reading" ? sentKey : null;
       observer.disconnect();
       scrolling.removeEventListener("scroll", onScroll);
+      scrolling.removeEventListener("scroll", report);
       scrolling.removeEventListener("wheel", onWheel);
       scrolling.removeEventListener("touchstart", onTouchStart);
       scrolling.removeEventListener("touchmove", onTouchMove);
@@ -338,5 +379,6 @@ export function useChatViewport(options: ViewportOptions) {
     }
   }, [options.messages, options.sentTurnId]);
 
-  return { dockHeight, bindScroller };
+  const jumpToLatest = useCallback(() => controller.current?.latest(), []);
+  return { dockHeight, bindScroller, behind, jumpToLatest };
 }

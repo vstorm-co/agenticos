@@ -80,8 +80,8 @@ from app.repositories import virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_file as workflow_file_repo
 from app.repositories import workflow_run as workflow_run_repo
-from app.schemas.virtual_table import ColumnDef
-from app.services.access import TABLE, WORKFLOW, resolve_access
+from app.schemas.virtual_table import ColumnDef, FilterValue
+from app.services.access import TABLE, WORKFLOW, can_read_workflow_task, resolve_access
 from app.workflows import _registry
 from app.workflows.contracts.definition import TRIGGER_CATEGORY, NodeDefinition, Port
 from app.workflows.contracts.io import (
@@ -92,6 +92,8 @@ from app.workflows.contracts.io import (
     TableIORef,
     TemplateValue,
     file_refs,
+    filter_value_index,
+    output_index,
     output_refs,
     target_path,
 )
@@ -109,6 +111,7 @@ from app.workflows.graph.joins import (
 )
 from app.workflows.graph.model import Edge, NodeInstance, ScopeBoundary, WorkflowGraph
 from app.workflows.graph.quick_log import references, refused_reference
+from app.workflows.nodes import _expr
 from app.workflows.nodes._port_names import clash_message
 from app.workflows.nodes.control_foreach._handler import DONE_PORT
 from app.workflows.python_actions import (
@@ -198,12 +201,21 @@ async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGrap
         problems += _rule_2_reachable_outputs(graph, analyze_graph(graph).node_scope, [])
         for entry in entries:
             branch = derive_scopes(entry_graph(graph, entry.id))
-            dangling = _dangling_reference_problems(branch)
-            problems += dangling
-            if not dangling:
-                problems += _structure_problems(
-                    branch, {node.id: definitions[node.id] for node in branch.nodes}
-                )
+            branch_definitions = {node.id: definitions[node.id] for node in branch.nodes}
+            issues = _dangling_reference_problems(branch) or _structure_problems(
+                branch, branch_definitions
+            )
+            # entry_graph keeps bindings in order but drops other branches.
+            # Report positions in the draft the editor will highlight.
+            retained = (
+                index
+                for index, binding in enumerate(graph.bindings)
+                if binding.target_node_id in branch_definitions
+            )
+            fields = {
+                f"bindings.{local}": f"bindings.{saved}" for local, saved in enumerate(retained)
+            }
+            problems.extend((fields.get(field, field), message) for field, message in issues)
     else:
         problems += _structure_problems(graph, definitions)
 
@@ -214,6 +226,11 @@ async def validate_graph(db: AsyncSession, ctx: AuthContext, graph: WorkflowGrap
 
 def _structure_problems(graph: WorkflowGraph, definitions: DefinitionMap) -> Problems:
     problems: Problems = []
+    parked = set_aside(graph)
+    if parked:
+        # Keep the draft intact, including wires between steps set aside.
+        edges = tuple(edge for edge in graph.edges if edge.source_node_id not in parked)
+        graph = graph.model_copy(update={"edges": edges})
     analysis = analyze_graph(graph)
     node_scope = analysis.node_scope
     ports = instance_ports(graph, definitions)
@@ -472,7 +489,7 @@ def _dangling_reference_problems(graph: WorkflowGraph) -> Problems:
             problems.append((f"edges.{edge.id}", "This edge's source node is not in this graph"))
         if edge.target_node_id not in node_ids:
             problems.append((f"edges.{edge.id}", "This edge's target node is not in this graph"))
-    for index, binding in enumerate(graph.bindings):
+    for index, binding in graph.active_bindings():
         if binding.target_node_id not in node_ids:
             problems.append(
                 (f"bindings.{index}", "This binding's target node is not in this graph")
@@ -551,7 +568,7 @@ def _config_schema_problems(graph: WorkflowGraph, definitions: DefinitionMap) ->
     """
     problems: Problems = []
     bound_fields_by_node: dict[UUID, set[str]] = {}
-    for binding in graph.bindings:
+    for _, binding in graph.active_bindings():
         bound_fields_by_node.setdefault(binding.target_node_id, set()).add(
             target_path(binding.target_field)[0]
         )
@@ -627,7 +644,8 @@ def _error_port_clash_problems(graph: WorkflowGraph, definitions: DefinitionMap)
 async def _resource_problems(
     db: AsyncSession, ctx: AuthContext, graph: WorkflowGraph, definitions: DefinitionMap
 ) -> Problems:
-    """What each node's config names, checked against the graph's author.
+    """What each node's config names, checked against the graph's author, and the
+    publish-time rules its config must meet.
 
     Only for a config that validates on its own: a config with a field still to
     be bound at run time, or one already refused above, has nothing settled to
@@ -640,7 +658,7 @@ async def _resource_problems(
         if (
             definition is None
             or node.disabled
-            or definition.resource_check is None
+            or (definition.resource_check is None and definition.config_check is None)
             or definition.config_schema is None
         ):
             continue
@@ -648,7 +666,10 @@ async def _resource_problems(
             config = definition.config_schema.model_validate(node.config)
         except PydanticValidationError:
             continue
-        for field, message in await definition.resource_check(db, ctx, config):
+        found = definition.config_check(config) if definition.config_check is not None else []
+        if definition.resource_check is not None:
+            found += await definition.resource_check(db, ctx, config)
+        for field, message in found:
             problems.append((f"nodes.{node.id}.config.{field}", message))
     return problems
 
@@ -664,19 +685,15 @@ async def _table_binding_problems(
 
 def graph_table_refs(graph: WorkflowGraph) -> Iterator[tuple[str, TableIORef]]:
     """Table bindings consumed by enabled steps; switched-off steps read no input."""
-    disabled = {node.id for node in graph.nodes if node.disabled}
-    for index, binding in enumerate(graph.bindings):
-        if binding.target_node_id not in disabled and isinstance(binding.source, TableIORef):
+    for index, binding in graph.active_bindings():
+        if isinstance(binding.source, TableIORef):
             yield f"bindings.{index}", binding.source
 
 
 def graph_file_refs(graph: WorkflowGraph) -> Iterator[tuple[str, FileRef]]:
     """File imports consumed by enabled bindings and recursively by enabled pins."""
     seen: set[UUID] = set()
-    disabled = {node.id for node in graph.nodes if node.disabled}
-    for index, binding in enumerate(graph.bindings):
-        if binding.target_node_id in disabled:
-            continue
+    for index, binding in graph.active_bindings():
         if isinstance(binding.source, FileRef) and binding.source.file_id not in seen:
             seen.add(binding.source.file_id)
             yield f"bindings.{index}", binding.source
@@ -694,10 +711,8 @@ async def file_binding_problems(
 ) -> Problems:
     """Whether each `FileRef` a binding names is a file its author may hand a run.
 
-    A file is always some run's output - there is no organization-wide one - so
-    the author has to be able to see the workflow whose run made it. The same
-    organization is not enough: an id learned from another workflow's run would
-    otherwise be laundered into this one's imports, which a step then trusts.
+    A file belongs to its producing run. The author needs access to its workflow
+    and to the producing run's App task, if it has one.
     """
     problems: Problems = []
     refs = list(islice(graph_file_refs(graph), settings.WORKFLOW_GRAPH_MAX_BINDINGS + 1))
@@ -723,11 +738,13 @@ async def file_binding_problems(
             else None
         )
         if (
-            workflow is None
-            or (ctx.api_key_id is not None and run is not None and not run.public_origin)
+            run is None
+            or workflow is None
+            or (ctx.api_key_id is not None and not run.public_origin)
             or not await resolve_access(
                 db, ctx, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW
             )
+            or not await can_read_workflow_task(db, ctx, run)
         ):
             problems.append((field, "This file does not exist or is not accessible"))
     return problems
@@ -804,22 +821,26 @@ def _rule_1_single_entry(graph: WorkflowGraph) -> Problems:
 
 
 def set_aside(graph: WorkflowGraph) -> set[UUID]:
-    """Steps switched off with no edge at all: parked beside the graph, never run.
+    """Disabled components with no connection to an enabled step or trigger.
 
-    The run never reaches one and it would do nothing if it did, so it need not
-    be reachable, and it may be a step that decides the way. Rule 13 still
-    refuses a read of one, since it hands nothing on. A trigger is never one: a
-    run can start at it wired or not.
+    Walk in both directions. A disabled chain feeding a live step still needs
+    to be reachable, even when the chain has no incoming edge of its own.
     """
-    wired = {edge.source_node_id for edge in graph.edges} | {
-        edge.target_node_id for edge in graph.edges
-    }
-    entries = {node.id for node in entry_nodes(graph)}
-    return {
-        node.id
-        for node in graph.nodes
-        if node.disabled and node.id not in wired and node.id not in entries
-    }
+    parked = {node.id for node in graph.nodes if node.disabled}
+    if not parked:
+        return parked
+    parked.difference_update(node.id for node in entry_nodes(graph))
+    neighbors: dict[UUID, list[UUID]] = {}
+    for edge in graph.edges:
+        neighbors.setdefault(edge.source_node_id, []).append(edge.target_node_id)
+        neighbors.setdefault(edge.target_node_id, []).append(edge.source_node_id)
+    queue = deque(node_id for node_id in neighbors if node_id not in parked)
+    while queue:
+        for other in neighbors[queue.popleft()]:
+            if other in parked:
+                parked.remove(other)
+                queue.append(other)
+    return parked
 
 
 def _rule_2_reachable_outputs(
@@ -913,6 +934,13 @@ def _rule_3_type_compatibility(
                 (f"bindings.{index}", "This field path does not exist on the source port's schema")
             )
             continue
+        if ref.expression is not None:
+            # The expression can change the type. The target schema checks its result at dispatch.
+            try:
+                _expr.check(ref.expression)
+            except _expr.ExpressionError as exc:
+                problems.append((f"bindings.{index}", str(exc)))
+            continue
         if templated:
             # A placeholder becomes text whatever it holds; the field taking text
             # is `_template_binding_problems`' to check, once per template.
@@ -934,7 +962,7 @@ def _literal_binding_type_problems(graph: WorkflowGraph, definitions: Definition
     directly rather than compared type-name to type-name.
     """
     problems: Problems = []
-    for index, binding in enumerate(graph.bindings):
+    for index, binding in graph.active_bindings():
         if not isinstance(binding.source, LiteralValue):
             continue
         target_definition = definitions.get(binding.target_node_id)
@@ -958,7 +986,7 @@ def _literal_binding_type_problems(graph: WorkflowGraph, definitions: Definition
 def _template_binding_problems(graph: WorkflowGraph, definitions: DefinitionMap) -> Problems:
     """A `TemplateValue` makes text, so the field it is bound to must take text."""
     problems: Problems = []
-    for index, binding in enumerate(graph.bindings):
+    for index, binding in graph.active_bindings():
         if not isinstance(binding.source, TemplateValue):
             continue
         target_definition = definitions.get(binding.target_node_id)
@@ -982,7 +1010,7 @@ def _output_reads(graph: WorkflowGraph) -> list[tuple[int, Binding, NodeOutputRe
     """
     return [
         (index, binding, ref, isinstance(binding.source, TemplateValue))
-        for index, binding in enumerate(graph.bindings)
+        for index, binding in graph.active_bindings()
         for ref in output_refs(binding.source)
     ]
 
@@ -997,11 +1025,21 @@ def _binding_target_field_problems(graph: WorkflowGraph, definitions: Definition
     `input_schema`/`config_schema` passed unnoticed.
     """
     problems: Problems = []
-    for index, binding in enumerate(graph.bindings):
+    nodes = graph.node_by_id
+    for index, binding in graph.active_bindings():
         target_definition = definitions.get(binding.target_node_id)
         if target_definition is None:
             continue
-        if (
+        row = filter_value_index(target_definition.id, binding.target_field)
+        if row is not None:
+            filters = nodes[binding.target_node_id].config.get("filters")
+            if (
+                not isinstance(filters, list)
+                or row >= len(filters)
+                or not isinstance(filters[row], dict)
+            ):
+                problems.append((f"bindings.{index}", "Bind the value of an existing filter row"))
+        elif (
             target_definition.id == PYTHON_ACTIONS
             and target_path(binding.target_field)[0] != "args"
         ):
@@ -1055,6 +1093,8 @@ def _type_name(annotation: Any) -> str:
 def _field_type(definition: NodeDefinition, field_name: str) -> Any:
     """What a binding's `target_field` takes: its field's type, or `Any` for one
     key of a field that takes an open object. `_UNKNOWN` when neither exists."""
+    if filter_value_index(definition.id, field_name) is not None:
+        return FilterValue
     field, key = target_path(field_name)
     for schema in (definition.input_schema, definition.config_schema):
         if schema is not None and field in schema.model_fields:
@@ -1089,6 +1129,14 @@ def _resolve_field_path(ports: tuple[Port, ...], port_id: str, field_path: tuple
         members = _members(current)
         if len(members) == 1:
             current = members[0]
+        if get_origin(current) in (list, tuple) and output_index(part) is not None:
+            args = get_args(current)
+            if (get_origin(current) is list and len(args) == 1) or (
+                len(args) == 2 and args[1] is Ellipsis
+            ):
+                current = args[0]
+                continue
+            return _UNKNOWN
         if not (isinstance(current, type) and issubclass(current, BaseModel)):
             return _UNKNOWN
         if part not in current.model_fields:
@@ -1501,7 +1549,7 @@ def _merge_setting_binding_problems(graph: WorkflowGraph, definitions: Definitio
             f"nodes.{binding.target_node_id}.{binding.target_field}",
             "A Merge's setting cannot be bound",
         )
-        for binding in graph.bindings
+        for _, binding in graph.active_bindings()
         if (definition := definitions.get(binding.target_node_id)) is not None
         and definition.id == MERGE
         and target_path(binding.target_field)[0] in _MERGE_SETTINGS
@@ -1564,7 +1612,7 @@ def _rule_9_required_inputs_bound(graph: WorkflowGraph, definitions: DefinitionM
     # A field bound one key at a time is bound - and must not be bound whole too,
     # or which value a key holds would depend on the order the bindings ran in.
     keyed: set[tuple[UUID, str]] = set()
-    for binding in graph.bindings:
+    for _, binding in graph.active_bindings():
         key = (binding.target_node_id, binding.target_field)
         bound_counts[key] = bound_counts.get(key, 0) + 1
         field, by_key = target_path(binding.target_field)
@@ -1926,7 +1974,10 @@ def _quick_log_problems(graph: WorkflowGraph, ports: PortMap) -> Problems:
 
     `outputs` names output ports of the step as this graph configures it - `error`
     among them when the step routes its errors. A message may read `{{step}}`,
-    `{{outcome}}`, the step's own output and `{{error.code}}` / `{{error.message}}`;
+    `{{outcome}}`, `{{output}}` / `{{input}}` (the whole output and the whole input;
+    `{{output.a}}` and `{{input.a}}` read a field of either, and they shadow a
+    top-level output field of the same name), the step's own output and
+    `{{error}}` (its message), `{{error.code}}` / `{{error.message}}`;
     `error.details` and the rest of the error are refused. A reference with no value
     on some run - an output field of a step that failed, an error of one that
     succeeded - is not a problem: the line renders it empty.

@@ -1,5 +1,5 @@
 ---
-source_sha: "531cae3a8bfb"
+source_sha: "0fa28659ab05"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -200,6 +200,19 @@ daty powtarzane rozmówcy przed działaniem na nich; i mówienie, że czeka na
 zatwierdzenie, zamiast najpierw ogłaszać wynik. W rozmowie odwiedzającego o
 zatwierdzeniach nie ma ani słowa; agent ma za to wprost mówić, czego w tej
 rozmowie nie może zrobić. Po nich następują własne uwagi do głosu agenta.
+
+**Tekst innych autorów.** Run tekstowy wysyła tekst, którego wydawca agenta nie
+napisał, na niższym poziomie (zobacz
+[uprawnienia instrukcji](security.md#instruction-authority)). Sesja w czasie
+rzeczywistym nie ma jeszcze kanału na ten poziom, więc rozmowa traktuje ten tekst
+inaczej:
+
+- Instrukcje projektu, skille, pliki kontekstu, dane osoby i etykiety połączonych
+  kont zostają w instrukcjach rozmowy, z uprawnieniami wydawcy. Rozmowa potrzebuje
+  ich do pracy.
+- Instrukcje serwera MCP są w rozmowie pomijane. Narzędzia serwera zostają
+  dostępne. Jeśli agent potrzebuje w rozmowach reguły z tych instrukcji, dopisz ją
+  do własnych instrukcji agenta.
 
 Przez WebRTC agent jest rozwiązywany dwa razy: raz, żeby odpowiedzieć na ofertę,
 i raz dla połączenia sideband. Serwery MCP są łączone dwa razy, a dynamiczne

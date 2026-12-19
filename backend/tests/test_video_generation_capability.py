@@ -68,14 +68,18 @@ class _FakeGeneration:
         self.calls: list[dict[str, Any]] = []
         self.error: VideoProviderError | None = None
         self.seconds: float | None = 5.0
-        # How far the job gets before `error` or a hang: what the client reports.
+        # How far the job gets before `error` or a hang, and the settlement told
+        # on the way: what the client reports.
         self.stages: tuple[str, ...] = ("submitted",)
+        self.bills: tuple[Decimal, ...] = ()
         self.hang = False
 
     async def __call__(self, provider: Any, **kwargs: Any) -> Clip:
         self.calls.append({"provider": provider.provider, **kwargs})
         for stage in self.stages:
             kwargs["reached"](stage)
+        for bill in self.bills:
+            kwargs["billed"](bill)
         if self.hang:
             await anyio.sleep_forever()
         if self.error is not None:
@@ -484,6 +488,26 @@ class TestMaking:
             ledger.entries[0].cost_usd
             == _price("byteplus", "dreamina-seedance-2-0-260128", "720p") * 5
         )
+
+    async def test_a_settled_bill_is_booked_instead_of_the_estimate(self, generation):
+        generation.seconds = None
+        generation.bills = (Decimal("0.690000"),)
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        [entry] = ledger.entries
+        assert entry.model_name == "giky:wan-3-0"
+        assert entry.cost_usd == Decimal("0.690000")
+
+    async def test_a_bill_not_yet_settled_is_booked_at_the_clips_price(self, generation):
+        """An unknown settlement is not a free clip."""
+        generation.seconds = None
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        assert ledger.entries[0].cost_usd == _price("giky", "wan-3-0", "720p") * 5
 
     @pytest.mark.parametrize("reported", [-30.0, float("nan"), float("inf"), 0.0])
     async def test_a_length_that_cannot_be_true_is_booked_as_asked(self, generation, reported):
@@ -951,6 +975,11 @@ class TestRefusingBeforeSubmitting:
         with pytest.raises(ModelRetry, match="empty"):
             await _make(_toolset(), _ctx(uuid4()), "  ")
 
+    async def test_a_prompt_no_request_can_carry(self, generation):
+        with pytest.raises(ModelRetry, match="cannot be sent"):
+            await _make(_toolset(), _ctx(uuid4()), "A bike \ud800 in the rain")
+        assert generation.calls == []
+
     async def test_a_length_of_zero_is_refused_rather_than_read_as_none(self, generation):
         with pytest.raises(ModelRetry, match="must be 4 to 10"):
             await _make(_toolset(), _ctx(uuid4()), seconds=0)
@@ -1074,6 +1103,53 @@ class TestAFailedJob:
         assert result.startswith("Not delivered: the video was made and billed")
         [entry] = ledger.entries
         assert entry.cost_usd == _price("byteplus", "dreamina-seedance-2-0-260128", "720p") * 5
+
+    async def test_a_settled_bill_is_booked_for_a_clip_made_but_not_fetched(self, generation):
+        generation.stages = ("submitted", "made")
+        generation.bills = (Decimal("0.690000"),)
+        generation.error = VideoProviderError(VideoFailure.UNAVAILABLE, provider="giky")
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            result = await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        assert result.startswith("Not delivered:")
+        [entry] = ledger.entries
+        assert entry.cost_usd == Decimal("0.690000")
+
+    async def test_a_job_the_provider_confirmed_cancelling_books_nothing(self, generation):
+        """Past the time limit and withdrawn before any charge: nothing was spent."""
+        generation.stages = ("submitted", "withdrawn")
+        generation.error = VideoProviderError(VideoFailure.TIMED_OUT, provider="giky")
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            result = await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        assert result.startswith("Not made:")
+        assert ledger.entries == []
+
+    async def test_a_run_cancelled_while_fetching_a_settled_clip_books_the_settlement(
+        self, generation
+    ):
+        generation.stages = ("submitted", "made")
+        generation.bills = (Decimal("0.690000"),)
+        generation.hang = True
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            with anyio.move_on_after(0.05):
+                await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        [entry] = ledger.entries
+        assert entry.cost_usd == Decimal("0.690000")
+
+    async def test_a_run_cancelled_with_the_job_withdrawn_books_nothing(self, generation):
+        generation.stages = ("submitted", "withdrawn")
+        generation.hang = True
+        ledger = SpendLedger()
+        with metered_by(ledger):
+            with anyio.move_on_after(0.05):
+                await _make(_toolset(provider="giky", model="wan-3-0"), _ctx(uuid4()))
+
+        assert ledger.entries == []
 
     async def test_a_run_cancelled_while_the_provider_has_the_job_books_its_estimate(
         self, generation

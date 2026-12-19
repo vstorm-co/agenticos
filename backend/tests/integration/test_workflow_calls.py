@@ -234,6 +234,26 @@ class TestCallingAWorkflow:
 
         assert (await _called_run(seeded, step)).run.impersonated is True
 
+    @pytest.mark.security
+    async def test_a_called_child_of_an_app_tasks_run_is_read_as_the_task(
+        self, engine: AsyncEngine
+    ):
+        """The run it calls is handed the task's input files, so it is no more the
+        called workflow's audience's to read than the task's own run (#3712)."""
+        _ctx, callee, member = await _published_callee(engine, _callee())
+        graph, step = _caller(callee.id)
+        seeded = await seed_run(engine, graph, member=member)
+        async with seeded.factory() as db:
+            await workflow_run_repo.update_run(
+                db, run=seeded.run, update_data={"for_app_task": True}
+            )
+            await db.commit()
+
+        await drive(seeded)
+
+        called = (await _called_run(seeded, step)).run
+        assert called.for_app_task is True and called.app_task_id is None
+
     async def test_a_called_child_of_a_member_run_is_not_public(self, engine: AsyncEngine):
         _ctx, callee, member = await _published_callee(engine, _callee())
         graph, step = _caller(callee.id)
@@ -243,6 +263,7 @@ class TestCallingAWorkflow:
 
         assert (await _called_run(seeded, step)).run.public_origin is False
         assert (await _called_run(seeded, step)).run.impersonated is False
+        assert (await _called_run(seeded, step)).run.for_app_task is False
 
     async def test_a_call_that_does_not_wait_goes_on_at_once(self, engine: AsyncEngine):
         _ctx, callee, member = await _published_callee(engine, _callee())

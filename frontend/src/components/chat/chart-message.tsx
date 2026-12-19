@@ -1,10 +1,32 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { z } from "zod";
 
 import type { ChartSpec } from "@/types";
 
-/** Parse a `create_chart` tool result into a ChartSpec, or null if it isn't one. */
+const chartPayload = z.object({
+  kind: z.literal("chart"),
+  chart_type: z.enum(["line", "bar", "pie", "area", "scatter"]),
+  title: z.string(),
+  data: z.array(z.record(z.string(), z.unknown())).min(1),
+  x_key: z.string().default("x"),
+  series: z
+    .array(z.object({ key: z.string(), label: z.string().nullish(), color: z.string().nullish() }))
+    .default([]),
+  style: z
+    .object({
+      palette: z.array(z.string()).nullish(),
+      grid: z.boolean().optional(),
+      legend: z.boolean().optional(),
+      x_label: z.string().nullish(),
+      y_label: z.string().nullish(),
+      stacked: z.boolean().optional(),
+    })
+    .default({}),
+});
+
+/** Validate saved and streamed payloads before handing them to the chart renderer. */
 export function parseChartResult(result: unknown): ChartSpec | null {
   let payload: unknown = result;
   if (typeof result === "string") {
@@ -14,10 +36,8 @@ export function parseChartResult(result: unknown): ChartSpec | null {
       return null;
     }
   }
-  if (payload && typeof payload === "object" && (payload as { kind?: unknown }).kind === "chart") {
-    return payload as ChartSpec;
-  }
-  return null;
+  const parsed = chartPayload.safeParse(payload);
+  return parsed.success ? parsed.data : null;
 }
 
 /**

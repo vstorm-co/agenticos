@@ -2,9 +2,14 @@ Subject: Your [[app_name]] plan has been updated
 
 Hi [[name]],
 
-Your subscription has been updated from [[old_plan]] to [[new_plan]].
+Your subscription has been updated.
+
+Previous plan: [[old_plan]]
+New plan: [[new_plan]]
 
 Manage your subscription:
 [[portal_url]]
 
-- The [[app_name]] Team
+--
+You received this because you manage billing on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

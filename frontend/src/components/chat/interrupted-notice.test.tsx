@@ -12,7 +12,7 @@ describe("InterruptedNotice", () => {
 
   it.each([
     [{ interrupted: true }, /connection dropped mid-answer/],
-    [{ interrupted: false, detached: true }, /earlier answer is still being written/],
+    [{ interrupted: false, detached: true }, /earlier answer may arrive/],
     [{ interrupted: false, left: true }, /still answering when you left/],
   ])("says which answer is coming and why (%o)", (props, words) => {
     render(<InterruptedNotice {...props} />);
@@ -26,6 +26,19 @@ describe("InterruptedNotice", () => {
     await userEvent.click(screen.getByRole("button", { name: "Check for it" }));
 
     expect(onRecheck).toHaveBeenCalled();
+  });
+
+  it("disables overlapping checks and shows both failed and successful reads", async () => {
+    const read = Promise.withResolvers<boolean>();
+    const onRecheck = vi.fn().mockReturnValueOnce(read.promise).mockResolvedValue(true);
+    render(<InterruptedNotice interrupted left onRecheck={onRecheck} />);
+    const button = screen.getByRole("button", { name: "Check for it" });
+    await userEvent.click(button);
+    expect(button).toBeDisabled();
+    read.resolve(false);
+    expect(await screen.findByText(/Could not check the conversation/)).toBeVisible();
+    await userEvent.click(button);
+    expect(await screen.findByText(/Checked the saved conversation/)).toBeVisible();
   });
 
   it("says a lost answer is not coming, over anything else, and offers to ask again", async () => {

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-
-import { ErrorState } from "@/components/states";
 import { useTranslations } from "next-intl";
+
+import { ErrorState } from "@/components/states/error-state";
+import { AvatarFace } from "@/components/ui/avatar-face";
 
 export default function DashboardError({
   error,
@@ -18,9 +19,17 @@ export default function DashboardError({
   }, [error]);
 
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center py-10">
+    <div className="flex min-h-0 flex-1 items-center justify-center px-4 py-8">
       <ErrorState
-        className="w-full max-w-md"
+        className="touch:[&_button]:min-h-11 w-full max-w-md border-0 bg-transparent"
+        illustration={
+          // The console's own blob, as the 404 page draws it: slumped and
+          // looking down, but alive - it blinks, watches the pointer and hops
+          // when poked, so a broken view still feels like the same product.
+          <span className="mb-5 block size-24">
+            <AvatarFace seed="agenticos" mood="stopped" background={false} alive />
+          </span>
+        }
         title={t("sectionFailed")}
         description={
           error.digest

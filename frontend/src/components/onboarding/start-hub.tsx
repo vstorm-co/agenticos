@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { AvatarFace } from "@/components/ui/avatar-face";
 import { ArrowRight, Building2, CheckCircle2, ArrowUpRight } from "lucide-react";
 import { BrandMark } from "@/components/branding/brand-mark";
 import styles from "./workbench.module.css";
 import { useTranslations } from "next-intl";
-import { ErrorState } from "@/components/states";
 import { useStart } from "@/hooks/use-start";
 import { useOrganizations, useOrganizationList } from "@/hooks/use-organizations";
 import { useBranding } from "@/components/branding/branding-provider";
@@ -21,6 +21,7 @@ import { StartTasks } from "./start-tasks";
 import { useStartVariant } from "./start-experience";
 import { StartMember } from "./start-member";
 import { StartSkeleton } from "./start-skeleton";
+import { StartFailure } from "./start-failure";
 import { StartFinish } from "./start-finish";
 import { StartScopedHub } from "./start-scoped-hub";
 import { StartDeploymentEntry } from "./start-deployment-entry";
@@ -44,23 +45,28 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
   const state = useStart();
   const t = useTranslations("start");
   const { appName } = useBranding();
-  if (state.isLoading) return <StartSkeleton view="workspace" />;
+  const search = useSearchParams();
+  // The owner's first run and a member's are conversations; each loads in its shape.
+  const loading = appAdmin ? (search.has("start-scope") ? "workspace" : "quick") : "member";
+  if (state.isLoading) return <StartSkeleton view={loading} />;
   if (state.error)
     return (
-      <ErrorState
+      <StartFailure
         title={t("loadFailed")}
-        cta={{ label: t("retry"), onClick: () => void state.refetch() }}
+        retryLabel={t("retry")}
+        onRetry={() => void state.refetch()}
       />
     );
   if (state.data?.scopes) {
     if (permissions.error)
       return (
-        <ErrorState
+        <StartFailure
           title={t("loadFailed")}
-          cta={{ label: t("retry"), onClick: () => void permissions.refetch() }}
+          retryLabel={t("retry")}
+          onRetry={() => void permissions.refetch()}
         />
       );
-    if (!permissions.isLoaded) return <StartSkeleton view="workspace" />;
+    if (!permissions.isLoaded) return <StartSkeleton view={loading} />;
     return <StartScopedHub data={state.data}>{invitation}</StartScopedHub>;
   }
   if (
@@ -73,18 +79,20 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
     return <StartAdministration appAdmin={appAdmin} />;
   if (activeOrg && !activeOrg.is_personal && permissions.error)
     return (
-      <ErrorState
+      <StartFailure
         title={t("loadFailed")}
-        cta={{ label: t("retry"), onClick: () => void permissions.refetch() }}
+        retryLabel={t("retry")}
+        onRetry={() => void permissions.refetch()}
       />
     );
   if (activeOrg && !activeOrg.is_personal && !permissions.isLoaded && !permissions.error)
-    return <StartSkeleton view="welcome" steps={variant ? 7 : 5} />;
+    return <StartSkeleton view="member" />;
   if (organizations.error)
     return (
-      <ErrorState
+      <StartFailure
         title={t("loadFailed")}
-        cta={{ label: t("retry"), onClick: () => void organizations.refetch() }}
+        retryLabel={t("retry")}
+        onRetry={() => void organizations.refetch()}
       />
     );
   if (organizations.isSuccess && !organizations.data?.length)
@@ -97,20 +105,19 @@ function OrganizationStartHub({ invitation }: { invitation?: ReactNode }) {
         </Link>
       </section>
     );
-  if (state.isLoading || state.waitingForScope)
-    return <StartSkeleton view="welcome" steps={variant ? 7 : 5} />;
+  if (state.isLoading || state.waitingForScope) return <StartSkeleton view="member" />;
   if (state.error || !state.data)
     return (
-      <section className="mx-auto max-w-2xl space-y-4 p-6">
-        <ErrorState
-          title={t("loadFailed")}
-          description={t("loadHint")}
-          cta={{ label: t("retry"), onClick: () => void state.refetch() }}
-        />
-        <Link href="/orgs" className="text-sm underline">
+      <StartFailure
+        title={t("loadFailed")}
+        description={t("loadHint")}
+        retryLabel={t("retry")}
+        onRetry={() => void state.refetch()}
+      >
+        <Link href="/orgs" className="text-muted-foreground text-sm underline">
           {t("organizations")}
         </Link>
-      </section>
+      </StartFailure>
     );
   const data = state.data;
   if (variant || (!data.has_activity && !data.has_result && !data.completed))

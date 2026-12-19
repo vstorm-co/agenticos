@@ -1,0 +1,219 @@
+{
+ "history": [
+  {
+   "parts": [
+    {
+     "content": "work",
+     "timestamp": "2026-12-07T11:58:45.707935Z",
+     "part_kind": "user-prompt"
+    },
+    {
+     "instructions": [
+      {
+       "content": "The following functions are available inside the sandbox. These functions are already defined in the sandbox; call them by name without redefining or importing them. All parameters are keyword-only. All tool functions are async: invoke them with `await`, e.g. `await tool_name(arg=value)`. Calling without `await` returns an unresolved future, not the value.\n\nTo run calls concurrently, first `import asyncio`, then use `await asyncio.gather(...)` with positional awaitables. Monty does not support `asyncio.gather` keyword arguments or other task creation and wait APIs.\n\n```python\nasync def write(*, i: int) -> int:\n    ...\n\nasync def read(*, i: int) -> str:\n    ...\n\nasync def stamp(*, who: str) -> str:\n    ...\n```",
+       "dynamic": true,
+       "on_change": "append",
+       "name": "catalog",
+       "id": "toolset:code_mode:catalog",
+       "part_kind": "instruction"
+      }
+     ],
+     "part_kind": "instruction-baseline"
+    }
+   ],
+   "timestamp": "2026-12-07T11:58:45.708546Z",
+   "instructions": "The following functions are available inside the sandbox. These functions are already defined in the sandbox; call them by name without redefining or importing them. All parameters are keyword-only. All tool functions are async: invoke them with `await`, e.g. `await tool_name(arg=value)`. Calling without `await` returns an unresolved future, not the value.\n\nTo run calls concurrently, first `import asyncio`, then use `await asyncio.gather(...)` with positional awaitables. Monty does not support `asyncio.gather` keyword arguments or other task creation and wait APIs.\n\n```python\nasync def write(*, i: int) -> int:\n    ...\n\nasync def read(*, i: int) -> str:\n    ...\n\nasync def stamp(*, who: str) -> str:\n    ...\n```",
+   "kind": "request",
+   "run_id": "01a2505e-e3c6-710a-a3ae-b8e91b4b487c",
+   "conversation_id": "01a2505e-e3c6-710a-a3ae-b8ea82eb40c9",
+   "metadata": null,
+   "state": "complete"
+  },
+  {
+   "parts": [
+    {
+     "tool_name": "run_code",
+     "args": {
+      "code": "data = await read(i=0)\nawait write(i=1)\nlen(data)"
+     },
+     "tool_call_id": "script",
+     "tool_kind": "code_mode.run_code",
+     "ui_visibility": null,
+     "id": null,
+     "provider_name": null,
+     "provider_details": null,
+     "part_kind": "tool-call"
+    }
+   ],
+   "usage": {
+    "input_tokens": 51,
+    "cache_write_tokens": 0,
+    "cache_write_1h_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 9,
+    "output_reasoning_tokens": 0,
+    "input_audio_tokens": 0,
+    "cache_audio_read_tokens": 0,
+    "output_audio_tokens": 0,
+    "audio_seconds": 0.0,
+    "details": {},
+    "cost": null
+   },
+   "model_name": "function:respond:",
+   "model_id": "function:function:respond:",
+   "timestamp": "2026-12-07T11:58:50.562111Z",
+   "kind": "response",
+   "provider_name": null,
+   "provider_url": null,
+   "canonical_system": null,
+   "provider_details": null,
+   "provider_response_id": null,
+   "finish_reason": null,
+   "run_id": "01a2505e-e3c6-710a-a3ae-b8e91b4b487c",
+   "conversation_id": "01a2505e-e3c6-710a-a3ae-b8ea82eb40c9",
+   "metadata": null,
+   "workspace_ref": null,
+   "history_digest": null,
+   "failed_attempts": null,
+   "state": "complete"
+  }
+ ],
+ "checkpoints": {
+  "script": {
+   "format": 1,
+   "parent_tool_call_id": "script",
+   "task_id": null,
+   "runtime": "harness/0.76.0;monty/1.7.0",
+   "code_hash": "98bce8022eb58c146c66303c3df8aee232bfd99fd91ccd8975fd99a4b4f473bb",
+   "snapshot_hash": "f0cc2b98c76f085cc983e21755fc73488ba88f9cc4036b0e116f22ba5cd1b16e",
+   "snapshot": "TU9OVFkAEQCka3NjcmlwdF9uYW1lZ21haW4ucHlqdHlwZV9jaGVja6ZvY29tbWl0dGVkX3N0dWJzeQETaW1wb3J0IGFzeW5jaW8KZnJvbSB0eXBpbmcgaW1wb3J0IEFueSwgVHlwZWREaWN0LCBOb3RSZXF1aXJlZCwgTGl0ZXJhbAoKYXN5bmMgZGVmIHdyaXRlKCosIGk6IGludCkgLT4gaW50OgogICAgcmFpc2UgTm90SW1wbGVtZW50ZWRFcnJvcigpCgphc3luYyBkZWYgcmVhZCgqLCBpOiBpbnQpIC0+IHN0cjoKICAgIHJhaXNlIE5vdEltcGxlbWVudGVkRXJyb3IoKQoKYXN5bmMgZGVmIHN0YW1wKCosIHdobzogc3RyKSAtPiBzdHI6CiAgICByYWlzZSBOb3RJbXBsZW1lbnRlZEVycm9yKClvcGVuZGluZ19zbmlwcGV0eDFkYXRhID0gYXdhaXQgcmVhZChpPTApCmF3YWl0IHdyaXRlKGk9MSkKbGVuKGRhdGEpZmNvbmZpZ6JmZm9ybWF0ZEZ1bGxlY29sb3L0cWNvbW1pdHRlZF9pbXBvcnRzYG9wZW5kaW5nX2ltcG9ydHNgbWFza2VkX21vZHVsZXOAbG1vZHVsZV9zdHVic4Blc3RhdGWhaVN1c3BlbmRlZKFuUmVzb2x2ZUZ1dHVyZXOlZHJlcGyua3NjcmlwdF9uYW1lZ21haW4ucHltbmV4dF9pbnB1dF9pZAFsZ2xvYmFsX25hbWVzoWVzbG90c4BnaW50ZXJuc6dnc3RyaW5nc4BlYnl0ZXOAaWxvbmdfaW50c4BpZnVuY3Rpb25zgHBmcm96ZW5fZnVuY3Rpb25zoGxldmFsX3NvdXJjZXOAbGZpbGVfc291cmNlc4Bnc291cmNlc6FwPHB5dGhvbi1pbnB1dC0wPngxZGF0YSA9IGF3YWl0IHJlYWQoaT0wKQphd2FpdCB3cml0ZShpPTEpCmxlbihkYXRhKWdvcHRpb25zongaYXNzZXJ0X21lc3NhZ2VfYW5ub3RhdGlvbnOhaE1heEJ5dGVzGHh1c291cmNlX3NjYW5fdGhyZXNob2xkGRAAaW9zX3BvbGljeaVoZGF0ZXRpbWVoQ2FsbEhvc3RodGltZXpvbmWhZUZpeGVkom5vZmZzZXRfc2Vjb25kcwBkbmFtZWNVVENlc2xlZXBoQ2FsbEhvc3RscHJvY2Vzc190aW1lZFplcm9scmFuZG9tX3N0YXJ0aENhbGxIb3N0dGxlZ2FjeV9iaW5hcnlfd3JpdGVz9GNjd2RhL2ZyYW5kb22iZm1vZHVsZaJjcm5n9mpnYXVzc19uZXh09mdkZXJpdmVk9mdtb2R1bGVzoHJmdXR1cmVfYW5ub3RhdGlvbnP0ZGhlYXCmZ2VudHJpZXODo2FSAWFEoWFUomFJgGFD9GFDYUKjYVICYUShbkV4dGVybmFsRnV0dXJlpGdjYWxsX2lkAWVzdGF0ZaFnUGVuZGluZ6FnYXdhaXRlcqFkVGFzawBsc2xlZXBfcmVzdWx09mhpc19zbGVlcPRhQ2FQo2FSAWFEoWFCRWRvbmUwYUNhQmd0cmFja2VypW9leGVjdXRpb25fY2xvY2tkd2FsbGZsaW1pdHOncW1heF9mZWVkX2R1cmF0aW9uomRzZWNzGB5lbmFub3MAcW1heF90dXJuX2R1cmF0aW9u9mptYXhfbWVtb3J5GhAAAABrZ2NfaW50ZXJ2YWz2c21heF9yZWN1cnNpb25fZGVwdGgZA+hvbWF4X3N1c3BlbnNpb25zGQPob21heF90b3RhbF9zbGVlcPZ0dG90YWxfZXhlY3V0aW9uX3RpbWWiZHNlY3MAZW5hbm9zGZmLc2ZlZWRfZXhlY3V0aW9uX3RpbWWiZHNlY3MAZW5hbm9zGZmLeBhyZWN1cnNpb25fbGltaXRfb3ZlcnJpZGX2bHB1cnBsZV9jb3VudAF0YWxsb2NhdGlvbnNfc2luY2VfZ2MCbHRpbWV6b25lX3V0Y/ZwZGVjaW1hbF9jb250ZXh0c4T29vb2Z2dsb2JhbHOAaGV4ZWN1dG9yo2Z0YWJsZXOibGdsb2JhbF9uYW1lc6Flc2xvdHODGIsYihiMZ2ludGVybnOnZ3N0cmluZ3ONaDxtb2R1bGU+ZE5vbmVkVHJ1ZWVGYWxzZWhFbGxpcHNpc25Ob3RJbXBsZW1lbnRlZGhfX21haW5fX2dfX2RvY19fcDxweXRob24taW5wdXQtMD5kZGF0YWRyZWFkZXdyaXRlY2xlbmVieXRlc4BpbG9uZ19pbnRzgGlmdW5jdGlvbnOAcGZyb3plbl9mdW5jdGlvbnOgbGV2YWxfc291cmNlc4BsZmlsZV9zb3VyY2VzgGdwcm9ncmFtqWttb2R1bGVfY29kZaVhQlglFgAAiwAIAFMAAWkAZhIBABYCAIwACAFTAAFpAGYAEQEAUQ4BZWFDgGFMWCEBAokBGgQoDgEQDQkoCw8gLAUoEAEQDwooCxAQKgQYBwlhRYBhToMYixiKGIxkY29kZXgxZGF0YSA9IGF3YWl0IHJlYWQoaT0wKQphd2FpdCB3cml0ZShpPTEpCmxlbihkYXRhKWtpbnB1dF9zbG90c4B1YXNzZXJ0X3JlcHJfbWF4X2J5dGVzGHhnb3B0aW9uc6J4GmFzc2VydF9tZXNzYWdlX2Fubm90YXRpb25zoWhNYXhCeXRlcxh4dXNvdXJjZV9zY2FuX3RocmVzaG9sZBkQAGlvc19wb2xpY3mlaGRhdGV0aW1laENhbGxIb3N0aHRpbWV6b25loWVGaXhlZKJub2Zmc2V0X3NlY29uZHMAZG5hbWVjVVRDZXNsZWVwaENhbGxIb3N0bHByb2Nlc3NfdGltZWRaZXJvbHJhbmRvbV9zdGFydGhDYWxsSG9zdHRsZWdhY3lfYmluYXJ5X3dyaXRlc/Rrc2NyaXB0X25hbWVnbWFpbi5weWNjd2RhL21oZWFwX2NhcGFjaXR5AGh2bV9zdGF0Zatlc3RhY2uAZ2dsb2JhbHODYVWhYUMCYVVmZnJhbWVzgalhRvZhUBgdYVMAYUwAYUUAYUP2YUn0YU72YU32b2V4Y2VwdGlvbl9zdGFja4BuaW5zdHJ1Y3Rpb25faXAYHGlzY2hlZHVsZXKoZXRhc2tzoQCpYmlkAGZmcmFtZXOAZXN0YWNrgG9leGNlcHRpb25fc3RhY2uAbmluc3RydWN0aW9uX2lwAGxjb3JvdXRpbmVfaWT2Z2F3YWl0ZXL2bXB5dGhvbl9oYW5kbGX2ZXN0YXRloWdCbG9ja2VkAWtyZWFkeV9xdWV1ZYBsY3VycmVudF90YXNrAGxuZXh0X3Rhc2tfaWQBbm5leHRfdGFza19uYW1lAmxuZXh0X2NhbGxfaWQCcXBlbmRpbmdfZXh0ZXJuYWxzoQEBcWNvcm91dGluZV90b190YXNroG5wZW5kaW5nX2VmZmVjdPZ1cGVuZGluZ19sb29rdXBfZWZmZWN09mNjd2RhL2ZyYW5kb22iZm1vZHVsZaJjcm5n9mpnYXVzc19uZXh09mdkZXJpdmVk9mdtb2R1bGVzoHBwZW5kaW5nX2NhbGxfaWRzgQFocG9zaXRpb26jaGZpbGVuYW1lcDxweXRob24taW5wdXQtMD5lc3RhcnQXY2VuZBgn",
+   "call_count": 2,
+   "usage_calls": 1,
+   "calls": [
+    {
+     "monty_id": 1,
+     "tool_call_id": "script__2",
+     "tool_name": "write",
+     "definition_hash": "f133a2aab09ab2378926e13daf14d579705b8f7918d5a712a0fb96c12ff19bfc",
+     "args": [
+      "dict",
+      {
+       "i": 1
+      }
+     ],
+     "settled": false,
+     "awaiting_approval": true,
+     "value": null,
+     "error": null,
+     "delay_secs": null
+    }
+   ],
+   "history": [
+    {
+     "parts": [
+      {
+       "tool_name": "read",
+       "args": {
+        "i": 0
+       },
+       "tool_call_id": "script__1",
+       "tool_kind": null,
+       "ui_visibility": null,
+       "id": null,
+       "provider_name": null,
+       "provider_details": null,
+       "part_kind": "tool-call"
+      },
+      {
+       "tool_name": "write",
+       "args": {
+        "i": 1
+       },
+       "tool_call_id": "script__2",
+       "tool_kind": null,
+       "ui_visibility": null,
+       "id": null,
+       "provider_name": null,
+       "provider_details": null,
+       "part_kind": "tool-call"
+      }
+     ],
+     "usage": {
+      "input_tokens": 0,
+      "cache_write_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 0,
+      "output_tokens": 0,
+      "output_reasoning_tokens": 0,
+      "input_audio_tokens": 0,
+      "cache_audio_read_tokens": 0,
+      "output_audio_tokens": 0,
+      "audio_seconds": 0.0,
+      "details": {},
+      "cost": null
+     },
+     "model_name": null,
+     "model_id": null,
+     "timestamp": "2026-12-07T11:58:50.610566Z",
+     "kind": "response",
+     "provider_name": null,
+     "provider_url": null,
+     "canonical_system": null,
+     "provider_details": null,
+     "provider_response_id": null,
+     "finish_reason": null,
+     "run_id": null,
+     "conversation_id": null,
+     "metadata": null,
+     "workspace_ref": null,
+     "history_digest": null,
+     "failed_attempts": null,
+     "state": "complete"
+    },
+    {
+     "parts": [
+      {
+       "tool_name": "read",
+       "content": "ZG9uZTA=",
+       "tool_call_id": "script__1",
+       "tool_kind": null,
+       "ui_visibility": null,
+       "metadata": null,
+       "timestamp": "2026-12-07T11:58:50.609170Z",
+       "outcome": "success",
+       "retry": null,
+       "part_kind": "tool-return",
+       "content_file_digests": []
+      }
+     ],
+     "timestamp": null,
+     "instructions": null,
+     "kind": "request",
+     "run_id": null,
+     "conversation_id": null,
+     "metadata": null,
+     "state": "complete"
+    }
+   ],
+   "content": {
+    "script__1": [],
+    "script__2": []
+   },
+   "printed": "",
+   "slept_secs": 0.0,
+   "manifest": {
+    "tool_call_id": "script",
+    "code": "data = await read(i=0)\nawait write(i=1)\nlen(data)",
+    "calls": [
+     {
+      "tool_call_id": "script__1",
+      "tool": "read",
+      "args": "{\"i\": 0}",
+      "status": "returned"
+     }
+    ],
+    "omitted_calls": 0
+   }
+  }
+ }
+}

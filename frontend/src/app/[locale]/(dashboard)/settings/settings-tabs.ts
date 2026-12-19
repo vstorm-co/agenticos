@@ -41,22 +41,24 @@ import { ROUTES } from "@/lib/constants";
  */
 export const SETTINGS_TABS: readonly PageTab[] = [
   { labelKey: "profile", href: ROUTES.SETTINGS_PROFILE, icon: UserCircle },
-  { labelKey: "subscriptions", href: ROUTES.SETTINGS_SUBSCRIPTIONS, icon: CreditCard },
   {
-    labelKey: "account",
+    labelKey: "accountSecurity",
     href: ROUTES.SETTINGS_ACCOUNT,
     icon: Shield,
     matchHrefs: [ROUTES.SETTINGS_MOBILE, ROUTES.SETTINGS_ASSISTANT],
   },
-  { labelKey: "slashCommands", href: ROUTES.SETTINGS_SLASH_COMMANDS, icon: Slash },
+  { labelKey: "subscriptions", href: ROUTES.SETTINGS_SUBSCRIPTIONS, icon: CreditCard },
   { labelKey: "memory", href: ROUTES.SETTINGS_MEMORY, icon: Brain },
-  { labelKey: "signIns", href: ROUTES.SETTINGS_SIGN_INS, icon: Globe },
+  { labelKey: "browserSignIns", href: ROUTES.SETTINGS_SIGN_INS, icon: Globe },
   { labelKey: "notifications", href: ROUTES.SETTINGS_NOTIFICATIONS, icon: Bell },
+  { labelKey: "slashCommands", href: ROUTES.SETTINGS_SLASH_COMMANDS, icon: Slash },
   {
     labelKey: "developerAccess",
-    href: ROUTES.SETTINGS_API_KEYS,
+    // MCP first: connecting Claude, Cursor or ChatGPT is what most people come for;
+    // an API key is the developer's path and keeps its own address.
+    href: ROUTES.SETTINGS_MCP,
     icon: KeyRound,
-    matchHrefs: [ROUTES.SETTINGS_MCP],
+    matchHrefs: [ROUTES.SETTINGS_API_KEYS],
   },
   // The desktop app's own settings, last and only inside the app: a browser has
   // no blobby, no window and no global shortcut to configure.

@@ -21,9 +21,9 @@ from urllib.parse import quote, unquote
 import httpx
 from markdown_it import MarkdownIt
 
+from app.core.matrix_ids import canonical_matrix_server
 from app.services.channels.attachments import routed_type
 from app.services.channels.base import IncomingAttachment, mentionable_text
-from app.services.channels.identity_scope import canonical_matrix_server
 
 CLIENT_API = "/_matrix/client/v3"
 RELATIONS_API = "/_matrix/client/v1"
@@ -60,6 +60,9 @@ SYNC_FILTER = json.dumps(
 
 ATTACHMENT_TYPES = frozenset({"m.image", "m.file", "m.audio", "m.video"})
 TEXT_TYPES = frozenset({"m.text", "m.emote"})
+NOTICE = "m.notice"
+BOT_ATTACHMENT = "io.agenticos.bot_attachment"
+"""A bot file keeps its standard type for Matrix clients and carries this marker for peer bots."""
 
 NO_MENTIONS: dict[str, Any] = {}
 """`m.mentions` on everything the bot posts: what it posts is model output, and
@@ -161,6 +164,27 @@ def room_of(key: str) -> str:
     return room_id
 
 
+def is_room_key(key: str) -> bool:
+    """Whether a tool argument is a room key as `room_key` writes it.
+
+    No raw colon: a destination is `key:thread`, so a room id whose colon was
+    not encoded would be cut in two and post to a thread that does not exist.
+    """
+    if ":" in key or len(key) > 512:
+        return False
+    try:
+        room_of(key)
+        audience_of(key)
+    except ValueError:
+        return False
+    return True
+
+
+def is_event_id(value: str) -> bool:
+    """Whether a tool argument is a Matrix event id."""
+    return _identifier(value, "$")
+
+
 def chunks(text: str, limit: int = MESSAGE_LIMIT) -> list[str]:
     """`text` cut into messages of at most `limit` characters, at a line or word.
 
@@ -204,7 +228,7 @@ def _thread(root: str) -> dict[str, Any]:
 def text_content(text: str, *, root: str | None) -> dict[str, Any]:
     """A message, in the thread rooted at `root` when there is one."""
     content: dict[str, Any] = {
-        "msgtype": "m.text",
+        "msgtype": NOTICE,
         "body": text,
         "format": "org.matrix.custom.html",
         "formatted_body": html(text),
@@ -223,10 +247,10 @@ def edit_content(text: str, *, target: str) -> dict[str, Any]:
     takes no thread relation of its own - it belongs to its target's thread.
     """
     return {
-        "msgtype": "m.text",
+        "msgtype": NOTICE,
         "body": f"* {text}",
         "m.new_content": {
-            "msgtype": "m.text",
+            "msgtype": NOTICE,
             "body": text,
             "format": "org.matrix.custom.html",
             "formatted_body": html(text),
@@ -248,6 +272,7 @@ def file_content(
         "url": uri,
         "info": {"mimetype": mime_type, "size": size},
         "m.mentions": NO_MENTIONS,
+        BOT_ATTACHMENT: True,
     }
     if root:
         content["m.relates_to"] = _thread(root)
@@ -291,13 +316,11 @@ class Message:
     origin_server_ts: int | None
 
 
-def read_message(event: dict[str, Any]) -> Message | None:
-    """The message an event carries, or `None` for one the bot never answers.
+def read_message(event: dict[str, Any], *, include_bot_output: bool = False) -> Message | None:
+    """Read a room message, excluding events that should never start a turn.
 
-    Not answered: an edit (the original was already read), a notice - the
-    message type bots post, so two bots do not answer each other for ever - a
-    redacted message, and an encrypted file, which needs the keys of the second
-    stage (#2081).
+    Edits, redactions and encrypted attachments are skipped. History also
+    includes notices and marked bot attachments to keep the conversation intact.
     """
     if event.get("type") != "m.room.message":
         return None
@@ -315,12 +338,16 @@ def read_message(event: dict[str, Any]) -> Message | None:
     relation = relation if isinstance(relation, dict) else {}
     if relation.get("rel_type") == "m.replace":
         return None
+    if not include_bot_output and (
+        content.get("msgtype") == NOTICE or content.get(BOT_ATTACHMENT) is True
+    ):
+        return None
     msgtype = content.get("msgtype")
     body = content.get("body")
     if (
         not _valid_text(body)
         or not isinstance(msgtype, str)
-        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES
+        or msgtype not in TEXT_TYPES | ATTACHMENT_TYPES | {NOTICE}
     ):
         return None
     attachment = None

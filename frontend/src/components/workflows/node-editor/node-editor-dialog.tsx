@@ -49,6 +49,7 @@ import {
   InlineAgentTile,
   resourcePin,
 } from "@/components/workflows/canvas/node-resource";
+import { AgentRunLink } from "./agent-run-link";
 import { usePanelStore } from "@/components/workflows/property-panel/store-bridge";
 import { validateGraph, withTableDrift } from "@/components/workflows/validation";
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
@@ -72,6 +73,19 @@ interface NodeEditorDialogProps {
   readOnly?: boolean;
 }
 
+// Read-only, a step's values are what the reader came for: a run's URL at half
+// opacity read as a placeholder. Disabled fields keep full contrast on a muted
+// field; a template box draws its text in a backdrop under a transparent box,
+// so the backdrop takes the field and the box stays clear. Edit-only buttons
+// stay faded.
+const READ_ONLY_VALUES = [
+  "[&_[role=combobox]:disabled]:bg-muted/40 [&_[role=combobox]:disabled]:opacity-100",
+  "[&_input:disabled]:opacity-100 [&_textarea:disabled]:opacity-100",
+  "[&_input:disabled:not([aria-autocomplete])]:bg-muted/40",
+  "[&_textarea:disabled:not([aria-autocomplete])]:bg-muted/40",
+  "[&_[data-template-backdrop]]:bg-muted/40 [&_[data-template-backdrop]]:opacity-100",
+].join(" ");
+
 /**
  * One step's settings, in a dialog over the canvas - opened by clicking the
  * step, or by adding one that has anything to set.
@@ -94,7 +108,9 @@ export function NodeEditorDialog({
   const t = useTranslations("workflows");
   const store = usePanelStore();
   const tableDrift = useWorkflowEditorStore((state) => state.tableDrift);
+  const stepData = useWorkflowEditorStore((state) => state.stepData);
   const graph = store.graph;
+  const editingProblems = useWorkflowEditorStore((state) => state.editingProblems);
   const node = graph?.nodes.find((candidate) => candidate.id === store.editingNodeId) ?? null;
   const catalogIndex: NodeCatalog = useMemo(
     () => ({ items: catalog, total: catalog.length }),
@@ -102,8 +118,12 @@ export function NodeEditorDialog({
   );
   const problems = useMemo(
     () =>
-      graph === null ? [] : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
-    [graph, catalogIndex, t, tableDrift],
+      graph === null
+        ? []
+        : editingProblems?.graph === graph
+          ? editingProblems.problems
+          : withTableDrift(validateGraph(graph, catalogIndex, t), tableDrift, t),
+    [graph, catalogIndex, t, tableDrift, editingProblems],
   );
 
   const [tab, setTab] = useState("parameters");
@@ -179,6 +199,8 @@ export function NodeEditorDialog({
     // this is only where their blur is heard.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
+      data-read-only={readOnly || undefined}
+      className={cn(readOnly && READ_ONLY_VALUES)}
       onBlur={(event) => {
         // Focus moving into a field's own list - a picker opening - has not left it.
         const into = event.relatedTarget as HTMLElement | null;
@@ -288,6 +310,7 @@ export function NodeEditorDialog({
               {stepDescription}
             </DialogDescription>
             {definition?.id === "mcp.call" && <McpCallNote config={node.config} />}
+            {runData && <AgentRunLink data={stepData[node.id]} />}
             {nodeProblems.length > 0 && (
               <div className="pt-2">
                 <MoreOptions

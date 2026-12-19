@@ -32,6 +32,7 @@ const SOURCES: Readonly<Record<string, string>> = {
   git: "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.png",
   s3: faviconUrl("aws.amazon.com"),
   sharepoint: faviconUrl("sharepoint.com"),
+  dropbox: faviconUrl("dropbox.com"),
 };
 
 const logos: Record<string, string> = {};

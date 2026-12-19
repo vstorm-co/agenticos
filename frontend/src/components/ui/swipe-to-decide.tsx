@@ -146,6 +146,7 @@ export function SwipeToDecide({
         )}
       </div>
       <motion.div
+        data-no-edge-swipe
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

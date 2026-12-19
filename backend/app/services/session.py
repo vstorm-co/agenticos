@@ -5,7 +5,7 @@ import hmac
 import logging
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -106,6 +106,10 @@ def step_up_required(user: User) -> StepUpRequiredError:
     )
 
 
+SignInMethod = Literal["password", "sign_in_link", "provider", "directory"]
+"""How a person proved who they are to open a session."""
+
+
 class SessionService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -121,6 +125,7 @@ class SessionService:
         proved_email: str | None = None,
         mfa_method: MfaMethod | None = None,
         signed_in: bool = False,
+        method: SignInMethod | None = None,
     ) -> Session:
         """The row a sign-in is tracked by, whose id the access token names in `sid`.
 
@@ -135,12 +140,15 @@ class SessionService:
         the window for sensitive actions (:meth:`require_recent_sign_in`). A
         session opened on another one's word - a paired device - leaves it unset
         and confirms the password itself before such an action.
+
+        `method` names how the person signed in, and puts the sign-in on their
+        trail with the address it came from.
         """
         device_name, device_type = _parse_user_agent(user_agent)
         now = datetime.now(UTC)
         expires_at = refresh_expiry()
 
-        return await session_repo.create(
+        session = await session_repo.create(
             self.db,
             user_id=user_id,
             refresh_token_hash=hash_token(refresh_token),
@@ -153,6 +161,32 @@ class SessionService:
             proved_email=proved_email,
             mfa_method=mfa_method,
             authenticated_at=now if signed_in else None,
+            sign_in_method=method,
+        )
+        if method is not None:
+            await record_audit(
+                self.db,
+                actor_user_id=user_id,
+                action="session.signed_in",
+                target_type="session",
+                target_id=str(session.id),
+                details={"method": method},
+                ip_address=ip_address,
+            )
+        return session
+
+    async def opened_with_password(self, user_id: UUID, refresh_token: str | None) -> bool:
+        """Whether `refresh_token` belongs to a live session of `user_id` signed in with its password."""
+        if refresh_token is None:
+            return False
+        session = await session_repo.get_by_refresh_token_hash(self.db, hash_token(refresh_token))
+        return bool(
+            session is not None
+            and session.user_id == user_id
+            and session.is_active
+            and session.expires_at > datetime.now(UTC)
+            and session.impersonator_user_id is None
+            and session.sign_in_method == "password"
         )
 
     async def is_personal_session(self, user_id: UUID, session_id: UUID) -> bool:
@@ -588,10 +622,26 @@ class SessionService:
             raise NotFoundError(message="Session not found")
 
         await session_repo.deactivate(self.db, session_id)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="session.revoked",
+            target_type="session",
+            target_id=str(session_id),
+        )
         return session
 
     async def logout_all_sessions(self, user_id: UUID) -> int:
-        return await session_repo.deactivate_all_user_sessions(self.db, user_id)
+        count = await session_repo.deactivate_all_user_sessions(self.db, user_id)
+        await record_audit(
+            self.db,
+            actor_user_id=user_id,
+            action="session.revoked_all",
+            target_type="user",
+            target_id=str(user_id),
+            details={"sessions": count},
+        )
+        return count
 
     async def logout_by_refresh_token(self, refresh_token: str) -> Session | None:
         """End the session this refresh token belongs to, the token it holds now or any
@@ -599,12 +649,23 @@ class SessionService:
         signs that session out all the same."""
         token_hash = hash_token(refresh_token)
         session = await session_repo.deactivate_by_refresh_token_hash(self.db, token_hash)
+        if session is None:
+            spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
+            if spent is None:
+                return None
+            session = await session_repo.deactivate(self.db, spent[0].id)
         if session is not None:
-            return session
-        spent = await session_repo.get_live_by_spent_hash(self.db, token_hash)
-        if spent is None:
-            return None
-        return await session_repo.deactivate(self.db, spent[0].id)
+            await record_audit(
+                self.db,
+                # A spent refresh token can end its session without proving who
+                # presented it. Record the affected account, not a claimed actor.
+                actor_user_id=None,
+                action="session.revoked",
+                target_type="user",
+                target_id=str(session.user_id),
+                details={"session_id": str(session.id)},
+            )
+        return session
 
     async def record_app(
         self, session_id: UUID | None, user_id: UUID, app: SessionAppUpdate

@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
-import { AuthHeading } from "@/components/auth/auth-heading";
+import { AuthStatus, linkRefusal } from "@/components/auth/auth-status";
+import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/api-error";
-import { apiClient, ApiError } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 import { ROUTES } from "@/lib/constants";
 
 /**
@@ -47,51 +47,29 @@ export default function EmailChangeConfirmPage() {
       .catch((err: unknown) => {
         if (!active) return;
         setState("error");
-        setError(err instanceof ApiError ? getErrorMessage(err, tErrors) : t("errorInvalid"));
+        setError(linkRefusal(err) ? getErrorMessage(err, tErrors) : t("errorInvalid"));
       });
     return () => {
       active = false;
     };
   }, [token, t, tErrors]);
 
+  const signIn = (
+    <Button asChild variant={state === "confirming" ? "outline" : "default"}>
+      <Link href={ROUTES.LOGIN}>{t("signIn")}</Link>
+    </Button>
+  );
+  if (state === "confirming") return <AuthStatus tone="working" heading={t("confirming")} />;
+  if (state === "success") {
+    return (
+      <AuthStatus tone="done" heading={t("success")} actions={signIn}>
+        {t("successHint")}
+      </AuthStatus>
+    );
+  }
   return (
-    <main
-      id="main"
-      className="bg-background flex min-h-dvh flex-col items-center justify-center px-6 py-10"
-    >
-      <div
-        role="status"
-        className="grid min-h-72 w-full max-w-md content-center gap-6 text-center wrap-anywhere"
-      >
-        {state === "confirming" && (
-          <>
-            <Loader2 className="text-foreground/70 mx-auto h-10 w-10 animate-spin" />
-            <AuthHeading>{t("confirming")}</AuthHeading>
-          </>
-        )}
-        {state === "success" && (
-          <>
-            <CheckCircle2 className="text-brand mx-auto h-10 w-10" />
-            <AuthHeading>{t("success")}</AuthHeading>
-            <p className="text-muted-foreground text-sm">{t("successHint")}</p>
-          </>
-        )}
-        {state === "error" && (
-          <>
-            <AlertCircle className="text-destructive mx-auto h-10 w-10" />
-            <AuthHeading>{t("errorHeading")}</AuthHeading>
-            <p className="text-muted-foreground text-sm">{error}</p>
-          </>
-        )}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-          <Link
-            href={ROUTES.LOGIN}
-            className="border-foreground/15 hover:border-foreground/40 text-foreground inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors"
-          >
-            {t("signIn")}
-          </Link>
-        </div>
-      </div>
-    </main>
+    <AuthStatus tone="failed" heading={t("errorHeading")} actions={signIn}>
+      {error}
+    </AuthStatus>
   );
 }

@@ -16,6 +16,11 @@ interface EmptyStateProps {
   fill?: boolean;
 }
 
+/**
+ * A boxed empty state for a page or panel without a card of its own. An empty
+ * *list* - nothing yet, nothing matches, could not load - is `ListCardEmpty`
+ * inside the list's `ListCard`, never this box inside a card.
+ */
 export function EmptyState({
   icon: Icon,
   title,

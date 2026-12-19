@@ -16,7 +16,7 @@ import {
 } from "@/components/ui";
 import { useRecordMutation } from "@/hooks/use-record-mutation";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
-import { COMPUTED_TYPES, type CellValue, type ColumnDef } from "@/types/tables";
+import { READ_ONLY_TYPES, type CellValue, type ColumnDef } from "@/types/tables";
 
 import { RecordCellEditor } from "./record-cell-editor";
 import { toastDone } from "@/lib/toast";
@@ -81,7 +81,7 @@ export function NewRecordDialog({
   const t = useTranslations("pages.tables.newRecord");
   const { create } = useRecordMutation(tableId);
   // A worked-out column has nothing to fill in: it reads its link once one is made.
-  const live = columns.filter((column) => !column.archived && !COMPUTED_TYPES.has(column.type));
+  const live = columns.filter((column) => !column.archived && !READ_ONLY_TYPES.has(column.type));
   const [values, setValues] = useState<Record<string, CellValue>>(() => ({
     ...seed(live),
     ...initial,

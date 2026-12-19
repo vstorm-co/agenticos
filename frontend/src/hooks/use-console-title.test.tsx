@@ -24,19 +24,19 @@ afterEach(() => vi.restoreAllMocks());
 
 it("names a loading destination, then uses the heading when data arrives", async () => {
   const { rerender } = render(<Page>Loading</Page>);
-  expect(document.title).toBe("Agents | agenticos");
+  expect(document.title).toBe("Agents | AgenticOS");
   rerender(
     <Page>
       <h1>Support agent</h1>
     </Page>,
   );
-  await waitFor(() => expect(document.title).toBe("Support agent | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Support agent | AgenticOS"));
   rerender(
     <Page>
       <h1>Billing agent</h1>
     </Page>,
   );
-  await waitFor(() => expect(document.title).toBe("Billing agent | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Billing agent | AgenticOS"));
 });
 
 it("includes the active page section and follows client navigation", async () => {
@@ -50,10 +50,10 @@ it("includes the active page section and follows client navigation", async () =>
       </nav>
     </Page>,
   );
-  expect(document.title).toBe("Appearance — Settings | agenticos");
+  expect(document.title).toBe("Appearance — Settings | AgenticOS");
   pathname = "/chat";
   rerender(<Page>Conversation</Page>);
-  await waitFor(() => expect(document.title).toBe("Chat | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Chat | AgenticOS"));
 });
 
 it("updates an active section without duplicating the page heading", async () => {
@@ -67,7 +67,7 @@ it("updates an active section without duplicating the page heading", async () =>
       </nav>
     </Page>,
   );
-  expect(document.title).toBe("Profile — Settings | agenticos");
+  expect(document.title).toBe("Profile — Settings | AgenticOS");
   rerender(
     <Page>
       <h1>Settings</h1>
@@ -78,7 +78,7 @@ it("updates an active section without duplicating the page heading", async () =>
       </nav>
     </Page>,
   );
-  await waitFor(() => expect(document.title).toBe("Settings | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Settings | AgenticOS"));
 });
 
 it("uses the deployment name and falls back to it for an unknown destination", () => {
@@ -120,7 +120,7 @@ it("keeps the destination title when layout metadata arrives after hydration", a
     </Page>,
   );
   document.title = "Default deployment metadata";
-  await waitFor(() => expect(document.title).toBe("Agents | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Agents | AgenticOS"));
 });
 
 it("does nothing when the console viewport is not mounted", () => {
@@ -139,7 +139,7 @@ it("falls back after a heading is removed without changing destinations", async 
     </Page>,
   );
   rerender(<Page>Loading another agent</Page>);
-  await waitFor(() => expect(document.title).toBe("Agents | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Agents | AgenticOS"));
 });
 
 it("normalizes line breaks in visible compound headings", () => {
@@ -158,7 +158,7 @@ it("normalizes line breaks in visible compound headings", () => {
       </h1>
     </Page>,
   );
-  expect(document.title).toBe("Wednesday Good evening | agenticos");
+  expect(document.title).toBe("Wednesday Good evening | AgenticOS");
 });
 
 it("handles a heading cleared before queued text mutations are delivered", async () => {
@@ -172,7 +172,7 @@ it("handles a heading cleared before queued text mutations are delivered", async
   if (!heading || !text) throw new Error("Missing heading text");
   text.textContent = "Renaming";
   heading.replaceChildren();
-  await waitFor(() => expect(document.title).toBe("Agents | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Agents | AgenticOS"));
 });
 
 it("uses a heading when the loaded page arrives inside a section", async () => {
@@ -185,5 +185,5 @@ it("uses a heading when the loaded page arrives inside a section", async () => {
       </section>
     </Page>,
   );
-  await waitFor(() => expect(document.title).toBe("Support agent | agenticos"));
+  await waitFor(() => expect(document.title).toBe("Support agent | AgenticOS"));
 });

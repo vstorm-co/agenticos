@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
 import { useAuthStore } from "./auth-store";
+import { MAX_LOCK_HOLD_MS } from "@/lib/auth-lock";
+import { saveDropboxDraft } from "@/lib/dropbox-draft";
+import {
+  DROPBOX_DRAFT_REFERENCE,
+  setupDropboxDraftStorage,
+  storedDropboxDraft,
+} from "@/test-utils/dropbox-draft";
 import type { User } from "@/types";
 
 const createMockUser = (overrides?: Partial<User>): User => ({
@@ -101,6 +109,30 @@ describe("checkAuth", () => {
     });
   });
 
+  it("ends the loading state after aborting an unanswered session check", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchMe = vi.fn(
+        (_url: string, { signal }: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal?.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+      vi.stubGlobal("fetch", fetchMe);
+
+      const check = useAuthStore.getState().checkAuth();
+      await vi.advanceTimersByTimeAsync(MAX_LOCK_HOLD_MS - 1);
+      expect(useAuthStore.getState().isLoading).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      await check;
+
+      expect(fetchMe.mock.calls[0]?.[1].signal?.reason).toMatchObject({ name: "TimeoutError" });
+      expect(useAuthStore.getState().isLoading).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("clears the session when the check could not be made at all", async () => {
     // Not left loading: a spinner that never resolves is worse than a login form.
     useAuthStore.setState({ user: createMockUser(), isAuthenticated: true });
@@ -117,6 +149,22 @@ describe("checkAuth", () => {
 });
 
 describe("the rest of the session state", () => {
+  setupDropboxDraftStorage();
+
+  it("forgets a Dropbox draft kept in the tab on logout", async () => {
+    await saveDropboxDraft(
+      { name: "Team", description: null, visibility: "org", app_key: "example" },
+      { userId: "user-1", orgId: "org-1" },
+    );
+    const reference = window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE) ?? "";
+    expect(await storedDropboxDraft(reference)).toBeDefined();
+
+    useAuthStore.getState().logout();
+
+    expect(window.sessionStorage.getItem(DROPBOX_DRAFT_REFERENCE)).toBeNull();
+    await waitFor(async () => expect(await storedDropboxDraft(reference)).toBeUndefined());
+  });
+
   it("keeps the access token in memory and drops it on logout", () => {
     // Never persisted: it is what the websocket authenticates with, and a token
     // in local storage outlives the tab it was minted for.

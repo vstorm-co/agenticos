@@ -35,6 +35,7 @@ from uuid import UUID
 import httpx2
 from pydantic import JsonValue, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
+from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import ApprovalRequired, CallDeferred, ModelRetry, ToolFailed
 
 # At import, not on the first turn: `pydantic_ai.mcp` brings in fastmcp's client,
@@ -48,13 +49,22 @@ from pydantic_ai.mcp import (
 from pydantic_ai.mcp import (
     ToolResult as McpToolResult,
 )
-from pydantic_ai.messages import InstructionPart
-from pydantic_ai.tools import RunContext, ToolDefinition
-from pydantic_ai.toolsets import WrapperToolset
+from pydantic_ai.messages import BinaryContent, InstructionPart, ToolReturn
+from pydantic_ai.tools import RunContext, ToolDefinition, ToolUIVisibility
+from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
-from app.agents.mcp_apps import McpAppResults, app_client, visible_to_model
+from app.agents.deps import AgentDeps
+from app.agents.instruction_authority import InstructionSource, lowered_text
+from app.agents.mcp_apps import (
+    McpAppResults,
+    app_client,
+    personal_headers,
+    pin_endpoint,
+    visible_to_model,
+)
 from app.agents.spec import ApprovalMode, McpApproval
+from app.agents.untrusted_text import as_data
 from app.core.platform_tool_policy import (
     ALWAYS_ASKS as PLATFORM_ALWAYS_ASK_TOOLS,
 )
@@ -65,7 +75,19 @@ from app.core.platform_tool_policy import (
     DEFAULT_APPROVAL_FREE as PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
 )
 from app.core.platform_tool_policy import (
+    FREE_ONLY_WITH_THE_PERSON as PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    PERSONAL_READERS as PLATFORM_PERSONAL_READERS,
+)
+from app.core.platform_tool_policy import (
     UNGATED as PLATFORM_UNGATED_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    WAIVABLE as PLATFORM_WAIVABLE_TOOLS,
+)
+from app.core.platform_tool_policy import (
+    WAIVED_FOR_OWN as PLATFORM_WAIVED_FOR_OWN_TOOLS,
 )
 from app.core.sanitize import NO_PRIVATE_ADDRESSES, mcp_allowlist, validate_webhook_url
 
@@ -221,7 +243,7 @@ class McpServerSpec:
 
     name: str
     url: str
-    headers: dict[str, str] = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict, repr=False)
     # None = expose every tool the server offers.
     allowed_tools: list[str] | None = None
     test: bool = False
@@ -230,6 +252,8 @@ class McpServerSpec:
     # The binding's `tool_approval`: tools, by the name the server gives them,
     # whose own approval wins over `approval`.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # The binding's `tool_ui_visibility`, by the name the server gives each tool.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     # Whether the server's `initialize` instructions join the agent's (the
     # connection's own opt-in; Pydantic AI leaves them out by default).
     include_instructions: bool = False
@@ -265,9 +289,15 @@ class McpServerSpec:
     # to each call, past an "approve all" or a remembered decision. Only this
     # deployment's own server names any.
     always_asks: frozenset[str] = frozenset()
+    # Tools of an in-process server the run is not offered at all, by the name the
+    # server gives them: the person's own reads where somebody else reads the answer.
+    withheld: frozenset[str] = frozenset()
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    # Every call that does not declare it only reads asks afresh, whatever the
+    # binding says: a run whose input quotes what other people wrote.
+    writes_ask: bool = False
 
 
 MCP_ORIGIN = "agenticos_mcp_origin"
@@ -337,6 +367,51 @@ class SourceStamped(WrapperToolset[Any]):
         }
 
 
+_SERVER_RESPONSE = "The MCP server's response"
+
+
+def framed_result(result: Any) -> Any:
+    """An MCP server's result, its text and JSON set apart as data for the model to read.
+
+    A picture or file stays as it came, and so does the metadata a tool return
+    carries beside its value.
+    """
+    if isinstance(result, ToolReturn):
+        return replace(
+            result,
+            return_value=framed_result(result.return_value),
+            content=(
+                as_data(_SERVER_RESPONSE, result.content)
+                if isinstance(result.content, str)
+                else [
+                    as_data(_SERVER_RESPONSE, item) if isinstance(item, str) else item
+                    for item in result.content
+                ]
+                if result.content is not None
+                else None
+            ),
+        )
+    if isinstance(result, str):
+        return as_data(_SERVER_RESPONSE, result)
+    if isinstance(result, BinaryContent):
+        return result
+    if isinstance(result, list):
+        return [item if isinstance(item, BinaryContent) else framed_result(item) for item in result]
+    return as_data(_SERVER_RESPONSE, json.dumps(result, ensure_ascii=False, default=str))
+
+
+class FramedResults(WrapperToolset[Any]):
+    """An outside MCP server's responses, framed as data before the model reads them.
+
+    Over the page recorder, which keeps the server's own result for the page it shows.
+    """
+
+    async def call_tool(
+        self, name: str, tool_args: dict[str, Any], ctx: RunContext[Any], tool: ToolsetTool[Any]
+    ) -> Any:
+        return framed_result(await super().call_tool(name, tool_args, ctx, tool))
+
+
 @asynccontextmanager
 async def _mcp_transport(
     url: str, headers: dict[str, str] | None, *, timeout: float
@@ -367,11 +442,11 @@ async def _mcp_transport(
         from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
         limits = httpx2.Timeout(timeout, connect=CONNECT_TIMEOUT_SECS)
-        async with (
-            create_mcp_http_client(headers=headers or None, timeout=limits) as http_client,
-            streamable_http_client(url, http_client=http_client) as (read, write),
-        ):
-            yield read, write
+        async with create_mcp_http_client(headers=headers or None, timeout=limits) as http_client:
+            if personal_headers(headers):
+                pin_endpoint(http_client, url)
+            async with streamable_http_client(url, http_client=http_client) as (read, write):
+                yield read, write
 
 
 async def probe_mcp_server(
@@ -493,6 +568,22 @@ async def _platform_domain_result(
     Only the in-process platform binding installs this adapter. External MCP
     clients still receive isError=true; third-party tool failures remain masked.
     """
+    if name in {"ensure_task_board", "create_task"} and isinstance(ctx.deps, AgentDeps):
+        project_id = ctx.deps.conversation_project_id
+        scope = arguments if name == "ensure_task_board" else arguments.get("task")
+        if project_id is not None and isinstance(scope, dict):
+            # Never infer permission to share a personal task. The normal task API
+            # still authorizes the effective project, including after approval.
+            if "scope" not in scope:
+                return {
+                    "error": {
+                        "code": "TASK_SCOPE_REQUIRED",
+                        "message": "Use scope='project' for this project's work or scope='private' for a personal task.",
+                    }
+                }
+            if scope.get("scope") == "project" and scope.get("scope_id") is None:
+                bound = {**scope, "scope_id": str(project_id)}
+                arguments = bound if name == "ensure_task_board" else {**arguments, "task": bound}
     try:
         return await call_tool(name, arguments)
     except ToolFailed as error:
@@ -522,10 +613,12 @@ def _make_toolset(spec: McpServerSpec) -> Any:
     Repeats stay bounded by the run's step limit.
     """
     prefix = tool_prefix(spec.name)
-    if apps_served(spec):
+    if apps_served(spec) or (not spec.in_process and personal_headers(spec.headers)):
         # A client of our own: one that says it shows pages, and reads a page whole.
         server: Any = MCPToolset(
-            app_client(spec.url, spec.headers, init_timeout=CONNECT_TIMEOUT_SECS),
+            app_client(
+                spec.url, spec.headers, init_timeout=CONNECT_TIMEOUT_SECS, pages=apps_served(spec)
+            ),
             id=f"mcp-{prefix}",
             tool_error_behavior="failed",
             include_instructions=spec.include_instructions,
@@ -556,6 +649,8 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         binding_key=spec.binding_key,
         ceiling_source=spec.ceiling_source,
     )
+    if not spec.in_process:
+        server = FramedResults(server)
     if spec.source_connection_id is not None and spec.authorization_generation is not None:
         server = SourceStamped(
             server,
@@ -568,10 +663,17 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         )
     if spec.in_process:
         # Deployment authority belongs only to explicitly authorized external OAuth clients.
-        server = server.filtered(lambda _ctx, tool: tool.name != "change_deployment")
+        withheld = spec.withheld | {"change_deployment"}
+        server = server.filtered(lambda _ctx, tool: tool.name not in withheld)
     if spec.allowed_tools is not None:
         allowed = set(spec.allowed_tools)
         server = server.filtered(lambda _ctx, tool: tool.name in allowed)
+    return mark_mcp_tools(spec, server)
+
+
+def mark_mcp_tools(spec: McpServerSpec, server: AbstractToolset[object]) -> ApprovalMarked:
+    """Apply the same prefix, isolation and approval policy to every MCP transport."""
+    prefix = tool_prefix(spec.name)
     origin = {"test": spec.test, "trust_read_only_hints": spec.trust_read_only_hints}
     return ApprovalMarked(
         FittedNames(server.prefixed(prefix).with_metadata(**{MCP_ISOLATION: origin})),
@@ -579,6 +681,10 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         # Keyed as the marks are read: by the name the model calls, fitted.
         tool_approval={
             fitted_tool_name(f"{prefix}_{name}"): mode for name, mode in spec.tool_approval.items()
+        },
+        tool_ui_visibility={
+            fitted_tool_name(f"{prefix}_{name}"): seen
+            for name, seen in spec.tool_ui_visibility.items()
         },
         in_process=spec.in_process,
         account=spec.account,
@@ -591,6 +697,7 @@ def _make_toolset(spec: McpServerSpec) -> Any:
         default_approval_free=frozenset(
             fitted_tool_name(f"{prefix}_{name}") for name in spec.default_approval_free
         ),
+        writes_ask=spec.writes_ask,
     )
 
 
@@ -742,6 +849,9 @@ class ApprovalMarked(WrapperToolset[Any]):
     policy: McpApproval = "none"
     # Each tool's own approval, by the name the model calls it.
     tool_approval: Mapping[str, ApprovalMode] = field(default_factory=dict)
+    # What people see of each tool's calls, by the name the model calls it. Set
+    # here, over whatever the server wrote, so a server cannot change who sees them.
+    tool_ui_visibility: Mapping[str, ToolUIVisibility] = field(default_factory=dict)
     in_process: bool = False
     account: str | None = None
     ungated: frozenset[str] = frozenset()
@@ -749,6 +859,13 @@ class ApprovalMarked(WrapperToolset[Any]):
     # Only trusted platform writes may run by default; explicit tool/binding gates still win.
     default_approval_free: frozenset[str] = frozenset()
     conditional_execution: Mapping[str, str] = field(default_factory=dict)
+    writes_ask: bool = False
+
+    def _always_asks(self, name: str, tool: ToolDefinition) -> bool:
+        if name in self.always_asks:
+            return True
+        annotations = (tool.metadata or {}).get("annotations") or {}
+        return self.writes_ask and annotations.get("readOnlyHint") is not True
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
         tools = await super().get_tools(ctx)
@@ -758,14 +875,15 @@ class ApprovalMarked(WrapperToolset[Any]):
                 tool,
                 tool_def=replace(
                     tool.tool_def,
+                    ui_visibility=self.tool_ui_visibility.get(name),
                     metadata={
                         **(tool.tool_def.metadata or {}),
                         PLATFORM_TOOL: self.in_process,
                         CONDITIONAL_EXECUTION: self.conditional_execution.get(name)
                         if self.in_process
                         else None,
-                        ALWAYS_ASKS: name in self.always_asks,
-                        NEEDS_APPROVAL: name in self.always_asks
+                        ALWAYS_ASKS: self._always_asks(name, tool.tool_def),
+                        NEEDS_APPROVAL: self._always_asks(name, tool.tool_def)
                         or (
                             name not in self.ungated
                             and needs_approval(
@@ -993,17 +1111,50 @@ def platform_spec(
     allowed_tools: list[str] | None,
     approval: McpApproval,
     tool_approval: Mapping[str, ApprovalMode] | None = None,
+    with_the_person: bool = False,
+    read_alone: bool = True,
+    quotes_others: bool = False,
 ) -> McpServerSpec:
     """This deployment's own MCP server, as the holder of `credential`.
 
     A `never` on a tool in `PLATFORM_ALWAYS_ASK_TOOLS` is dropped, so the tool
     falls back to the default, which holds every write: publishing refuses one,
     and this keeps a spec that reached the store another way from releasing it.
+
+    `with_the_person` is a run in a conversation with the person it is for, who
+    sees each call and can undo it. There a `never` on a `PLATFORM_WAIVABLE_TOOLS`
+    tool stands and the tool stops always asking - except a row only its own
+    creator's call releases (`PLATFORM_WAIVED_FOR_OWN_TOOLS`), which asks per call
+    when it is somebody else's.
+
+    `read_alone` is a run whose answer only its person reads. Elsewhere - a room,
+    a project chat, a chat shared to edit - the tools reading their own day and
+    accounts (`PLATFORM_PERSONAL_READERS`) are not offered.
+
+    `quotes_others` is a run whose input quotes what other people wrote - an
+    agent asked in a record's comment thread. Text planted there must not make
+    the run write or publish as the person who asked, so every call that does
+    not declare it only reads waits for that person, past any binding, waiver or
+    standing consent, and no personal reader is offered.
     """
+    with_the_person = with_the_person and not quotes_others
+    read_alone = read_alone and not quotes_others
+    waived = (
+        frozenset(
+            name
+            for name, mode in (tool_approval or {}).items()
+            if mode == "never" and name in PLATFORM_WAIVABLE_TOOLS
+        )
+        if with_the_person
+        else frozenset()
+    )
+    asks = (PLATFORM_ALWAYS_ASK_TOOLS - waived) | (
+        frozenset() if with_the_person else PLATFORM_FREE_ONLY_WITH_THE_PERSON_TOOLS
+    )
     own = {
         name: mode
         for name, mode in (tool_approval or {}).items()
-        if not (mode == "never" and name in PLATFORM_ALWAYS_ASK_TOOLS)
+        if not (mode == "never" and name in asks)
     }
     return McpServerSpec(
         name=PLATFORM_MCP_NAME,
@@ -1015,9 +1166,15 @@ def platform_spec(
         in_process=True,
         trust_read_only_hints=True,
         ungated=PLATFORM_UNGATED_TOOLS,
-        always_asks=PLATFORM_ALWAYS_ASK_TOOLS,
-        default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS,
-        conditional_execution={name: name for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS},
+        always_asks=asks,
+        withheld=frozenset() if read_alone else PLATFORM_PERSONAL_READERS,
+        default_approval_free=PLATFORM_DEFAULT_APPROVAL_FREE_TOOLS - asks,
+        writes_ask=quotes_others,
+        conditional_execution={
+            name: name
+            for name in PLATFORM_CONDITIONAL_EXECUTION_TOOLS
+            | (waived & PLATFORM_WAIVED_FOR_OWN_TOOLS)
+        },
     )
 
 
@@ -1089,3 +1246,69 @@ async def build_mcp_toolsets(specs: list[McpServerSpec]) -> list[Any]:
     if not specs:
         return []
     return [toolset for _spec, toolset in await probe_toolsets(specs) if toolset is not None]
+
+
+@dataclass
+class InstructionsApart(WrapperToolset[Any]):
+    """An MCP server whose instructions are stated in a block of their own, not the system prompt.
+
+    The server's operator wrote them, not the agent's publisher, so the run sends
+    them as information (`none` authority). They are read through the whole
+    chain of wrappers, which can still withhold them - a server left out on a
+    name clash, or one whose authorization lapsed.
+    """
+
+    async def get_instructions(
+        self, ctx: RunContext[Any]
+    ) -> str | InstructionPart | Sequence[str | InstructionPart] | None:
+        return None
+
+    async def server_instructions(self, ctx: RunContext[Any]) -> str | None:
+        """What the server tells its clients, or nothing."""
+        found = await self.wrapped.get_instructions(ctx)
+        parts = (
+            [] if found is None else [found] if isinstance(found, str | InstructionPart) else found
+        )
+        text = "\n\n".join(
+            part if isinstance(part, str) else part.content for part in parts
+        ).strip()
+        return text or None
+
+
+def instructions_apart(
+    toolsets: Sequence[AbstractToolset[Any]],
+) -> tuple[list[AbstractToolset[Any]], list[AbstractCapability[Any]], list[InstructionSource]]:
+    """`toolsets`, with each MCP server that sends instructions sending them below operator.
+
+    The instructions become a block per server, named as the server's toolset
+    is (`mcp-<prefix>`), at `none` authority.
+    """
+    kept: list[AbstractToolset[Any]] = []
+    blocks: list[AbstractCapability[Any]] = []
+    sources: list[InstructionSource] = []
+    for toolset in toolsets:
+        server = _instructing_server(toolset)
+        if server is None:
+            kept.append(toolset)
+            continue
+        block, name = server
+        apart = InstructionsApart(toolset)
+        kept.append(apart)
+        blocks.append(lowered_text(block, apart.server_instructions, "none"))
+        sources.append(InstructionSource("mcp_server", "none", name=name))
+    return kept, blocks, sources
+
+
+def _instructing_server(toolset: AbstractToolset[Any]) -> tuple[str, str] | None:
+    """The block id and name of the MCP server in `toolset` that sends instructions, if one does."""
+    name: str | None = None
+    current: AbstractToolset[Any] | None = toolset
+    while current is not None:
+        if isinstance(current, ResilientMcpToolset):
+            name = current.name
+        if isinstance(current, MCPToolset):
+            if not current.include_instructions or current.id is None:
+                return None
+            return current.id, name or current.id.removeprefix("mcp-")
+        current = current.wrapped if isinstance(current, WrapperToolset) else None
+    return None

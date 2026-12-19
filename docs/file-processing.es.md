@@ -1,5 +1,5 @@
 ---
-source_sha: "8374a7c220ea"
+source_sha: "e331e3e6e586"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -87,7 +87,9 @@ es lo que lo dice.
 Pegar más de **2000 caracteres** en el campo de redacción sube el texto como
 `pasted-<date>.txt` en lugar de insertarlo. El textarea se queda intacto, así que
 la pregunta se escribe al lado de aquello sobre lo que trata, y la transcripción
-guarda un adjunto en vez de una burbuja enorme.
+guarda un adjunto en vez de una burbuja enorme. Enviado sin nada escrito al lado,
+lo pegado es la petición: se pide al agent que haga lo que pide el texto pegado,
+no que analice un archivo adjunto.
 
 El umbral es todo el diseño. Quien pega un párrafo y pulsa enter quería que eso
 *fuera* el mensaje, así que queda por encima de cualquier cosa que una persona
@@ -113,6 +115,8 @@ archivo que puede abrir, y uno sin workspace recibe el texto en su prompt.
 | **Correo** | application/vnd.ms-outlook | .msg | Cabeceras y cuerpo leídos de los streams OLE/MAPI con `olefile` (BSD); los adjuntos incrustados se listan por nombre, no se extraen de forma recursiva. Se añade al prompt como contexto. |
 | **Texto** | text/plain, text/markdown, text/csv, text/html, text/xml, application/xml, application/json | .txt, .md, .csv, .html, .xml, .json | Se decodifica directamente como UTF-8 (XML según su BOM/codificación declarada). Se añade al prompt como contexto. |
 | **Archivo comprimido** | application/zip, application/x-zip-compressed, application/gzip, application/x-gzip | .zip, .tar.gz, .tgz | Se lee entero al subirlo y se rechaza si no es seguro (ver [Archivos comprimidos](#archives)). Su texto es la lista de lo que contiene. Se descomprime en el workspace; un agent sin workspace lo rechaza. |
+| **Código y registros** | cualquier tipo declarado; se clasifica por extensión | .log, .jsonl, .ndjson, .tsv, .ini, .cfg, .conf, .properties, .c, .h, .cpp, .hpp, .cs, .go, .rs, .java, .kt, .swift, .rb, .php, .lua, .r, .scala, .dart, .sql, .sh, .bash, .zsh, .ps1, .bat, .tf, .hcl, .proto, .graphql, .vue, .svelte, .tex, .bib, .rst, .adoc, .srt, .vtt, .diff, .patch, .lock y otras | Decodificado como texto UTF-8, como en la fila anterior. |
+| **Indicados por el operador** | se guarda como `application/octet-stream` | lo que nombre `CHAT_EXTRA_UPLOAD_EXTENSIONS` | Se guarda sin texto (tipo de archivo `binary`). Se escribe en el workspace; a un agent sin workspace se le dice que no puede abrirlo. |
 
 ### Adónde va un adjunto depende del agent { #where-an-attachment-goes-depends-on-the-agent }
 
@@ -161,7 +165,7 @@ guarda nada, cuando:
   descompresión. Los tamaños se miden al leer los miembros, no se toman de las
   cabeceras del archivo, que pueden ser falsas;
 - un archivo dentro se descomprime en más de `WORKSPACE_ARCHIVE_MAX_MEMBER_BYTES`
-  (50 MiB), porque la descompresión mantiene en memoria un archivo cada vez.
+  (100 MiB), porque la descompresión mantiene en memoria un archivo cada vez.
 
 El límite de subida, `CHAT_MAX_UPLOAD_SIZE_MB`, se aplica al archivo en sí.
 
@@ -231,13 +235,24 @@ parse q3.xlsx -o q3.md` es un solo comando, con OCR para un escaneo y LibreOffic
 para los formatos heredados (`sandbox.md`), así que el archivo hermano es una
 segunda copia del contenido en disco para ahorrar una llamada de herramienta.
 
-Se sigue escribiendo en todos los demás casos, y el predicado no es el tipo de
-backend: un workspace `state` son archivos sin ningún shell, una sandbox de
+De forma predeterminada, se escribe en los demás casos. La omisión automática
+depende del runtime: un workspace `state` son archivos sin ningún shell, una sandbox de
 Daytona y el runtime propio de un deployment llevan lo que lleve su imagen, y
 ninguno tiene `lit`. La condición es si este deployment le *describió* el runtime
 al modelo — la misma información que el run añade a sus instrucciones. Si se le
 dijo que tiene `lit`, no hay hermano; en cualquier otro caso, el texto va al lado
 del archivo.
+
+En el constructor del agente, abre **Toolbox → Sandbox → Settings**. En el modo
+**Container** o **Computer**, activa **Skip extracted text files for documents**
+debajo de **Shell commands** si el agente puede leer los originales con sus
+propias herramientas. En YAML, configura `skip_document_text_companions: true`.
+Después, publica el agente.
+
+Se omiten los nuevos archivos de texto al preparar o restaurar PDF, documentos de Word, hojas de
+cálculo y presentaciones, también en chats de proyecto que usan `PROJECT_DIR`.
+Los archivos existentes se conservan. Los adjuntos de correo conservan el texto
+extraído.
 
 El parseo sigue ocurriendo en el servidor de todos modos, porque el *texto* es lo
 que recibe un agent sin workspace y de donde salen las 20 líneas del mensaje.
@@ -321,13 +336,77 @@ chat y no desde cada superficie. Tiene que estar ahí: adónde va un archivo
 depende de si el agent tiene workspace, y eso lo decide `prepare`, que no se ha
 ejecutado cuando una superficie está montando su prompt.
 
-### Parseo de PDF (chat) { #pdf-parsing-chat }
+### Quién lee un adjunto { #who-reads-an-attachment }
 
-Los adjuntos del chat se leen con **PyMuPDF**, y eso no es configurable. Un
-adjunto no pertenece a ninguna colección, así que no hay configuración guardada
-de la que leer una elección de parser. Los caracteres NUL se eliminan del texto
-extraído antes de guardarlo para que PostgreSQL acepte la subida. Se conservan
-los bytes originales del PDF.
+Un PDF, archivo de Word, hoja de cálculo, presentación, archivo OpenDocument o
+correo adjunto en un chat lo convierte en texto un **lector**. Lo elige la
+organización en su configuración (*Lectura de adjuntos del chat*,
+`attachment_reader` en `PATCH /orgs/{id}`, que requiere `org:settings` y queda en
+la auditoría como `organization.attachment_reader_changed`):
+
+| Lector | Qué ocurre al subir |
+|---|---|
+| Integrado (`builtin`, el predeterminado) | Los lectores de la tabla anterior, durante la subida: PyMuPDF para un PDF, `python-docx` para Word, etcétera. |
+| Una conexión de parser (`connection`) | Una conexión de servicio *Parser de documentos* lo lee en una tarea en segundo plano: Docling Serve, un [modelo de visión](#vision-model-options) o un [servidor Markdown](#markdown-http). La subida responde de inmediato con `read_status: pending`. |
+| Ninguno (`none`) | Nada lo lee. El archivo se guarda y llega a un agent como archivo. |
+
+Un agent puede elegir otra cosa en su spec (`attachment_reader`, en **Build** →
+*Lectura de adjuntos del chat*): un agent de escaneos con un modelo de visión, un
+agent de programación sin lector. Si se omite, el agent sigue a la organización.
+Una conexión indicada ahí se comprueba al publicar el agent y se rechaza en ese
+momento si la organización no puede usarla, no en la primera subida. La consola
+sube el archivo para el agent al que escribe (`POST /files/upload?agent_id=`),
+así que se lee como lee ese agent; una subida sin agent usa el lector de la
+organización.
+
+Indicar por primera vez una conexión con clave requiere
+`connections:view`, al publicar y al probar el borrador, como en una colección; la
+conexión con la que ya lee la versión publicada sigue disponible para quien edite
+el agente. El lector de la organización sigue la misma regla: elegir ahí una
+conexión con clave también requiere `connections:view`, salvo que ya sea el lector
+de la organización.
+
+Un canal guarda los archivos de un mensaje antes de saber qué agent
+responde, así que, si el lector de la organización es una conexión, un archivo de
+canal se guarda sin leer y se lee para el turno como lee el agent de ese turno.
+
+Una conexión solo recibe lo que lee. Una hoja de cálculo no tiene páginas que un
+modelo de visión pueda dibujar, así que la lee el lector integrado; lo mismo un
+formato que Docling Serve no acepta. Una conexión eliminada, pausada o cambiada a
+otro tipo no se sustituye en silencio: la lectura falla y la nombra.
+
+**Esperar la lectura.** La respuesta de la subida y `GET /files/{id}/info` llevan
+`read_status`: `ready`, `pending` mientras corre la tarea, `failed` con el motivo
+en `read_error`, o `unread` para el lector *ninguno*. Una clave de API lo consulta
+con `agents:run`, el permiso de la subida, y solo ve sus propios archivos. La
+consola muestra
+*Leyendo…* en la ficha del archivo y retiene Enviar hasta que todos los archivos
+estén leídos. Un turno que llega cuando un archivo sigue `pending` (desde la API,
+un canal o un widget) lo espera hasta `CHAT_ATTACHMENT_READ_WAIT_SECONDS` y luego
+sigue: se le dice al modelo que el texto aún se está leyendo. Cuando la lectura
+termina después, el historial de los turnos siguientes lleva con ese mensaje su
+texto, o el motivo por el que no se pudo leer, así que no hace falta volver a
+enviar el archivo. Una lectura fallida
+se dice igual, con el motivo, y un archivo que nada leyó se nombra como no leído.
+Una conexión lee como mucho `CHAT_ATTACHMENT_READ_MAX_PAGES` páginas dentro de
+`CHAT_ATTACHMENT_READ_TIMEOUT_SECONDS`; una caída se reintenta una vez y el
+rechazo del documento es definitivo.
+
+**Agents que abren originales.** Un agent con workspace cuyo entorno lee el
+documento por sí mismo recibe el archivo y nunca espera al lector integrado. Su
+vista previa es la breve integrada. El texto de una conexión de parser, si lo
+hay, se escribe junto al archivo como su texto acompañante (la misma regla que
+[`skip_document_text_companions`](reference/spec.md)), porque la lectura de un
+escaneo por un modelo de visión es mejor que lo que el entorno sacaría de la capa
+de texto.
+
+Si el agent de un turno posterior lee de otra forma que aquel para el que se
+subió el archivo, se vuelve a leer para ese turno con el nuevo lector.
+
+Los caracteres NUL se eliminan del texto extraído antes de guardarlo para que
+PostgreSQL acepte la subida. Se conservan los bytes originales. El lector integrado lee las ligaduras tipográficas como sus letras (`ﬂoor` como
+`floor`), igual que una base de conocimiento, un archivo leído desde una cuenta
+conectada y el paso de documento de un workflow.
 
 La variable `CHAT_PDF_PARSER` que antes elegía entre tres parsers ya no existe.
 Las dos alternativas estaban envueltas en `except Exception: return
@@ -338,23 +417,29 @@ método `parse_async` que el binding no define.
 
 ### Límites de tamaño { #size-limits }
 
+Un contenedor sandboxd conectado acepta archivos de más de 100 MiB en partes de 8 MiB. Mantén la pestaña abierta. El navegador muestra el progreso y el contenedor publica el archivo tras la última parte. El archivo debe caber en la cuota restante del proyecto o del chat. Si el nombre ya existe, elige otro.
+
+Si el token de acceso caduca durante la carga, la consola actualiza la sesión y vuelve a enviar solo la parte rechazada una vez. Cerrar la pestaña o la sesión interrumpe la transferencia.
+
+En un chat de proyecto, confirma que quieres compartir el archivo con el proyecto. En un chat independiente, inicia primero una conversación con un espacio sandboxd propio. La ruta aparece en el borrador del mensaje. Quitar la ruta o borrar el archivo desde la consola no devuelve la cuota del chat. Procesa los archivos grandes en el contenedor. Los adjuntos normales, la importación a la base de conocimiento, las vistas previas y las descargas tienen límites independientes.
+
 !!! warning "Dos techos, y el navegador tiene su propia copia de uno"
 
-    Un adjunto de chat lo rechaza `CHAT_MAX_UPLOAD_SIZE_MB` (10 MB); un documento
-    de la base de conocimiento, `MAX_UPLOAD_SIZE_MB` (50 MB). El contenedor del
+    Un adjunto de chat lo rechaza `CHAT_MAX_UPLOAD_SIZE_MB` (100 MiB); un documento
+    de la base de conocimiento, `MAX_UPLOAD_SIZE_MB` (100 MiB). El contenedor del
     frontend lee el mismo `CHAT_MAX_UPLOAD_SIZE_MB` en tiempo de ejecución, así
     que dale un solo valor a los dos contenedores: demasiado alto en el lado del
     navegador y el campo de redacción acepta un archivo que la API rechaza,
     demasiado bajo y rechaza uno que la API aceptaría.
 
-- Tamaño máximo de un adjunto: `CHAT_MAX_UPLOAD_SIZE_MB` (por defecto: **10 MB**).
+- Tamaño máximo de un adjunto: `CHAT_MAX_UPLOAD_SIZE_MB` (por defecto: **100 MiB**).
   Este es el límite propio de esta sección — un adjunto de chat lo rechaza este
-  número, no el `MAX_UPLOAD_SIZE_MB` más grande de la base de conocimiento, y son
+  número, no el `MAX_UPLOAD_SIZE_MB` de la base de conocimiento, y son
   dos ajustes separados porque un adjunto para un agent sin workspace se pega
   entero en el prompt mientras que un documento de la base de conocimiento se
   fragmenta y se convierte en embeddings.
 - Un documento de la base de conocimiento lo acota `MAX_UPLOAD_SIZE_MB` (por
-  defecto: **50 MB**).
+  defecto: **100 MiB**).
 - El cuerpo entero de la petición está acotado por encima de ambos, en el mayor
   de los dos más un margen para multipart, así que subir cualquiera de los dos
   techos sube ese con él.
@@ -469,6 +554,10 @@ El modelo de base de datos `ChatFile` registra los archivos subidos:
 
 ## Ingesta de documentos RAG { #rag-document-ingestion }
 
+En **Documentos**, abre el menú de nombre, analizador o estado para filtrar u ordenar toda la base de conocimiento. Puedes combinar parte del nombre con un analizador y un estado. El filtro de descripciones de imágenes pendientes muestra los archivos procesados con imágenes que puedes volver a describir. Selecciona de nuevo el mismo orden para ver primero los archivos más recientes.
+
+En [Activity → Ejecuciones → RAG y resúmenes](console.md#activity), cada lote de fragmentos enviado al modelo de embeddings aparece como una solicitud. Cada descripción de imagen y cada página enviada al analizador visual tienen su propia fila. Una descripción en caché no genera una nueva llamada al modelo. La vista muestra el consumo que comunica el proveedor. La facturación sigue usando los registros de ejecución e indexación.
+
 Cuando se ingieren documentos en la base de conocimiento RAG (por CLI o por API),
 una pipeline distinta se encarga del parseo, la fragmentación y los embeddings.
 
@@ -537,13 +626,13 @@ flow. Consulta
 **Cada flow construye su propio engine para el almacén de vectores, y lo
 descarta junto con el trabajo del flow.**
 
-**Un solo bucle es dueño de los pools del proceso, y todo lo demás construye su
-propio engine.** El lifespan de la API los reclama al arrancar: atiende cada
+**Un solo bucle es dueño de los pools del proceso, y todo lo demás se conecta
+sin pool.** El lifespan de la API los reclama al arrancar: atiende cada
 petición y los descarta al apagarse, así que es el único bucle cuyas conexiones
 pueden cachear. El worker los reclama igual para su único bucle, y cada proceso
 hijo de ingesta para el suyo. Fuera del bucle dueño `get_db_context` se comporta
-como `get_worker_db_context` — un engine con `NullPool` para la llamada,
-descartado al final — porque se llega a él desde los bucles de canal y desde el
+como `get_worker_db_context` — el `worker_engine` sin pool del proceso, una
+conexión propia por sesión, cerrada al final — porque se llega a él desde los bucles de canal y desde el
 resolvedor de embeddings de un agent, cada uno en un bucle propio
 ([#1079](https://github.com/vstorm-co/agenticos/issues/1079)).
 
@@ -557,20 +646,83 @@ el pool para la API es lo que acota esto: `NullPool` abre una conexión por
 checkout y no limita nada, mientras que el pool hace cola en
 `DB_POOL_SIZE + DB_MAX_OVERFLOW`.
 
+### Analizar antes de indexar { #parse-before-indexing }
+
+Los archivos añadidos en la página de una base de conocimiento se guardan
+primero y se abren en una vista previa de la subida. **Analizar** ejecuta el
+analizador y la división de la colección sin generar embeddings, y la vista
+previa muestra cada archivo junto a lo que resultó de él, fragmento a fragmento
+numerado. **Indexar** envía el lote; cerrar la vista previa deja los archivos
+guardados, para indexarlos más tarde desde la lista de documentos.
+
+Abrir un documento desde la lista abre la misma ventana para ese único archivo,
+así que un archivo se lee igual antes de indexarse y después: un documento
+indexado muestra los fragmentos que guarda su índice junto al original, con
+**JSON** para los propios registros, y uno guardado todavía puede analizarse e
+indexarse allí. El texto analizado importado sin su archivo muestra solo el
+texto y sus registros.
+
+La pestaña **Buscar** de una base de conocimiento le hace una pregunta como la
+busca un agente vinculado a ella: los diez fragmentos más cercanos, cada uno con
+su archivo, página y puntuación, y las palabras de la consulta marcadas. Elegir
+el archivo de un resultado abre ese documento.
+
+El original de un PDF se muestra como sus páginas, dibujadas por la API, en
+lugar de en el visor de PDF del navegador, para que ambos lados se desplacen
+juntos: desplazar uno lleva al otro al mismo punto de la misma página. Cada
+imagen que encontró el analizador aparece enmarcada en su página: con borde
+discontinuo y un reloj cuando un modelo la describe al indexar, y en gris cuando
+es demasiado pequeña para leerla. Una página escaneada que el OCR de PyMuPDF deja
+al modelo aparece enmarcada entera.
+
+La vista previa no envía nada a un modelo, así que elegir un modelo que no lee
+imágenes no detiene el análisis. Donde irá la descripción de una imagen, el
+texto analizado muestra la imagen recortada de su página y el modelo que la
+describirá, y una nota sobre el texto cuenta las imágenes y páginas escaneadas
+que esperan a la indexación. Las imágenes que ningún fragmento menciona se
+listan sobre su página con el motivo. Mientras la colección no describe
+imágenes, la vista previa lo dice y ofrece **Abrir ajustes** a quien puede
+editar la colección.
+
+Por la API, `POST /kb/{kb_id}/documents?index=false` guarda el archivo como
+`stored` y no encola nada. `POST /rag/documents/{doc_id}/parse` responde 202 y
+encola un trabajo `parse-document`, que escribe la instantánea del texto
+analizado que sirve `GET /kb/{kb_id}/documents/{doc_id}/parsed`. El
+`parse_state` del documento vale `parsing`, `parsed` o `failed`;
+`GET /kb/{kb_id}/documents/{doc_id}` devuelve esa única fila para consultarla.
+`POST /rag/documents/{doc_id}/retry` lo indexa.
+
+La instantánea también incluye `describes_pictures`, `image_model` y `pictures`:
+cada imagen que encontró el análisis, con su página, su rectángulo en la página
+y su `fate`: `pending` para una que un modelo lee al indexar el documento,
+`too_small` para una demasiado pequeña para leerla. `scan` marca una página
+entera sin capa de texto, que queda para el OCR del modelo. Las páginas de un
+PDF, con sus medidas, las lista `GET /kb/{kb_id}/documents/{doc_id}/pages`, y
+`GET /kb/{kb_id}/documents/{doc_id}/pages/{page_num}?width=` devuelve una página
+como JPEG de 200 a 2000 píxeles de ancho.
+
+Indexar vuelve a analizar el archivo, y solo entonces las imágenes y las páginas
+escaneadas van al modelo de la colección. LlamaParse y Docling cobran ambos
+análisis. Los fragmentos de la vista previa guardan el lugar de una imagen en vez
+de su descripción, así que los fragmentos que guarda la indexación pueden
+cortarse en otros puntos.
+
 ### Formatos admitidos { #supported-formats }
 
 `.txt` y `.md` los lee el lector de texto integrado sea cual sea el parser de la
 colección. Cualquier otro formato va al parser de la colección, y el conjunto lo
 sigue. Un `.docx` va al parser cuando lee Word y, si no, al lector de Word
-integrado, que conserva títulos y tablas (como tablas markdown) en el orden del
-documento:
+integrado, que conserva títulos, tablas (como tablas markdown) e hipervínculos a
+direcciones web (como enlaces markdown) en el orden del documento:
 
 | Parser | Lee además | Necesita |
 |--------|-----------|-------|
 | PyMuPDF | `.pdf`; `.docx` mediante el lector de Word integrado | nada |
 | LiteParse | `.pdf`, `.docx`; imágenes (`.png`, `.jpg`, `.tiff`, `.svg`, …); formatos ofimáticos (`.xlsx`, `.pptx`, `.odt`, `.csv`, `.rtf`, …) | LibreOffice **para `.docx` y el resto de formatos ofimáticos** — las imágenes se convierten de forma nativa |
 | LlamaParse | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.csv`, `.rtf`, `.epub`, `.html`, imágenes | Una clave de LlamaParse en el vault de la organización, nombrada por la colección (`llamaparse_secret_id`). No hay clave de deployment |
-| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; imágenes (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Un Docling Serve registrado como conexión de servicio, nombrado por la colección (`docling_connection_id`) |
+| Docling | `.pdf`, `.docx`, `.pptx`, `.xlsx`, `.html`, `.htm`, `.csv`; imágenes (`.png`, `.jpg`, `.jpeg`, `.tif`, `.tiff`, `.bmp`, `.webp`) | Un Docling Serve registrado como conexión de servicio, nombrado por la colección (`parser_connection_id`) |
+| Modelo de visión | `.pdf`; imágenes (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.tif`, `.tiff`); formatos de oficina paginados (`.docx`, `.pptx`, `.odt`, `.odp`, …) una vez que LibreOffice los convierte en PDF | Un modelo de visión tras una API compatible con OpenAI, registrado como conexión de servicio y nombrado por la colección |
+| Servidor Markdown | Los formatos de Docling, los formatos de oficina paginados, `.xls`, `.ods`, `.gif`, `.epub`; el servidor rechaza lo que no lee | Un servidor que cumple el [contrato Markdown](#markdown-http), registrado como conexión de servicio y nombrado por la colección |
 
 Un `.docx`, `.pptx` o `.xlsx` se comprueba en busca de un archivo demasiado grande
 o malformado antes de que lo reciba ningún parser, con los límites de archivo del
@@ -596,20 +748,191 @@ de entorno. Se guarda en `knowledge_bases.ingestion_config`.
 
 | Parser | Mejor para |
 |--------|----------|
-| PyMuPDF (por defecto) | Procesamiento local rápido, documentos con mucho texto; el único que extrae imágenes incrustadas para describirlas |
+| PyMuPDF (por defecto) | Procesamiento local rápido, documentos con mucho texto |
 | LiteParse | Local, sin clave, consciente del diseño; lee formatos ofimáticos e imágenes; salida en markdown |
 | LlamaParse | Diseños complejos y PDF escaneados; en la nube, facturado por página |
 | Docling | Diseño, tablas y páginas conservados con fidelidad, con OCR, en un Docling Serve que ejecutas tú; lee también Word, Excel, PowerPoint, HTML e imágenes |
+| Modelo de visión | Escaneos, escritura a mano, artículos a dos columnas y PDF con la capa de texto rota: un modelo como dots.ocr, olmOCR o un Qwen-VL lee cada página como imagen |
+| Servidor Markdown | Un parser que ya ejecutas (MinerU, Marker, uno propio) tras un contrato pequeño |
+
+### Opciones de PyMuPDF { #pymupdf-options }
+
+| Ajuste | Por defecto | Notas |
+|---------|---------|-------|
+| `pymupdf_output_format` | `markdown` | `markdown` escribe cada tabla como tabla markdown en el lugar donde está en la página, con su primera fila como encabezado y las líneas dentro de una celda unidas con `<br>`; una línea de texto plano que se leería como markdown (`# 3`, `1. Step`, `- note`, un `\|` inicial) se escapa con una barra invertida. `text` conserva la salida anterior: solo bloques de texto, sin tablas. |
+| `pymupdf_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la regla de abajo. `false` conserva todas las líneas. |
+
+Una colección creada antes de este ajuste lee `markdown` en su próxima ingesta.
+Elige `text` para conservar la salida anterior. PyMuPDF solo encuentra tablas con
+líneas de borde; una tabla sin bordes sigue siendo texto, y su buscador de tablas
+puede fundir una fila de encabezado o una fila partida en una sola celda.
+
+Una celda rellenada dos veces con el mismo color, como Word exporta una celda
+sombreada, se busca como una sola celda, así que su relleno no añade columnas. Una
+tabla escribe cada carácter de sus celdas una sola vez: un bloque de texto que cruza
+dos tablas conserva solo sus líneas fuera de sus celdas, colocadas antes de la
+primera tabla que quede por debajo de ellas o, si no, después de la última.
+
+PyMuPDF y LiteParse encuentran los encabezados y pies de página repetidos de la
+misma manera, línea a línea, en documentos de tres páginas o más. Una línea es
+candidata cuando empieza en el 15 % superior o inferior de su página. Varias líneas
+son la misma línea repetida cuando su texto es igual o solo difiere en el número de
+su propia página: la etiqueta de página que declara el PDF o, si no, la posición de
+la página más un desplazamiento fijo.
+
+Así, `Spring Forum 2026 – page 3` se repite, pero `Day 1 – 13 May` sobre `Day 2 – 14
+May` no, porque cambian dos números. Una línea se repite cuando está en al menos el
+70 % de las páginas con texto, o de las impares o las pares, para los encabezados
+alternos de un libro.
+
+En cada página, las líneas repetidas se quitan desde el borde hacia dentro y la
+primera línea propia de la página detiene el proceso, así que una línea de sección
+repetida bajo un encabezado que cambia en cada página se conserva. La primera página
+en la que está una línea repetida la conserva, de modo que un nombre que solo lleva
+un encabezado queda una vez en el documento; una línea que solo es el número de
+página desaparece de todas las páginas.
+
+PyMuPDF deja una página girada como está; LiteParse la lee como se muestra y la
+regla se aplica. Una línea de LiteParse solo se quita donde coincide palabra por
+palabra con el principio o el final de su página; si no, se queda.
+
+#### Qué lee PyMuPDF del texto de una página { #what-pymupdf-reads-from-a-pages-text }
+
+PyMuPDF escribe la estructura que un PDF declara sobre su texto, nunca una estructura
+adivinada por el aspecto del texto:
+
+- **Encabezados** (solo `markdown`): vienen de lo que el PDF dice de sí mismo. Un
+  PDF etiquetado, como los que exportan Word, LibreOffice y Chrome, nombra sus
+  encabezados en su árbol de estructura (`H1` a `H6`), y esas líneas pasan a ser
+  encabezados de su nivel. Un PDF cuyo árbol no nombra ningún encabezado usa su
+  esquema, sus marcadores: una entrada se convierte en un encabezado `#` de su
+  nivel en la línea a la que apunta, cuando esa línea contiene su título. Un PDF sin
+  ninguno de los dos no tiene encabezados; los tamaños de letra no se usan para
+  adivinarlos.
+- **Énfasis** (solo `markdown`): el texto en negrita y cursiva se escribe
+  `**negrita**` y `*cursiva*`, y el texto bajo una anotación de resaltado
+  `==resaltado==`.
+- **Color** (solo `markdown`): el texto impreso en un rojo o naranja intenso es un
+  aviso, `**⚠ Contains peanuts**`. El texto azul, gris o pálido no lo es, así que
+  los títulos azules de Word se quedan como están. Un rectángulo claro y de color
+  marcado relleno detrás de una línea, como dibujan un resaltado Pages y el `<mark>`
+  de una página web, es `==resaltado==`; un párrafo o un bloque de código
+  sombreado es más alto que una línea y no lo es, y las celdas sombreadas de una
+  tabla se quedan en la tabla.
+- **Listas**: una línea que empieza con un símbolo de viñeta, o con un pequeño
+  disco, círculo o cuadrado dibujado justo antes, como Chrome imprime una lista, es
+  un elemento de lista, `- ` en `markdown` y `• ` en `text`. Incluye la `o` en
+  Courier con la que Word marca el segundo nivel y las viñetas Wingdings y Symbol
+  que usa por debajo, esté la viñeta separada del texto o en la misma línea. Las
+  líneas numeradas `1.` o `1)` son una lista numerada cuando la página numera una
+  línea uno antes o uno después en la misma columna; una sola línea que solo empieza
+  con un número se queda como texto. Un elemento cuya viñeta o número está más a la
+  derecha que el del elemento de arriba se anida bajo él, con la sangría del ancho
+  del marcador de su padre; una línea de otro texto entre dos listas empieza los
+  niveles de nuevo. Las viñetas dibujadas se leen donde se leen los dibujos de la
+  página: en la salida `markdown` o con las imágenes activadas.
+- **Notas al pie**: una nota a la que enlaza su referencia pasa justo después del
+  párrafo que la cita, como `[^1]` y `[^1]: nota` en `markdown` y `[1]` en `text`.
+  Las exportaciones de Word no llevan esos enlaces, así que sus notas se quedan
+  donde están.
+- **Fuentes Symbol**: el texto en Symbol u OpenSymbol, como letras griegas y µ
+  escritas por Word o LibreOffice, se lee como los caracteres que muestra la página
+  en lugar de letras latinas o códigos ilegibles.
+- **Las ligaduras** se leen como sus letras: `ﬂoor` es `floor` y `Konﬁguration` es
+  `Konfiguration`, así que una búsqueda de la palabra las encuentra. `ß`, las
+  diéresis y `œ` son letras, no ligaduras, y se quedan.
+- **El texto dibujado dos veces** en el mismo sitio, como algunas herramientas
+  simulan la negrita o una sombra, se lee una vez. Las mismas palabras en otro
+  lugar de la página se quedan.
+- **Caracteres invisibles**: los espacios de ancho cero, los unidores de palabras,
+  las marcas de orden de bytes y los guiones suaves dentro de una palabra se
+  omiten, así que la palabra se encuentra tal como se escribe. Los unidores y no
+  unidores de ancho cero se quedan, porque el persa y los emoji se escriben con
+  ellos. Un espacio que no avanza la posición de escritura, como algunos
+  generadores de PDF dibujan un espacio de ancho cero, tampoco separa la palabra.
+- **Separación silábica**: una palabra que la composición partió al final de una
+  línea con un guion (U+2010, como lo imprimen Chrome y Word) o un guion suave
+  vuelve a ser una palabra cuando la línea siguiente empieza en minúscula. Un `-`
+  simple en ese sitio suele ser parte de la palabra (`self-service`) y se queda.
+- **Espaciado entre letras**: un encabezado en mayúsculas espaciadas,
+  `Q U A R T E R L Y`, se lee `QUARTERLY`. Cuentan cuatro o más letras sueltas
+  seguidas, a no más de 0,6 em; un hueco más ancho entre ellas separa dos
+  palabras.
+- **Orden de dibujo**: una página que el archivo dibuja en otro orden que el de
+  lectura, la última línea primero o cada palabra por separado, se lee de arriba
+  abajo. Las palabras de una misma línea base que se continúan pasan a ser una
+  línea, y las líneas y los bloques que suben en una columna se ordenan desde
+  arriba. Una página dibujada en orden de lectura salvo un bloque conserva su
+  orden, y las columnas el suyo.
+- **Los enlaces web** (solo `markdown`) se escriben `[texto](url)` sobre los
+  caracteres cuyo centro cae en el área del enlace, y un enlace partido en dos
+  líneas es un solo enlace. Solo se escriben las direcciones que permite la
+  [regla de enlaces](#links-in-indexed-text); cualquier otro enlace conserva su
+  texto. Un enlace dentro de una tabla o un encabezado conserva solo su texto. La
+  salida `text` conserva las palabras sin la dirección.
+- **Un límite al emparejar**: emparejar las marcas anteriores (encabezados,
+  enlaces, notas, viñetas, resaltados) con las líneas de una página cuesta más o
+  menos su producto, así que una página dedica a ello como mucho un millón de
+  comparaciones. Un tipo de marca que llevaría la página más allá, como miles de
+  encabezados etiquetados en una sola página, no se empareja allí, y sus líneas se
+  leen como texto normal.
 
 ### Opciones de LiteParse { #liteparse-options }
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
-| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. `text` conserva la rejilla espacial. |
+| `liteparse_output_format` | `markdown` | Reconstruye encabezados, tablas y listas — aquello por lo que corta la estrategia de fragmentación `markdown`. Una celda de tabla escrita en varias líneas las conserva, unidas con `<br>`, cuando sus líneas contienen exactamente el texto de la celda; una celda sin bordes cuyo recuadro no alcanza una línea partida conserva la única línea de LiteParse. Una columna vacía de una tabla sin bordes desaparece, y un encabezado que LiteParse puso en una columna aparte de sus valores vuelve a unirse a ellos; solo se une un encabezado sobre nada junto a valores sin encabezado, así que el debe y el haber de una tabla dispersa siguen siendo dos columnas. `text` conserva la rejilla espacial. |
+| `liteparse_remove_headers_footers` | `true` | Elimina los encabezados y pies de página repetidos según la misma regla. Nunca se usa la eliminación propia de LiteParse: también quita líneas del cuerpo cerca de la parte superior de la página. `false` conserva todas las líneas. |
 | `auto_ocr` | `true` | Ejecuta la comprobación barata de capa de texto de LiteParse por documento y aplica OCR solo a lo que lo necesita. El OCR domina el coste de un parseo. |
-| `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. |
+| `ocr_language` | `eng` | Códigos de Tesseract — tres letras, unidos con `+` para varios (`eng+pol`). Un idioma sin su paquete instalado no lee nada; añade `tesseract-ocr-<lang>` al Dockerfile. Los paquetes se leen donde apunta `TESSDATA_PREFIX` o, si no, de la carpeta de apt o de Homebrew; LiteParse nunca descarga ninguno, así que el OCR funciona sin acceso a internet. |
 | `liteparse_dpi` | `150` | Más alto lee escaneos tenues, más lento. |
 | `max_pages` | `1000` | El ajuste que acota el coste de un documento; `parse_timeout_seconds` solo acota la espera. |
+
+En la salida `markdown`, los enlaces web de un PDF se escriben `[texto](url)` sobre
+las palabras que cubren. No se usa la salida de enlaces propia de LiteParse: pierde
+algunos enlaces y pone otros en la línea de encima de la que cubren. Los enlaces
+salen en cambio de las anotaciones de enlace de la página, con la misma regla que
+PyMuPDF: una palabra pertenece a un enlace cuando su centro cae en el área del enlace.
+
+Un párrafo solo cambia donde sus palabras coinciden exactamente con su texto, así que
+uno que no se puede emparejar conserva su texto sin enlaces. Un punto o una coma
+después de un enlace quedan fuera de él, como GitHub termina un autoenlace. Solo se
+escriben las direcciones que permite la [regla de enlaces](#links-in-indexed-text).
+Los enlaces en tablas no se escriben. Una página cuyas palabras y enlaces (o
+resaltados) necesitarían más de un millón de comparaciones para emparejarse no
+recibe ninguno de los dos, y la búsqueda de párrafos que marcar termina tras
+20 millones de caracteres, así que una página manipulada no puede detener el análisis.
+
+Los avisos y los resaltados siguen la regla de PyMuPDF, a partir de lo que LiteParse
+registra de la página: una línea que leyó en rojo o naranja es `**⚠ …**`, y las
+palabras sobre el relleno de un marcador son `==…==`. LiteParse da a una línea el
+color de su primer carácter, así que una frase de color dentro de una línea negra
+no se marca.
+
+Una página girada por su `/Rotate`, un cuarto o media vuelta, se lee como se
+muestra; LiteParse por sí solo la lee como está guardada, con las líneas al revés
+o las palabras en columnas. LiteParse escribe el texto sobre una línea, como el
+borde de una celda de tabla, como `<u>`; no se escribe ningún subrayado, igual que
+PyMuPDF no escribe ninguno.
+
+En un PDF etiquetado, los encabezados del árbol de estructura sustituyen a los que
+LiteParse juzga por el tamaño y el grosor de la letra: una línea que el árbol nombra
+como encabezado toma el nivel del árbol, y una línea de encabezado que el árbol no
+nombra pasa a ser un párrafo. Un PDF cuyo árbol no nombra ningún encabezado conserva
+los encabezados de LiteParse.
+
+Límites conocidos de LiteParse que registra el [corpus de PDF](testing.md#the-pdf-corpus),
+cada uno de la propia salida del motor: el texto en una fuente Symbol (µ, α, Ω, °)
+se queda como códigos de uso privado; dos tablas una al lado de otra se leen como
+una; la última columna de una tabla sin bordes puede moverse debajo del texto que
+la sigue; un elemento de lista de segundo nivel se escribe en la línea, después de
+su padre; una página que solo es una imagen no da ninguna imagen con el OCR
+desactivado, así que un escaneo leído así se rechaza; y una exportación de Chrome
+puede recibir etiquetas `<sup>` sobrantes alrededor de palabras.
+
+El [benchmark de análisis](parsing-eval.md) registra más: una página nacida
+digital con una copia OCR invisible de su texto encima se lee dos veces, y dos
+columnas que interrumpe una tabla se leen a través de la tabla en desorden.
 
 ### Opciones de Docling { #docling-options }
 
@@ -632,7 +955,7 @@ parser no mueve ningún espacio vectorial.
 
 | Ajuste | Por defecto | Notas |
 |---------|---------|-------|
-| `docling_connection_id` | ninguna | Obligatorio mientras el parser sea Docling. Debe ser una conexión *Parser de documentos* activa que la organización pueda usar. |
+| `parser_connection_id` | ninguna | Obligatorio mientras el parser sea Docling. Debe ser una conexión *Parser de documentos* activa de estilo Docling que la organización pueda usar. Antes `docling_connection_id`; la migración 0429 lo renombró en las colecciones y documentos guardados. |
 | `ocr` | `false` | Activa el OCR de Docling. Con él apagado, un PDF escaneado no tiene texto y la subida se rechaza con «activa el OCR». |
 | `auto_ocr` | `true` | Activado: OCR solo de las zonas de mapa de bits de una página. Desactivado: OCR de cada página. |
 | `docling_ocr_languages` | vacío | Hasta ocho códigos de dos letras (`de`, `en`). Docling rechaza los códigos de tres letras de Tesseract, por eso es un campo aparte de `ocr_language`. Vacío usa el valor por defecto del motor. |
@@ -669,6 +992,110 @@ Probado con Docling Serve 1.39.0. Un servidor más antiguo no puede nombrar las
 páginas fallidas, y los preajustes de OCR ofrecidos no se comprueban contra lo
 instalado.
 
+### Opciones del modelo de visión { #vision-model-options }
+
+Un modelo de documentos como [dots.ocr](https://github.com/rednote-hilab/dots.ocr),
+[olmOCR](https://github.com/allenai/olmocr) o un Qwen-VL, servido tras una API
+compatible con OpenAI (vLLM, SGLang, Ollama), lee una página a partir de su
+imagen. Nunca mira la capa de texto, así que un mapa de fuentes ausente o una
+capa de OCR antigua no pueden confundirlo. La plataforma dibuja cada página, la
+envía con el prompt a `POST {dirección}/chat/completions`, cuatro páginas a la
+vez, y guarda la respuesta como el Markdown de esa página, de modo que los
+fragmentos conservan sus números de página. Un archivo de Word o PowerPoint se
+convierte primero en PDF con LibreOffice.
+
+La conexión es un *Parser de documentos* de estilo **Modelo de visión
+(compatible con OpenAI)**: la dirección con `/v1`, el **modelo** tal como lo
+nombra el servidor y, cuando el servidor la pide, una clave del Vault con
+propósito `openai_compatible`, enviada como `Authorization: Bearer`. **Probar**
+lee `/models` del servidor e informa «el servidor no ofrece este modelo» cuando
+el nombre no está.
+
+| Ajuste | Predeterminado | Notas |
+|---------|---------|-------|
+| `parser_connection_id` | ninguna | Obligatorio. Una conexión *Parser de documentos* activa de estilo visión. |
+| `vision_prompt` | vacío | Lo que se pide al modelo para cada página, hasta 4000 caracteres. Vacío usa el prompt integrado, que pide Markdown con tablas, fórmulas en LaTeX y sin encabezados repetidos. Un modelo entrenado con un prompt propio (dots.ocr, olmOCR) lee mejor con ese. |
+| `liteparse_dpi` | `150` | Con qué detalle se dibuja una página. Una página de más de 12 megapíxeles se dibuja más pequeña, porque el modelo la reduce de todos modos. |
+| `max_pages` | `1000` | Páginas leídas, desde la 1. Cada página es una llamada al modelo, así que esto limita el coste de un documento. |
+| `parse_timeout_seconds` | `600` | Cuánto espera la plataforma al documento entero; una página puede ocupar como mucho cinco minutos de ese tiempo. |
+
+Una página que el modelo rechaza hace fallar el documento y se nombra por su
+número, igual que una página que el modelo cortó en su límite de salida
+(`finish_reason: length`), porque su texto quedaría incompleto. Una imagen de
+más de 50 millones de píxeles se rechaza antes de decodificarla, igual que una
+imagen de varias páginas que suman más de 200 millones. Una caída, un servidor ocupado o una respuesta que no es un chat
+completion se reintentan en la cola. Si el modelo responde una página con nada,
+queda vacía. La respuesta del modelo es texto no fiable: nunca llega a una línea
+de registro ni a un mensaje de error.
+
+### Opciones del servidor Markdown { #markdown-http }
+
+Un servidor que cumpla este contrato puede ser cualquier parser que ya ejecutes,
+o un adaptador fino delante de uno (MinerU, Marker, una canalización de olmOCR):
+
+- `GET {dirección}/health` responde `200`, opcionalmente con
+  `{"name": "...", "version": "..."}`.
+- `POST {dirección}/parse` recibe el archivo como campo multipart `file` y las
+  opciones como campo JSON `options`: `{"max_pages": 1000, "ocr": false,
+  "language": "eng"}`. Si la conexión tiene clave, se envía como
+  `Authorization: Bearer <clave>` (propósito del Vault `document_parser`).
+- Responde `{"pages": [{"number": 1, "markdown": "..."}, ...]}` en orden de
+  lectura. Un documento sin páginas, como una hoja de cálculo, puede devolver una
+  sola página.
+
+Un `401` o `403` es una clave rechazada, un `408`, `429` o `5xx` es una caída que
+la cola reintenta, y cualquier otro `4xx` es el rechazo del documento por parte
+del servidor, que lo termina. **Probar** llama a `/health` e informa la versión
+que el servidor indique.
+
+| Ajuste | Predeterminado | Notas |
+|---------|---------|-------|
+| `parser_connection_id` | ninguna | Obligatorio. Una conexión *Parser de documentos* activa de estilo Markdown. |
+| `ocr` | `false` | Se envía como `options.ocr`. Si el servidor puede hacerlo depende de él. |
+| `ocr_language` | `eng` | Se envía como `options.language`. |
+| `max_pages` | `1000` | Se envía como `options.max_pages`; las páginas que sobran se descartan. |
+| `parse_timeout_seconds` | `600` | Cuánto espera la plataforma la respuesta. |
+
+### Coste del análisis { #parse-cost }
+
+Lo que un análisis le cuesta al worker, medido en dos PDF de este sitio impresos por
+Chrome: la referencia de capabilities (112 páginas de texto, tablas y código) y la
+página de pantallas (80 páginas, 122 capturas, 44 MB). Cada cifra es la mediana de
+tres análisis, cada uno en un proceso nuevo, en un AMD Ryzen 5 5600G bajo WSL con
+PyMuPDF 1.28.2 y LiteParse 2.21.5, sin OCR. Con la descripción activada, el
+descriptor respondía al instante, así que el tiempo es el del propio parser; la
+llamada al modelo de cada imagen se suma a él.
+
+| Documento | Parser | Descripción | Tiempo por página | Memoria máxima | Imágenes |
+|-----------|--------|-------------|-------------------|----------------|----------|
+| Texto, 112 páginas | PyMuPDF | desactivada | 75 ms | 275 MB | - |
+| Texto, 112 páginas | PyMuPDF | activada | 80 ms | 280 MB | 7 |
+| Texto, 112 páginas | LiteParse | desactivada | 15 ms | 320 MB | - |
+| Texto, 112 páginas | LiteParse | activada | 25 ms | 350 MB | 11 |
+| Capturas, 80 páginas | PyMuPDF | desactivada | 7,5 ms | 335 MB | - |
+| Capturas, 80 páginas | PyMuPDF | activada | 290 ms | 860 MB | 122 |
+| Capturas, 80 páginas | LiteParse | desactivada | 3 ms | 325 MB | - |
+| Capturas, 80 páginas | LiteParse | activada | 45 ms | 385 MB | 122 |
+
+La memoria máxima incluye los unos 210 MB que ocupa un proceso del worker antes de
+abrir el archivo.
+
+Frente a la versión anterior a la lectura de tablas, encabezados y figuras (1.118.1),
+las páginas de texto con PyMuPDF cuestan 75 ms en lugar de 57, y las capturas con
+descripción 290 ms por página y 860 MB en lugar de 165 ms y 680 MB: PyMuPDF dibuja
+ahora lo que hay encima de cada imagen y representa juntas las imágenes que se
+solapan.
+
+Así van al modelo 122 imágenes en lugar de 202, y una llamada al modelo
+tarda mucho más que la representación que sustituye. Con la descripción
+desactivada se omite el trabajo con imágenes, y LiteParse lee los colores, las
+formas y el árbol de estructura de la página por unos 40 MB más.
+
+La medición encontró dos costes, ambos corregidos antes de la versión: leer las
+figuras de un PDF etiquetado copiaba cada imagen (12 s para las 80 capturas, ahora
+0,2 s), y los fragmentos de código de una página web se describían como imágenes
+(163 llamadas al modelo para la referencia de capabilities con LiteParse, ahora 11).
+
 ### Configuración de la fragmentación { #chunking-configuration }
 
 Por colección, junto al parser:
@@ -677,7 +1104,7 @@ Por colección, junto al parser:
 |---------|---------|-------------|
 | `chunk_size` | `2500` | Caracteres máximos por fragmento |
 | `chunk_overlap` | `200` | Caracteres de solapamiento; tiene que ser menor que `chunk_size` |
-| `chunking_strategy` | `recursive` | Estrategia: `recursive`, `markdown`, `fixed` |
+| `chunking_strategy` | `recursive` | Estrategia: `recursive`, `markdown`, `fixed`, `structured` |
 
 **Comparación de estrategias:**
 
@@ -686,8 +1113,9 @@ Por colección, junto al parser:
 | `recursive` | Texto general; corta por párrafo, luego por línea, luego por palabra, luego por carácter |
 | `markdown` | Documentos markdown o estructurados; corta en los límites de encabezado y luego por tamaño dentro de cada sección |
 | `fixed` | Fragmentos de tamaño uniforme; corta solo en fin de línea, así que una línea larga se emite entera |
+| `structured` | Documentos con tablas, listas y código; agrupa bloques enteros y divide uno demasiado grande a lo largo de sus propias filas, elementos o líneas. Se muestra como **Por estructura del documento** |
 
-Las tres vienen de `app/services/rag/_splitters.py`, que sustituyó a
+Las tres primeras vienen de `app/services/rag/_splitters.py`, que sustituyó a
 `langchain-text-splitters` en [#158](https://github.com/vstorm-co/agenticos/issues/158)
 — los ocho paquetes que había detrás incluían `langsmith`, un segundo SDK de
 telemetría alojada en una plataforma que se estandarizó sobre Logfire.
@@ -707,6 +1135,50 @@ Hay tres cosas que conviene saber sobre ellas antes de tocar los números:
   ni `chunk_size` ni `chunk_overlap` — una sección de 50 KB entre dos `##` era un
   solo fragmento. Ahora ejecuta el splitter recursivo sobre cada sección, así que
   los dos ajustes significan en esta estrategia lo mismo que en las otras.
+
+Antes de que cualquier estrategia lea una página, se le quitan los caracteres de
+control: un retorno de carro pasa a ser un salto de línea, y se eliminan NUL, la
+tabulación vertical y el resto de la categoría Unicode `Cc` salvo tabulación y
+salto de línea. Los espacios de no separación, los caracteres de uso privado y la
+sangría se conservan. `markdown` conserva cada línea exactamente como está escrita.
+
+#### Enlaces en el texto indexado { #links-in-indexed-text }
+
+Una regla decide qué direcciones de enlace llegan al texto indexado de un
+documento: `http`, `https` y `mailto`, de 2048 caracteres como mucho. Las capas de
+enlaces de PyMuPDF y LiteParse, el enlace de una imagen y los hipervínculos de un
+documento de Word se escriben con ella, y cada página markdown, la haya escrito
+Docling, LlamaParse o un archivo `.md` subido, se ajusta a ella antes del
+chunking: un enlace o una referencia a una imagen con cualquier otra dirección
+(`javascript:`, `data:`, `file:`, una ruta relativa a un documento que nadie tiene)
+conserva solo su etiqueta. Los fragmentos y bloques de código se quedan como están
+escritos.
+
+#### Por estructura del documento { #by-document-structure }
+
+`structured` lee primero cada página en sus bloques - encabezados, párrafos,
+listas, tablas, código, notas al pie, HTML y citas, con el parser de markdown que
+usa la consola - y corta entre ellos en lugar de a través de ellos
+(`app/services/rag/_structured.py`).
+
+- **Un encabezado nunca termina un chunk.** Viaja con el bloque que tiene debajo.
+- **Se agrupan bloques enteros** hasta `chunk_size`, que es un techo estricto.
+- **Un bloque más largo que un chunk se divide a lo largo de sus propias
+  costuras.** Una tabla se divide entre filas, con su fila de encabezado repetida
+  en cada trozo; una lista, entre elementos; un bloque de código, entre líneas,
+  con su valla reabierta y cerrada. Un párrafo pasa por el splitter recursivo.
+  Una sola fila, elemento o línea más larga que un chunk se corta como texto, con
+  un aviso.
+- **El solapamiento son bloques enteros** del final del chunk anterior que caben
+  en `chunk_overlap`; una tabla y un trozo de un bloque dividido nunca se repiten.
+- **Los enlaces y las imágenes nunca se cortan**, y el texto del chunk se extrae
+  de la página, así que no se reescribe nada.
+
+Que una página se lea como markdown depende de dónde viene, no de su aspecto: una
+subida `.txt`, la salida `text` de LiteParse y la salida de texto plano de PyMuPDF
+se leen como párrafos simples separados por líneas en blanco, así que un `#` o una
+línea con sangría en ellas es texto. Los demás parsers y las subidas `.md` son
+markdown.
 
 Los límites de los fragmentos son contra lo que casa una búsqueda, así que una
 colección ingerida antes de ese cambio conserva los fragmentos con los que se
@@ -764,8 +1236,32 @@ Los tres se deciden **por colección**, no por deployment, en
 | | |
 |---|---|
 | **Modelo y anchura** | Se registran en la base de conocimiento al crearla (`embedding_model`, `embedding_dim`) y no cambian nunca después — `PgVectorStore` escribe `embedding vector(N)` una sola vez, así que un segundo modelo o no se puede escribir o se compara en silencio con vectores de otro espacio. Una colección nueva elige uno de los modelos que sirve su provider; no hay valor por defecto del deployment. |
-| **Provider** | Qué endpoint compatible con OpenAI sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
+| **Provider** | Qué proveedor sirve ese modelo (`embedding_provider`). **Es modificable**, a diferencia del modelo: el mismo modelo con la misma anchura produce vectores del mismo espacio se sirva desde donde se sirva, así que `PATCH /kb/{id}` mueve una colección entre providers y deja válido todo lo ya indexado. |
 | **Credencial** | La clave del vault elegida en la colección (`embedding_secret_id`), que es lo que se le factura a la organización y que tiene que ser una clave **de ese provider**. No hay clave de embeddings a nivel de deployment: una colección nueva personal o de organización tiene que nombrar una, y una colección sin clave utilizable rechaza indexar y buscar hasta que tenga una. El provider `ollama` es **sin clave** — un Ollama en la red del propio deployment — así que una colección en él no nombra ninguna clave y se rechaza si lo intenta; nombra en su lugar una **conexión de servicio** (`embedding_endpoint_id`), una fila bajo Knowledge → Integrations que lleva la dirección, la propia de la organización o una de todo el deployment que haya registrado el administrador de la aplicación. El provider propio `openai_compatible` se alcanza igual, y su clave vive en la conexión ([más abajo](#a-custom-openai-compatible-endpoint-and-the-test)). Una colección **app-scoped** no pertenece a ninguna organización y por tanto no tiene vault del que nombrar una clave; solo puede generar embeddings a través de un provider sin clave en una conexión de todo el deployment, y elegir uno con clave se rechaza donde se eligió el provider. |
+
+#### Qué se incrusta y se puntúa por palabras clave { #what-is-embedded-and-keyword-scored }
+
+Un fragmento se guarda con sus enlaces, para que un agente pueda dar la dirección al
+usuario y una cita la muestre. Pero la dirección de un enlace no dice nada de lo que
+significa el pasaje, así que el texto que se incrusta es el fragmento sin
+direcciones:
+
+- `[la página de precios](https://example.com/p?utm_source=mail)` se incrusta como `la página de precios`;
+- un autoenlace como `<https://docs.example.com>` pierde los corchetes angulares y conserva la dirección, que es el único texto que muestra;
+- un escape de Markdown pierde su barra invertida, así que `1\. Paso` se incrusta como `1. Paso`.
+
+Las imágenes, el HTML en línea, el código y los enlaces de referencia y sus
+definiciones se incrustan como están escritos. Un fragmento de una página `text` se
+incrusta como está guardado. Un enlace que la estrategia `recursive` o `fixed` corta
+en dos no se reconoce y queda en el texto incrustado.
+
+Un fragmento nuevo anota estas reglas en sus metadatos (`embedding_text`, ahora `2`).
+Un fragmento guardado antes no tiene la anotación y se incrustó como su texto
+guardado, así que el **Test** de incrustaciones lo vuelve a incrustar tal como está
+guardado y sigue pasando; vuelva a ingerir la base de conocimiento para quitar las
+direcciones de enlace de sus incrustaciones. La búsqueda híbrida puntúa cada
+fragmento sobre el mismo texto sin direcciones desde ya, porque ningún valor guardado
+tiene que coincidir con él.
 
 #### Un endpoint propio compatible con OpenAI y el Test { #a-custom-openai-compatible-endpoint-and-the-test }
 
@@ -831,12 +1327,22 @@ traslado sin verificar se rechaza cuando la colección está compartida y sus aj
 diferirían de los de las demás.
 
 Los embeddings de pago bajo un límite de ejecución y los endpoints propios con clave pagados
-por una organización con límite en dólares requieren un modelo con precio de catálogo y un uso
-válido. Si el endpoint omite o corrompe después el uso, se conserva el cargo parcial y el trabajo
+por una organización con límite en dólares requieren un modelo con precio y un uso válido. Si el endpoint omite o corrompe después el uso,
+se conserva el cargo parcial y el trabajo
 se detiene antes del siguiente lote o archivo; esta negativa de política no se reintenta automáticamente.
 Los endpoints sin límite o sin clave aún pueden devolver vectores válidos con costes parciales.
 La ingesta y sincronización siguen admitiendo un trabajo o ventana completa, por lo que el trabajo
 ya admitido puede superar el límite; los cargos parciales no revelan tarifas desconocidas.
+
+Un modelo que el catálogo no tasa - un `bge-m3` autoalojado o el nombre propio de una pasarela -
+recibe su precio en la conexión: **Precio (USD por 1 M de tokens)** al añadir o editar el servidor,
+`price_per_million_tokens` en la API, `0` para un endpoint que no cobra. El precio se aplica a los
+tokens de entrada, prevalece sobre el del catálogo, vale para cada colección de la conexión y para
+el Test, y se cambia sin Test porque no mueve ningún vector.
+
+La conexión debe usar una clave del
+Vault de la organización. Para fijar o borrar el precio, cambiar la dirección o la clave de una
+conexión con precio, o probar ese cambio, se necesita `budgets:manage`.
 
 Una respuesta de embeddings con índices debe identificar cada entrada exactamente una vez. Los
 índices desordenados se devuelven al orden de entrada; se rechazan los duplicados, mixtos, nulos o
@@ -848,8 +1354,8 @@ Limitaciones:
   reconstrucción** de un índice existente sobre otro modelo.
 - Cada llamada de Test con clave comprueba el límite mensual de la organización que paga y
   registra el uso de embeddings informado antes de devolver o reintentar, también si falla la
-  comparación o se cancela la petición. Un precio desconocido impide el Test bajo un límite
-  en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
+  comparación o se cancela la petición. Un modelo sin precio de catálogo ni precio de
+  conexión impide el Test bajo un límite en dólares; el uso ausente queda explícitamente parcial y detiene más llamadas limitadas.
   Las llamadas concurrentes ya admitidas pueden superar el límite. La cancelación espera una
   liquidación acotada; una respuesta perdida o un fallo del proceso no permite conocer cargos
   desconocidos. La liquidación no repite llamadas tras una cancelación o un fallo al guardar el cargo.
@@ -918,6 +1424,10 @@ a la dirección de otro. El catálogo es además con lo que responde
 que un provider puede servir de verdad — antes ofrecía todos los modelos de los
 que este build conocía la *anchura*, tres de ellos pesos de sentence-transformers
 que aquí nada puede llamar.
+
+Para embeddings alojados, selecciona una credencial de OpenRouter, OpenAI, Mistral o Amazon Bedrock en el Vault de la organización. Los modelos de embeddings de Gemini están disponibles a través de OpenRouter. Bedrock usa la clave de acceso de AWS, el token de sesión opcional y la región guardados en la credencial. El modelo o perfil de inferencia seleccionado debe estar disponible en esa región y la credencial necesita el permiso `bedrock:InvokeModel`.
+
+Las bases de conocimiento envían texto extraído a Titan, Cohere Embed, Nova Multimodal y TwelveLabs Marengo. Selecciona de forma explícita un perfil geográfico para la inferencia entre regiones. Por ejemplo, `eu.cohere.embed-v4:0` enruta las peticiones desde una región compatible dentro de la UE. Marengo 2.7 requiere un perfil geográfico para peticiones síncronas. Ajusta el tamaño de los fragmentos a los límites del modelo. Cohere Embed v3 admite hasta 512 tokens y Marengo 2.7 y 3.0 admiten 77 y 500 tokens, respectivamente.
 
 Una colección en OpenRouter puede indicar su propio **endpoint**
 (`embedding_base_url`), como el regional `https://eu.openrouter.ai/api/v1`. Un
@@ -1187,7 +1697,7 @@ Tres ámbitos en la fila, y no hay un cuarto:
 
 | Ámbito | Puede leer | Puede escribir |
 |---|---|---|
-| `personal` | su propietario | su propietario |
+| `personal` | su propietario | su propietario, mientras sea miembro de la organización en la que la creó |
 | `org` | `collections:view` que alcance la fila | `collections:edit` que alcance la fila |
 | `app` | cualquiera en el deployment | el superadmin del deployment (`is_app_admin`) |
 
@@ -1211,7 +1721,8 @@ Lo que eso da, por operación:
 |---|---|
 | Búsqueda — `POST /rag/search`, y la herramienta de recuperación del agent | `collections:view`. Cada colección nombrada se resuelve antes de leer el primer vector, y una a la que el llamante no llega rechaza la búsqueda **entera** en vez de quedar excluida de ella sin más |
 | Lectura — listar colecciones y documentos, estadísticas de una colección, el texto parseado de un documento o su archivo original, logs de sincronización y de ingesta | `collections:view`, y cada respuesta contiene solo las colecciones a las que ese llamante llega |
-| Escritura — crear y borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
+| Creación — una colección o base de conocimiento nueva | `collections:create` |
+| Escritura — borrar una colección, subir, ingerir, reintentar, borrar un documento, configurar o cancelar una fuente de sincronización | `collections:edit` |
 | `POST /rag/sync/local` | La única excepción, y conserva `is_app_admin`: su `path` nombra un directorio del **servidor** y no algo que posea un tenant, así que abrirlo a `collections:edit` le daría a cada miembro la lectura de archivos arbitrarios del servidor, ingeridos en una colección que luego puede buscar |
 
 Un rechazo se informa como **"Collection not found"**, con el mismo mensaje y los
@@ -1399,6 +1910,12 @@ de un especialista no las ofrecen. Una que un agente ya tiene sigue marcada y
 señalada para que se pueda quitar. El paso Knowledge search de un workflow lee
 toda base que quien llama puede leer y las sigue ofreciendo todas.
 
+Una base personal conserva la organización en la que se creó y genera sus
+embeddings con la clave de esa organización. Cuando su propietario deja esa
+organización, puede seguir leyéndola, pero no puede subir archivos ni borrarlos,
+y ya no se genera ningún embedding sobre ella: una subida en cola o una
+sincronización hacia ella se detiene sin clave.
+
 **`GET /rag/collections/{name}/filter-values`** responde con los valores de
 `organizational_unit` realmente presentes en la colección, bajo ese mismo ámbito.
 Existe porque esa dimensión es lo que escribieron los autores: adivinar un valor
@@ -1558,8 +2075,11 @@ las subidas guardaran el suyo, o uno que ingirió una sincronización — se rec
 con un 400 en vez de pasar a `processing`
 ([#441](https://github.com/vstorm-co/agenticos/issues/441)).
 
-Los ajustes propios de una colección están en **Settings**, en la cabecera de su
-página (también **Edit** en la pestaña **How documents are read**). **Upload
+Los ajustes propios de una colección están en **Edit**, en la cabecera de su
+página: el nombre, el proveedor de embeddings, la clave y la dirección (el modelo
+sigue siendo el de la creación y un cambio se prueba antes) y cómo se analizan los
+documentos. Quién puede buscar en ella se muestra, pero es fijo; **Share** da
+acceso a personas y grupos. **Upload
 with different settings…**, en el menú del botón **Upload**, fija cambios solo
 para las próximas subidas y deja la colección como está. Un administrador del
 deployment que crea una colección ve también **Every organization
@@ -1711,7 +2231,11 @@ Dónde se decide difiere entre ambos, porque los bytes de un archivo remoto
 cuestan traerlos. `update_only` no necesita bytes para omitir un archivo que
 nunca ha visto, así que esa respuesta se da antes de la descarga; un hash sí, así
 que un archivo sin cambios se reconoce después de una descarga y antes del
-embedding, que es la mitad cara. Un documento guardado que no lleva
+embedding, que es la mitad cara. Un conector que indica una revisión que sigue al
+contenido, como el hash de contenido de Dropbox, permite que una ejecución
+posterior omita un archivo sin cambios también antes de la descarga.
+
+Un documento guardado que no lleva
 `content_hash` se reingiere en vez de darse por actual: omitir un archivo que
 puede haber cambiado es la respuesta que nada corrige después. Un archivo
 sustituido se cuenta como **actualización** y no como ingesta, leído de
@@ -1896,7 +2420,8 @@ victoria obvia:
 Así que la regla para quien crea una fuente, y lo que un paso del asistente tiene
 que decir: **acota la credencial, no solo la configuración.** Una cuenta de
 servicio compartida en una sola carpeta, una app de Entra consentida para un sitio
-y no para un tenant, un token de Confluence limitado a un espacio — esa es la mitad
+y no para un tenant, una app de Dropbox con acceso App folder, un token de
+Confluence limitado a un espacio — esa es la mitad
 del alcance que una edición de la fuente no puede ampliar. Apuntar una credencial
 amplia a una colección `personal` estrecha los lectores pero no lo que se ingirió;
 una credencial estrecha en una colección `org` es la forma a la que hay que
@@ -2020,7 +2545,9 @@ repositorio de git
 GCS, cuya condición está cumplida: `S3Connector` es una subclase de
 `ObjectStoreConnector`, así que cada uno de esos es un cliente y un
 `CONNECTOR_TYPE` en vez de una segunda copia del bucle de listado
-([#988](https://github.com/vstorm-co/agenticos/issues/988)).
+([#988](https://github.com/vstorm-co/agenticos/issues/988)). Dropbox, fuera de
+esa lista, se publicó como el conector `dropbox` - véase la [configuración de
+Dropbox](howto/configure-sync-sources.md#dropbox-setup).
 
 Notion, Slack y los archivos de correo se han decidido **en contra** por ahora, cada uno por un motivo
 registrado ahí — los dos últimos porque una conversación se recupera mal y las
@@ -2051,20 +2578,244 @@ envió un formulario que marcar.
 ### Descripción de imágenes { #image-description }
 
 Al procesar documentos con imágenes, el sistema puede describirlas opcionalmente
-con la visión de un LLM. Es un ajuste por colección: actívalo en la configuración
-de ingesta de la base de conocimiento y elige un perfil de modelo con visión. El
-selector es el del builder de agents: un provider, un modelo y su clave se
+con la visión de un LLM. Es un ajuste por colección: actívalo en la sección
+**Leído por un modelo** del diálogo Create o Edit de la base de conocimiento y
+elige allí un perfil de modelo con visión. Esa sección no queda plegada con el
+resto de los detalles de análisis, porque cada imagen que lee es una llamada al
+modelo cobrada a su clave; el prompt, la temperatura, el reasoning y el tamaño
+mínimo de imagen esperan en sus **Ajustes del modelo**.
+
+Una base de conocimiento nueva empieza con **Describir imágenes** y **Leer
+páginas escaneadas (OCR)** activados, porque sin ellos las etiquetas de un
+diagrama y las palabras de un escaneo quedan fuera del índice. No se elige un
+modelo por nadie: ningún perfil indica que lea imágenes, así que Create espera,
+con un aviso bajo el selector, hasta que se elija uno o se desactiven ambos. Una
+base creada por la API sin configuración de ingesta no lee ninguno de los dos.
+
+El selector es el del builder de agents: un provider, un modelo y su clave se
 definen sin salir del diálogo — un deployment sin perfiles de modelo no es un
 callejón sin salida. Lo que no ofrece es borrar un perfil: eso va donde se
 gestionan los modelos de una organización, y un perfil que usan agents no se
 puede borrar.
 
-PyMuPDF omite la extracción de imágenes incrustadas cuando su descripción está
-desactivada. Al activarla, cada xref de imagen se extrae una sola vez por
-documento, se agrupan las referencias repetidas en una página y los bytes de
-imagen idénticos se describen una sola vez. Cada página que referencia una imagen
-sigue recibiendo su descripción en el texto para la búsqueda semántica. Los chunks
-contienen ese texto sin copiar las imágenes incrustadas de la página.
+PyMuPDF no tiene OCR propio: con **Leer páginas escaneadas (OCR)** activado, una
+página casi sin texto va al mismo modelo que una imagen, así que ese interruptor
+está en la misma sección y también pide el modelo. Describir imágenes sigue
+siendo una elección aparte: una colección PyMuPDF puede leer sus escaneos sin
+describir sus imágenes. LiteParse, Docling y LlamaParse leen los escaneos por su
+cuenta, sin modelo. No hay un modelo predeterminado de la organización: mientras
+no se elija uno, guardar una colección así, y subir, reintentar o sincronizar en
+ella, se rechaza con un mensaje que nombra el ajuste.
+
+Un parser extrae imágenes solo mientras la descripción de imágenes está activada.
+PyMuPDF toma las imágenes que una página realmente dibuja, incluidas las imágenes
+en línea, no todas las que listan sus recursos - algunas exportaciones listan todas
+las imágenes del documento en cada página. LiteParse y Docling entregan las
+imágenes que encontraron junto con su propio resultado. Los bytes de imagen
+idénticos se describen una sola vez por documento.
+
+PyMuPDF también representa como imagen una figura que la página dibuja con líneas y
+formas, como un esquema de cableado o un diagrama de flujo. Una línea de texto
+dentro de la figura que está sola en su forma, como el nombre de un recuadro, va con
+la figura y sale del texto, igual que las etiquetas puestas una junto a otra en una
+fila y una etiqueta que el PDF agrupa con ellas justo al lado del dibujo, como una
+tensión nombrada tras su flecha.
+
+Un párrafo dentro de ella, una fila de celdas que
+sus líneas dividen, como la de un cajetín, y el texto justo a su alrededor se
+representan con la figura y siguen siendo texto.
+
+Una tabla que PyMuPDF encuentre ahí solo se toma por las líneas de la figura cuando
+líneas curvas o inclinadas cruzan sus celdas, como los bornes de un esquema de
+cableado; una tabla con una marca de verificación o un borde redondeado sigue siendo
+una tabla.
+
+El reglado de una tabla y el marco de una imagen no son figuras, ni lo es
+el marco de una sección de texto, tampoco uno dividido en filas como exporta un
+procesador de textos un cuadro con borde: su encabezado y sus párrafos siguen siendo
+texto. Una tabla que lee LiteParse sigue siendo una tabla aunque sus celdas estén
+sombreadas o combinadas entre filas.
+
+Las partes de un mismo dibujo cuyas áreas se solapan son una sola figura y se
+representan una vez. En una página girada no se buscan figuras dibujadas, ni en una
+página cuyas formas y líneas necesitarían más de un millón de comparaciones.
+
+Una forma dibujada detrás de palabras de un texto corrido, como dibuja una página web
+un fragmento de código o un resaltado con esquinas rectas o redondeadas, es el fondo
+del texto y no una figura.
+
+#### Qué describe PyMuPDF por una imagen { #what-pymupdf-describes-for-a-picture }
+
+Una imagen de un PDF a menudo no es lo que muestra la página: una foto pegada sobre
+parte de un esquema, una flecha o una etiqueta dibujadas sobre una captura de
+pantalla, un recuadro blanco que oculta parte de ella o un trazado de recorte que la
+recorta. PyMuPDF decide para cada imagen que dibuja una página:
+
+| Qué hace la página con ella | Qué se describe |
+|-----------------------------|-----------------|
+| Nada dibujado encima | La imagen guardada, con su transparencia aplicada sobre blanco. Un dibujo de líneas guardado como tinta negra y una máscara de transparencia ya no se envía como un recuadro negro |
+| Algo dibujado o escrito encima, o un trazado de recorte la recorta | Una representación de la página sobre la parte visible, con la resolución propia de la imagen, limitada como una vista previa de página |
+| Imágenes que se solapan, con los dibujos sobre ellas (una captura con un detalle ampliado) | Una sola representación conjunta; cada una se omite como **grouped** |
+| Tapada por una imagen posterior, visible dentro de una imagen representada, colocada de nuevo en el mismo sitio o recortada por completo | Nada: se omite como **hidden**, **folded**, **duplicate** o **clipped** |
+| Texto principal impreso encima (un fondo), o un grupo mayor que el tamaño máximo | Las imágenes una a una, como arriba |
+
+Una página girada, una imagen girada o inclinada y una imagen que no se puede
+emparejar con lo que dibuja la página se describen tal como están guardadas. Una
+barra con degradado cuenta como imagen, ya que PyMuPDF la lista entre ellas. La
+vista previa de la subida muestra cada imagen que no se describe por sí sola, con el
+motivo y la imagen que la describe.
+
+#### Dónde va una descripción { #where-a-description-goes }
+
+Cada descripción se escribe **donde está su imagen**, como un párrafo propio,
+dentro de una etiqueta que nombra la imagen guardada:
+
+```text
+Cómo llegar
+
+<image_description id="5f0c2a8e-1b7d-4c3e-9a51-2d6f8e0b4c17">Horario del autobús 12 - salidas 07:15, 07:45, 08:15 desde la estación</image_description>
+
+Precios
+```
+
+La página se **divide en chunks antes de describir las imágenes**. Cada imagen
+guarda primero su sitio como una marca que ninguna estrategia corta; después la
+descripción se une al chunk que contiene la marca. Por eso un chunk con imágenes
+es más largo que el tamaño de chunk en lo que miden sus descripciones, y los
+chunks que muestra la vista previa son los que se indexan. Solo cuando varias
+descripciones largas llevan un chunk por encima del doble del tamaño de chunk se
+vuelve a cortar, entre descripciones, para que también lo lea un modelo de
+embeddings de entrada corta. Un chunk que solo contenía una imagen sin
+descripción se descarta.
+
+La etiqueta es una sola línea: la respuesta del modelo se junta en una línea, `&`,
+`<` y `>` se escapan, los caracteres de formato invisibles se eliminan, y se corta
+con `…` tras el tamaño de chunk de la colección, así que un chunk guarda su texto
+y hasta otro tanto de descripción. La vista previa muestra hasta 4000 caracteres. Una imagen dibujada dos veces se describe en ambos
+lugares con una sola llamada al modelo. El `image_count` de un chunk es el número
+de descripciones que contiene. Los documentos indexados antes de este cambio
+conservan sus líneas `[Image: …]` hasta que se vuelven a indexar.
+
+| Parser | Cómo se encuentra el lugar |
+|--------|----------------------------|
+| PyMuPDF | Desde la geometría de la página, en ambos formatos de salida: antes del primer texto por debajo del borde superior de la imagen en su propia columna, sin contar encabezados, pies ni el texto dibujado sobre la propia imagen, y si no lo hay, después del último texto por encima. Una imagen en cuya columna no hay texto conserva el orden del propio PyMuPDF, y una figura dibujada va entonces al final. Una imagen dentro de una tabla va justo después de la tabla. |
+| LiteParse, `markdown` | Desde las referencias de LiteParse a imágenes (`![](img_p1_1.png)`). Una referencia dentro de un párrafo, una fila de tabla o un bloque de código pone la descripción después de ese bloque. Ninguna referencia llega a un chunk, con la descripción activada o no. |
+| LiteParse, `text` | Desde los bloques de figura de LiteParse, situados sobre las líneas que escribió. En una página con varias columnas la descripción va después de la franja de columnas, y una página que no se puede situar recibe sus descripciones al final. |
+| Docling | Desde las imágenes que llegan dentro del resultado de Docling. |
+| Modelo de visión, servidor Markdown | No los describe el modelo de la colección: estos parsers devuelven Markdown sin imágenes. Un modelo de visión escribe en la propia página lo que muestra una imagen (el prompt integrado pide una frase entre corchetes). |
+
+Límites conocidos, cada uno de la salida del propio motor: LiteParse parte un
+párrafo donde cae el borde superior de una figura, en ambos formatos, así que una
+descripción puede quedar entre dos mitades de una frase; LiteParse no extrae
+imágenes anidadas en un objeto de formulario (form XObject); sus bytes de imagen se
+reescalan al tamaño con que la página las dibuja. Docling recorta las imágenes a
+144 ppp, puede fusionar imágenes que se tocan y no da posición en la página a una
+imagen de un documento de Word (se coloca en la página 1). En nuestras pruebas,
+Docling no detectó imágenes que un PDF solo coloca como imágenes simples.
+
+Docling envía las imágenes dentro de su resultado, así que una colección que
+describe imágenes transfiere y mantiene en memoria más: unos 90 MB para un
+documento de 40 páginas con 30 imágenes. El worker rechaza un resultado mayor que
+`DOCLING_MAX_RESULT_MB` (256 por defecto) y nombra el ajuste; consulta
+[Configuración](configuration.md).
+
+Una imagen puede llevar dos cosas que su documento dice de ella. Un **enlace**
+dibujado encima, con al menos la mitad de su área sobre la imagen, como una página
+web enlaza una miniatura con el archivo a tamaño completo, se escribe en la
+etiqueta como `link="https://…"` según la [regla de enlaces](#links-in-indexed-text),
+si tiene como mucho 300 caracteres: la etiqueta se embebe entera, así que uno más
+largo se omite. Una página cuyas imágenes y enlaces necesitarían más de un millón de
+comparaciones no da enlace a ninguna imagen.
+
+El **texto alternativo** de un PDF etiquetado para una figura (`/Alt`, 500
+caracteres como mucho) va al modelo con la imagen como la descripción del autor,
+que puede estar equivocada; la descripción sigue siendo la respuesta del modelo.
+PyMuPDF empareja el texto alternativo con la imagen por su posición, LiteParse por
+el orden cuando una página tiene tantas figuras etiquetadas como imágenes y estas
+están en una columna o una fila; las imágenes lado a lado en varias filas no
+reciben ninguno, ya que el orden del árbol podría encajar de dos maneras.
+
+Una página de PyMuPDF cuyas imágenes y figuras etiquetadas necesitarían más de un
+millón de comparaciones no da texto alternativo a ninguna imagen.
+
+Una descripción se guarda para la imagen y su texto alternativo juntos, así que la
+misma imagen con otro texto alternativo se describe de nuevo.
+
+#### Cuando una imagen no se puede describir { #when-a-picture-cannot-be-described }
+
+| Qué falló | Qué ocurre |
+|-----------|------------|
+| El provider no estuvo disponible un momento: un timeout, un límite de peticiones, un error del servidor (tras sus propios reintentos) | La imagen se envía de nuevo, hasta tres intentos con unos segundos entre ellos. Si los tres fallan, queda sin descripción; las demás se siguen describiendo |
+| El modelo rechazó esta imagen | Queda sin descripción y no se vuelve a enviar; las demás se siguen describiendo |
+| El modelo no respondió nada | Esa imagen queda sin descripción y no cuenta como fallida |
+| El modelo no se puede usar en absoluto: una clave rechazada, un modelo que no existe o no acepta imágenes, una cuota agotada | El documento falla con ese motivo y **no** se reintenta. Una sincronización se detiene en el primer documento así y su registro nombra la causa. Un modelo que no se encuentra o no acepta imágenes se nombra así; elija uno que lea imágenes |
+| Un rechazo por presupuesto o un error de la propia plataforma | El documento falla, como con cualquier otro error |
+
+Un documento terminado cuyas imágenes no se describieron todas muestra **Pictures
+not described: 2 of 6** bajo su estado en la página de la base de conocimiento, y
+la API de documentos devuelve `ingestion_warnings.image_description` con `failed`
+y `total`. Las imágenes que el analizador no pudo extraer también cuentan como no descritas.
+
+Si puedes editar el documento y se conserva el original, elige **Retry missing
+descriptions** bajo el aviso o llama a `POST /rag/documents/{id}/retry-pictures`.
+El proceso lee el original con los ajustes guardados y reutiliza las descripciones
+existentes. Puede detenerse si cambian las imágenes o faltan descripciones guardadas.
+Si consigue más descripciones, vuelve a indexar el documento y actualiza el contador.
+En caso contrario, se mantienen el índice anterior y el aviso. El proveedor puede
+cobrar por las descripciones y los embeddings.
+
+#### Tamaño mínimo y máximo de imagen { #minimum-and-maximum-picture-size }
+
+`image_description.prompt` es lo que se pregunta al modelo sobre cada imagen. El
+prompt integrado pide todo lo que muestra la imagen, incluidos los detalles
+pequeños: su tipo, todo su texto palabra por palabra, cada valor de un gráfico o
+una tabla con su etiqueta y unidad, cómo se conectan las partes de un diagrama y lo
+que muestra una foto. Pide lo más importante primero, en frases simples, porque la
+descripción se indexa como una sola línea cortada al tamaño de chunk; la
+descripción completa queda por debajo de 4000 caracteres.
+
+`image_description.min_image_area_percent` (por defecto `0.5`, de `0` a `100`)
+omite, antes de describirlas, las imágenes dibujadas más pequeñas que esa proporción
+de su página: viñetas, iconos y filetes. `0` describe todo.
+
+`image_description.max_image_area_percent` (por defecto `90`, de `0` a `100`) omite
+las imágenes dibujadas sobre más de esa proporción de su página: un fondo de página
+completa o una página escaneada detrás de su propio texto cuesta una llamada al
+modelo y repite lo que la página ya dice. Una página sin texto propio conserva esa
+imagen, porque es todo lo que dice: una exportación con una imagen por página o un
+escaneo leído con el OCR desactivado. `100` describe todas las imágenes.
+
+Ambos se aplican a PyMuPDF, LiteParse y Docling, que informan de dónde está una
+imagen; la consola muestra una página con imágenes conocidas marcadas como descritas
+u omitidas con los valores elegidos, y la vista previa de la subida lista las
+omitidas como demasiado pequeñas o demasiado grandes.
+
+#### Descripciones e imágenes guardadas { #kept-descriptions-and-pictures }
+
+Las imágenes se describen **una tras otra**, y cada descripción se guarda en el
+momento en que el modelo la da. Un documento que falla después, o que se reintenta
+o se reindexa, describe solo las imágenes que faltan. Una respuesta se guarda bajo
+los bytes de la imagen, el modelo, el endpoint que lo sirve y el prompt y los
+ajustes del modelo, así que
+cambiar cualquiera de ellos vuelve a describir las imágenes. Las respuestas fallidas nunca se guardan.
+Si falla la descripción de algunas imágenes, la caché también marca las respuestas
+vacías válidas para omitir esas imágenes en el siguiente intento. Si falla el OCR
+al reintentar, se conserva el índice anterior.
+
+Cada imagen descrita también se guarda en el almacenamiento de archivos del
+despliegue, bajo el id que lleva su etiqueta. La herramienta `view_picture` de la
+capability Knowledge abre una imagen por ese id: el modelo ve la imagen y el chat
+la muestra con su documento y su página. Un agente solo abre imágenes de
+documentos que su propia búsqueda alcanza. El visor del documento muestra la
+imagen guardada junto a su descripción.
+Una respuesta puede mostrar una imagen en su texto como `![pie](picture:<id>)`; se
+sirve en `/api/v1/rag/pictures/<id>` a quien pueda leer su base de conocimiento.
+
+Las descripciones y las imágenes pertenecen a su documento y se borran con él, su
+base de conocimiento o su organización. Una sincronización abre un documento nuevo
+en cada ejecución, así que los documentos sincronizados vuelven a describir sus
+imágenes. Una copia que `view_picture` mostró en una conversación es de esa
+conversación y se queda con ella.
 
 ## Desde un canal { #from-a-channel }
 

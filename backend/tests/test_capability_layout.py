@@ -58,6 +58,13 @@ TOOLLESS = {
     # Changes how other capabilities' slow tools run - in the background, the
     # model's choice per call - and adds no tool of its own.
     "background_tools",
+    # Holds a run to limits - answers at the step limit, caps a tool's calls - and
+    # adds no tool of its own.
+    "run_limits",
+    # Sends an agent back to test code it edited; adds no tool of its own.
+    "require_verification",
+    # Judges an unattended run's answer against the author's criteria; adds no tool.
+    "completion_check",
 }
 
 # Capabilities whose tools come from a library rather than this repository.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, LayoutTemplate, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -23,7 +23,7 @@ interface DashboardPresetMenuProps {
 }
 
 /**
- * The saved-dashboards switcher, next to Customize. It lists the person's named
+ * The saved-dashboards switcher, behind Customize's chevron. It lists the person's named
  * arrangements and the audience default; picking one applies it, the trash
  * removes it. Applying does not reference the preset afterwards - it copies its
  * entries into the active arrangement - so there is no "currently on preset X"
@@ -69,10 +69,15 @@ export function DashboardPresetMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="gap-1.5">
-          <LayoutTemplate className="size-4" aria-hidden />
-          {t("presets.menu")}
-          <ChevronDown className="size-3.5 opacity-60" aria-hidden />
+        {/* The chevron half of Customize's split button. */}
+        <Button
+          variant="outline"
+          size="icon"
+          className="touch-hit size-9 rounded-l-none"
+          aria-label={t("presets.menu")}
+          title={t("presets.menu")}
+        >
+          <ChevronDown className="size-4" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-1">
@@ -128,7 +133,7 @@ export function DashboardPresetMenu({
                   size="icon"
                   disabled={busy}
                   aria-label={t("presets.delete", { name: preset.name })}
-                  className="touch:min-h-11 touch:min-w-11 touch:opacity-100 size-7 shrink-0 opacity-0 transition-opacity group-hover/preset:opacity-100 focus-visible:opacity-100"
+                  className="touch-hit touch:opacity-100 size-7 shrink-0 opacity-0 transition-opacity group-hover/preset:opacity-100 focus-visible:opacity-100"
                   onClick={() => remove(preset)}
                 >
                   <Trash2 className="size-3.5" aria-hidden />

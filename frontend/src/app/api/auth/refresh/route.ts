@@ -7,6 +7,7 @@ import {
   bffRefusal,
   forwardedFor,
   forwardRateLimit,
+  refusedForConfirmation,
 } from "@/lib/server-api";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, secureCookies } from "@/lib/session-cookie";
 import type { RefreshTokenResponse } from "@/types";
@@ -74,6 +75,7 @@ export async function POST(request: NextRequest) {
       // Retry-After and leave the cookies alone, so exhausting the refresh
       // bucket does not sign the caller out (#1047).
       if (error.status === 429) return forwardRateLimit(error);
+      if (refusedForConfirmation(error)) return bffRefusal("EMAIL_CONFIRMATION_REQUIRED", 403);
       // Only a refusal of the token ends the session. A 502 while the backend
       // redeploys says nothing about it - the rotation may even have gone
       // through with the answer lost, and the backend's reuse grace accepts the

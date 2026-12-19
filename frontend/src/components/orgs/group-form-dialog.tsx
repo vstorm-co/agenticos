@@ -193,7 +193,7 @@ function GroupFormFields({ orgId, group, onClose }: GroupFormDialogProps) {
                         title={t(`icons.${key}`)}
                         onClick={() => setIcon(icon === key ? null : key)}
                         className={cn(
-                          "relative flex h-11 min-h-11 w-full items-center justify-center rounded-xl border transition-colors",
+                          "relative flex h-10 min-h-10 w-full items-center justify-center rounded-xl border transition-colors",
                           icon === key ? "border-foreground/40 bg-accent" : "hover:bg-accent/50",
                         )}
                       >

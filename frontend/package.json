@@ -1,6 +1,6 @@
 {
   "name": "agenticos-frontend",
-  "version": "1.100.0",
+  "version": "1.128.0",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -61,6 +61,7 @@
     "decimal.js": "10.6.0",
     "driver.js": "^1.8.0",
     "img-fx": "^0.5.1",
+    "katex": "^0.19.1",
     "lowlight": "3.3.0",
     "lucide-react": "^1.46.0",
     "motion": "^13.4.0",
@@ -71,7 +72,9 @@
     "react-markdown": "^10.1.0",
     "recharts": "^3.10.1",
     "rehype-highlight": "^7.0.2",
+    "rehype-katex": "^7.0.1",
     "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
     "thinking-orbs": "^0.3.1",
@@ -119,7 +122,7 @@
     "undici": "8.12.2",
     "nanoid": "^3.3.18",
     "js-yaml": "^4.3.2",
-    "vite": "~8.2.4",
+    "vite": "~8.2.6",
     "cross-spawn": "^7.1.0"
   },
   "lint-staged": {
@@ -130,5 +133,8 @@
     "*.{css,json,md,yml,yaml}": [
       "prettier --write"
     ]
+  },
+  "patchedDependencies": {
+    "next@16.4.6": "patches/next@16.4.6.patch"
   }
 }

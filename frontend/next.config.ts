@@ -42,6 +42,7 @@ const MOVED_ROUTES: readonly { from: string; to: string }[] = [
   // peers, which is why nobody could say what separated them. They are one page
   // now, with connection state on the row it belongs to.
   { from: "/settings/integrations", to: "/mcp-servers" },
+  { from: "/settings/connected-accounts", to: "/mcp-servers" },
   // The organization's integrations page rendered the same two components over
   // the same rows as `/kb/{id}`, and the only thing it could show that a
   // collection's page cannot is an integration assigned to no collection yet.

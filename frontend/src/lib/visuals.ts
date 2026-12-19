@@ -67,8 +67,11 @@ export function framedElsewhere(): boolean {
 }
 
 /** The renderer page on the content origin, beside the apps it shares a sandbox with. */
-export function visualFrameUrl(artifactUrl: string): string {
-  return `${visualContentBase(artifactUrl)}visual-frame`;
+export function visualFrameUrl(
+  artifactUrl: string,
+  { diagram = false }: { diagram?: boolean } = {},
+): string {
+  return `${visualContentBase(artifactUrl)}visual-frame${diagram ? "?diagram=true" : ""}`;
 }
 
 /**

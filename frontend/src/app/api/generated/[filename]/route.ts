@@ -21,10 +21,15 @@ export async function GET(
     const url = `${BACKEND_URL}/api/v1/generated/${encodeURIComponent(filename)}${qs ? `?${qs}` : ""}`;
     // A player asks for byte ranges, and WebKit - Safari, and the desktop app -
     // plays an MP4 only from ranged answers, so the range travels both ways.
+    // The element cannot set a header. The selected organization arrives as
+    // `organization_id`, the same way an agent avatar's does, and is copied
+    // onto `X-Organization-Id`. Membership is still the backend's check (#3823).
+    const organization = request.nextUrl.searchParams.get("organization_id");
     const range = request.headers.get("range");
     const response = await fetch(url, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        ...(organization ? { "X-Organization-Id": organization } : {}),
         ...(range ? { Range: range } : {}),
       },
     });

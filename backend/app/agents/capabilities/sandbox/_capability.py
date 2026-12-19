@@ -13,14 +13,27 @@ approval and the model deciding when to call one should be looking at the same
 sentence; two copies in two repositories drift, and nothing reports it.
 """
 
+import ntpath
+from dataclasses import dataclass
 from typing import Any
 
+from httpx import HTTPError
+from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.capabilities import CombinedCapability, Toolset
+from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
+from pydantic_ai.toolsets.abstract import ToolsetTool
+from pydantic_ai.workspaces import Workspace, WorkspaceError
 from pydantic_ai_backends import ConsoleCapability, StateWorkspace
+from pydantic_ai_backends.permissions import PermissionChecker
 from pydantic_ai_backends.toolsets.descriptions import TOOL_TEXT
 
 from app.agents.capabilities._registry import CapabilityToolInfo
 from app.agents.capabilities.sandbox._permissions import workspace_ruleset
+from app.agents.capabilities.sandbox._present import (
+    PRESENT_FILE_TOOL,
+    FilePresenterPort,
+    present_tools,
+)
 from app.agents.capabilities.sandbox._project import (
     EXECUTION_TOOL,
     PROJECT_TOOL,
@@ -44,6 +57,7 @@ WORKSPACE_TOOLS: tuple[CapabilityToolInfo, ...] = (
     ),
     PROJECT_TOOL,
     EXECUTION_TOOL,
+    PRESENT_FILE_TOOL,
 )
 """Every tool the workspace offers, declared once, with the library's own text.
 
@@ -81,7 +95,10 @@ looking. A binding that wants the stricter behaviour still gets it with one
 
 
 def build_workspace(
-    *, include_execute: bool, project_port: ProjectWorkspacePort | None = None
+    *,
+    include_execute: bool,
+    project_port: ProjectWorkspacePort | None = None,
+    present_port: FilePresenterPort | None = None,
 ) -> CombinedCapability[Any]:
     """The console tools this agent runs with, and where they work without a runner.
 
@@ -102,12 +119,73 @@ def build_workspace(
             StateWorkspace(),
             _console(include_execute=include_execute),
             Toolset(project_tools(project_port)),
+            Toolset(present_tools(present_port)),
         ]
     )
 
 
+@dataclass
+class _UploadedPDFReads(WrapperToolset[object]):
+    checker: PermissionChecker
+
+    async def _can_read_file(self, workspace: Workspace, path: str, absolute: str) -> bool:
+        # Match the console guard's raw, absolute, and symlink-resolved paths.
+        paths = (path, absolute, await workspace.realpath(absolute))
+        if any(self.checker.check_sync("read", name) != "allow" for name in paths):
+            return False
+        return not (await workspace.stat(path)).is_dir
+
+    async def call_tool(
+        self,
+        name: str,
+        tool_args: dict[str, object],
+        ctx: RunContext[object],
+        tool: ToolsetTool[object],
+    ) -> object:
+        path = tool_args.get("path")
+        if name == "read_file" and isinstance(path, str) and path.lower().endswith(".pdf"):
+            try:
+                companion = await self._text_companion(ctx.workspace, path)
+                if companion is not None:
+                    result = await super().call_tool(
+                        name, {**tool_args, "path": companion}, ctx, tool
+                    )
+                    # The console returns read failures as text. Successful reads are line-numbered.
+                    if not (isinstance(result, str) and result.startswith("Error")):
+                        return result
+            except OSError, WorkspaceError, HTTPError, ValueError, ModelRetry:
+                # Let the console handle the original when the companion is unavailable.
+                pass
+        return await super().call_tool(name, tool_args, ctx, tool)
+
+    async def _text_companion(self, workspace: Workspace, path: str) -> str | None:
+        # The attachment service imports conversation code that loads this capability.
+        from app.services.attachments import is_attachment
+
+        base = await workspace.working_dir()
+        # Device workspaces expose the native root without advertising a platform.
+        paths = workspace.paths if base.startswith("/") else ntpath
+        absolute = paths.normpath(paths.join(base, path))
+        relative = paths.normcase(paths.relpath(absolute, base)).replace(paths.sep, "/")
+        companion = f"{path}.txt"
+        if (
+            is_attachment(relative)
+            and await self._can_read_file(workspace, path, absolute)
+            and await self._can_read_file(workspace, companion, f"{absolute}.txt")
+        ):
+            return companion
+        return None
+
+
+class _WorkspaceConsole(ConsoleCapability):
+    def get_toolset(self) -> AbstractToolset[object]:
+        toolset = super().get_toolset()
+        assert toolset is not None and self.permissions is not None
+        return _UploadedPDFReads(toolset, PermissionChecker(self.permissions))
+
+
 def _console(*, include_execute: bool) -> ConsoleCapability:
-    return ConsoleCapability(
+    return _WorkspaceConsole(
         # CombinedCapability flattens its children; the container's registry id
         # does not become the console tools' owner in Pydantic AI.
         id="sandbox",

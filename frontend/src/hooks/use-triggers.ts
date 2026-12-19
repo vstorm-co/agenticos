@@ -19,6 +19,16 @@ import type {
   TriggerUpdate,
 } from "@/types/triggers";
 
+export function useEventPromptPreview(agentId: string) {
+  return useMutation({
+    mutationFn: (draft: { prompt: string; sample: Record<string, unknown> }) =>
+      apiClient.post<{ rendered_prompt: string }>(
+        `/agents/${agentId}/triggers/preview-event-prompt`,
+        draft,
+      ),
+  });
+}
+
 /**
  * One agent's schedules and event triggers, and the writes that change them.
  *
@@ -88,10 +98,7 @@ export function useTriggers(agentId: string | null) {
       // sending more - even values read back - would let a pause overwrite an
       // environment somebody rebound in between.
       apiClient.patch<Trigger>(`${base}/${triggerId}`, { is_active: isActive }),
-    onSuccess: async (trigger) => {
-      await invalidateSubscribers(trigger.source_id ?? null);
-      toast.success(trigger.is_active ? t("resumedToast") : t("pausedToast"));
-    },
+    onSuccess: (trigger) => invalidateSubscribers(trigger.source_id ?? null),
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 

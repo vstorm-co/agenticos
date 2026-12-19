@@ -2,6 +2,7 @@
 import { Globe, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { hostOf } from "@/lib/link-brands";
+import { unframed } from "@/lib/untrusted-text";
 import { cn } from "@/lib/utils";
 
 import { SourceMark } from "../source-mark";
@@ -18,11 +19,11 @@ export interface WebSearchPayload {
   results: WebHit[];
 }
 
-/** Parse a structured `web_search` tool result, or null if it isn't one
- *  (error string / legacy text → caller falls back to the default renderer). */
+/** Parse a structured `web_search` tool result, fenced as data or stored before it was,
+ *  or null if it isn't one (error string / legacy text → caller falls back to the default renderer). */
 export function parseWebSearch(result: string): WebSearchPayload | null {
   try {
-    const p = JSON.parse(result);
+    const p = JSON.parse(unframed(result));
     if (p && typeof p === "object" && p.kind === "web_search" && Array.isArray(p.results)) {
       return { query: String(p.query ?? ""), results: p.results as WebHit[] };
     }

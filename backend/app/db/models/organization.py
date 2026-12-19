@@ -24,8 +24,9 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func, text
 
-from app.core.permissions import OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, OrgRoleName, RoleGrants, parse_role_perms
 from app.db.base import Base, TimestampMixin
+from app.db.models.custom_role import CustomRole
 
 # Roles live in the permission catalog, which is what actually decides what a
 # role can do; re-declaring them here would let the two lists drift.
@@ -155,14 +156,15 @@ class Organization(Base, TimestampMixin):
     proactive_limit_usd: Mapped[Decimal] = mapped_column(
         Numeric(38, 6), nullable=False, default=Decimal("1"), server_default=text("1")
     )
-    # Whether that work happens at all. Off until an organization turns it on:
-    # it spends money nobody asked for in the moment, so it is a decision, made
-    # with the model it runs on and when it runs beside it.
+    # Whether that work happens at all. On for a new organization (#3959): the
+    # morning briefing is counts and spends nothing, and the work that does
+    # spend - suggestions from conversations - waits for a model somebody
+    # chooses, the briefing telling whoever may choose it once a day.
     proactive_enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
-    # The model it runs on - chosen, never defaulted: turning it on without one
-    # is refused, and a profile deleted later switches it off in effect.
+    # The model it runs on - chosen, never defaulted: until there is one nothing
+    # that calls a model runs, and a profile deleted later switches it off.
     proactive_model_profile_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("model_profiles.id", ondelete="SET NULL"),
@@ -184,7 +186,7 @@ class Organization(Base, TimestampMixin):
     # how often a watch may be read at most. It runs on the same model and limit as
     # the nightly look.
     proactive_watches_enabled: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=False, server_default=text("false")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     proactive_watch_min_minutes: Mapped[int] = mapped_column(
         Integer, nullable=False, default=60, server_default=text("60")
@@ -199,6 +201,35 @@ class Organization(Base, TimestampMixin):
     # Whether a permitted chat user may choose standing consent for gated tools.
     # New organizations allow the choice; the conversation must still opt in.
     chat_may_waive_approvals: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    # What reads the text out of a document attached to a chat here: `builtin`
+    # (PyMuPDF and the format readers), `connection` (the document parser named
+    # below - a Docling Serve, a vision model or a Markdown server) or `none` (the
+    # file only: an agent with a workspace reads it itself). An agent may choose
+    # otherwise in its spec (`attachment_reader`). Not a CHECK pairing it with the
+    # connection: deleting the connection nulls the id, and the reader then refuses
+    # by name rather than the delete failing.
+    attachment_reader: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="builtin", server_default="builtin"
+    )
+    attachment_reader_connection_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("service_connections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # How many agents may take part in one console chat: the one it started with
+    # and every one brought in with `@` since.
+    max_agents_per_chat: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=6, server_default="6"
+    )
+
+    # Whether a routine's creator may let it follow its agent's future access
+    # without a new review (`docs/design/routine-access.md`). On by default: a
+    # routine that stops for review whenever its agent gains a tool is one people
+    # abandon. Choosing it per routine still takes `approvals:decide`, and an
+    # organization that wants every change seen turns it off.
+    routines_may_trust_agent: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true"
     )
 
@@ -265,6 +296,14 @@ class Organization(Base, TimestampMixin):
         JSONB(none_as_null=True), nullable=True
     )
 
+    member_setup: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
+    mcp_field_templates: Mapped[dict[str, JsonValue] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
+
     console_role_defaults: Mapped[dict[str, JsonValue] | None] = mapped_column(
         JSONB(none_as_null=True), nullable=True
     )
@@ -300,6 +339,10 @@ class Organization(Base, TimestampMixin):
         CheckConstraint(
             "chat_cost_visibility IS NULL OR chat_cost_visibility IN ('everyone', 'spend_privileged', 'nobody')",
             name="ck_organization_chat_cost_visibility",
+        ),
+        CheckConstraint(
+            "attachment_reader IN ('builtin', 'connection', 'none')",
+            name="attachment_reader",
         ),
         # Zero is not a tighter cap, it is an organization whose agents can never
         # answer - and it is one keystroke away from the number somebody meant to
@@ -356,6 +399,17 @@ class OrganizationMember(Base):
         index=True,
     )
     role: Mapped[str] = mapped_column(String(20), nullable=False, default=OrgRole.MEMBER.value)
+    # Set exactly when `role` is `custom`. RESTRICT: a custom role cannot be
+    # deleted while somebody holds it.
+    custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    # Joined, so the role's permissions arrive with every membership read: an
+    # edit to the role reaches the member's next request, with no second query.
+    custom_role: Mapped[CustomRole | None] = relationship(CustomRole, lazy="joined")
     # SET NULL, not the default NO ACTION: who invited a member is audit context
     # that should outlive the inviter, and a NO-ACTION reference blocked deleting
     # anyone who had ever invited another member (#1110). Matches how the
@@ -380,6 +434,8 @@ class OrganizationMember(Base):
     onboarding_dismissed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    briefed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    """When the person's last morning briefing went out here; the next one covers what came after."""
     onboarding_completed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -429,7 +485,18 @@ class OrganizationMember(Base):
         CheckConstraint(
             "source IN ('manual', 'directory', 'discord')", name="ck_org_member_source"
         ),
+        CheckConstraint(
+            "(role = 'custom') = (custom_role_id IS NOT NULL)",
+            name="ck_org_member_custom_role",
+        ),
     )
+
+    @property
+    def role_perms(self) -> RoleGrants | None:
+        """The custom role's permissions for :class:`AuthContext`, or None for a built-in role."""
+        if self.role != CUSTOM_ROLE:
+            return None
+        return custom_role_grants(self.role, self.custom_role)
 
     def __repr__(self) -> str:
         return f"<OrganizationMember(org={self.organization_id}, user={self.user_id}, role={self.role})>"
@@ -454,6 +521,14 @@ class Invitation(Base):
     # is exactly why it is the same table and not a second one.
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     role: Mapped[str] = mapped_column(String(20), nullable=False, default=OrgRole.MEMBER.value)
+    # Set exactly when `role` is `custom`; RESTRICT keeps a role being handed out.
+    custom_role_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("custom_roles.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    custom_role: Mapped[CustomRole | None] = relationship(CustomRole, lazy="joined")
     # How many people a link admits. Null is unlimited; an email invitation
     # ignores it, because an address is its own limit of one.
     max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -520,7 +595,24 @@ class Invitation(Base):
             "email IS NOT NULL OR max_uses IS NULL OR max_uses > 0",
             name="ck_invitation_max_uses_positive",
         ),
+        CheckConstraint(
+            "(role = 'custom') = (custom_role_id IS NOT NULL)",
+            name="ck_invitation_custom_role",
+        ),
     )
 
     def __repr__(self) -> str:
         return f"<Invitation(org={self.organization_id}, email={self.email}, status={self.status})>"
+
+
+def custom_role_grants(role: str, custom_role: CustomRole | None) -> RoleGrants | None:
+    """A custom role's permissions as :class:`AuthContext` carries them.
+
+    None for a built-in role. A `custom` role whose row did not load yields no
+    grants at all, so a context built from it holds nothing.
+    """
+    if role != CUSTOM_ROLE:
+        return None
+    if custom_role is None:
+        return ()
+    return tuple(sorted(parse_role_perms(custom_role.permissions).items()))

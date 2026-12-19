@@ -1,5 +1,5 @@
 ---
-source_sha: "5e293badfee9"
+source_sha: "1b298106d572"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -19,7 +19,7 @@ und von einem Menschen angenommen. Die letzte Quelle
 ist meist die wertvollste, weil es eine Frage ist, die ein Mensch wirklich
 gestellt hat, und eine Antwort, die ihn wirklich enttäuscht hat.
 
-**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich mit Vollbildsteuerung. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen, Importieren, Generieren und Aktivität stehen an der Falltabelle. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
+**Fälle**, **Ergebnisse** und **Einstellungen** teilen einen Arbeitsbereich, der die Seite füllt. Fälle enthält geschriebene und generierte Fälle; Ergebnisse verbindet Testläufe mit der Antwortprüfung; Einstellungen enthält Bewertung, Generierung und Verbesserung. Hinzufügen, Importieren, Generieren und Aktivität stehen an der Falltabelle. Ein Fall öffnet sich im Seitenpanel, Bearbeiten öffnet sein Formular. Frage und erwartete Antworten stehen zuerst; Werkzeuge, Prüfungen und Labels haben aufklappbare Abschnitte.
 
 Bewertungsmodell und Anweisungen stehen zusammen mit Generierung und Verbesserung unter **Einstellungen**. Gespeicherte Modelle haben einen kompakten durchsuchbaren Selektor; **Modell hinzufügen** öffnet das Formular für Provider, Modell und Schlüssel. Anweisungen verwenden den Markdown-Editor. Helfer sind im Code definiert und benötigen keinen zusätzlich erstellten oder veröffentlichten Agenten. Wartende Aufgaben behalten ihre Startkonfiguration.
 
@@ -160,7 +160,7 @@ Stoppen Sie alte API- und Worker-Prozesse vor Migration `0374_case_from_conversa
 als eine neue Version hinzu. Der Import gilt ganz oder gar nicht: Ist eine Zeile
 ungültig, wird keine hinzugefügt, und die Ablehnung nennt jede ungültige Zeile,
 damit Sie die Datei korrigieren und es erneut versuchen können. Eine Datei ist
-höchstens 10 MB groß und hat höchstens 10.000 Zeilen
+höchstens 100 MiB groß und hat höchstens 10.000 Zeilen
 (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), und ein Dataset enthält
 höchstens 10.000 Fälle. Ein Wert, der zu tief verschachtelt ist, um ihn zu lesen,
 lehnt seine Zeile ab. In der
@@ -201,8 +201,10 @@ Export wird im [Audit-Log](governance.md#audit) festgehalten.
 
 Es gibt zwei Wege, und beide erzeugen denselben Fall:
 
-- **Im Chat** bewerten Sie die Antwort, und die Bewertung entscheidet, als was
-  sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
+- **Im Chat** bewerten Sie die Antwort - **War das hilfreich?** unter der
+  neuesten Antwort oder **Diese Antwort bewerten** in ihrem Menü **⋯** -, und
+  die Bewertung entscheidet, als was sie behalten wird. **Zum Dataset
+  hinzufügen** im selben Menü fragt, als was sie behalten wird. Nach einem Daumen nach oben bietet die Bestätigung **Zum
   Dataset hinzufügen** an: Dataset wählen, und die Antwort wird als
   Referenzantwort behalten; die Bestätigung bleibt zehn Sekunden stehen, lange
   genug, um danach zu greifen. Nach einem Daumen nach unten bietet der Dialog,
@@ -245,7 +247,8 @@ In beiden Fällen entsteht der Fall aus diesem Zug:
   (die erfolgreichen, die etwas ändern, kein gescheiterter Aufruf und keiner,
   den ihr Agent als nur lesend deklariert), und eine Antwort ohne Text wird als
   diese allein behalten;
-- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz.
+- der neueste Kommentar zu einem Daumen nach unten wird zur Notiz; fehlt er, wird
+  es das neueste [`bad`-Ergebnis](authoring.md#outcomes) des Runs.
 
 Beide Wege sehen nur Mitglieder, die ein Dataset bearbeiten dürfen. Die
 Nachricht muss zu Ihrer Organisation gehören, und Sie müssen sie lesen dürfen:
@@ -554,7 +557,7 @@ einer Antwort im Code-Modus angelegt wurde, erwartet die Aufrufe des Skripts,
 nicht `run_code`.
 
 ### Der Bewerter { #judge }
-Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `connections:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
+Der Bewerter ist ein im Code definierter Evaluierungshelfer. Modell, Anweisungen, Kriterien, Skala und Bestehensgrenze gehören zum Tab **Einstellungen** dieses Datasets. Modellauswahl und Markdown-Editor entsprechen Agent Builder. Bearbeiten benötigt `datasets:edit`, das Hinzufügen eines Modells `models:manage`. Ein separater Agent muss weder erstellt noch veröffentlicht werden.
 
 Jeder Score behält Modell, veröffentlichte Helferidentität, Kriterienhash, Aufgabenversion und Anweisungshash. Dataset-Modell und Anweisungen dürfen geändert werden; Bewertungen unterschiedlicher Konfigurationen sind nicht unmittelbar vergleichbar.
 
@@ -746,7 +749,7 @@ danach bewertete Antwort, daher wird keines davon im Dialog geändert.
 | Um | Brauchen Sie |
 |---|---|
 | Zu ändern, wie ein Dataset bewertet wird | `datasets:edit` darauf |
-| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:edit` |
+| Einen Bewerter dafür anzulegen | `datasets:edit` darauf und `agents:create` |
 | Einen Run dagegen zu bewerten | `datasets:run` darauf und `runs:view` |
 | Eine Antwort erneut zu bewerten | `datasets:run` darauf und `runs:view`; bei der Antwort eines Eval-Runs außerdem Zugriff auf den antwortenden Agent |
 | Seine Scores zu lesen | `datasets:view` darauf |
@@ -765,18 +768,20 @@ starte einen [Eval-Run](evals.md).
 Ein Dataset ist eine geteilte Ressource mit Besitzer, Sichtbarkeit und Grants,
 wie ein [Skill](skills.md) oder eine [Context-Datei](context.md). Ein neues
 Dataset sieht die ganze Organisation, außer der Ersteller legt es von Anfang
-an als privat an; später ändert man das auf seiner Seite. Der Katalog hat drei
+an als privat an; später ändert man das auf seiner Seite. Der Katalog hat vier
 Berechtigungen für Datasets:
 
 | Berechtigung | Erlaubt einem Mitglied | Grant-Stufe, die sie gibt |
 |---|---|---|
 | `datasets:view` | Fälle und Versionen eines Datasets lesen und exportieren | `read` |
-| `datasets:edit` | Datasets anlegen, Fälle ändern, importieren, löschen, freigeben | `edit` |
+| `datasets:create` | Datasets anlegen | keine: ein Grant gilt einem bestehenden Dataset |
+| `datasets:edit` | Fälle ändern, importieren, löschen, freigeben | `edit` |
 | `datasets:run` | Evals über ein Dataset ausführen, mit `runs:view` | `use` (nicht mehr angeboten, siehe unten) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

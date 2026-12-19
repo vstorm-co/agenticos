@@ -29,18 +29,19 @@ export function SourceManager() {
   const permissions = usePermissions();
   const { can } = permissions;
   const canView = can(Perm.eventSourcesView);
+  const canCreate = can(Perm.eventSourcesCreate);
   const sources = useEventSources(canView);
   const loadError = permissions.error || sources.error;
   const [editing, setEditing] = useState<EventSource | "new" | null>(null);
   const [revealed, setRevealed] = useState<EventSourceCreated | null>(null);
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <div data-tour="event-sources-header">
         <PageHeader
           title={t("title")}
           description={t("description")}
           actions={
-            can(Perm.eventSourcesEdit) ? (
+            canCreate ? (
               <Button data-tour="event-sources-create" onClick={() => setEditing("new")}>
                 <Plus className="size-4" aria-hidden />
                 {t("createNew")}
@@ -65,7 +66,19 @@ export function SourceManager() {
             />
           ) : null
         }
-        empty={<ListCardEmpty icon={Webhook} title={t(canView ? "empty" : "noView")} />}
+        empty={
+          <ListCardEmpty
+            icon={Webhook}
+            title={t(canView ? "empty" : "noView")}
+            description={canView ? t("emptyDescription") : undefined}
+            // An empty list leads to its first source rather than pointing up.
+            cta={
+              canView && canCreate
+                ? { label: t("createNew"), onClick: () => setEditing("new") }
+                : undefined
+            }
+          />
+        }
       />
       {editing && (
         <SourceForm

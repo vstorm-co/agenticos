@@ -73,22 +73,39 @@ export const useChatBandsStore = create<ChatBandsState>()(
 
 interface ChatListPreferences {
   groupedByUser: Record<string, boolean>;
+  /** Who folded the conversation list to its rail (false) or opened it again (true). */
+  expandedByUser: Record<string, boolean>;
   setGrouped: (userId: string, grouped: boolean) => void;
+  setExpanded: (userId: string, expanded: boolean) => void;
 }
 
-/** Account-scoped, so sharing a browser never carries another person's list choice. */
+/**
+ * Account-scoped, so sharing a browser never carries another person's list choice.
+ *
+ * The list starts open, as the console's own sidebar folds already and the
+ * conversations are how a person finds their way back to one. Folding it to its
+ * rail is remembered until they open it again.
+ */
 export const useChatListPreferencesStore = create<ChatListPreferences>()(
   persist(
     (set) => ({
       groupedByUser: {},
+      expandedByUser: {},
       setGrouped: (userId, grouped) =>
         set((state) => ({
           groupedByUser: { ...state.groupedByUser, [userId]: grouped },
         })),
+      setExpanded: (userId, expanded) =>
+        set((state) => ({
+          expandedByUser: { ...state.expandedByUser, [userId]: expanded },
+        })),
     }),
     {
       name: "chat-list-preferences",
-      partialize: (state) => ({ groupedByUser: state.groupedByUser }),
+      partialize: (state) => ({
+        groupedByUser: state.groupedByUser,
+        expandedByUser: state.expandedByUser,
+      }),
     },
   ),
 );

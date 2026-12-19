@@ -1,5 +1,5 @@
 ---
-source_sha: "440298f33516"
+source_sha: "d4b284a854cc"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -57,9 +57,13 @@ flowchart LR
 `sandboxd` ist der Server aus [`pydantic-ai-backend`](https://github.com/vstorm-co/pydantic-ai-backend),
 ausgeliefert als `ghcr.io/vstorm-co/sandboxd`; das Backend spricht über HTTP mit
 ihm, mit dem Token in `SANDBOXD_TOKEN`. Die anderen Sandbox-Backends -
-`daytona`- und `e2b`-Verbindungen sowie `state` - sind gehostete Dienste und ein
+`daytona`-, `e2b`- und `boxd`-Verbindungen sowie `state` - sind gehostete Dienste und ein
 Dokument in Postgres, und keines davon hat mit dem oben Genannten zu tun; der
 eigene Computer der Person auch nicht (siehe [Jenseits von sandboxd](#beyond-sandboxd)).
+
+`sandboxd` kann auch auf einer eigenen Maschine laufen, getrennt von API und
+Datenbank, als zweite Verbindung neben der lokalen:
+[Sandboxes auf einer eigenen Maschine betreiben](howto/remote-sandbox.md).
 
 ### Live-Projektdateien in der Agenten-Sandbox { #live-project-files-in-the-agent-sandbox }
 
@@ -613,7 +617,7 @@ Was hält:
   ausgelieferten Runtimes tun das;
 - 2 CPUs, 512 Prozesse und ein 64 MiB großes `tmpfs` unter `/tmp` pro Sandbox, dazu
   `SANDBOXD_EXECUTE_TIMEOUT` (300 s) auf jedem Befehl und `SANDBOXD_MAX_READ_BYTES`
-  (8 MiB) auf jedem Lesevorgang;
+  (100 MiB mit Compose) auf jedem Lesevorgang;
 - `SANDBOXD_SANDBOX_UID: 10001` — ein Sandbox läuft als unprivilegierter Nutzer und
   nicht als root, und jede Datei, die ein Agent schreibt, gehört auf dem Host dieser
   uid. Sie **muss die eigene uid des Services sein**: das Öffnen einer Session führt
@@ -764,7 +768,7 @@ ausgelassen und mit dem Grund, den der Host nennt, in einer `NOT-INCLUDED.txt` i
 obersten Ordner des Zips genannt (`_NOT-INCLUDED.txt`, wenn der Ordner eine Datei
 dieses Namens hat). Das ist eine Datei, die seit der Auflistung gelöscht wurde, oder
 eine, die größer ist als die eigene Lesegrenze des Hosts (`SANDBOXD_MAX_READ_BYTES`,
-standardmäßig 8 MiB). Antwortet der Host nicht mehr oder wachsen die Dateien nach
+standardmäßig 100 MiB mit Compose). Antwortet der Host nicht mehr oder wachsen die Dateien nach
 der Auflistung über die Byte-Grenze, bricht der Stream ab, und der Download ist
 unvollständig und lässt sich nicht öffnen.
 
@@ -852,6 +856,45 @@ Die lokale OpenShift-5.0.0-Validierung prüfte außerdem Kubernetes BatchSandbox
 
  Das Downgrade von `0317_opensandbox_connections.py` wird verweigert, solange OpenSandbox-Verbindungen oder Runtime-Namen mit mehr als 64 Zeichen existieren.
 
+**Eine boxd-Verbindung.** Eine Sandbox-Verbindung der Art `boxd` betreibt jeden
+Arbeitsbereich in einer eigenen [boxd](https://boxd.sh/?ref=agenticos)-Maschine,
+einer Linux-VM mit eigener Festplatte, auf dem eigenen boxd-Konto der
+Organisation. Erstelle einen API-Schlüssel für die boxd-Organisation, lege ihn im
+Tresor ab und wähle `boxd` unter **Einstellungen → Sandboxes → Verbindungen**.
+Die Standardlaufzeit der Verbindung nennt einen boxd-Snapshot, von dem neue
+Maschinen starten; leer startet vom Standard-Image von boxd. Jedes Erstellen,
+Anhängen und Löschen geschieht mit diesem Schlüssel, nie mit einem
+`BOXD_API_KEY` aus dem Prozess der Installation oder dem Zugang einer
+boxd-Maschine, in der die Installation selbst läuft. So laufen die Maschinen
+jeder Organisation in ihrer eigenen boxd-Organisation und werden dort
+abgerechnet.
+
+Jede Maschine wird isoliert erstellt: Sie hat keinen Weg zu den anderen
+boxd-Maschinen der Organisation und enthält keinen boxd-Zugang. AgenticOS
+verweigert das Anhängen an und das Löschen einer Maschine, die nicht isoliert
+ist, sodass eine manipulierte Referenz einen Agenten nicht auf eine andere
+Maschine lenken kann. Maschinen heißen `agenticos-` mit einem zufälligen Suffix.
+Speichere einen Standard-Snapshot von einer Maschine, die in keinem benannten
+boxd-Netzwerk ist: Eine Maschine aus einem Snapshot behält die Netzwerke der
+Maschine, von der er gespeichert wurde, und AgenticOS lehnt eine Maschine in
+einem Netzwerk ab, sodass jede Runde auf dieser Verbindung fehlschlägt.
+
+Eine Maschine behält ihre Dateien zwischen den Runden; ist sie untätig, wird sie
+nach den Einstellungen der boxd-Organisation angehalten oder in den Ruhezustand
+versetzt, und der nächste Befehl weckt sie. Eine spätere Runde hängt sich an die
+gespeicherte Maschine. Wie bei OpenSandbox wird eine fehlende Maschine
+abgelehnt und ihre Referenz behalten, statt sie durch eine leere Maschine zu
+ersetzen; eine gestoppte Maschine wird wieder gestartet. Die Maschine eines
+Arbeitsbereichs mit Geltungsbereich `run` wird am Ende des Laufs gelöscht, und
+das Löschen einer Unterhaltung löscht ihre Maschine über die oben beschriebene
+Löschwarteschlange.
+
+Der Sandbox-Desktop für die Computersteuerung wird auf dieser Verbindung nicht
+angeboten, weil ihre Laufzeit einen Snapshot nennt und nicht die Laufzeit
+`desktop`. Die Werkzeuge des Agenten lesen und schreiben die Dateien; das
+Dateien-Panel der Konsole und die sandboxd-Sitzungspanels beschreiben diesen
+Anbieter nicht.
+
 **Der eigene Computer der Person.** In der [Desktop-App](desktop.md#work-on-this-computer)
 kann ein Chat in einem Ordner auf dem Computer arbeiten, auf dem sie läuft. Die
 Werkzeuge erreichen ihn über die Verbindung der App zum Server, und die App - nicht
@@ -907,10 +950,11 @@ Ein berechtigter Browser-Betrachter passt eine inaktive Seite an die tatsächlic
 
 Ein beibehaltener Sandbox-Desktop benötigt einen containerbasierten Executor im Gesprächs-, Benutzer-, Agenten- oder Projektbereich. Bestehende Desktops mit Laufzeit pro Ausführung und kurzlebigen run/channel-Executoren behalten ihre bisherige Factory pro Ausführung; sie lassen sich zwischen Ausführungen nicht manuell öffnen. End und das Leerlaufende schließen die eigene Ansicht und Steuerungssitzung. Sie zerstören keinen gemeinsam genutzten Daemon oder Workspace-Container, dessen Lebenszyklus einer eigenen Konfiguration folgt. Eigene Browserkontexte und separate E2B-Desktops werden entfernt.
 
-Ein erhaltener privater Docker-Desktop kann nach dem Agentenlauf einen eigenen
-[Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project) behalten. Das erste
-tatsächliche Projektwerkzeug kann diesen Desktop vorbereiten. Dateizugriffe verlängern
-den Leerlauf nicht; das Beenden der Umgebung widerruft den Pfad.
+Ein privater Docker-Desktop kann nach einem Agentenlauf einen eigenen [Projektdateipfad](projects.de.md#what-an-agent-gets-in-a-project)
+behalten. Ein Befehl im Workspace des Agenten kann den Desktop vorbereiten.
+Die Werkzeuge für Projektdateien funktionieren auch bei geschlossenem Desktop.
+Dateizugriffe verlängern die Leerlauffrist nicht. Mit dem Ende der Desktop-Sitzung
+erlischt der Zugriff auf den Pfad.
 
 ## Zustand nach dem Ruhezustand von Browser und Desktop { #state-after-browser-and-desktop-sleep }
 

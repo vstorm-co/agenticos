@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import ChatPage from "./page";
@@ -25,9 +26,13 @@ vi.mock("@/components/chat", () => ({
     </div>
   ),
 }));
-vi.mock("@/components/chat/phone-chat-bar", () => ({ PhoneChatBar: () => null }));
+vi.mock("@/components/chat/phone-chat-bar", () => ({
+  PhoneChatBar: () => null,
+  PhoneChatBarProvider: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("@/hooks", () => ({ useMcpOAuthOutcome: () => undefined }));
 vi.mock("@/hooks/use-chat-with", () => ({ useChatWith: () => undefined }));
+vi.mock("@/hooks/use-model-picker-prefetch", () => ({ useModelPickerPrefetch: () => undefined }));
 
 it("uses the full-bleed content layout without compensating margins", () => {
   const { container } = render(<ChatPage />);

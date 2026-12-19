@@ -5,6 +5,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { BuildSection } from "./build-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { useDefaultChatSuggestions } from "@/components/chat/chat-empty-state";
 import {
   Button,
@@ -127,13 +128,15 @@ export function StartersPanel({
         enabled: String(showStarters),
         count: starters.length,
       })}
-      description={t("startersHint", { max: MAX_STARTERS })}
       headerEnd={
-        !usingDefaults && (
-          <span className="text-muted-foreground bg-muted rounded-md px-2 py-1 text-xs tabular-nums">
-            {starters.length}/{MAX_STARTERS}
-          </span>
-        )
+        <>
+          {!usingDefaults && (
+            <span className="text-muted-foreground bg-muted rounded-md px-2 py-1 text-xs tabular-nums">
+              {starters.length}/{MAX_STARTERS}
+            </span>
+          )}
+          <ContextHelp>{t("startersHint", { max: MAX_STARTERS })}</ContextHelp>
+        </>
       }
     >
       {onShowStartersChange && (

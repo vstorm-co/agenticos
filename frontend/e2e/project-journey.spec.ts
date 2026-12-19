@@ -24,7 +24,7 @@ for (const viewport of [
     await nowListed(page.request, "/api/projects", "name", name);
     await expect(page).toHaveURL(/\/projects\/[^/?]+$/);
     const projectPath = new URL(page.url()).pathname;
-    await page.getByRole("tab", { name: "Instructions", exact: true }).click();
+    await page.getByRole("tab", { name: "Settings", exact: true }).click();
     const instructions = page.getByRole("textbox", { name: "Instructions", exact: true });
     const draft = "Finish every answer with a clear next step.";
     await instructions.fill(draft);
@@ -45,7 +45,7 @@ for (const viewport of [
     await guard.getByRole("button", { name: "Save", exact: true }).click();
     await expect(guard).toBeHidden();
     await expect(instructions).toHaveValue(draft);
-    await expect(page.getByRole("tab", { name: "Instructions", exact: true })).toHaveAttribute(
+    await expect(page.getByRole("tab", { name: "Settings", exact: true })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -83,13 +83,13 @@ for (const viewport of [
     await expect(page.getByRole("main").getByText("brief.md", { exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("main").getByText("brief.md", { exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: "Instructions", exact: true }).click();
+    await page.getByRole("tab", { name: "Settings", exact: true }).click();
     await expect(instructions).toHaveValue(draft);
 
     await instructions.fill("This change is deliberately discarded.");
     await page.getByRole("tab", { name: "Chats", exact: true }).click();
     await guard.getByRole("button", { name: "Discard", exact: true }).click();
-    await page.getByRole("tab", { name: "Instructions", exact: true }).click();
+    await page.getByRole("tab", { name: "Settings", exact: true }).click();
     await expect(instructions).toHaveValue(draft);
     await expect(page.locator("main")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(

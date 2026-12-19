@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,36 @@ vi.mock("@/lib/api-client", async () => {
 const deleteLater = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-deferred-delete", () => ({ useDeferredDelete: () => deleteLater }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+// The draft dialog is tested on its own; here only where its accepted answer goes.
+vi.mock("./directives/agent-draft", async () => {
+  const actual = await vi.importActual<typeof import("./directives/agent-draft")>(
+    "./directives/agent-draft",
+  );
+  return {
+    ...actual,
+    // Outside the editor and taking focus, as the real dialog does: focus leaves the
+    // editor. It is put in the sheet, which a stacked Radix layer would sit above.
+    AgentDraftDialog: ({
+      onAccept,
+      onClose,
+      editorId,
+    }: {
+      onAccept: (markdown: string, runId: string) => void;
+      onClose: () => void;
+      editorId?: string;
+    }) =>
+      createPortal(
+        <div role="dialog" aria-label="Draft" data-editor-for={editorId}>
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
+          <button autoFocus onClick={() => onAccept("Drafted text", "run-9")}>
+            Insert draft
+          </button>
+          <button onClick={onClose}>Cancel draft</button>
+        </div>,
+        document.querySelector('[role="dialog"]') ?? document.body,
+      ),
+  };
+});
 
 const columns: ColumnDef[] = [
   {
@@ -163,6 +194,63 @@ describe("RecordDetailSheet", () => {
     expect(screen.queryByText("Retired field")).not.toBeInTheDocument();
   });
 
+  it("writes an agent's accepted draft into the document, naming its run", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({ ...record, revision: 2 });
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await user.click(screen.getByRole("button", { name: "Insert draft" }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenCalledWith(
+        "/tables/t1/records/r1",
+        expect.objectContaining({
+          values: { c3: expect.stringContaining("Drafted text") },
+          drafted_by_run_id: "run-9",
+        }),
+      ),
+    );
+  });
+
+  it("saves nothing when a draft is asked for and cancelled, and drops its slash", async () => {
+    // #3959 review: focus moving into the draft's dialog left the editor, which saved.
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+    const editor = screen.getByRole("textbox", { name: "Notes" });
+
+    await user.type(editor, "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    expect(await screen.findByRole("dialog", { name: "Draft" })).toBeInTheDocument();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Cancel draft" }));
+    expect(screen.queryByRole("dialog", { name: "Draft" })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Notes" })).toHaveValue("");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Notes" })).toHaveFocus());
+    await user.click(screen.getByText("Name"));
+    expect(apiClient.patch).not.toHaveBeenCalled();
+  });
+
   it("commits a field edit against the record's own revision", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ id: "r1", revision: 2 });
     renderSheet();
@@ -177,6 +265,31 @@ describe("RecordDetailSheet", () => {
         values: { c1: "x" },
       }),
     );
+  });
+
+  it("shows a refused value's reason under its field, and clears it once a value is saved", async () => {
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(
+      new ApiError(422, "Name: refused", {
+        error: {
+          code: "INVALID_RECORD",
+          message: "Name: refused",
+          details: { fields: [{ field: "values.c1", message: 'A name cannot contain "#"' }] },
+        },
+      }),
+    );
+    renderSheet();
+    const input = screen.getByRole("textbox");
+    fireEvent.change(input, { target: { value: "#" } });
+    fireEvent.blur(input);
+
+    expect(await screen.findByText('A name cannot contain "#"')).toBeVisible();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(toast.error).not.toHaveBeenCalled();
+
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...record, revision: 2 });
+    fireEvent.change(input, { target: { value: "Grace" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(screen.queryByText('A name cannot contain "#"')).toBeNull());
   });
 
   it("reports the server's updated record after a successful commit", async () => {
@@ -429,6 +542,38 @@ describe("RecordDetailSheet", () => {
     );
   });
 
+  it("credits a draft retried after a conflict to the agent run that wrote it", async () => {
+    // #3959 review: the retry wrote the same text as the person, and the history
+    // lost the agent.
+    const notes: ColumnDef = {
+      id: "c3",
+      label: "Notes",
+      type: "rich_text",
+      nullable: true,
+      default: null,
+      options: [],
+      archived: false,
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({ ...record, revision: 5 });
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(conflict409());
+    renderSheet({ columns: [...columns, notes] });
+    const user = userEvent.setup();
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "/");
+    await user.click(screen.getByRole("button", { name: "Ask an agent to write here" }));
+    await user.click(screen.getByRole("button", { name: "Insert draft" }));
+    await screen.findByText(/someone else changed this field/i);
+
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ ...record, revision: 6 });
+    await user.click(screen.getByRole("button", { name: /reload and reapply/i }));
+
+    await waitFor(() =>
+      expect(apiClient.patch).toHaveBeenLastCalledWith(
+        "/tables/t1/records/r1",
+        expect.objectContaining({ expected_revision: 5, drafted_by_run_id: "run-9" }),
+      ),
+    );
+  });
+
   it("reload-and-reapply refetches the record and commits against its fresh revision", async () => {
     const fresh: RecordRead = { ...record, revision: 5, values: { c1: "Ada" } };
     vi.mocked(apiClient.get).mockResolvedValue(fresh);
@@ -656,22 +801,32 @@ describe("RecordDetailSheet", () => {
     describe("keeps keyboard focus in the shared sheet", () => {
       it("wraps from the last control to the first and back", async () => {
         renderSheet();
-        const close = screen.getByRole("button", { name: "Close" });
+        const openAsPage = screen.getByRole("link", { name: "Open as page" });
         const remove = screen.getByRole("button", { name: "Delete record" });
         remove.focus();
         await userEvent.tab();
-        expect(close).toHaveFocus();
+        expect(openAsPage).toHaveFocus();
         await userEvent.tab({ shift: true });
         expect(remove).toHaveFocus();
       });
 
       it("cycles through the read-only sheet controls", async () => {
         renderSheet({ canEdit: false });
+        const openAsPage = screen.getByRole("link", { name: "Open as page" });
         const close = screen.getByRole("button", { name: "Close" });
         await userEvent.tab();
-        expect(screen.getByRole("button", { name: "Full screen" })).toHaveFocus();
+        expect(openAsPage).toHaveFocus();
         await userEvent.tab();
         expect(close).toHaveFocus();
+        await userEvent.tab();
+        expect(openAsPage).toHaveFocus();
+      });
+
+      it("opens the record as a page of its own", () => {
+        renderSheet();
+        expect(screen.getByRole("link", { name: "Open as page" }).getAttribute("href")).toBe(
+          "/tables/t1/records/r1",
+        );
       });
 
       it("brings focus moved behind the overlay back into the sheet", () => {
@@ -727,16 +882,6 @@ function cleanupAndRender(overrides: Partial<SheetProps>) {
   cleanup();
   renderSheet(overrides);
 }
-
-it("expands the whole record while preserving the current editor", async () => {
-  renderSheet();
-  const input = screen.getByRole("textbox", { name: "Name" });
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(screen.getByRole("dialog").className).toContain("sm:w-screen");
-  expect(screen.getByRole("textbox", { name: "Name" })).toBe(input);
-  await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-  expect(screen.getByRole("dialog").className).toContain("sm:w-[44rem]");
-});
 
 it("places every property before document bodies, preserving property order", () => {
   const document = { ...columns[0]!, id: "doc", label: "Notes", type: "rich_text" as const };

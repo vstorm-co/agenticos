@@ -3,8 +3,7 @@ import { Bell, BellOff } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, Switch } from "@/components/ui";
-import { DesktopSetting } from "./desktop-only";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { useAuthStore } from "@/stores";
 import { useTenantId } from "@/hooks/use-organizations";
 import {
@@ -42,60 +41,65 @@ export function DesktopNotificationSettings() {
     if (scope) save(scope, { ...prefs, ...patch });
   };
   return (
-    <SectionCard title={t("title")} description={t("description")}>
-      <div className="space-y-5">
-        {CATEGORIES.map((key) => (
-          <DesktopSetting
-            key={key}
-            id={`desktop-notify-${key}`}
-            label={t(key)}
-            hint={key === "hide_previews" ? t("privacyHint") : undefined}
-          >
+    <SectionCard framed title={t("title")} description={t("description")}>
+      {CATEGORIES.map((key) => (
+        <SettingsRow
+          key={key}
+          label={t(key)}
+          htmlFor={`desktop-notify-${key}`}
+          description={key === "hide_previews" ? t("privacyHint") : undefined}
+          descriptionId={key === "hide_previews" ? `desktop-notify-${key}-hint` : undefined}
+          control={
             <Switch
-              aria-labelledby={`desktop-notify-${key}`}
+              id={`desktop-notify-${key}`}
+              aria-describedby={key === "hide_previews" ? `desktop-notify-${key}-hint` : undefined}
               checked={prefs[key]}
               disabled={!scope}
               onCheckedChange={(checked) => set({ [key]: checked })}
             />
-          </DesktopSetting>
-        ))}
-        {ready.status.data?.notifications !== "granted" && (
+          }
+        />
+      ))}
+      <SettingsRow>
+        <div className="flex flex-wrap items-center gap-2">
+          {ready.status.data?.notifications !== "granted" && (
+            <Button
+              variant="outline"
+              disabled={ready.request.isPending}
+              onClick={() => ready.request.mutate("notifications")}
+            >
+              {t("enable")}
+            </Button>
+          )}
           <Button
             variant="outline"
-            disabled={ready.request.isPending}
-            onClick={() => ready.request.mutate("notifications")}
+            onClick={() => {
+              setFailure(false);
+              notify({
+                kind: "inbox",
+                title: t("testTitle"),
+                body: t("testBody"),
+                path: "/settings/desktop",
+              }).catch((error: unknown) => {
+                setFailure(true);
+                reportShellFailure("test notification", error);
+              });
+            }}
           >
-            {t("enable")}
+            {t("test")}
           </Button>
-        )}
-        <Button
-          variant="outline"
-          onClick={() => {
-            setFailure(false);
-            notify({
-              kind: "inbox",
-              title: t("testTitle"),
-              body: t("testBody"),
-              path: "/settings/desktop",
-            }).catch((error: unknown) => {
-              setFailure(true);
-              reportShellFailure("test notification", error);
-            });
-          }}
-        >
-          {t("test")}
-        </Button>
+          {prefs.muted_conversations.length > 0 && (
+            <Button variant="ghost" onClick={() => set({ muted_conversations: [] })}>
+              {t("unmuteAll", { count: prefs.muted_conversations.length })}
+            </Button>
+          )}
+        </div>
         {failure && (
-          <p role="alert" className="text-destructive text-sm">
+          <p role="alert" className="text-destructive mt-2 text-sm">
             {t("failedTest")}
           </p>
         )}
-        {prefs.muted_conversations.length > 0 && (
-          <Button variant="ghost" onClick={() => set({ muted_conversations: [] })}>
-            {t("unmuteAll", { count: prefs.muted_conversations.length })}
-          </Button>
-        )}
-      </div>
+      </SettingsRow>
     </SectionCard>
   );
 }

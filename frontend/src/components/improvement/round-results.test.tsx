@@ -579,7 +579,7 @@ it("calls a one-question difference within noise, and a larger one too on a nois
 
 it("names what an attempt's cost covers, apart from the session's analysis", () => {
   render(<AttemptRow session={SESSION} round={{ ...ROUND, cost_usd: "0.0758" }} />);
-  expect(screen.getByText("writing + test: $0.0758")).toBeInTheDocument();
+  expect(screen.getByText("writing + test: $0.08")).toBeInTheDocument();
 });
 
 it("does not infer changes or success tones from an invalid comparison", () => {

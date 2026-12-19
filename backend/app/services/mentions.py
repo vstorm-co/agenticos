@@ -11,6 +11,7 @@ What reaches the model is a short note naming each thing and how to use it, neve
 the thing's content.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -36,7 +37,7 @@ from app.repositories import skill as skill_repo
 from app.schemas.mention import Mentionable, MentionRef
 from app.services.agent_registry import AgentRegistryService
 from app.services.conversation import ConversationService
-from app.services.mcp_catalog import get_entry
+from app.services.mcp_catalog import binding_name, get_entry
 
 INLINE_PREFIX = "inline:"
 """How an inline specialist is named in a mention: it has no row, only a name."""
@@ -126,7 +127,12 @@ class MentionService:
         return public
 
     async def resolve(
-        self, ctx: AuthContext, agent_id: UUID, refs: list[MentionRef], *, draft: bool = False
+        self,
+        ctx: AuthContext,
+        agent_id: UUID,
+        refs: Sequence[MentionRef],
+        *,
+        draft: bool = False,
     ) -> ResolvedMentions:
         """A frame's mentions against what the person could have picked.
 
@@ -226,8 +232,8 @@ class MentionService:
                     Mentionable(
                         kind="mcp",
                         id=ref.catalog_key,
-                        name=entry.name if entry else ref.catalog_key,
-                        detail=f"{tool_prefix(ref.catalog_key)}_*",
+                        name=entry.name if entry else binding_name(ref.catalog_key),
+                        detail=f"{tool_prefix(binding_name(ref.catalog_key))}_*",
                         icon=(entry.icon or None) if entry else None,
                         host=_host(entry.url) if entry else None,
                     )

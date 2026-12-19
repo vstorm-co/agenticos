@@ -23,7 +23,7 @@ from app.core.exceptions import AppException, AuthorizationError
 from app.core.permissions import AuthContext, Perm
 from app.db.session import get_db_context
 from app.schemas.base import BaseSchema
-from app.services.access import acting_member
+from app.services.authz import PrincipalService
 
 type PlatformDescriber = Callable[
     [AgentDeps, Mapping[str, object]], Awaitable[dict[str, str] | None]
@@ -51,7 +51,7 @@ async def _accept_improvement(
     from app.services.agent_registry import AgentRegistryService
     from app.services.improvement_pipeline import ImprovementPipelineService
 
-    if not ctx.has(Perm.RUNS_VIEW):
+    if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
         raise AuthorizationError(
             message="Reading an improvement session requires runs:view", details={}
         )
@@ -137,12 +137,31 @@ async def _start_eval_run(
     }
 
 
+async def _propose_plan(
+    _db: AsyncSession, _ctx: AuthContext, args: Mapping[str, object]
+) -> dict[str, str]:
+    from app.schemas.operator_plan import OperatorPlan
+    from app.services.operator_plan import read_plan
+
+    # Which steps the approval will stand in for is the server's call: the card
+    # shows it rather than working it out again from the tool names (#3904).
+    plan = read_plan(OperatorPlan.model_validate(args["plan"]))
+    covered = [str(step.number) for step in plan.steps if step.covered]
+    return {
+        "title": plan.title,
+        "steps": str(len(plan.steps)),
+        "covered_count": str(len(covered)),
+        "covered": " ".join(covered),
+    }
+
+
 _READS: dict[str, _Read] = {
     "accept_improvement": _accept_improvement,
     "publish_agent": _publish_agent,
     "change_skill_version": _change_skill_version,
     "accept_skill_improvement": _accept_skill_improvement,
     "start_eval_run": _start_eval_run,
+    "propose_plan": _propose_plan,
 }
 
 
@@ -155,7 +174,7 @@ def platform_describer(tool_name: str) -> PlatformDescriber | None:
     async def describe(deps: AgentDeps, args: Mapping[str, object]) -> dict[str, str] | None:
         person = None if deps.run_person is None else str(deps.run_person)
         async with get_db_context() as db:
-            ctx = await acting_member(db, deps.organization_id, person)
+            ctx = await PrincipalService(db).for_agent_tool(deps.organization_id, person)
             if ctx is None:
                 return None
             try:

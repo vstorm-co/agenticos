@@ -168,13 +168,9 @@ endpoint or the other OpenAI API, edit the profile in place:
 `params` or `label` and keeps the id. Every agent on the profile uses the change
 from its next run. Nobody has to republish anything.
 
-In the Builder's model panel, change the key, the endpoint or the API of the model
-in use. The button then reads **Update model**, and the panel says that every
-agent on this model switches with it. **Add model** is still the button for
-another provider or model, and for a model you give a name of its own. Use
-**Name it something else** to give only this agent a separate model.
+In the Builder, **Key** lists the vault keys you can use for the selected provider. Opening the list refreshes it. If a saved key is unavailable, choose a replacement. Confirm the change with **Update model** to apply it to everyone using the profile. To keep the current profile intact, open **Profile settings**, enter a new **Name** and choose **Add model**.
 
-An edit has the same rules as creation and needs the same `connections:manage`
+An edit has the same rules as creation and needs the same `models:manage`
 permission. A new key must be in this organization's vault, be visible to you,
 and be stored for the profile's provider. A new endpoint checks the stored key in
 the same way, because the endpoint is where the key is sent. A provider that needs
@@ -187,9 +183,10 @@ somebody chose stays. The audit log records `model_profile.updated` with the
 names of the changed fields, not their values. You cannot change the provider or
 the model id. Another model is another profile.
 
-`connections:manage` is therefore the authority to move every agent on a model,
+`models:manage` is therefore the authority to move every agent on a model,
 including agents you cannot edit: a new endpoint receives their requests from
-the next run. Grant it to the people who manage the organization's models.
+the next run. Owners, Admins and Builders hold it. A [custom role](permissions.md#custom-roles)
+can give it to the people who manage the organization's models.
 
 ### A profile without a key
 
@@ -232,15 +229,41 @@ used by the runner and checked at publish. One provider's outage should
 not take an organization's agents down when it has a second key or a second
 provider configured.
 
-!!! warning "A fallback is invisible in the run record"
+A request moves to the next profile when the provider refuses it - a 5xx, a rate
+limit, a timeout, a lost connection - or when the model would silently ignore a
+setting the request depends on, such as `stop_sequences` or
+`parallel_tool_calls: false`; that one is skipped before anything is sent. Two
+answers are kept, never retried on another provider:
+
+- **A refusal** (`finish_reason` `content_filter`). The content was judged, not
+  the provider; sending the same conversation to the next provider until one
+  agrees is not what a refusal is for.
+- **An answer cut off at `max_tokens`**. It already cost its tokens, and the next
+  profile would pay them again for an answer just as long.
+
+Each fallback profile is sent its own settings - its temperature, its token
+limit, its caching - with the agent's `model_settings` on top, as the primary
+is. Every run starts on the primary again; a fallback that served one request is
+not remembered for the next. A streamed response falls back only before its
+first event: once text has reached the reader, an error ends the turn.
+
+The budget is checked before every profile is tried, not only the first, so an
+exhausted budget stops the chain. A response the provider rejected after
+counting its tokens is booked against the budget too. A personal ChatGPT plan
+cannot be in a chain at all, and a personal sign-in fallback is used only in its
+owner's own chat, never for scheduled or background work.
+
+The run's manifest records every attempt, the profile that failed and why, and
+the request waterfall and cost breakdown name the model that answered, priced at
+its own provider's rates.
+
+!!! warning "The run row names the primary"
 
     The run row is written before the first request, carrying the **primary**
-    profile's label, provider and secret id. If a fallback served the turn, the run
-    still names the primary.
-
-    So "what did we spend at OpenAI" and "which key is costing the most" answer
-    with the profile that was *asked* first, not the one that answered. Worth
-    knowing before you rely on those numbers during an outage.
+    profile's label, provider and secret id, and keeps them if a fallback served
+    the turn. So "which key is costing the most" counts a fallback's spend
+    against the primary's key. Open the run's manifest to see which profile
+    answered.
 
 ### Model settings
 
@@ -256,14 +279,20 @@ It applies wherever a provider takes explicit caching - Anthropic, Bedrock's
 Anthropic models, OpenRouter's Anthropic and Gemini models, OpenAI from GPT-5.6 -
 and changes nothing on one that caches by itself, such as Google. Bedrock's other
 models, Nova among them, refuse a cache point inside a message, so for them only
-the instructions and tools are cached. A fallback chain containing one of these
-models uses the same prefix-only policy for every candidate, even when a profile
-requests full caching. Explicit `cache: false` remains off; a conflicting
+the instructions and tools are cached. This holds even when the profile, or a
+fallback profile, asks for full caching; the other profiles in the same chain
+keep theirs. Explicit `cache: false` remains off; a conflicting
 `bedrock_cache_messages` setting is disabled.
 
 A profile turns it off with `cache: false`, or caches only the instructions and
 tools with `cache: {"messages": false}`. Other provider-specific flags a profile
 already sets, such as `anthropic_cache_messages`, still win for that profile.
+
+A **Custom (Anthropic-compatible)** endpoint caches the conversation with a
+breakpoint on the last message rather than Anthropic's automatic, top-level one. A
+gateway such as 9router replaces every breakpoint on the system prompt, tools and
+messages with four of its own but forwards the top-level one, and Anthropic
+refuses a request with five.
 
 Daily briefing, suggestions and memory maintenance expose these defaults in the
 organization's model picker, together with reasoning effort. Changes are saved
@@ -334,15 +363,17 @@ Select **Otari** when adding a model, save an Otari API key in the vault and sel
 
 Click **Load models** after choosing the endpoint and key. Editing either requires confirming the destination again; typing an address never sends the key.
 
-Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `connections:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
+Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `models:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
 
-The integration uses [`pydantic-ai-otari`](https://github.com/mozilla-ai/otari/tree/main/integrations/pydantic-ai-otari): its `OtariProvider` supplies the model-family profile to Pydantic AI's Chat Completions model, as `OtariModel` does. Requests always use Chat Completions; the form does not offer Responses or Stav's region controls. Keys and endpoints are passed explicitly from the profile, without an `OTARI_*` or `OPENAI_API_KEY` environment fallback. Otari's gateway budgets and routing are additional controls; AgenticOS still applies its own budgets and approvals.
+The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias or a selector that names a multi-vendor host without identifying the model family uses the Chat Completions defaults. The gateway still receives the same model ID. Check advanced options such as reasoning effort when you upgrade a profile with one of these selectors.
+
+Requests always use Chat Completions; the form does not offer Responses or Stav's region controls. Keys and endpoints are passed explicitly from the profile, without an `OTARI_*` or `OPENAI_API_KEY` environment fallback. Otari's gateway budgets and routing are additional controls; AgenticOS still applies its own budgets and approvals.
 
 Direct `provider:model` selectors use the upstream model's bundled catalog price for AgenticOS budgets; bare routing aliases and unknown models remain explicitly partially priced. These are upstream price estimates: use Otari's usage view for gateway charges.
 
 ## Providers
 
-Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its integration package and MiniMax through its compatible API.
+Chat providers supported by Pydantic AI, Stav with its regional routing among them, plus Otari through its built-in provider and MiniMax through its compatible API.
 
 Standard providers use Pydantic AI's model and provider inference. The platform records credential shapes and integrates provider packages where needed.
 
@@ -384,6 +415,10 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Heroku AI | `heroku` | API key | ✓ |
 | LLMTR | `llmtr` | API key | |
 | MartLLM | `martllm` | API key | ✓ |
+| Requesty | `requesty` | API key | ✓ |
+| Atlara | `atlara` | API key | ✓ |
+| Straitly | `straitly` | API key | ✓ |
+| bf16.ai | `bf16` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -429,7 +464,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are treated as unpriced; Cline credits, Inception usage are priced only where AgenticOS knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -437,8 +472,22 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Inception | `https://api.inceptionlabs.ai/v1` |
 | Cline | `https://api.cline.bot/api/v1` |
 | MartLLM | `https://api.martllm.com/v1` |
+| Requesty | `https://router.requesty.ai/v1` |
+| Atlara | `https://api.atlara.ai/v1` |
+| Straitly | `https://api.straitly.ai/v1` |
+| bf16.ai | `https://api.bf16.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**Requesty in the EU.** Set the Endpoint to `https://router.eu.requesty.ai/v1` to keep Requesty's processing in the EU; inference stays there only with an EU model id (ending in `@eu`).
+
+**Requesty pricing.** Requesty can charge a markup over its upstream provider. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Requesty costs are unpriced. See [Requesty pricing](https://www.requesty.ai/pricing).
+
+**Atlara pricing.** Atlara can charge a different rate from the model maker, and its model list carries no prices. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Atlara costs are unpriced. See [Atlara models](https://atlara.ai/models).
+
+**Straitly pricing.** Straitly bills its own per-token rates, which can differ from the model maker's. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Straitly costs are unpriced. See [Straitly pricing](https://straitly.ai/pricing).
+
+**bf16.ai pricing.** bf16.ai bills its own per-token rates, which can differ from the model maker's, and routing aliases such as `bf16/auto` select a model per request. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their bf16.ai costs are unpriced. See [bf16.ai pricing](https://bf16.ai/pricing) and [bf16.ai docs](https://bf16.ai/docs).
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -454,9 +503,9 @@ In the agent editor and chat model picker, start with **Your subscriptions**, ch
 
 Chat catalogs show every chat-capable entry rather than silently stopping at 100. The picker shows the number of choices, whether the catalog is live or a limited fallback, and a refresh action. OpenRouter shows its current catalog region; changing it is explicit and preserves that region when saving the new model. Saved models keep their own connection settings.
 
-During onboarding, **Which subscriptions do you already have?** lets people select their existing plans and sign in before their first chat. This is optional and available to members; these accounts remain personal and do not configure the organization’s shared starter model.
+In the setup conversation, the application administrator can answer the AI question with **My subscription** and sign in with a Claude or ChatGPT plan they already pay for. It is optional, it is hidden when the deployment has no subscription gateway, and the account remains personal: it does not configure the organization’s shared starter model. A member’s start has no subscription step; members connect their own accounts under **Settings → Subscriptions**.
 
-You can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without a chat model or an organization model, the setup card remains. Other agents still require publication before normal chat.
+With `models:manage`, you can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without that permission the picker shows the model in use and says that somebody who can manage the organization’s models can change it. Without a chat model or an organization model, the setup card remains, and tells somebody who may not connect a model that an administrator connects one for the team. Other agents still require publication before normal chat.
 
 When several personal accounts are connected, open the **Account** tab and choose the account, just as you choose a stored API key. Subscription models use the same searchable list as API providers; selecting a model applies it immediately. Applying a model binds it to that account using an opaque route; it does not silently switch to another account. Account-specific profiles require the caller to have that account connected. The picker restores the account and model when reopened, and keeps account routing out of display names.
 
@@ -511,8 +560,8 @@ subscription's remaining allowance is not measured per token. See
 | Provider | id | Credential | Custom URL |
 |---|---|---|---|
 | System One API | `system-one` | API key, or none | ✓ |
-| Ollama | `ollama` | none | ✓ |
-| LiteLLM proxy | `litellm` | none | ✓ (`api_base`) |
+| Ollama | `ollama` | none | required |
+| LiteLLM proxy | `litellm` | none | required (`api_base`) |
 
 These two are why "no credential" is a stored **kind** rather than an empty string.
 A model server on your own network usually has nothing to authenticate against, and
@@ -522,7 +571,9 @@ of treating a missing value as a special case.
 **A keyless profile needs its endpoint, and that is the only thing it needs.** The
 key field goes optional as soon as one is filled in. Without an endpoint the
 profile is refused: there is no public API to fall back on and nothing to
-authenticate with.
+authenticate with. The add model form therefore asks Ollama and a LiteLLM proxy
+for the endpoint, with a local example. It asks Ollama for no key; a LiteLLM
+proxy that checks a master key can be given one, as an option.
 
 !!! note "The endpoint is what marks a profile self-hosted, not `keyless`"
 
@@ -636,22 +687,16 @@ again without changing its id.
     - **It is not the Codex CLI's `auth.json`.** That file holds the CLI's own
       grant. Refresh tokens are single-use, so whichever of the two refreshed
       first would sign the other out.
-    - **It is not an organization credential.** A secret is created private by
-      default, and a model on it runs only for somebody who may see the sign-in in
-      the vault and is asking themselves. For anybody else - a visitor on a public
-      page or an embed, a caller with an API key - and for background work such as
-      describing a document's images, the model is refused, and a fallback on it is
-      skipped.
-    - **It is not anybody's to publish on.** Publishing, rolling back to or
-      promoting a version of an agent is refused for somebody who cannot see the
-      sign-in in the vault when a model its runs reach is on one: the agent's
-      model, a reviewer's, an inline specialist's or an enabled capability's,
-      the model of a [delegate it pins](reference/capabilities.md#delegation)
-      and of what that delegate reaches in turn, or one of the first three
-      fallbacks of any of them. The sign-in's owner, owners and admins, and
-      anybody it was shared with may. An API key may not, whatever its issuer
-      can see, because a run under a key never spends a sign-in. A version
-      published on it earlier keeps running.
+    - **Check the Vault audience before sharing.** Only an `openai_codex`
+      secret with organization visibility and no individual owner allows an
+      organization model to spend the subscription in open channels, API and
+      MCP runs, public runs and background jobs. This also applies to fallbacks.
+      Review existing shared secrets before upgrading. Keep personal sign-ins private.
+    - **Publishing checks every model.** Private and team sign-ins require a
+      signed-in person who can view the secret. An API key cannot borrow its
+      issuer's grant. The same check applies to rollbacks, promotion, reviewers,
+      specialists, capabilities, pinned delegates and the first three fallbacks.
+      Coding agents still check personal access before passing credentials to Codex.
     - **It is not offered to a specialist the model invents.** Under
       [`allow_dynamic`](reference/capabilities.md#delegation) a run's model may
       pick a specialist's model from the organization's profiles. A profile on a
@@ -723,7 +768,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
@@ -742,12 +787,13 @@ network rather than at a fixed host, so it is not listed either.
 
 **Bedrock reads availability metadata with the selected key pair.** An AWS key pair is not a bearer token. The picker calls `ListInferenceProfiles`, `ListFoundationModels` and `GetFoundationModelAvailability` in the selected key's Region. It keeps active system profiles returned for that source Region, including `au.` profiles from Sydney, without inferring availability from an ID prefix. See [AWS source-region profiles](https://docs.aws.amazon.com/bedrock/latest/userguide/inference-profiles-support.html).
 
-Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. Unavailable account or agreement status excludes either kind; a system profile may route to other Regions when direct inference is unavailable locally.
+Destination foundation-model ARNs identify each profile's model. Missing or inconsistent profile identities produce a metadata error. Direct models are offered only when metadata declares `ON_DEMAND`, no retained profile covers them, and local Region availability is confirmed. An unauthorized account, an unavailable entitlement or a failed (`ERROR`) agreement excludes either kind. A third-party model the account has never run reads `NOT_AVAILABLE` until its first invocation creates the Marketplace agreement, so that status, and `PENDING`, do not exclude it; a system profile may route to other Regions when direct inference is unavailable locally.
 
 The foundation catalog is read without a `TEXT` filter. Profiles inherit output modalities only from matching model metadata. Declared `EMBEDDING`- or `IMAGE`-only choices are marked not chat-capable. Missing modalities remain unknown and do not establish `Converse` support. Listing never calls `Converse` or `InvokeModel`, submits a prompt, or creates a Marketplace agreement.
 
 Availability metadata does **not** prove effective invocation IAM/SCP permissions,
-cross-Region routing or quotas. Verify the chosen profile through an explicit
+cross-Region routing, quotas or Anthropic's First Time Use form, which older Claude
+models still need once per account. Verify the chosen profile through an explicit
 agent test or run before relying on it. Results are cached for an hour per
 organization and full credential version; refreshing rereads metadata. Without a
 selected key pair, Bedrock stays `unlisted`.
@@ -839,9 +885,7 @@ right when an agent moves to another model.
 
     That snapshot records 1,000,000 for `anthropic:claude-sonnet-4-5` against a
     real 200,000, so a trigger at 90% lands above the real ceiling and compaction
-    never fires before the provider refuses the request. A profile with fallbacks
-    is worse: it builds a `FallbackModel` whose composite id resolves to nothing at
-    all.
+    never fires before the provider refuses the request.
 
 Null means **not recorded**, not zero: a profile older than the column, a provider
 that publishes no length, a curated list, or a listing that could not be reached.
@@ -851,8 +895,9 @@ If you know better than both, set `context_window` on the binding. A provider
 publishes the maximum a model *can* be made to accept, and a beta- or tier-gated
 deployment gets less.
 
-A chain of fallbacks carries the **primary's** number. A `FallbackModel` has no
-window of its own, and which model a run reaches is not known until one has refused.
+A chain of fallbacks carries the **primary's** number. Compaction is sized for
+the model a run starts on, because which model a request reaches is not known until
+one has refused.
 
 ## What a run costs
 

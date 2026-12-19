@@ -11,7 +11,13 @@ import { MemoryAgentAvatar } from "./memory-agent-avatar";
 import { NoteDetail } from "./note-detail";
 import { MemoryPager, MemoryRow } from "./memory-list";
 
-export function MyNotes({ agents }: { agents: readonly AgentUsage[] }) {
+export function MyNotes({
+  agents,
+  canShare,
+}: {
+  agents: readonly AgentUsage[];
+  canShare?: boolean;
+}) {
   const t = useTranslations("pages.memory");
   const view = useTranslations("pages.memory.browser");
   const [q, setQ] = useState("");
@@ -54,9 +60,6 @@ export function MyNotes({ agents }: { agents: readonly AgentUsage[] }) {
         <SearchInput value={q} onChange={setQ} maxLength={200} placeholder={view("searchNotes")} />
       }
     >
-      <p className="text-muted-foreground border-b px-4 py-3 text-xs leading-5 sm:px-5">
-        {view("notesHint")}
-      </p>
       {isLoading ? (
         <LoadingState className="flex-1" variant="skeleton-list" rows={3} />
       ) : error || !page ? (
@@ -70,7 +73,7 @@ export function MyNotes({ agents }: { agents: readonly AgentUsage[] }) {
           description={view(q ? "tryFilters" : "emptyNotesHint")}
         />
       ) : (
-        <ul className="divide-foreground/5 min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
+        <ul className="divide-foreground/5 relative min-h-0 flex-1 divide-y overflow-auto overscroll-contain px-2">
           {page.items.map((item) => (
             <MemoryRow
               key={item.id}
@@ -105,6 +108,7 @@ export function MyNotes({ agents }: { agents: readonly AgentUsage[] }) {
           key={note.id}
           note={note}
           agent={agents.find((agent) => agent.id === note.agent_id)}
+          canShare={canShare}
           onClose={() => setSelected(null)}
           setActive={setActive}
           remove={remove}

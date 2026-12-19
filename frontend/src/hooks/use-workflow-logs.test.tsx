@@ -40,4 +40,25 @@ describe("useWorkflowLogs", () => {
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.entries).toEqual([]);
   });
+
+  it("reads again every few seconds while it follows the newest run, and not otherwise", async () => {
+    vi.mocked(api.listWorkflowLogs).mockClear();
+    vi.mocked(api.listWorkflowLogs).mockResolvedValue({ items: [], total: 0 });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { rerender } = renderHook(
+        ({ follow }: { follow: boolean }) => useWorkflowLogs(QUERY, { follow }),
+        { wrapper, initialProps: { follow: false } },
+      );
+      await waitFor(() => expect(api.listWorkflowLogs).toHaveBeenCalledTimes(1));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(api.listWorkflowLogs).toHaveBeenCalledTimes(1);
+
+      rerender({ follow: true });
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(vi.mocked(api.listWorkflowLogs).mock.calls.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

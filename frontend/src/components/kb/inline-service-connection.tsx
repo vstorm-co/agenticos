@@ -28,7 +28,7 @@ interface InlineServiceConnectionProps {
 const INLINE_ADDRESS_EXAMPLES: Readonly<Record<ServiceConnectionKind, string>> = {
   embedding: "ollamaAddressExample",
   ocr: "ocrAddressExample",
-  // Docling is a keyed style, so it opens the full dialog; this entry only completes the Record.
+  // Every parser style is keyed, so it opens the full dialog; this entry only completes the Record.
   document_parser: "doclingAddressExample",
 };
 
@@ -79,7 +79,9 @@ export function InlineServiceConnection({
           <Plus className="h-3.5 w-3.5" />
           {t("addServer")}
         </Button>
+        {/* The dialog takes its defaults once, so a different provider is a new dialog. */}
         <ServiceConnectionDialog
+          key={provider}
           open={open}
           onOpenChange={setOpen}
           canRegisterDeploymentWide={false}

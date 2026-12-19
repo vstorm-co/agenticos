@@ -1,5 +1,5 @@
 ---
-source_sha: "125a69f31f11"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -110,6 +110,7 @@ kończy z poświadczeniem, które zawodzi przy pierwszym runie. Sekret ma więc
 | `github_oauth_app` | Publiczny client id aplikacji GitHub OAuth App i jej sekret |
 | `git_token` | Token dostępu do git przez HTTPS i jedyny host, do którego wolno go wysłać |
 | `entra_app` | Tenant id, client id i client secret rejestracji aplikacji Microsoft Entra |
+| `dropbox_app` | Klucz i sekret aplikacji Dropbox oraz refresh token, który przyznało jej jedno konto Dropbox |
 | `http_credential` | Token wysyłany przez krok HTTP workflowu, opcjonalna nazwa użytkownika i originy, do których wolno go wysłać |
 | `webhook_credentials` | Nazwa użytkownika i hasło tylko do zapisu dla Basic Auth przychodzących webhooków, bez podpowiedzi wartości; nie służy do wychodzących żądań HTTP |
 | `smtp_account` | Serwer SMTP, port, TLS, nadawca i dane logowania zapieczętowane razem dla poczty workflow |
@@ -162,8 +163,19 @@ OneDrive](howto/configure-sync-sources.md#sharepoint-and-onedrive-setup). Jego
 podpowiedź (hint) to ostatnie cztery znaki client id, który jest publiczny, a nie
 sekretu.
 
+`dropbox_app` to to, jako co loguje się źródło synchronizacji Dropbox. Jego zasięg
+ustala się w Dropbox App Console i przez konto, które je autoryzowało: aplikacja
+App folder czyta tylko własny folder, a aplikacja Full Dropbox czyta wszystko, co
+to konto może otworzyć. Zobacz [Konfiguracja
+Dropboxa](howto/configure-sync-sources.md#dropbox-setup). Trzy pola są
+zapieczętowane razem, bo refresh token jest bezużyteczny bez aplikacji, dla
+której go wydano. Jego podpowiedź to ostatnie cztery znaki app key, który jest
+publiczny. Zapisuje się go przez [autoryzację aplikacji](#authorizing-a-dropbox-app)
+albo przez wklejenie refresh tokenu. Krótkotrwały access token, zaczynający się
+od `sl.`, jest odrzucany.
+
 `microsoft_oauth_app` ma te same pola i jest wydawany inaczej: flow podłączania
-triggera Outlook loguje przez niego osobę, z delegowanym `Mail.Read` tego, kto
+triggera Outlook loguje przez niego osobę, z delegowanymi `Mail.Read` i `Mail.ReadWrite` tego, kto
 wyraża zgodę - jego własna skrzynka i współdzielone, które już może otworzyć -
 podczas gdy `entra_app` działa z uprawnieniami aplikacji przyznanymi dla całego
 tenanta. Jak `github_oauth_app` musi być widoczny dla organizacji i musi być
@@ -194,6 +206,73 @@ musi mieć co najmniej osiem znaków. Lista pokazuje jako podpowiedź cztery ost
 znaki poświadczenia, więc krótsza wartość zostałaby opublikowana w całości przez
 własną podpowiedź; ta dolna granica wyłapuje też ucięte wklejenie, póki formularz
 jest jeszcze otwarty.
+
+### Autoryzacja aplikacji Dropbox { #authorizing-a-dropbox-app }
+
+Poświadczenie `dropbox_app` dodaje się przez autoryzację aplikacji w Dropbox, a
+nie przez kopiowanie tokenu. Okno vault prosi o nazwę, klucz i sekret aplikacji
+oraz pokazuje redirect URI, który trzeba zarejestrować w aplikacji. **Autoryzuj w
+Dropbox** (Authorize with Dropbox) przenosi przeglądarkę do Dropboxa, który prosi
+konto o zgodę na odczyt metadanych plików, treści plików i informacji o koncie
+(`files.metadata.read`, `files.content.read`, `account_info.read`). Dodanie
+poświadczenia wymaga `secrets:create`. Aplikacja musi istnieć wcześniej: jak ją
+utworzyć, opisuje [Konfiguracja Dropboxa](howto/configure-sync-sources.md#dropbox-setup).
+
+Gdy Dropbox odsyła przeglądarkę z powrotem, nic nie jest jeszcze zapisane. Okno
+mówi **Autoryzowano w Dropbox** (Authorized with Dropbox), a zgoda czeka,
+zapieczętowana, przez 15 minut:
+
+- **Zapisz** (Save) zapisuje poświadczenie z nazwą i dostępem wybranymi w oknie.
+  Poświadczenie istnieje dopiero od tej chwili.
+- **Anuluj** (Cancel) albo zamknięcie okna odrzuca zgodę i prosi Dropbox o jej
+  unieważnienie.
+- Zamknięta karta zostawia zgodę nieużytą. Po 15 minutach AgenticOS ją
+  zapomina, a około 5 minut później unieważnia ją w Dropbox, więc autoryzacja,
+  której nikt nie zapisał, nie pozostaje ważna. Rozpoczęcie kolejnej
+  autoryzacji zastępuje i unieważnia zgodę, która jeszcze czeka.
+
+Autoryzacja, która się nie powiedzie albo którą osoba odrzuci w Dropbox, niczego
+nie zapisuje. Okno otwiera się ponownie z wypełnioną nazwą, notatką, dostępem i
+app key. Sekret aplikacji nigdy nie jest przechowywany w przeglądarce, więc wpisz
+go ponownie.
+
+**Autoryzuj ponownie** (Authorize again) przy wierszu poświadczenia Dropbox
+odnawia je w miejscu, gdy Dropbox przestaje je akceptować albo po dodaniu
+uprawnienia do aplikacji. Wymaga `secrets:edit` na tym poświadczeniu, a zgodzić
+się musi to samo konto Dropbox: autoryzacja przez inne konto jest odrzucana i
+niczego nie zapisuje.
+
+Zastąpienie refresh tokenu poświadczenia - przez ponowną autoryzację albo rotację -
+lub usunięcie poświadczenia unieważnia wcześniejszą autoryzację w Dropbox. Samo
+żądanie nie wywołuje Dropboxa. Kolejkuje zadanie w tle w tej samej transakcji,
+więc zadanie istnieje tylko wtedy, gdy zmiana zostanie zapisana. Zadanie
+unieważnia wcześniejszą autoryzację po zapisie, niezależnie od tego, czy nowy
+token działa, więc poświadczenie zmienione na coś błędnego nie zostawia przy
+życiu wcześniejszego dostępu. Próbuje do 5 razy w ciągu kilku minut. Jedyny
+wyjątek to token, który ma też inne poświadczenie w tej organizacji: zostaje
+zachowany, bo jego unieważnienie zepsułoby tamto poświadczenie.
+
+Vault mówi, która z dwóch rzeczy się stała: **unieważnianie** (revoking) albo
+**zachowano** (kept). Jeśli zadanie zawiedzie przy ostatniej próbie,
+administratorzy organizacji dostają powiadomienie bezpieczeństwa i wpis audytu
+`secret.dropbox_revocation_failed`. Wcześniejsza autoryzacja może wtedy być nadal
+ważna w Dropbox. Aby ją zakończyć, odłącz aplikację w **Connected apps** w
+Dropbox, a potem autoryzuj ponownie tutaj.
+
+Do końca zadania vault przechowuje wcześniejszy token zapieczętowany w zadaniu.
+Zadanie czyści go po zakończeniu. Rotacja klucza głównego ponownie opakowuje
+zadania w kolejce.
+
+Nie zapisuj tego samego refresh tokenu Dropbox jako poświadczenia w dwóch
+organizacjach. Każda organizacja porównuje tokeny tylko u siebie, więc zastąpienie
+lub usunięcie tokenu w jednej organizacji unieważnia go w obu. Używaj jednej
+autoryzacji na organizację.
+
+Autoryzacja jest związana z osobą, która ją rozpoczęła: jednorazowym stanem
+(state), który wygasa po 15 minutach, nonce trzymanym w przeglądarce i
+weryfikatorem PKCE, który zostaje na serwerze, zapieczętowany razem z sekretem
+aplikacji. Żaden state, kod, weryfikator ani token nie trafia do logów, a
+autoryzacji nie można rozpocząć ani dokończyć podczas podszywania się pod członka.
 
 ## Gdzie wolno wysłać klucz { #where-a-key-may-be-sent }
 
@@ -288,7 +367,7 @@ podaje adres konta i przyznane zakresy, nigdy token.
 bota jednym wspólnym `key_version`: token bota, signing secret i app token
 aplikacji Slacka oraz wspólny sekret, wobec którego uwierzytelniany jest
 przychodzący webhook — `X-Telegram-Bot-Api-Secret-Token` Telegrama, token
-wychodzącego webhooka Mattermosta. Zobacz [Kanały](channels.md).
+wychodzącego webhooka Mattermosta oraz app secret i verify token bota WhatsApp. Zobacz [Kanały](channels.md).
 
 **Wyzwalacze zdarzeń.** Sekret, wobec którego weryfikowany jest przychodzący
 webhook wyzwalacza zdarzeń — klucz HMAC GitHuba albo signing secret wysyłany
@@ -331,6 +410,7 @@ przynieść własny klucz:
 | Docling Serve (cel `docling`) | Parsowanie dokumentów na Docling Serve hostowanym przez organizację; klucz jest opcjonalny, należy do połączenia należącego do organizacji i jest wysyłany jako `X-Api-Key` |
 | ElevenLabs | [`text_to_speech`](reference/capabilities.md#text-to-speech) — mowa głosami z konta ElevenLabs organizacji |
 | BytePlus ModelArk | [`video_generation`](reference/capabilities.md#video-generation) — modele wideo Seedance od ByteDance |
+| Giky API | [`video_generation`](reference/capabilities.md#video-generation) — model wideo Wan od Alibaby, rozliczany na koncie Giky API |
 
 ## Co nigdy się nie zdarza { #what-never-happens }
 
@@ -370,9 +450,11 @@ uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 | Uprawnienie | Daje |
 |---|---|
 | `secrets:view` | Zobaczenie, że sekret istnieje, jego rodzaju i etykiety |
-| `secrets:edit` | Tworzenie, rotowanie, usuwanie |
+| `secrets:create` | Zapisanie nowego sekretu |
+| `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
-| `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
+| `connections:manage` | Poświadczenia całej organizacji: integracje źródeł synchronizacji i hosty sandboxów |
+| `models:manage` | Profile modeli: ich provider, endpoint i klucz |
 
 Zakresy różnią się w zależności od roli — Owner edytuje dowolny sekret
 w organizacji, Member edytuje tylko własne. Sekret można też udostępnić

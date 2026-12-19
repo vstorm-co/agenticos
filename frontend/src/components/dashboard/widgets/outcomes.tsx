@@ -5,8 +5,7 @@ import { useTranslations } from "next-intl";
 import { completedShare, formatCompletedShare, statusTally } from "@/lib/run-outcomes";
 import { seriesColor } from "@/lib/dashboard/system";
 import { resolveStyle } from "@/lib/dashboard/registry";
-import { runsHref } from "@/lib/runs/filter-params";
-import type { RunStatus } from "@/types/runs";
+import { runsHref, type RunFilters } from "@/lib/runs/filter-params";
 import { BarList } from "../primitives/bar-list";
 import { DonutChart } from "../primitives/donut-chart";
 import { WidgetFrame } from "../widget-frame";
@@ -46,8 +45,14 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
           // The same tally, and the same shared formula, the Activity version
           // strip reads - so the two never disagree on what "completed" means
           // over one set of rows (docs/design/activity-plan.md §8a.4).
-          const tally = statusTally(byStatus);
-          const total = tally.total;
+          const clean = statusTally(byStatus, usage.partial_runs);
+          const total = clean.total;
+          // The tally has already taken the partial answers out of `completed`;
+          // this is the same number, as a row of its own beside it.
+          const partial = Math.min(
+            usage.partial_runs ?? 0,
+            byStatus.find((row) => row.status === "completed")?.runs ?? 0,
+          );
           const failed = of("failed");
           const budget = of("budget_exceeded");
           const awaiting = of("awaiting_approval");
@@ -57,7 +62,7 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
           // in `total` behind no arc, and the ring stops summing to the whole.
           const other =
             of("running") + of("cancelled") + of("guardrail_blocked") + of("loop_stopped");
-          const attention = failed + budget;
+          const attention = failed + budget + partial;
           // The order is the ramp's, and it is fixed by status rather than by
           // which statuses this window happens to hold: "failed" is the same
           // colour on a card where nothing failed and on one where everything
@@ -65,13 +70,23 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
           // The last row is two statuses at once, and the filter takes one, so
           // it keeps its count and offers no link rather than pointing at half
           // of what it counted.
-          const drill = (status: RunStatus) => runsHref({ period, filters: { status } });
+          const drill = (status: RunFilters["status"]) => runsHref({ period, filters: { status } });
           const rows = [
             {
               name: t("status.completed"),
-              value: tally.completed,
+              value: clean.completed,
               color: seriesColor(1),
-              href: drill("completed"),
+              // A clean completion is a `completed` run with no partial reason, so
+              // the link lists those and not the partial answers counted apart.
+              href: drill("whole"),
+            },
+            {
+              name: t("status.partial"),
+              value: partial,
+              // The warning tone the Partial badge wears, not a sixth ramp colour:
+              // the ramp is five by design and a sixth would repeat the first.
+              color: "var(--color-warning)",
+              href: drill("partial"),
             },
             {
               name: t("status.failed"),
@@ -115,13 +130,13 @@ export function OutcomesWidget({ title, hint, period, seeAll, options }: Dashboa
                 <DonutChart
                   segments={rows.filter((row) => row.value > 0)}
                   legend={legend}
-                  centerLabel={formatCompletedShare(completedShare(tally))}
+                  centerLabel={formatCompletedShare(completedShare(clean))}
                   centerSub={t("completed")}
                 />
               )}
               {attention > 0 ? (
                 <p className="text-muted-foreground border-foreground/8 border-t pt-3 text-center text-xs">
-                  {t("attention", { n: Math.max(1, Math.round(total / attention)) })}
+                  {t("attention", { count: attention, total })}
                 </p>
               ) : null}
             </div>

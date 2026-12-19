@@ -23,6 +23,11 @@ chat begins.
 
 **Task table** creates or opens the project's shared task table directly. The adjacent **Task table options** menu offers **Automatic project tracking**: review a source agent and its resources, then explicitly publish a private tracker and start its scheduled routine. The tracker uses the same project task table; opening the menu or the table does not publish an agent or start a routine.
 
+Creating a task board requires `tables:create` and `tables:edit`. To set up
+automatic tracking, you need to use the project, create and publish agents,
+create tables and edit the project board. An edit grant on that board can
+supply the last permission. AgenticOS checks it again when you publish.
+
 ## Planning ongoing work with Architect
 
 Ask Architect to plan continuing research, writing, coding or analysis in a
@@ -66,14 +71,20 @@ Two ways in:
   default agent already chosen.
 - The composer's **+** menu offers **Work in a project** before the first
   message, and so does `@`: picking a project there starts the chat in it
-  instead of writing its name into the message. The chip beside the agent picker shows the project; its **×** starts
-  the chat outside it instead.
+  instead of writing its name into the message. Once chosen, the **+** carries a
+  dot and its menu names the project; picking it again changes the project or
+  starts the chat outside it.
 
-A chat stays in the project it was started in. The chip on an existing chat
-links back to the project.
+A chat stays in the project it was started in. In an existing chat the **+**
+menu names the project and opens it.
 
-The **Projects** capability lets an agent search accessible projects, select a
-returned ID and read or write their files. AgenticOS and Architect include it.
+AgenticOS and Architect use the built-in AgenticOS MCP connection to find a
+project, select it for the current run and work with its files. If a custom
+agent used Projects, enable the project tools it needs in the MCP connection
+and review its approvals. Upgrading does not add a connection.
+Use `agenticos_inspect_current_project_csv` to check a CSV header and
+`agenticos_present_project_file` to show a file in chat.
+
 In a linked private Mattermost or Slack conversation, ask the agent to use project
 XYZ: it searches and selects through tools, rather than treating a name as access.
 Unlinked senders and rooms with an unverified audience cannot read private project
@@ -95,7 +106,7 @@ selected executor. Explicit project file tools always use the shared project.
 
 | Area | Default and effect |
 |---|---|
-| Project context | Shared project files and reference instructions; existing agent and platform rules still apply |
+| Project context | Shared project files and reference instructions, sent at `user` authority below the agent's and the platform's rules ([instruction authority](security.md#instruction-authority)) |
 | Agent workspace | Default for generic file tools and commands; keeps the agent's configured toolchain |
 | Project executor | An additional command target for work directly on service-backed project files |
 | Stored files only | Project file tools work without a shell; no project executor is available |
@@ -130,11 +141,10 @@ A restarted exporter invalidates its NFS handles: execution stops until the sand
 filesystem is explicitly recovered, preserving its own workspace rather than
 silently replacing it with an empty one.
 
-For a conversation-retained Computer use desktop on a mount-enabled private Docker
-conversation workspace, the GUI receives a separate immutable environment path from its
-first use. Its first actual Project file or execute tool can prepare the desktop; merely
-viewing chat or starting a model does not. `PROJECT_DIR` then names the same environment
-path before any shell-launched GUI app opens.
+The agent can list, read and write shared project files without starting its desktop.
+On a private Docker workspace with project mounts and a desktop kept between turns,
+the first command in the agent workspace can prepare the desktop. The shell and GUI
+then use the same fixed project path in `PROJECT_DIR`.
 
 Ending the agent run revokes its separate run lease, while an editor already open in the
 live desktop can still save through the environment path. Every filesystem request
@@ -152,8 +162,8 @@ desktops and drain their cleanup jobs before downgrading; the migration refuses 
 desktop provider journal remains. Reopen the desktop after an upgrade or rollback rather
 than reviving its old path.
 
-`transfer_project_file` remains an optional explicit byte copy for a separate result
-or another supported storage target. It accepts binary files up to 8 MiB and returns
+`agenticos_transfer_project_file` remains an optional explicit byte copy for a separate result
+or another supported storage target. It accepts binary files up to 100 MiB and returns
 paths, size and a SHA-256 receipt. An existing destination requires its current
 `expected_sha256`. Unlike live mounted access, this copy does not propagate later
 edits; the digest check does not transactionally lock ordinary shell writes.
@@ -179,10 +189,11 @@ records file origins. New file/command operations are refused after root cleanup
 Already admitted remote operations retain the existing cancellation-grace and
 provider lifetime limits; cleanup does not promise they have stopped.
 
-New projects default to **Stored files only**: shared files and instructions need
-no running container, even when the organization has an available sandbox. Under
-**Project sandbox**, explicitly choose a registered connection or automatic selection
-when the project needs its own execution environment.
+New projects start with **Container → Automatic**. Choose a specific active connection to use a particular sandbox host, or **Files** to store files without a shell. **Computer** is for a personal folder in the desktop app. Shared projects keep their existing storage until an editor moves them.
+
+To upload a multi-gigabyte file, select a sandboxd connection with sufficient disk space. [Upload limits](file-processing.md#size-limits) apply to the shared project. A different execution target does not move its files. The browser can continue uploading as you work in the tab.
+
+In a project chat, use `ensure_task_board` with `scope` set to `project`. AgenticOS supplies the active project ID when omitted. If that fails, resolve access or ask the user before choosing a private board.
 
 Automatic selection pins the connection chosen at creation; if none is available, it uses stored files.
 Choosing a named connection requires `connections:view` and an active connection
@@ -197,7 +208,7 @@ queued or running. Existing files remain readable. A failed transfer keeps the
 source selected. Progress appears in the project's settings. Only a verified
 activation retires the source, with durable cleanup of its remote container.
 
-Transfers support 10,000 entries, 64 MiB per file and 1 GiB total; remove symbolic
+Transfers support 10,000 entries, 100 MiB per file; remove symbolic
 links first. Installed packages and running processes are not copied. Moving to
 stored files also has to fit the platform's stored-workspace size limit.
 
@@ -228,6 +239,9 @@ that opens Markdown, PDFs, images, spreadsheets and code in place.
 - Use the **…** menu on a file or folder to rename, move or delete it. Drag an
   entry onto a folder to move it, or onto **Project files** to move it to the root.
   An existing destination is never overwritten.
+- Select **Project files** to list the top folder beside the tree. Open a folder
+  there to see what it holds, a file to read it, and use the path above the
+  listing to go back up.
 - **Edit file** opens a complete UTF-8 text file up to 1 MiB. Save your changes or
   confirm discarding them before closing. Saving refuses a revision that changed
   since the editor opened; reopen the file to review the newer version.
@@ -237,8 +251,9 @@ here; a path outside the project is refused before anything is written.
 
 A project opens on **Files**. Files can also be dropped anywhere on the tab, and
 each one shows its progress as it goes up; an empty project is one place to drop
-the first ones. **Chats** is a table of the project's chats, and **Apps** the
-apps a run in one of them published - those the reader may open.
+the first ones. **Chats** is a table of the project's chats, **Apps** the
+apps a run in one of them published - those the reader may open - and
+[**Workflow runs**](#workflow-runs) the work done through an App for this project.
 **Instructions** edits them in Markdown with Source and Preview, as the Agent
 Builder does an agent's, above the project's name, description and default agent.
 
@@ -247,6 +262,28 @@ Drop external files onto a folder to upload into it, or elsewhere on the Files t
 The desktop console passes file drags to the same drop targets as the web app. Drop
 onto a file to use its containing folder, or onto empty space in either pane to use
 the project root. Blobby and the Dock keep their separate drop-to-chat behavior.
+
+## Workflow runs { #workflow-runs }
+
+Work done through an App in a task kept in the project - an
+[App task](artifacts.md#app-tasks) - is listed on **Workflow runs**, newest
+activity first, with the App, who started the task and its status. Narrow it by
+status, by workflow and by the days the task was active.
+
+Open a task to see each of its runs with its workflow, status, who started it and
+when, a retry marked as one, and the first line of an error.
+
+A run whose results could
+not be saved says why, and **Save again** saves them as whoever presses it, if they may
+use the project. Below are the files
+it was given, how many answers the page saved, and what the runs delivered, each
+opened as the project's own file. **Open in** goes back to the App with the task
+open. Its creator, or whoever may edit the project, can delete it: its history and
+answers go, while the files in the project folder stay.
+
+Only tasks kept in this project are listed: never a member's personal task, nor
+work for another project that used the same App or workflow. Whoever may view the
+project reads the tab.
 
 ## Graph view
 
@@ -347,6 +384,11 @@ latest faces, with every name on hover; whoever has it open right now comes
 first, with a green dot. A chat
 outside any project stays its author's own, as everywhere else in the console.
 
+When you continue a chat in the console, the agent can use earlier tool arguments
+and results from its transcript. It can reuse a tool that succeeded earlier if
+that tool is still available. New calls use the current participant's access and
+the current approval rules.
+
 A project's chat is not shared on its own, by link or with a person: it is read
 through the project, so share the project instead.
 
@@ -381,7 +423,7 @@ was deleted, which only the project still reached and which goes with it.
 
 Choose **Keep project on track** on a project's page. Select a published agent you can edit, review its resources and connected accounts, name the new agent and task table, choose a cadence, and explicitly approve **Publish and start**. This creates a private copy of that agent, a task table (private unless you choose organization visibility), saved All tasks, Board, Open tasks and Blocked views, and a routine pinned to the new version. The original agent is unchanged.
 
-The routine runs as you inside that project and reports in its project conversation. It reads task state, verifies progress from the reviewed sources, updates next actions and flags blockers and deadlines. Sending an external follow-up still needs the usual authorization. New sources, account consent or a workspace replacement require a new source review. Losing project access stops subsequent tools; queued project notifications recheck the recipient's current project access. An identical setup retry reuses its existing resources. Manage its cadence and source review under Routines; open its table from the project page.
+The routine runs as you inside that project and reports in its project conversation. It reads task state, verifies progress from the reviewed sources, updates next actions and flags blockers and deadlines. Sending an external follow-up still needs the usual authorization. New sources, account consent or a workspace replacement require a new access review. Losing project access stops subsequent tools; queued project notifications recheck the recipient's current project access. An identical setup retry reuses its existing resources. Manage its cadence and access review under Routines; open its table from the project page.
 
 An ownerless scheduled conversation in a project can be renamed, archived or deleted by someone with permission to edit that project. Chats started by another person remain under that person’s management.
 
@@ -396,6 +438,31 @@ The **Resources** tab groups existing agents, workflows, apps and tables without
 Links do not grant access: each resource keeps its own permissions, versions and schedules. Removing a link or deleting a project leaves the original resource intact. Deleting a resource removes its links. Marking a main workflow does not run it.
 
 A project opens on **Chats** by default; an explicit tab link still opens that tab. Use the plus beside a recent project in the chat sidebar to start a new chat there. Read-only projects do not offer this action.
+
+## Copy a project { #copy-a-project }
+
+Previewing and importing a project bundle requires `projects:create`. The importer checks permissions separately for each linked resource you choose to create or reuse.
+
+You can include links to resources you can view and select a linked workflow as the starting point. Changing those links or the starting point after import requires `projects:edit`. Restoring files and folders from a ZIP requires `projects:use` on the new project.
+
+Open a project and select **Export**. Choose the linked definitions to include. For ZIP, select up to 500 files and folders. Select a folder such as `reports/` to preserve it even when empty. Select its files separately. The API accepts the same paths in `project_paths`. Review the content first. A file can contain private information.
+
+In **Projects**, select **Import** and review each mapping. The copy is private and uses stored files. New agents and workflows remain drafts. Copy supported Apps and tables, link existing ones or skip them. Copied Apps open privately with actions and queries disabled until you review and restore the version with bindings. Sharing, credentials and run history stay with the original project.
+
+With permission to view connections, you can map the source sandbox to a destination. The import keeps files in storage. Review the suggested sandbox after import, then confirm **Move project files** to transfer them. Check the runtime separately in project settings. API clients use the mapped ID from `reused` in a separate `POST /projects/{project_id}/workspace-move` request.
+
+To roll back an agent or workflow, choose **Restore an existing draft** after importing. Select the private copy and the destination you can edit. Confirm its name to replace all unpublished changes. Anyone with draft access can see the result. Published versions, workflow settings and permissions stay unchanged. Review the remapped dependencies before publishing. API clients read the imported draft and send its graph to `PATCH /workflows/{id}/draft` or its spec with the destination name and description to `PUT /agents/{id}/draft`. Send the destination’s `expected_revision` in both cases. If another editor saved changes, review the new draft before trying again.
+
+To export current published agent specifications and workflow graphs, select **Use published agents and workflows instead of drafts**. The project keeps its current settings. Publish the root agent or workflow first if you choose this option.
+
+Table managers can copy standalone schemas to new private tables. Choose
+**Table records** in ZIP for up to 10,000 live rows within the 4 MiB manifest
+limit. Review the data before sharing. Automatic numbers allow schema copies
+only. Map tables with links, people, agents, rich text, templates or automatic
+fills to an existing table instead. Copies get new column and option IDs.
+Check workflow bindings that rely on those IDs before publishing.
+Cleared cells stay empty. If a record still uses an archived option,
+replace it before exporting records or copy only the schema.
 
 ## Generate a shared workbook with a private skill { #private-skill-workbook }
 

@@ -6,6 +6,7 @@ const ROUTINE_DETAILS = [
   "run_failed",
   "run_budget",
   "run_guardrail",
+  "run_partial",
   "trigger_auto_stopped",
   "computer_start_failed",
   "review_sources",
@@ -29,10 +30,12 @@ const SECURITY_ACTIONS: Record<string, string> = {
   "admin.user.impersonation_ended": "admin_user_impersonation_ended",
   "admin.user.update": "admin_user_update",
   "admin.user.delete": "admin_user_delete",
+  "admin.user.email_confirmation": "admin_user_email_confirmation",
   "secret.created": "secret_created",
   "secret.rotated": "secret_rotated",
   "secret.updated": "secret_updated",
   "secret.deleted": "secret_deleted",
+  "secret.dropbox_revocation_failed": "secret_dropbox_revocation_failed",
   "sandbox_connection.created": "sandbox_connection_created",
   "sandbox_connection.deleted": "sandbox_connection_deleted",
 };
@@ -155,6 +158,10 @@ export function wordedSummary(
       return t("kind.answeredWhileAway", { agent: v("agent_name") });
     case "answer_failed":
       return t("kind.answerFailed", { agent: v("agent_name"), error: v("error") });
+    case "workflow_finished":
+      return t("kind.workflowFinished", { workflow: v("workflow_name") });
+    case "workflow_failed":
+      return t("kind.workflowFailed", { workflow: v("workflow_name"), status: v("status") });
     case "run_failed":
       return v("error")
         ? t("kind.runFailedError", { agent: v("agent_name"), error: v("error") })
@@ -173,9 +180,18 @@ export function wordedSummary(
       return t("kind.routineBlocked", {
         named: named(v("routine_name")),
         routine: v("routine_name"),
-        detail: t(`kind.routineDetail.${code}`, { failures: Number(v("failures")) }),
+        detail: t(`kind.routineDetail.${code}`, {
+          failures: Number(v("failures")),
+          reason: v("partial_reason"),
+        }),
       });
     }
+    case "routine_access_expanded":
+      return t("kind.routineAccessExpanded", {
+        named: named(v("routine_name")),
+        routine: v("routine_name"),
+        sources: v("sources"),
+      });
     case "capability_requested":
       return t("kind.capabilityRequested", {
         requester: v("requester_name"),
@@ -187,6 +203,19 @@ export function wordedSummary(
       return t("kind.suggestionsReady", { count: Number(v("count")) });
     case "briefing":
       return t("kind.briefing", { count: Number(v("count")) });
+    case "morning": {
+      // Only what the briefing holds, as `label: count` pairs the way its chat message reads.
+      const parts = [
+        [v("findings"), t("kind.morningFindings", { count: Number(v("findings")) })],
+        [v("finished"), t("kind.morningFinished", { count: Number(v("finished")) })],
+        [v("waiting"), t("kind.morningWaiting", { count: Number(v("waiting")) })],
+        [v("problems"), t("kind.morningProblems", { count: Number(v("problems")) })],
+        [v("learned"), t("kind.morningLearned", { count: Number(v("learned")) })],
+      ].flatMap(([count, part]) => (Number(count) > 0 ? [part] : []));
+      return t("kind.morning", { parts: parts.join(", ") });
+    }
+    case "briefing_needs_model":
+      return t("kind.briefingNeedsModel");
     case "ingestion_failed":
       return t("kind.ingestionFailed", { file: v("filename"), error: v("error_message") });
     case "sync_completed":
@@ -224,6 +253,22 @@ export function wordedSummary(
         by: v("shared_by"),
         titled: named(v("conversation_title")),
         title: v("conversation_title"),
+      });
+    case "mentioned":
+      return t("kind.mentioned", {
+        by: v("mentioned_by"),
+        titled: named(v("conversation_title")),
+        title: v("conversation_title"),
+      });
+    case "workflow_question":
+      return t("kind.workflowQuestion", { agent: v("agent_name"), workflow: v("workflow_name") });
+    case "comment_mentioned":
+      return t("kind.commentMentioned", { by: v("mentioned_by"), record: v("record_title") });
+    case "table_cells_review":
+      return t("kind.tableCellsReview", {
+        column: v("column_label"),
+        table: v("table_name"),
+        count: v("count"),
       });
     case "mcp_server_down":
       return t("kind.mcpServerDown", { server: v("server_name") });
@@ -269,11 +314,24 @@ export function wordedSummary(
         reason: v("reason"),
       });
     case "configuration_changed":
-      return t("kind.configurationChanged");
+      return t("kind.configurationChanged", {
+        by: named(v("actor_name")),
+        actor: v("actor_name"),
+        listed: named(v("fields")),
+        fields: v("fields"),
+      });
     case "usage_report":
       return t("kind.usageReport", { name: v("org_name") });
     case "agent_usage_report":
       return t("kind.usageReport", { name: v("agent_name") });
+    case "memory_deadline_change":
+      return t("kind.memoryDeadlineChange", {
+        name: v("object_name"),
+        change: v("change"),
+        source: v("source"),
+        before: v("before") || "—",
+        after: v("after") || "—",
+      });
     case "workflow_log_alert":
       return logAlert(v, t);
     case "coalesced": {

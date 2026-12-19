@@ -11,6 +11,18 @@ import { OG_LOCALE, SITE, pageMetadata, siteOrigin } from "./seo";
  * two locales claiming the same URL.
  */
 describe("pageMetadata", () => {
+  it("keeps Vietnamese canonical URLs and Open Graph language together", () => {
+    const meta = pageMetadata({
+      title: "Điều khoản",
+      description: "…",
+      path: "/legal/terms",
+      locale: "vi",
+    });
+    expect(meta.openGraph?.locale).toBe("vi_VN");
+    expect(meta.alternates?.canonical).toBe(`${siteOrigin()}/vi/legal/terms`);
+    expect(meta.openGraph?.alternateLocale).not.toContain("vi_VN");
+    expect(meta.openGraph?.alternateLocale).toContain("en_US");
+  });
   it("uses the Turkish Open Graph locale for Turkish pages", () => {
     const meta = pageMetadata({
       title: "Koşullar",
@@ -42,6 +54,7 @@ describe("pageMetadata", () => {
       nl: `${siteOrigin()}/nl/legal/terms`,
       pt: `${siteOrigin()}/pt/legal/terms`,
       uk: `${siteOrigin()}/uk/legal/terms`,
+      vi: `${siteOrigin()}/vi/legal/terms`,
     });
   });
 
@@ -58,6 +71,7 @@ describe("pageMetadata", () => {
       nl: `${siteOrigin()}/nl`,
       pt: `${siteOrigin()}/pt`,
       uk: `${siteOrigin()}/uk`,
+      vi: `${siteOrigin()}/vi`,
     });
   });
 
@@ -128,6 +142,7 @@ describe("pageMetadata", () => {
       OG_LOCALE.nl,
       OG_LOCALE.pt,
       OG_LOCALE.uk,
+      OG_LOCALE.vi,
     ]);
   });
 

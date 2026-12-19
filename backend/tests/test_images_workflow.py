@@ -421,9 +421,7 @@ class TestPublishedImageSignatures:
             assert recorded[1].endswith("ghcr.io/vstorm-co/agenticos-backend@" + digest)
 
 
-def test_security_and_publishing_changes_have_explicit_team_owners() -> None:
+def test_agenticos_team_owns_review_routing_for_every_path() -> None:
     owners = (REPO_ROOT / ".github" / "CODEOWNERS").read_text().splitlines()
     entries = [line.split() for line in owners if line.strip() and not line.startswith("#")]
-    assert entries[0] == ["*", "@vstorm-co/engineers"]
-    for pattern in ("/.github/CODEOWNERS", "/.github/workflows/", "/SECURITY*", "/docs/security*"):
-        assert [pattern, "@vstorm-co/tech-leads"] in entries
+    assert entries == [["*", "@vstorm-co/agenticos"]]

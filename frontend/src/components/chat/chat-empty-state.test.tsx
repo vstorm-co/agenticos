@@ -5,20 +5,36 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ChatEmptyState, greetingKey } from "./chat-empty-state";
 import type { Agent } from "@/types/agents";
+import { Perm } from "@/types/permissions";
 
 const env = vi.hoisted(() => ({
   agents: [] as Partial<Agent>[],
   loading: false,
   personalLoading: false,
   personal: null as string[] | null,
+  user: { full_name: "Ada Lovelace", email: "ada@example.com" } as {
+    full_name: string | null;
+    email: string;
+  },
+  held: [] as string[],
+  permissionsLoaded: true,
 }));
 
 vi.mock("@/hooks", () => ({
-  useAuth: () => ({
-    user: { full_name: "Ada Lovelace", email: "ada@example.com" },
-  }),
+  useAuth: () => ({ user: env.user }),
   useAgents: () => ({ agents: env.agents, isLoading: env.loading }),
 }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({
+    isLoaded: env.permissionsLoaded,
+    can: (permission: string) => env.held.includes(permission),
+  }),
+}));
+vi.mock("@/hooks/use-start", () => ({
+  useStart: () => ({ data: { support_email: "owner@example.com", organization_name: "Acme" } }),
+}));
+vi.mock("@/hooks/use-assistant", () => ({ useAssistant: () => ({ assistant: null }) }));
+vi.mock("@/components/onboarding/start-companions", () => ({ StartCompanions: () => null }));
 // Kept per organization, read from their own route (Codex on #2324), and read
 // only for the starter agent: `asked` counts who mounted the query.
 const asked = vi.hoisted(() => ({ count: 0 }));
@@ -87,7 +103,34 @@ describe("ChatEmptyState", () => {
     env.personal = null;
     env.loading = false;
     env.personalLoading = false;
+    env.user = { full_name: "Ada Lovelace", email: "ada@example.com" };
+    env.held = [];
+    env.permissionsLoaded = true;
     asked.count = 0;
+  });
+
+  it("opens an agent with no model as the chat: no setup card, the openers offered", () => {
+    // The card is the agent's reply to whatever is sent first, not a wall
+    // between the greeting and a composer pushed out of view.
+    for (const held of [[], [Perm.connectionsManage, Perm.agentsEdit]]) {
+      env.held = held;
+      env.agents = [
+        { ...AGENT, slug: "agenticos", setup_required: true, is_starter: true, starters: [] },
+      ];
+      const view = render(<ChatEmptyState onPick={vi.fn()} />);
+      expect(screen.queryByRole("heading", { name: "Waiting for an AI model" })).toBeNull();
+      expect(screen.queryByRole("heading", { name: "Give me a model to work with" })).toBeNull();
+      expect(screen.getByRole("button", { name: /Set up a routine/ })).toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
+  it("greets somebody with no name neutrally, not by their address", () => {
+    env.user = { full_name: null, email: "j.kowalski@example.com" };
+    render(<ChatEmptyState onPick={vi.fn()} />);
+
+    expect(screen.getByRole("heading", { name: "How can I help today?" })).toBeInTheDocument();
+    expect(screen.queryByText(/kowalski/)).toBeNull();
   });
 
   it("opens the starter agent's chat on the person's own first messages", async () => {

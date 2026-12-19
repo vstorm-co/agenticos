@@ -48,7 +48,10 @@ export interface SearchVariant {
   cases_passed: number;
   cost_usd: string;
   rationale: string;
-  instructions: string;
+  /** The text of a variant of an agent's instructions. */
+  instructions?: string;
+  /** The text of a variant of a skill's body. */
+  content?: string;
 }
 export type SearchEnd =
   "budget" | "max_variants" | "patience" | "proposal" | "questions" | "no_variant";

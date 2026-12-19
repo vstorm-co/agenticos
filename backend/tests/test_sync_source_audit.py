@@ -66,6 +66,7 @@ def _row(**overrides) -> SimpleNamespace:
         "last_sync_at": None,
         "last_sync_status": None,
         "last_error": None,
+        "credential_refused_at": None,
         "created_at": None,
     }
     return SimpleNamespace(**{**fields, **overrides})

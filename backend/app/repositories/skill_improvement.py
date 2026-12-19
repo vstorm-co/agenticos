@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency import sum_usd
@@ -275,8 +275,25 @@ async def sessions_of_checks(
     return found
 
 
+async def add_search_cost(
+    db: AsyncSession, iteration_id: UUID, *, organization_id: UUID, cost: Decimal
+) -> None:
+    """Add to what an attempt's search spent, in one statement, so two answers landing at once
+    both count and none is lost to a stale read."""
+    await db.execute(
+        update(SkillImprovementIteration)
+        .where(
+            SkillImprovementIteration.id == iteration_id,
+            SkillImprovementIteration.organization_id == organization_id,
+        )
+        .values(search_cost_usd=SkillImprovementIteration.search_cost_usd + cost)
+        .execution_options(synchronize_session=False)
+    )
+
+
 async def spent(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> Decimal:
-    """What the session has cost: its analysis and proposals, and its attempts' checks."""
+    """What the session has cost: its analysis and proposals, and its attempts' searches and
+    checks."""
     requests = await db.scalar(
         select(func.coalesce(func.sum(AuthoringRequest.cost_usd), 0)).where(
             AuthoringRequest.organization_id == organization_id,
@@ -284,7 +301,14 @@ async def spent(db: AsyncSession, run_id: UUID, *, organization_id: UUID) -> Dec
         )
     )
     checks = await db.scalar(
-        select(func.coalesce(func.sum(SkillImprovementIteration.cost_usd), 0)).where(
+        select(
+            func.coalesce(
+                func.sum(
+                    SkillImprovementIteration.cost_usd + SkillImprovementIteration.search_cost_usd
+                ),
+                0,
+            )
+        ).where(
             SkillImprovementIteration.organization_id == organization_id,
             SkillImprovementIteration.run_id == run_id,
         )

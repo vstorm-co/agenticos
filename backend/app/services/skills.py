@@ -11,7 +11,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 from uuid import UUID
 
 from pydantic import JsonValue, StringConstraints, TypeAdapter
@@ -31,7 +31,7 @@ from app.core.exceptions import (
 )
 from app.core.excerpt import excerpt
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm
+from app.core.permissions import AuthContext, Perm, Scope
 from app.core.skill_files import (
     MAX_SKILL_FILE_BYTES,
     MAX_SKILL_PACKAGE_BYTES,
@@ -89,6 +89,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
     SkillBindings,
@@ -124,6 +125,24 @@ MAX_SECTION_CARDS = 240
 
 SKILL_BODY_CHARS = 4000
 """How much of one skill's body an agent's improver reads."""
+
+
+UnavailableReason = Literal["deleted", "version_deleted", "fork_deleted"]
+
+
+@dataclass(frozen=True)
+class UnavailableSkill:
+    """A skill an agent binds that a run could not serve, and why.
+
+    `skill` is the organization's row when it still exists - the pinned version
+    or fork is what went - and `None` when the row itself is gone. A row of
+    another organization is reported as deleted with no row: from inside one
+    tenant the two leave the same absence, and naming it would leak it.
+    """
+
+    skill_id: UUID
+    reason: UnavailableReason
+    skill: Skill | None = None
 
 
 def improver_skill_chars(skills: Sequence[Skill], used: Mapping[UUID, set[UUID]]) -> int:
@@ -168,7 +187,7 @@ class _ListingScope(TypedDict):
 
     organization_id: UUID
     user_id: UUID
-    see_all: bool
+    view_scope: Scope
     shared_ids: list[UUID]
     shared_with_me: bool
     only_ids: Sequence[UUID] | None
@@ -181,6 +200,15 @@ class _Arranged:
     keys: list[SkillKey]
     sections: list[skill_sections.Section]
     bindings: SkillBindings | None
+
+
+@dataclass(frozen=True, slots=True)
+class SkillUpload:
+    """One file to validate and write, optionally with its imported description."""
+
+    name: str
+    raw: bytes
+    description: str | None = None
 
 
 def _clean_resource_path(raw: str) -> str:
@@ -289,7 +317,7 @@ class SkillService:
             AuthorizationError: A caller without `runs:view`.
         """
         skill = await self.get(ctx, skill_id)
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Skill usage is read off runs, which needs runs:view",
                 details={"permission": Perm.RUNS_VIEW.value},
@@ -405,10 +433,6 @@ class SkillService:
         One place for the flat page, the arranged sections and a section's own
         pages, so the three can never disagree about which rows a caller sees.
         """
-        # `None` is `visible_resource_ids` saying the role already reaches every
-        # skill, which is exactly what `see_all` tells the query - so both come
-        # from the one call rather than from the scope being read twice and the
-        # two answers being trusted to agree.
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=SKILL, perm=Perm.SKILLS_VIEW
         )
@@ -427,7 +451,7 @@ class SkillService:
         return _ListingScope(
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=grant_ids,
             shared_with_me=shared_with_me,
             only_ids=(
@@ -707,6 +731,7 @@ class SkillService:
         *,
         bindings: Sequence[SkillBindingSpec] = (),
         projected: Mapping[UUID, SkillBody] | None = None,
+        unavailable: list[UnavailableSkill] | None = None,
     ) -> list[Skill]:
         """The skills an agent is bound to, each as the version its binding names.
 
@@ -730,11 +755,17 @@ class SkillService:
         same published version than a builder does, with the difference visible
         nowhere.
 
-        A skill deleted after publish is skipped rather than failing
-        the run: the agent is less capable, not broken. Named in the log with the
-        organization, because from inside one tenant a row that was deleted and a
-        row that belongs to another tenant leave the same absence - and the second
-        is a spec somebody should look at rather than a skill somebody removed.
+        A skill deleted after publish, or a pinned version or fork deleted since,
+        is left out rather than failing the run: the agent is less capable, not
+        broken. Each is added to `unavailable`, for the run to tell its model and
+        the person, and named in the log with the organization, because from inside
+        one tenant a row that was deleted and a row that belongs to another tenant
+        leave the same absence - and the second is a spec somebody should look at
+        rather than a skill somebody removed.
+
+        Args:
+            unavailable: Where each bound skill that could not be served is added,
+                for a caller that tells somebody; the rest only need the log line.
         """
         if not skill_ids:
             return []
@@ -749,7 +780,8 @@ class SkillService:
             organization_id=ctx.organization_id,
         )
         pinned = {binding.skill_id: binding for binding in bindings}
-        resolved = []
+        resolved: list[Skill] = []
+        missing: list[UnavailableSkill] = []
         for skill_id in skill_ids:
             body = virtual.get(skill_id)
             skill = (
@@ -769,19 +801,37 @@ class SkillService:
             )
             if skill is None:
                 logger.warning(
-                    "Agent references skill %s which is deleted or not org %s's",
-                    skill_id,
-                    ctx.organization_id,
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": "deleted",
+                    },
                 )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason="deleted"))
                 continue
             binding = pinned.get(skill_id) if body is None else None
             served = skill if binding is None else await self._as_bound(skill, binding)
             if served is None:
-                logger.warning(
-                    "Agent binds skill %s to a version or fork it no longer has", skill_id
+                assert binding is not None, "only a pinned binding can lose what it names"
+                reason: UnavailableReason = (
+                    "version_deleted" if binding.version is not None else "fork_deleted"
                 )
+                logger.warning(
+                    "bound_skill_unavailable",
+                    extra={
+                        "skill_id": str(skill_id),
+                        "organization_id": str(ctx.organization_id),
+                        "reason": reason,
+                        "version": binding.version,
+                        "fork_id": None if binding.fork_id is None else str(binding.fork_id),
+                    },
+                )
+                missing.append(UnavailableSkill(skill_id=skill_id, reason=reason, skill=skill))
                 continue
             resolved.append(served)
+        if unavailable is not None:
+            unavailable.extend(missing)
         return resolved
 
     async def read_by_improver(
@@ -876,13 +926,15 @@ class SkillService:
         library_fingerprint: str | None = None,
         group_ids: list[UUID] | None = None,
         user_ids: list[UUID] | None = None,
+        initial_files: Sequence[SkillUpload] = (),
         source: SkillVersionSource | None = SkillVersionSource.CREATED,
         proposal_id: UUID | None = None,
     ) -> Skill:
         """Create a skill and its main v1.
 
-        `source` is what v1 records; `None` leaves v1 to a caller that adds files
-        first, so the skill's first version already carries them.
+        Initial files belong to the creation decision. A creator need not have
+        permission to edit an existing skill. Only library installation defers
+        the first snapshot to copy its own bundled files.
 
         Raises:
             BadRequestError: If the name is not one a model can load the skill
@@ -937,7 +989,12 @@ class SkillService:
                 group_ids=group_ids or [],
                 user_ids=user_ids or [],
             )
-        if source is not None:
+        if initial_files:
+            assert source is not None, "A skill with initial files needs a version source"
+            await self._write_resources(
+                ctx, skill, initial_files, source=source, proposal_id=proposal_id
+            )
+        elif source is not None:
             await self.versions.record_main(ctx, skill, source=source, proposal_id=proposal_id)
         return skill
 
@@ -1401,7 +1458,7 @@ class SkillService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SKILLS_VIEW),
             shared_ids=shared or [],
         )
 
@@ -1572,18 +1629,41 @@ class SkillService:
         """
         skill = await self.get(ctx, skill_id, perm=Perm.SKILLS_EDIT)
 
+        return await self._write_resources(
+            ctx,
+            skill,
+            [SkillUpload(name, raw) for name, raw in files],
+            source=source,
+            proposal_id=proposal_id,
+        )
+
+    async def _write_resources(
+        self,
+        ctx: AuthContext,
+        skill: Skill,
+        files: Sequence[SkillUpload],
+        *,
+        source: SkillVersionSource,
+        proposal_id: UUID | None,
+    ) -> list[SkillResource]:
+        """Write files on a newly created skill or one already checked for edit access."""
         if (
             len(files) > MAX_SKILL_PACKAGE_FILES
-            or sum(len(raw) for _, raw in files) > MAX_SKILL_PACKAGE_BYTES
+            or sum(len(file.raw) for file in files) > MAX_SKILL_PACKAGE_BYTES
         ):
             raise BadRequestError(message="Skill files exceed the package count or byte limit")
         prepared = [
-            (_clean_resource_path(name), _encode_resource(name, raw)) for name, raw in files
+            (
+                _clean_resource_path(file.name),
+                _encode_resource(file.name, file.raw),
+                file.description,
+            )
+            for file in files
         ]
-        if len({name for name, _ in prepared}) != len(prepared):
+        if len({name for name, _, _ in prepared}) != len(prepared):
             raise BadRequestError(message="An upload cannot contain duplicate resource paths")
         written: list[SkillResource] = []
-        for name, encoded in prepared:
+        for name, encoded, description in prepared:
             existing = await skill_repo.get_resource_by_name(self.db, name, skill_id=skill.id)
             if existing is not None:
                 written.append(
@@ -1599,7 +1679,7 @@ class SkillService:
                     self.db,
                     skill_id=skill.id,
                     name=name,
-                    description=None,
+                    description=description,
                     content=encoded.content,
                     encoding=encoded.encoding,
                 )

@@ -25,7 +25,7 @@ from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import Visibility
 from app.db.models.workflow import WorkflowStatus
-from app.db.models.workflow_run import WorkflowRunMode, WorkflowRunStatus
+from app.db.models.workflow_run import NodeAttempt, WorkflowRunMode, WorkflowRunStatus
 from app.main import app
 from app.repositories.workflow_approval import StepDecision
 from app.schemas.reply_expectation import ReplyExpectation
@@ -76,6 +76,8 @@ def _run_row(**overrides: object):
     run.mode = WorkflowRunMode.REAL.value
     # Started over the API, so it answers in no conversation.
     run.reply_conversation_id = None
+    # No agent left it, so nobody is told when it ends.
+    run.notify_when_done = False
     run.status = WorkflowRunStatus.RUNNING.value
     run.triggered_by = "api"
     run.budget_limit = None
@@ -96,6 +98,7 @@ def _run_row(**overrides: object):
     run.created_at = datetime.now(UTC)
     run.updated_at = None
     run.organization_id = _ORGANIZATION_ID
+    run.for_app_task = False
     for field, value in overrides.items():
         setattr(run, field, value)
     return run
@@ -145,6 +148,34 @@ def _no_dispatch_trigger():
 
 
 class TestQuestionRoutes:
+    async def test_waiting_question_listing_routes_to_private_paginated_metadata(self):
+        workflow_id, run_id, node_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+        metadata = {
+            "workflow_id": workflow_id,
+            "workflow_run_id": run_id,
+            "node_run_id": node_id,
+            "workflow_name": "Gather feedback",
+            "node_name": "Pick reviewers",
+            "asked_at": datetime.now(UTC),
+        }
+        with patch.object(
+            WorkflowExecutionService,
+            "list_waiting_questions",
+            AsyncMock(return_value={"items": [metadata], "total": 3}),
+        ) as read:
+            for open_client in _client_for(OrgRoleName.VIEWER):
+                async with open_client() as http:
+                    response = await http.get(_url("/waiting-questions?skip=2&limit=1"))
+        assert response.status_code == 200
+        assert response.json()["total"] == 3
+        [item] = response.json()["items"]
+        assert item["workflow_id"] == str(workflow_id)
+        assert item["workflow_run_id"] == str(run_id)
+        assert item["node_run_id"] == str(node_id)
+        assert item["node_name"] == "Pick reviewers"
+        assert read.await_args is not None
+        assert read.await_args.kwargs == {"skip": 2, "limit": 1}
+
     async def test_questions_identify_the_saved_step_and_tool_call(self, owner_client: OpenClient):
         run_id, step_id, agent_run_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
         questions = [
@@ -465,10 +496,15 @@ class TestListRoute:
     `tests/api/test_platform_routes.py`'s `CALLS`-driven sweep, which now
     carries a `GET /workflow-runs` entry - not re-proven here."""
 
-    async def test_listing_answers_the_page(self, owner_client: OpenClient):
-        run = _run_row()
+    async def test_listing_answers_the_page(self, owner_client: OpenClient) -> None:
+        workflow = _workflow()
+        run = _run_row(workflow_id=workflow.id)
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get_by_ids", new=AsyncMock(return_value=[workflow])
+            ),
             patch(
                 f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=([run], 1))
             ),
@@ -479,11 +515,44 @@ class TestListRoute:
         body = response.json()
         assert body["total"] == 1
         assert body["items"][0]["id"] == str(run.id)
+        assert body["items"][0]["can_cancel"] is True
+        assert body["items"][0]["causing_run"] is None
+
+    async def test_listing_resolves_one_source_for_multiple_runs(
+        self, owner_client: OpenClient
+    ) -> None:
+        source_id = uuid.uuid4()
+        source_workflow = _workflow(name="Change control")
+        workflow = _workflow()
+        runs = [_run_row(workflow_id=workflow.id, causation_run_id=source_id) for _ in range(2)]
+        sources = AsyncMock(return_value={source_id: source_workflow})
+        with (
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_runs", new=AsyncMock(return_value=(runs, 2))
+            ),
+            patch(f"{FACADE_PATH}.workflow_run_repo.workflows_for_runs", new=sources),
+            patch(
+                f"{FACADE_PATH}.workflow_repo.get_by_ids", new=AsyncMock(return_value=[workflow])
+            ),
+        ):
+            async with owner_client() as http:
+                response = await http.get(_url())
+
+        assert response.status_code == 200
+        source = {
+            "run_id": str(source_id),
+            "workflow_id": str(source_workflow.id),
+            "workflow_name": "Change control",
+        }
+        assert [item["causing_run"] for item in response.json()["items"]] == [source, source]
+        sources.assert_awaited_once()
+        assert sources.await_args.kwargs["run_ids"] == {source_id}
 
     async def test_listing_passes_the_filters_through(self, owner_client: OpenClient):
         listed = AsyncMock(return_value=([], 0))
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_run_repo.list_runs", new=listed),
         ):
             async with owner_client() as http:
@@ -502,6 +571,80 @@ class TestListRoute:
         assert [item.value for item in filters.statuses] == ["failed", "cancelled"]
         assert (filters.mode.value, filters.triggered_by.value) == ("test", "webhook")
         assert filters.created_after.year == 2026 and filters.created_before is None
+
+
+class TestStartWithFilesRoute:
+    async def test_each_file_is_handed_on_for_its_field(self, owner_client: OpenClient):
+        run = _run_row()
+        start = AsyncMock(return_value=_read(run))
+        workflow_id = uuid.uuid4()
+        with patch.object(WorkflowExecutionService, "start", new=start):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={
+                        "start": f'{{"workflow_id": "{workflow_id}", "mode": "test", '
+                        '"input": {"note": "urgent"}}',
+                        "fields": ["contract", "annexes"],
+                    },
+                    files=[
+                        ("files", ("c.pdf", b"%PDF", "application/pdf")),
+                        ("files", ("a.txt", b"annex", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 201
+        assert response.json()["id"] == str(run.id)
+        call = start.await_args
+        assert call.args[1] == workflow_id
+        assert call.kwargs["mode"] == WorkflowRunMode.TEST
+        assert call.kwargs["run_input"] == {"note": "urgent"}
+        assert [(u.field, u.filename, u.data) for u in call.kwargs["uploads"]] == [
+            ("contract", "c.pdf", b"%PDF"),
+            ("annexes", "a.txt", b"annex"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("start", "fields"),
+        [
+            ("not json", ["contract"]),
+            ('{"mode": "real"}', ["contract"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["contract", "annexes"]),
+            ('{"workflow_id": "7c9e6679-7425-40de-944b-e07fc1f90ae7"}', ["Not A Field"]),
+        ],
+        ids=["not-json", "no-workflow", "more-fields-than-files", "a-field-name-it-refuses"],
+    )
+    async def test_a_start_that_does_not_parse_or_match_its_files_is_refused(
+        self, owner_client: OpenClient, start: str, fields: list[str]
+    ):
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": start, "fields": fields},
+                    files=[("files", ("c.pdf", b"%PDF", "application/pdf"))],
+                )
+        assert response.status_code == 422
+        begun.assert_not_awaited()
+
+    async def test_files_over_the_runs_ceiling_are_refused_before_the_run(
+        self, owner_client: OpenClient, monkeypatch: pytest.MonkeyPatch
+    ):
+        monkeypatch.setattr(settings, "WORKFLOW_RUN_MAX_FILE_BYTES", 5)
+        begun = AsyncMock()
+        with patch.object(WorkflowExecutionService, "start", new=begun):
+            async with owner_client() as http:
+                response = await http.post(
+                    _url("/with-files"),
+                    data={"start": f'{{"workflow_id": "{uuid.uuid4()}"}}', "fields": ["a", "b"]},
+                    files=[
+                        ("files", ("a.txt", b"abc", "text/plain")),
+                        ("files", ("b.txt", b"def", "text/plain")),
+                    ],
+                )
+        assert response.status_code == 413
+        assert response.json()["error"]["code"] == "FILE_QUOTA_EXCEEDED"
+        begun.assert_not_awaited()
 
 
 class TestRetryRoute:
@@ -787,6 +930,75 @@ class TestNodesRoute:
         assert body["items"][0]["status"] == "succeeded" and body["items"][0]["attempts"] == 0
         assert body["items"][0]["approval"] is None
 
+    async def test_a_step_names_its_agent_run_and_the_version_that_answered(
+        self, owner_client: OpenClient
+    ):
+        """One query for the page's agent runs, scoped to the caller's organization."""
+        run = _run_row()
+        workflow = _workflow(id=run.workflow_id)
+        linked, orphan = uuid.uuid4(), uuid.uuid4()
+
+        def step(agent_run_id: uuid.UUID | None) -> MagicMock:
+            return MagicMock(
+                id=uuid.uuid4(),
+                node_instance_id=uuid.uuid4(),
+                scope_path=[],
+                status="succeeded",
+                waiting_reason=None,
+                started_at=datetime.now(UTC),
+                ended_at=datetime.now(UTC),
+            ), NodeAttempt(
+                node_run_id=None,
+                attempt_no=1,
+                status="completed",
+                retry_guarantee="idempotent",
+                result={"status": "completed"},
+                agent_run_id=agent_run_id,
+                cost=0,
+            )
+
+        (with_run, attempt_one), (gone, attempt_two), (plain, attempt_three) = (
+            step(linked),
+            step(orphan),
+            step(None),
+        )
+        attempt_one.node_run_id, attempt_two.node_run_id, attempt_three.node_run_id = (
+            with_run.id,
+            gone.id,
+            plain.id,
+        )
+        versions = AsyncMock(return_value={linked: 4})
+        with (
+            patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
+            patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
+            patch(f"{FACADE_PATH}.resolve_access", new=AsyncMock(return_value=True)),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_node_runs_page",
+                new=AsyncMock(return_value=([with_run, gone, plain], 3)),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_run_repo.list_attempts_of",
+                new=AsyncMock(return_value=[attempt_one, attempt_two, attempt_three]),
+            ),
+            patch(
+                f"{FACADE_PATH}.workflow_approval_repo.step_decisions",
+                new=AsyncMock(return_value=[]),
+            ),
+            patch(f"{FACADE_PATH}.agent_run_repo.version_numbers_of", new=versions),
+        ):
+            async with owner_client() as http:
+                response = await http.get(_url(f"/{run.id}/nodes"))
+        assert response.status_code == 200
+        items = response.json()["items"]
+        assert [(item["agent_run_id"], item["agent_version_number"]) for item in items] == [
+            (str(linked), 4),
+            (str(orphan), None),
+            (None, None),
+        ]
+        versions.assert_awaited_once()
+        assert versions.await_args.kwargs["organization_id"] == _ORGANIZATION_ID
+        assert set(versions.await_args.kwargs["run_ids"]) == {linked, orphan}
+
     async def test_an_approval_step_says_who_decided_and_when(self, owner_client: OpenClient):
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
@@ -973,7 +1185,11 @@ class TestFileRoute:
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
         row = MagicMock(
-            id=uuid.uuid4(), storage_path="p", content_type="application/pdf", filename="a.pdf"
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="application/pdf",
+            filename="a.pdf",
         )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
@@ -997,7 +1213,13 @@ class TestFileRoute:
     ):
         run = _run_row()
         workflow = _workflow(id=run.workflow_id)
-        row = MagicMock(id=uuid.uuid4(), storage_path="p", content_type="text/plain", filename=None)
+        row = MagicMock(
+            id=uuid.uuid4(),
+            workflow_run_id=run.id,
+            storage_path="p",
+            content_type="text/plain",
+            filename=None,
+        )
         with (
             patch(f"{FACADE_PATH}.workflow_run_repo.get_run", new=AsyncMock(return_value=run)),
             patch(f"{FACADE_PATH}.workflow_repo.get", new=AsyncMock(return_value=workflow)),
@@ -1173,6 +1395,7 @@ class TestWorkflowLogsRoute:
                 whole = await http.get(self._url(workflow.id, f"?run={run}"))
                 dashless = await http.get(self._url(workflow.id, f"?run={run.hex}"))
                 start = await http.get(self._url(workflow.id, "?run=3f2a1b9c-4"))
+                last = await http.get(self._url(workflow.id, "?run=last"))
                 refused = [
                     await http.get(self._url(workflow.id, f"?run={value}"))
                     for value in (
@@ -1184,22 +1407,26 @@ class TestWorkflowLogsRoute:
                         "3f2a" * 9 + "-",
                         "3f2a3f2a3f",
                         "3f2a-3f2a3f",
+                        "LAST",
+                        "last1",
                     )
                 ]
         assert whole.status_code == dashless.status_code == start.status_code == 200
+        assert last.status_code == 200
         assert [call.kwargs["filters"].run for call in listed.await_args_list] == [
             str(run),
             run.hex,
             "3f2a1b9c-4",
+            "last",
         ]
         for response in refused:
             assert response.status_code == 422
             problems = response.json()["error"]["details"]["fields"]
             assert problems == [
-                {"field": "run", "message": "A run id, or its first 4 or more characters"}
+                {"field": "run", "message": "A run id, its first 4 or more characters, or last"}
             ]
             assert "pattern" not in response.text
-        assert listed.await_count == 3
+        assert listed.await_count == 4
 
     async def test_test_runs_are_left_out_unless_asked_for(self, owner_client: OpenClient):
         workflow = _workflow()
@@ -1372,6 +1599,7 @@ class TestRecentLogsRoute:
         counted = AsyncMock(return_value={"out": 4, "error": 1})
         with (
             patch(f"{FACADE_PATH}.visible_resource_ids", new=AsyncMock(return_value=None)),
+            patch(f"{FACADE_PATH}.project_repo.visible_ids", new=AsyncMock(return_value=[])),
             patch(f"{FACADE_PATH}.workflow_log_repo.list_recent", new=listed),
             patch(f"{FACADE_PATH}.workflow_log_repo.count_recent_by_outcome", new=counted),
         ):

@@ -36,30 +36,30 @@ Returning from System Settings refreshes readiness even when the webview stays v
 
 Local ACP tasks stop after 16,384 inbound events or 8 MiB of cumulative serialized updates, including session replay. The error is explicit and the adapter is closed.
 
-A committed publisher certificate pin requires the matching signing material: a missing MACOS_SELF_SIGNED_P12 stops the release. Ad-hoc release signing is available only with an unpinned distribution.
+A committed publisher certificate pin requires the matching signing material: with Developer ID signing on, a missing Apple credential stops the release, and in the self-signed fallback a missing MACOS_SELF_SIGNED_P12 does. Ad-hoc release signing is available only with an unpinned distribution.
 
 ## Installing the app
 
 Download the package for your computer from the [GitHub release](https://github.com/vstorm-co/agenticos/releases/latest). You do not need Rust or development tools to install a release.
 
 - **macOS:** choose Apple silicon or Intel, open the `.dmg`, then drag AgenticOS to **Applications** along the arrow. Launch it from Applications and eject the disk image.
-- **macOS without the warning:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` downloads the release, checks its SHA-256 against the one published with it, copies the app to Applications and clears the download flag from that one app. `brew install --cask vstorm-co/agenticos/agenticos` does the same through [the project's tap](https://github.com/vstorm-co/homebrew-agenticos). Releases are not notarized by Apple, so a `.dmg` downloaded in a browser still asks for **Open Anyway**. Once the project pins the certificate its releases are signed with (`scripts/macos_signing_identity.txt`), the script also refuses an app signed by any other.
+- **macOS from the command line:** `curl -fsSL https://raw.githubusercontent.com/vstorm-co/agenticos/main/scripts/install_macos.sh | bash` downloads the release, checks its SHA-256 against the one published with it, copies the app to Applications and clears the download flag from that one app. `brew install --cask vstorm-co/agenticos/agenticos` does the same through [the project's tap](https://github.com/vstorm-co/homebrew-agenticos). The script also refuses an app not signed by the certificate the project pins in `scripts/macos_signing_identity.txt`.
 - **Windows:** open the `setup.exe` installer. It follows your system language and installs for your user without requiring administrator rights. Open AgenticOS from the Start menu. An `.msi` package is also available for managed deployments.
 - **Linux:** open the `.deb` or `.rpm` package in your distribution's software installer. For a portable installation, mark the `.AppImage` executable in its file properties and open it.
 
 The first launch guides you through connecting to a server or creating a local instance. Docker is needed only for a local instance; the wizard detects it and offers a download when missing. Installation does not grant screen or microphone access.
 
-[Why macOS shows this warning](https://vstorm-co.github.io/agenticos/howto/macos-warning/).
+[If macOS still shows a warning](https://vstorm-co.github.io/agenticos/howto/macos-warning/).
 
 ### Desktop widgets on macOS
 
 On macOS 14 or later, launch the installed app once, then right-click the desktop, choose **Edit Widgets** and search for **AgenticOS**. The small widget opens Quick Ask; the medium widget also opens Chat, Inbox and Activity. Widgets follow the system appearance and contain shortcuts only, with no account data. A widget click never starts recording or a call.
 
-Release CI builds native packages for Mac (Apple silicon and Intel), Windows and Linux. macOS packages use the configured stable self-signed certificate, with ad-hoc signing only for an unpinned distribution. These builds are not notarized by Apple. After copying the app to Applications, try opening it once. If macOS blocks it because the developer cannot be verified, choose **System Settings → Privacy & Security → Open Anyway** and confirm. Managed computers may prohibit this exception. See [Apple’s instructions](https://support.apple.com/en-us/102445). Updater downloads still require a valid signature from the release updater key.
+Release CI builds native packages for Mac (Apple silicon and Intel), Windows and Linux. macOS packages are signed with the Developer ID Application certificate of VSTORM SP Z O O and notarized by Apple, so a DMG downloaded in a browser opens without the **Apple could not verify** dialog. Updater downloads still require a valid signature from the release updater key.
 
 After an ad-hoc update, macOS may request microphone, Screen Recording, Accessibility or Keychain access again. If device pairing is lost, reconnect the device. Updater signatures verify the package but do not provide a stable Apple signing identity.
 
-When the release workflow has a stable self-signed certificate (`scripts/create_macos_signing_cert.sh` makes one), macOS keeps the Screen Recording and Microphone grants across updates, because they are bound to the signing identity. Create it once and never replace it: a new certificate asks every user again. Self-signing does not remove the Gatekeeper warning; only Developer ID signing and notarization do.
+macOS keeps the Screen Recording and Microphone grants across updates because they are bound to the signing identity. The first update from a self-signed release (1.117.0 and earlier) to a notarized one changes that identity, so macOS asks for these permissions once more. Later updates keep them.
 
 ## Native Arch Linux package
 
@@ -82,7 +82,7 @@ or when used, rather than a required step before choosing a connection.
 
 When connecting the desktop app, you can paste the original invitation link instead of only a server address. The app connects to that link’s server and opens the invitation, preserving its destination through sign-in. It does not accept the invitation automatically or store its token in native settings. Optional connection review waits until the invitation is finished.
 
-The native start supports English, Polish, German, Turkish, Dutch, Brazilian Portuguese and Ukrainian. The console also supports
+The native start supports English, Polish, German, Turkish, Dutch, Brazilian Portuguese Ukrainian and Vietnamese. The console also supports
 French. Your native choice is carried to the console; an existing account's saved language
 still takes precedence. Local setup asks for one workspace name; a separate
 organization name is an advanced option. After connection review, **Get started**
@@ -106,6 +106,9 @@ The first launch asks where AgenticOS is:
 - **On this computer.** The app checks for Docker, sets up the published images
   with the console and the API on loopback only, creates your organization and its
   owner, and from then on starts, stops and updates that stack from the menu bar.
+  The choice reads "Runs on this computer" and names the cost before you pick it:
+  about 4 GB of disk space and 5–15 minutes to set up, most of it downloading
+  about 1 GB. Docker is named only in troubleshooting messages.
 - **On your organization's server.** Type its address; a bare host
   (`agenticos.acme.com`) is opened over HTTPS. You sign in through your own
   browser (see [Signing in](#signing-in)).
@@ -156,6 +159,17 @@ also requires at least 3 GB of memory visible to its engine. These are startup
 checks, not workload sizing guarantees. Image downloads show progress and have a
 30-minute limit. **Retry** continues the same instance with its existing keys.
 Git, Python, uv and Node.js are not required on the host for ordinary app use.
+
+The setup screens' estimates come from the published images. The local stack
+pulls four: the backend (about 580 MB compressed), the frontend, PostgreSQL with
+pgvector and Valkey (about 320 MB together), so about 1 GB to download and about
+3.9 GB on disk in Docker's containerd image store. The 5–15 minutes is that
+download over a 10–100 Mbit/s connection, plus unpacking and the first start.
+
+When the runtime is missing, its pinned installer adds 460–600 MB to download,
+depending on the platform, and an installed Docker Desktop takes about 2.5 GB
+(2.4 GB measured for Docker Desktop 4.61 on macOS). Update the figures when the image list or the pinned
+runtime changes.
 
 New instances pin the platform version shipped with the app. Updating the desktop
 app does not silently replace a running instance's version. **Update local workspace** downloads
@@ -268,9 +282,12 @@ On macOS, links that request a new window, including **Open in a New Window**, o
 
 On macOS the console's sidebar holds the traffic lights and drags the window, the
 window remembers its size and place, and closing it keeps the app in the menu bar.
-The menu bar has File, Edit, View, Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
-menu does the same on Windows and Linux. Native notifications carry Approve and
+The menu bar has File, Edit, View (Toggle Sidebar `⌃⌘S`, and Actual Size, Zoom In and Zoom Out on `⌘0`, `⌘=` and `⌘-`), Go (`⌘1`-`⌘5`, `⌘[` and `⌘]`) and Window; a tray
+menu does the same on Windows and Linux.
+
+Native notifications carry Approve and
 Reject for a waiting approval, and the Dock or taskbar shows how many are waiting.
+On macOS, both actions require unlocking the computer when it is locked.
 **Settings → Desktop app** opens the app at login, keeps it running with the window
 closed, and turns the badge on or off.
 
@@ -323,7 +340,8 @@ AgenticOS to read the selection.
 Hold `⌥⇧Space` to dictate into quick ask; a voice call with the default agent has
 a shortcut of its own. **Settings → Shortcuts** rebinds them all: a combination
 needs at least one modifier, one another application already holds is refused with
-the old binding kept, and **Clear** switches it off.
+the old binding kept. A recorded combination waits in the save bar until you save it;
+**Clear** switches a shortcut off at once.
 
 **Screenshot to a new chat** (`⌘⇧A`) shows the system's crosshair; the region you
 pick lands in a fresh chat, already attached. The first press asks macOS for
@@ -490,7 +508,8 @@ What happens, in order:
 2. The window then sees a navigation to the _deployment's_
    `/api/v1/oauth/<provider>/login`, hands it to the system browser with
    `client=desktop` and a freshly minted `desktop_nonce` appended, and does not
-   follow it.
+   follow it. The desktop app discovers the deployment's public API origin
+   from the console when the API and console use separate origins.
 3. You sign in there, in a real browser with your own passwords, your own
    extensions and whatever second factor you use.
 4. The deployment's callback sees that this attempt was a desktop one - recorded
@@ -617,7 +636,9 @@ Manual input takes control from the agent; **Return to agent** gives it back.
 
 On a wide chat, the browser opens beside the conversation, for both local and
 remote browsing. Drag the divider or use its arrow keys to change the width.
-**Maximize** uses the full screen; **Back beside the chat** restores the panel.
+Use **Open beside the chat** from the browser card's menu to move the browser into
+the side panel. The card then says the page is open in the browser panel; clicking
+it closes the panel and brings the browser back under the message.
 Narrow chat areas and phones use the full screen automatically.
 
 A native tab belongs to this computer, organization, person, agent and
@@ -664,32 +685,46 @@ Native CI caches build outputs by operating system, architecture, compiler,
 target and build profile. Releases only restore shared dependency downloads.
 A failed platform build prevents updater publication.
 
-Mobile publishing is currently disabled. Set the repository variable
-`AGENTICOS_MOBILE_RELEASES_ENABLED=true` to opt in to signed Android releases;
-iOS also requires the TestFlight flag below. This does not disable regular CI
-builds. Until distribution is enabled, follow
-[mobile self-installation](mobile.md#availability-and-self-installation).
+Signed Android releases require the repository variable
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. TestFlight uses its own flag and signing
+configuration below. To upload only iOS, run **App release** manually for a published
+stable tag with `ios_only` enabled. Regular CI builds run regardless of either flag.
+
+With `AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, the release also sends the iOS
+build to App Store review. The `app-store` job waits for Apple to process the build,
+creates the App Store version or reuses the one still being prepared, attaches the
+build, writes the release notes in every listing language and submits it. An approved
+version goes live without a further click.
+
+Only a release that changed `mobile/` or
+`desktop/core/` since the version on the App Store is submitted. While a version is in
+review, or after a rejection, a release stays in TestFlight. To submit anyway, for
+example after answering App Review, run **App release** manually with `app_store`
+enabled; `whats_new` replaces the default notes, "Bug fixes and improvements." The
+App Store Connect key needs the App Manager or Admin role.
 
 Configure the `apps-release` GitHub environment before running a release:
 
-- Stable macOS signing: secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` and variable `MACOS_SELF_SIGNED_IDENTITY`. Publish its public fingerprint in `scripts/macos_signing_identity.txt`.
+- Self-signed macOS fallback: secrets `MACOS_SELF_SIGNED_P12`, `MACOS_SELF_SIGNED_P12_PASSWORD` and variable `MACOS_SELF_SIGNED_IDENTITY`, used only while Developer ID signing is off.
 - Homebrew: secret `HOMEBREW_TAP_DEPLOY_KEY`, a write deploy key restricted to the tap repository. `HOMEBREW_TAP_TOKEN` remains an alternative. Temporary key files are removed on success and failure.
 - Variable `AGENTICOS_UPDATER_PUBLIC_KEY`; secrets `TAURI_SIGNING_PRIVATE_KEY`
   and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (one persistent updater key pair).
-- Optional macOS Developer ID signing: set the repository variable
-  `AGENTICOS_MACOS_SIGNING_ENABLED=true` and configure `APPLE_CERTIFICATE`
+- macOS Developer ID signing: the repository variable
+  `AGENTICOS_MACOS_SIGNING_ENABLED=true` and the `apps-release` secrets `APPLE_CERTIFICATE`
   (base64 P12), `APPLE_CERTIFICATE_PASSWORD`,
   `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (app-specific),
-  and `APPLE_TEAM_ID` for Developer ID signing and notarization. When enabled,
+  and `APPLE_TEAM_ID` sign and notarize the Mac packages. The certificate's SHA-1
+  fingerprint is pinned in `scripts/macos_signing_identity.txt`. When enabled,
   missing credentials stop the build; there is no fallback to ad-hoc signing.
-  With the flag unset or false, macOS uses the configured stable self-signed certificate, or ad-hoc signing when none is configured. Neither is notarized; Apple credentials are ignored in that mode.
+  With the flag unset or false, macOS uses the stable self-signed certificate above, or ad-hoc signing when none is configured. Neither is notarized, and the pin must then name the self-signed certificate.
 - Optional Windows Authenticode: `WINDOWS_CERTIFICATE_BASE64` (PFX) and
   `WINDOWS_CERTIFICATE_PASSWORD`. Without them the installer is unsigned.
 - Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Keep the same keystore for updates.
 - TestFlight: repository variable `AGENTICOS_TESTFLIGHT_ENABLED=true`; secrets
-  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_BASE64_JSON`
-  (JSON array of base64 profiles for the app, widgets and share extension),
+  `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROFILES_GZIP_BASE64`
+  (a base64-encoded gzip of a JSON array with base64 profiles for the app, widgets
+  and share extension) or `IOS_PROFILES_BASE64_JSON` for the uncompressed JSON,
   `APP_STORE_CONNECT_KEY_P8`, `APP_STORE_CONNECT_KEY_ID`,
   `APP_STORE_CONNECT_ISSUER_ID` and `APPLE_TEAM_ID`. Create the app identifiers,
   shared App Group and App Store Connect app first. Existing APNs deployment
@@ -710,7 +745,9 @@ cannot be verified by an unsigned local build.
 - **And on its screen**, asked first, framed while it acts and stopped with one
   shortcut.
 
-Quick Ask supports up to eight independent tabs in each window. The tab bar keeps drafts, attachments, selected agents and running answers separate. Recent conversations opens a searchable list and reuses an already open tab; saved chats restore messages and offer earlier history. Inactive tabs do not capture file drops, dictation shortcuts or focus. Recent conversations shows agent avatars in a compact expandable section. It uses only the space its contents need, without reserving blank window height. New chat is the single action for opening a fresh tab. The browser sidebar offers the desktop download; dismissing it pauses reminders for 14 days in that browser account.
+Quick Ask supports up to eight independent tabs in each window. The tab bar keeps drafts, attachments, selected agents and running answers separate. Recent conversations opens a searchable list and reuses an already open tab; saved chats restore messages and offer earlier history. Inactive tabs do not capture file drops, dictation shortcuts or focus. Recent conversations shows agent avatars in a compact expandable section. It uses only the space its contents need, without reserving blank window height. New chat is the single action for opening a fresh tab.
+
+In a browser, a desktop icon beside the bell in the sidebar offers the download; **Remind me in 14 days** pauses the offer for that account in that browser.
 
 Quick Ask has a microphone button for click-to-start dictation as well as hold-to-talk, and the same live voice call controls as chat. Calls use the selected agent’s configured transport, show captions, approvals and questions, and save spoken turns in the conversation. Text sending and dictation wait while a call is active. Leaving the tab or changing its agent ends the call and releases the microphone.
 

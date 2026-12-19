@@ -1,5 +1,12 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, confirmItIsYou, nowListed, nowMatching, submitDialog } from "./helpers";
+import {
+  AUTH_STATE,
+  confirmItIsYou,
+  nowListed,
+  nowMatching,
+  submitDialog,
+  readWithoutModel,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -11,6 +18,10 @@ test("CSV mapping preserves the chosen value across import, views and reload", a
   test.setTimeout(60_000);
   await page.goto("/tables");
   await page.getByRole("button", { name: "New table", exact: true }).first().click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Blank table/ })
+    .click();
   const create = page.getByRole("dialog");
   const name = `CSV journey ${Date.now().toString(36)}`;
   await create.getByRole("textbox", { name: /^Name/ }).fill(name);
@@ -135,6 +146,7 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await page.getByRole("option", { name: "Ollama", exact: true }).click();
   await create.getByLabel("Server", { exact: true }).click();
   await page.getByRole("option", { name: serverName, exact: true }).click();
+  await readWithoutModel(create);
   await submitDialog(page, {
     dialog: create,
     submit: create.getByRole("button", { name: "Create", exact: true }),
@@ -159,6 +171,8 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
       buffer: Buffer.from(policy),
     });
   expect((await upload).ok()).toBe(true);
+  // A file added on the page is stored and shown in the upload preview first.
+  await page.getByRole("dialog").getByRole("button", { name: "Index 1 file", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
     { timeout: 45_000 },
@@ -167,11 +181,9 @@ test("a knowledge base indexes a file, searches its source and recovers from a r
   await expect(page.getByRole("row").filter({ hasText: "refund-policy.txt" })).toContainText(
     "Done",
   );
-  await page.goto("/rag?tab=search");
+  await page.goto(`/rag/${kbId}?tab=search`);
   const query = page.getByRole("textbox", { name: "Search query", exact: true });
   await query.fill(policy);
-  await page.getByRole("combobox", { name: "Search scope" }).click();
-  await page.getByRole("option", { name, exact: true }).click();
   await page.route("**/api/rag/search", (route) =>
     route.fulfill({ status: 409, json: { detail: "Search temporarily refused" } }),
   );
@@ -203,6 +215,7 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: new RegExp(name) }).click();
   const path = `/orgs/${org.id}/members`;
+  const sections = page.getByRole("navigation", { name: "Organizations", exact: true });
   await page.goto(`${path}?tab=profile`);
   const field = page.getByRole("textbox", { name: "Organization name", exact: true });
   const edited = `${name} edited`;
@@ -239,7 +252,7 @@ test("organization name, budget and voice settings survive guarded navigation", 
   await page.goto(`${path}?tab=governance`);
   const budget = page.getByRole("textbox", { name: "Limit (USD)", exact: true });
   await budget.fill("75.5");
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   const length = page.getByRole("textbox", { name: "Max recording length", exact: true });
   await length.fill("8");
@@ -252,10 +265,10 @@ test("organization name, budget and voice settings survive guarded navigation", 
     .getByRole("dialog", { name: "Edit workspace", exact: true })
     .getByRole("button", { name: "Close", exact: true })
     .click();
-  await page.getByRole("tab", { name: "AI & services", exact: true }).click();
+  await sections.getByRole("link", { name: "AI & services", exact: true }).click();
   await page.getByRole("button", { name: "Speech to text", exact: true }).click();
   await expect(length).toHaveValue("8");
-  await page.getByRole("tab", { name: "Budget and approvals", exact: true }).click();
+  await sections.getByRole("link", { name: "Budget and approvals", exact: true }).click();
   await expect(budget).toHaveValue("75.5");
   await page.getByRole("button", { name: /^Switch organization/ }).click();
   await page.getByRole("menuitem", { name: /Personal/, exact: false }).click();

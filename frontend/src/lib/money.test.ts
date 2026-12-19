@@ -102,10 +102,26 @@ it("accepts locale decimal separators without treating grouping as a decimal", (
 });
 it("does not present small known costs as free or missing usage as zero", () => {
   const money = moneyFor(context);
-  expect(money.cost("0.00000005", "en")).toContain("0.0000002");
+  expect(money.cost("0.00000005", "en")).toMatch(/^< PLN\s0\.0001$/);
   expect(money.cost("0.00000000000001", "en")).toContain("<");
   expect(money.cost(null, "en")).toBe("—");
   expect(money.cost("0", "en")).toContain("0.00");
+});
+
+it("reads every amount in cents, with four places only for a non-zero amount under a cent", () => {
+  const usd = moneyForQuote(null);
+  expect(usd.cost("0", "en")).toBe("$0.00");
+  expect(usd.format("0", "en")).toBe("$0.00");
+  expect(usd.format(null, "en")).toBe("$0.00");
+  expect(usd.cost("1.23456", "en")).toBe("$1.23");
+  expect(usd.cost("0.0042", "en")).toBe("$0.0042");
+  expect(usd.format("0.0042", "en")).toBe("$0.0042");
+  expect(usd.cost("0.00004", "en")).toBe("< $0.0001");
+  expect(usd.cost("-0.00004", "en")).toBe("> -$0.0001");
+  expect(usd.cost("8000", "en")).toBe("$8,000.00");
+  expect(usd.cost("8000", "pl")).toBe("$8\u00a0000,00");
+  // A fixed width stays available where a layout needs one.
+  expect(usd.format("0.5", "en", 4)).toBe("$0.5000");
 });
 
 it("keeps receipt arithmetic exact above binary-number precision", () => {

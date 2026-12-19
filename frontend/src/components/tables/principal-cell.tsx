@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button, Input, Popover, PopoverContent, PopoverTrigger } from "@/components/ui";
 import {
@@ -27,7 +27,7 @@ function Chosen({
 }) {
   const t = useTranslations("tables.principals");
   return (
-    <span className="flex flex-wrap gap-x-3 gap-y-1.5">
+    <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1.5">
       {ids.map((id) => (
         <RecordSourceBadge
           key={id}
@@ -138,11 +138,11 @@ function PrincipalInput({
           {selected.length ? (
             <Chosen ids={selected} items={items} kind={kind} />
           ) : (
-            <span className="text-muted-foreground">
+            <span className="text-muted-foreground min-w-0 truncate">
               {t(kind === "user" ? "choosePeople" : "chooseAgents")}
             </span>
           )}
-          <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" aria-hidden />
+          <ChevronDown className="text-foreground/60 size-3.5 shrink-0 stroke-2" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent

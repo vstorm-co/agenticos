@@ -30,14 +30,13 @@ interface AssistantBubbleProps {
 export const BUBBLE_VISIBLE_MS = 8000;
 
 /**
- * The speech bubble above the AI Architect (#2063): a card that points at its
- * face, says who is speaking, and offers one thing to do (#2075).
+ * The AI Architect's nudge (#2063): a small card over its face, offering one
+ * thing to do (#2075), under the name of who is speaking.
  *
  * Its action asks the Architect; "Not now" sets it aside until the next visit;
  * × silences the page. Left alone it fades after a few seconds rather than
  * waiting on the page for an answer. On a phone only what is waiting speaks - a
- * suggestion on every page of a small screen is noise - and the × is always
- * shown there, as there is no hover to reveal it.
+ * suggestion on every page of a small screen is noise.
  */
 export function AssistantBubble({
   bubble,
@@ -84,17 +83,25 @@ export function AssistantBubble({
     return () => clearTimeout(timer);
   }, [held]);
 
+  const say = t(`bubbles.${bubble}.say`, values);
   return (
     <div
       ref={root}
       role="status"
+      aria-label={name}
+      // A small card over the face: who speaks and the ×, the sentence across
+      // its whole width, then the two answers. As one row it squeezed the
+      // sentence into a clipped line between three controls. Narrow enough to
+      // leave the page's bottom-right corner - a legend, a table's last column,
+      // a card's pager - mostly in view. Gone while a dialog holds the page
+      // (Radix marks the body), as it is about the page.
       className={cn(
-        "group bg-background border-border bubble-rise fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 w-[19rem] rounded-2xl border p-3.5 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-6 md:bottom-[6.5rem]",
-        !proactive && "hidden md:block",
+        "bg-background border-border bubble-rise fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-2 rounded-2xl border p-3 shadow-[0_10px_30px_rgb(20_22_28/0.10),0_2px_6px_rgb(20_22_28/0.06)] md:right-6 md:bottom-[6.25rem] [body[data-scroll-locked]_&]:hidden",
+        !proactive && "hidden md:flex",
       )}
     >
-      <div className="mb-1.5 flex items-center gap-1.5">
-        <span className="font-display text-[13px] font-semibold">{name}</span>
+      <div className="flex items-center gap-2">
+        <p className="text-muted-foreground min-w-0 flex-1 truncate text-xs font-medium">{name}</p>
         <button
           type="button"
           aria-label={t("silenceHere")}
@@ -103,18 +110,18 @@ export function AssistantBubble({
             silencePage(path);
             onSilence();
           }}
-          className="text-muted-foreground hover:text-foreground hover:bg-accent ml-auto rounded-md p-1 transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+          className="text-muted-foreground hover:text-foreground hover:bg-accent -m-1 shrink-0 rounded-md p-1"
         >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mb-3 text-sm leading-snug">{t(`bubbles.${bubble}.say`, values)}</p>
-      <div className="flex gap-2">
+      <p className="text-foreground text-sm leading-snug">{say}</p>
+      <div className="flex flex-wrap justify-end gap-2 pt-1">
+        <Button size="sm" variant="ghost" className="h-8" onClick={onDismiss}>
+          {t("notNow")}
+        </Button>
         <Button size="sm" className="h-8" onClick={() => onAsk(t(`bubbles.${bubble}.ask`, values))}>
           {t(`bubbles.${bubble}.action`)}
-        </Button>
-        <Button size="sm" variant="outline" className="h-8" onClick={onDismiss}>
-          {t("notNow")}
         </Button>
       </div>
       {/* The tail, pointing down at the face it speaks for. */}

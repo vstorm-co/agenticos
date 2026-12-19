@@ -3,7 +3,8 @@
 from collections.abc import Collection
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,16 +32,18 @@ async def get_by_platform_user(
     platform_user_id: str,
     *,
     server_url: str = "",
+    for_update: bool = False,
 ) -> ChannelIdentity | None:
-    """Get an account within its platform and asserting homeserver."""
+    """Get identity by platform + platform_user_id, locked when `for_update`."""
     require_identity_scope(platform, server_url)
-    result = await db.execute(
-        select(ChannelIdentity).where(
-            ChannelIdentity.platform == platform,
-            ChannelIdentity.platform_user_id == platform_user_id,
-            ChannelIdentity.server_url == server_url,
-        )
+    query = select(ChannelIdentity).where(
+        ChannelIdentity.platform == platform,
+        ChannelIdentity.platform_user_id == platform_user_id,
+        ChannelIdentity.server_url == server_url,
     )
+    if for_update:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await db.execute(query)
     return result.scalar_one_or_none()
 
 
@@ -155,15 +158,118 @@ async def update(
     db_identity: ChannelIdentity,
     update_data: dict,
 ) -> ChannelIdentity:
-    """Update a channel identity."""
+    """Update a channel identity.
+
+    A change of `user_id` that does not say it is a vouch's also forgets the
+    username a vouch linked it by: the link it described is gone.
+    """
     if "user_id" in update_data:
         db_identity.authorization_generation = uuid4()
+        update_data = {"vouched_username": None, **update_data}
     for field, value in update_data.items():
         setattr(db_identity, field, value)
     db.add(db_identity)
     await db.flush()
     await db.refresh(db_identity)
     return db_identity
+
+
+async def link_vouched(
+    db: AsyncSession, *, identity: ChannelIdentity, user_id: UUID, vouched_username: str | None
+) -> bool:
+    """Link `identity` to `user_id` for a vouch, if it is still unlinked and not declined.
+
+    Conditional, unlike `update`: two first messages from one sender in two chats
+    both read the identity unlinked, and the second must not link it again with a
+    new `authorization_generation` - that would void what the first one issued.
+    The identity is refreshed either way, so the caller sees who it names now.
+    """
+    result = await db.execute(
+        sql_update(ChannelIdentity)
+        .where(
+            ChannelIdentity.id == identity.id,
+            ChannelIdentity.user_id.is_(None),
+            ChannelIdentity.vouch_declined.is_(False),
+        )
+        .values(
+            user_id=user_id, vouched_username=vouched_username, authorization_generation=uuid4()
+        )
+        .returning(ChannelIdentity.id)
+        .execution_options(synchronize_session=False)
+    )
+    linked = result.scalar_one_or_none() is not None
+    await db.refresh(identity)
+    return linked
+
+
+async def unlink_declining(
+    db: AsyncSession, *, identity: ChannelIdentity, everywhere: bool
+) -> None:
+    """Unlink `identity` and decline any platform's vouch for it (#3736).
+
+    `everywhere`: the unlink also holds under the account's other homeserver
+    URLs (`identity_scope.unlink_holds_everywhere`).
+    """
+    await update(
+        db,
+        db_identity=identity,
+        update_data={
+            "user_id": None,
+            "vouch_declined": True,
+            "vouch_declined_everywhere": everywhere,
+        },
+    )
+
+
+async def declined_everywhere(db: AsyncSession, *, platform: str, platform_user_id: str) -> bool:
+    """Whether this chat account's owner unlinked it where the unlink holds everywhere.
+
+    A Matrix account has one row per homeserver URL its bots used, so a bot moved
+    to a new URL starts a fresh row; an unlink made on the mapped homeserver
+    still holds there (`vouch_declined_everywhere`).
+    """
+    result = await db.execute(
+        select(ChannelIdentity.id)
+        .where(
+            ChannelIdentity.platform == platform,
+            ChannelIdentity.platform_user_id == platform_user_id,
+            ChannelIdentity.vouch_declined_everywhere.is_(True),
+        )
+        .limit(1)
+    )
+    return result.first() is not None
+
+
+async def clear_global_declines(db: AsyncSession, *, identity: ChannelIdentity) -> None:
+    """Restore consent across homeserver URLs after a confirmed link on the mapped server."""
+    await db.execute(
+        sql_update(ChannelIdentity)
+        .where(
+            ChannelIdentity.platform == identity.platform,
+            ChannelIdentity.platform_user_id == identity.platform_user_id,
+            ChannelIdentity.vouch_declined_everywhere.is_(True),
+        )
+        .values(vouch_declined_everywhere=False)
+    )
+
+
+async def unlink_vouched_by(db: AsyncSession, *, username: str) -> list[UUID]:
+    """Undo every link a vouch made by `username`; the ids of the identities unlinked.
+
+    For a name a second account presented: whoever it linked may not be the
+    person the homeserver gave that localpart. Not declined - the owner did not
+    unlink it, and the name no longer links anybody anyway.
+    """
+    result = await db.execute(
+        sql_update(ChannelIdentity)
+        .where(ChannelIdentity.vouched_username == username)
+        .values(
+            user_id=None, vouched_username=None, authorization_generation=func.gen_random_uuid()
+        )
+        .returning(ChannelIdentity.id)
+        .execution_options(synchronize_session=False)
+    )
+    return list(result.scalars())
 
 
 async def linked_active_platform_user_ids(

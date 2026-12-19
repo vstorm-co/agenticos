@@ -74,13 +74,14 @@ async def login(
     user = await mfa.lock_sign_in(
         await user_service.authenticate(form_data.username, form_data.password)
     )
-    if pending := await mfa.start_sign_in(user):
+    if pending := await mfa.start_sign_in(user, method="password"):
         response.headers["Cache-Control"] = "no-store"
         return pending
     return await mfa.tokens(
         user,
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
+        method="password",
     )
 
 
@@ -201,6 +202,7 @@ async def refresh_token(
     user = await user_service.get_by_id(session.user_id)
     if not user.is_active:
         raise AuthenticationError(message="User account is disabled")
+    await user_service.require_confirmed_address(user)
 
     # The presented token must be at the account's current credential version. A
     # password change bumps it, so a token minted before the change - even one
@@ -381,7 +383,7 @@ async def request_password_reset(
     if issued is not None:
         reset_user, token = issued
         try:
-            reset_url = user_service.password_reset_url(token)
+            reset_url = user_service.password_reset_url(token, return_to=body.return_to)
             await get_email_service().send_password_reset(
                 to=body.email,
                 name=reset_user.full_name or body.email,
@@ -491,12 +493,20 @@ async def verify_magic_link(
     """Verify the email link and preserve its destination through any MFA challenge."""
     await enforce_auth_limit(request, surface="auth_magic_link_verify")
     await branding.require_password_sign_in()
-    user, return_to = await user_service.consume_magic_link_token(body.token)
-    user = await mfa.lock_sign_in(user)
+    used = await user_service.consume_magic_link_token(
+        body.token, current_refresh_token=body.current_refresh_token
+    )
+    user = await mfa.lock_sign_in(used.user)
     proof = verify_special_token(body.token, expected_type="magic_link")
     email = proof.get("email") if proof is not None else None
     proved_email = user.email if email == user.email else None
-    if pending := await mfa.start_sign_in(user, proved_email=proved_email, return_to=return_to):
+    if pending := await mfa.start_sign_in(
+        user,
+        method="sign_in_link",
+        proved_email=proved_email,
+        return_to=used.return_to,
+        password_cleared=used.password_cleared,
+    ):
         response.headers["Cache-Control"] = "no-store"
         return pending
     tokens = await mfa.tokens(
@@ -504,5 +514,8 @@ async def verify_magic_link(
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
         proved_email=proved_email,
+        method="sign_in_link",
     )
-    return MagicLinkToken(**tokens.model_dump(), return_to=return_to)
+    return MagicLinkToken(
+        **tokens.model_dump(), return_to=used.return_to, password_cleared=used.password_cleared
+    )

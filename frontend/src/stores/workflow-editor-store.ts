@@ -12,9 +12,11 @@ import { create } from "zustand";
 
 import { createHistoryRecorder, type HistoryRecorder } from "@/components/workflows/history";
 import { carryPortRenameToMerges } from "@/components/workflows/property-panel/merge-config";
+import type { ValidationProblem } from "@/components/workflows/validation";
 import { clientUuid } from "@/lib/ids";
 import { carryMergeKeyRename, mergeKeyRename } from "@/lib/workflows/merge-key-rename";
 import { carryPortRename, portRename } from "@/lib/workflows/port-rename";
+import { stepSettingsDigest } from "@/lib/workflows/step-settings";
 import type { StepData } from "@/lib/workflows/step-data";
 import {
   withRebound,
@@ -199,6 +201,8 @@ export interface WorkflowEditorState {
    * was tried, so a step just added is not covered in red before anything is set.
    */
   problemsRevealed: boolean;
+  /** Publish errors belong to one draft and expire with its first edit. */
+  editingProblems: { graph: WorkflowGraph; problems: ValidationProblem[] } | null;
   /**
    * Table references whose table's schema moved on in a way the editor would not
    * settle unasked - a column they read was removed or retyped. Each is a
@@ -260,7 +264,11 @@ export interface WorkflowEditorState {
   /** Select a step and ask the canvas to bring it into view - a problem pointing at it. */
   focusNode: (nodeId: Uuid) => void;
   /** Open one step's settings, selecting it, at a loop iteration; `null` closes them. */
-  editNode: (nodeId: Uuid | null, iteration?: number[]) => void;
+  editNode: (
+    nodeId: Uuid | null,
+    iteration?: number[],
+    editingProblems?: WorkflowEditorState["editingProblems"],
+  ) => void;
   /**
    * Add an edge for a validated `@xyflow/react` connection, with any bindings it
    * implies and the configs it changes (a merge's mode and branch names), as one
@@ -320,12 +328,19 @@ export interface WorkflowEditorState {
   /** The watched run ended. */
   finishTesting: () => void;
   /** Pin each named step's data at once - one undoable edit. A step not in the graph is left out. */
-  pinOutputs: (outputs: Record<Uuid, Record<string, unknown>>) => void;
+  /** Pin outputs, each with the settings digest of the run that produced it when known. */
+  pinOutputs: (
+    outputs: Record<Uuid, Record<string, unknown>>,
+    digests?: Record<Uuid, string>,
+  ) => void;
   /** Rename a step, note it, switch it off or set its quick log - one undoable edit. */
   updateNodeDetails: (
     nodeId: Uuid,
     details: Partial<
-      Pick<NodeInstance, "label" | "notes" | "disabled" | "pinned_output" | "quick_log">
+      Pick<
+        NodeInstance,
+        "label" | "notes" | "disabled" | "pinned_output" | "pin_digest" | "quick_log"
+      >
     >,
   ) => void;
   /** Set (or replace) the binding on one node field. */
@@ -405,6 +420,7 @@ const CLEARED = {
   editingNodeId: null,
   editingIteration: [] as number[],
   problemsRevealed: false,
+  editingProblems: null,
   tableDrift: [] as TableDrift[],
   tablesStale: 0,
   overlay: null as CanvasOverlay,
@@ -750,13 +766,14 @@ export const useWorkflowEditorStore = create<WorkflowEditorState>()((set, get) =
     focusNode: (nodeId) =>
       set({ selection: { nodeIds: [nodeId], edgeIds: [] }, revealNodeId: nodeId }),
 
-    editNode: (nodeId, iteration = []) =>
+    editNode: (nodeId, iteration = [], editingProblems = null) =>
       set(
         nodeId === null
-          ? { editingNodeId: null, editingIteration: [] }
+          ? { editingNodeId: null, editingIteration: [], editingProblems: null }
           : {
               editingNodeId: nodeId,
               editingIteration: iteration,
+              editingProblems,
               selection: { nodeIds: [nodeId], edgeIds: [] },
             },
       ),
@@ -963,11 +980,19 @@ export const useWorkflowEditorStore = create<WorkflowEditorState>()((set, get) =
       commit({ ...graph, notes });
     },
 
-    pinOutputs: (outputs) => {
+    pinOutputs: (outputs, digests = {}) => {
       const { graph } = get();
       if (graph === null) return;
+      // Each pin is stamped with the settings its data was produced with, or the
+      // draft's as they are now when those are not known.
       const nodes = graph.nodes.map((node) =>
-        outputs[node.id] === undefined ? node : { ...node, pinned_output: outputs[node.id] },
+        outputs[node.id] === undefined
+          ? node
+          : {
+              ...node,
+              pinned_output: outputs[node.id],
+              pin_digest: digests[node.id] ?? stepSettingsDigest(graph, node.id),
+            },
       );
       commit({ ...graph, nodes });
     },
@@ -978,7 +1003,24 @@ export const useWorkflowEditorStore = create<WorkflowEditorState>()((set, get) =
       const nodes = graph.nodes.map((node) =>
         node.id === nodeId ? { ...node, ...details } : node,
       );
-      commit({ ...graph, nodes });
+      const updated = { ...graph, nodes };
+      // Pinning records the settings its data came from - given, or the draft's now;
+      // unpinning forgets them.
+      const stamped =
+        "pinned_output" in details
+          ? nodes.map((node) =>
+              node.id === nodeId
+                ? {
+                    ...node,
+                    pin_digest:
+                      details.pinned_output == null
+                        ? null
+                        : (details.pin_digest ?? stepSettingsDigest(updated, nodeId)),
+                  }
+                : node,
+            )
+          : nodes;
+      commit({ ...graph, nodes: stamped });
     },
 
     upsertBinding: (binding) => {

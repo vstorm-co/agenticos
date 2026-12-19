@@ -27,6 +27,17 @@ export interface TrendPoint {
 }
 
 /**
+ * The y-axis of a window where nothing happened: one baseline at zero. Left to
+ * itself recharts invents a 0-3 scale for all-zero data, so "$3.00" stood over
+ * a month that cost nothing.
+ */
+export function zeroBaseline(
+  data: readonly TrendPoint[],
+): { domain: [number, number]; ticks: number[] } | undefined {
+  return data.every((point) => point.value === 0) ? { domain: [0, 1], ticks: [0] } : undefined;
+}
+
+/**
  * A single-series area chart for daily counts. Split out so pages don't
  * statically import recharts - loaded on demand via `next/dynamic`. Colours
  * are CSS variables read inline: recharts renders raw SVG, which Tailwind
@@ -50,6 +61,7 @@ export function TrendChartImpl({
   const Chart = variant === "bars" ? BarChart : AreaChart;
   // `useId` answers with characters (`:` or `«`) a `url(#…)` reference cannot hold.
   const washId = `wash-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const baseline = zeroBaseline(data);
   return (
     <ResponsiveContainer width="100%" height="100%">
       {/* The right margin is the last tick's other half. Recharts anchors an
@@ -83,6 +95,8 @@ export function TrendChartImpl({
           axisLine={false}
           width={money ? 56 : 40}
           tickCount={4}
+          domain={baseline?.domain}
+          ticks={baseline?.ticks}
           // Counts are whole; dollars are not, and a run costs cents.
           allowDecimals={money}
           tickFormatter={money ? (value: number) => formatMoney(value, locale) : undefined}
@@ -100,7 +114,7 @@ export function TrendChartImpl({
           contentStyle={CHART_TOOLTIP_CONTENT}
           itemStyle={CHART_TOOLTIP_ITEM}
           labelStyle={CHART_TOOLTIP_LABEL}
-          formatter={money ? (value) => formatMoney(Number(value), locale, 4) : undefined}
+          formatter={money ? (value) => formatMoney(Number(value), locale) : undefined}
         />
         <defs>
           <linearGradient id={washId} x1="0" y1="0" x2="0" y2="1">

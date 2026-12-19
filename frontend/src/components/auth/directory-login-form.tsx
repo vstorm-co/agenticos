@@ -3,17 +3,18 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { Button, Input, Label } from "@/components/ui";
+import { AUTH_FIELD } from "@/components/auth/auth-field";
 import { useAuth } from "@/hooks";
 import { ApiError } from "@/lib/api-client";
 import { credentialsRejected, getErrorMessage, isTimeout } from "@/lib/api-error";
 import { invitationFlowFrom } from "@/lib/invitation-links";
 import { useRejectedFieldMotion } from "@/hooks/use-rejected-field-motion";
 
-const LABEL = "text-foreground text-sm font-medium";
+const LABEL = "text-foreground text-[13px] font-medium";
 
 /**
  * Signing in with a company directory (LDAP) account.
@@ -51,7 +52,6 @@ export function DirectoryLoginForm({
       // Read off the URL at submit time, as the password form does.
       const returnTo = new URLSearchParams(window.location.search).get("returnTo");
       await loginWithDirectory({ username, password }, returnTo, invitationFlowFrom(returnTo));
-      toast.success(t("loginSuccess"));
     } catch (err) {
       if (credentialsRejected(err)) setRejectedAttempts((count) => count + 1);
       else setRejectedAttempts(0);
@@ -68,7 +68,7 @@ export function DirectoryLoginForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form method="post" onSubmit={handleSubmit} className="space-y-3">
       <p className="text-foreground text-sm font-medium">
         {t("directorySignIn", { provider: ldapDisplayName })}
       </p>
@@ -91,6 +91,7 @@ export function DirectoryLoginForm({
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
+          className={AUTH_FIELD}
         />
       </div>
 
@@ -113,6 +114,7 @@ export function DirectoryLoginForm({
           required
           disabled={isLoading}
           autoComplete="current-password"
+          className={AUTH_FIELD}
         />
       </div>
 
@@ -126,15 +128,8 @@ export function DirectoryLoginForm({
         </p>
       )}
 
-      <Button type="submit" disabled={isLoading} size="lg" className="w-full">
-        {isLoading ? (
-          t("loggingIn")
-        ) : (
-          <>
-            {t("login")}
-            <ArrowRight className="ml-2 h-4 w-4" />
-          </>
-        )}
+      <Button type="submit" disabled={isLoading} className="mt-1 w-full md:h-9">
+        {isLoading ? t("loggingIn") : t("login")}
       </Button>
 
       <button

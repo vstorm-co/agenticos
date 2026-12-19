@@ -159,6 +159,8 @@ async def test_a_rejected_write_leaves_nothing_behind(http):
     )
 
     assert invalid.status_code == 422 and invalid.json()["error"]["code"] == "INVALID_RECORD"
+    # The sentence names the column a person knows, not its id.
+    assert invalid.json()["error"]["message"].startswith("Quantity: ")
     async with factory() as check:
         assert await check.scalar(select(func.count()).select_from(VirtualTableRecord)) == 0
 
@@ -180,7 +182,10 @@ async def test_another_organization_sees_no_such_table_over_http(http):
 
     assert [r.status_code for r in responses] == [404, 404, 404, 404]
     assert responses[0].json()["error"]["code"] == "NOT_FOUND"
-    assert listing.json() == {"items": [], "total": 0}
+    listed = listing.json()
+    assert (listed["items"], listed["total"]) == ([], 0)
+    # Nor does it count the table under any scope.
+    assert set(listed["scopes"].values()) == {0}
 
 
 async def test_a_delete_over_http_keeps_the_history_and_retries_cleanly(http):

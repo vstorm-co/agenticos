@@ -43,9 +43,11 @@ from app.agents.computer_on_use import (
     ComputerAccessRequest,
     RequestComputerOnUse,
 )
+from app.agents.instruction_authority import STANDING_TEXTS_RESOURCE, StandingText
 from app.agents.isolation import RunIsolation
 from app.agents.manifest import RecordedRequest, RunRecorder
 from app.agents.model_resolver import ModelRequestSpec
+from app.agents.run_counts import RUN_COUNTS_RESOURCE, LiveRunCounts
 from app.agents.spec import (
     AgentSpec,
     CapabilityBindingSpec,
@@ -53,6 +55,7 @@ from app.agents.spec import (
     ObservabilitySpec,
     OrgMcpServerRef,
     PersonalMcpServerRef,
+    PlatformMcpServerRef,
     SpecialistSpec,
     SubagentRef,
 )
@@ -73,14 +76,20 @@ from app.db.models.personal_model_key import PersonalModelKey
 from app.schemas.local_target import LocalTarget
 from app.services.agent_registry import DELEGATION_CAPABILITY_ID, AgentRegistryService
 from app.services.agent_runner import (
+    SPECIALIST_FRAME,
     AdmittedAs,
     AgentRunnerService,
     RecordedDelegation,
     VoiceRun,
     month_start,
 )
+from app.services.authz import PrincipalService
 from app.services.device_hub import DeviceWorkspace
-from app.services.mcp_connection import ResolvedMcpToolsets, UnavailablePersonalService
+from app.services.mcp_connection import (
+    AccountNote,
+    ResolvedMcpToolsets,
+    UnavailablePersonalService,
+)
 from tests.test_agent_runner import _resolved_model
 
 pytestmark = pytest.mark.anyio
@@ -331,6 +340,7 @@ async def _prepare(
     memory_room_key: str | None = None,
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
+    quotes_others: bool = False,
 ) -> _Prepared:
     """Prepare a run of `spec` with every database read answered from memory.
 
@@ -443,6 +453,7 @@ async def _prepare(
             acts_for_sender=acts_for_sender,
             request_computer_access=request_computer_access,
             local=local,
+            quotes_others=quotes_others,
         )
 
     return _Prepared(prepared, build, fetch_version, list_profiles, resolved, opened)
@@ -954,6 +965,81 @@ class TestAPublishedDelegate:
             call.kwargs["allow_mcp_apps"] == expected_apps for call in toolsets.await_args_list
         )
 
+    @pytest.mark.parametrize("shared", [False, True])
+    @pytest.mark.parametrize("quotes_others", [False, True])
+    async def test_its_servers_answer_to_the_runs_own_readers(
+        self, shared: bool, quotes_others: bool
+    ) -> None:
+        """A delegate's answer reaches the room its caller's does: it is not handed
+        the person's own reads there, nor spared asking where the input quotes others."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+
+        with patch(
+            f"{RUNNER}.build_toolsets_for_agent",
+            new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+        ) as toolsets:
+            await _prepare(
+                spec,
+                versions={pinned.id: pinned},
+                surface=RunSurface.WEB,
+                memory_room_key="room:web:project" if shared else None,
+                quotes_others=quotes_others,
+            )
+
+        parent, delegate = toolsets.await_args_list
+        terms = ("with_the_person", "read_alone", "quotes_others")
+        assert {k: delegate.kwargs[k] for k in terms} == {k: parent.kwargs[k] for k in terms}
+        # Quoted input answers where its authors read it, as a shared chat does.
+        assert delegate.kwargs["read_alone"] is not (shared or quotes_others)
+        assert delegate.kwargs["quotes_others"] is quotes_others
+
+    async def test_it_is_told_its_own_accounts_as_information_and_never_its_callers(self):
+        """Account labels are members' writing: each level gets the notes on what it reaches."""
+        delegate_id = uuid.uuid4()
+        pinned = _version(
+            delegate_id,
+            AgentSpec(name="Linear Bot", mcp_servers=[OrgMcpServerRef(connection_id=uuid.uuid4())]),
+        )
+        spec = _delegating(
+            subagents=[SubagentRef(agent_id=delegate_id, agent_version_id=pinned.id)]
+        )
+        parents = [
+            AccountNote("outlook", "outlook", "Parent mailbox", "organization"),
+            AccountNote("outlook", "outlook_b", "Parent second", "organization"),
+        ]
+        delegates = [
+            AccountNote("linear", "linear", "Child workspace", "organization"),
+            AccountNote("linear", "linear_b", "Child second", "organization"),
+        ]
+
+        with patch(
+            f"{RUNNER}.build_toolsets_for_agent",
+            new=AsyncMock(
+                side_effect=[
+                    ResolvedMcpToolsets([], [], accounts=parents),
+                    ResolvedMcpToolsets([], [], accounts=delegates),
+                ]
+            ),
+        ):
+            prepared = await _prepare(spec, versions={pinned.id: pinned})
+            delegate = prepared.built("linear-bot")
+
+        (own,) = delegate["resources"][STANDING_TEXTS_RESOURCE]
+        assert (own.source, own.authority) == ("account_labels", "none")
+        assert "Child workspace" in own.text and "Parent mailbox" not in own.text
+        assert "Child workspace" not in delegate["spec"].instructions
+        parent_texts = prepared.resources[STANDING_TEXTS_RESOURCE]
+        assert any("Parent mailbox" in text.text for text in parent_texts)
+        assert all("Child workspace" not in text.text for text in parent_texts)
+        assert "Parent mailbox" not in prepared.build.call_args_list[0].args[0].instructions
+
     async def test_it_answers_with_the_environments_test_connections_too(self):
         """Staging means the sandbox CRM at every level of the tree: a delegate
         binding the production CRM must not be the way an eval reaches it."""
@@ -1069,7 +1155,6 @@ class TestAPublishedDelegate:
     async def test_a_delegates_platform_credential_is_the_runs_own_persons(self):
         """Review on #2062: a delegate bound to the platform minted a key from
         `ctx` alone - on a resume, the approver's role."""
-        from app.agents.spec import PlatformMcpServerRef
 
         delegate_id = uuid.uuid4()
         pinned = _version(
@@ -1549,6 +1634,19 @@ class TestASpecialistTheModelInvents:
         assert spec.observability.content == "none"
         assert spec.observability.token_secret_id is None
 
+    async def test_the_brief_its_parent_wrote_is_the_users_and_never_its_instructions(self):
+        """A model-written brief is the child's task, sent at `user` below the platform frame."""
+        prepared = await _prepare(_delegating(allow_dynamic=True), profiles=[_profile("fast")])
+
+        built = prepared.invented(model="fast")
+
+        assert built["spec"].instructions.startswith(SPECIALIST_FRAME)
+        assert "Be brief." not in built["spec"].instructions
+        assert built["resources"][STANDING_TEXTS_RESOURCE] == [
+            StandingText("specialist_instructions", "Be brief.")
+        ]
+        assert StandingText("specialist_instructions", "Be brief.").authority == "user"
+
     async def test_one_invented_by_a_delegate_follows_that_delegates_own_mode(self):
         """A published delegate is reviewed on its own spec, so what a specialist
         it invents may record is its author's answer and not its caller's."""
@@ -1654,7 +1752,7 @@ class TestASpecialistTheModelInvents:
         built = prepared.invented(model="fast")
 
         assert built["shared_budget"] is prepared.prepared.built.budget
-        assert built["spec"].instructions.startswith("Be brief.\n\n")
+        assert built["spec"].instructions.startswith(f"{SPECIALIST_FRAME}\n\n")
         assert "## AgenticOS apps and execution environments" in built["spec"].instructions
         assert "### Selected for this run" not in built["spec"].instructions
         assert built["model"].label == "fast"
@@ -1678,11 +1776,16 @@ class TestASpecialistTheModelInvents:
             [],
             [],
         )
-        assert built["resources"] == {
+        resources = dict(built["resources"])
+        # The run tree's live counts are bookkeeping, not something it was granted.
+        counts = resources.pop(RUN_COUNTS_RESOURCE)
+        assert isinstance(counts, LiveRunCounts)
+        assert resources == {
             "kb_collection_names": [],
             "kb_vector_scopes": {},
             "skills": [],
             "context_files": [],
+            STANDING_TEXTS_RESOURCE: [StandingText("specialist_instructions", "Be brief.")],
         }
         assert built["secrets"] == {}
         assert built["extra_toolsets"] == []
@@ -2322,6 +2425,7 @@ class TestResumingIntoADelegation:
         }
         run = MagicMock(
             id=uuid.uuid4(),
+            user_id=uuid.uuid4(),
             agent_id=uuid.uuid4(),
             agent_version_id=uuid.uuid4(),
             conversation_id=None,
@@ -2488,19 +2592,26 @@ class TestADelegateIsBriefedOnWhatItCannotReach:
         assert built["extra_toolsets"] == []
 
 
-@pytest.mark.parametrize("unattended", [False, True])
+@pytest.mark.parametrize("asker", ["person", "routine", "publisher"])
 @pytest.mark.parametrize("collision", [False, True])
-async def test_accessible_catalog_is_opt_in_and_does_not_widen_routines(unattended, collision):
+async def test_accessible_catalog_is_limited_to_interactive_member_runs(asker, collision):
+    """An unattended routine keeps its reviewed delegates without discovering others."""
     from app.agents.subagent_runtime import ResolvedSubagent
 
     ctx = _ctx()
+    if asker != "person":
+        ctx = replace(
+            ctx,
+            subject_is_publisher_fallback=True,
+            routine_id=uuid.uuid4() if asker == "routine" else None,
+        )
     service = AgentRunnerService(_db())
     parent_id = uuid.uuid4()
     explicit = SubagentRef(agent_id=uuid.uuid4(), agent_version_id=uuid.uuid4())
     discovered = SubagentRef(agent_id=uuid.uuid4(), agent_version_id=uuid.uuid4())
     spec = AgentSpec(name="Parent", subagents=[explicit])
     config = SubagentsConfig(allow_any_agent=True)
-    delegation = MagicMock(ctx=ctx, routine_check=object() if unattended else None)
+    delegation = MagicMock(ctx=ctx, routine_check=object() if asker == "routine" else None)
     delegation.stash.discovered = {}
     service.registry.get = AsyncMock()
     service.registry.accessible_delegates = AsyncMock(return_value=[discovered])
@@ -2524,7 +2635,7 @@ async def test_accessible_catalog_is_opt_in_and_does_not_widen_routines(unattend
         ancestors=frozenset({parent_id}),
     )
     assert result[0].name == ("agent-researcher" if collision else "architect")
-    if unattended:
+    if asker != "person":
         service.registry.accessible_delegates.assert_not_awaited()
         assert len(result) == 1
     else:
@@ -2586,7 +2697,17 @@ async def test_discovered_versions_remain_pinned_and_authorized_when_a_run_resum
 
 
 @pytest.mark.parametrize(
-    "state", ["active", "removed", "archived", "anonymous", "role-changed", "app-admin-changed"]
+    "state",
+    [
+        "active",
+        "routine",
+        "removed",
+        "archived",
+        "anonymous",
+        "publisher",
+        "role-changed",
+        "app-admin-changed",
+    ],
 )
 async def test_discovered_delegate_authorization_reloads_membership_and_retains_key_ceiling(
     monkeypatch: pytest.MonkeyPatch, state: str
@@ -2598,6 +2719,10 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     ctx = replace(_ctx(), key_scopes=frozenset({Perm.AGENTS_RUN}), api_key_id=uuid.uuid4())
     if state == "anonymous":
         ctx = replace(ctx, user_id=None)
+    if state == "publisher":
+        ctx = replace(ctx, subject_is_publisher_fallback=True)
+    if state == "routine":
+        ctx = replace(ctx, subject_is_publisher_fallback=True, routine_id=uuid.uuid4())
     if state == "app-admin-changed":
         ctx = replace(ctx, is_app_admin=True)
     current = replace(
@@ -2614,7 +2739,8 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
 
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
-        "app.services.access.member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(return_value=None if state == "removed" else current),
     )
     agent_id = uuid.uuid4()
@@ -2623,7 +2749,7 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
     )
     monkeypatch.setattr(AgentRegistryService, "get", get)
     check = _catalog_delegate_access(ctx, agent_id)
-    if state != "active":
+    if state not in ("active", "routine"):
         with pytest.raises(AuthorizationError):
             await check()
     else:
@@ -2631,6 +2757,93 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
         refreshed = get.await_args.args[0]
         assert refreshed.role == ctx.role
         assert refreshed.key_scopes == ctx.key_scopes and refreshed.api_key_id == ctx.api_key_id
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("run_is_app_admin", [False, True])
+async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_flag(
+    monkeypatch: pytest.MonkeyPatch, run_is_app_admin: bool
+) -> None:
+    """A deployment admin chatting over the socket runs with their role alone.
+
+    The socket builds its context from the membership row and leaves
+    `is_app_admin` unset, so re-reading the member now answered "authority
+    changed" for the first user of every deployment. Only an admin flag the run
+    held and has since lost may refuse; one it never held changes nothing.
+    """
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+
+    ctx = replace(_ctx(), is_app_admin=run_is_app_admin)
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        "app.repositories.member.get_active",
+        AsyncMock(return_value=MagicMock(role=ctx.role)),
+    )
+    user = MagicMock(is_app_admin=True)
+    monkeypatch.setattr("app.repositories.user.get_by_id", AsyncMock(return_value=user))
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    check = _catalog_delegate_access(ctx, uuid.uuid4())
+
+    await check()
+
+    assert get.await_args.args[0].is_app_admin is run_is_app_admin
+    user.is_app_admin = False
+    if run_is_app_admin:
+        with pytest.raises(AuthorizationError, match="authority changed"):
+            await check()
+    else:
+        await check()
+
+
+@pytest.mark.security
+async def test_discovered_delegate_authorization_keeps_deferred_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A deferred job bag must not become a live REQUEST principal on re-admit."""
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+    from app.services.authz import PrincipalService
+
+    ctx = replace(_ctx(), is_app_admin=True, execution="job")
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        PrincipalService,
+        "for_member",
+        AsyncMock(
+            return_value=replace(
+                _ctx(),
+                user_id=ctx.user_id,
+                organization_id=ctx.organization_id,
+                role=ctx.role,
+                is_app_admin=True,
+                execution="request",
+            )
+        ),
+    )
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    await _catalog_delegate_access(ctx, uuid.uuid4())()
+
+    refreshed = get.await_args.args[0]
+    assert refreshed.execution == "job"
+    assert refreshed.is_app_admin is True
+    assert PrincipalService.app_admin_bypass_for(refreshed) is False
 
 
 @pytest.mark.security

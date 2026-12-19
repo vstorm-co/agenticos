@@ -12,6 +12,7 @@ import type { ActionRequest } from "@/types/chat";
 import { useAskingGate } from "@/hooks/use-artifact-actions";
 import { answer, asMessage, hostContext, type HostContext } from "@/lib/mcp-app-host";
 import { mcpAppFrameUrl, type McpAppAddress, type McpAppData } from "@/lib/mcp-apps-api";
+import { mcpCall, toolStep, type McpServerRef } from "@/lib/tool-steps";
 import { cn } from "@/lib/utils";
 import type { ToolCall } from "@/types/chat";
 import { getResolvedTheme, useThemeStore } from "@/stores/theme-store";
@@ -48,12 +49,15 @@ export function McpAppFrame({
   conversationId,
   messageId,
   call,
+  mcpServers = [],
 }: {
   conversationId: string;
   messageId: string;
   call: AppToolCall;
+  mcpServers?: readonly McpServerRef[];
 }) {
   const t = useTranslations("chat.mcpApp");
+  const toolText = useTranslations("chat.tools");
   const locale = useLocale();
   const theme = getResolvedTheme(useThemeStore((state) => state.theme));
   const frame = useRef<HTMLIFrameElement>(null);
@@ -64,6 +68,9 @@ export function McpAppFrame({
   const [link, setLink] = useState<string | null>(null);
   const asking = useAskingGate();
   const app = call.mcp_app;
+  const named = mcpCall(call.name, mcpServers);
+  const step = toolStep(named ? call.name : app.tool_name, call.args, true, toolText, mcpServers);
+  const title = t("title", { tool: step.label });
   const relay = useMcpAppRelay(conversationId, messageId, call.id);
   // The page answered once. A frame that loads again, or a page that introduces
   // itself again, has navigated away from the server's page: whatever runs there
@@ -216,7 +223,7 @@ export function McpAppFrame({
   return (
     <div className="space-y-2">
       <p data-tour="chat-mcp-app" className="text-muted-foreground text-xs">
-        {t("title", { tool: call.name })}
+        {title}
       </p>
       {relay.pending.map((request) => (
         <McpAppApproval key={request.id} request={request} />
@@ -230,7 +237,7 @@ export function McpAppFrame({
               loads.current += 1;
               if (loads.current > 1) leave();
             }}
-            title={t("title", { tool: call.name })}
+            title={title}
             sandbox={MCP_APP_SANDBOX}
             referrerPolicy="no-referrer"
             style={{ colorScheme: theme }}
@@ -258,21 +265,31 @@ export function TurnMcpApps({
   calls,
   saved,
   messageId,
+  mcpServers = [],
 }: {
   calls: ToolCall[];
   messageId?: string;
   /** The turn has ended and is stored: a page is read through its stored call. */
   saved: boolean;
+  mcpServers?: readonly McpServerRef[];
 }) {
   const shown = calls.filter(
     (call): call is AppToolCall => call.mcp_app != null && call.status === "completed",
   );
   if (!saved || !messageId || shown.length === 0) return null;
-  return <McpAppPages calls={shown} messageId={messageId} />;
+  return <McpAppPages calls={shown} messageId={messageId} mcpServers={mcpServers} />;
 }
 
 /** The pages themselves, read through the conversation on screen. */
-function McpAppPages({ calls, messageId }: { calls: AppToolCall[]; messageId: string }) {
+function McpAppPages({
+  calls,
+  messageId,
+  mcpServers,
+}: {
+  calls: AppToolCall[];
+  messageId: string;
+  mcpServers: readonly McpServerRef[];
+}) {
   // Null on a surface that cannot read a stored call - a hosted page, the widget.
   const conversationId = useConversationOnScreen();
   if (conversationId === null) return null;
@@ -284,6 +301,7 @@ function McpAppPages({ calls, messageId }: { calls: AppToolCall[]; messageId: st
           conversationId={conversationId}
           messageId={messageId}
           call={call}
+          mcpServers={mcpServers}
         />
       ))}
     </div>

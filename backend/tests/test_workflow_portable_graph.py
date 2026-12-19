@@ -23,6 +23,16 @@ def _node(definition_id: str, config: dict[str, Any], **extra: Any) -> NodeInsta
     )
 
 
+def test_a_step_following_the_live_agent_version_leaves_the_portable_export_as_a_pin_does():
+    live = _node("agent.run", {"agent": {"agent_id": str(uuid.uuid4()), "follow_live": True}})
+    graph = WorkflowGraph(entry_node_id=live.id, nodes=(live,))
+
+    carried, unresolved = portable(graph)
+
+    assert carried.nodes[0].config == {}
+    assert [(item.field, item.kind) for item in unresolved] == [("agent", "agent")]
+
+
 def test_every_pinned_resource_is_taken_out_and_named():
     secret = str(uuid.uuid4())
     agent = _node(

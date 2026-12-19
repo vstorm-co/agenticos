@@ -1,5 +1,5 @@
 ---
-source_sha: "7f5b36a32e11"
+source_sha: "76f2a27835c6"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -23,13 +23,12 @@ Swift para iOS, Kotlin para Android - en `mobile/src-tauri/`.
 
 ## Disponibilidad e instalación propia { #availability-and-self-installation }
 
-!!! info "Los builds móviles son para desarrollo, no para distribución pública"
+!!! info "iPhone en el App Store, Android para desarrollo"
 
-    Compilamos la aplicación móvil en CI, pero actualmente no la publicamos mediante
-    TestFlight, App Store ni Google Play, ni ofrecemos una versión móvil con soporte
-    para descargar. Para usar la aplicación nativa ahora, debes compilarla e instalarla
-    por tu cuenta y conectarla a un despliegue AgenticOS operado por ti o tu organización.
-    No proporcionamos un servidor AgenticOS alojado ni cuentas Apple para firmar la app.
+    La app de iPhone está en el [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). Se conecta a un despliegue
+    AgenticOS operado por ti o tu organización; no proporcionamos un servidor
+    AgenticOS alojado. Android no está en Google Play ni tiene una descarga con
+    soporte: compílalo e instálalo tú mismo, como se describe abajo.
 
 El workflow **Apps** compila una APK de depuración Android y una aplicación sin firma
 para el simulador iOS. Son verificaciones de desarrollo, no versiones de tienda.
@@ -52,10 +51,22 @@ teléfono; `localhost` en un teléfono se refiere al propio teléfono, no al ord
 de desarrollo. La [versión del navegador/pantalla de inicio](#installing-the-console-instead)
 permite usar la consola sin compilar la app nativa.
 
-La distribución móvil pública está desactivada por defecto en el workflow de versiones.
-Activarla más adelante requiere `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS también
-requiere `AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
-[versiones de aplicaciones](desktop.md#installers-and-updates). Los builds normales de CI siguen activos.
+La pantalla de bienvenida ofrece **Scan a code** y **Enter the address**, y debajo
+**I don't have a server**. Esa pantalla explica que AgenticOS se ejecuta en un
+servidor al que se conecta el teléfono, que una empresa puede tener ya uno y que la
+app de escritorio ejecuta AgenticOS en un ordenador. **Get the desktop app** abre
+la [versión de GitHub](https://github.com/vstorm-co/agenticos/releases/latest) en
+el navegador del sistema. El workspace local de la app de escritorio solo responde
+en el loopback de ese ordenador, así que la pantalla dice claramente que el
+teléfono necesita un servidor al que pueda llegar; el teléfono no puede conectarse
+al workspace local.
+
+El workflow de versiones activa la distribución por separado para cada plataforma.
+Android usa `AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS usa
+`AGENTICOS_TESTFLIGHT_ENABLED=true` y la configuración de firma descrita en
+[versiones de aplicaciones](desktop.md#installers-and-updates). Con
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, una versión que haya cambiado la app
+también va a la revisión de la App Store. Los builds normales de CI siguen activos.
 
 ## Iniciar sesión { #signing-in }
 
@@ -70,9 +81,11 @@ También funciona escribir la dirección del servidor e iniciar sesión. La sesi
 sobrevive a los reinicios, y la app se bloquea tras Face ID, Touch ID o la huella
 después de cinco minutos fuera.
 
-**Sesiones activas**, en Ajustes → Perfil, lista cada dispositivo con sesión
+**Sesiones activas**, en Ajustes → Cuenta y seguridad, lista cada dispositivo con sesión
 iniciada: «AgenticOS for iOS 0.2.0» para la app, el navegador en otro caso, y
 cuáles reciben push. Revocar una allí cierra la sesión de esa app al instante.
+
+Para eliminar una cuenta normal, abre **Ajustes → Cuenta y seguridad → Eliminar cuenta**. Confirma tu identidad si ha pasado un tiempo desde que iniciaste sesión.
 
 Si la conexión inicial o el regreso del inicio de sesión no termina de cargar
 en 30 segundos, la app vuelve al formulario del servidor con la dirección
@@ -80,6 +93,8 @@ guardada y un mensaje de conexión. Reintenta o escribe otra dirección. Una cop
 sin conexión que carga correctamente permanece abierta.
 
 ## Preparación de la conexión y servidores guardados { #connection-readiness-and-saved-servers }
+
+Desde el inicio de sesión o el registro, toca **Cambiar de servidor** para abrir las conexiones guardadas.
 
 Tras iniciar sesión, **Termina de configurar este teléfono** comprueba la cuenta,
 un agente publicado disponible, el bloqueo y las notificaciones. También se ofrece
@@ -92,7 +107,7 @@ notificaciones, un botón abre los ajustes del sistema; al volver se revisa el p
 **Ajustes → Aplicación móvil → Cambiar servidor** abre las conexiones guardadas.
 Asigna un nombre, escanea otro código o introduce una dirección. Se guardan hasta
 20 servidores. La dirección existente se migra automáticamente. Volver abre el
-panel con su sesión persistente. Las cookies y los datos sin conexión no se copian
+chat con su sesión persistente. Las cookies y los datos sin conexión no se copian
 entre orígenes; cerrar sesión o cambiar de cuenta sigue borrando su caché del
 dispositivo. Cada servidor debe tener un nombre de host diferente: los puertos no
 aíslan cookies. Quitar una entrada no borra los datos del navegador; cierra sesión
@@ -115,6 +130,8 @@ del icono de la app iOS.
 
 
 ## Privacidad de notificaciones { #notification-privacy }
+
+Las actividades en directo de aprobación muestran la acción y el agente que la solicita. Abre la solicitud para revisar los argumentos y decidir.
 
 Las preferencias del teléfono pertenecen al inicio de sesión actual. **Ajustes →
 Notificaciones** permite ocultar el texto; los ajustes del chat permiten silenciar
@@ -140,7 +157,8 @@ un permiso del sistema denegado. No se añade Firebase.
 | Un navegador, o la consola añadida a la pantalla de inicio | Web Push, con la clave propia del despliegue | Ajustes → Notificaciones |
 
 Las notificaciones de cada evento - correo, push - se eligen por evento en Ajustes
-→ Notificaciones. Una notificación abre su página a través del bloqueo de la app.
+→ Notificaciones, donde el encabezado de columna de un canal también lo activa o
+desactiva para todos los eventos a la vez. Una notificación abre su página a través del bloqueo de la app.
 
 El push registrado por un inicio de sesión se detiene cuando la sesión se revoca
 o caduca. Un token vinculado solo recibe mensajes si su sesión pertenece al
@@ -166,9 +184,11 @@ notificación permanente en Android - muestran lo que está en marcha para ti:
 - una llamada de voz en curso, con su reloj, que avisa cuando el agent pregunta
   algo.
 
-Los enlaces de actividad abren la cola de aprobaciones. Nunca aprueban ni
-rechazan una herramienta por sí solos: revisa los argumentos y decide en la app.
-Los enlaces antiguos de aprobación o rechazo también abren la revisión sin decidir.
+Después de desbloquear la app, **Revisar aprobación** abre esa solicitud en la
+cola. La app comprueba que sigue pendiente y muestra los argumentos. Elige
+Aprobar o Rechazar en la app. Si la solicitud ya no está disponible, cierra
+el aviso para volver a la lista. Los enlaces antiguos abren la cola sin tomar
+una decisión.
 
 **Widgets.** El widget de resumen cuenta las aprobaciones que te esperan y tus runs
 en curso, con la hora del recuento, y la parte del budget mensual de la
@@ -187,16 +207,41 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 
 ## Dentro de la app { #in-the-app }
 
-- **Un chat como una app de mensajería.** El `+` del campo de mensaje abre Cámara,
-  Fotos y Archivos, luego la entrada de voz y los comandos, la llamada, el modelo y
-  las aprobaciones. Al abrir el chat se ofrece una foto hecha hace un momento; solo
-  llegan al mensaje las fotos que tocas.
+- **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En iPhone y Android se abre directamente la opción elegida. Si falla, puedes volver a intentarlo sin perder el borrador. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
+- **Controles táctiles.** En pantallas estrechas, abre el menú de zoom del flujo de trabajo para ordenar el grafo. Los botones de mano, selección y ajuste de vista y las acciones de cada caso del conjunto de datos tienen zonas táctiles separadas.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
   con una vibración cuando soltar va a actuar.
 - **Las páginas se mueven como las del móvil.** Una página abierta entra desde el
   borde final y una a la que se vuelve, desde el inicial. Reducir el movimiento lo
   desactiva.
+- **Los elementos del propio móvil.** En el iPhone, la barra de estado, el
+  teclado y las hojas del sistema siguen el tema de la consola y no solo el del
+  móvil. Toca la barra de estado para volver arriba. El teclado se abre sin la
+  barra del navegador con anterior, siguiente y OK; arrastra la página para
+  ocultarlo.
+- **Un título que sigue a la vista.** Cuando el título de una página sube por
+  debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
+  bajo el dedo al cambiar.
+- **Menú deslizando.** Desliza el dedo hacia la derecha desde cerca del borde
+  izquierdo para abrir el menú y hacia la izquierda para cerrarlo. El menú
+  sigue al dedo y completa el movimiento si deslizas rápido o lo sueltas pasada
+  la mitad del recorrido. La bandeja de entrada, las aprobaciones, el lienzo de
+  workflows y el contenido desplazado en horizontal conservan sus propios gestos.
+- **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
+  vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
+  proveedores de IA y los modelos configurados en tu organización. El campo de
+  mensaje se abre después de aceptar, y la aceptación queda guardada en la
+  cuenta, así que una reinstalación o un segundo móvil no vuelven a preguntar.
+  Consulta la [protección de datos](data-protection.md#what-leaves-the-deployment).
+- **Denunciar y bloquear.** La bandera bajo un mensaje
+  [lo denuncia](governance.md#reported-messages) y puede bloquear a un
+  compañero.
+- **Botones redondos y hojas.** Los botones de la barra superior son redondos y
+  flotan sobre la página, y su borde aparece solo cuando la página pasa por
+  debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.
+  Toca la línea sobre una respuesta, como «Worked for 12s · 3 steps», para abrir
+  sus pasos en una hoja, sobre una línea de tiempo.
 
 El formulario de acceso y el chat se ajustan al área visible sobre el teclado,
 incluidas la barra de estado y la zona de gestos. Los controles táctiles mantienen
@@ -214,10 +259,13 @@ dashboard. La copia está sellada con una clave que ningún script puede leer y 
 borra al cerrar sesión o al cambiar de organización; una pestaña normal del
 navegador no guarda nada.
 
-Sin red, la consola muestra esa copia bajo un aviso que dice cuándo se guardó. Un
-mensaje escrito sin conexión espera sobre el campo de mensaje, sobrevive a cerrar
-la app y se envía cuando vuelve la conexión; uno que el servidor rechaza vuelve
-marcado «No enviado» con el motivo.
+Sin red, la consola muestra la copia guardada y la hora en que se guardó.
+Los mensajes de la cola se conservan al cerrar la app. El chat abierto envía
+los mensajes pendientes al recuperar la conexión. Pulsa **Ver cola** para
+consultar el número de mensajes de cada chat y abre los demás chats uno a uno
+para enviarlos. Puedes reanudar los envíos en pausa en el chat. Si el servidor
+rechaza un mensaje, se muestra «No enviado» con el motivo hasta que lo reenvíes
+o lo elimines.
 
 ## Instalar la consola en su lugar { #installing-the-console-instead }
 

@@ -19,8 +19,14 @@ import { ROUTES } from "@/lib/constants";
 import { setUrlParam } from "@/lib/utils";
 import type { RunSource, RunStatus } from "@/types/runs";
 
+/**
+ * The statuses a run ends in when it did not do its job: "What went wrong" as
+ * one choice in Activity, and what a summary counts as failed.
+ */
+export const PROBLEM_STATUSES: readonly RunStatus[] = ["failed", "budget_exceeded", "loop_stopped"];
+
 export interface RunFilters {
-  status: RunStatus | "all" | "problems";
+  status: RunStatus | "all" | "problems" | "partial" | "whole";
   surface: string;
   /** Conversations, an agent answering evals, or a platform agent at work. */
   source: RunSource | "all";
@@ -73,7 +79,7 @@ const TESTS = new Set(["only", "hide"]);
 const SOURCES = new Set(["conversation", "evaluation", "system"]);
 
 /** Activity's three tabs, in the order the strip draws them. */
-export const RUNS_TABS = ["runs", "approvals", "spend"] as const;
+export const RUNS_TABS = ["runs", "approvals", "rag", "spend"] as const;
 
 export type RunsTab = (typeof RUNS_TABS)[number];
 
@@ -87,8 +93,9 @@ export type RunsTab = (typeof RUNS_TABS)[number];
  * the reason {@link parseRunFilters} does: a pasted link naming a tab this build
  * renamed should still open the page.
  */
-export function parseRunsTab(param: string | null, canDecide: boolean): RunsTab {
+export function parseRunsTab(param: string | null, canDecide: boolean, canView = true): RunsTab {
   const tab = RUNS_TABS.find((name) => name === param?.trim()) ?? "runs";
+  if (tab === "rag" && !canView) return "runs";
   return tab === "approvals" && !canDecide ? "runs" : tab;
 }
 
@@ -173,4 +180,22 @@ export function runsHref(options: {
   if (options.period) params.set("period", formatPeriodParam(options.period));
   const query = params.toString();
   return query ? `${ROUTES.RUNS}?${query}` : ROUTES.RUNS;
+}
+
+/**
+ * What a status filter asks the API.
+ *
+ * `problems` is the three stopped statuses. `partial` is the completed runs whose
+ * answer is only partial and `whole` the ones that are not - a partial answer is a
+ * `completed` run on the wire, so neither is a status the API has.
+ */
+export function runStatusQuery(status: RunFilters["status"]): {
+  statuses?: RunStatus[];
+  partial?: boolean;
+} {
+  if (status === "all") return {};
+  if (status === "problems") return { statuses: [...PROBLEM_STATUSES] };
+  if (status === "partial") return { partial: true };
+  if (status === "whole") return { statuses: ["completed"], partial: false };
+  return { statuses: [status] };
 }

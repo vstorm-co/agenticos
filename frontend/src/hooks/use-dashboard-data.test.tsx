@@ -38,10 +38,20 @@ describe("useRecentFailures", () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(apiClient.get).toHaveBeenCalledWith("/runs", {
-      params: { status: "failed,budget_exceeded,loop_stopped", limit: "5" },
+      params: { status: "failed,budget_exceeded,loop_stopped", partial: "true", limit: "5" },
     });
     expect(result.current.failures).toHaveLength(1);
     expect(result.current.total).toBe(1);
+  });
+
+  it("also asks for the completed runs whose answer was only partial", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    renderHook(() => useRecentFailures(), { wrapper });
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    expect(vi.mocked(apiClient.get).mock.calls[0]?.[1]).toMatchObject({
+      params: { partial: "true" },
+    });
   });
 
   it("fetches nothing when the gate said no", () => {

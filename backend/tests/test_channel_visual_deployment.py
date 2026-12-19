@@ -120,6 +120,25 @@ def test_interactive_browser_has_only_proxy_egress_and_is_separate_from_renderer
         assert "browser" in services[runner]["networks"]
 
 
+def test_sandboxd_can_reach_a_registry_and_nothing_can_reach_it():
+    """Building a runtime fetches a registry token from inside `sandboxd`.
+
+    `data` is internal, so on that network alone every `docker buildx build`
+    failed on `lookup auth.docker.io` and no session could start on a host that
+    had not built the runtime before.
+    """
+    compose = yaml.safe_load((ROOT / "docker-compose-prod.yml").read_text())
+    services, networks = compose["services"], compose["networks"]
+    sandboxd = services["sandboxd"]
+    assert sandboxd["networks"] == ["data", "sandbox-egress"]
+    assert networks["data"]["internal"] is True
+    assert not networks["sandbox-egress"].get("internal")
+    assert not sandboxd.get("ports")
+    assert [
+        name for name, service in services.items() if "sandbox-egress" in service["networks"]
+    ] == ["sandboxd"]
+
+
 def test_interactive_browser_waits_for_a_working_proxy():
     services = yaml.safe_load((ROOT / "docker-compose-prod.yml").read_text())["services"]
     assert services["browser"]["depends_on"]["browser-egress"]["condition"] == "service_healthy"

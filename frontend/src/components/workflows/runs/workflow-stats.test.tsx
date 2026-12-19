@@ -190,7 +190,7 @@ describe("WorkflowStats", () => {
         <WorkflowStats workflowId="wf" />
       </CurrencyProvider>,
     );
-    expect(screen.getByText("PLN 0.0492+")).toBeVisible();
+    expect(screen.getByText("PLN 0.05+")).toBeVisible();
     expect(screen.getByText("PLN 2.00 of PLN 4.00 this month, test runs included")).toBeVisible();
     expect(screen.getByText("PLN 0.04")).toBeVisible();
 
@@ -200,7 +200,7 @@ describe("WorkflowStats", () => {
         <WorkflowStats workflowId="wf" />
       </CurrencyProvider>,
     );
-    expect(screen.getByText("PLN 0.0492+")).toBeVisible();
+    expect(screen.getByText("PLN 0.05+")).toBeVisible();
     expect(screen.getByText("PLN 2.00 of PLN 4.00 this month, test runs included")).toBeVisible();
     expect(state.stats.cost_usd).toBe(0.0123);
 
@@ -223,7 +223,7 @@ describe("WorkflowStats", () => {
     expect(screen.getByText("9 of 11 runs that ended")).toBeVisible();
     expect(screen.getByText("4.2 s")).toBeVisible();
     expect(screen.getByText("95 in 100 within 1 min 15 s")).toBeVisible();
-    expect(screen.getByText("$0.0123")).toBeVisible();
+    expect(screen.getAllByText("$0.01")[0]).toBeVisible();
     expect(screen.getByText("$0.50 this month, test runs included")).toBeVisible();
   });
 

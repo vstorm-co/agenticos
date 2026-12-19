@@ -23,9 +23,10 @@ export function activateTab(
   trigger: HTMLElement,
   { moveFocus = true }: { moveFocus?: boolean } = {},
 ): void {
-  // driver.js adds disclosure attributes to its highlighted tab. Its role still
-  // owns activation; treating those attributes as a popover leaves it inactive.
-  if (trigger.getAttribute("role") !== "tab" && trigger.hasAttribute("aria-expanded")) {
+  const isTab = trigger.getAttribute("role") === "tab";
+  // driver.js adds disclosure attributes to highlighted links and tabs. Links
+  // still need a click to open their section, even when marked as expanded.
+  if (!isTab && !trigger.matches("a[href]") && trigger.hasAttribute("aria-expanded")) {
     if (trigger.getAttribute("aria-expanded") !== "true") trigger.click();
     return;
   }
@@ -34,7 +35,7 @@ export function activateTab(
   // pressing one left the walk waiting out its timeout for a section that never
   // opened. driver.js marks a tab it highlights `aria-haspopup`, so the role, not
   // that attribute, says which this is.
-  if (trigger.getAttribute("role") !== "tab") {
+  if (!isTab) {
     trigger.click();
     return;
   }

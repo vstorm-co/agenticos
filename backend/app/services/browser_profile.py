@@ -302,7 +302,7 @@ async def _purge(db: AsyncSession, row: BrowserProfile, payload: ProfileState) -
     try:
         await SandboxdBrowser(payload.service_url, payload.session_id, payload.credential).purge()
     except BrowserAuthorizationError:
-        actor = AuthContext(user_id=None, organization_id=payload.organization_id, role="")
+        actor = AuthContext.anonymous(payload.organization_id)
         connection = await SandboxConnectionService(db).resolve_for_teardown(
             actor, payload.connection_id
         )

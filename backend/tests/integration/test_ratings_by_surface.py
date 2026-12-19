@@ -115,6 +115,29 @@ async def test_ratings_are_counted_per_surface_and_a_chat_rating_is_its_rater_s(
     assert any(row["surface"] == "slack" for row in everywhere["ratings_by_surface"])
 
 
+@pytest.mark.security
+async def test_comment_updates_only_the_author_s_current_downvote(db: AsyncSession) -> None:
+    organization, owner, agent = await _setup(db)
+    colleague = await _user(db)
+    await _rated(db, organization, agent, owner, surface="teams", rating=-1, owner=None)
+    vote = await db.scalar(select(MessageRating).where(MessageRating.user_id == owner.id))
+    assert vote is not None
+    assert not await rating_repo.comment_on_downvote(
+        db, message_id=vote.message_id, user_id=colleague.id, comment="Not my vote"
+    )
+    assert await rating_repo.comment_on_downvote(
+        db, message_id=vote.message_id, user_id=owner.id, comment="Incorrect number"
+    )
+    await db.refresh(vote)
+    assert vote.comment == "Incorrect number"
+    await rating_repo.update_rating(db, vote, new_rating=1)
+    assert not await rating_repo.comment_on_downvote(
+        db, message_id=vote.message_id, user_id=owner.id, comment="Old form"
+    )
+    await db.refresh(vote)
+    assert vote.rating == 1 and vote.comment is None
+
+
 async def test_a_person_s_recent_chats_with_a_bot_are_newest_first_and_titled(db) -> None:
     from app.db.models.channel_bot import ChannelBot
     from app.db.models.channel_identity import ChannelIdentity

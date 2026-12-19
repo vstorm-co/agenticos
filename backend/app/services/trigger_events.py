@@ -294,6 +294,26 @@ def event_matches(
     config: Mapping[str, Any],
 ) -> bool:
     """Whether a verified delivery passes the trigger's per-source filter."""
+    if source in {EventSource.SLACK.value, EventSource.TEAMS.value, EventSource.IMAP_MAIL.value}:
+        channels = config.get("channels") or []
+        if channels and payload.get("channel") not in channels:
+            return False
+        if config.get("mentions_only") and payload.get("mentions_me") is not True:
+            return False
+        if config.get("direct_only") and payload.get("direct_message") is not True:
+            return False
+        text = (
+            str(payload.get("text") or payload.get("body_text") or "")
+            + " "
+            + str(payload.get("subject") or "")
+        )
+        return not config.get("contains") or str(config["contains"]).casefold() in text.casefold()
+    if source == EventSource.ODOO.value:
+        return payload.get("product_id") == config.get("product_id")
+    if source == EventSource.GOOGLE_SHEETS.value:
+        return payload.get("spreadsheet_id") == config.get("spreadsheet_id") and payload.get(
+            "sheet_name"
+        ) == config.get("sheet_name", "Sheet1")
     if source == EventSource.GITHUB.value:
         return _github_matches(headers, payload, config)
     if source == EventSource.GMAIL.value:
@@ -321,12 +341,15 @@ def event_matches(
     return True
 
 
-def render_context(source: str, *, payload: Mapping[str, Any]) -> str:
+def render_context(
+    source: str, *, payload: Mapping[str, Any], config: Mapping[str, object] | None = None
+) -> str:
     """The event, rendered to the block appended to the trigger's prompt."""
     if source == EventSource.GITHUB.value:
         return _github_context(payload)
     if source == EventSource.GMAIL.value:
-        return clean_text(_gmail_context(payload))
+        limit = GmailTriggerConfig.model_validate(config or {}).body_limit
+        return clean_text(_gmail_context(payload, limit))
     if source == EventSource.OUTLOOK.value:
         return clean_text(_outlook_context(payload))
     if source == EventSource.HUBSPOT.value:
@@ -526,7 +549,7 @@ def _outlook_matches(payload: Mapping[str, Any], config: Mapping[str, Any]) -> b
     return parsed.category.casefold() in categories
 
 
-def _clip(text: str) -> str:
+def _clip(text: str, limit: int = _CONTEXT_LIMIT) -> str:
     """A free-text field, truncated so one paste cannot dominate the run's message.
 
     A GitHub issue body runs to 65,536 characters and its author is anyone who can
@@ -535,8 +558,8 @@ def _clip(text: str) -> str:
     but the cap keeps a single delivery from filling the fired run's prompt with
     text nobody chose to send - the same reason the generic webhook is clipped.
     """
-    if len(text) > _CONTEXT_LIMIT:
-        return text[:_CONTEXT_LIMIT] + "\n… (truncated)"
+    if len(text) > limit:
+        return text[:limit] + "\n… (truncated)"
     return text
 
 
@@ -619,14 +642,14 @@ def _thread_lines(payload: Mapping[str, Any]) -> list[str]:
     return lines
 
 
-def _gmail_context(payload: Mapping[str, Any]) -> str:
+def _gmail_context(payload: Mapping[str, Any], limit: int) -> str:
     lines = [
         "An email arrived.",
         f"From: {payload.get('from', '')}",
         f"Subject: {payload.get('subject', '')}",
         *_thread_lines(payload),
     ]
-    body = _clip(str(payload.get("body") or payload.get("text") or ""))
+    body = _clip(str(payload.get("body") or payload.get("text") or ""), limit)
     return ("\n".join(lines) + f"\n\n{body}").strip()
 
 

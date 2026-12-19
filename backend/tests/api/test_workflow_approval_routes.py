@@ -16,6 +16,7 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.config import settings
+from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.workflow_approval import WorkflowApprovalStatus
 from app.main import app
@@ -118,6 +119,15 @@ async def test_the_callers_own_queue_is_asked_for_by_name(service: MagicMock):
     assert service.queue.await_args.kwargs["decidable"] is True
 
 
+async def test_one_runs_requests_are_asked_for_by_its_id(service: MagicMock):
+    run_id = uuid.uuid4()
+    for open_client in _client_for(OrgRoleName.OPERATOR, service):
+        async with open_client() as http:
+            response = await http.get(_url(), params={"workflow_run_id": str(run_id)})
+    assert response.status_code == 200
+    assert service.queue.await_args.kwargs["workflow_run_id"] == run_id
+
+
 async def test_the_record_is_read_newest_first_within_a_window(service: MagicMock):
     for open_client in _client_for(OrgRoleName.OPERATOR, service):
         async with open_client() as http:
@@ -188,16 +198,19 @@ async def test_an_empty_or_oversized_edit_is_refused(service: MagicMock, final: 
     service.decide.assert_not_awaited()
 
 
-async def test_a_member_who_does_not_decide_approvals_is_refused(service: MagicMock):
+async def test_a_members_approval_access_is_resolved_by_the_service(service: MagicMock):
+    service.queue.return_value = WorkflowApprovalList(items=[], total=0)
+    service.decide.side_effect = AuthorizationError(message="This request was not assigned to you")
     for open_client in _client_for(OrgRoleName.VIEWER, service):
         async with open_client() as http:
             listed = await http.get(_url())
             decided = await http.post(
                 _url(f"/{uuid.uuid4()}"), json={"approved": True, "final": "x"}
             )
-    assert (listed.status_code, decided.status_code) == (403, 403)
-    service.queue.assert_not_awaited()
-    service.decide.assert_not_awaited()
+    assert (listed.status_code, decided.status_code) == (200, 403)
+    assert listed.json() == {"items": [], "total": 0}
+    service.queue.assert_awaited_once()
+    service.decide.assert_awaited_once()
 
 
 async def test_the_query_names_are_from_and_to(service: MagicMock):

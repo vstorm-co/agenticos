@@ -474,7 +474,7 @@ describe("walking the run's conversation from the detail", () => {
         (_, element) => element?.tagName === "DD" && element.textContent === "1,000 → 100",
       ),
     ).toBeVisible();
-    expect(screen.getAllByText("$1.0000").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("$1.00").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Orchestrator")).toBeVisible();
   });
 });

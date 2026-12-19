@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe("useTableTriggers", () => {
-  it("lists a table's triggers, pauses and resumes one, and refreshes after each", async () => {
+  it("lists a table's triggers, pauses and resumes one quietly, and refreshes after each", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "t1" }] });
     vi.mocked(apiClient.patch)
       .mockResolvedValueOnce({ id: "t1", is_active: false })
@@ -42,9 +42,9 @@ describe("useTableTriggers", () => {
     await waitFor(() => expect(result.current.triggers).toEqual([{ id: "t1" }]));
     await result.current.setActive.mutateAsync({ id: "t1", active: false });
     expect(apiClient.patch).toHaveBeenCalledWith("/tables/tbl/triggers/t1", { is_active: false });
-    expect(toastSuccess).toHaveBeenLastCalledWith("Trigger paused");
     await result.current.setActive.mutateAsync({ id: "t1", active: true });
-    expect(toastSuccess).toHaveBeenLastCalledWith("Trigger resumed");
+    // The switch shows the new state; a toast saying it again was noise.
+    expect(toastSuccess).not.toHaveBeenCalled();
 
     await waitFor(() => expect(apiClient.get).toHaveBeenCalledTimes(3));
   });

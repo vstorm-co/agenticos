@@ -7,6 +7,7 @@ messages are written for the person reading them; `details` carries the ids and
 numbers a program needs and never a row or the caller's own values.
 """
 
+from collections.abc import Mapping
 from typing import Any, Literal
 from uuid import UUID
 
@@ -20,9 +21,16 @@ class InvalidRecordError(ValidationError):
     message = "The record does not match the table's schema"
     code = "INVALID_RECORD"
 
-    def __init__(self, problems: list[tuple[str, str]]) -> None:
+    def __init__(
+        self, problems: list[tuple[str, str]], *, names: Mapping[str, str] | None = None
+    ) -> None:
+        """`names` reads a problem's field as its column's label in the message, the
+        sentence a person sees; `details` keeps the field paths a program reads."""
+        known = names or {}
         super().__init__(
-            message="; ".join(f"{field}: {message}" for field, message in problems),
+            message="; ".join(
+                f"{known.get(field, field)}: {message}" for field, message in problems
+            ),
             details={"fields": named_field_problems(problems, root="")},
         )
 
@@ -105,6 +113,24 @@ class SchemaVersionConflictError(AppException):
         )
 
 
+class LossesChangedError(AppException):
+    """The values a type change would empty are not the ones its preview showed (409).
+
+    Nothing was written. Someone wrote the column since the preview, so emptying
+    what is there now would take values the person never saw; preview again.
+    """
+
+    message = (
+        "The values this change would empty changed since you previewed it. "
+        "Check the preview again before confirming."
+    )
+    code = "TYPE_CHANGE_LOSSES_CHANGED"
+    status_code = 409
+
+    def __init__(self, column_ids: list[str]) -> None:
+        super().__init__(details={"columns": column_ids})
+
+
 class SchemaDependencyError(AppException):
     """Something still depends on what the change would remove (409)."""
 
@@ -150,7 +176,7 @@ class IdempotencyResultPurgedError(AppException):
         )
 
 
-Quota = Literal["tables", "records", "record_bytes", "storage_bytes"]
+Quota = Literal["tables", "records", "record_bytes", "storage_bytes", "import_bytes"]
 """Which ceiling a write ran into. Stable: a client branches on it."""
 
 

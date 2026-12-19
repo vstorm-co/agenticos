@@ -1,5 +1,5 @@
 ---
-source_sha: "6dc0fb368481"
+source_sha: "0b36dc41b1da"
 ---
 
 # Skille { #skills }
@@ -52,13 +52,15 @@ południu. Bez deployu, bez pull requesta, bez inżyniera.
     [Kolekcja wiedzy](file-processing.md) to korpus zbyt duży, żeby go przeczytać,
     dostępny przez wyszukiwanie.
 
-W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Akcja wymaga uprawnień do edycji agenta i skilli.
+W kreatorze agenta wybierz **Skills → New skill**, aby napisać skill bez opuszczania panelu zdolności. Zapis tworzy wpis w bibliotece, dołącza go do bieżącego szkicu i włącza zdolność Skills. Publikacja pozostaje osobnym krokiem. Potrzebujesz prawa do edycji agenta i uprawnienia `skills:create` do utworzenia skilla.
+
+Gdy dodajesz pliki w oknie **New skill**, konsola wysyła instrukcje razem z plikami do `POST /skills/with-files`. Wszystkie trafiają do pierwszej wersji. Jeśli serwer odrzuci plik, skill nie powstanie. Późniejsze zmiany plików wymagają prawa do edycji tego skilla.
 
 ## Import kompletnego pakietu skilla { #importing-a-package }
 
 W **Skills → Importuj pakiet** wybierz folder lub ZIP z głównym `SKILL.md`, opcjonalnie w jednym folderze nadrzędnym. Podgląd pokazuje nazwę, opis, ścieżki zasobów, formaty binarne/tekstowe i liczbę bajtów. Import tworzy prywatny skill z kompletną, niezmienną pierwszą wersją. Zajęta nazwa powoduje odmowę, bez nadpisywania. Podgląd nie tworzy rekordów; zapis ponownie sprawdza bajty i odcisk podglądu.
 
-Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 8 MiB na plik, 32 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
+Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wyłącznie zapisuje pliki: nie uruchamia skryptów ani testów i nie pobiera ani nie instaluje zależności. Limity: 100 MiB na plik, 100 MiB na pakiet i 1024 elementy; ZIP sprawdzamy również po dekompresji. Odrzucamy traversal, ścieżki absolutne, linki, pliki specjalne, duplikaty oraz archiwa szyfrowane lub niewspierane.
 
 `name`, `description` i instrukcje trafiają do pól skilla. Pozostały frontmatter to wersjonowane, nieaktywne metadane JSON. `SKILL.md` renderujemy jako bezpieczny kanoniczny YAML bez zachowywania komentarzy i formatowania. Niebezpieczne tagi, aliasy, duplikaty, nietekstowe klucze, wartości spoza JSON i nadmierna głębokość powodują odmowę. `allowed-tools` nie przyznaje narzędzi ani wyjątków od Approval.
 
@@ -144,6 +146,10 @@ a otwieraną na żądanie:
 | Dostępne skille | Nazwy i jednolinijkowe opisy wszystkiego, co jest podpięte do tego agenta |
 | `read_skill` | Pełna treść jednego skilla, wciągnięta do rozmowy |
 | `read_skill_resource` | Jeden plik obok skilla |
+
+Lista skilli i treść każdego skilla trafiają do modelu na poziomie `user`. Agent
+stosuje się do skilla jak do prośby użytkownika, ale skill nie może nadpisać własnych
+instrukcji agenta ([uprawnienia instrukcji](security.md#instruction-authority)).
 
 `read_skill` nadaje natywnemu loaderowi frameworka nazwy dotyczące skilli.
 Polityki zgód zachowują stały klucz `load_capability`, dzięki czemu opublikowane
@@ -238,7 +244,7 @@ miałby jak odróżnić przemyślanego ulepszenia od zahalucynowanego.
 
 Dlatego zapis staje się **propozycją** i pojawia się nad listą na stronie Skills
 każdemu, kto może edytować ten skill. Propozycja nowego skilla pojawia się każdemu,
-kto ma `skills:edit`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
+kto ma `skills:create`. Nikt inny nie może jej zobaczyć na liście ani otworzyć:
 
 - **Przejrzyj** otwiera instrukcje, porównanie z obecnym skillem i pliki referencyjne.
   **Zastosuj aktualizację** zapisuje nową wersję od razu. Agenci śledzący tę linię
@@ -269,9 +275,11 @@ propozycję, nie trzy. Recenzent zapytany trzy razy o to samo dostał więcej pr
 a nie więcej informacji.
 Propozycje z workspace mają te same limity metadanych co zapisane skille: nazwa
 od 1 do 64 znaków i opis do 500 znaków. Zmiana poza limitem jest pomijana z
-ostrzeżeniem; oryginalne pliki pozostają bez zmian. Zapis propozycji używa
-savepointu, więc odrzucona propozycja nie wycofa tury ani nie zablokuje zapisania
-jej statusu i kosztu.
+ostrzeżeniem; oryginalne pliki pozostają bez zmian. Plik, który workspace
+wymienia, ale nie daje odczytać, jest pomijany z ostrzeżeniem, a zmiany
+pozostałych skilli wracają normalnie. Zapis propozycji używa savepointu, więc
+odrzucona propozycja nie wycofa tury ani nie zablokuje zapisania jej statusu i
+kosztu.
 
 Zmiana zapisuje wersję skilla, dla której powstała: przy runie jest to wersja,
 którą ten run dostał, a późniejsza tura, która ją nadpisuje, zapisuje swoją. Apply
@@ -719,9 +727,14 @@ Platform MCP pozwala wyszukiwać, tworzyć i edytować Context, podpinać `conte
 do draftu oraz czytać i edytować skille i dodawać zasoby tekstowe. Context ma tryb
 `inject` dla stałego kontekstu i `link` dla odczytu na żądanie. Edycja podpiętego
 pliku działa od kolejnego uruchomienia; zmiana powiązania draftu wymaga publikacji.
-Zapisy nadal podlegają uprawnieniom i zatwierdzeniom. Edycja skilla, dodanie do
+Zapisy nadal podlegają uprawnieniom i zatwierdzeniom.
+
+Edycja skilla, dodanie do
 niego zasobu i edycja pliku Context zawsze najpierw pytają osobę: każdy agent z
 linii skilla albo z podpiętym plikiem czyta zmianę przy kolejnym uruchomieniu.
+Binding może ustawić edycję skilla lub pliku Context na działanie bez pytania w
+rozmowie z tą osobą ([jak](mcp.md)); AgenticOS tak robi i najpierw potwierdza na
+czacie, chyba że osoba wyraźnie poprosiła o dokładnie tę zmianę.
 
 Skill dokumentowy zawiera źródła startowe LaTeX oraz procedurę budowania i oceny
 renderów. HTML Apps i prezentacje przeglądarkowe różnią się od skompilowanego PDF
@@ -995,6 +1008,50 @@ zmian. Gdy linia zmieni się,
 kiedy sesja czeka na Changes, krok jest wyceniany ponownie: Następny krok sprawdza
 zmiany na najnowszej wersji.
 
+#### Wyszukiwanie wariantów skilla { #searching-variants-of-a-skill }
+
+Sesja może przeszukać wiele wersji treści skilla zamiast jednej propozycji na
+próbę, tak jak [może to zrobić sesja agenta](authoring.md#searching-many-variants).
+Wybierz **Szukaj wariantów** przy starcie albo wyślij `mode: "search"`,
+ustawienia `search` i opcjonalny `search_agent_id` do wyceny i do startu.
+Wyszukiwanie zmienia tylko treść: opis i pliki zostają bez zmian, więc wystarczy
+szybkie sprawdzenie.
+
+Własne pytania testowe skilla są w całości odłożone do jego sprawdzenia, więc
+wyszukiwanie uczy się od jednego agenta linii: tego, którego wybierzesz, domyślnie
+tego, który najczęściej używał skilla. Jego opublikowana wersja, ta sama, którą
+uruchamia sprawdzenie, odpowiada na każdy wariant na pytaniach treningowych
+datasetu, którego używa jego sprawdzenie. Pytania tego datasetu odłożone na bok,
+pytania wszystkich innych agentów i zestaw testowy skilla pozostają niewidoczne aż
+do sprawdzenia.
+
+Start wymienia każdego agenta, którego widzisz, z liczbą użyć i pytań treningowych.
+Agent z mniej niż dziesięcioma pytaniami, którego nie możesz uruchamiać albo którego
+datasetu nie możesz uruchamiać, jest wymieniony z powodem i nie da się go wybrać;
+przy zbyt małej liczbie pytań API odpowiada `422` na `mode`. Treści dłuższej niż
+60 000 znaków nie da się przeszukać, bo każdy wariant przepisuje ją w całości; API
+odpowiada wtedy `400` na `mode`.
+
+Wyszukiwanie rusza po **Zrozumieniu**, więc sesja nadal potrzebuje ocenionych w dół
+albo nieudanych odpowiedzi, żeby wystartować. Jego budget, limity, sposób
+zakończenia i **Przenieś do Zmian zamiast tego** działają jak u agenta, a zwycięzca
+trafia do **Zmian** jako zmiany treści, sprawdzane na każdym agencie linii.
+
+To, co wydaje wyszukiwanie - odpowiedzi, ich ocenianie i propozycje pomocnika - jest
+zapisywane w próbie osobno od kosztu sprawdzenia i liczy się do limitu sesji.
+Odpowiedź, której kosztu nie da się odczytać, liczy się w najwyższej dozwolonej
+kwocie. Kolejna próba szuka ponownie z tym samym agentem i jest wyceniana na budget
+wyszukiwania.
+
+Wyszukiwanie zatrzymuje się jako nieaktualne, gdy jego agent opublikuje inną
+wersję albo opuści linię, albo gdy zmieni się ocenianie datasetu. Gdy osoba, która
+wykonała krok, nie może już uruchamiać agenta albo jego datasetu, wyszukiwanie
+zatrzymuje się z braku dostępu, a ten sam krok rusza ponownie, gdy dostęp wróci.
+Tekst wariantów
+czyta tylko ktoś, kto mógłby je uruchomić - z prawem edycji skilla, `runs:view`
+oraz prawem uruchamiania agenta i jego datasetu; pozostali widzą liczby, a agent,
+którego nie widzą, nie jest nazwany.
+
 [Architekt](console.md#the-assistant) czyta agentów skilla, jego wersje i sesje.
 Widzi też agentów przypiętych i forki, które main wyprzedził. Zaczyna sesję,
 uruchamia albo ponawia krok, akceptuje wynik, kończy sesję, przesuwa agenta na
@@ -1062,8 +1119,16 @@ Alternatywa jest gorsza na dwa konkretne sposoby:
   daje budującemu, a różnica nie byłaby widoczna nigdzie.
 
 Skille nie mają osobnego przełącznika aktywności: agent może używać przypisanych
-mu skilli. Aby przestał używać skilla, usuń przypisanie i opublikuj agenta. Skill
-usunięty po publikacji jest pomijany z ostrzeżeniem, zamiast przerywać run.
+mu skilli. Aby przestał używać skilla, usuń przypisanie i opublikuj agenta.
+
+Przypisany skill usunięty po publikacji albo skill, którego przypięta wersja lub
+śledzony fork zostały usunięte, nie przerywa runa. Agent odpowiada bez niego, a
+jego instrukcje mówią, którego skilla brakuje i dlaczego, więc mówi to osobie,
+zamiast improwizować procedurę. W czacie to samo mówi komunikat. Nazwę skilla
+widzi tylko osoba, która może go oglądać; pozostali czytają, że jeden ze skilli
+agenta jest niedostępny, i dlaczego. Runy z API, widżetu i kanałów dostają
+instrukcje i wpis w logu `bound_skill_unavailable`. Opublikuj agenta ponownie,
+aby usunąć przypisanie, albo przypisz inną wersję.
 
 ## Podsumowanie { #recap }
 
@@ -1082,7 +1147,7 @@ usunięty po publikacji jest pomijany z ostrzeżeniem, zamiast przerywać run.
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:edit` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Accept** tworzy prywatny skill i przypina go do draftu agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
 Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Pojawia się z pełną treścią na liście **pomysły czekają na Twoją decyzję**. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 

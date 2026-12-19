@@ -1,5 +1,5 @@
 ---
-source_sha: "d5f5be95ac2f"
+source_sha: "687510422f79"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -40,7 +40,9 @@ ostatnich 30 dni:
   guardrail;
 - odpowiedzi ocenione pozytywnie, jako kontrast.
 
-Udany run bez oceny nie mówi niczego i nie jest czytany. Nie jest też czytany
+[Późniejszy wynik](#outcomes) liczy się jak ocena: `bad` razem z odpowiedziami
+ocenionymi negatywnie, z etykietą i notatką czytanymi jako ich komentarz, `good`
+jako kontrast. Udany run bez oceny nie mówi niczego i nie jest czytany. Nie jest też czytany
 test z panelu testowego Buildera ani run delegata.
 
 Wbudowany asystent nie ma narzędzi. Agent pomocniczy wybrany w jego miejsce może
@@ -56,6 +58,24 @@ Gdy do przeczytania jest więcej, niż mieści jedno zapytanie, runy są najpier
 czytane grupami, a sugestie powstają z tego, co pokazała każda grupa.
 
 Jeśli konto osoby będącej źródłem danych zostanie usunięte podczas pracy modelu, cały wygenerowany wynik jest odrzucany, łącznie z podsumowaniami, proponowaną treścią i zapisem wejścia oraz wyjścia modelu pomocnika. Żądanie kończy się błędem z wyjaśnieniem; można uruchomić je ponownie na aktualnych danych. Poniesione koszty pozostają zapisane.
+
+### Wyniki zgłaszane później { #outcomes }
+
+To, czy odpowiedź zadziałała, często wiadomo dopiero po runie: klient odpisał,
+umowa została podpisana, mail wrócił. Zgłoś to przez
+`POST /runs/{run_id}/outcomes` - `label` taki jak `deal_won`, `verdict` równy
+`good`, `bad` albo `neutral` i opcjonalnie `value`, `note` oraz chwilę, w której
+się wydarzyło - albo pozwól agentowi zgłosić to narzędziem platformy
+`report_run_outcome`. Oba wymagają `runs:view` i `agents:run`, więc klucz tylko do
+odczytu nie zapisze dowodów, a run, który jeszcze trwa, jest odrzucany. Ponowne
+zgłoszenie tej samej etykiety ją zastępuje, więc system, który ponawia wywołanie, nie
+liczy się dwa razy; run mieści najwyżej 20 etykiet.
+
+Wynik `bad` jest potem czytany tutaj, a przypadek zachowany z tej odpowiedzi
+przez **Dodaj do datasetu** bierze go jako notatkę, gdy nikt nie skomentował
+odpowiedzi; ewaluacje tego datasetu mierzą się z nim. Szczegóły runu w Aktywności
+pokazują jego wyniki. Notatka to słowa zgłaszającego: jego eksport danych ją
+zawiera, a usunięcie tej osoby czyści ją wszędzie, gdzie ją skopiowano.
 
 ### Każdy cytat jest sprawdzany { #every-quote-is-checked }
 
@@ -215,7 +235,7 @@ serwera MCP, do którego się odnosi, nigdy przez identyfikator.
 | Model | Zmienić profil modelu |
 | Ustawienia modelu | Ustawić temperaturę, top-p, maksymalną liczbę tokenów, timeout albo równoległe wywołania narzędzi |
 | Limit kroków | Ustawić `max_steps` |
-| Capabilities | Dodać albo usunąć jedną albo zmienić jej ustawienia - tylko tam, gdzie ustawienia dotyczą wyłącznie jakości, na przykład ile wiedzy pobrać albo kiedy kompaktować; ustawienia, które sięgają do URL-a, domeny, połączenia, dostawcy albo danych osobowych, nigdy się nie zmieniają, a Subagents nigdy nie są dodawane ani przekonfigurowywane. Capability, której narzędzia sięgają poza wdrożenie - do sieci, przeglądarki albo pulpitu, kanału komunikacji albo telefonu, podłączonej usługi, sandboxa, workflowu albo innego agenta - nigdy nie jest dodawana. Zabezpieczenie - Guardrails - można tylko dodać: nigdy usunąć ani zmienić jego ustawień, niezależnie od tego, jak nazywa je sugestia |
+| Capabilities | Dodać albo usunąć jedną albo zmienić jej ustawienia - tylko tam, gdzie ustawienia dotyczą wyłącznie jakości, na przykład ile wiedzy pobrać albo kiedy kompaktować; ustawienia, które sięgają do URL-a, domeny, połączenia, dostawcy albo danych osobowych, nigdy się nie zmieniają, a Subagents nigdy nie są dodawane ani przekonfigurowywane. Capability, której narzędzia sięgają poza wdrożenie - do sieci, przeglądarki albo pulpitu, kanału komunikacji albo telefonu, podłączonej usługi, natywnego konta takiego jak Gmail lub Teams, sandboxa, workflowu albo innego agenta - nigdy nie jest dodawana. Zabezpieczenie - Guardrails - można tylko dodać: nigdy usunąć ani zmienić jego ustawień, niezależnie od tego, jak nazywa je sugestia |
 | Zatwierdzanie | Sprawić, że capability albo jedno z jej narzędzi najpierw pyta |
 | Specjaliści | Przepisać opis wbudowanego [specjalisty](reference/capabilities.md#delegation) |
 | Bazy wiedzy | Podpiąć albo odpiąć jedną |
@@ -325,7 +345,7 @@ zmianie skilla tak samo jak przy pliku.
 
 ## Opisanie nowego agenta { #describing-a-new-agent }
 
-Przycisk **Utwórz z Architect** w stopce dialogu otwiera widget [Architekta](console.md#the-assistant), bez wysyłania promptu i tworzenia agenta. Opisz potrzeby w tej rozmowie; Architekt pyta przed utworzeniem zwykłej wersji roboczej.
+Przycisk **Utwórz z AgenticOS** w stopce dialogu otwiera nowy czat z AgenticOS z prośbą o zbudowanie agenta wpisaną w pole wiadomości, niczego nie wysyłając. Opisz potrzeby w tej rozmowie; AgenticOS pyta przed utworzeniem zwykłej wersji roboczej. **Zrób z tego agenta** i **Zrób z tego skill** pod turą czatu oraz karty agentów w sugestiach i propozycjach konfiguracji otwierają taki sam czat z wpisaną prośbą.
 
 ## Koszt i budżet { #cost-and-budget }
 
@@ -620,18 +640,21 @@ wlicza się do jego wydatków. Wyszukiwanie bez postępu przez godzinę kończy 
 błędem `stalled` i można je ponowić.
 
 Domyślnie warianty ocenia sędzia datasetu na własnym modelu;
-`grading_model_profile_id` ocenia je zamiast tego na tańszym albo lokalnym
-modelu. Sprawdzenie po **Zmianach** zawsze ocenia sędzia datasetu. Odpowiedzi
-wariantów nie są ewaluacjami: nie pojawiają się ani na karcie **Ewaluacje**, ani w
-porównaniach, a sesja pokazuje, ile kosztowały. Zadania wyszukiwania działają po
-jednym naraz w organizacji i nie zajmują miejsc ewaluacji. Wyszukiwanie treści
-skilla nie jest jeszcze dostępne.
+`grading_model_profile_id` ocenia je zamiast tego na tańszym albo lokalnym modelu.
+Sprawdzenie po **Zmianach** zawsze ocenia sędzia datasetu. Odpowiedzi wariantów nie
+są ewaluacjami: nie pojawiają się ani na karcie **Ewaluacje**, ani w porównaniach, a
+sesja pokazuje, ile kosztowały.
+
+Zadania wyszukiwania działają po jednym naraz w organizacji i nie zajmują miejsc
+ewaluacji, a wyszukiwanie skilla dzieli to samo jedno miejsce. Treść skilla
+przeszukuje się tak samo, a odpowiada jeden agent jego linii: zobacz [Wyszukiwanie
+wariantów skilla](skills.md#searching-variants-of-a-skill).
 
 ### Propozycja nowego skilla { #proposing-a-new-skill }
 
 Asystent może zaproponować **Warto utworzyć skill**, gdy procedura występuje w co najmniej trzech różnych odpowiedziach stanowiących materiał źródłowy. Każdy cytat musi występować w samej odpowiedzi; komentarze czytelników nie dowodzą powtarzającej się procedury. Karta pokazuje nazwę, opis, pełną treść, uzasadnienie i zweryfikowane cytaty. Ewaluacja przypina tymczasowy skill tylko do kandydata: nie tworzy rekordu skilla ani opublikowanej wersji.
 
-**Accept** tworzy prywatny skill i przypina go do wersji roboczej agenta w jednej transakcji. Wymaga `skills:edit` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
+**Accept** tworzy prywatny skill i przypina go do wersji roboczej agenta w jednej transakcji. Wymaga `skills:create` oraz edycji agenta. Bez uprawnienia tworzenia można czytać i sprawdzać propozycję, ale wyłączone Accept wyjaśnia powód. **Dismiss** niczego nie tworzy. **Undo** usuwa przypięcie i zachowuje niezależny skill; kolejna akceptacja wykorzystuje go ponownie tylko wtedy, gdy nazwa i treść nadal pasują. Skill zawiera instrukcje i nie nadaje dostępu do narzędzi. Dodatkowy dostęp wymaga osobnych propozycji sprawdzanych przez politykę, z zatwierdzaniem narzędzi zapisujących.
 
 Procedura z mniej niż trzech różnych odpowiedzi nie trafia do sugestii. Czeka w zakładce **Do decyzji**, w grupie Nowe skille, z pełną treścią. **Odrzuć** przenosi go do **Zdecydowane**, a Cofnij przywraca. **Create skill** otwiera podgląd: nazwę, opis i treść można edytować, a ostrzeżenie mówi, na ilu odpowiedziach się opiera. **Create skill** w podglądzie tworzy skill w bibliotece i przypina go do wersji roboczej agenta, nigdy do opublikowanej wersji. Wymaga tych samych uprawnień co Accept i nie wywołuje modelu. Drugie kliknięcie zwraca już utworzony skill.
 

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Input, Label, Switch } from "@/components/ui";
+import { ContextHelp } from "@/components/ui/context-help";
 import type { CodeModeSpec } from "@/types/agents";
 
 /** The defaults the server applies to an agent that never set them. */
@@ -27,18 +28,15 @@ export function CodeModeField({
   const mode = value ?? CODE_MODE_DEFAULTS;
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <Label htmlFor="code-mode">{t("codeMode")}</Label>
-          <p id="code-mode-hint" className="text-muted-foreground mt-1 text-xs">
-            {t("codeModeHint")}
-          </p>
+          <ContextHelp>{t("codeModeHint")}</ContextHelp>
         </div>
         <Switch
           id="code-mode"
           checked={mode.enabled}
           disabled={disabled}
-          aria-describedby="code-mode-hint"
           onCheckedChange={(enabled) => onChange({ ...mode, enabled })}
         />
       </div>

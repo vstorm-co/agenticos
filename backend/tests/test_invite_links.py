@@ -18,7 +18,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
-from app.core.exceptions import AuthenticationError, AuthorizationError, BadRequestError
+from app.core.exceptions import AuthorizationError, BadRequestError
+from app.core.permissions import AuthContext
 from app.db.models.organization import InvitationStatus, OrgRole
 from app.schemas.organization import InvitationCreate, InviteLinkCreate
 from app.services.invitation import InvitationService
@@ -26,16 +27,14 @@ from app.services.invitation import InvitationService
 MODULE = "app.services.invitation"
 
 
+def _ctx(*, role: str = OrgRole.OWNER.value) -> AuthContext:
+    return AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=role)
+
+
 @pytest.fixture(autouse=True)
 def _no_trail(monkeypatch: pytest.MonkeyPatch) -> None:
     """Minting and accepting a link are audited in the session's transaction, which a mock has not."""
     monkeypatch.setattr(f"{MODULE}.record_audit", AsyncMock())
-
-
-def _member(role: str = OrgRole.OWNER.value):
-    member = MagicMock()
-    member.role = role
-    return member
 
 
 def _link(**overrides):
@@ -65,14 +64,14 @@ class TestMinting:
     @pytest.mark.anyio
     async def test_an_owner_can_mint_one(self):
         created = _link()
+        ctx = _ctx()
         with (
-            patch(f"{MODULE}.member_repo.get", new=AsyncMock(return_value=_member())),
             patch(
                 f"{MODULE}.invitation_repo.create", new=AsyncMock(return_value=created)
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, uuid.uuid4(), max_uses=10
+                ctx.organization_id, OrgRole.MEMBER.value, ctx, max_uses=10
             )
 
         # No address: that is what makes the row a link rather than an invitation.
@@ -81,46 +80,36 @@ class TestMinting:
 
     @pytest.mark.anyio
     async def test_a_member_cannot_mint_one(self):
-        with (
-            patch(
-                f"{MODULE}.member_repo.get",
-                new=AsyncMock(return_value=_member(OrgRole.MEMBER.value)),
-            ),
-            pytest.raises(AuthorizationError),
-        ):
+        ctx = _ctx(role=OrgRole.MEMBER.value)
+        with pytest.raises(AuthorizationError):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.MEMBER.value, uuid.uuid4()
+                ctx.organization_id, OrgRole.MEMBER.value, ctx
             )
 
     @pytest.mark.anyio
     async def test_an_admin_cannot_mint_a_link_above_their_own_ceiling(self):
         """Otherwise the link is a way around the ceiling rather than a shortcut
         to it: an Admin who may only invite Members could mint an Owner link."""
-        with (
-            patch(
-                f"{MODULE}.member_repo.get",
-                new=AsyncMock(return_value=_member(OrgRole.ADMIN.value)),
-            ),
-            pytest.raises(AuthorizationError),
-        ):
+        ctx = _ctx(role=OrgRole.ADMIN.value)
+        with pytest.raises(AuthorizationError):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(), OrgRole.OWNER.value, uuid.uuid4()
+                ctx.organization_id, OrgRole.OWNER.value, ctx
             )
 
     @pytest.mark.anyio
     async def test_the_domain_is_stored_without_its_at_sign(self):
         """Somebody will type "@acme.com", and a stored "@acme.com" would never
         match an address ending in "@acme.com"."""
+        ctx = _ctx()
         with (
-            patch(f"{MODULE}.member_repo.get", new=AsyncMock(return_value=_member())),
             patch(
                 f"{MODULE}.invitation_repo.create", new=AsyncMock(return_value=_link())
             ) as create,
         ):
             await InvitationService(MagicMock()).create_link(
-                uuid.uuid4(),
+                ctx.organization_id,
                 OrgRole.MEMBER.value,
-                uuid.uuid4(),
+                ctx,
                 email_domain="@Acme.COM",
             )
 
@@ -203,9 +192,11 @@ class TestAccepting:
         with (
             patch(f"{MODULE}.invitation_repo.get_by_token", new=AsyncMock(return_value=invite)),
             patch(f"{MODULE}.user_repo.get_by_id", new=AsyncMock(return_value=_user())),
-            pytest.raises(BadRequestError, match="used up"),
+            pytest.raises(BadRequestError, match="used up") as refused,
         ):
             await InvitationService(MagicMock()).accept("tok", uuid.uuid4())
+
+        assert refused.value.code == "INVITATION_USED_UP"
 
     @pytest.mark.anyio
     async def test_a_domain_restricted_link_refuses_an_outside_address(self):
@@ -216,9 +207,15 @@ class TestAccepting:
                 f"{MODULE}.user_repo.get_by_id",
                 new=AsyncMock(return_value=_user("someone@gmail.com")),
             ),
-            pytest.raises(AuthenticationError, match=r"acme\.test"),
+            pytest.raises(AuthorizationError, match=r"acme\.test") as refused,
         ):
             await InvitationService(MagicMock()).accept("tok", uuid.uuid4())
+
+        # A 403 the console offers another sign-in for, never the 401 it reads as an
+        # expired session and signs the person out on.
+        assert refused.value.status_code == 403
+        assert refused.value.code == "INVITATION_WRONG_ACCOUNT"
+        assert refused.value.details == {"email_domain": "acme.test"}
 
     @pytest.mark.anyio
     async def test_a_domain_restricted_link_admits_a_matching_address(self):
@@ -239,7 +236,7 @@ class TestAccepting:
                 f"{MODULE}.user_repo.get_by_id",
                 new=AsyncMock(return_value=_user("someone@evil-acme.test")),
             ),
-            pytest.raises(AuthenticationError),
+            pytest.raises(AuthorizationError),
         ):
             await InvitationService(MagicMock()).accept("tok", uuid.uuid4())
 
@@ -249,9 +246,11 @@ class TestAccepting:
         with (
             patch(f"{MODULE}.invitation_repo.get_by_token", new=AsyncMock(return_value=invite)),
             patch(f"{MODULE}.invitation_repo.expire", new=AsyncMock()),
-            pytest.raises(BadRequestError, match="expired"),
+            pytest.raises(BadRequestError, match="expired") as refused,
         ):
             await InvitationService(MagicMock()).accept("tok", uuid.uuid4())
+
+        assert refused.value.code == "INVITATION_EXPIRED"
 
     @pytest.mark.anyio
     async def test_an_email_invitation_still_checks_the_address(self):
@@ -263,6 +262,10 @@ class TestAccepting:
                 f"{MODULE}.user_repo.get_by_id",
                 new=AsyncMock(return_value=_user("someone-else@acme.test")),
             ),
-            pytest.raises(AuthenticationError, match="different email"),
+            pytest.raises(AuthorizationError, match="different email") as refused,
         ):
             await InvitationService(MagicMock()).accept("tok", uuid.uuid4())
+
+        assert refused.value.code == "INVITATION_WRONG_ACCOUNT"
+        # Enough for the invitee to recognise, not the address of whoever it names.
+        assert refused.value.details == {"invited_email": "i***@acme.test"}

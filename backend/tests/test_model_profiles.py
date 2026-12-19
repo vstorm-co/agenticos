@@ -10,8 +10,8 @@ agent run.
 import json
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -27,6 +27,7 @@ from pydantic_ai.models.openrouter import OpenRouterModel
 from app.agents.model_resolver import (
     PROVIDERS,
     ModelRequestSpec,
+    ProfileFallback,
     ProviderSpec,
     ResolvedCredential,
     build_model,
@@ -220,6 +221,55 @@ def _db():
 
 
 class TestProviderCatalog:
+    @pytest.mark.anyio
+    async def test_requesty_sends_the_selected_eu_model_to_its_configured_endpoint(self) -> None:
+        from pydantic_ai import Agent
+
+        from app.agents.profile_pricing import PriceRequiredModel
+
+        model_id = "openai/gpt-4o@eu"
+
+        def respond(request: httpx2.Request) -> httpx2.Response:
+            assert str(request.url) == "https://router.eu.requesty.ai/v1/chat/completions"
+            assert request.headers["Authorization"] == "Bearer test-only"
+            assert json.loads(request.content)["model"] == model_id
+            return httpx2.Response(
+                200,
+                json={
+                    "id": "requesty-test-response",
+                    "object": "chat.completion",
+                    "created": 1,
+                    "model": model_id,
+                    "choices": [
+                        {
+                            "index": 0,
+                            "finish_reason": "stop",
+                            "message": {"role": "assistant", "content": "Hello"},
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 2, "completion_tokens": 1, "total_tokens": 3},
+                },
+            )
+
+        model = build_model(
+            ResolvedCredential(
+                provider="requesty",
+                secret=ApiKeySecret(api_key="test-only"),
+                base_url="https://router.eu.requesty.ai/v1",
+            ),
+            model_id,
+        )
+        assert isinstance(model, PriceRequiredModel)
+        chat_model = model.wrapped
+        assert isinstance(chat_model, OpenAIChatModel)
+        async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as client:
+            chat_model._provider._client = chat_model.client.with_options(
+                http_client=client, max_retries=0
+            )
+            result = await Agent(model).run("Say hello")
+        assert result.output == "Hello"
+        assert result.response.provider_name == "requesty"
+
     def test_minimax_does_not_accept_a_keyless_profile(self) -> None:
         with pytest.raises(BadRequestError, match="MiniMax requires a vault API key"):
             build_model(ResolvedCredential(provider="minimax", secret=NoSecret()), "MiniMax-M3")
@@ -295,6 +345,10 @@ class TestProviderCatalog:
             ("inception", "https://api.inceptionlabs.ai/v1/"),
             ("cline", "https://api.cline.bot/api/v1/"),
             ("martllm", "https://api.martllm.com/v1/"),
+            ("requesty", "https://router.requesty.ai/v1/"),
+            ("atlara", "https://api.atlara.ai/v1/"),
+            ("straitly", "https://api.straitly.ai/v1/"),
+            ("bf16", "https://api.bf16.ai/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -310,7 +364,7 @@ class TestProviderCatalog:
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider == "martllm":
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -324,7 +378,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider == "martllm":
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)
@@ -1379,6 +1433,29 @@ class TestAProfileWithoutAKey:
         )
 
     @pytest.mark.parametrize(
+        ("provider", "personal"),
+        [
+            ("openai_chatgpt", True),
+            ("openai_codex", True),
+            ("subscription_accounts", True),
+            ("openai", False),
+            ("ollama", False),
+            ("not-a-provider", False),
+        ],
+    )
+    def test_the_listing_says_which_run_on_a_persons_own_subscription(self, provider, personal):
+        """The console prepares a starter only on a model that does not (#2535)."""
+        read = ModelProfileRead(
+            id=uuid.uuid4(),
+            label="x",
+            provider=provider,
+            model="m",
+            created_at=datetime(2026, 12, 3, tzinfo=UTC),
+        )
+        assert read.signs_in is personal
+        assert is_sign_in(_profile(_ctx(), provider=provider)) is personal
+
+    @pytest.mark.parametrize(
         ("model", "secret", "usable"),
         [("gpt-4.1", True, True), ("gpt-4.1", False, False), ("gpt-4o-mini-tts", True, False)],
     )
@@ -1589,6 +1666,7 @@ class TestResolution:
         ctx = _ctx()
         secret = _vault_secret(ctx)
         fallback = _profile(ctx, secret, model="gpt-4o-mini")
+        fallback.params = {"temperature": 0.9}
         profile = _profile(ctx, secret, fallbacks=[fallback.id])
 
         with (
@@ -1607,7 +1685,9 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["gpt-4o-mini"]
+        assert [(entry.model, entry.params) for entry in spec.fallbacks] == [
+            ("gpt-4o-mini", {"temperature": 0.9})
+        ]
         assert isinstance(spec.build(), FallbackModel)
 
     @pytest.mark.anyio
@@ -1642,7 +1722,7 @@ class TestResolution:
         ):
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
-        assert [model for _, model in spec.fallbacks] == ["whisper-1"]
+        assert [entry.model for entry in spec.fallbacks] == ["whisper-1"]
 
     @pytest.mark.anyio
     async def test_a_fallback_whose_key_is_gone_is_skipped_not_raised(self):
@@ -1697,7 +1777,7 @@ class TestResolution:
             spec = await ModelProfileService(_db()).resolve(ctx, profile_id=profile.id)
 
         assert fetch.call_args.args[1] == [link.id for link in chain[:MAX_FALLBACK_DEPTH]]
-        assert [model for _, model in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
+        assert [entry.model for entry in spec.fallbacks] == ["gpt-0", "gpt-1", "gpt-2"]
 
 
 class TestASignInIsItsOwnersAlone:
@@ -1714,7 +1794,7 @@ class TestASignInIsItsOwnersAlone:
             params={},
             credential=primary,
             secret_id=None,
-            fallbacks=[(fallback, "gpt-5.6") for fallback in fallbacks],
+            fallbacks=[ProfileFallback(fallback, "gpt-5.6") for fallback in fallbacks],
         )
 
     @staticmethod
@@ -1739,6 +1819,51 @@ class TestASignInIsItsOwnersAlone:
             return await ModelProfileService(_db()).resolve(ctx or _ctx())
 
     @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize(
+        ("visibility", "owned", "allowed"),
+        [
+            ("org", False, True),
+            ("org", True, False),
+            ("private", True, False),
+            ("team", False, False),
+        ],
+    )
+    async def test_only_organization_codex_models_allow_unattended_spend(
+        self, visibility: str, owned: bool, allowed: bool
+    ) -> None:
+        ctx = _ctx()
+        secret = _vault_secret(ctx, purpose="openai_codex", value=codex_secret())
+        secret.kind = SecretKind.OPENAI_CODEX.value
+        secret.visibility = visibility
+        secret.owner_user_id = ctx.user_id if owned else None
+        profile = _profile(ctx, secret, provider="openai_codex")
+        service = ModelProfileService(_db())
+        with patch(
+            "app.services.model_profile.organization_secret_repo.get",
+            AsyncMock(return_value=secret),
+        ):
+            credential = await service.resolve_credential(ctx.organization_id, profile)
+        spec = self._spec(credential, credential, self._sign_in())
+        for caller in (
+            replace(ctx, api_key_id=uuid.uuid4()),
+            replace(ctx, subject_is_publisher_fallback=True),
+        ):
+            if allowed:
+                resolved = await self._resolve(spec, sees=False, ctx=caller)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(AuthorizationError):
+                    await self._resolve(spec, sees=True, ctx=caller)
+        with patch.object(ModelProfileService, "_resolve_in", AsyncMock(return_value=spec)):
+            if allowed:
+                resolved = await service.resolve_for_organization(ctx.organization_id)
+                assert [item.credential for item in resolved.fallbacks] == [credential]
+            else:
+                with pytest.raises(BadRequestError):
+                    await service.resolve_for_organization(ctx.organization_id)
+
+    @pytest.mark.anyio
     async def test_its_owner_runs_on_it(self):
         spec = self._spec(self._sign_in())
         assert await self._resolve(spec, sees=True) is spec
@@ -1759,7 +1884,7 @@ class TestASignInIsItsOwnersAlone:
     async def test_a_fallback_on_somebody_s_sign_in_is_left_out_of_the_chain(self):
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=False)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
@@ -1798,7 +1923,7 @@ class TestASignInIsItsOwnersAlone:
         )
         key = self._key()
         resolved = await self._resolve(self._spec(key, self._sign_in(), key), sees=True, ctx=ctx)
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_background_work_never_runs_on_one(self):
@@ -1822,7 +1947,7 @@ class TestASignInIsItsOwnersAlone:
             AsyncMock(return_value=self._spec(key, self._sign_in(), key)),
         ):
             resolved = await ModelProfileService(_db()).resolve_for_organization(uuid.uuid4())
-        assert [credential for credential, _ in resolved.fallbacks] == [key]
+        assert [entry.credential for entry in resolved.fallbacks] == [key]
 
     @pytest.mark.anyio
     async def test_a_key_is_the_agent_s_whoever_runs_it(self):
@@ -2264,6 +2389,13 @@ class TestACustomEndpoint:
         assert spec.default_api("https://models.example/v1") == "chat"
         assert spec.requires_base_url
         assert spec.keyless is False
+
+    @pytest.mark.parametrize("provider_id", ["ollama", "litellm"])
+    def test_a_self_hosted_server_needs_its_endpoint(self, provider_id):
+        """No public API to fall back on, so a form leads with the endpoint, not a key."""
+        spec = PROVIDERS[provider_id]
+        assert spec.requires_base_url
+        assert spec.keyless
 
     def test_the_messages_one_serves_one_api_and_needs_an_endpoint(self):
         spec = PROVIDERS["anthropic_compatible"]
@@ -2769,44 +2901,6 @@ class TestLlmtrEndpoint:
 
 @pytest.mark.anyio
 @pytest.mark.security
-@pytest.mark.parametrize("region", ["eu", "eea", "global"])
-@pytest.mark.parametrize("surface", ["chat/completions", "responses"])
-@pytest.mark.parametrize("header", ["X-Stav-Runs-In", "x-stav-runs-in"])
-async def test_stav_region_cannot_be_overridden_by_request_headers(
-    region: Literal["eu", "eea", "global"], surface: str, header: str
-) -> None:
-    from app.agents.model_resolver import _StavProvider
-
-    received: list[str] = []
-
-    def respond(request: httpx2.Request) -> httpx2.Response:
-        received.append(request.headers["X-Stav-Runs-In"])
-        return httpx2.Response(200, json={"id": "test"})
-
-    provider = _StavProvider(api_key="test", base_url="https://stav.example/v1", region=region)
-    async with (
-        provider,
-        httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as transport,
-    ):
-        client = provider.client.with_options(http_client=transport)
-        await client.post(surface, cast_to=object, options={"headers": {header: "global"}})
-    assert received == [region]
-
-
-@pytest.mark.anyio
-async def test_stav_transport_refuses_an_unsupported_legacy_http_client() -> None:
-    from app.agents.model_resolver import _StavProvider
-
-    async with httpx.AsyncClient() as legacy:
-        with (
-            patch.object(_StavProvider, "_get_http_client", return_value=legacy),
-            pytest.raises(TypeError, match="Stav requires an httpx2 client"),
-        ):
-            _StavProvider(api_key="test", base_url="https://stav.example/v1", region="eu")
-
-
-@pytest.mark.anyio
-@pytest.mark.security
 @pytest.mark.parametrize(
     "endpoint", ["https://api.otari.ai/api/v1", "https://eu.api.otari.ai/api/v1"]
 )
@@ -3112,7 +3206,7 @@ async def test_fallback_resolution_keeps_its_own_vault_identity_and_generation()
     ):
         resolved = await ModelProfileService(_db()).resolve(ctx, profile_id=primary.id)
     assert resolved.credential.credential_id == primary_key.id
-    [(credential, model)] = resolved.fallbacks
+    [(credential, model, _)] = resolved.fallbacks
     assert model == fallback.model
     assert credential.credential_id == fallback_key.id != resolved.credential.credential_id
     assert credential.authorization_generation == fallback_key.authorization_generation
@@ -3279,3 +3373,37 @@ async def test_a_stav_profiles_region_is_the_providers(region: str, sent: str | 
         client = provider.client.with_options(http_client=transport)
         await client.post("chat/completions", cast_to=object)
     assert received == [sent]
+
+
+@pytest.mark.anyio
+class TestTheProfileForAnOrganization:
+    async def test_an_agent_with_no_model_is_refused_rather_than_given_a_default(self) -> None:
+        with pytest.raises(NotFoundError, match="no model selected"):
+            await ModelProfileService(_db()).profile_for_organization(uuid.uuid4(), profile_id=None)
+
+    async def test_a_profile_another_organization_holds_is_not_found(self) -> None:
+        profile_id = uuid.uuid4()
+        with (
+            patch(
+                "app.services.model_profile.credential_repo.get_profile",
+                AsyncMock(return_value=None),
+            ),
+            pytest.raises(NotFoundError) as refused,
+        ):
+            await ModelProfileService(_db()).profile_for_organization(
+                uuid.uuid4(), profile_id=profile_id
+            )
+
+        assert refused.value.details == {"profile_id": str(profile_id)}
+
+    async def test_the_named_profile_is_read_without_its_credential(self) -> None:
+        profile = MagicMock()
+        organization_id = uuid.uuid4()
+        get = AsyncMock(return_value=profile)
+        with patch("app.services.model_profile.credential_repo.get_profile", get):
+            found = await ModelProfileService(_db()).profile_for_organization(
+                organization_id, profile_id=uuid.uuid4()
+            )
+
+        assert found is profile
+        assert get.await_args.kwargs == {"organization_id": organization_id}

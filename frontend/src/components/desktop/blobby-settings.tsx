@@ -11,9 +11,9 @@ import {
   KINDS,
   type Kind,
 } from "@/components/desktop/blobby-pickers";
-import { DesktopOnly, DesktopSetting } from "@/components/desktop/desktop-only";
+import { DesktopOnly } from "@/components/desktop/desktop-only";
 import { ChoiceGroup } from "@/components/ui/choice-group";
-import { SectionCard } from "@/components/settings/settings-section";
+import { SectionCard, SettingsRow } from "@/components/settings/settings-section";
 import { Switch } from "@/components/ui/switch";
 import { useSetBlobby } from "@/hooks/use-desktop";
 import { faceOf } from "@/lib/desktop/blobby-cast";
@@ -43,46 +43,58 @@ export function BlobbySettingsPanel() {
         } satisfies Record<Kind, unknown>;
         const Picker = pickers[shownKind];
         return (
-          <div className="space-y-6">
-            <SectionCard title={t("title")} description={t("description")}>
-              <div className="flex items-center gap-6">
-                <div className="bg-muted flex size-28 shrink-0 items-center justify-center rounded-2xl">
+          <>
+            <SectionCard framed title={t("title")} description={t("description")}>
+              <SettingsRow>
+                <div className="bg-muted flex size-28 items-center justify-center rounded-2xl">
                   <Face face={faceOf(blobby.character)} size={88} />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <DesktopSetting id="blobby-shown" label={t("shown")} hint={t("shownHint")}>
-                    <Switch
-                      aria-labelledby="blobby-shown"
-                      checked={blobby.enabled}
-                      onCheckedChange={(enabled) => set({ enabled })}
-                    />
-                  </DesktopSetting>
+              </SettingsRow>
+              <SettingsRow
+                label={t("shown")}
+                htmlFor="blobby-shown"
+                description={t("shownHint")}
+                descriptionId="blobby-shown-hint"
+                control={
+                  <Switch
+                    id="blobby-shown"
+                    aria-describedby="blobby-shown-hint"
+                    checked={blobby.enabled}
+                    onCheckedChange={(enabled) => set({ enabled })}
+                  />
+                }
+              />
+            </SectionCard>
+            <SectionCard framed title={t("who")} description={t("whoHint")}>
+              <SettingsRow>
+                <div className="space-y-4">
+                  <ChoiceGroup
+                    labelledBy="blobby-kind"
+                    value={shownKind}
+                    options={KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
+                    onChange={setKind}
+                  />
+                  <span id="blobby-kind" className="sr-only">
+                    {t("who")}
+                  </span>
+                  <Picker
+                    value={blobby.character}
+                    onChange={(character) => set({ character, enabled: true })}
+                  />
                 </div>
-              </div>
+              </SettingsRow>
             </SectionCard>
-            <SectionCard title={t("who")} description={t("whoHint")}>
-              <div className="space-y-4">
-                <ChoiceGroup
-                  labelledBy="blobby-kind"
-                  value={shownKind}
-                  options={KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
-                  onChange={setKind}
-                />
-                <span id="blobby-kind" className="sr-only">
-                  {t("who")}
-                </span>
-                <Picker
-                  value={blobby.character}
-                  onChange={(character) => set({ character, enabled: true })}
-                />
-              </div>
-            </SectionCard>
-            <SectionCard title={t("behaviour")}>
-              <div className="space-y-5">
-                <DesktopSetting id="blobby-size" label={t("size")} hint={t("sizeHint")}>
+            <SectionCard framed title={t("behaviour")}>
+              <SettingsRow
+                label={t("size")}
+                htmlFor="blobby-size"
+                description={t("sizeHint")}
+                descriptionId="blobby-size-hint"
+                control={
                   <input
+                    id="blobby-size"
                     type="range"
-                    aria-labelledby="blobby-size"
+                    aria-describedby="blobby-size-hint"
                     min={BLOBBY_SIZE.min}
                     max={BLOBBY_SIZE.max}
                     step={0.05}
@@ -91,32 +103,50 @@ export function BlobbySettingsPanel() {
                     onKeyUp={(event) => set({ size: Number(event.currentTarget.value) })}
                     className="accent-foreground w-40"
                   />
-                </DesktopSetting>
-                <DesktopSetting id="blobby-chatter" label={t("talk")} hint={t("talkHint")}>
+                }
+              />
+              <SettingsRow
+                label={<span id="blobby-chatter">{t("talk")}</span>}
+                description={t("talkHint")}
+                control={
                   <ChoiceGroup
                     labelledBy="blobby-chatter"
                     value={blobby.chatter}
                     options={CHATTER.map((value) => ({ value, label: tChatter(value) }))}
                     onChange={(chatter) => set({ chatter })}
                   />
-                </DesktopSetting>
-                <DesktopSetting id="blobby-activity" label={t("activity")} hint={t("activityHint")}>
+                }
+              />
+              <SettingsRow
+                label={t("activity")}
+                htmlFor="blobby-activity"
+                description={t("activityHint")}
+                descriptionId="blobby-activity-hint"
+                control={
                   <Switch
-                    aria-labelledby="blobby-activity"
+                    id="blobby-activity"
+                    aria-describedby="blobby-activity-hint"
                     checked={blobby.activity}
                     onCheckedChange={(activity) => set({ activity })}
                   />
-                </DesktopSetting>
-                <DesktopSetting id="blobby-roams" label={t("roams")} hint={t("roamsHint")}>
+                }
+              />
+              <SettingsRow
+                label={t("roams")}
+                htmlFor="blobby-roams"
+                description={t("roamsHint")}
+                descriptionId="blobby-roams-hint"
+                control={
                   <Switch
-                    aria-labelledby="blobby-roams"
+                    id="blobby-roams"
+                    aria-describedby="blobby-roams-hint"
                     checked={blobby.roams}
                     onCheckedChange={(roams) => set({ roams })}
                   />
-                </DesktopSetting>
-              </div>
+                }
+              />
             </SectionCard>
-          </div>
+          </>
         );
       }}
     </DesktopOnly>

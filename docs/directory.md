@@ -89,14 +89,17 @@ are read against every organization's mappings:
 Groups are compared without regard to case or surrounding spaces, because every
 directory compares them that way.
 
-When several mappings match in one organization, the role is the first of these
-that any of them names:
+An Admin mapping always wins. Otherwise the mapping with the highest
+**priority** wins. Among mappings of equal priority, the role is the first of these
+that any of them names, and a [custom role](permissions.md#custom-roles) comes
+after all of them:
 
 **admin → builder → operator → member → viewer**
 
 Roles are not ordered by one line of authority. A builder and an operator each
-hold something the other does not, so the order is stated here rather than worked
-out.
+hold something the other does not, and a custom role can be anything, so the order
+is stated here rather than worked out. Every mapping starts at priority 0; give a
+mapping to a custom role a higher one when it should win.
 
 ### What the sync never touches
 
@@ -161,7 +164,9 @@ The account is keyed on the directory's own stable identifier: `LDAP_ID_ATTRIBUT
 keyed on the address, so a renamed person keeps their history. On their first
 sign-in the account is created under the [sign-up
 policy](deployment.md#who-may-register), and an existing account with the same
-address is linked to it.
+address is linked to it once that address has been confirmed. An account whose
+address nobody confirmed is refused, and a sign-in link is mailed to the address:
+opening it confirms the address, and the next directory sign-in links.
 
 ```bash
 # backend/.env - Active Directory over LDAPS

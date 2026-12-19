@@ -622,6 +622,30 @@ service that queues a job patches `enqueue` where the service imported it and
 asserts the payload, as the `queued_fires` fixture in
 `tests/test_agent_triggers.py` does.
 
+## The PDF corpus
+
+**What a parser makes of a PDF is tested on PDFs real tools exported.** A PDF
+written by a test with PyMuPDF has the structure its author meant; one LibreOffice,
+Chrome or Pages wrote has the structure those tools actually write: tagged
+headings, rounded frames drawn in pieces, a highlight drawn as a filled
+rectangle. `backend/tests/fixtures/pdf_corpus/` holds such PDFs, the sources they
+were exported from and `build.py`, which exports them again on a Mac with
+LibreOffice, Chrome and Pages. The `docs-*` files are pages of this site printed
+by Chrome; no file holds client data.
+
+`tests/test_pdf_corpus.py` reads each one through the processor, PyMuPDF and
+LiteParse, with a describer that answers `A picture.`, and asserts the exact text
+of the chunks: a row of a table, a nested list item, a warning, where a picture's
+description lands. What LiteParse does not manage yet is marked
+`xfail(strict=True)` with the engine's gap as its reason, so the mark has to come
+off the day LiteParse closes it. A new parsing case gets its source and its PDF
+here, and a check on the chunk text a search would match.
+
+The [parsing benchmark](parsing-eval.md) measures many more PDFs with numbers
+rather than exact chunks: words, order, headings, lists and tables of 126 made-up
+documents, from prose to scans and broken files, against a baseline the
+`parsing-eval` CI job holds every change to.
+
 ## Recap
 
 - **Four layers**: unit, integration, API, E2E. Pick by what the test needs to be
@@ -636,16 +660,32 @@ asserts the payload, as the `queued_fires` fixture in
 ## CI distribution
 
 The backend suite runs in four isolated jobs, each with its own PostgreSQL,
-Redis and object store. Complete test files are assigned exactly once, initially
-balanced by source size. Each shard keeps up to four pytest workers and collects
-coverage without a partial-suite threshold. The required `test` job refuses any
+Redis and object store. The partitioner assigns each complete test file once
+and balances the shards using per-file durations from JUnit.
+Each shard keeps up to four pytest workers and collects coverage without a
+partial-suite threshold. The required `test` job refuses any
 unsuccessful shard and missing, extra, empty or corrupt coverage data, then merges
 all four reports and applies the unchanged **100% platform coverage gate**.
 Coverage paths are relative so data from separate checkouts can be combined.
 
-JUnit reports and the 30 slowest test phases are retained per shard to support
-runtime-based tuning. File size is only an initial estimate; the actual speedup
-must be measured on CI. `make test` keeps its complete local suite and gate;
+For files without timings, the partitioner multiplies the current file size by
+the total measured seconds divided by the current size in bytes of the files
+with timings. It balances by source size when the measured files in the current
+tree total zero bytes.
+
+To refresh `scripts/backend_test_timings.json`, choose a successful CI run on
+`main` with all four backend shard artifacts. Run these commands from the repository
+root with `RUN_ID` set to that run, then record its ID and commit SHA in the PR.
+
+```bash
+reports=$(mktemp -d)
+gh run download "$RUN_ID" -R vstorm-co/agenticos --pattern 'backend-shard-*' --dir "$reports"
+(cd backend && uv run python ../scripts/ci_backend_shards.py refresh-timings --reports-dir "$reports")
+```
+
+The JUnit seconds are scheduling weights. Measure elapsed time in the CI shard
+jobs and their test steps. CI also retains each shard's 30 slowest test phases.
+`make test` keeps its complete local suite and gate, and
 `make coverage-all REUSE_COVERAGE=1` uses the merged data without rerunning tests.
 
 Frontend lint, production build and four test shards run independently. Shards

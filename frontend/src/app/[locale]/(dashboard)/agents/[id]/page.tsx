@@ -9,13 +9,17 @@ import { useMoney } from "@/components/providers/currency-provider";
 import { NATIVE_CHOICE } from "@/components/ui/control-styles";
 
 import { canonicalJson, sameJson } from "@/lib/canonical-json";
+import { AttachmentReaderSection } from "@/components/agents/attachment-reader-section";
 import { BuildSection } from "@/components/agents/build-section";
 import { MoreOptions } from "@/components/ui/more-options";
+import { SectionPicker } from "@/components/ui/section-picker";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 import { useResourceCreation, mergeResourceChoices } from "@/components/agents/resource-creation";
 import { use, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useMcpOAuthOutcome } from "@/hooks/use-mcp-oauth-outcome";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import {
   SlidersHorizontal,
@@ -29,13 +33,13 @@ import {
   FlaskConical,
   History,
   ImagePlus,
-  MoreHorizontal,
   Network,
   Plug,
   Trash2,
   TrendingUp,
   Upload,
   Radio,
+  CalendarClock,
   RotateCcw,
   SearchX,
   UserPlus,
@@ -65,7 +69,8 @@ import { entryForConnection } from "@/lib/mcp-servers";
 import { openPrimaryConversation } from "@/lib/primary-conversation-api";
 import { askedToTest, readTestPanel, writeTestPanel } from "@/lib/test-panel-state";
 import { toMapDelegates } from "@/components/agents/agent-map-tree";
-import { AgentStatusBadge } from "@/components/agents/status-badge";
+import { AGENT_LABEL, AGENT_RING } from "@/components/agents/status-badge";
+import { StatusRing } from "@/components/ui/status-ring";
 import { RemoteChangeBanner } from "@/components/live-updates/remote-change-banner";
 import { ContextHelp } from "@/components/ui/context-help";
 import { InstructionsEditor } from "@/components/agents/instructions-editor";
@@ -81,12 +86,14 @@ import { AlertsPanel } from "@/components/agents/alerts-panel";
 import { LoopGuardFields } from "@/components/agents/loop-guard-fields";
 import { ReviewersCard } from "@/components/agents/reviewers-card";
 import { CodeModeField } from "@/components/agents/code-mode-field";
+import { UnattendedApprovalField } from "@/components/agents/unattended-approval-field";
 import { CapabilityWorkbench } from "@/components/agents/capability-workbench";
 import type { AgentResources } from "@/components/agents/capability-resources";
 import { A2aPanel } from "@/components/agents/a2a-panel";
 import { EmbedsPanel } from "@/components/agents/embeds-panel";
 import { ExposuresPanel } from "@/components/agents/exposures-panel";
 import { TriggersPanel } from "@/components/triggers/triggers-panel";
+import { BackgroundWork } from "@/components/agents/background-work";
 import type { McpCatalogEntry } from "@/types/mcp";
 import {
   ConnectOwnServerDialog,
@@ -128,6 +135,7 @@ import { gapStatus } from "@/lib/knowledge-gap-status";
 import { AttentionDot } from "@/components/agents/attention-dot";
 import { ImproveButton, ImproveLink } from "@/components/agents/improve-link";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { useAudienceAccess } from "@/components/sharing/audience-chip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
 import {
@@ -138,6 +146,7 @@ import { SharingPanel } from "@/components/sharing/sharing-panel";
 import {
   Badge,
   Button,
+  buttonVariants,
   ConfirmDialog,
   Dialog,
   DialogContent,
@@ -146,17 +155,8 @@ import {
   DialogTitle,
   AvatarColorPicker,
   IconButton,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuItemText,
-  DESCRIBED_ITEM,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   Input,
@@ -179,6 +179,7 @@ import {
   useDraftBase,
   useCapabilityCatalog,
   usePromptVariables,
+  useAgentCallers,
   useDelegationTree,
   useEmbeds,
   useExposures,
@@ -265,6 +266,7 @@ function toolChoice(
 
 export default function AgentPage({ params }: PageProps) {
   const { id } = use(params);
+  useMcpOAuthOutcome();
   return (
     <AgentAccessPage agentId={id}>
       <AgentBuilderPage params={params} />
@@ -273,10 +275,10 @@ export default function AgentPage({ params }: PageProps) {
 }
 
 function AgentBuilderPage({ params }: PageProps) {
+  const phone = usePhoneLayout();
   const monetary = useMonetaryInputs();
   const money = useMoney();
   const t = useTranslations("pages.agents");
-  const tMenu = useTranslations("agents");
   // The reader's own MCP accounts: the tools of a server bound only through each
   // person's account are listed from theirs.
   const { connections: myMcpConnections, remove: removeMyMcpConnection } = useMcpConnections();
@@ -312,6 +314,7 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatar,
     setColor,
   } = useAgent(id);
+  const access = useAudienceAccess(agent?.visibility, agent?.shared_groups);
   const { environments } = useAgentEnvironments(id);
   const promotion = useGuardedPromotion(id, environments);
   const { agents, clone, archive, unarchive, remove } = useAgents();
@@ -498,7 +501,7 @@ function AgentBuilderPage({ params }: PageProps) {
   const canPublish = agent?.can_publish === true && ownedByWorkflow === null;
   // Duplicating creates an agent, which only the role allows - a grant on this
   // one never does.
-  const canDuplicate = can(Perm.agentsEdit);
+  const canDuplicate = can(Perm.agentsCreate) && agent?.can_view_configuration === true;
   const duplicate = () =>
     clone.mutate(id, { onSuccess: (created) => router.push(ROUTES.AGENT_DETAIL(created.id)) });
   // Only the platform runs a system agent - nobody chats with it, gives it tools
@@ -515,6 +518,13 @@ function AgentBuilderPage({ params }: PageProps) {
   const { runs: publishTests } = useDraftEvalRuns(canViewRuns && !isSystem ? id : null, {
     enabled: publishOpen,
   });
+  // Fetched when the dialog opens: who pins this agent is only asked at publish.
+  const { callers: publishCallers, failed: publishCallersFailed } = useAgentCallers(
+    isSystem ? null : id,
+    {
+      enabled: publishOpen,
+    },
+  );
   const { suites: publishSuites } = useAgentEvalSuites(id, {
     enabled:
       publishOpen &&
@@ -529,6 +539,7 @@ function AgentBuilderPage({ params }: PageProps) {
     "toolbox",
     "mcp",
     "availability",
+    "background",
     "limits",
     "evals",
     ...(canViewRuns ? ["gaps"] : []),
@@ -557,8 +568,8 @@ function AgentBuilderPage({ params }: PageProps) {
   const canTestDraft = canStartEvals && canEdit;
   const [testingDraft, setTestingDraft] = useState(false);
   const resourceCreation = useResourceCreation({
-    mayCreateSkill: canEdit && can(Perm.skillsEdit),
-    mayCreateContext: canEdit && can(Perm.contextEdit),
+    mayCreateSkill: canEdit && can(Perm.skillsCreate),
+    mayCreateContext: canEdit && can(Perm.contextCreate),
     setSpec,
   });
   useTestShortcut(canEdit && !isSystem, () => toggleTesting(!testing));
@@ -592,7 +603,7 @@ function AgentBuilderPage({ params }: PageProps) {
     profilesStatus === "loaded" &&
     !profiles.some(spec?.model_credential_mode === "personal" ? runsAgents : usableForAgents) &&
     permissionsLoaded &&
-    !can(Perm.connectionsManage);
+    !can(Perm.modelsManage);
 
   // A draft differs from what is live the moment anything is edited. Showing
   // that difference is what stops someone testing a change that never shipped.
@@ -1217,6 +1228,22 @@ function AgentBuilderPage({ params }: PageProps) {
     setAvatarVersion((version) => version + 1);
   }
 
+  const sections = [
+    { id: "build", label: t("build"), icon: SlidersHorizontal },
+    { id: "toolbox", label: t("toolbox"), icon: Wrench },
+    { id: "mcp", label: t("mcpServers"), icon: Plug },
+    { id: "limits", label: t("limits"), icon: ShieldCheck },
+    { id: "availability", label: t("availability"), icon: Radio },
+    { id: "background", label: t("background"), icon: CalendarClock },
+    ...(canViewRuns || tab === "evals"
+      ? [{ id: "evals", label: t("evals"), icon: FlaskConical, attention: evalsReason }]
+      : []),
+    ...(canViewRuns
+      ? [{ id: "gaps", label: tGaps("tab"), icon: SearchX, attention: gapsReason }]
+      : []),
+    { id: "history", label: t("history"), icon: History },
+  ];
+
   return (
     // Beside the Builder rather than over it: the test panel shares the width
     // (#2074), so the Builder stays usable while the agent is being tried.
@@ -1231,7 +1258,11 @@ function AgentBuilderPage({ params }: PageProps) {
         )}
         <PageHeader
           icon={
-            <span className="group relative shrink-0">
+            <StatusRing
+              tone={AGENT_RING[agent.status]}
+              label={tAgents(AGENT_LABEL[agent.status])}
+              className="group"
+            >
               <AgentAvatar
                 agentId={id}
                 slug={agent.slug}
@@ -1252,8 +1283,9 @@ function AgentBuilderPage({ params }: PageProps) {
                   <ImagePlus className="h-5 w-5" />
                 </button>
               )}
-            </span>
+            </StatusRing>
           }
+          access={access}
           title={
             <span className="truncate" title={agent.name}>
               {agent.name}
@@ -1261,8 +1293,6 @@ function AgentBuilderPage({ params }: PageProps) {
           }
           badges={
             <>
-              <AgentStatusBadge status={agent.status} />
-              {false}
               {/* Two badges, two different questions. This one: is the stored
                 draft a published version, and which one production runs -
                 computed from the server's copies, so the autosave settling
@@ -1318,15 +1348,14 @@ function AgentBuilderPage({ params }: PageProps) {
                   {t("testPanelOpen")}
                 </Button>
               )}
-              <Button
-                variant="outline"
-                onClick={openInChat}
-                disabled={!isPublished}
-                title={isPublished ? undefined : t("publishAgentChatWith")}
-              >
-                <MessageSquare className="h-4 w-4" />
-                {t("openChat")}
-              </Button>
+              {/* Only a published agent has a version to chat with; until then
+                Test beside it is the way to try the draft. */}
+              {isPublished && (
+                <Button variant="outline" onClick={openInChat}>
+                  <MessageSquare className="h-4 w-4" />
+                  {t("openChat")}
+                </Button>
+              )}
               <PinAgentButton
                 agent={{
                   id,
@@ -1337,156 +1366,6 @@ function AgentBuilderPage({ params }: PageProps) {
                 }}
                 disabled={!isPublished}
               />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    ref={moreActions}
-                    aria-label={t("moreActions")}
-                    data-tour="agent-share"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuItem onSelect={() => setDetailsOpen(true)}>
-                    <Pencil className="size-4" />
-                    {tc("details")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={continueConversation} disabled={!isPublished}>
-                    <History className="size-4" />
-                    {t("continueConversation")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setMapOpen(true)}>
-                    <Network className="size-4" />
-                    {t("visualMap")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setShareOpen(true)}>
-                    <UserPlus className="size-4" />
-                    {tSharing("share")}
-                  </DropdownMenuItem>
-                  {agent.can_review_shipped_update && (
-                    <DropdownMenuItem
-                      disabled={isDirty || saveDraft.isPending}
-                      onSelect={() => setShippedUpdateOpen(true)}
-                    >
-                      <History className="h-4 w-4" />
-                      {t("shippedUpdate.review")}
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className={DESCRIBED_ITEM}
-                    disabled={isDirty || saveDraft.isPending}
-                    onSelect={() => setExportOpen(true)}
-                  >
-                    <Download className="h-4 w-4" />
-                    <DropdownMenuItemText
-                      label={tPortability("exportTitle")}
-                      description={tMenu("menuExportHint")}
-                    />
-                  </DropdownMenuItem>
-                  {canDuplicate && (
-                    <DropdownMenuItem className={DESCRIBED_ITEM} onSelect={duplicate}>
-                      <Copy className="h-4 w-4" />
-                      <DropdownMenuItemText
-                        label={t("duplicate")}
-                        description={tMenu("menuDuplicateHint")}
-                      />
-                    </DropdownMenuItem>
-                  )}
-                  {canEdit && (
-                    <>
-                      {canDiscard && (
-                        <DropdownMenuItem
-                          className={DESCRIBED_ITEM}
-                          disabled={storing || draftConflict || remote.held}
-                          onSelect={() =>
-                            setDiscardTarget({
-                              id: draftBase.id,
-                              version: draftBase.version,
-                              revision: draftRevision,
-                            })
-                          }
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                          <DropdownMenuItemText
-                            label={t("discardDraft")}
-                            description={t("discardDraftHint")}
-                          />
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        className={DESCRIBED_ITEM}
-                        onSelect={() => avatarInput.current?.click()}
-                      >
-                        <ImagePlus className="h-4 w-4" />
-                        <DropdownMenuItemText
-                          label={agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2")}
-                          description={tMenu("menuAvatarHint")}
-                        />
-                      </DropdownMenuItem>
-                      <DropdownMenuLabel className="text-muted-foreground text-xs font-normal">
-                        {t("avatarColour")}
-                      </DropdownMenuLabel>
-                      {/* Not menu items: a swatch click picks a colour and leaves the
-                      menu open, where selecting an item would close it. */}
-                      <div className="px-2 pb-1.5">
-                        <AvatarColorPicker
-                          value={agent.avatar_color ?? null}
-                          onChange={(slot) => setColor.mutate(slot)}
-                          disabled={setColor.isPending}
-                        />
-                      </div>
-                      {/* A seeded system agent is the platform's own: archiving or
-                      deleting it is refused, whatever the caller holds. */}
-                      {!agent.system_key && (
-                        <>
-                          <DropdownMenuSeparator />
-                          {agent.status === "archived" ? (
-                            <DropdownMenuItem
-                              className={DESCRIBED_ITEM}
-                              onSelect={() => unarchive.mutate(id)}
-                            >
-                              <ArchiveRestore className="h-4 w-4" />
-                              <DropdownMenuItemText
-                                label={t("restore")}
-                                description={tMenu("menuRestoreHint")}
-                              />
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem
-                              className={DESCRIBED_ITEM}
-                              onSelect={() => setConfirming("archive")}
-                            >
-                              <Archive className="h-4 w-4" />
-                              <DropdownMenuItemText
-                                label={t("archive")}
-                                description={tMenu("menuArchiveHint")}
-                              />
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className={cn(
-                              DESCRIBED_ITEM,
-                              "text-destructive focus:text-destructive",
-                            )}
-                            onSelect={() => setConfirming("delete")}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <DropdownMenuItemText
-                              label={t("deletePermanently")}
-                              description={tMenu("menuDeleteHint")}
-                            />
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
               <input
                 ref={avatarInput}
                 type="file"
@@ -1496,6 +1375,115 @@ function AgentBuilderPage({ params }: PageProps) {
               />
             </>
           }
+          menu={[
+            {
+              kind: "item",
+              label: tc("details"),
+              icon: Pencil,
+              onSelect: () => setDetailsOpen(true),
+            },
+            isPublished && {
+              kind: "item",
+              label: t("continueConversation"),
+              icon: History,
+              onSelect: continueConversation,
+            },
+            {
+              kind: "item",
+              label: t("visualMap"),
+              icon: Network,
+              onSelect: () => setMapOpen(true),
+            },
+            {
+              kind: "item",
+              label: tSharing("share"),
+              icon: UserPlus,
+              onSelect: () => setShareOpen(true),
+            },
+            agent.can_review_shipped_update && {
+              kind: "item",
+              label: t("shippedUpdate.review"),
+              icon: History,
+              disabled: isDirty || saveDraft.isPending,
+              onSelect: () => setShippedUpdateOpen(true),
+            },
+            { kind: "separator" },
+            {
+              kind: "item",
+              label: tPortability("exportTitle"),
+              icon: Download,
+              disabled: isDirty || saveDraft.isPending,
+              onSelect: () => setExportOpen(true),
+            },
+            canDuplicate && {
+              kind: "item",
+              label: t("duplicate"),
+              icon: Copy,
+              onSelect: duplicate,
+            },
+            canEdit &&
+              canDiscard && {
+                kind: "item",
+                label: t("discardDraft"),
+                icon: RotateCcw,
+                disabled: storing || draftConflict || remote.held,
+                onSelect: () =>
+                  setDiscardTarget({
+                    id: draftBase.id,
+                    version: draftBase.version,
+                    revision: draftRevision,
+                  }),
+              },
+            canEdit && {
+              kind: "item",
+              label: agent.has_avatar ? t("replaceAvatar2") : t("uploadAvatar2"),
+              icon: ImagePlus,
+              onSelect: () => avatarInput.current?.click(),
+            },
+            canEdit && { kind: "label", label: t("avatarColour") },
+            // Not a menu item: a swatch click picks a colour and leaves the menu
+            // open, where selecting an item would close it.
+            canEdit && {
+              kind: "content",
+              id: "avatar-colour",
+              content: (
+                <AvatarColorPicker
+                  value={agent.avatar_color ?? null}
+                  onChange={(slot) => setColor.mutate(slot)}
+                  disabled={setColor.isPending}
+                />
+              ),
+            },
+            // A seeded system agent is the platform's own: archiving or deleting
+            // it is refused, whatever the caller holds.
+            canEdit && !agent.system_key && { kind: "separator" },
+            canEdit &&
+              !agent.system_key &&
+              (agent.status === "archived"
+                ? {
+                    kind: "item",
+                    label: t("restore"),
+                    icon: ArchiveRestore,
+                    onSelect: () => unarchive.mutate(id),
+                  }
+                : {
+                    kind: "item",
+                    label: t("archive"),
+                    icon: Archive,
+                    onSelect: () => setConfirming("archive"),
+                  }),
+            canEdit && !agent.system_key && { kind: "separator" },
+            canEdit &&
+              !agent.system_key && {
+                kind: "item",
+                label: t("deletePermanently"),
+                icon: Trash2,
+                destructive: true,
+                onSelect: () => setConfirming("delete"),
+              },
+          ]}
+          menuTriggerRef={moreActions}
+          menuTour="agent-share"
           actions={
             canPublish && (
               <Button
@@ -1704,9 +1692,16 @@ function AgentBuilderPage({ params }: PageProps) {
                 }
               : undefined
           }
-          onConfirm={async () => {
+          callers={
+            isSystem
+              ? undefined
+              : publishCallers !== null
+                ? { status: "ready", list: publishCallers }
+                : { status: publishCallersFailed ? "failed" : "loading" }
+          }
+          onConfirm={async (updateCallers) => {
             try {
-              await publish.mutateAsync(null);
+              await publish.mutateAsync({ updateCallers });
               setPublishOpen(false);
               if (nextVersion === 1) setFirstPublished(true);
             } catch {
@@ -1852,7 +1847,17 @@ function AgentBuilderPage({ params }: PageProps) {
           </span>
         )}
         <Tabs value={tab} onValueChange={setTab} className="flex flex-1 flex-col">
-          <TabsList>
+          {phone && (
+            <SectionPicker
+              label={tc("chooseSection", {
+                section: sections.find(({ id }) => id === tab)?.label ?? t("build"),
+              })}
+              active={tab}
+              sections={sections}
+              onChange={setTab}
+            />
+          )}
+          <TabsList hidden={phone} data-responsive-tab-activation>
             <TabsTrigger value="build" data-tour="agent-tab-build">
               <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
               {t("build")}
@@ -1877,6 +1882,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 {t("availability")}
               </TabsTrigger>
             }
+            <TabsTrigger value="background" data-tour="agent-tab-background">
+              <CalendarClock className="size-4 shrink-0" aria-hidden />
+              {t("background")}
+            </TabsTrigger>
             {(canViewRuns || tab === "evals") && (
               <TabsTrigger
                 value="evals"
@@ -1964,34 +1973,37 @@ function AgentBuilderPage({ params }: PageProps) {
                 ref={attachModelCard}
                 data-tour="agent-model"
                 title={t("model")}
+                // The card never folds, and the picker under it names the model in
+                // use ("Current model"), so the header says only what it does not.
                 summary={
                   profilesStatus === "failed"
                     ? tAgents("modelsCouldNotBeListed")
                     : profilesStatus === "pending"
                       ? tc("loading")
-                      : (profiles.find((profile) => profile.id === spec.model_profile_id)?.label ??
-                        (spec.model_profile_id
+                      : profiles.some((profile) => profile.id === spec.model_profile_id)
+                        ? undefined
+                        : spec.model_profile_id
                           ? t("namedMissing", { name: spec.model_profile_id })
-                          : t("organizationDefault")))
+                          : t("organizationDefault")
                 }
                 headerEnd={<ContextHelp>{t("howAgentAsksIts")}</ContextHelp>}
                 collapsible={false}
                 framed={false}
                 className="scroll-mt-4"
               >
-                <div className="space-y-4">
+                <div className="space-y-2">
                   <div className="space-y-2" data-tour="agent-model-picker">
                     <ModelProfilePicker
-                      // A model profile is `connections:manage`, which somebody who
+                      // A model profile is `models:manage`, which somebody who
                       // may edit this agent need not hold - and both halves of this
                       // panel write one: the form posts `/providers/model-profiles`
                       // and the bin deletes one from under every agent pointed at
                       // it. Ungated, they were a 403 dressed as a control, the same
                       // way Connect server below would be without its own gate.
-                      allowAdd={can(Perm.connectionsManage)}
+                      allowAdd={can(Perm.modelsManage)}
                       // The Builder is where an organization's models are managed,
                       // so it is the one panel that also takes one away.
-                      allowRemove={can(Perm.connectionsManage)}
+                      allowRemove={can(Perm.modelsManage)}
                       requireOrganizationKey={spec.model_credential_mode !== "personal"}
                       profiles={profiles}
                       profilesStatus={profilesStatus}
@@ -2007,67 +2019,73 @@ function AgentBuilderPage({ params }: PageProps) {
                       </p>
                     )}
                   </div>
-                  <MoreOptions
-                    label={`${t("modelCredentialMode")} · ${t(spec.model_credential_mode === "personal" ? "personalModelKey" : "organizationModelKey")}`}
-                  >
-                    <fieldset className="space-y-2" data-tour="agent-model-credentials">
-                      <legend className="text-sm font-medium">{t("modelCredentialMode")}</legend>
-                      <div className="grid gap-1 sm:grid-cols-2">
-                        {(["organization", "personal"] as const).map((mode) => (
-                          <label key={mode} className="flex min-h-11 items-center gap-2 text-sm">
-                            <input
-                              type="radio"
-                              className={NATIVE_CHOICE}
-                              name="model-credential-mode"
-                              value={mode}
-                              checked={(spec.model_credential_mode ?? "organization") === mode}
-                              disabled={!canEdit}
-                              onChange={() => update({ model_credential_mode: mode })}
-                            />
-                            {t(
-                              mode === "organization" ? "organizationModelKey" : "personalModelKey",
-                            )}
-                          </label>
-                        ))}
-                      </div>
-                      {spec.model_credential_mode === "personal" && (
-                        <p className="text-muted-foreground text-xs">{t("personalModelLimits")}</p>
-                      )}
-                    </fieldset>
-                  </MoreOptions>
-                  <MoreOptions label={t("modelSettings")}>
-                    <ModelSettingsForm
-                      value={spec.model_settings}
-                      onChange={(model_settings) => update({ model_settings })}
-                      disabled={!canEdit}
-                    />
-                    {capabilities
-                      .filter((entry) => entry.id === THINKING_ID)
-                      .map((definition) => (
-                        <div key={definition.id} className="border-t pt-4">
-                          <ThinkingSetting
-                            definition={definition}
-                            binding={spec.capabilities.find(
-                              (binding) => binding.id === THINKING_ID,
-                            )}
-                            onToggle={() => toggleCapability(THINKING_ID)}
-                            onChange={updateCapability}
-                            disabled={!canEdit}
-                          />
+                  <div className="space-y-2">
+                    <MoreOptions
+                      label={`${t("modelCredentialMode")} · ${t(spec.model_credential_mode === "personal" ? "personalModelKey" : "organizationModelKey")}`}
+                    >
+                      <fieldset className="space-y-2" data-tour="agent-model-credentials">
+                        <legend className="text-sm font-medium">{t("modelCredentialMode")}</legend>
+                        <div className="grid gap-1 sm:grid-cols-2">
+                          {(["organization", "personal"] as const).map((mode) => (
+                            <label key={mode} className="flex min-h-10 items-center gap-2 text-sm">
+                              <input
+                                type="radio"
+                                className={NATIVE_CHOICE}
+                                name="model-credential-mode"
+                                value={mode}
+                                checked={(spec.model_credential_mode ?? "organization") === mode}
+                                disabled={!canEdit}
+                                onChange={() => update({ model_credential_mode: mode })}
+                              />
+                              {t(
+                                mode === "organization"
+                                  ? "organizationModelKey"
+                                  : "personalModelKey",
+                              )}
+                            </label>
+                          ))}
                         </div>
-                      ))}
-                    <div data-tour="agent-answer-format" className="space-y-3 border-t pt-4">
-                      <div>
-                        <h3 className="text-sm font-medium">{tAnswer("title")}</h3>
-                        <p className="text-muted-foreground text-xs">{tAnswer("description")}</p>
-                      </div>
-                      <AnswerFormatForm
-                        value={spec.output_schema ?? null}
-                        onChange={(output_schema) => update({ output_schema })}
+                        {spec.model_credential_mode === "personal" && (
+                          <p className="text-muted-foreground text-xs">
+                            {t("personalModelLimits")}
+                          </p>
+                        )}
+                      </fieldset>
+                    </MoreOptions>
+                    <MoreOptions label={t("modelSettings")}>
+                      <ModelSettingsForm
+                        value={spec.model_settings}
+                        onChange={(model_settings) => update({ model_settings })}
                         disabled={!canEdit}
                       />
-                    </div>
-                  </MoreOptions>
+                      {capabilities
+                        .filter((entry) => entry.id === THINKING_ID)
+                        .map((definition) => (
+                          <div key={definition.id} className="border-t pt-4">
+                            <ThinkingSetting
+                              definition={definition}
+                              binding={spec.capabilities.find(
+                                (binding) => binding.id === THINKING_ID,
+                              )}
+                              onToggle={() => toggleCapability(THINKING_ID)}
+                              onChange={updateCapability}
+                              disabled={!canEdit}
+                            />
+                          </div>
+                        ))}
+                      <div data-tour="agent-answer-format" className="space-y-3 border-t pt-4">
+                        <div>
+                          <h3 className="text-sm font-medium">{tAnswer("title")}</h3>
+                          <p className="text-muted-foreground text-xs">{tAnswer("description")}</p>
+                        </div>
+                        <AnswerFormatForm
+                          value={spec.output_schema ?? null}
+                          onChange={(output_schema) => update({ output_schema })}
+                          disabled={!canEdit}
+                        />
+                      </div>
+                    </MoreOptions>
+                  </div>
                 </div>
               </BuildSection>
 
@@ -2097,6 +2115,11 @@ function AgentBuilderPage({ params }: PageProps) {
                 }}
                 disabled={!canEdit}
               />
+              <AttachmentReaderSection
+                value={spec.attachment_reader}
+                onChange={(attachment_reader) => update({ attachment_reader })}
+                disabled={!canEdit}
+              />
               <StartersPanel
                 framed={false}
                 draws={spec.capabilities.some(
@@ -2123,7 +2146,6 @@ function AgentBuilderPage({ params }: PageProps) {
             <Card data-tour="agent-capabilities">
               <CardHeader data-tour="agent-capabilities-header">
                 <CardTitle>{t("capabilities")}</CardTitle>
-                <CardDescription>{t("whatAgentCanDo")}</CardDescription>
               </CardHeader>
               <CardContent>
                 <CapabilityWorkbench
@@ -2139,6 +2161,10 @@ function AgentBuilderPage({ params }: PageProps) {
                   onSubagentsChange={(subagents) => update({ subagents })}
                   externalAgents={spec.external_agents ?? []}
                   onExternalAgentsChange={(external_agents) => update({ external_agents })}
+                  skipDocumentTextCompanions={spec.skip_document_text_companions ?? false}
+                  onSkipDocumentTextCompanionsChange={(skip_document_text_companions) =>
+                    update({ skip_document_text_companions })
+                  }
                   resources={resources}
                   // So promoting a specialist that runs on the parent's model can
                   // resolve one for the standalone agent it becomes.
@@ -2167,17 +2193,22 @@ function AgentBuilderPage({ params }: PageProps) {
                 so the reader can tick a server. */}
               <CardHeader data-tour="agent-mcp-intro">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1.5">
+                  <div className="flex min-w-0 items-center gap-1">
                     <CardTitle>{t("mcpServers")}</CardTitle>
-                    <CardDescription>
-                      {t.rich("mcpServersDescription", {
-                        servers: (chunks) => (
-                          <Link href={ROUTES.MCP_SERVERS} className="underline">
-                            {chunks}
-                          </Link>
-                        ),
-                      })}
-                    </CardDescription>
+                    <ContextHelp>
+                      <span className="block space-y-2">
+                        <span className="block">
+                          {t.rich("mcpServersDescription", {
+                            servers: (chunks) => (
+                              <Link href={ROUTES.MCP_SERVERS} className="underline">
+                                {chunks}
+                              </Link>
+                            ),
+                          })}
+                        </span>
+                        <span className="block">{t("twoLimitsWorthKnowing")}</span>
+                      </span>
+                    </ContextHelp>
                   </div>
                   {/* Connecting a server was a different page, and the trip was
                     the problem: the moment you need one is while binding tools
@@ -2247,7 +2278,6 @@ function AgentBuilderPage({ params }: PageProps) {
                   onConnect={connectServer}
                   disabled={!canEdit}
                 />
-                <p className="text-muted-foreground mt-4 text-xs">{t("twoLimitsWorthKnowing")}</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -2255,101 +2285,133 @@ function AgentBuilderPage({ params }: PageProps) {
           <TabsContent value="limits" className="mt-4 space-y-4">
             <Card data-tour="agent-limits">
               <CardHeader>
-                <CardTitle>{t("runLimits")}</CardTitle>
-                <CardDescription>{t("agentAposSOwn")}</CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="monthly">
-                    {t("monthlyUsd", { currency: money.currency ?? "—" })}
-                  </Label>
-                  <MonetaryInput
-                    id="monthly"
-                    monetary={monetary}
-                    field="monthly_usd"
-                    value={spec.budget?.monthly_usd ?? ""}
-                    disabled={!canEdit}
-                    onValueChange={(value, input) =>
-                      update({
-                        budget: value
-                          ? {
-                              monthly_usd: Number(value),
-                              monetary_inputs: input ? { monthly_usd: input } : {},
-                            }
-                          : clearedBudget,
-                      })
-                    }
-                    placeholder={t("noLimit")}
-                    aria-describedby="monthly-hint"
-                  />
-                  <p id="monthly-hint" className="text-muted-foreground text-xs">
-                    {t("monthlyUsdHint")}
-                  </p>
+                <div className="flex items-center gap-1">
+                  <CardTitle>{t("runLimits")}</CardTitle>
+                  <ContextHelp>{t("agentAposSOwn")}</ContextHelp>
                 </div>
-                {/* A system agent calls no tool but its knowledge search, whose
-                  steps are set in that capability's panel, so loops and scripts
-                  are not limits it can reach. */}
-                {
-                  <>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                {/* The figures in one row, the switches in a list under them: a
+                    switch in a half-width grid cell sat a column away from its
+                    label, and Code mode was left alone in its row. */}
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="monthly">
+                        {t("monthlyUsd", { currency: money.currency ?? "—" })}
+                      </Label>
+                      <ContextHelp>{t("monthlyUsdHint")}</ContextHelp>
+                    </div>
+                    <MonetaryInput
+                      id="monthly"
+                      monetary={monetary}
+                      field="monthly_usd"
+                      value={spec.budget?.monthly_usd ?? ""}
+                      disabled={!canEdit}
+                      onValueChange={(value, input) =>
+                        update({
+                          budget: value
+                            ? {
+                                monthly_usd: Number(value),
+                                monetary_inputs: input ? { monthly_usd: input } : {},
+                                ...(spec.budget?.hourly_percent == null
+                                  ? {}
+                                  : { hourly_percent: spec.budget.hourly_percent }),
+                              }
+                            : clearedBudget,
+                        })
+                      }
+                      placeholder={t("noLimit")}
+                    />
+                  </div>
+                  {spec.budget?.monthly_usd != null && (
                     <div className="space-y-2">
-                      <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
+                      <div className="flex items-center gap-1">
+                        <Label htmlFor="hourly-percent">{t("hourlyPercent")}</Label>
+                        <ContextHelp>{t("hourlyPercentHint")}</ContextHelp>
+                      </div>
                       <Input
-                        id="max-steps"
+                        id="hourly-percent"
                         type="number"
                         step="1"
                         min="1"
-                        max="200"
-                        value={spec.max_steps ?? ""}
+                        max="100"
+                        value={spec.budget.hourly_percent ?? 10}
                         disabled={!canEdit}
                         onChange={(event) =>
                           update({
-                            max_steps: event.target.value ? Number(event.target.value) : null,
+                            budget: {
+                              ...spec.budget,
+                              hourly_percent: Number(event.target.value) || 10,
+                            },
                           })
                         }
-                        placeholder={t("n100Default")}
-                        aria-describedby="max-steps-hint"
                       />
-                      <p id="max-steps-hint" className="text-muted-foreground text-xs">
-                        {t("howManyModelRequests")}
-                      </p>
                     </div>
-                    <LoopGuardFields
-                      value={spec.loop_guard}
-                      onChange={(loop_guard) => update({ loop_guard })}
+                  )}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="max-steps">{t("maxStepsPerRun")}</Label>
+                      <ContextHelp>{t("howManyModelRequests")}</ContextHelp>
+                    </div>
+                    <Input
+                      id="max-steps"
+                      type="number"
+                      step="1"
+                      min="1"
+                      max="200"
+                      value={spec.max_steps ?? ""}
                       disabled={!canEdit}
+                      onChange={(event) =>
+                        update({
+                          max_steps: event.target.value ? Number(event.target.value) : null,
+                        })
+                      }
                     />
-                    <CodeModeField
-                      value={spec.code_mode}
-                      onChange={(code_mode) => update({ code_mode })}
-                      disabled={!canEdit}
-                    />
-                  </>
-                }
+                  </div>
+                </div>
+                <div className="divide-border divide-y rounded-lg border [&>*]:px-4 [&>*]:py-3">
+                  <LoopGuardFields
+                    value={spec.loop_guard}
+                    onChange={(loop_guard) => update({ loop_guard })}
+                    disabled={!canEdit}
+                  />
+                  <CodeModeField
+                    value={spec.code_mode}
+                    onChange={(code_mode) => update({ code_mode })}
+                    disabled={!canEdit}
+                  />
+                  <UnattendedApprovalField
+                    value={spec.unattended_approval}
+                    onChange={(unattended_approval) => update({ unattended_approval })}
+                    disabled={!canEdit}
+                  />
+                </div>
               </CardContent>
             </Card>
             {/* Beside the budget rather than in a settings page of its own: the two
               questions are "how much may this agent spend" and "who is told when
               it stops", and answering the first without the second is how a run
               stops quietly. */}
-            {
+            <div className="bg-card divide-border divide-y rounded-xl border">
               <ReviewersCard
                 value={spec.reviewers}
                 onChange={(reviewers) => update({ reviewers })}
                 disabled={!canEdit}
               />
-            }
-            <AlertsPanel
-              value={spec.notifications}
-              onChange={(notifications) => update({ notifications })}
-              disabled={!canEdit}
-              approvals
-            />
-            <ObservabilityCard
-              value={spec.observability}
-              onChange={(observability) => update({ observability })}
-              disabled={!canEdit}
-              agentName={spec.name}
-            />
+              <AlertsPanel
+                value={spec.notifications}
+                onChange={(notifications) => update({ notifications })}
+                disabled={!canEdit}
+                approvals
+              />
+              <ObservabilityCard
+                value={spec.observability}
+                onChange={(observability) => update({ observability })}
+                disabled={!canEdit}
+                agentName={spec.name}
+              />
+            </div>
           </TabsContent>
 
           <TabsContent value="availability" className="mt-4 space-y-4">
@@ -2377,18 +2439,25 @@ function AgentBuilderPage({ params }: PageProps) {
               )}
             />
             <A2aPanel agent={agent} canManage={canPublish} />
-            {/* Managing a trigger is the same floor as running the agent, not
-              publishing it - the server resolves `agents:run` per row. */}
-            <TriggersPanel
-              agentId={id}
-              canCreate={agent.can_run && spec.model_credential_mode !== "personal"}
-              reachesPersonal={
-                spec.capabilities.some(
-                  (binding) =>
-                    PERSONAL_CAPABILITIES.includes(binding.id) && binding.enabled !== false,
-                ) || spec.mcp_servers.some((server) => server.account === "personal")
-              }
-            />
+          </TabsContent>
+
+          {/* What it does with nobody at the keyboard: what needs a person
+              first, its routines and watches, then what they last did. */}
+          <TabsContent value="background" className="mt-4 space-y-4">
+            <BackgroundWork agentId={id} canViewRuns={canViewRuns}>
+              {/* Managing a trigger is the same floor as running the agent, not
+                publishing it - the server resolves `agents:run` per row. */}
+              <TriggersPanel
+                agentId={id}
+                canCreate={agent.can_run && spec.model_credential_mode !== "personal"}
+                reachesPersonal={
+                  spec.capabilities.some(
+                    (binding) =>
+                      PERSONAL_CAPABILITIES.includes(binding.id) && binding.enabled !== false,
+                  ) || spec.mcp_servers.some((server) => server.account === "personal")
+                }
+              />
+            </BackgroundWork>
           </TabsContent>
 
           <TabsContent value="history" className="mt-4 space-y-4">
@@ -2398,8 +2467,10 @@ function AgentBuilderPage({ params }: PageProps) {
             {agent.current_version_id !== null && (
               <Card>
                 <CardHeader>
-                  <CardTitle>{t("environments")}</CardTitle>
-                  <CardDescription>{t("namedPointersAtPublished")}</CardDescription>
+                  <div className="flex items-center gap-1">
+                    <CardTitle>{t("environments")}</CardTitle>
+                    <ContextHelp>{t("namedPointersAtPublished")}</ContextHelp>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <EnvironmentsPanel agentId={id} canManage={canPublish} system={false} />
@@ -2409,11 +2480,10 @@ function AgentBuilderPage({ params }: PageProps) {
 
             <Card data-tour="agent-history">
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <History className="h-4 w-4" />
-                  {t("versions")}
-                </CardTitle>
-                <CardDescription>{t("eachPublishFreezesSpec")}</CardDescription>
+                <div className="flex items-center gap-1">
+                  <CardTitle>{t("versions")}</CardTitle>
+                  <ContextHelp>{t("eachPublishFreezesSpec")}</ContextHelp>
+                </div>
               </CardHeader>
               <CardContent className="space-y-2">
                 {promotion.dialog}
@@ -2478,15 +2548,6 @@ function AgentBuilderPage({ params }: PageProps) {
           {canViewRuns && (
             <TabsContent value="gaps" className="mt-4 flex min-h-0 flex-1 flex-col">
               <div data-tour="agent-gaps" className="flex min-h-0 flex-1 flex-col gap-4">
-                {canEdit && (
-                  <ImproveLink
-                    agentId={id}
-                    className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4"
-                  >
-                    <TrendingUp className="h-4 w-4" aria-hidden />
-                    {t("improveFromGaps")}
-                  </ImproveLink>
-                )}
                 <KnowledgeGapsPanel
                   scope={{ kind: "agent", id }}
                   topicId={gapTopic}
@@ -2495,6 +2556,18 @@ function AgentBuilderPage({ params }: PageProps) {
                   }
                   status={gapStatus(gapStatusParam)}
                   onStatusChange={(next) => setGapStatusParam(next === "open" ? null : next)}
+                  action={
+                    canEdit && (
+                      <ImproveLink
+                        agentId={id}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        <TrendingUp className="h-4 w-4" aria-hidden />
+                        {/* On a phone the toolbar keeps one row: the icon, named for readers. */}
+                        <span className="max-sm:sr-only">{t("improveFromGaps")}</span>
+                      </ImproveLink>
+                    )
+                  }
                 />
               </div>
             </TabsContent>
@@ -2565,7 +2638,7 @@ function BuilderSkeleton({ tab }: { tab: string }) {
               <Skeleton
                 key={index}
                 className={cn(
-                  "touch:min-h-11 h-10 rounded-lg",
+                  "touch:min-h-10 h-10 rounded-lg",
                   width,
                   index > 1 && "hidden md:block",
                 )}
@@ -2578,13 +2651,15 @@ function BuilderSkeleton({ tab }: { tab: string }) {
       {/* Tab strip - one placeholder per tab, at the width its label takes.
           Keyed by position rather than by the width class: the classes repeat,
           which React reported as duplicate keys on every load of this page. */}
-      <div className="border-border touch:min-h-11 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
-        {["w-12", "w-20", "w-28", "w-16", "w-24", "w-16", "w-28", "w-16"].map((width, index) => (
-          <div
-            key={index}
-            className={cn("bg-foreground/10 h-4 shrink-0 animate-pulse rounded-md", width)}
-          />
-        ))}
+      <div className="border-border touch:min-h-10 flex h-9 max-w-full min-w-0 items-center gap-3 overflow-hidden border-b px-2">
+        {["w-12", "w-20", "w-28", "w-16", "w-24", "w-24", "w-16", "w-28", "w-16"].map(
+          (width, index) => (
+            <div
+              key={index}
+              className={cn("bg-foreground/10 h-4 shrink-0 animate-pulse rounded-md", width)}
+            />
+          ),
+        )}
       </div>
 
       {tab === "build" ? (

@@ -4,7 +4,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ChatApprovalSelector } from "./chat-approval-selector";
 import { Perm } from "@/types/permissions";
 import type { Permission } from "@/types/permissions";
-import { useChatControlsStore } from "@/stores/chat-controls-store";
+import { chatControlScope, useChatControlsStore } from "@/stores/chat-controls-store";
+import en from "@/../messages/en.json";
 
 const state = vi.hoisted(() => ({ mayDecide: true, mayWaive: true, mayConfigure: false }));
 vi.mock("@/hooks", () => ({
@@ -32,7 +33,7 @@ it("shows and persists the active mode without opening Chat controls", async () 
   const view = render(<ChatApprovalSelector onChange={onChange} />);
   await userEvent.click(screen.getByRole("button", { name: "Permission mode: Follow the agent" }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: /Approve everything/ }));
-  expect(onChange).toHaveBeenCalledWith("approve_all");
+  expect(onChange).toHaveBeenCalledWith("approve_everything");
   expect(screen.getByRole("button", { name: "Permission mode: Approve everything" })).toBeVisible();
   view.unmount();
   render(<ChatApprovalSelector />);
@@ -71,7 +72,7 @@ it("shows an icon-only mode with an accessible name and updates its shield", asy
   expect(trigger.querySelector("svg")).toHaveClass("lucide-hand");
   await userEvent.click(trigger);
   await userEvent.click(screen.getByRole("menuitemradio", { name: /Approve everything/ }));
-  expect(trigger).toHaveAttribute("data-approval-mode", "approve_all");
+  expect(trigger).toHaveAttribute("data-approval-mode", "approve_everything");
   expect(trigger.querySelector("svg")).toHaveClass("lucide-shield-alert");
   expect(trigger).toHaveAttribute("aria-label", "Permission mode: Approve everything");
 });
@@ -111,4 +112,20 @@ it("offers the settings link to an organization configurator without approval de
     "aria-disabled",
     "true",
   );
+});
+
+it("does not offer asking about everything on an agent that hides calls from this person", async () => {
+  useChatControlsStore
+    .getState()
+    .update(chatControlScope(undefined, "org-1"), { approvalMode: "ask_all" });
+  const onChange = vi.fn();
+  render(<ChatApprovalSelector askAllLocked onChange={onChange} />);
+
+  await userEvent.click(screen.getByRole("button", { name: "Permission mode: Follow the agent" }));
+  const askAll = screen.getByRole("menuitemradio", { name: /Ask about everything/ });
+  expect(askAll).toHaveAttribute("aria-disabled", "true");
+  expect(askAll).toHaveAttribute("title", en.chat.controls.askAllLocked);
+  expect(screen.getByText(en.chat.controls.askAllLocked)).toBeVisible();
+  await userEvent.click(askAll);
+  expect(onChange).not.toHaveBeenCalled();
 });

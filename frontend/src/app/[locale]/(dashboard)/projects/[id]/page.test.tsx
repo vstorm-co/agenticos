@@ -9,10 +9,18 @@ import { qk } from "@/lib/query-keys";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { ProjectChatList } from "@/lib/projects-api";
 import type { Project } from "@/types/projects";
+import { ApiError } from "@/lib/api-error";
 import ProjectPage from "./page";
 
 let project: Project | null = null;
+let projectError: Error | null = null;
 let tab = "files";
+vi.mock("@/hooks/use-organizations", async () => ({
+  ...(await vi.importActual<typeof import("@/hooks/use-organizations")>(
+    "@/hooks/use-organizations",
+  )),
+  useOrganizationList: () => ({ data: [] }),
+}));
 vi.mock("@/hooks/use-url-state", () => ({ useUrlState: () => [tab, vi.fn()] }));
 vi.mock("@/lib/locale-navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/hooks/use-projects", async () => {
@@ -20,7 +28,11 @@ vi.mock("@/hooks/use-projects", async () => {
     await vi.importActual<typeof import("@/hooks/use-projects")>("@/hooks/use-projects");
   return {
     ...actual,
-    useProject: () => ({ project, isLoading: project === null, error: null }),
+    useProject: () => ({
+      project,
+      isLoading: project === null && !projectError,
+      error: projectError,
+    }),
     useProjectChats: () => ({
       chats: [],
       total: 0,
@@ -63,11 +75,12 @@ async function mount(page: ReactNode): Promise<MountedPage> {
 
 beforeEach(() => {
   project = null;
+  projectError = null;
   tab = "files";
 });
 
 describe("project loading layout", () => {
-  it.each(["files", "chats", "apps", "instructions"])(
+  it.each(["files", "chats", "tasks", "apps", "runs", "settings"])(
     "keeps the selected %s tab while the project loads",
     async (selected) => {
       tab = selected;
@@ -75,9 +88,17 @@ describe("project loading layout", () => {
       const active = await screen.findByRole("tab", { selected: true });
       expect(active).toBeDisabled();
       expect(active).toHaveAttribute("data-state", "active");
-      expect(screen.getAllByRole("tab")).toHaveLength(5);
+      expect(screen.getAllByRole("tab")).toHaveLength(7);
     },
   );
+
+  it("reserves the task toolbar and lanes on a direct link before project data arrives", async () => {
+    tab = "tasks";
+    await mount(<ProjectPage params={Promise.resolve({ id: "p-1" })} />);
+    const panel = await screen.findByRole("tabpanel", { name: "Tasks" });
+    expect(panel.querySelector(".border-b .h-9")).toBeInTheDocument();
+    expect(panel.querySelectorAll(".grid-flow-col .w-80")).toHaveLength(6);
+  });
 
   it("preserves the header and tabs while the files fill the same two-pane grid", async () => {
     const params = Promise.resolve({ id: "p-1" });
@@ -127,7 +148,7 @@ it("opens a project on Chats while keeping explicit Files links", async () => {
   expect(await screen.findByRole("tab", { selected: true })).toHaveTextContent("Files");
 });
 
-it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", async (count) => {
+it.each([0, 12])("counts %s chats in the tab without a separate count toolbar", async (count) => {
   tab = "chats";
   project = {
     id: "p-1",
@@ -156,9 +177,11 @@ it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", a
     expect(trigger.querySelector("svg")).toHaveClass("size-4", "shrink-0");
     expect(trigger.querySelector("svg")).not.toHaveClass("mr-1.5");
   }
-  expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
+  if (count > 0) expect(chatsTab.querySelector("span[aria-hidden]")).not.toHaveClass("ml-1.5");
   expect(chatsTab).toHaveAccessibleName("Chats");
-  expect(chatsTab).toHaveAccessibleDescription(count === 0 ? "No chats yet" : `${count} chats`);
+  // No count over no chats: the tab's empty state says it once.
+  if (count === 0) expect(chatsTab).not.toHaveAccessibleDescription();
+  else expect(chatsTab).toHaveAccessibleDescription(`${count} chats`);
   act(() =>
     client.setQueryData<InfiniteData<ProjectChatList>>(qk.conversations.inProject("p-1"), {
       pages: [{ items: [], total: count + 1 }],
@@ -179,4 +202,16 @@ it.each([0, 12])("shows %s chats in the tab without a separate count toolbar", a
     "data-tour",
     "project-new-chat",
   );
+});
+
+describe("a project that is gone or private", () => {
+  it("offers the way back to the project list instead of a bare error", async () => {
+    projectError = new ApiError(404, "Project not found");
+    await mount(<ProjectPage params={Promise.resolve({ id: "p-gone" })} />);
+    expect(await screen.findByRole("link", { name: "All projects" })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/projects$/),
+    );
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+  });
 });

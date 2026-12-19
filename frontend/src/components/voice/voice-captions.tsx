@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { AvatarFace } from "@/components/ui/avatar-face";
+import { YouFace } from "@/components/chat/you-face";
 import { cn } from "@/lib/utils";
 import type { Caption } from "@/lib/voice/captions";
 import { useAuthStore } from "@/stores";
@@ -139,8 +139,7 @@ export function VoiceCaptions({
           ) : turn.role === "user" ? (
             <div key={turn.turnId} className="flex flex-row-reverse gap-2 py-3 sm:gap-4">
               <div className="bg-foreground text-background flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full sm:h-9 sm:w-9">
-                {callerAvatar ??
-                  (user && <AvatarFace seed={user.id} colorSlot={user.avatar_color} />)}
+                {callerAvatar ?? (user && <YouFace />)}
               </div>
               <div className="flex max-w-[85%] flex-col items-end gap-1.5">
                 <p

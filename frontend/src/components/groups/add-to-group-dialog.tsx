@@ -160,7 +160,7 @@ export function AddToGroupDialog({
                       <button
                         type="button"
                         onClick={() => toggleAll(items, !allPicked)}
-                        className="text-muted-foreground hover:text-foreground ml-auto min-h-11 text-xs underline-offset-4 hover:underline"
+                        className="text-muted-foreground hover:text-foreground ml-auto min-h-10 text-xs underline-offset-4 hover:underline"
                       >
                         {allPicked ? t("addToGroupNone") : t("addToGroupAll")}
                       </button>
@@ -176,7 +176,7 @@ export function AddToGroupDialog({
                             aria-checked={on}
                             onClick={() => toggle(item)}
                             className={cn(
-                              "flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                              "flex min-h-10 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
                               on
                                 ? "border-foreground/40 bg-accent"
                                 : "border-border hover:bg-accent/50",

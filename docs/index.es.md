@@ -1,12 +1,11 @@
 ---
-source_sha: "5c9bb18e2507"
+source_sha: "540f6186415d"
 ---
 
 <div class="agenticos-hero" markdown>
 
-![AgenticOS](assets/logo-animated.svg){ .agenticos-hero__mark }
-
-<p class="agenticos-hero__name">AgenticOS</p>
+![AgenticOS](assets/logo-light.svg#only-light){ .agenticos-hero__mark }
+![AgenticOS](assets/logo-dark.svg#only-dark){ .agenticos-hero__mark }
 
 <p class="agenticos-hero__tagline">
 Plataforma de agentes de IA de código abierto y autoalojada para los compañeros de IA de tu empresa. Crea, ejecuta y gobierna agentes en tus propios servidores y modelos: chat compartido, RAG, skills, navegador real, MCP, presupuestos, aprobaciones y registro de auditoría.
@@ -239,7 +238,7 @@ agent en marzo* tiene respuesta.
 
 Publícalo y se ejecuta igual en todas las superficies: el chat de la consola,
 una página alojada, un widget incrustado, la API HTTP, Slack, Teams, Telegram,
-Mattermost, Discord, Matrix.
+Mattermost, Discord, Matrix, WhatsApp.
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/agents/$AGENT_ID/run \
@@ -263,7 +262,7 @@ vino la pregunta.
 | **[Conocimiento](file-processing.md)** | Retrieval sobre tus documentos con tres parsers de PDF, tu propio chunking, OCR y descripción de imágenes — por colección, anulable por subida. Sincronización con Google Drive y S3 |
 | **[Skills](skills.md)** | Conocimiento escrito que el agent carga solo cuando decide que es relevante |
 | **[Gobernanza](governance.md)** | Budgets mensuales, aprobación humana, un rastro de auditoría, alertas por agent |
-| **[Superficies](channels.md)** | Chat web, una página alojada sin inicio de sesión, un widget incrustable, la API HTTP, un WebSocket en crudo para tu propio frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix — un solo runner detrás de todas |
+| **[Superficies](channels.md)** | Chat web, una página alojada sin inicio de sesión, un widget incrustable, la API HTTP, un WebSocket en crudo para tu propio frontend, Slack, Teams, Telegram, Mattermost, Discord, Matrix, WhatsApp — un solo runner detrás de todas |
 | **[Secretos](secrets.md)** | Sellados por organización. Ninguna respuesta, línea de log ni entrada de auditoría lleva jamás una clave en texto plano |
 
 [La lista completa de funciones →](features.md)

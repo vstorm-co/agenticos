@@ -6,6 +6,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { Button, Checkbox, Label, Switch } from "@/components/ui";
 import { BuildSection } from "./build-section";
+import { ContextHelp } from "@/components/ui/context-help";
 import { MemberIdentity, displayName } from "@/components/orgs/member-identity";
 import { GroupPicker } from "@/components/orgs/group-picker";
 import { MemberPicker } from "@/components/orgs/member-picker";
@@ -112,24 +113,34 @@ export function AlertsPanel({ value, onChange, disabled, approvals = true }: Ale
 
   return (
     <BuildSection
+      framed={false}
       title={t("alerts")}
       summary={t("buildSummary.alerts", {
         count: ALERTS.filter(
           (meta) => (approvals || meta.key !== "approvals") && spec[meta.key].enabled,
         ).length,
       })}
-      description={t.rich("alertsDescription", {
-        link: (chunks) => (
-          <Link
-            href={ROUTES.SETTINGS_NOTIFICATIONS}
-            className="text-brand underline underline-offset-4"
-          >
-            {chunks}
-          </Link>
-        ),
-      })}
+      headerEnd={
+        <ContextHelp>
+          <span className="block space-y-2">
+            <span className="block">
+              {t.rich("alertsDescription", {
+                link: (chunks) => (
+                  <Link
+                    href={ROUTES.SETTINGS_NOTIFICATIONS}
+                    className="underline underline-offset-4"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </span>
+            <span className="block">{t("organizationAposSOwn")}</span>
+          </span>
+        </ContextHelp>
+      }
     >
-      <div className="space-y-3">
+      <div className="divide-border divide-y">
         {ALERTS.filter((meta) => approvals || meta.key !== "approvals").map((meta) => (
           <AlertRow
             key={meta.key}
@@ -140,8 +151,6 @@ export function AlertsPanel({ value, onChange, disabled, approvals = true }: Ale
             onChange={(alert) => edit(meta.key, alert)}
           />
         ))}
-
-        <p className="text-muted-foreground text-xs">{t("organizationAposSOwn")}</p>
       </div>
     </BuildSection>
   );
@@ -193,7 +202,7 @@ function AlertRow({
         : null;
 
   return (
-    <div className="border-border rounded-xl border p-4">
+    <div className="py-4 first:pt-0">
       <div className="flex items-start gap-3">
         <span className="bg-muted text-muted-foreground inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
           <meta.icon className="h-4 w-4" />

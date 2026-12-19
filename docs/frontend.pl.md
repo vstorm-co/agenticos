@@ -1,5 +1,5 @@
 ---
-source_sha: "d28fbee8746c"
+source_sha: "2079d6ce52a0"
 ---
 
 # Kod konsoli { #the-consoles-code }
@@ -30,12 +30,19 @@ handlerów, a nie z przyzwyczajenia.
 Używaj `PageHeader` do zwartych tytułów i akcji. Katalogi kart korzystają z
 `ListCard layout="grid"`, bez dodatkowego panelu; tabele zachowują panel.
 Przyciski używają neutralnych tokenów `action`, niezależnych od `primary`
-dla zaznaczonych kontrolek i odznak. Fokus i krawędzie pól pozostają widoczne.
+dla zaznaczonych kontrolek i odznak. Fokus i krawędzie pól pozostają widoczne. Fokus klawiatury to jeden obrys 2px w `--color-ring`, czyli kolorze tekstu w 65%, taki sam na każdej kontrolce i każdym linku; nigdy we własnym odcieniu. Ciemny motyw ustawia własne `--shadow-card`, `--shadow-float` i `--shadow-dialog`, bo cienie jasnego motywu prawie nie widać na niemal czarnej stronie.
 
-Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px. Logowanie i rejestracja respektują wybrany motyw i styl. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
+Kontrolki formularzy pochodzą z `components/ui`: `Input`, `Textarea`, `SelectTrigger`, `NativeSelect`, `Button`, `Checkbox` i `Switch`. Własne przyciski combobox korzystają z `control-styles.ts`. Wypełnienie pól, miękkie krawędzie 2px, fokus klawiatury oraz stany błędu i niedostępności wynikają z aktywnego stylu; arkusz strony nie powinien nadpisywać wszystkich zagnieżdżonych inputów. Standardowe pola i przyciski mają na desktopie 40px wysokości, z jawnymi wariantami zwartymi i dużymi oraz polami dotykowymi 44px.
+
+Logowanie i rejestracja respektują wybrany motyw i styl; ich pola biorą `AUTH_FIELD` z `components/auth/auth-field.ts`, czyli tło strony z jasną krawędzią, bo te strony są jedną powierzchnią, a wypełnione pole wyglądało ciężej niż formularz. Galeria komponentów w trybie developerskim pozwala porównać pięć stylów w jasnym i ciemnym motywie.
 
 Osoby i organizacje korzystają z `EntityAvatar`: zdjęcia są kadrowane do koła,
-a zastępują je inicjały na stałym kolorze. Agenci zachowują generowane twarze.
+a zastępują je inicjały na stałym kolorze albo w wybranym przez osobę
+`colorSlot`. Agenci używają `AgentAvatar` i jego generowanej twarzy; `alive` sprawia, że
+twarz wodzi oczami za kursorem i podskakuje po kliknięciu - tylko dla jednej,
+wyeksponowanej twarzy. `Button` z samą ikoną pokazuje swój `tooltip`, `title`
+albo `aria-label` w podpowiedzi, chyba że podpisuje go już `TooltipTrigger`;
+`IconTooltip` robi to samo dla innych kontrolek z ikoną.
 Opisy w katalogach zajmują dwa wiersze; otwarcie elementu pokazuje pełny opis.
 
 Akcje asynchroniczne korzystają z `Button loading`, aby zachować etykietę i wymiary oraz blokować ponowne wysłanie. Stan oczekiwania trwa do końca wszystkich kroków, także przesyłania plików. Przyciski oparte na linkach zachowują jedno dziecko i blokują aktywację, gdy są niedostępne. Kontrolki mają spójny fokus klawiatury, zwarte rozmiary na desktopie i pola dotykowe 44px tam, gdzie jest miejsce. Nakładki animują się od swojego punktu zaczepienia; podpowiedzi zawijają tekst w granicach okna. Kalendarz używa języka konsoli, a postęp udostępnia rzeczywistą wartość i maksimum technologiom asystującym. Animacje respektują ustawienie Motion użytkownika.
@@ -107,8 +114,9 @@ rozmowy, konta lub organizacji usuwa oczekujące ramki.
 Niezmieniony Markdown i wyniki narzędzi są wykorzystywane ponownie. Przewijanie
 śledzi zmierzony przyrost treści. Gotowe wizualizacje montują się blisko viewportu
 i odmontowują poza nim, zachowując zmierzone miejsce; ich skrypty uruchamiają się
-ponownie po powrocie. Streamowane wizualizacje pozostają aktywne, a pełny ekran
-wstrzymuje kopię w transcripcie.
+ponownie po powrocie. Streamowane wizualizacje pozostają aktywne. Otwarcie
+wizualizacji w obszarze roboczym przenosi tam ten sam żywy dokument, a w transcripcie
+zostaje zarezerwowana jego wysokość.
 
 ## Uprawnienia to decyzja o renderowaniu { #permissions-are-a-rendering-decision }
 

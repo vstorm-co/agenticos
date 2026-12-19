@@ -1,16 +1,13 @@
 """The skill-changes API, through the app.
 
-`tests/api/test_platform_routes.py` proves each of these is gated on
-`skills:edit`. What is left is the shape of what they return - and one property
-worth stating: the full body is in the response on purpose. A reviewer deciding
-whether an agent's rewrite of a policy becomes the policy has to read it, and a
-listing showing only a name would make the decision a coin flip with an audit
-trail.
+A reviewer needs the complete draft to make a decision. A member who can
+edit skills but cannot read runs keeps the empty list returned by the
+original endpoint. Proposal text and decisions still require runs:view.
 """
 
 import uuid
-from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -91,6 +88,28 @@ def _url(tail: str) -> str:
 
 
 class TestListing:
+    @pytest.mark.security
+    async def test_member_without_run_access_still_gets_an_empty_list(
+        self, mock_redis: MagicMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        context = AuthContext(
+            user_id=uuid.uuid4(), organization_id=_ORGANIZATION_ID, role=OrgRoleName.MEMBER
+        )
+        db = AsyncMock()
+        monkeypatch.setitem(app.dependency_overrides, deps.get_auth_context, lambda: context)
+        monkeypatch.setitem(app.dependency_overrides, deps.get_redis, lambda: mock_redis)
+        monkeypatch.setitem(app.dependency_overrides, deps.get_db_session, lambda: db)
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+            listing = await http.get(_url(""))
+            assert listing.status_code == 200
+            assert listing.json() == {"items": [], "total": 0}
+            url = _url(f"/{_PROPOSAL_ID}")
+            assert (await http.get(url)).status_code == 403
+            for action in ("apply", "discard"):
+                response = await http.post(f"{url}/{action}", json={"revision": 1})
+                assert response.status_code == 403
+        assert not db.method_calls
+
     async def test_a_change_arrives_with_the_body_a_reviewer_has_to_read(self, client) -> None:
         async with client() as opened:
             response = await opened.get(_url(""))
@@ -117,19 +136,20 @@ class TestListing:
 
 
 class TestDeciding:
-    async def test_accepting_reports_the_new_state(self, client) -> None:
+    @pytest.mark.parametrize(
+        ("decision", "status"), [("apply", "applied"), ("discard", "discarded")]
+    )
+    async def test_deciding_a_proposal_returns_its_new_status(
+        self,
+        client: Callable[[], AbstractAsyncContextManager[AsyncClient]],
+        decision: str,
+        status: str,
+    ) -> None:
         async with client() as opened:
-            response = await opened.post(_url(f"/{_PROPOSAL_ID}/apply"), json={"revision": 1})
+            response = await opened.post(_url(f"/{_PROPOSAL_ID}/{decision}"), json={"revision": 1})
 
         assert response.status_code == 200
-        assert response.json()["status"] == "applied"
-
-    async def test_refusing_reports_the_new_state_too(self, client) -> None:
-        async with client() as opened:
-            response = await opened.post(_url(f"/{_PROPOSAL_ID}/discard"), json={"revision": 1})
-
-        assert response.status_code == 200
-        assert response.json()["status"] == "discarded"
+        assert response.json()["status"] == status
 
     async def test_a_second_decision_is_a_conflict_rather_than_a_silent_no_op(
         self, client, service

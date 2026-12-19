@@ -1,9 +1,16 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { Paperclip, Mic } from "lucide-react";
 import { ChatComposerMenu } from "./chat-composer-menu";
 import { MainChatContext } from "./main-chat-context";
+
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
+
+afterEach(() => {
+  layout.phone = false;
+});
 
 it("keeps the file action compact and closes after selection", async () => {
   const attach = vi.fn();
@@ -74,5 +81,24 @@ it("keeps an action keyboard-focusable and activates it without opening another 
   expect(screen.getByRole("button", { name: "Files" })).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   expect(attach).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("opens as an action sheet of grouped rows on a phone", async () => {
+  layout.phone = true;
+  const voice = vi.fn();
+  render(
+    <ChatComposerMenu actions={[{ key: "voice", icon: Mic, label: "Voice input", run: voice }]}>
+      <button type="button">Call agent</button>
+    </ChatComposerMenu>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Add to message" }));
+  const sheet = screen.getByRole("dialog", { name: "Add to message" });
+  // The actions on one card, the controls on another.
+  expect(sheet.querySelectorAll("[data-action-sheet-group]")).toHaveLength(2);
+  expect(within(sheet).getByRole("button", { name: "Call agent" })).toBeVisible();
+
+  await userEvent.click(within(sheet).getByRole("button", { name: "Voice input" }));
+  expect(voice).toHaveBeenCalledOnce();
   expect(screen.queryByRole("dialog")).toBeNull();
 });

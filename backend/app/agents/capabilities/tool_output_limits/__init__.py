@@ -10,6 +10,7 @@ from app.agents.capabilities._registry import (
 from app.agents.capabilities.sandbox import WORKSPACE_RESOURCE
 from app.agents.capabilities.tool_output_limits._capability import (
     DEFAULT_MAX_CHARS,
+    DEFAULT_PACK_THRESHOLD,
     DEFAULT_SUMMARY_PROMPT,
     DEFAULT_THRESHOLD,
     READ_TOOL_RESULT_TEXT,
@@ -17,8 +18,10 @@ from app.agents.capabilities.tool_output_limits._capability import (
     MeteredToolOutputLimits,
     StrategyName,
     ToolOutputLimitsConfig,
+    build_capability,
     build_limits,
 )
+from app.agents.capabilities.tool_output_limits._pack import UNKNOWN_RETENTION
 from app.agents.capabilities.tool_output_limits._store import (
     OVERFLOW_PREFIX,
     SPILL_LOG_RESOURCE,
@@ -28,16 +31,19 @@ from app.agents.capabilities.tool_output_limits._store import (
 
 __all__ = [
     "DEFAULT_MAX_CHARS",
+    "DEFAULT_PACK_THRESHOLD",
     "DEFAULT_SUMMARY_PROMPT",
     "DEFAULT_THRESHOLD",
     "OVERFLOW_PREFIX",
     "SPILL_LOG_RESOURCE",
+    "UNKNOWN_RETENTION",
     "ActionName",
     "MeteredToolOutputLimits",
     "OverflowWriteError",
     "StrategyName",
     "ToolOutputLimitsConfig",
     "WorkspaceOverflowStore",
+    "build_capability",
     "build_limits",
 ]
 
@@ -50,7 +56,8 @@ __all__ = [
     description=(
         "Reduce a tool return too large for the model's window - spill it to the "
         "agent's backend, truncate it, or summarise it - so it stops being re-sent "
-        "in full on every later request."
+        "in full on every later request, or pack big results from earlier turns "
+        "once the cache has expired."
     ),
     tools=(
         CapabilityToolInfo(
@@ -73,10 +80,8 @@ def _build(ctx: CapabilityBuildContext) -> MeteredToolOutputLimits[object]:
     config = (
         ctx.config if isinstance(ctx.config, ToolOutputLimitsConfig) else ToolOutputLimitsConfig()
     )
-    return MeteredToolOutputLimits(
-        wrapped=build_limits(
-            config,
-            workspace=ctx.resources.get(WORKSPACE_RESOURCE),
-            spill_log=ctx.resources.get(SPILL_LOG_RESOURCE),
-        )
+    return build_capability(
+        config,
+        workspace=ctx.resources.get(WORKSPACE_RESOURCE),
+        spill_log=ctx.resources.get(SPILL_LOG_RESOURCE),
     )

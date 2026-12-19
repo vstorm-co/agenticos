@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { NAV_GROUPS, presentedNavigation } from "./nav-sections";
+import { CONFIGURABLE_NAVIGATION_GROUPS, NAV_GROUPS, presentedNavigation } from "./nav-sections";
 
 it("keeps the API navigation vocabulary aligned with the actual registry", () => {
   const source = readFileSync(
@@ -10,8 +10,8 @@ it("keeps the API navigation vocabulary aligned with the actual registry", () =>
   );
   const union = source.match(/NavigationEntry = Literal\[([\s\S]*?)\]/)?.[1] ?? "";
   const backend = [...union.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-  const frontend = NAV_GROUPS.filter((group) => !group.adminOnly && !group.switcherOnly).flatMap(
-    (group) => group.items.map((item) => item.labelKey),
+  const frontend = CONFIGURABLE_NAVIGATION_GROUPS.flatMap((group) =>
+    group.items.map((item) => item.labelKey),
   );
   expect(backend.sort()).toEqual(frontend.sort());
 });

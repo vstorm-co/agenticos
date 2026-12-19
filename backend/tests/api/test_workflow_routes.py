@@ -144,6 +144,25 @@ async def test_the_node_catalog_lists_debug_echo(owner_client: OpenClient):
     assert body["total"] == len(body["items"])
 
 
+async def test_node_catalog_can_limit_schema_generation_to_selected_types(owner_client: OpenClient):
+    async with owner_client() as http:
+        full = (await http.get(_url("/node-catalog"))).json()
+        brief = (await http.get(_url("/node-catalog"), params={"compact": True})).json()
+        selected = (
+            await http.get(_url("/node-catalog"), params={"definition_id": "table.record.query"})
+        ).json()
+    assert [row["id"] for row in brief["items"]] == [row["id"] for row in full["items"]]
+    assert all(
+        not row["ports"]
+        and row["config_schema"] is None
+        and row["input_schema"] is None
+        and row["output_schema"] is None
+        for row in brief["items"]
+    )
+    assert selected["total"] == 1
+    assert selected["items"] == [row for row in full["items"] if row["id"] == "table.record.query"]
+
+
 async def test_creating_a_workflow_answers_201_with_the_derived_slug(owner_client: OpenClient):
     created = _workflow()
     with (
@@ -945,3 +964,15 @@ async def test_an_inaccessible_input_contract_is_not_disclosed(viewer_client: Op
             response = await http.get(_url(f"/{uuid.uuid4()}/input-schema"))
     assert response.status_code == 404
     fetched.assert_not_awaited()
+
+
+async def test_expression_check_matches_the_workflow_parser(owner_client: OpenClient) -> None:
+    async with owner_client() as http:
+        good = await http.post(
+            _url("/check-expression"), json={"expression": "source[1:].x | sum(@) + 2"}
+        )
+        assert good.status_code == 200
+        assert good.json() == {"error": None}
+        bad = await http.post(_url("/check-expression"), json={"expression": "value +"})
+        assert bad.status_code == 200
+        assert "does not parse" in bad.json()["error"]

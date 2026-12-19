@@ -12,11 +12,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("pages.admin");
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <PageHeader
-        title={t("workspaceAdministration")}
-        description={t("usersConversationsOrgsSystem")}
-      />
-      <PageTabs tabs={ADMIN_TABS} />
+      <PageHeader title={t("workspaceAdministration")} help={t("help")} />
+      <PageTabs tabs={ADMIN_TABS} overflow="compact" ariaLabel={t("workspaceAdministration")} />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </div>
   );

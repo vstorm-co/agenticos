@@ -6,6 +6,7 @@ import {
   modelInUse,
   modelName,
   catalogModelName,
+  choosableForOthers,
   modelShortName,
   runsAgents,
   usableForAgents,
@@ -168,4 +169,38 @@ it("removes account routing from catalog captions used by the chat composer", ()
   expect(catalogModelName(routed, routed)).toBe("gemini-3-flash");
   expect(catalogModelName(routed)).toBe("gemini-3-flash");
   expect(catalogModelName(routed, "Gemini Flash")).toBe("Gemini Flash");
+});
+
+describe("choosableForOthers", () => {
+  const mine = { id: "mine", signs_in: true };
+  const shared = { id: "shared", signs_in: false };
+  const usable = { chat_capable: true, missing_key: false, fallback_profile_ids: [] };
+
+  it("takes a usable model no run on it can carry to a subscription", () => {
+    expect(choosableForOthers(usable, [mine, shared])).toBe(true);
+  });
+
+  it("refuses a subscription, and a model with nothing to call", () => {
+    expect(choosableForOthers({ ...usable, signs_in: true }, [])).toBe(false);
+    expect(choosableForOthers({ ...usable, missing_key: true }, [])).toBe(false);
+  });
+
+  it("refuses a model whose run falls back to a subscription", () => {
+    expect(
+      choosableForOthers({ ...usable, fallback_profile_ids: ["shared", "shared", "mine"] }, [
+        mine,
+        shared,
+      ]),
+    ).toBe(false);
+  });
+
+  it("looks only as far down the fallbacks as a run goes", () => {
+    // A run tries three fallbacks; the fourth never answers.
+    expect(
+      choosableForOthers(
+        { ...usable, fallback_profile_ids: ["shared", "shared", "shared", "mine"] },
+        [mine, shared],
+      ),
+    ).toBe(true);
+  });
 });

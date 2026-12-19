@@ -8,6 +8,8 @@ import { useBranding } from "@/components/branding/branding-provider";
 import { KeyRound, Network, Ticket, type LucideIcon } from "lucide-react";
 
 import { GlyphIcon } from "@/components/icons/glyph";
+import { CONTROL_FOCUS } from "@/components/ui/control-styles";
+import { cn } from "@/lib/utils";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { AUTH_GLYPHS, type AuthProvider } from "@/lib/auth-glyphs.generated";
 import type { PublicConfig, SignInProvider } from "@/lib/public-config";
@@ -88,8 +90,11 @@ function useProviderLabel(variant: Variant): (provider: SignInProvider) => strin
       : t(GENERIC_KEYS[variant], { provider: config[DISPLAY_NAME[provider]] });
 }
 
-const BUTTON =
-  "border-input bg-card shadow-card hover:bg-accent text-foreground inline-flex h-11 w-full items-center justify-center gap-3 rounded-full border px-5 text-[15px] font-medium transition-colors";
+/** An outline secondary action, the height of the field and button above it. */
+const BUTTON = cn(
+  CONTROL_FOCUS,
+  "border-input bg-card hover:bg-accent text-foreground inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border px-4 text-sm font-medium shadow-xs transition-colors md:h-9",
+);
 
 interface OAuthButtonsProps {
   providers: readonly SignInProvider[];
@@ -117,7 +122,7 @@ function OAuthButtons({ providers, variant, returnTo, onDirectorySignIn }: OAuth
   const flow = invitationFlowFrom(returnTo);
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {providers.map((provider) => {
         const label = labelFor(provider);
         const icon = <ProviderIcon provider={provider} oidcIcon={oidcIcon} />;
@@ -159,13 +164,11 @@ export function useSignInProviders(): readonly SignInProvider[] {
 }
 
 export function OAuthBlock({
-  label,
   variant = "signin",
   returnTo,
   onDirectorySignIn,
   divider = true,
 }: {
-  label: string;
   divider?: boolean;
   variant?: Variant;
   returnTo?: string | null;
@@ -180,8 +183,8 @@ export function OAuthBlock({
   const providers = oauthProviders.filter((provider) => provider !== "ldap" || onDirectorySignIn);
   if (providers.length === 0) return null;
   return (
-    <div className="space-y-5">
-      {divider && <OAuthDivider label={label} />}
+    <div className="space-y-4">
+      {divider && <OAuthDivider />}
       <OAuthButtons
         providers={providers}
         variant={variant}
@@ -192,11 +195,15 @@ export function OAuthBlock({
   );
 }
 
-function OAuthDivider({ label = "or" }: { label?: string }) {
+/** A bare "or" between the form and the providers, set small and in capitals. */
+function OAuthDivider() {
+  const t = useTranslations("auth");
   return (
     <div className="flex items-center gap-3">
       <span className="bg-border h-px flex-1" />
-      <span className="text-muted-foreground text-xs font-medium">{label}</span>
+      <span className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+        {t("or")}
+      </span>
       <span className="bg-border h-px flex-1" />
     </div>
   );

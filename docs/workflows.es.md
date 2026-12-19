@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "c48c56393183"
 ---
 
 # Workflows { #workflows }
@@ -20,7 +20,7 @@ sí no tiene recorrido.
 
 ## Crear y duplicar un workflow { #creating-and-duplicating-a-workflow }
 
-**New workflow** solicita un nombre y quién puede usarlo, con el mismo selector que al crear un agente: todos, solo tú o personas y departamentos elegidos. Elige el disparador, añade opcionalmente descripción y etiquetas y pulsa **Create**. Elegir un disparador no crea el flujo. **Workflow templates** abre una galería de categorías separada; elegir una plantilla abre el formulario con su nombre y descripción completos.
+**New workflow** solicita un nombre y quién puede usarlo, con el mismo selector que al crear un agente: todos, solo tú o personas y departamentos elegidos. Elige el disparador, añade opcionalmente descripción y etiquetas y pulsa **Create**. Elegir un disparador no crea el flujo. **Workflow templates**, en el menú **More actions** de la página junto a **Import** y **Runs**, abre una galería de categorías separada; elegir una plantilla abre el formulario con su nombre y descripción completos. Una lista vacía ofrece **Start from a template** junto a **New workflow**.
 
 Para cambiar el acceso a un workflow existente, ábrelo y elige **More → Settings → Access**. En **General access**, selecciona **Only people with access** o **Everyone in the organization**. Si puedes editar el workflow, también puedes conceder o revocar el acceso a personas y grupos desde aquí. Al cambiarlo a privado, se mantienen los permisos explícitos. Los roles limitados a workflows compartidos pueden perder el acceso; los que abarcan todos los workflows lo conservan. El acceso también se aplica a los runs anteriores; no pausa las programaciones ni desactiva los webhooks.
 
@@ -45,6 +45,10 @@ versión publicada.
 
 ### Plantillas, exportar e importar { #templates-exporting-and-importing }
 
+La exportación conserva los filtros de tabla y los identificadores de columna. Si eliges
+otra tabla al importar, comprueba las columnas de cada filtro antes de publicar. Si una
+referencia a un recurso es incorrecta, el aviso indica la posición y el tipo de paso.
+
 Las plantillas con tabla son **Public API → table** y **Markdown notebook**. El servidor prepara una tabla y un borrador completamente configurado en una transacción. Ambos son privados por defecto; una audiencia elegida explícitamente se aplica al flujo y a su tabla. No hace falta elegir cuenta, clave API ni tabla. El primer ejemplo obtiene una publicación de [JSONPlaceholder](https://jsonplaceholder.typicode.com/) y guarda su título y contenido; el segundo escribe una nota Markdown. Los runs siguientes reutilizan la tabla y actualizan el mismo registro de ejemplo. Crearlos requiere permisos para crear y editar tablas. **Starter** y **Two-step sequence** siguen siendo pequeños ejemplos locales.
 
 **Esperar respuesta** crea un workflow manual privado para el buzón Gmail u Outlook
@@ -62,9 +66,11 @@ respetando las preferencias y el consentimiento privado de cada destinatario.
 El [paso de espera](reference/workflow-nodes.md#flow-await-reply) mantiene las reglas
 de coincidencia, pausa, corrección, cancelación y plazo.
 
-El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible y ofrece su propio botón de pantalla completa. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
+El historial ocupa automáticamente el espacio disponible de la página, sin un control para ampliarlo. El catálogo ocupa el espacio disponible. Solo muestra paginación si hay más páginas. La importación ofrece una zona etiquetada para seleccionar o soltar un archivo JSON.
 
 La paginación del historial está al pie del panel. Los detalles de un run tienen un resumen compacto, una canvas que ocupa el espacio de trabajo y un panel lateral con Steps, Output y archivos disponibles. Pulsa un paso para consultar sus datos guardados. Importar un archivo y pegar JSON tienen pestañas separadas; el campo de código JSON ofrece formato y conserva el contenido si no es válido.
+
+En ambos historiales, elige **Cancelar run** en la fila de un run activo. Quien puede editar el workflow puede cancelar cualquiera de sus runs. Quien inició el run puede cancelarlo mientras conserve el permiso para ejecutar el workflow. En el editor, abre **Runs activos** para ver el ID y el origen de cada run que puedes cancelar antes de seleccionar **Cancelar run**. Esto también funciona con runs iniciados fuera del editor y después de cerrar la vista superpuesta en la canvas.
 
 **Exportar workflow**, en **Más**, abre un paquete de recursos seleccionable. Elige las definiciones vinculadas y usa ZIP para incluir originales o texto procesado de bases de conocimiento. **Importar** en la lista revisa las dependencias antes de crear borradores privados. Los vínculos omitidos aparecen antes de importar y en el resultado; las versiones publicadas de delegados se eligen bajo su agente de destino.
 
@@ -79,16 +85,17 @@ con un paso que este despliegue no tiene se rechaza, y no se crea nada.
 
 ### Encontrar, nombrar y retirar un workflow { #finding-naming-and-retiring-a-workflow }
 
-Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, si está en vivo o es
-un borrador, y cómo y cuándo fue su última ejecución - la fecha de edición hasta que
-se ejecute.
+Cada tarjeta dice qué inicia el workflow y cuántos pasos tiene, y cómo y cuándo fue su
+última ejecución - la fecha de edición hasta que se ejecute. El anillo alrededor de su
+icono es verde cuando está en vivo, ámbar si es un borrador y discontinuo si está
+archivado; el filtro de estado muestra los mismos colores.
 
 Sobre las tarjetas, una búsqueda encuentra un workflow por su nombre, descripción o
 etiquetas, un filtro de etiquetas acota la lista a una, y el orden es la última edición,
 el nombre o los más nuevos primero. Todo se guarda en la dirección, así que recargar o
 un enlace compartido muestran la misma lista.
 
-**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen Open note, tamaños y controles para redimensionar.
+**More → Settings** contiene el nombre, la descripción, las etiquetas y los ajustes de ejecución; los cambios se guardan automáticamente. El editor ocupa la ventana disponible: Input a la izquierda, Parameters y Settings en el centro y Output a la derecha. Los disparadores usan dos paneles porque no reciben datos anteriores. En pantallas grandes cada panel se desplaza por separado; en móviles hay una columna. Las ejecuciones guardadas muestran sus parámetros de solo lectura junto a sus datos. Los valores del registro usan los nombres de las columnas. Las notas ofrecen tamaños y controles para redimensionar; una nota larga se desplaza dentro de su tarjeta.
 
 El selector muestra servidores del catálogo MCP antes de conectarlos; la entrada genérica Call an MCP tool está oculta, y los que nadie ha conectado esperan bajo **apps para conectar** al final de su sección. Conecta un servicio y elige una de sus herramientas descubiertas. Se mantiene la lista de herramientas permitidas.
 
@@ -130,10 +137,25 @@ Tras **Test draft**, el lienzo muestra el estado del run y el número de pasos c
 
 El editor mantiene visibles **Runs**, **Test draft** y **Publish**. **More** contiene **Versions** y el cambio entre edición y lectura. **Canvas options** reúne minimapa, estilo de conexión y atajos. Un paso sin conexión entrante omite el panel Input vacío y deja más espacio a los parámetros; **Expected output fields** despliega el esquema de salida. **Review setup before testing** muestra la configuración pendiente.
 
-El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, y tiene
-todo el ancho del editor bajo la cabecera. Un **nodo** es un paso; una **arista** es
+El **lienzo** es donde aparecen los pasos y las conexiones de un workflow, bajo la
+cabecera. Un **nodo** es un paso; una **arista** es
 una conexión que fija el orden: el paso al que apunta se ejecuta después del paso del
 que sale.
+
+En una pantalla ancha, mientras no hay ningún paso seleccionado, a la derecha del
+lienzo aparece un **resumen**: el nombre y la descripción del workflow, una lista de lo
+que separa el borrador de una publicación y sus detalles: si es un borrador o está
+activo, qué lo inicia, cuántos pasos tiene, cuándo se ejecutó por última vez (cuenta
+también una ejecución de prueba) y cuántas ejecuciones ha tenido. Al seleccionar un
+paso, el lienzo recupera ese espacio para los ajustes del paso. El panel se pliega con
+su botón a una barra estrecha y queda plegado en ese navegador. Por debajo de 1280 px
+de ancho no se muestra.
+
+El lienzo se abre a un tamaño en el que sus tarjetas se pueden leer. Un flujo
+demasiado largo para caber a ese tamaño se abre por su inicio - el disparador y los
+pasos siguientes que caben - y el resto queda a un desplazamiento; **Fit to view** lo
+encuadra entero. En un teléfono, la primera vista muestra todo el flujo y se lee
+ampliando con dos dedos.
 
 Cada nodo es una tarjeta con el icono del paso, su nombre y una línea debajo: lo que
 está configurado para hacer - una condición, una URL, el número de campos mapeados -
@@ -144,7 +166,7 @@ publicación lleva una marca de configuración (roja tras intentar probar o publ
 problemas, y un clic abre el paso.
 
 Un trackpad o la rueda del ratón mueve el lienzo, y
-un pellizco - o Ctrl o Cmd con la rueda - lo amplía; sus controles están en la esquina.
+un pellizco - o Ctrl o Cmd con la rueda - lo amplía. La barra abajo en el centro muestra el zoom, cuyo menú acerca, aleja, pone el 100 % o ajusta a la vista; a su lado están la mano, con la que arrastrar mueve el lienzo en vez de seleccionar pasos, la herramienta de selección, **Fit to view** y **Tidy up**.
 
 Los pasos se eligen en el **selector de pasos**. Muestra secciones - **Start**, **AI**,
 **Flow**, **Data**, **Apps and the web** - con sus grupos debajo. Un grupo como
@@ -230,63 +252,78 @@ teñirla - gris, amarillo, verde, azul, morado o rojo - para que un aviso se dis
 restauraciones y las copias del workflow la conservan, pero nada la ejecuta ni la
 comprueba. Seleccionar una conexión ofrece un **+** que pone el siguiente paso elegido
 en su mitad, conectado por ambos lados donde los puertos encajan. **Tidy up** en la
-barra de herramientas alinea los pasos visibles de izquierda a derecha como una sola
-edición que se puede deshacer, el botón del mapa muestra un minimapa, el botón de paleta cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)), y el botón del
-teclado - o **?** - enumera todos los atajos; **Tab** abre el selector de pasos.
+barra inferior alinea los pasos visibles de izquierda a derecha como una sola
+edición que se puede deshacer. **Canvas options**, junto a **Add step**, muestra un minimapa, cambia los pasos entre color y Simple (véase [Cómo se dibuja un paso](#how-a-step-is-drawn)) y
+enumera todos los atajos, como **?**; **Tab** abre el selector de pasos.
 Ninguno actúa mientras escribes en un campo.
 
 ### Cómo se dibuja un paso { #how-a-step-is-drawn }
 
-Una tarjeta dice de qué tipo es el paso antes de decir qué hace. Encima del nombre, una
-etiqueta pequeña dice **Family · Kind** - **AI · Classify**, **Data · Save a record** -
-y el icono se asienta en una ficha dibujada en la familia del paso, las mismas secciones
-que usa el selector de pasos:
+Todos los pasos tienen la misma forma: una tarjeta con una franja de cabecera sobre las
+filas del paso. La cabecera dice de qué tipo es el paso antes de que las filas digan qué
+hace - **Family · Kind** en versalitas, como **AI · CLASSIFY** o **DATA · SAVE A RECORD** - y
+la cabecera se tiñe con el color de la familia del paso, y la tarjeta se bordea del mismo
+color, según las mismas secciones que usa el selector de pasos. Cada salida de un paso con
+varias, como **True** y **False** de un If, es una fila propia al pie de la tarjeta, con su
+conector en el borde:
 
-| Familia | Su ficha |
+| Familia | Su cabecera |
 |---|---|
-| **Start** | Del color de la tinta - oscura en el tema claro, clara en el oscuro - y redonda, en una tarjeta con el extremo izquierdo redondeado |
-| **AI** | Violeta sólido |
+| **Start** | Un rayo, del color de la tinta - oscuro en el tema claro, claro en el oscuro |
+| **AI** | Destellos, en violeta |
 | **Flow** | Gris |
-| **Data** | Verde azulado (teal) |
-| **Apps** | Blanca con contorno azul, para que la marca de un servicio se asiente sin cambios |
-| **Error** | Roja |
+| **Data** | Llaves, en verde azulado (teal) |
+| **Apps** | Azul |
+| **Error** | Rojo |
 
-Las familias se distinguen por luminosidad y forma además de por color, así que siguen
-distinguiéndose para quien no ve bien los colores y en un lienzo alejado hasta no poder
-leerse. El minimapa también dibuja cada paso con el color de su familia. El borde y el
-anillo de una tarjeta nunca son de una familia: pertenecen a la ejecución (véase más
-abajo), a un cambio, a una selección o a un paso desactivado.
+Cada familia tiene su propio icono además de su color, así que siguen
+distinguiéndose para quien no ve bien los colores. El minimapa también dibuja cada paso con el color de su familia. El anillo de
+una tarjeta nunca es de una familia, y su borde lo es solo hasta que la ejecución (véase
+más abajo), un cambio o desactivar el paso dibujan el suyo encima. Un paso seleccionado se
+contornea, por encima del borde que tenga.
+
+El icono propio del paso va pequeño y gris junto a su nombre; una app conserva su marca
+y un agente muestra su cara. Las píldoras al final de la cabecera dicen lo que conviene
+ver de un vistazo: **Active** o **Paused** en un disparador que inicia ejecuciones por sí
+solo, una vez publicada una versión; **N rules** en un If o un Filter con más de una
+regla; el número de pasos de un bucle; y **Added**, **Removed** o **Changed** al
+comparar versiones.
+
+Un paso cuya única salida aún no lleva a ninguna parte termina con
+una fila **Add step**, que abre el selector de pasos y conecta detrás el paso elegido.
+Las conexiones van en ángulo recto con esquinas redondeadas y terminan en una punta de
+flecha; una rama se distingue por la etiqueta de su línea.
 
 La línea bajo el nombre empieza por aquello con lo que trabaja el paso - el agente, el
 modelo, la tabla - y sigue con lo que está configurado para hacer, como en
 **gpt-4.1-mini · 3 categories**.
 
-Un paso que puede detener la ejecución lleva una banda en la parte superior de su
-tarjeta, redactada a partir de su configuración y nunca de una ejecución:
+Un paso que puede detener la ejecución tiene una fila bajo su nombre, redactada a partir
+de su configuración y nunca de una ejecución:
 
-| Paso | La banda dice |
+| Paso | La fila dice |
 |---|---|
 | Approval | **Waits for a person** |
 | Wait | **Waits 2 days** (or hours, minutes, seconds), **Waits until a time** o **Waits a set time** cuando un paso anterior aporta la hora o la duración, o **Waits for a call** - que gana si hay a la vez una duración y una llamada |
-| Run a workflow | **Waits for the called workflow**; sin banda si **Wait for it to finish** está desactivado |
-| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin banda si nunca pregunta |
+| Run a workflow | **Waits for the called workflow**; sin fila si **Wait for it to finish** está desactivado |
+| MCP call | **Asks before writes** o **Asks before every call**, según su ajuste de aprobación; sin fila si nunca pregunta |
 
-Un paso que pregunta a una persona muestra la banda en rosa; un temporizador o una
+Un paso que pregunta a una persona muestra la fila en rosa; un temporizador o una
 llamada, en gris. El paso de agente no tiene ninguna: sus aprobaciones vienen de la
 spec del propio agente, que la tarjeta no puede ver.
 
 En el lienzo de una ejecución, un paso que espera a una persona se dibuja en rosa, con
 un reloj de arena en su etiqueta, se dibujen como se dibujen los pasos.
 
-**Simple** dibuja todas las fichas neutras y el minimapa en gris, como se veía el lienzo
+**Simple** dibuja cada cabecera en gris, con el icono y la etiqueta grises, el borde de la tarjeta sencillo, y también el minimapa en gris, como se veía el lienzo
 antes de que los pasos tuvieran familias. Conserva lo que no depende del color: la
-etiqueta en gris, el extremo redondeado del inicio y una banda neutra. Se cambia con el
-botón de paleta de la barra de herramientas del lienzo o en **Settings →
+etiqueta en gris y una fila de espera neutra. Se cambia en
+**Canvas options** o en **Settings →
 Profile → Appearance → Workflow steps**; se recuerda por
 navegador, como el tema.
 
 Arrastra el borde derecho, el borde inferior o la esquina inferior derecha de un paso
-seleccionado para cambiar su tamaño. Una tarjeta mide de 200 a 560 px de ancho y hasta
+seleccionado para cambiar su tamaño. Una tarjeta mide 300 px de ancho al principio, de 240 a 560 px de ancho y hasta
 400 px de alto, y nunca es más baja de lo que necesita su contenido. Más ancho da cabida a
 más del nombre y del resumen; más alto deja que el nombre se divida hasta en tres líneas
 y después el resumen en dos, y los puertos se quedan en la parte inferior de la tarjeta.
@@ -336,7 +373,13 @@ Cualquier otro parámetro - un número, una elección, un interruptor, una lista
 como JSON - tiene su propio control, y **Data**, a su lado, toma el valor de un paso
 anterior en su lugar. **Data** muestra solo los valores alcanzables aquí con un tipo
 compatible, agrupados por paso, cada uno con el tipo de valor que contiene, y dice **No
-compatible upstream outputs** cuando no hay ninguno. El parámetro muestra entonces lo que
+compatible upstream outputs** cuando no hay ninguno.
+
+Es un árbol con búsqueda: los
+pasos empiezan plegados, salvo aquellos de los que el campo ya lee o que una plantilla
+nombra, y una búsqueda abre las coincidencias. Un campo anidado se abre con su flecha.
+La vista previa de un parámetro de texto conserva sus saltos de línea y pliega el texto
+largo tras **Show more**. El parámetro muestra entonces lo que
 lee - *Run an agent › text* - y **×** vuelve a un valor escrito.
 
 Un parámetro obligatorio sin valor aún es un problema de validación, señalado en el paso
@@ -382,18 +425,36 @@ En un paso apagado, conectado o no, no se comprueban ni las entradas ni los ajus
 no lee ni unas ni otros. Volver a encenderlo es un cambio que hay que publicar, y la
 publicación los comprueba entonces.
 
-Un paso apagado sin ninguna conexión queda apartado: puede estar junto al workflow o
-dentro de un bucle - un **Combine lists** con datos de prueba, por ejemplo - sin ser
-alcanzable. Un run lo ignora y no cuenta para el límite de pasos del run. Si lo
-conectas a algo, vuelve a tener que ser alcanzable. Cualquier
-paso puede quedar apartado, incluso uno que decide el camino, como **If**: sin
-conexiones no tiene entre qué elegir. Solo el trigger y el **Loop item** y el
-**Loop result** de un bucle siguen siempre encendidos.
+Puedes apartar un paso o un grupo de pasos, incluso dentro de un bucle.
+Apaga todos los pasos del grupo y desconéctalo de los pasos activos.
+Puedes conservar las conexiones internas y los enlaces guardados.
+**Test draft** y las ejecuciones del workflow publicado omiten estos pasos,
+incluidos **If** y **Combine lists**. No cuentan para el límite de pasos.
+Al conectar el grupo a un paso activo, todos sus pasos deben volver a ser
+accesibles desde el disparador. Los disparadores, **Loop item** y
+**Loop result** deben permanecer activos.
 
 
 Un paso apagado puede conservar su política de errores y sus enlaces a archivos o tablas, aunque el recurso ya no sea accesible. No los lee; al volver a encenderlo se comprueban de nuevo. Un paso apartado aparece como **Apagado** en la pestaña de pasos del run, sin un registro de ejecución. Conéctalo a un trigger antes de usar **Test step**.
 
 ### Los datos de un paso, datos de prueba y probar un paso { #a-steps-data-pinning-and-testing-one-step }
+
+Busca por nombre de campo o ruta en ambos paneles. En **Record** puedes pasar de una fila a
+otra para leer los valores completos. Arrastra el control del encabezado para usar toda la
+salida o suelta un campo en el punto de inserción del texto. En **Data** y en los
+marcadores, `records.0.fields.number` elige una columna de la primera fila.
+
+Para calcular un valor, elige **Expression** junto a **Data**, selecciona el paso de origen
+y escribe `records[0].fields.number + 1`. La ruta parte de la salida elegida. El editor
+comprueba la sintaxis mientras escribes. En **List records**, elige una columna para ordenar
+o escribe su etiqueta única. Si la dejas en blanco se usa `created_at`.
+
+**Test draft** comprueba la rama del disparador elegido. **Test step** comprueba la parte
+necesaria para la prueba. Al publicar se sigue comprobando todo el flujo. Si un resultado
+supera los 64 000 bytes o el conjunto superaría los 262 144 bytes, revisa los pasos
+indicados antes de confirmar. Pueden volver a ejecutarse, incluidas las escrituras. Los
+cambios de datos fijados y la desactivación de pasos durante la prueba se aplican en la
+próxima ejecución.
 
 Al editar, el diálogo pone los parámetros de un paso entre dos paneles. **Input** muestra
 lo que entregó un paso anterior, el más cercano primero; cuando hay más, su encabezado
@@ -409,10 +470,14 @@ y también se pueden arrastrar; un paso al que nada lleva dice **Not connected y
 tabla muestra sus primeras 50 filas hasta que **Show more** despliega el resto, y una
 celda recortada a su columna muestra el valor entero al pasar el ratón.
 
-Una columna o un campo de **Input** se puede arrastrar sobre un parámetro, que entonces
-lo lee de ese paso, como si se hubiera elegido en **Data** - en un texto, como marcador.
-Un campo que no encaja se rechaza con el motivo: un tipo que el parámetro no acepta, o
-un paso que no siempre se ejecuta antes que este.
+En **Input** y **Output** puedes arrastrar un campo o usar el botón de copia
+para copiar una referencia como `{{Manual trigger.payload.thread_id}}`. Pégala
+en un parámetro compatible, como el valor de un filtro `eq`. El paso lee el
+valor actual en cada ejecución. Puedes usar **Output** en un paso posterior.
+Un paso no puede leer su propio resultado. En una lista, copia o arrastra
+la celda que quieras. `{{Lookup.records.1.fields.name}}` lee la segunda fila
+en el orden actual. Si falta la fila, el valor es `null`. Un campo obligatorio
+puede rechazarlo.
 
 Dentro de un valor sin forma
 declarada, como los `values` de un mapeo o el `payload` de un trigger, el tipo es el que
@@ -420,13 +485,20 @@ mostró la ejecución. **Data** ofrece esos valores a cualquier parámetro, con 
 inside it** para la ruta. Mantener un campo arrastrado cerca del borde superior o
 inferior del formulario lo desplaza, para poder alcanzar un parámetro fuera de la vista.
 
-**Keep as test data** conserva la salida en el paso, y **Set test data** escribe una como
-objeto JSON de 64.000 bytes como máximo. Una ejecución de prueba entrega los datos de
-prueba en lugar de ejecutar el paso, así que una llamada lenta a un modelo o una
+**Pin step** conserva la salida en el paso, y **Edit pinned data** escribe una como
+objeto JSON de 64.000 bytes como máximo. Una ejecución de prueba entrega los datos fijados
+en lugar de ejecutar el paso, así que una llamada lenta a un modelo o una
 escritura en un sistema real se hace una vez y se reutiliza. Un paso que decide el
-camino nunca guarda datos de prueba, y publicar los quita todos: una versión publicada
-siempre ejecuta sus pasos. Un icono de chincheta marca la tarjeta, y **Remove test data**
-los quita.
+camino no se puede fijar, y publicar quita todas las fijaciones: una versión publicada
+siempre ejecuta sus pasos. Un icono de chincheta marca la tarjeta, y **Unpin step**
+la quita. **Pin step** y **Unpin step** también están en el menú contextual del paso.
+Fijar o desfijar no marca el draft como cambiado.
+
+Cuando los ajustes de un paso fijado cambian después de fijarlo, **Edited since pinned**
+aparece bajo la tarjeta, en el diálogo del paso y en el popover de fijaciones, porque los
+datos fijados pueden ya no coincidir con lo que el paso produciría. No se desfija nada
+por ti. Mover el paso, renombrarlo o desactivarlo no cuenta, y las fijaciones hechas antes
+de esta comprobación nunca avisan.
 
 **Test step** ejecuta el paso solo, y es el botón principal del panel mientras aún no hay
 datos. La ejecución conserva solo el paso y los pasos que llevan a él, y cada uno con
@@ -446,7 +518,7 @@ que un paso nombre algo real que tu organización tiene:
 
 | Selector | Qué fija |
 |---|---|
-| **Agent** y **Version** | Un agent, por su avatar y su descripción, y luego una de sus versiones publicadas, con la versión live marcada y la fecha y la nota de cada una. Cambiar el agent borra la versión fijada, porque una versión pertenece a un agent. La tarjeta del paso muestra entonces el avatar del agent y «nombre · v3» |
+| **Agent** y **Version** | Un agent, por su avatar y su descripción, y luego una de sus versiones publicadas, con la versión live marcada y la fecha y la nota de cada una, o **Always the live version**. Cambiar el agent borra la versión fijada, porque una versión pertenece a un agent. La tarjeta del paso muestra entonces el avatar del agent y «nombre · v3» o «nombre · live» |
 | **Table** y **Columns** | Una [Virtual Table](virtual-tables.md), y luego las columnas que el paso lee — acotadas al esquema actual de esa tabla |
 | **Secret** | Un secreto del [vault](secrets.md), por referencia. Un paso guarda la id del secreto, nunca su valor |
 | **MCP server** y **Tool** | Uno de los [servidores MCP](mcp.md) de la organización, con la marca de su servicio, y luego una de las herramientas que listó en su última prueba. Elegirlo requiere poder editar el workflow - por rol o por un acceso concedido, como al publicar el paso -, no `mcp:manage`; solo quien gestiona servidores puede probar uno o añadir otro |
@@ -488,7 +560,7 @@ las instrucciones. Un paso admite hasta 50 casos, y probarlos requiere
 
 ### Agentes del catálogo { #an-agent-configured-in-the-step }
 
-**Run an agent** selecciona un agente publicado del catálogo y fija su versión publicada actual. Puede elegir una versión anterior; los workflows publicados mantienen esa versión inmutable. **Use published version** completa una versión ausente antes de probar. Cree y edite agentes en Agent Builder.
+**Run an agent** selecciona un agente publicado del catálogo y fija su versión publicada actual. Puede elegir una versión anterior, o **Always the live version**. Una versión fijada es inmutable: un workflow publicado sigue ejecutándola. **Always the live version** ejecuta la versión que esté live cuando se ejecuta el paso, la que sirve el entorno predeterminado del agente. Si esa versión no puede ejecutarse, el paso falla con el motivo y nunca recurre a una anterior. La tarjeta del run muestra «live (v4)», la versión que respondió. **Use published version** completa una versión ausente antes de probar. Cree y edite agentes en Agent Builder.
 
 Los grafos antiguos con un agente configurado dentro de un paso siguen ejecutándose. El editor conserva esa configuración hasta que se sustituya deliberadamente por un agente del catálogo. Ya no se crean agentes dentro de workflows. **Max cost (USD)** sigue limitando cada ejecución junto con los demás presupuestos.
 
@@ -520,11 +592,30 @@ su borde exterior y cada salida registrada tiene una barra. Quita el quick log p
 dejar de registrar ese paso.
 
 El **mensaje** es una plantilla de 1 a 500 caracteres, por defecto
-`{{step}} → {{outcome}}`. Puede usar `{{step}}`, el nombre del paso, y `{{outcome}}`, la
-salida por la que salió el paso. También los campos de salida del paso por su ruta,
-como `{{record.id}}`, y `{{error.code}}` y `{{error.message}}` para un fallo. Una
-referencia que no se resuelve se muestra vacía, y un índice de lista también: las rutas
-solo atraviesan objetos.
+`{{step}} → {{outcome}}: {{output}}{{error}}`, de modo que una línea muestra lo que el paso
+entregó o por qué falló. Puede usar:
+
+| Referencia | Escribe |
+|---|---|
+| `{{step}}` | El nombre del paso |
+| `{{outcome}}` | La salida por la que salió el paso, o `error` |
+| `{{output}}`, `{{output.record.id}}` | Toda la salida del paso como JSON compacto, o uno de sus campos |
+| `{{input}}`, `{{input.prompt}}` | Con qué se llamó al paso, o uno de sus campos |
+| `{{error}}` | El mensaje de error de un paso fallido |
+| `{{error.code}}`, `{{error.message}}` | El código o el mensaje del error |
+
+Una ruta suelta como `{{record.id}}` lee la salida, igual que `{{output.record.id}}`. Un
+paso cuya salida tiene un campo llamado `output` o `input` lo lee por la raíz, como
+`{{output.output}}`. Una referencia que no se resuelve se muestra vacía, y un índice de
+lista también: las rutas solo atraviesan objetos. La entrada se conoce cuando el paso
+termina o falla en su propio intento; la línea de cierre de un bucle y un resultado que
+llegó tarde no tienen entrada, así que `{{input}}` no escribe nada ahí. Una línea se corta
+a los 2.000 caracteres.
+
+Escribir `{{` en el mensaje lista `step`, `outcome`, `output`, `input` y `error`; sigue
+escribiendo y aparecen los campos del propio paso, cada uno con lo que contiene. **{ }**
+junto al mensaje inserta uno de los cinco en el cursor. Una referencia que el paso no puede
+tener aparece subrayada.
 
 **Outputs** elige qué resultados escriben una línea. Por defecto lo hace cada salida;
 marca menos para registrar solo esas, y quita el quick log para no registrar nada. Un
@@ -541,8 +632,7 @@ No se escribe ninguna línea para un paso omitido, desactivado o que nunca empez
 para uno que un [reintento desde el paso fallido](#running-a-workflow) reutilizó en vez
 de ejecutar. Un log nunca cambia una ejecución: un mensaje que no se puede escribir se
 descarta y la ejecución sigue como habría seguido. Una ejecución de prueba también
-escribe líneas, marcadas como de prueba, y la línea de un paso que entregó datos de
-prueba fijados se marca como fijada.
+escribe líneas, marcadas como de prueba, y la línea de un paso fijado se marca como fijada.
 
 Las líneas se conservan con su ejecución y se eliminan con ella cuando la retención del
 historial elimina la ejecución (consulta [Ajustes del workflow](#workflow-settings)). Las
@@ -654,7 +744,7 @@ trabajo.
 
 ## Retroalimentación de validación { #validation-feedback }
 
-El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
+El editor comprueba el grafo mientras editas. Antes de probar, los pasos incompletos llevan un indicador neutro y el lienzo muestra **Finish setup**. Abre la lista para saltar a un paso. El resumen junto al lienzo enumera los mismos problemas - atenuados hasta que se intenta una prueba o una publicación, en ámbar después - y al hacer clic en uno se abre su paso. Probar o publicar revela los errores; salir de un campo obligatorio vacío muestra su mensaje inline. La publicación sigue bloqueada hasta resolver todos los problemas de validación.
 
 Los ajustes de un paso se mantienen cortos. Lo que el paso necesita, y lo que ya
 estableciste, se ve de inmediato; los ajustes opcionales aún en sus valores
@@ -752,6 +842,10 @@ cuando va lento o falla. Mover un paso y los datos de prueba fijados no son camb
 
 **Settings** agrupa tiempos y errores, historial y retención, y límites en secciones desplegables. Las secciones con valores modificados empiezan abiertas. La página de ejecuciones comienza por el historial; **Live performance** despliega estadísticas de ejecuciones publicadas. Runs y Logs reúnen los controles secundarios en **Filters**. Un filtro de ejecución rechazado desde un enlace abre automáticamente su campo y su error.
 
+Tanto el historial de todos los workflows como el de uno solo muestran un ID
+corto para cada run. Selecciónalo para abrir el run. Usa el botón de copia de
+la fila del historial o del encabezado de detalles del run para copiar el UUID completo.
+
 Los resultados inline retenidos comparten límites: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB por ejecución) y `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB entre ejecuciones retenidas). Las reservas cuentan resultados compactos, incluidas salidas sintéticas de bucles y posibles copias de resultado, webhook y error. No miden el almacenamiento físico de PostgreSQL ni sustituyen la política global del despliegue. Pequeños registros terminales pueden superar una cuota llena para cerrar la ejecución. `WORKFLOW_INLINE_RESULT_LIMIT` no admite desvíos por rutas de error; conserva costes y no repite efectos automáticamente. El handler puede haber actuado antes del rechazo. Usa referencias de archivos o retención del historial para liberar reservas.
 
 Un agente reanudado conserva el límite más estricto: su techo guardado al pausarse o lo gastado más el presupuesto actual restante del workflow. El gasto de ramas paralelas durante una aprobación no restaura el margen anterior. Cada caso eval consume una unidad de ejecución, también dentro de un lote; los casos sin cuota se registran como rechazados. La primera reserva HTTP se acredita al primer caso.
@@ -830,8 +924,31 @@ no tomó se atenúa. Un paso fallido muestra su error bajo su tarjeta y se sacud
 Una conexión dice cuántos elementos pasaron por ella cuando el paso anterior entregó
 una lista, y una barra abajo dice cómo va el run, con **Open run** para su página.
 Mientras el run sigue, el cuadrado junto a **Test draft** lo detiene, sin preguntar nada. El
-lienzo conserva el run cuando termina; la siguiente edición lo oculta y deja una barra que dice que el
-grafo cambió desde entonces, aún con **Open run**. Un paso que esperó y siguió cuenta
+lienzo conserva el run cuando termina, y editar el draft conserva los estados de sus pasos:
+un paso editado desde el run, o añadido, no muestra ninguno, y la barra dice **Draft
+changed since last run**, aún con **Open run**. Mover una tarjeta, renombrarla o fijar
+datos no cuenta como edición.
+
+Cuando un run de prueba falla, la barra ofrece **Continue**. Inicia un run de prueba del
+draft actual desde el paso fallido: los pasos anteriores que no has cambiado desde
+entonces entregan lo que produjeron en el run fallido, con **Reused**, y el paso fallido
+y todo lo posterior se ejecutan. Así arreglas un paso y sigues desde él sin volver a
+ejecutar los anteriores.
+
+Los pasos que deciden el camino - una rama, un bucle, una
+aprobación, una decisión - se ejecutan de nuevo, así que una aprobación vuelve a
+preguntar y una decisión puede tomar otro camino. Un fallo dentro de un bucle continúa
+desde el bucle.
+
+Un bucle anterior al paso fallido vuelve a ejecutar todo su cuerpo
+para cada elemento, así que un correo, una petición o una escritura en una tabla dentro
+de él ocurre otra vez; una edición dentro del cuerpo de un bucle cuenta como una edición
+del bucle. **Continue** no se ofrece cuando falló el propio trigger o la entrada del
+run contiene un archivo. **Test draft** siempre se ejecuta desde el principio, y **Retry
+from failed step** repite la versión del propio run fallido. En la lista de runs, un run
+continuado aparece como **Draft (test) · continued from** su paso.
+
+Un paso que esperó y siguió cuenta
 un intento, no dos. **Test draft** espera mientras un cambio se sigue
 guardando, y dice por qué no puede ejecutarse mientras el draft tenga problemas.
 
@@ -902,15 +1019,37 @@ La lista recoge los pasos que empezaron, en el orden en que empezaron. Los fallo
 siguen visibles aunque un paso fallara antes de empezar. Los demás pasos que no
 empezaron solo se ven en el lienzo; los omitidos aparecen atenuados. Al hacer clic
 en la fila de un paso de un bucle se ven su entrada y su salida en esa iteración.
-Un run en curso se actualiza cada par de segundos, y **Cancel run** lo
-detiene y retira los temporizadores que sus pasos en espera habían puesto en cola. Sus **Files** listan lo que guardaron sus pasos - una descarga, una página
-renderizada, la salida de un script -, cada uno descargable.
+
+Un run en curso se actualiza cada pocos segundos. **Cancelar run** impide que se ejecuten más pasos y retira el trabajo en cola, como los temporizadores. El trabajo externo ya iniciado puede continuar, incluidos los trabajos en la sandbox. Los detalles del run cancelado muestran los pasos con un resultado pendiente y se actualizan mientras haya un intento en curso. Los pasos cuyo resultado sea incierto siguen visibles.
+
+En **Archivos** puedes descargar lo que guardó el run, como una página renderizada o la salida de un script.
+
+Cuando un agente de workflow te haga una pregunta, elige **Answer** en
+**Todo** o **Urgente** en la [bandeja de entrada](console.md#the-inbox). El
+enlace abre el run y pone el foco en el formulario del paso que espera. Si
+varios pasos esperan una respuesta, cada uno tiene su propia fila. También se te
+avisa: la persona a la que se dirige la pregunta recibe una notificación
+**Workflow approvals and questions** que nombra al agente y el workflow y abre el run.
 
 Un run que espera un paso [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-aparece en la pestaña **Approvals** de Activity. Cuando el paso tiene activado
-**Let the approver edit** y una propuesta vinculada, como una respuesta redactada,
-quien aprueba la cambia allí en un editor, con **Restore original** y **Show changes**, y aprueba su versión. El paso
-pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
+aparece en la bandeja de entrada de quien aprueba y en la pestaña **Approvals**
+de Activity. Selecciona **Review proposal** para abrir el documento y decidir
+desde el cuadro de revisión. Markdown se abre como texto con formato. Si el paso
+permite editar, selecciona **Edit** para modificar el Markdown o cambia directamente
+una propuesta de texto sin formato. Usa **Restore original** o **Show changes**
+antes de aprobar tu versión.
+
+Mientras un run espera a una persona, su página lo indica. En la lista de pasos,
+un paso en espera muestra **Waiting for a decision** o **Waiting for an answer**
+bajo su tiempo. **Waiting on your decision**, sobre el lienzo, lista lo que puedes
+decidir allí: la solicitud de un paso **Ask for approval** o de una escritura con
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call), y una llamada a
+herramienta en la que se detuvo el agente de un paso de agente. Esta última es la
+aprobación del propio agente, decidida por las personas que permite su
+configuración de aprobaciones, así que también está en la pestaña **Approvals**.
+Las preguntas conservan su formulario de respuesta debajo.
+
+El paso pasa entonces `final`, `original` y `edited`, de modo que un paso posterior envía
 lo que la persona aprobó. Quien puede decidir pero no está nombrado en el paso ve la propuesta de solo
 lectura, y una solicitud decidida con una versión cambiada lleva la insignia
 **Edited** en **Decided**.
@@ -942,7 +1081,9 @@ todos. En la página de una ejecución, hacer clic en un paso muestra su **Input
 Las líneas que escribió el [quick log](#quick-log) de un
 paso aparecen debajo del paso.
 
-**Retry from failed step** inicia otra ejecución con la misma versión y la misma entrada. Reutiliza los resultados de los pasos completados y de las llamadas completadas de un bloque Python sin repetir sus escrituras. Un bucle vuelve a ejecutarse y reutiliza los pasos de cada elemento que tuvieron éxito. El enlace de reanudación se genera de nuevo: el enlace anterior no puede reanudar esta ejecución.
+**Retry from failed step** inicia otra ejecución con la misma versión y la misma entrada. Reutiliza los resultados de los pasos completados y de las llamadas completadas de un bloque Python sin repetir sus escrituras. Un bucle vuelve a ejecutarse y reutiliza los pasos de cada elemento que tuvieron éxito. El enlace de reanudación se genera de nuevo: el enlace anterior no puede reanudar esta ejecución. Un paso reutilizado muestra **Reused**, nunca **Running**, con el tiempo que tardó en el run que lo ejecutó y un enlace a ese run; el resumen del run cuenta los pasos reutilizados. Un paso que entregó datos fijados en un run de prueba muestra **Pinned**.
+
+Un paso **Run an agent** fallido muestra **Open agent run**, que abre el run propio del agente con cada llamada a modelo y a herramienta hasta el fallo, y una **Error reference** para citar al preguntar por él.
 
 **Debug in editor** fija
 en los pasos del borrador lo que cada paso fuera de un bucle entregó en esa
@@ -976,8 +1117,11 @@ reutiliza.
 **Logs**, en **More** en la cabecera del editor, lista lo que los quick logs del
 workflow escribieron en sus ejecuciones, las más recientes primero: cuándo, el paso, su
 resultado y el mensaje. Acota las líneas por **Step**, **Outcome** y **Written** (la
-última hora, día, semana o 30 días), busca en el mensaje y activa **Include test runs**:
-hasta entonces las ejecuciones de prueba quedan fuera. Para ver las líneas de una sola
+última hora, día, semana o 30 días), busca en el mensaje. Los runs de prueba aparecen por defecto, porque un log rápido es más
+útil al probar: el interruptor **Test runs** junto a la búsqueda los oculta. **Last run
+only** muestra las líneas del run más reciente que escribió alguna, y sigue a un run nuevo
+cuando empieza. Las alertas cuentan solo runs reales, sea lo que sea lo que muestre la
+página. Para ver las líneas de una sola
 ejecución, pega su id en **Run** o escribe los primeros caracteres (al menos cuatro);
 **Show only this run** en una línea rellena el campo, y **See in Logs** en la página de
 una ejecución abre los logs filtrados por esa ejecución. Una línea abre la ejecución que
@@ -1036,6 +1180,14 @@ a run** lo abre con una entrada con la forma de ese trigger.
 del JSON, con el tipo del campo, y una llamada a la API cuya entrada no encaja se
 rechaza con los campos que están mal. Consulta
 [core.input](reference/workflow-nodes.md#core-input).
+
+Si no hay campos de entrada, el diálogo pide JSON. Un error indica su línea, su columna y
+cómo corregirlo, y **Format JSON** ordena lo escrito. Con campos, cada casilla muestra su
+tipo. El diálogo empieza con la entrada de tu última prueba. **Keep this input for test
+runs** la fija al trigger, de modo que **Test draft** empieza de inmediato con los valores
+conservados. Vuelve a preguntar cuando la entrada conservada contiene un archivo o el
+servidor la rechaza. **Change test input** en el popover de pasos fijados abre el diálogo
+de nuevo.
 
 Para objetos y arrays anidados, configura el `input_schema` opcional de
 JSON Schema Draft 2020-12 en **Manual**, **API request** o **Called by a workflow**
@@ -1218,6 +1370,8 @@ workflow.
 
 **Check for new mail every**, en el bloque del buzón del paso, cambia ese ritmo (1, 5, 15, 30 o 60 minutos). Es un ajuste del buzón y vale para todos los triggers de ese buzón.
 
+**Use another account**, en el mismo bloque, vuelve a conectar el buzón con otra cuenta, tras una confirmación. Úselo cuando la cuenta conectada no puede abrir el buzón que leen los triggers, por ejemplo una cuenta de invitado. La cuenta nueva sustituye a la anterior para todos los triggers y pasos de ese portal. Requiere el permiso para gestionar conexiones. Google le pide que elija una cuenta aunque solo tenga una sesión abierta.
+
 **Sender contains** lee la dirección del remitente, nunca el nombre visible:
 `@acme.com` coincide exactamente con ese dominio y no con sus subdominios, una
 dirección completa coincide con esa dirección y cualquier otro texto con una parte de
@@ -1343,14 +1497,16 @@ campos como **Manual**, y el paso **Run a workflow** de otro workflow, que solo 
 workflows publicados así, lo inicia con la entrada que vincula, comprobada antes contra
 esos campos.
 
-El paso espera a la ejecución llamada y entrega su `output`, o sigue
-enseguida con **Wait for it to finish** desactivado. La ejecución llamada queda
-vinculada a la que llama en ambos sentidos - su página dice **Called by** esa ejecución,
-y la línea del paso en la página de quien llama abre la ejecución que inició - y aparece
-en las páginas de ejecuciones como cualquier otra. Una ejecución iniciada por un
-workflow de errores dice qué ejecución fallida la inició.
-Una llamada de vuelta a un workflow que ya se ejecuta en la cadena, o con más de cinco
-niveles, se rechaza.
+El paso espera al run que llamó y entrega su `output`, o continúa de inmediato si
+**Wait for it to finish** está desactivado. Desde el paso de la página del run que
+hizo la llamada puedes abrir el run que inició. En el historial y en los detalles
+del run, **Called by** enlaza al run que hizo la llamada directa y muestra el
+nombre del workflow y el ID corto del run. Un run activado por un fallo enlaza al
+run fallido. Estos enlaces aparecen si puedes abrir el run de origen. Un reintento
+enlaza por separado al run que vuelve a intentar.
+
+Se rechaza una llamada si el workflow ya se ejecuta en la cadena o si la cadena
+supera los cinco niveles.
 
 Los workflows llamados heredan el presupuesto restante del llamador y el plazo más
 cercano. Su gasto cuenta en el total del llamador; `own_cost` muestra solo los cargos

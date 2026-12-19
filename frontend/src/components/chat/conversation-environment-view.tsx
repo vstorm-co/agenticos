@@ -230,7 +230,7 @@ function EnvironmentView({
       type="button"
       aria-label={t("refresh")}
       title={t("refresh")}
-      className="size-8 shrink-0 pointer-coarse:size-11"
+      className="touch-hit size-8 shrink-0"
       disabled={busy}
       aria-busy={action === "refresh"}
       onClick={() => void refresh()}
@@ -282,18 +282,20 @@ function EnvironmentView({
       }
     >
       {!hasView && (
-        <div className="bg-muted/25 flex min-w-0 shrink-0 items-center gap-2 border-b px-2 py-1.5">
-          <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          <p className="min-w-0 flex-1 truncate text-xs font-medium">
-            {t(authority.kind === "desktop" ? "desktopTitle" : "browserTitle")}
-          </p>
+        <div className="flex min-w-0 shrink-0 items-start gap-1 py-3 pr-2 pl-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-semibold">
+              {t(authority.kind === "desktop" ? "desktopTitle" : "browserTitle")}
+            </h2>
+            <p className="text-muted-foreground truncate text-xs">{lifetime}</p>
+          </div>
           {refreshButton}
           <DropdownMenu open={visible && optionsOpen} onOpenChange={setOptionsOpen}>
             <DropdownMenuTrigger asChild>
               <IconButton
                 aria-label={t("options")}
                 title={t("options")}
-                className="size-8 pointer-coarse:size-11"
+                className="touch-hit size-8"
               >
                 <MoreHorizontal className="size-4" aria-hidden />
               </IconButton>
@@ -355,7 +357,7 @@ function EnvironmentView({
           {canStart && (
             <Button
               type="button"
-              className="touch:min-h-11"
+              className="touch:min-h-10"
               loading={isStarting || action === "start"}
               disabled={busy}
               onClick={() => void changeLifetime("start")}
@@ -367,7 +369,7 @@ function EnvironmentView({
             <Button
               type="button"
               variant="outline"
-              className="touch:min-h-11"
+              className="touch:min-h-10"
               disabled={busy}
               onClick={live.retry}
             >

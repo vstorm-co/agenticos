@@ -183,6 +183,43 @@ describe("a tool call in the transcript", () => {
     expect(screen.getByText("Knowledge Base Search")).toBeInTheDocument();
     expect(screen.queryByText("Running")).toBeNull();
     expect(screen.queryByLabelText("Failed")).toBeNull();
+    expect(screen.getByText("No result recorded")).toBeVisible();
+    expect(screen.queryByText("interrupted")).toBeNull();
+  });
+
+  it("says why a call failed on its own row", () => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result: "MCP error -32001: 401 Bad credentials\nReconnect it in Settings.",
+    });
+    servers.list = [];
+    expect(screen.getByText("401 Bad credentials")).toBeVisible();
+    expect(screen.queryByText("repo:northwind/checkout-web timeout")).toBeNull();
+  });
+
+  it.each([
+    ["a structured result", { code: 401 }],
+    ["an error with no reason after its preamble", "MCP error -32001:  \nstack"],
+  ])("keeps the call's own detail when a failure carries %s", (_, result) => {
+    servers.list = [{ name: "github", url: "https://api.githubcopilot.com/mcp/" }];
+    card({
+      name: "github_search_code",
+      args: { query: "repo:northwind/checkout-web timeout" },
+      status: "error",
+      result,
+    });
+    servers.list = [];
+    expect(screen.getByText("repo:northwind/checkout-web timeout")).toBeVisible();
+  });
+
+  it("labels a failed call's output as the error it is", async () => {
+    card({ status: "error", result: "MCP error -32001: 401 Bad credentials" });
+    await open();
+    expect(screen.getByText("Error")).toBeVisible();
+    expect(screen.queryByText("Result")).toBeNull();
   });
 
   it("reads a workspace call as a sentence about the file", () => {
@@ -261,6 +298,85 @@ describe("diagnostic details", () => {
 
     expect(screen.getByText("Linear · Create issue")).toBeInTheDocument();
     servers.list = [];
+  });
+
+  it("opens on the MCP result and its input, with the exact call one toggle away", async () => {
+    servers.list = [{ name: "Linear", url: "https://mcp.linear.app/sse" }];
+    const user = userEvent.setup();
+    card({
+      name: "linear_get_issue",
+      args: { id: "handoff-42" },
+      result: "Support owns the ticket.\n<script>Example text</script>",
+    });
+
+    await user.click(screen.getByRole("button", { name: /Linear.*Get issue/i }));
+    expect(screen.getByText(/Support owns the ticket/)).toBeVisible();
+    expect(document.querySelector("script")).toBeNull();
+    expect(screen.getByText("ID")).toBeVisible();
+    // On the row, and as the input it was.
+    expect(screen.getAllByText("handoff-42")).toHaveLength(2);
+    expect(screen.queryByText(/"handoff-42"/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Show raw" }));
+    expect(screen.getByText(/"id": "handoff-42"/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show formatted" }));
+    expect(screen.queryByText(/"id": "handoff-42"/)).not.toBeInTheDocument();
+    servers.list = [];
+  });
+
+  it("shows Python output once and keeps the source available", async () => {
+    const user = userEvent.setup();
+    card({
+      name: "run_python",
+      args: { code: "print(2 + 1)" },
+      result: "stdout:\n3 open items",
+    });
+    await user.click(screen.getByRole("button", { name: /Run Python/i }));
+    expect(screen.getByText("3 open items")).toBeVisible();
+    expect(screen.queryByText(/"code":/)).not.toBeInTheDocument();
+    expect(screen.getByText("python")).toBeVisible();
+  });
+
+  it("lays out JSON a platform MCP returned as text, and indents it in the raw view", async () => {
+    card({ name: "agenticos_list_routines", result: '{"total":1,"items":[{"name":"Handoff"}]}' });
+
+    await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
+    expect(screen.getByText("Total")).toBeVisible();
+    expect(screen.getByText("Handoff")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Show raw" }));
+    expect(document.querySelector("pre")?.textContent).toContain('\n  "total": 1,\n  "items":');
+  });
+
+  it("keeps a truncated JSON result readable as text", async () => {
+    const partial = '{"items": [{"name": "Handoff"';
+    card({ name: "agenticos_list_routines", result: partial });
+
+    await userEvent.click(screen.getByRole("button", { name: /List routines/ }));
+    expect(screen.getByText(partial)).toBeVisible();
+  });
+
+  it.each([
+    ["read_memory", "This customer prefers email.", "Your memory"],
+    ["write_plan", "Plan updated: 1 step(s).\n\n1. [x] Read the diff", "Read the diff"],
+    ["read_file", "Contents of the delivery note.", "Contents of the delivery note."],
+    [
+      "load_capability",
+      { instructions: "# Skill: refunds\n\nAsk for a receipt." },
+      "Ask for a receipt.",
+    ],
+    [
+      "load_skill",
+      "<skill><name>refunds</name><description>Look up the receipt.</description></skill>",
+      "Look up the receipt.",
+    ],
+    ["list_skills", { refunds: "Handles return requests." }, "Handles return requests."],
+    ["list_context", "- glossary: Names of the parts.", "Names of the parts."],
+  ])("opens %s with its dedicated result", async (name, result, detail) => {
+    card({ name, result });
+
+    await open();
+
+    expect(screen.getByText(detail)).toBeVisible();
   });
 
   it("falls back to the humanised name when no server claims the prefix", () => {
@@ -346,12 +462,12 @@ describe("one agent asking another", () => {
     expect(screen.queryByText("Asking Finance Analyst")).toBeNull();
   });
 
-  it("opens onto the brief and the answer, folding a long brief", async () => {
+  it("opens onto the brief and the answer", async () => {
     asking();
 
     await userEvent.click(screen.getByRole("button", { name: /Asked Finance Analyst/ }));
 
-    expect(screen.getByText(/"description": "Where does MRR stand\?/)).toBeInTheDocument();
+    expect(screen.getByText("Where does MRR stand?")).toBeInTheDocument();
     expect(screen.getByText("MRR is €153k.")).toBeInTheDocument();
   });
 
@@ -368,19 +484,14 @@ describe("one agent asking another", () => {
 });
 
 it.each([
-  "recall",
   "create_chart",
   "generate_image",
   "generate_speech",
   "generate_video",
   "search_documents",
   "web_search",
-  "read_file",
-  "execute",
-  "run_python",
-  "table_query",
   "ask_user_question",
-])("shows %s as raw diagnostics without a second visualization", async (name) => {
+])("opens %s onto its input and output, never a second picture", async (name) => {
   const result = JSON.stringify({
     kind: "chart",
     title: "Only in the transcript",
@@ -390,12 +501,18 @@ it.each([
   card({ name, args: { query: "profile job-title role" }, result });
   expect(row()).toHaveAttribute("aria-expanded", "false");
   await open();
-  expect(screen.getByText(/"query": "profile job-title role"/)).toBeVisible();
-  expect(screen.getByText(result)).toBeVisible();
+  // On the row, and as the input it was.
+  expect(screen.getAllByText("profile job-title role")).toHaveLength(2);
+  expect(screen.getByText("Only in the transcript")).toBeVisible();
+  expect(screen.queryByText(result)).not.toBeInTheDocument();
   expect(screen.queryByTestId("chart")).not.toBeInTheDocument();
-  expect(screen.queryByText("Your memory")).not.toBeInTheDocument();
   await open();
   expect(row()).toHaveAttribute("aria-expanded", "false");
+});
+it("opens a table call onto the table's own view", async () => {
+  card({ name: "agenticos_query_virtual_table", args: { table_id: "leads" }, result: "{}" });
+  await open();
+  expect(screen.getByTestId("table-call")).toHaveTextContent("agenticos_query_virtual_table");
 });
 it("keeps explicit expansion across completion without opening other steps", async () => {
   const call: ToolCall = { id: "a", name: "run_python", args: {}, status: "running" };
@@ -412,7 +529,7 @@ it.each([undefined, "", { id: 7 }])("handles empty and structured results", asyn
   card({ result });
   await open();
   expect(screen.queryByText("undefined")).not.toBeInTheDocument();
-  if (typeof result === "object") expect(screen.getByText(/"id": 7/)).toBeVisible();
+  if (typeof result === "object") expect(screen.getByText("7")).toBeVisible();
 });
 it("serializes large result payloads only on explicit expansion", async () => {
   const result = { payload: "x".repeat(100_000) };
@@ -425,4 +542,41 @@ it("serializes large result payloads only on explicit expansion", async () => {
   } finally {
     stringify.mockRestore();
   }
+});
+
+describe("a call its agent hides from people", () => {
+  it("says nothing on a call shown to everyone", () => {
+    card();
+    expect(screen.queryByText(/hidden/i)).not.toBeInTheDocument();
+  });
+
+  it("tells someone who may configure the agent that others do not see the call", () => {
+    card({ ui_visibility: "private" });
+    expect(row()).toHaveTextContent("Hidden from others");
+  });
+
+  it("tells them when others see the call without its result", () => {
+    card({ ui_visibility: "redacted" });
+    expect(row()).toHaveTextContent("Result hidden from others");
+  });
+
+  it("tells everyone else the result was withheld, and draws no view of it", async () => {
+    card({ name: "web_search", ui_visibility: "redacted", result: "[REDACTED]" });
+    expect(row()).toHaveTextContent("Result hidden");
+    expect(row()).not.toHaveTextContent("from others");
+    await open();
+    expect(screen.getByText("[REDACTED]")).toBeInTheDocument();
+  });
+});
+
+describe("a redacted call still running", () => {
+  it("says nothing until its result tells the reader which side they are on", () => {
+    card({ ui_visibility: "redacted", status: "running", result: undefined });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
+
+  it("says nothing on a stored redacted call that never returned", () => {
+    card({ ui_visibility: "redacted", status: "unfinished", result: null });
+    expect(row()).not.toHaveTextContent(/hidden/i);
+  });
 });

@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ChatPage from "./page";
 import { useAuthStore, useChatStore, useConversationStore, useOrgStore } from "@/stores";
+import { useChatListPreferencesStore } from "@/stores/chat-sidebar-store";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({
@@ -104,6 +105,8 @@ beforeEach(() => {
     sessionOwnerId: SIGNED_IN.id,
   });
   useOrgStore.setState({ activeOrgId: "org-1" });
+  // The list starts folded to its rail; these tests read its rows.
+  useChatListPreferencesStore.setState({ expandedByUser: { [SIGNED_IN.id]: true } });
   useConversationStore.getState().reset();
   useChatStore.getState().clearMessages();
 });

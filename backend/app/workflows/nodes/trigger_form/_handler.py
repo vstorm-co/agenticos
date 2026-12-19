@@ -9,6 +9,7 @@ the fields, and `triggered_by` naming the form.
 
 from pydantic import Field, model_validator
 
+from app.workflows.contracts.fields import FILE_FIELD_TYPES
 from app.workflows.contracts.form import FormAppearance
 from app.workflows.nodes.core_input._handler import (
     STATIC_PORTS,
@@ -50,6 +51,9 @@ class FormTriggerConfig(TriggerInputConfig):
     def _asks_for_something(self) -> FormTriggerConfig:
         if not self.fields:
             raise ValueError("A form asks for at least one field")
+        # A public form has nowhere to keep a file; only an App task supplies one.
+        if any(field.type in FILE_FIELD_TYPES for field in self.fields):
+            raise ValueError("A form cannot ask for files; an App supplies file inputs")
         return self
 
 

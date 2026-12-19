@@ -150,6 +150,13 @@ it("words an approval request and a budget stop from their values, in the reader
   ).toBe("kind.approvalRequested(Memory probe)");
   expect(
     notificationSummary(
+      worded("approval_requested", { agent_name: "Memory probe", workflow_name: "Inbound leads" }),
+      t,
+      stop,
+    ),
+  ).toBe("kind.approvalRequestedInWorkflow(Memory probe,Inbound leads)");
+  expect(
+    notificationSummary(
       worded("budget_exceeded", {
         agent_name: "Probe agent",
         scope: "agent",
@@ -208,7 +215,7 @@ it("keeps the server's sentence where it kept no values, or for a kind the conso
   );
 });
 
-it("keeps the metered spend precision above a cent", () => {
+it("words a budget's spend in the one money reading, cents above a cent", () => {
   expect(
     notificationSummary(
       worded("budget_exceeded", {
@@ -220,7 +227,7 @@ it("keeps the metered spend precision above a cent", () => {
       t,
       stop,
     ),
-  ).toBe("kind.budgetExceeded(Probe,agent,,$0.0101,$0.01)");
+  ).toBe("kind.budgetExceeded(Probe,agent,,$0.01,$0.01)");
 });
 
 it("words a workflow step's approval request from its title", () => {
@@ -353,4 +360,25 @@ it("formats a budget notice from its own frozen quote while preserving legacy US
   };
   expect(notificationSummary(routine, t, stop, "pl")).toContain("100,00");
   expect(notificationSummary(routine, t, stop, "pl")).toContain("104,00");
+});
+
+it("words the hourly breaker in the reader's language", async () => {
+  const { createTranslator } = await import("next-intl");
+  const en = (await import("../../messages/en.json")).default;
+  const pl = (await import("../../messages/pl.json")).default;
+  const values = { agent: "Probe", scope: "hour", department: "", spent: "$1.02", limit: "$1.00" };
+
+  const english = createTranslator({ locale: "en", messages: en, namespace: "notifications" });
+  const polish = createTranslator({ locale: "pl", messages: pl, namespace: "notifications" });
+
+  expect(english("kind.budgetExceeded", values)).toContain("its hourly budget");
+  expect(polish("kind.budgetExceeded", values)).toContain("godzinowy");
+});
+
+it("words a row whose kept values leave some out, with nothing where each was", () => {
+  const empty = (kind: string) => notificationSummary(worded(kind, {}), t, stop);
+  expect(empty("approval_requested")).toBe("kind.approvalRequested()");
+  expect(empty("budget_exceeded")).toBe("kind.budgetExceeded(,,,$0.00,$0.00)");
+  expect(empty("workflow_input_requested")).toBe("kind.workflowApproval()");
+  expect(empty("budget_warning")).toBe("kind.budgetWarning(,,$0.00)");
 });

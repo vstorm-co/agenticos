@@ -11,18 +11,28 @@ declined. `AgentDeps.ask_user` is the separate, optional callback for a
 delegate's live question.
 """
 
+import json
 from collections.abc import Awaitable, Callable
-from dataclasses import replace
-from typing import Any
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 from pydantic_ai.exceptions import CallDeferred
 from pydantic_ai.messages import ToolCallPart
+from pydantic_ai_harness.ask_user import (
+    DECLINED,
+    AskUserAnswer,
+    AskUserRequest,
+    AskUserResponse,
+)
 from pydantic_ai_harness.ask_user import TOOL_NAME as ASK_USER_TOOL
-from pydantic_ai_harness.ask_user import AskUserAnswer, AskUserRequest, AskUserResponse
 from subagents_pydantic_ai import current_subagent_state
 
 from app.core.redaction import scrubbed
+
+if TYPE_CHECKING:
+    # The model imports agent modules; the type alone is needed here.
+    from app.db.models.conversation import ToolCall
 
 MAX_QUESTIONS = 10
 QUESTION_DEFERRED_KIND = "ask_user"
@@ -88,6 +98,8 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
     question did not offer is dropped, a second pick on a single-select question
     is ignored, and a question left without a usable answer reads "(skipped)".
     Every question skipped is the person declining, which the model is told.
+    Picks sent with typed text become one typed answer, the labels first, because
+    the harness takes either picks or text for a question, never both.
     """
     picked: list[AskUserAnswer] = []
     answered = False
@@ -103,12 +115,15 @@ def answers_to_response(request: AskUserRequest, answers: list[Any]) -> AskUserR
         ]
         if not question.multi_select:
             labels = labels[:1]
-        typed = "" if entry.get("skipped") else _custom(entry.get("answer", ""))
-        if labels:
-            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
-            answered = True
-        elif typed:
+        text = entry.get("answer")
+        typed = "" if entry.get("skipped") or text is None else _custom(text)
+        if typed:
+            if labels:
+                typed = f"{', '.join(labels)}: {typed}"
             picked.append(AskUserAnswer(header=question.header, custom_answer=typed))
+            answered = True
+        elif labels:
+            picked.append(AskUserAnswer(header=question.header, selected=tuple(labels)))
             answered = True
         else:
             picked.append(AskUserAnswer(header=question.header, custom_answer="(skipped)"))
@@ -171,9 +186,12 @@ def render_answer(answer: dict[str, Any] | None) -> str:
     if answer.get("skipped"):
         return "(skipped)"
     selected = answer.get("selected")
+    text = answer.get("answer")
+    typed = "" if text is None else str(text).strip()
     if isinstance(selected, list) and selected:
-        return ", ".join(str(label) for label in selected)
-    return str(answer.get("answer", "")).strip() or "(no answer)"
+        labels = ", ".join(str(label) for label in selected)
+        return f"{labels}: {typed}" if typed else labels
+    return typed or "(no answer)"
 
 
 def format_answers(questions: list[dict[str, Any]], answers: list[dict[str, Any]]) -> str:
@@ -216,3 +234,68 @@ async def park_the_question(request: AskUserRequest) -> AskUserResponse:
     question even when an agent's tool override changed its exposed name.
     """
     raise CallDeferred(metadata={"kind": QUESTION_DEFERRED_KIND})
+
+
+@dataclass(frozen=True)
+class QuestionExchange:
+    """One native question as it was put, and what the person answered.
+
+    `answers` is empty when the person declined the whole card - the model was
+    told so, and a later turn has to know that too, or it asks again.
+    """
+
+    question: str
+    answers: tuple[str, ...]
+
+
+def native_question_exchanges(call: ToolCall) -> list[QuestionExchange]:
+    """The questions a completed native `ask_user_question` call put, with their answers.
+
+    Identity is server-owned (`tool_id`), never the exposed name, so a renamed
+    question still counts and a remote MCP tool called `ask_user_question` - or a
+    draft presentation - never does: its text is a tool's, not a person's.
+    Anything that does not parse as the harness's own result is no exchange.
+    """
+    if (
+        call.tool_id != ASK_USER_TOOL
+        or call.presentation_kind is not None
+        or call.mcp_connection_id is not None
+        or call.status != "completed"
+        or not call.result
+    ):
+        return []
+    questions = call.args.get("questions") if isinstance(call.args, dict) else None
+    if not isinstance(questions, list):
+        return []
+    asked = [
+        (question["header"], question["question"])
+        for question in questions
+        if isinstance(question, dict)
+        and isinstance(question.get("header"), str)
+        and isinstance(question.get("question"), str)
+    ]
+    if call.result == DECLINED:
+        return [QuestionExchange(question=text, answers=()) for _, text in asked]
+    try:
+        answers = json.loads(call.result)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(answers, dict):
+        return []
+    exchanges: list[QuestionExchange] = []
+    for header, text in asked:
+        values = answers.get(header)
+        if isinstance(values, list):
+            exchanges.append(
+                QuestionExchange(
+                    question=text,
+                    answers=tuple(value for value in values if isinstance(value, str)),
+                )
+            )
+    return exchanges
+
+
+def replayed_exchange(exchange: QuestionExchange) -> str:
+    """One answered question as a later turn's history reads it."""
+    answer = ", ".join(value.strip() for value in exchange.answers if value.strip())
+    return f"Question: {exchange.question}\nAnswer: {answer or '(declined)'}"

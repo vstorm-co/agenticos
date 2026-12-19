@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, MessageSquarePlus, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { ChatIcon as MessageSquare } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -14,8 +14,6 @@ import type { Conversation } from "@/types";
 interface AssistantHistoryProps {
   agentId: string;
   onClose: () => void;
-  /** Start a new conversation instead of opening an earlier one. */
-  onNew: () => void;
 }
 
 /**
@@ -26,11 +24,11 @@ interface AssistantHistoryProps {
  * and a filter for when the list has grown past a glance.
  *
  * Each row and each day heading is drawn as the chat page's own list draws it -
- * the face, "Architect · 4m ago" over the title, the unread dot, Today and
+ * the face, the title over "Architect · 4m ago", the unread dot, Today and
  * Yesterday - so the same conversations do not look like a different product
  * in the corner of the screen.
  */
-export function AssistantHistory({ agentId, onClose, onNew }: AssistantHistoryProps) {
+export function AssistantHistory({ agentId, onClose }: AssistantHistoryProps) {
   const t = useTranslations("assistantWidget");
   const ts = useTranslations("chat.sidebar");
   const tTime = useTranslations("time");
@@ -61,14 +59,6 @@ export function AssistantHistory({ agentId, onClose, onNew }: AssistantHistoryPr
           <ArrowLeft className="h-4 w-4" />
         </button>
         <p className="flex-1 text-sm font-semibold">{t("history")}</p>
-        <button
-          type="button"
-          onClick={onNew}
-          className="text-foreground hover:bg-foreground/[0.05] border-border inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium"
-        >
-          <MessageSquarePlus className="h-3.5 w-3.5" />
-          {t("newConversation")}
-        </button>
       </div>
 
       {conversations.length > 0 && (
@@ -89,11 +79,10 @@ export function AssistantHistory({ agentId, onClose, onNew }: AssistantHistoryPr
 
       {conversations.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-8 pb-12 text-center">
-          <span className="bg-muted text-muted-foreground mb-1 flex h-11 w-11 items-center justify-center rounded-2xl">
+          <span className="bg-muted text-muted-foreground mb-1 flex h-10 w-11 items-center justify-center rounded-2xl">
             <MessageSquare className="h-5 w-5" />
           </span>
           <p className="text-sm font-medium">{t("noHistory")}</p>
-          <p className="text-muted-foreground text-xs leading-relaxed">{t("noHistoryLead")}</p>
         </div>
       ) : shown.length === 0 ? (
         <p className="text-muted-foreground px-4 py-6 text-center text-sm">{t("historyNoMatch")}</p>
@@ -189,16 +178,16 @@ function HistoryRow({
         )}
       </span>
       <span className="min-w-0 flex-1 py-0.5">
-        <span className="text-muted-foreground block truncate text-xs">
-          {who ? `${who} · ${when}` : when}
-        </span>
         <span
           className={cn(
-            "block truncate text-sm",
+            "block truncate text-[13px] leading-5",
             unread ? "text-foreground font-semibold" : "font-medium",
           )}
         >
           {conversation.title ?? untitled}
+        </span>
+        <span className="text-muted-foreground block truncate text-xs leading-4">
+          {who ? `${who} · ${when}` : when}
         </span>
       </span>
     </button>

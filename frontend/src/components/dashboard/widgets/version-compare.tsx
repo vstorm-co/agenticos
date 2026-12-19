@@ -5,6 +5,7 @@ import { useMoney } from "@/components/providers/currency-provider";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useUsageStats, useVersionUsage } from "@/hooks";
+import { versionTally } from "@/lib/run-outcomes";
 import { formatMs } from "../format";
 import { WidgetFrame } from "../widget-frame";
 import { WidgetEmptyBody, WidgetErrorBody, WidgetSkeleton } from "../widget-states";
@@ -74,8 +75,8 @@ export function VersionCompareWidget({
                   ],
                   [
                     t("metric.completed"),
-                    percent(previous.completed_runs, previous.runs),
-                    percent(current.completed_runs, current.runs),
+                    percent(versionTally(previous).completed, previous.runs),
+                    percent(versionTally(current).completed, current.runs),
                   ],
                   [
                     t("metric.p95"),

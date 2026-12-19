@@ -1,5 +1,5 @@
 ---
-source_sha: "1f3fa4266e65"
+source_sha: "c48c56393183"
 ---
 
 # Workflows { #workflows }
@@ -20,7 +20,7 @@ abspielt; der Editor selbst hat keine Führung.
 
 ## Einen Workflow erstellen und duplizieren { #creating-and-duplicating-a-workflow }
 
-**New workflow** fragt nach einem Namen und dem Zugriff, mit derselben Auswahl wie bei Agenten: alle, nur Sie oder ausgewählte Personen und Abteilungen. Wählen Sie den Startauslöser, ergänzen Sie optional Beschreibung und Tags und klicken Sie auf **Create**. Die Auswahl eines Auslösers erstellt noch keinen Workflow. **Workflow templates** öffnet eine separate Kategoriengalerie; eine Vorlage füllt Name und Beschreibung im Erstellungsformular aus.
+**New workflow** fragt nach einem Namen und dem Zugriff, mit derselben Auswahl wie bei Agenten: alle, nur Sie oder ausgewählte Personen und Abteilungen. Wählen Sie den Startauslöser, ergänzen Sie optional Beschreibung und Tags und klicken Sie auf **Create**. Die Auswahl eines Auslösers erstellt noch keinen Workflow. **Workflow templates** im Menü **More actions** der Seite, zusammen mit **Import** und **Runs**, öffnet eine separate Kategoriengalerie; eine Vorlage füllt Name und Beschreibung im Erstellungsformular aus. Eine leere Liste bietet **Start from a template** neben **New workflow** an.
 
 Um den Zugriff auf einen bestehenden Workflow zu ändern, öffnen Sie ihn und wählen Sie **More → Settings → Access**. Wählen Sie unter **General access** entweder **Only people with access** oder **Everyone in the organization**. Wenn Sie den Workflow bearbeiten dürfen, können Sie hier auch Personen und Gruppen Zugriff gewähren oder entziehen. Beim Wechsel zu privat bleiben explizite Freigaben erhalten. Rollen, die nur geteilte Workflows erreichen, können den Zugriff verlieren; Rollen mit Zugriff auf alle Workflows behalten ihn. Die Freigabe gilt auch für bisherige Runs; sie pausiert keine Zeitpläne und deaktiviert keine Webhooks.
 
@@ -46,6 +46,11 @@ Kopie einer veröffentlichten Version.
 
 ### Vorlagen, Export und Import { #templates-exporting-and-importing }
 
+Beim Export bleiben Tabellenfilter und ihre Spalten-IDs erhalten. Wenn Sie beim Import eine
+andere Tabelle auswählen, prüfen Sie vor dem Veröffentlichen die Spalten in jedem Filter.
+Bei einem fehlerhaften Ressourcenverweis nennt die Meldung die Position und den Typ des
+Schritts.
+
 Die Vorlagen mit Tabellen sind **Public API → table** und **Markdown notebook**. Der Server erstellt eine Tabelle und einen vollständig konfigurierten Entwurf in einer Transaktion. Standardmäßig bleiben beide privat; eine ausdrücklich gewählte Zielgruppe gilt für Workflow und Tabelle. Konto, API-Schlüssel oder Tabellenauswahl sind nicht nötig. Das erste Beispiel lädt einen Beitrag von [JSONPlaceholder](https://jsonplaceholder.typicode.com/) und speichert Titel und Inhalt; das zweite schreibt eine Markdown-Notiz. Weitere Runs verwenden dieselbe Tabelle und aktualisieren denselben Beispieldatensatz. Die Erstellung benötigt Rechte zum Erstellen und Bearbeiten von Tabellen. **Starter** und **Two-step sequence** bleiben kleine lokale Beispiele.
 
 **Auf Antwort warten** erstellt einen privaten manuellen Workflow für das bei der
@@ -64,9 +69,11 @@ Kanäle unter Beachtung persönlicher Einstellungen und privater Kanalzustimmung
 Der [Warteschritt](reference/workflow-nodes.md#flow-await-reply) behält Abgleich,
 Pause, Korrektur, Abbruch und Fristregeln bei.
 
-Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich und bietet einen eigenen Vollbildknopf. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
+Die Run-Historie füllt den verfügbaren Seitenbereich automatisch, ohne zusätzlichen Vergrößerungsknopf. Der Katalog füllt den verfügbaren Seitenbereich. Seitennavigation erscheint nur bei weiteren Seiten. Der Dateiimport bietet einen beschrifteten Bereich zum Auswählen oder Ablegen einer JSON-Datei.
 
 Die Seitennavigation der Run-Historie steht am unteren Panelrand. Run-Details bieten eine kompakte Zusammenfassung, eine Canvas über den Arbeitsbereich und ein Seitenpanel für Steps, Output und verfügbare Dateien. Ein Klick auf einen Schritt öffnet seine gespeicherten Daten. Dateiimport und eingefügtes JSON haben eigene Tabs; das JSON-Codefeld bietet Formatierung und behält ungültige Eingaben bei einer Fehlermeldung.
+
+Wählen Sie in beiden Verlaufsansichten **Run abbrechen** in der Zeile eines aktiven Runs. Wer den Workflow bearbeiten darf, kann jeden seiner Runs abbrechen. Wer den Run gestartet hat, kann ihn abbrechen, solange die Berechtigung zum Ausführen des Workflows besteht. Öffnen Sie im Editor **Aktive Runs**, um vor dem Klick auf **Run abbrechen** die ID und Quelle jedes abbrechbaren Runs zu sehen. Das gilt auch für extern gestartete Runs und nach dem Schließen der Einblendung auf der Canvas.
 
 **Workflow exportieren** unter **Mehr** öffnet ein auswählbares Ressourcenpaket. Verknüpfte Definitionen auswählen und mit ZIP zusätzlich Originaldokumente oder verarbeiteten Text der Wissensbasis einschließen. **Importieren** in der Workflow-Liste prüft diese Abhängigkeiten vor dem Erstellen privater Entwürfe. Ausgelassene Bindungen erscheinen vor dem Import und im Ergebnis; veröffentlichte Delegiertenversionen werden unter ihrem Zielagenten gewählt.
 
@@ -76,16 +83,17 @@ Der Tab kann eine Übertragung nach dem Neuladen für dieselbe angemeldete Perso
 
 ### Workflows finden, benennen und stilllegen { #finding-naming-and-retiring-a-workflow }
 
-Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat, ob er live
-oder ein Entwurf ist und wie und wann sein letzter Lauf ausging - bis zum ersten Lauf
-das Datum der Bearbeitung.
+Jede Karte sagt, was den Workflow startet und wie viele Schritte er hat und wie und wann
+sein letzter Lauf ausging - bis zum ersten Lauf das Datum der Bearbeitung. Der Ring um
+sein Symbol ist grün, wenn er live ist, bernsteinfarben bei einem Entwurf und
+gestrichelt, wenn er archiviert ist; der Statusfilter zeigt dieselben Farben.
 
 Über den Karten findet eine Suche einen Workflow nach Name, Beschreibung oder Tags,
 ein Tag-Filter grenzt die Liste auf einen Tag ein, und sortiert wird nach letzter
 Bearbeitung, Name oder den neuesten zuerst. Alles bleibt in der Adresse, sodass ein
 Neuladen oder ein geteilter Link dieselbe Liste zeigt.
 
-**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Open note, Größen und Ziehgriffe.
+**More → Settings** enthält Name, Beschreibung, Tags und Laufzeiteinstellungen des Workflows; Änderungen werden automatisch gespeichert. Der Schritteditor nutzt das verfügbare Fenster: Input links, Parameters und Settings in der Mitte, Output rechts. Trigger haben zwei Bereiche, da sie keine eingehenden Daten haben. Auf großen Bildschirmen scrollt jeder Bereich separat, auf Telefonen gibt es eine Spalte. Gespeicherte Ausführungen zeigen ihre Parameter schreibgeschützt neben den Daten. Datensatzwerte verwenden die Spaltennamen der Tabelle. Notizen bieten Größen und Ziehgriffe; eine lange Notiz scrollt in ihrer Karte.
 
 Die App-Auswahl zeigt MCP-Katalogserver bereits vor dem Verbinden; der allgemeine Eintrag Call an MCP tool ist ausgeblendet, und Dienste, die niemand verbunden hat, warten unter **Apps zum Verbinden** am Ende ihres Abschnitts. Verbinde einen Dienst direkt und wähle anschließend eines seiner erkannten Werkzeuge. Die Werkzeug-Freigabeliste bleibt wirksam.
 
@@ -128,9 +136,25 @@ Nach **Test draft** zeigt die Zeichenfläche den Status des Runs und die Anzahl 
 Der Editor zeigt **Runs**, **Test draft** und **Publish** direkt. **More** enthält **Versions** und den Wechsel zwischen Bearbeiten und Ansicht. **Canvas options** enthält Minimap, Verbindungsstil und Tastenkürzel. Ein Schritt ohne eingehende Verbindung lässt das leere Input-Panel weg und gibt Parametern mehr Platz; **Expected output fields** öffnet das Ausgabeschema. **Review setup before testing** zeigt die unvollständige Einrichtung.
 
 Die **Zeichenfläche** ist der Ort, an dem die Schritte und Verbindungen eines
-Workflows erscheinen, und sie hat die ganze Breite des Editors unter dem Kopf. Ein
+Workflows erscheinen, unter dem Kopf. Ein
 **Knoten** ist ein Schritt; eine **Kante** ist eine Verbindung, die die Reihenfolge
 festlegt: Der Schritt, auf den sie zeigt, läuft nach dem, von dem sie ausgeht.
+
+Auf einem breiten Bildschirm steht rechts neben der Zeichenfläche eine
+**Zusammenfassung**, solange kein Schritt ausgewählt ist: Name und Beschreibung des
+Workflows, eine Checkliste dessen, was zwischen Entwurf und Veröffentlichung steht,
+und seine Details - ob er ein Entwurf ist oder läuft, was ihn startet, wie viele
+Schritte er hat, wann er zuletzt lief (ein Testlauf zählt mit) und wie viele Läufe er
+hatte. Die Auswahl eines Schritts gibt der Zeichenfläche diesen Platz für die
+Einstellungen des Schritts zurück. Das Feld klappt mit seiner Schaltfläche zu einer
+schmalen Leiste zusammen und bleibt in diesem Browser zugeklappt. Unter 1280 px Breite
+wird es nicht angezeigt.
+
+Die Zeichenfläche öffnet in einer Größe, in der ihre Karten lesbar sind. Ein Ablauf,
+der dabei nicht ganz passt, öffnet an seinem Anfang - dem Auslöser und den Schritten
+danach, die passen - und der Rest ist einen Schwenk entfernt; **Fit to view** zeigt
+alles. Auf einem Telefon zeigt der erste Blick den ganzen Ablauf, und Zoomen mit zwei
+Fingern macht ihn lesbar.
 
 Jeder Knoten ist eine Karte mit dem Symbol des Schritts, seinem Namen und einer Zeile
 darunter: was er tun soll - eine Bedingung, eine URL, die Zahl der zugeordneten
@@ -142,8 +166,10 @@ trägt eine Einrichtungsmarkierung (rot nach einem Test- oder Veröffentlichungs
 ein Klick darauf öffnet den Schritt.
 
 Ein Trackpad oder ein Mausrad bewegt die Zeichenfläche,
-und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie; ihre Steuerung
-sitzt in der Ecke.
+und eine Pinch-Geste - oder Strg bzw. Cmd mit dem Rad - zoomt sie. Die Leiste unten in der Mitte zeigt den Zoom, dessen Menü hinein-,
+herauszoomt, auf 100 % stellt oder einpasst; daneben liegen das Hand-Werkzeug, mit dem
+ein Ziehen die Zeichenfläche bewegt statt Schritte auszuwählen, das Auswahlwerkzeug,
+**An Ansicht anpassen** (Fit to view) und **Aufräumen** (Tidy up).
 
 Schritte wählen Sie in der **Schrittauswahl**. Sie zeigt Abschnitte - **Start**,
 **AI**, **Flow**, **Data**, **Apps and the web** - mit den Gruppen darunter. Eine
@@ -233,66 +259,82 @@ Notiz wird im Graphen gespeichert, sodass
 Versionen, Wiederherstellungen und Kopien des Workflows sie behalten, aber nichts führt
 sie aus oder prüft sie. Eine ausgewählte Verbindung bietet ein **+**, das den nächsten
 gewählten Schritt in ihre Mitte setzt, auf beiden Seiten verbunden, wo die Ports passen.
-**Aufräumen** (Tidy up) in der Werkzeugleiste ordnet die sichtbaren Schritte von links nach rechts
-als eine rückgängig machbare Bearbeitung, die Kartenschaltfläche zeigt eine Minikarte,
-die Palettenschaltfläche schaltet die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn)),
-und die Tastaturschaltfläche - oder **?** - listet jedes Kürzel; **Tab** öffnet die
+**Aufräumen** (Tidy up) in der unteren Leiste ordnet die sichtbaren Schritte von links nach rechts
+als eine rückgängig machbare Bearbeitung. **Canvas-Optionen** (Canvas options) neben
+**Schritt hinzufügen** zeigen eine Minikarte, schalten die Schritte zwischen Farbe und Schlicht um (siehe [Wie ein Schritt gezeichnet wird](#how-a-step-is-drawn))
+und listen jedes Kürzel, wie **?**; **Tab** öffnet die
 Schrittauswahl. Keines davon greift, während Sie in einem Feld schreiben.
 
 ### Wie ein Schritt gezeichnet wird { #how-a-step-is-drawn }
 
-Eine Karte sagt, was für ein Schritt es ist, bevor sie sagt, was er tut. Über dem Namen
-steht ein kleines Etikett **Familie · Art** - **KI · Classify**, **Daten · Save a
-record** -, und das Symbol sitzt auf einer Kachel in der Familie des Schritts, also in
-denselben Abschnitten, die die Schrittauswahl verwendet:
+Jeder Schritt hat dieselbe Form: eine Karte mit einem Kopfstreifen über den Zeilen des
+Schritts. Der Kopf sagt, was für ein Schritt es ist, bevor die Zeilen sagen, was er tut -
+**Familie · Art** in kleinen Großbuchstaben, wie **KI · CLASSIFY** oder **DATEN · SAVE A
+RECORD** -, und der Kopf ist in der Farbe der Familie getönt, die Karte in derselben Farbe
+umrandet, nach denselben Abschnitten, die die Schrittauswahl verwendet. Jeder Ausgang eines
+Schritts mit mehreren, etwa **True** und **False** eines If, ist eine eigene Zeile unten
+auf der Karte, mit seinem Anfasser am Rand:
 
-| Familie | Ihre Kachel |
+| Familie | Ihre Kopfzeile |
 |---|---|
-| **Start** | In der Schriftfarbe - dunkel im hellen Design, hell im dunklen - und rund, auf einer Karte mit abgerundetem linken Ende |
-| **KI** | Volles Violett |
+| **Start** | Ein Blitz in der Schriftfarbe - dunkel im hellen Design, hell im dunklen |
+| **KI** | Funken, violett |
 | **Ablauf** (Flow) | Grau |
-| **Daten** (Data) | Petrol (Teal) |
-| **Apps** | Weiß mit blauem Rand, damit das Zeichen einer Marke unverändert darauf sitzt |
+| **Daten** (Data) | Geschweifte Klammern, petrol (Teal) |
+| **Apps** | Blau |
 | **Fehler** (Error) | Rot |
 
-Die Familien unterscheiden sich in Helligkeit und Form, nicht nur in der Farbe, sodass
-sie auch bei Farbfehlsichtigkeit und auf einer so weit herausgezoomten Canvas, dass
-nichts lesbar ist, zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
-in der Farbe seiner Familie. Rand und Ring einer Karte gehören nie einer Familie: Sie
-gehören dem Run (siehe unten), einer Änderung, einer Auswahl oder einem
-ausgeschalteten Schritt.
+Jede Familie hat ihr eigenes Symbol, nicht nur ihre Farbe, sodass sie auch bei
+Farbfehlsichtigkeit zu unterscheiden bleiben. Auch die Minikarte zeichnet jeden Schritt
+in der Farbe seiner Familie. Der Ring einer Karte gehört nie einer Familie, ihr Rand nur,
+bis der Run (siehe unten), eine Änderung oder das Ausschalten des Schritts einen eigenen
+darüber zeichnet. Ein ausgewählter Schritt wird umrandet, über dem Rand, den er hat.
+
+Das eigene Symbol des Schritts sitzt klein und grau neben seinem Namen; eine App behält
+ihr Markenzeichen, ein Agent zeigt sein Gesicht. Pillen am Ende der Kopfzeile sagen,
+was auf einen Blick zählt: **Aktiv** oder **Pausiert** (Active, Paused) an einem
+Auslöser, der Runs von selbst startet, sobald eine Version veröffentlicht ist; **N
+Regeln** an einem If oder Filter mit mehr als einer Regel; die Schrittzahl einer
+Schleife; und **Hinzugefügt**, **Entfernt** oder **Geändert** beim Vergleich von
+Versionen.
+
+Ein Schritt, dessen einziger Ausgang noch nirgends hinführt, endet mit einer
+Zeile **Schritt hinzufügen** (Add step), die die Schrittauswahl öffnet und den
+gewählten Schritt dahinter verbindet. Verbindungen laufen rechtwinklig mit gerundeten
+Ecken und enden in einer Pfeilspitze; eine Verzweigung erkennt man an der Beschriftung
+ihrer Linie.
 
 Die Zeile unter dem Namen beginnt mit dem, womit der Schritt arbeitet - Agent, Modell,
 Tabelle - und fährt fort mit dem, was er tun soll, wie in **gpt-4.1-mini · 3
 categories**.
 
-Ein Schritt, der den Run anhalten kann, trägt oben auf seiner Karte ein Band, formuliert
+Ein Schritt, der den Run anhalten kann, hat unter seinem Namen eine Zeile, formuliert
 nach seinen Einstellungen und nie nach einem Run:
 
-| Schritt | Das Band lautet |
+| Schritt | Die Zeile lautet |
 |---|---|
 | Approval | **Wartet auf eine Person** |
 | Wait | **Wartet 2 Tage** (oder Stunden, Minuten, Sekunden), **Wartet bis zu einem Zeitpunkt** oder **Wartet eine festgelegte Zeit**, wenn ein früherer Schritt den Zeitpunkt oder die Dauer liefert, oder **Wartet auf einen Aufruf** - das gewinnt, wenn Dauer und Aufruf gesetzt sind |
-| Run a workflow | **Wartet auf den aufgerufenen Workflow**; kein Band, wenn **Wait for it to finish** aus ist |
-| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; kein Band, wenn er nie fragt |
+| Run a workflow | **Wartet auf den aufgerufenen Workflow**; keine Zeile, wenn **Wait for it to finish** aus ist |
+| MCP call | **Fragt vor Schreibzugriffen** oder **Fragt vor jedem Aufruf**, je nach Freigabe-Einstellung; keine Zeile, wenn er nie fragt |
 
-Ein Schritt, der eine Person fragt, zeigt das Band in Rosa; ein Timer oder ein Aufruf
-in Grau. Der Agent-Schritt hat keines: Seine Freigaben stammen aus der Spec des Agents
+Ein Schritt, der eine Person fragt, zeigt die Zeile in Rosa; ein Timer oder ein Aufruf
+in Grau. Der Agent-Schritt hat keine: Seine Freigaben stammen aus der Spec des Agents
 selbst, die die Karte nicht sehen kann.
 
 Auf der Canvas eines Runs wird ein Schritt, der auf eine Person wartet, in Rosa mit
 einer Sanduhr in seiner Plakette gezeichnet, gleich wie die Schritte sonst gezeichnet
 werden.
 
-**Schlicht** zeichnet jede Kachel neutral und die Minikarte grau, so wie die Canvas
+**Schlicht** zeichnet jede Kopfzeile grau, mit grauem Symbol und grauer Beschriftung, den Rand der Karte schlicht und die Minikarte ebenfalls grau, so wie die Canvas
 aussah, bevor Schritte Familien hatten. Es behält, was nicht von der Farbe abhängt: das
-graue Etikett, das abgerundete Ende des Starts und ein neutrales Band. Umgeschaltet wird
-es mit der Palettenschaltfläche in der Werkzeugleiste der Canvas oder unter
+graue Etikett und eine neutrale Wartezeile. Umgeschaltet wird
+es unter **Canvas-Optionen** (Canvas options) oder unter
 **Einstellungen → Profil → Darstellung (Settings → Profile → Appearance) →
 Workflow-Schritte**; es wird pro Browser gespeichert, wie das Design.
 
 Ziehen Sie die rechte Kante, die untere Kante oder die untere rechte Ecke eines
-ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist 200 bis 560 px breit und
+ausgewählten Schritts, um seine Größe zu ändern. Eine Karte ist anfangs 300 px breit, 240 bis 560 px breit und
 bis zu 400 px hoch und nie niedriger, als ihr Inhalt braucht. Mehr Breite nimmt mehr vom
 Namen und von der Zusammenfassung auf; mehr Höhe lässt den Namen auf bis zu drei Zeilen
 umbrechen und danach die Zusammenfassung auf zwei, und die Ports bleiben am unteren Rand
@@ -342,7 +384,13 @@ Jeder andere Parameter - eine Zahl, eine Auswahl, ein Schalter, eine als JSON ei
 Liste - hat sein eigenes Steuerelement, und **Data** daneben übernimmt den Wert
 stattdessen aus einem früheren Schritt. **Data** listet nur die hier erreichbaren Werte
 mit kompatiblem Typ, nach Schritt gruppiert, jeden mit der Art seines Werts, und sagt
-**No compatible upstream outputs**, wenn es keine gibt. Der Parameter zeigt dann, was er
+**No compatible upstream outputs**, wenn es keine gibt.
+
+Es ist ein durchsuchbarer Baum:
+Schritte starten eingeklappt, außer denen, aus denen das Feld schon liest oder die eine
+Vorlage nennt, und eine Suche öffnet die Treffer. Ein verschachteltes Feld öffnet sich
+mit seinem Pfeil. Die Vorschau eines Textparameters behält ihre Zeilenumbrüche und
+klappt langen Text hinter **Show more** ein. Der Parameter zeigt dann, was er
 liest - *Run an agent › text* - und **×** kehrt zu einem eingegebenen Wert zurück.
 
 Ein erforderlicher Parameter ohne Wert ist ein Validierungsproblem, am Schritt
@@ -393,18 +441,36 @@ Bei einem abgeschalteten Schritt, verbunden oder nicht, werden weder Eingaben no
 Einstellungen geprüft: Er liest keine von beiden. Ihn wieder einzuschalten ist eine
 Änderung, die veröffentlicht werden muss, und die Veröffentlichung prüft sie dann.
 
-Ein abgeschalteter Schritt ganz ohne Verbindung ist beiseitegestellt: Er kann neben dem
-Workflow oder in einer Schleife stehen - etwa ein **Combine lists** mit Testdaten -,
-ohne erreichbar zu sein. Ein Run übergeht ihn, und er zählt nicht zum Schrittlimit des
-Runs. Wird er mit irgendetwas verbunden, muss er wieder erreichbar sein. Jeder Schritt
-lässt sich so beiseitestellen, auch einer, der den Weg
-entscheidet, etwa **If**: Ohne Verbindung hat er nichts zu wählen. Nur der Trigger
-sowie **Loop item** und **Loop result** einer Schleife bleiben immer eingeschaltet.
+Sie können einen Schritt oder eine Gruppe von Schritten auch in einer Schleife
+beiseitelegen. Schalten Sie alle Schritte der Gruppe aus und trennen Sie die
+Gruppe von allen aktiven Schritten. Interne Verbindungen und gespeicherte
+Bindungen können bleiben. **Test draft** und veröffentlichte Workflows überspringen
+diese Schritte, auch **If** und **Combine lists**. Sie zählen nicht zum
+Schrittlimit. Sobald Sie die Gruppe mit einem aktiven Schritt verbinden,
+müssen die Schritte wieder erreichbar sein. Trigger, **Loop item** und
+**Loop result** müssen immer eingeschaltet bleiben.
 
 
 Ein ausgeschalteter Schritt darf seine Fehlerstrategie und Datei- oder Tabellenbindungen behalten, auch wenn die Ressource nicht mehr zugänglich ist. Er liest nichts davon; beim erneuten Einschalten wird alles geprüft. Ein beiseitegelegter Schritt erscheint im Schritte-Tab als **Ausgeschaltet**, ohne Ausführungsdatensatz. Verbinden Sie ihn vor **Test step** mit einem Trigger.
 
 ### Die Daten eines Schritts, Testdaten und einen Schritt testen { #a-steps-data-pinning-and-testing-one-step }
+
+Beide Bereiche lassen sich nach Feldnamen oder Pfaden durchsuchen. In **Record** wechseln
+Sie zwischen Zeilen und lesen lange Werte vollständig. Ziehen Sie den Griff in der Kopfzeile
+für die gesamte Ausgabe oder legen Sie ein Feld an der gewünschten Textstelle ab. In
+**Data** und Platzhaltern wählt `records.0.fields.number` eine Spalte der ersten Zeile.
+
+Für eine Berechnung wählen Sie **Expression** neben **Data**, wählen den Quellschritt und
+geben `records[0].fields.number + 1` ein. Der Pfad beginnt bei der gewählten Ausgabe. Der
+Editor prüft die Syntax beim Tippen. Wählen Sie in **List records** eine Sortierspalte oder
+geben Sie einen eindeutigen Spaltennamen ein. Ein leeres Feld verwendet `created_at`.
+
+**Test draft** prüft den Zweig ab dem gewählten Auslöser. **Test step** prüft den für den
+Test benötigten Teil. Beim Veröffentlichen wird weiterhin der gesamte Workflow geprüft.
+Übersteigt ein Ergebnis 64 000 Bytes oder würden alle Ergebnisse zusammen 262 144 Bytes
+überschreiten, prüfen Sie vor dem Bestätigen die aufgeführten Schritte. Auch Schreibvorgänge
+können erneut laufen. Änderungen an angehefteten Daten und das Abschalten von Schritten
+während des Tests gelten ab dem nächsten Lauf.
 
 Beim Bearbeiten legt der Dialog die Parameter eines Schritts zwischen zwei Bereiche.
 **Input** zeigt, was ein früherer Schritt weitergegeben hat, zunächst der
@@ -422,10 +488,15 @@ connected yet**. Eine Tabelle zeigt ihre ersten 50 Zeilen, bis **Show more** den
 auslegt, und eine auf ihre Spaltenbreite gekürzte Zelle zeigt beim Überfahren den ganzen
 Wert.
 
-Eine Spalte oder ein Feld aus **Input** lässt sich auf einen Parameter ziehen, der es
-dann aus jenem Schritt liest, als wäre es unter **Data** gewählt - in Text als
-Platzhalter. Ein Feld, das nicht passt, wird mit Grund abgelehnt: ein Typ, den der
-Parameter nicht nimmt, oder ein Schritt, der nicht immer vor diesem läuft.
+In **Input** und **Output** kannst du ein Feld ziehen oder über die Schaltfläche
+daneben einen Verweis wie `{{Manual trigger.payload.thread_id}}` kopieren. Füge
+ihn in einen passenden Parameter ein, etwa den Wert eines `eq`-Filters. Der
+Schritt liest bei jedem Lauf den aktuellen Wert. Du kannst **Output** in einem
+späteren Schritt verwenden. Ein Schritt kann sein eigenes Ergebnis nicht lesen.
+Kopiere oder ziehe in einer Liste die gewünschte Zelle.
+`{{Lookup.records.1.fields.name}}` liest die zweite Zeile in der aktuellen
+Reihenfolge. Fehlt die Zeile, ist der Wert `null`. Ein Pflichtfeld kann ihn
+ablehnen.
 
 Innerhalb eines Werts ohne festgelegte Form, etwa den `values` einer Zuordnung oder dem
 `payload` eines Triggers, gilt der Typ, den der Lauf zeigte. **Data** bietet solche Werte
@@ -433,13 +504,21 @@ jedem Parameter an, mit **Field inside it** für den Pfad. Halten Sie ein gezoge
 nahe am oberen oder unteren Rand des Formulars, scrollt es, sodass sich auch ein
 Parameter außerhalb der Ansicht erreichen lässt.
 
-**Keep as test data** behält die Ausgabe am Schritt, und **Set test data** gibt welche
-als JSON-Objekt von höchstens 64.000 Bytes ein. Ein Testlauf gibt Testdaten weiter,
+**Pin step** behält die Ausgabe am Schritt, und **Edit pinned data** gibt welche
+als JSON-Objekt von höchstens 64.000 Bytes ein. Ein Testlauf gibt angeheftete Daten weiter,
 statt den Schritt auszuführen, sodass ein langsamer Modellaufruf oder ein Schreiben in
 ein Livesystem einmal erfolgt und wiederverwendet wird. Ein Schritt, der den Weg
-entscheidet, behält nie Testdaten, und die Veröffentlichung entfernt sie alle: Eine
-veröffentlichte Version führt ihre Schritte immer aus. Ein Stecknadelsymbol markiert die
-Karte, und **Remove test data** entfernt sie.
+entscheidet, kann nicht angeheftet werden, und die Veröffentlichung entfernt alle
+Anheftungen: Eine veröffentlichte Version führt ihre Schritte immer aus. Ein
+Stecknadelsymbol markiert die Karte, und **Unpin step** entfernt sie. **Pin step** und
+**Unpin step** stehen auch im Rechtsklickmenü des Schritts. Anheften oder Lösen markiert
+den Draft nicht als geändert.
+
+Ändern sich die Einstellungen eines angehefteten Schritts nach dem Anheften, erscheint
+**Edited since pinned** unter der Karte, im Dialog des Schritts und im Pin-Popover, weil
+die angehefteten Daten nicht mehr zu dem passen könnten, was der Schritt erzeugen würde.
+Nichts wird für Sie gelöst. Verschieben, Umbenennen oder Ausschalten des Schritts zählt
+nicht, und Anheftungen, die vor dieser Prüfung entstanden, warnen nie.
 
 **Test step** führt den Schritt allein aus und ist der Hauptknopf des Bereichs, solange
 es noch keine Daten gibt. Der Lauf behält nur den Schritt und die Schritte, die zu ihm
@@ -460,7 +539,7 @@ hat:
 
 | Auswahlfeld | Was es pinnt |
 |---|---|
-| **Agent** und **Version** | Einen Agent, an seinem Avatar und seiner Beschreibung erkennbar, dann eine seiner veröffentlichten Versionen, mit markierter Live-Version sowie Datum und Release Note jeder Version. Ein Wechsel des Agents löscht die gepinnte Version, weil eine Version zu einem Agent gehört. Die Karte des Schritts zeigt dann den Avatar des Agents und „Name · v3“ |
+| **Agent** und **Version** | Einen Agent, an seinem Avatar und seiner Beschreibung erkennbar, dann eine seiner veröffentlichten Versionen, mit markierter Live-Version sowie Datum und Release Note jeder Version, oder **Always the live version**. Ein Wechsel des Agents löscht die gepinnte Version, weil eine Version zu einem Agent gehört. Die Karte des Schritts zeigt dann den Avatar des Agents und „Name · v3“ oder „Name · live“ |
 | **Table** und **Columns** | Eine [Virtual Table](virtual-tables.md), dann die Spalten, die der Schritt liest — begrenzt auf das aktuelle Schema dieser Tabelle |
 | **Secret** | Ein [Vault](secrets.md)-Secret, per Referenz. Ein Schritt speichert die id des Secrets, nie seinen Wert |
 | **MCP server** und **Tool** | Einer der [MCP-Server](mcp.md) der Organisation, mit dem Zeichen seines Dienstes, dann eines der Tools, die er beim letzten Test gelistet hat. Die Wahl erfordert das Recht, den Workflow zu bearbeiten - per Rolle oder per Freigabe, wie beim Veröffentlichen des Schritts -, nicht `mcp:manage`; nur wer Server verwaltet, kann einen testen oder einen weiteren hinzufügen |
@@ -503,7 +582,7 @@ und sie auszuführen braucht `workflows:edit`, wie das Testen des Drafts.
 
 ### Katalogagenten { #an-agent-configured-in-the-step }
 
-**Run an agent** wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden; veröffentlichte Workflows behalten ihre unveränderliche Version. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
+**Run an agent** wählt einen veröffentlichten Katalogagenten und fixiert dessen aktuelle Version. Eine ältere Version kann gewählt werden, oder **Always the live version**. Eine fixierte Version ist unveränderlich: Ein veröffentlichter Workflow führt sie weiter aus. **Always the live version** führt die Version aus, die beim Ausführen des Schritts live ist, also die, die die Standardumgebung des Agents bedient. Kann diese Version nicht laufen, schlägt der Schritt mit dem Grund fehl und greift nie auf eine ältere zurück. Die Run-Karte zeigt „live (v4)“, die Version, die geantwortet hat. **Veröffentlichte Version verwenden** ergänzt eine fehlende Version vor dem Test. Agenten werden im Agent Builder erstellt und bearbeitet.
 
 Ältere Graphen mit einem im Schritt konfigurierten Agenten bleiben ausführbar. Der Editor bewahrt diese Konfiguration bis zum bewussten Austausch gegen einen Katalogagenten. Neue Agenten werden nicht mehr im Workflow gebaut. **Max cost (USD)** begrenzt weiterhin eine Ausführung neben den anderen Budgets.
 
@@ -538,12 +617,31 @@ Ausgabe hat einen Balken. Entfernen Sie das schnelle Log, um den Schritt nicht m
 protokollieren.
 
 Die **Nachricht** ist eine Vorlage von 1 bis 500 Zeichen, standardmäßig
-`{{step}} → {{outcome}}`. Sie kann `{{step}}`, den Namen des Schritts, und
-`{{outcome}}`, die Ausgabe, über die der Schritt endete, verwenden. Außerdem die
-Ausgabefelder des Schritts über ihren Pfad, etwa `{{record.id}}`, sowie
-`{{error.code}}` und `{{error.message}}` bei einem Fehler. Ein Verweis, der sich nicht
-auflösen lässt, wird leer dargestellt, ebenso ein Listenindex: Pfade führen nur durch
-Objekte.
+`{{step}} → {{outcome}}: {{output}}{{error}}`, sodass eine Zeile zeigt, was der Schritt
+weitergab oder warum er fehlschlug. Sie kann verwenden:
+
+| Verweis | Schreibt |
+|---|---|
+| `{{step}}` | Den Namen des Schritts |
+| `{{outcome}}` | Die Ausgabe, über die der Schritt endete, oder `error` |
+| `{{output}}`, `{{output.record.id}}` | Die gesamte Ausgabe des Schritts als kompaktes JSON oder eines ihrer Felder |
+| `{{input}}`, `{{input.prompt}}` | Womit der Schritt aufgerufen wurde, oder eines seiner Felder |
+| `{{error}}` | Die Fehlermeldung eines fehlgeschlagenen Schritts |
+| `{{error.code}}`, `{{error.message}}` | Code oder Meldung des Fehlers |
+
+Ein bloßer Pfad wie `{{record.id}}` liest die Ausgabe, genau wie `{{output.record.id}}`.
+Ein Schritt, dessen Ausgabe ein Feld namens `output` oder `input` hat, liest es über die
+Wurzel, als `{{output.output}}`. Ein Verweis, der sich nicht auflösen lässt, wird leer
+dargestellt, ebenso ein Listenindex: Pfade führen nur durch Objekte. Die Eingabe ist
+bekannt, wenn der Schritt in seinem eigenen Versuch endet oder fehlschlägt; die
+abschließende Zeile einer Schleife und ein verspätet eingetroffenes Ergebnis haben keine
+Eingabe, daher schreibt `{{input}}` dort nichts. Eine Zeile wird bei 2.000 Zeichen
+gekürzt.
+
+Tippen Sie `{{` in die Nachricht, erscheinen `step`, `outcome`, `output`, `input` und
+`error`; tippen Sie weiter, und die eigenen Felder des Schritts erscheinen, jedes mit dem,
+was es enthält. **{ }** neben der Nachricht fügt eines der fünf an der Cursorposition ein.
+Ein Verweis, den der Schritt nicht haben kann, wird unterstrichen.
 
 **Outputs** wählt, welche Ergebnisse eine Zeile schreiben. Standardmäßig tut es jede
 Ausgabe; haken Sie weniger an, um nur diese zu protokollieren, und entfernen Sie das
@@ -562,8 +660,7 @@ geschrieben, ebenso nicht für einen, den eine [Wiederholung ab dem fehlgeschlag
 Schritt](#running-a-workflow) wiederverwendet statt ausgeführt hat. Ein Log verändert
 nie einen Lauf: Eine Nachricht, die sich nicht schreiben lässt, wird verworfen, und der
 Lauf geht weiter, wie er es sonst täte. Auch ein Test-Run schreibt Zeilen, als Test
-markiert, und eine Zeile von einem Schritt, der angeheftete Testdaten weitergab, ist als
-angeheftet markiert.
+markiert, und eine Zeile von einem angehefteten Schritt ist als angeheftet markiert.
 
 Zeilen werden mit ihrem Lauf aufbewahrt und mit ihm entfernt, wenn die Aufbewahrung des
 Verlaufs den Lauf entfernt (siehe [Workflow-Einstellungen](#workflow-settings)). Sie
@@ -685,7 +782,7 @@ so breit, wie die Arbeit es verlangt.
 
 ## Validierungs-Rückmeldung { #validation-feedback }
 
-Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
+Der Editor prüft den Graphen während der Bearbeitung. Vor dem Test tragen unvollständige Schritte eine neutrale Einrichtungsmarkierung; die Zeichenfläche zeigt **Finish setup**. Öffnen Sie die Checkliste, um zu einem Schritt zu springen. Die Zusammenfassung neben der Zeichenfläche listet dieselben Probleme - gedämpft, bis ein Test oder eine Veröffentlichung versucht wurde, danach bernsteinfarben - und ein Klick öffnet den betroffenen Schritt. Testen oder Veröffentlichen zeigt Fehler an; beim Verlassen eines leeren Pflichtfelds erscheint dessen Meldung inline. Die Veröffentlichung bleibt gesperrt, bis alle Validierungsprobleme behoben sind.
 
 Die Einstellungen eines Schritts bleiben kurz. Was der Schritt braucht und was Sie
 bereits gesetzt haben, steht sofort da; optionale Einstellungen mit ihren Standardwerten
@@ -790,6 +887,10 @@ oder fehlschlägt. Einen Schritt verschieben und angeheftete Testdaten sind kein
 
 **Settings** gruppiert Zeitsteuerung und Fehlerbehandlung, Verlauf und Aufbewahrung sowie Limits in aufklappbare Bereiche. Bereiche mit geänderten Werten sind zunächst offen. Die Run-Seite beginnt mit dem Verlauf; **Live performance** zeigt Statistiken veröffentlichter Runs. Runs und Logs halten weitere Steuerelemente unter **Filters**. Ein abgelehnter Run-Filter aus einem Link öffnet sein Feld samt Fehlermeldung automatisch.
 
+Im Verlauf aller Workflows und im Verlauf eines einzelnen Workflows siehst du
+eine kurze Run-ID. Wähle sie aus, um den Run zu öffnen. Über die Kopierschaltfläche
+in der Verlaufszeile oder im Kopfbereich der Run-Details kopierst du die vollständige UUID.
+
 Für gespeicherte Inline-Ergebnisse gelten gemeinsame Grenzen: `WORKFLOW_RUN_MAX_INLINE_RESULT_BYTES` (64 MiB je Ausführung) und `WORKFLOW_ORG_MAX_INLINE_RESULT_BYTES` (1 GiB über aufbewahrte Ausführungen). Reservierungen zählen kompakte Versuchsergebnisse, einschließlich synthetischer Schleifenausgaben, und mögliche Ausführungs-, Webhook- und Fehlerkopien. Sie messen weder den physischen PostgreSQL-Speicher noch ersetzen sie eine Deployment-weite Speicherpolitik. Kleine abschließende Fehlerdatensätze dürfen das volle Limit überschreiten, damit die Ausführung enden kann. `WORKFLOW_INLINE_RESULT_LIMIT` lässt sich nicht durch Fehlerpfade umgehen; Kosten bleiben erhalten, Auswirkungen werden nicht automatisch wiederholt. Ein Handler kann vor Ablehnung seines Ergebnisses bereits gehandelt haben. Dateireferenzen oder Verlaufslöschung geben Reservierungen frei.
 
 Ein fortgesetzter Agent behält die engere Grenze: sein beim Pausieren gespeichertes Gesamtlimit oder bisherige Kosten plus aktuell verbleibendes Workflow-Budget. Ausgaben paralleler Zweige während einer Freigabe stellen den alten Spielraum nicht wieder her. Jeder Eval-Fall verbraucht ein Ausführungskontingent, auch innerhalb eines Stapels; erschöpfte Fälle werden als abgelehnt gespeichert. Die erste HTTP-Reservierung wird dem ersten Fall angerechnet.
@@ -868,9 +969,33 @@ fehlgeschlagener Schritt zeigt seinen Fehler unter seiner Karte und wackelt einm
 Eine Verbindung sagt, wie viele Elemente über sie gingen, wenn der Schritt davor eine
 Liste weitergab, und eine Leiste unten sagt, wie der Run steht, mit **Open run** für
 seine Seite. Solange der Run läuft, stoppt ihn das Quadrat neben **Test draft** ohne
-Rückfrage. Die Zeichenfläche behält den Run, wenn er endet; die nächste Bearbeitung
-blendet ihn aus und lässt eine Leiste stehen, dass sich der Graph seitdem geändert hat,
-weiter mit **Open run**. Ein Schritt, der gewartet hat und weiterging, zählt einen Versuch, nicht zwei. **Test draft** wartet,
+Rückfrage. Die Zeichenfläche behält den Run, wenn er endet, und eine
+Bearbeitung des Drafts behält seine Schrittzustände: Ein seit dem Run bearbeiteter oder
+neuer Schritt zeigt keinen, und die Leiste sagt **Draft changed since last run**, weiter
+mit **Open run**. Eine Karte zu verschieben, sie umzubenennen oder Daten anzuheften zählt
+nicht als Bearbeitung.
+
+Schlägt ein Test-Run fehl, bietet die Leiste **Continue**. Es startet einen Test-Run des
+aktuellen Drafts ab dem fehlgeschlagenen Schritt: Die Schritte davor, die Sie seitdem
+nicht geändert haben, geben weiter, was sie im fehlgeschlagenen Run ausgaben, und zeigen
+**Reused**, und der fehlgeschlagene Schritt und alles danach laufen. So beheben Sie einen
+Schritt und machen dort weiter, ohne die früheren erneut auszuführen.
+
+Schritte, die den
+Weg entscheiden - eine Verzweigung, eine Schleife, eine Freigabe, eine Entscheidung -,
+laufen erneut, eine Freigabe fragt also noch einmal, und eine Entscheidung kann einen
+anderen Weg nehmen. Ein Fehler in einer Schleife setzt bei der Schleife fort.
+
+Eine Schleife vor dem
+fehlgeschlagenen Schritt führt ihren ganzen Rumpf für jedes Element erneut aus, eine
+E-Mail, eine Anfrage oder ein Tabelleneintrag darin geschieht also noch einmal; eine
+Änderung im Rumpf einer Schleife zählt als Änderung der Schleife.
+**Continue** wird nicht angeboten, wenn der Trigger selbst fehlschlug oder die Eingabe
+des Runs eine Datei enthält. **Test draft** läuft immer von vorn, und **Retry from failed
+step** wiederholt die eigene Version des fehlgeschlagenen Runs. In der Run-Liste steht
+ein fortgesetzter Run als **Draft (test) · continued from** sein Schritt.
+
+Ein Schritt, der gewartet hat und weiterging, zählt einen Versuch, nicht zwei. **Test draft** wartet,
 solange eine Änderung noch gespeichert wird, und sagt, warum er nicht laufen kann,
 solange der Draft Probleme hat.
 
@@ -949,16 +1074,43 @@ Die Liste enthält die Schritte, die begonnen haben, in der Reihenfolge ihres
 Starts. Fehler bleiben sichtbar, auch wenn ein Schritt vor dem Start fehlschlug.
 Andere Schritte, die noch nicht begonnen haben, erscheinen nur auf der Canvas;
 übersprungene Schritte erscheinen verblasst. Ein Klick auf die Zeile eines
-Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration. Ein laufender Run aktualisiert sich alle paar Sekunden, und **Cancel
-run** stoppt ihn. Seine **Files** listen, was seine Schritte gespeichert haben - einen Download, eine
-gerenderte Seite, die Ausgabe eines Skripts -, jeweils zum Herunterladen.
+Schleifenschritts zeigt seine Eingabe und Ausgabe in dieser Iteration.
+
+Ein laufender Run aktualisiert sich alle paar Sekunden. **Run abbrechen** verhindert den Start weiterer Schritte und entfernt vorgemerkte Arbeit wie Timer aus der Warteschlange. Bereits gestartete externe Arbeit kann weiterlaufen, auch Aufträge in der Sandbox. Die Details des abgebrochenen Runs zeigen Schritte mit ausstehenden Ergebnissen an und werden aktualisiert, solange ein Versuch läuft. Schritte mit ungewissem Ergebnis bleiben sichtbar.
+
+Unter **Dateien** laden Sie herunter, was der Run gespeichert hat, etwa eine gerenderte Seite oder die Ausgabe eines Skripts.
+
+Wenn ein Agent in einem Workflow Ihnen eine Frage stellt, wählen Sie unter
+**Alle** oder **Dringend** im [Posteingang](console.md#the-inbox) **Antworten**.
+Der Link öffnet den Run und setzt den Fokus auf das Antwortformular des
+wartenden Schritts. Wenn mehrere Schritte warten, hat jeder einen eigenen
+Eintrag. Sie werden auch benachrichtigt: Die Person, der eine Frage gestellt
+wird, erhält eine Benachrichtigung **Freigaben und Fragen in Workflows**
+(Workflow approvals and questions), die den Agent und den Workflow nennt und den
+Run öffnet.
 
 Ein Run, der auf einen Schritt [**Ask for approval**](reference/workflow-nodes.md#human-approval)
-wartet, erscheint im Tab **Freigaben (Approvals)** unter Activity. Ist beim Schritt **Let the
-approver edit** gesetzt und ein Vorschlag gebunden, etwa eine vorbereitete Antwort,
-ändert die freigebende Person ihn dort in einem Editor, mit **Original
-wiederherstellen (Restore original)** und **Änderungen anzeigen (Show changes)**,
-und gibt ihre Fassung frei. Der Schritt gibt dann `final`, `original` und `edited`
+wartet, erscheint im Posteingang der freigebenden Person und im Tab
+**Freigaben (Approvals)** unter Activity. Wählen Sie **Vorschlag prüfen**, um
+das Dokument zu öffnen und im Dialog zu entscheiden. Markdown erscheint als
+formatierter Text. Wenn der Schritt Änderungen zulässt, wählen Sie **Bearbeiten**
+für Markdown oder bearbeiten Sie einen Vorschlag im Klartext direkt. Verwenden
+Sie **Original wiederherstellen (Restore original)** oder **Änderungen anzeigen
+(Show changes)**, bevor Sie Ihre Fassung freigeben.
+
+Während ein Run auf eine Person wartet, zeigt seine Seite das an. In der
+Schrittliste steht unter der Zeit eines wartenden Schritts **Wartet auf eine
+Entscheidung** (Waiting for a decision) oder **Wartet auf eine Antwort** (Waiting
+for an answer). **Wartet auf Ihre Entscheidung** (Waiting on your decision) über
+der Arbeitsfläche listet, was Sie dort entscheiden können: die Anfrage eines
+Schritts **Ask for approval** oder eines Schreibzugriffs über
+[**Call an MCP tool**](reference/workflow-nodes.md#mcp-call) und einen Tool-Aufruf,
+bei dem der Agent eines Agentenschritts angehalten hat. Letzterer ist die Freigabe
+des Agents selbst, entschieden von den Personen, die seine Freigabe-Einstellungen
+zulassen, und steht deshalb auch im Tab **Freigaben (Approvals)**. Fragen behalten
+ihr Antwortformular darunter.
+
+Der Schritt gibt dann `final`, `original` und `edited`
 weiter, sodass ein späterer Schritt sendet, was die Person freigegeben hat. Wer entscheiden darf, vom
 Schritt aber nicht genannt wird, sieht den Vorschlag schreibgeschützt, und eine mit
 einer geänderten Fassung entschiedene Anfrage trägt unter **Entschieden (Decided)** das Zeichen
@@ -991,7 +1143,9 @@ aller Workflows zusammen. Auf der Seite eines Laufs zeigt ein Klick auf einen
 Schritt dessen **Input** und **Output** aus diesem Lauf. Die Zeilen, die das
 [schnelle Log](#quick-log) eines Schritts geschrieben hat, stehen unter dem Schritt.
 
-**Retry from failed step** startet einen neuen Lauf mit derselben Version und Eingabe. Er übernimmt die Ergebnisse abgeschlossener Schritte und der abgeschlossenen Aufrufe eines Python-Blocks, ohne deren Schreibvorgänge zu wiederholen. Schleifen laufen erneut und verwenden die erfolgreichen Schritte jedes Elements wieder. Ein Resume link wird neu erzeugt: Der Link des alten Laufs kann den neuen Lauf nicht fortsetzen.
+**Retry from failed step** startet einen neuen Lauf mit derselben Version und Eingabe. Er übernimmt die Ergebnisse abgeschlossener Schritte und der abgeschlossenen Aufrufe eines Python-Blocks, ohne deren Schreibvorgänge zu wiederholen. Schleifen laufen erneut und verwenden die erfolgreichen Schritte jedes Elements wieder. Ein Resume link wird neu erzeugt: Der Link des alten Laufs kann den neuen Lauf nicht fortsetzen. Ein wiederverwendeter Schritt zeigt **Reused**, nie **Running**, mit der Zeit, die er in dem Run brauchte, der ihn ausführte, und einem Link zu diesem Run; die Zusammenfassung des Runs zählt die wiederverwendeten Schritte. Ein Schritt, der in einem Test-Run angeheftete Daten weitergab, zeigt **Pinned**.
+
+Ein fehlgeschlagener **Run an agent**-Schritt zeigt **Open agent run**, das den eigenen Run des Agents mit jedem Modell- und Tool-Aufruf bis zum Fehler öffnet, und eine **Error reference**, die Sie bei Rückfragen nennen können.
 
 **Debug in editor** heftet an die Schritte des
 Entwurfs, was jeder Schritt außerhalb einer Schleife in diesem Lauf weitergegeben
@@ -1027,8 +1181,11 @@ run stopped** markiert, und eine Wiederholung verwendet ihn weiter.
 Workflows über seine Läufe hinweg geschrieben haben, die neuesten zuerst: wann, der
 Schritt, sein Ergebnis und die Nachricht. Grenzen Sie die Zeilen nach **Step**,
 **Outcome** und **Written** (letzte Stunde, letzter Tag, letzte Woche oder 30 Tage) ein,
-durchsuchen Sie die Nachricht und schalten Sie **Include test runs** ein - bis dahin
-bleiben Test-Runs ausgeblendet. Für die Zeilen eines einzelnen Laufs fügen Sie seine ID
+durchsuchen Sie die Nachricht. Test-Runs sind standardmäßig gelistet, da ein schneller
+Log beim Testen am nützlichsten ist: Der Schalter **Test runs** neben der Suche blendet
+sie aus. **Last run only** zeigt die Zeilen des neuesten Runs, der welche schrieb, und
+folgt einem neuen Run, sobald er startet. Alarme zählen nur echte Runs, was auch immer
+die Seite zeigt. Für die Zeilen eines einzelnen Laufs fügen Sie seine ID
 in **Run** ein oder tippen die ersten Zeichen davon (mindestens vier); **Show only this
 run** an einer Zeile füllt das Feld aus, und **See in Logs** auf der Seite eines Laufs
 öffnet die auf diesen Lauf gefilterten Logs. Eine Zeile öffnet den Lauf, der sie
@@ -1089,6 +1246,14 @@ Triggers.
 Eingabefeld, so typisiert wie dieses, und ein API-Aufruf, dessen Eingabe nicht passt,
 wird mit den falschen Feldern abgelehnt. Siehe
 [core.input](reference/workflow-nodes.md#core-input).
+
+Gibt es keine Eingabefelder, verlangt der Dialog JSON. Ein Fehler nennt Zeile, Spalte
+und die Korrektur, und **Format JSON** ordnet das Getippte. Bei Feldern zeigt jedes Feld
+seinen Typ. Der Dialog beginnt mit der Eingabe Ihres letzten Tests. **Keep this input for
+test runs** heftet sie an den Trigger, sodass **Test draft** danach sofort mit den
+behaltenen Werten startet. Er fragt erneut, wenn die behaltene Eingabe eine Datei enthält
+oder der Server sie ablehnt. **Change test input** im Popover der angehefteten Schritte
+öffnet den Dialog erneut.
 
 Konfiguriere für verschachtelte Objekte und Arrays optional `input_schema`
 nach JSON Schema Draft 2020-12 bei **Manual**, **API request** oder
@@ -1277,6 +1442,8 @@ das Mitglied, das den Workflow veröffentlicht hat.
 
 **Check for new mail every** im Postfachblock des Schritts ändert diesen Takt (1, 5, 15, 30 oder 60 Minuten). Es ist eine Einstellung des Postfachs und gilt für jeden Trigger darauf.
 
+**Use another account** im selben Block verbindet das Postfach nach einer Bestätigung erneut mit einem anderen Konto. Verwenden Sie es, wenn das verbundene Konto das Postfach, das die Trigger lesen, nicht öffnen kann, zum Beispiel ein Gastkonto. Das neue Konto ersetzt das alte für jeden Trigger und Schritt auf diesem Portal. Es erfordert die Berechtigung, Verbindungen zu verwalten. Google fordert Sie auch dann zur Kontoauswahl auf, wenn Sie nur mit einem Konto angemeldet sind.
+
 **Sender contains** liest die Adresse des Absenders, nie den Anzeigenamen:
 `@acme.com` passt genau auf diese Domain und nicht auf ihre Subdomains, eine
 vollständige Adresse passt auf diese Adresse, anderer Text auf einen Teil der
@@ -1401,15 +1568,17 @@ Ort. Er deklariert seine Felder wie **Manual**, und der Schritt **Run a workflow
 eines anderen Workflows, der nur so veröffentlichte Workflows anbietet, startet ihn
 mit der gebundenen Eingabe, die zuerst gegen diese Felder geprüft wird.
 
-Der Schritt
-wartet auf den aufgerufenen Lauf und gibt dessen `output` weiter, oder geht sofort
-weiter, wenn **Wait for it to finish** aus ist. Der aufgerufene Lauf ist mit dem
-aufrufenden in beide Richtungen verknüpft - seine Seite sagt **Called by** diesen Lauf,
-und die Zeile des Schritts auf der Seite des Aufrufers öffnet den Lauf, den er gestartet
-hat - und erscheint auf den Laufseiten wie jeder andere. Ein von einem Fehler-Workflow
-gestarteter Lauf sagt, welcher fehlgeschlagene Lauf ihn gestartet hat. Ein Aufruf
-zurück in einen Workflow, der in der Kette schon läuft, oder tiefer als fünf Aufrufe,
-wird abgelehnt.
+Der Schritt wartet auf den aufgerufenen Run und gibt dessen `output` weiter.
+Wenn **Wait for it to finish** deaktiviert ist, fährt er sofort fort. Über den
+Schritt auf der Seite des Aufrufers kannst du den gestarteten Run öffnen. Im
+Verlauf und in den Run-Details verlinkt **Aufgerufen von (Called by)** auf den
+direkt aufrufenden Run und zeigt den Workflow-Namen und die kurze Run-ID an.
+Ein durch einen Fehler gestarteter Run verlinkt auf den fehlgeschlagenen Run.
+Die Links erscheinen, wenn du den jeweiligen Quell-Run öffnen kannst. Ein
+erneuter Versuch verlinkt separat auf den Run, den er wiederholt.
+
+Ein Aufruf wird abgelehnt, wenn der Workflow bereits in der Kette läuft oder
+die Aufrufkette tiefer als fünf Ebenen wird.
 
 Aufgerufene Workflows übernehmen das verbleibende Laufbudget des Aufrufers und
 die frühere Frist. Ihre Kosten zählen zum Gesamtbetrag des Aufrufers; `own_cost`

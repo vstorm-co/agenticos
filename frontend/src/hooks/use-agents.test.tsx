@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import {
   useAgent,
+  useAgentCallers,
   useAgentCeiling,
   useAgentVersion,
   useAgentVersions,
@@ -1013,13 +1014,62 @@ describe("useAgent mutations", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ version: 4 });
     const { result } = renderHook(() => useAgent("a1"), { wrapper });
 
-    await result.current.publish.mutateAsync("A note");
+    await result.current.publish.mutateAsync({ note: "A note" });
 
     expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/publish", { note: "A note" });
     expect(toast.success).toHaveBeenCalledWith("Published v4", {
       position: "bottom-center",
       duration: 3000,
     });
+  });
+
+  it("names the republished callers and invalidates their environments", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ id: "a1" });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      version: 4,
+      callers_updated: [
+        { agent_id: "lead", name: "Lead", version: 9 },
+        { agent_id: "qa", name: "QA", version: 3 },
+      ],
+    });
+    const context = shared();
+    const affected = ["a1", "lead", "qa"].map((id) => qk.environments.list(id));
+    const unrelated = qk.environments.list("other");
+    for (const key of [...affected, unrelated]) {
+      context.client.setQueryData(key, { items: [], total: 0 });
+    }
+    const { result } = renderHook(() => useAgent("a1"), { wrapper: context.wrapper });
+
+    await result.current.publish.mutateAsync({ updateCallers: ["lead", "qa"] });
+
+    expect(apiClient.post).toHaveBeenCalledWith("/agents/a1/publish", {
+      note: null,
+      update_callers: ["lead", "qa"],
+    });
+    expect(toast.success).toHaveBeenCalledWith("Published v4 and moved Lead, QA onto it", {
+      position: "bottom-center",
+      duration: 3000,
+    });
+    for (const key of affected) expect(context.client.getQueryState(key)?.isInvalidated).toBe(true);
+    expect(context.client.getQueryState(unrelated)?.isInvalidated).toBe(false);
+  });
+
+  it("lists who pins an agent only when asked", async () => {
+    const listed = { items: [], hidden: 2 };
+    vi.mocked(apiClient.get).mockResolvedValue(listed);
+    const { result, rerender } = renderHook(({ enabled }) => useAgentCallers("a1", { enabled }), {
+      wrapper,
+      initialProps: { enabled: false },
+    });
+
+    expect(result.current.callers).toBeNull();
+    expect(result.current.failed).toBe(false);
+    expect(apiClient.get).not.toHaveBeenCalledWith("/agents/a1/callers");
+
+    rerender({ enabled: true });
+
+    await waitFor(() => expect(result.current.callers).toEqual(listed));
+    expect(apiClient.get).toHaveBeenCalledWith("/agents/a1/callers");
   });
 
   it("refetches the environments after a publish, because the default one moved", async () => {
@@ -1042,7 +1092,7 @@ describe("useAgent mutations", () => {
         .length;
     const before = fetches();
 
-    await result.current.agent.publish.mutateAsync(null);
+    await result.current.agent.publish.mutateAsync({});
 
     await waitFor(() => expect(fetches()).toBeGreaterThan(before));
   });
@@ -1116,7 +1166,7 @@ describe("useAgent mutations", () => {
     vi.mocked(apiClient.post).mockRejectedValue(new Error("spec invalid"));
     const { result } = renderHook(() => useAgent("a1"), { wrapper });
 
-    await expect(result.current.publish.mutateAsync(null)).rejects.toThrow();
+    await expect(result.current.publish.mutateAsync({})).rejects.toThrow();
 
     expect(toast.error).toHaveBeenCalledWith("spec invalid");
   });

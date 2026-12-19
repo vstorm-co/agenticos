@@ -2,4 +2,5 @@ Subject: [[subject]]
 
 [[body]]
 
-- Sent by [[app_name]]
+--
+Sent by [[app_name]]

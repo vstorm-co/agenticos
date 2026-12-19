@@ -24,7 +24,9 @@ export function PlatformWidget({ title, hint, seeAll, options }: DashboardWidget
       ) : !stats || !stats.total_organizations ? (
         <WidgetEmptyBody title={t("empty.title")} description={t("empty.description")} />
       ) : (
-        <div className="grid flex-1 grid-cols-2 content-center gap-5 @min-[36rem]/widget:grid-cols-4">
+        // Four figures in one row from a half-width card up: a summary card
+        // that scrolls inside itself hides half of what it summarises.
+        <div className="grid flex-1 grid-cols-2 content-center gap-5 @min-[26rem]/widget:grid-cols-4">
           {(
             [
               ["organizations", stats.total_organizations, null],

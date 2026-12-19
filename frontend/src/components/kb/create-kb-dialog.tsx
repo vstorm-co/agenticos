@@ -22,7 +22,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MoreOptions } from "@/components/ui/more-options";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { ContextHelp } from "@/components/ui/context-help";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -35,7 +36,11 @@ import {
   useEmbeddingProviders,
   useEndpointEmbeddingModels,
 } from "@/components/kb/embedding-picker";
-import { IngestionSettings, ParserCards } from "@/components/kb/ingestion-settings";
+import {
+  IngestionSettings,
+  ModelReadingSettings,
+  ParserCards,
+} from "@/components/kb/ingestion-settings";
 import { ProviderRow } from "@/components/vault/provider-row";
 import { ProbeResult } from "@/components/kb/probe-result";
 import { ProbeTestButton, WhyDisabled } from "@/components/kb/probe-test-button";
@@ -46,8 +51,11 @@ import { useKnowledgeBases, usePermissions } from "@/hooks";
 import { submitFailure } from "@/lib/api-error";
 import {
   DEFAULT_INGESTION_CONFIG,
+  NEW_KB_INGESTION_CONFIG,
+  readingModelUnchosen,
   INGESTION_FORM_FIELDS,
   ingestionProblems,
+  isConnectedParser,
   sameIngestion,
 } from "@/lib/ingestion-config";
 import { cn } from "@/lib/utils";
@@ -77,7 +85,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
   // to a deployment admin only, the one caller the API lets create one.
   const [deploymentWide, setDeploymentWide] = useState(false);
   const { isAppAdmin } = usePermissions();
-  const [ingestion, setIngestion] = useState<IngestionConfig>(DEFAULT_INGESTION_CONFIG);
+  const [ingestion, setIngestion] = useState<IngestionConfig>(NEW_KB_INGESTION_CONFIG);
   const [embeddingModel, setEmbeddingModel] = useState<string | null>(null);
   const [embeddingProvider, setEmbeddingProvider] = useState<string | null>(null);
   const [embeddingSecretId, setEmbeddingSecretId] = useState<string | null>(null);
@@ -123,11 +131,8 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
   const scope = deploymentWide ? "app" : audience.mode === "private" ? "personal" : "org";
   const gate = useProbeGate({ endpoint: embeddingEndpointId, model: typedModel, scope });
 
-  // Nobody has chosen an ingestion configuration until it differs from what is
-  // shown, and sending one they did not choose is not a harmless default: the
-  // API fills a *missing* object from this deployment's settings, which an
-  // operator may have set to something other than the platform's. Posting the
-  // form's starting values would quietly overrule that.
+  // Sent only when it differs from what the API fills a missing object with,
+  // which the form's own start - pictures and scans read by a model - does.
   const chosen = !sameIngestion(ingestion, DEFAULT_INGESTION_CONFIG);
   const [draftInvalid, setDraftInvalid] = useState(false);
   const localProblems = chosen
@@ -136,14 +141,19 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
         ...(draftInvalid ? { docling_ocr_languages: t("doclingLanguageInvalid") } : {}),
       }
     : {};
-  // Docling converts through a server of the organization's own; without one
-  // there is nothing for the collection to read with.
-  const doclingUnconnected = ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id;
+  // A connected parser converts through a server of the organization's own;
+  // without one there is nothing for the collection to read with.
+  const parserUnconnected =
+    isConnectedParser(ingestion.pdf_parser) && !ingestion.parser_connection_id;
+  // Refused by the server with no field to route the refusal to, so said here,
+  // where the picker it names is in view.
+  const modelUnchosen = readingModelUnchosen(ingestion);
   const canSubmit =
     name.trim().length > 0 &&
     provider !== "" &&
     model !== "" &&
-    !doclingUnconnected &&
+    !parserUnconnected &&
+    !modelUnchosen &&
     Object.keys(localProblems).length === 0 &&
     (!custom || gate.token !== null);
   // What the disabled Create says on hover.
@@ -151,23 +161,25 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
     name.trim().length === 0 ||
     provider === "" ||
     model === "" ||
-    doclingUnconnected ||
+    parserUnconnected ||
     Object.keys(localProblems).length > 0 ||
     (custom && (embeddingEndpointId === null || typedModel === ""));
   const createBlockedBy = settingsMissing
     ? t("blockedMissingSettings")
-    : custom && gate.token === null
-      ? t("blockedRunTest")
-      : null;
+    : modelUnchosen
+      ? t("chooseReadingModel")
+      : custom && gate.token === null
+        ? t("blockedRunTest")
+        : null;
   // The parsing details open themselves when something in them becomes owed -
-  // LlamaParse's key or Docling's connection still unchosen - or refused. They
+  // LlamaParse's key or a parser's connection still unchosen - or refused. They
   // open on that change only, so a person can fold them away again, and never
   // close themselves: a fold shutting the moment its last problem is fixed
   // takes the field being typed into with it.
   const [detailsOpen, setDetailsOpen] = useState(false);
   const parsingNeedsAttention =
     (ingestion.pdf_parser === "llamaparse" && !ingestion.llamaparse_secret_id) ||
-    (ingestion.pdf_parser === "docling" && !ingestion.docling_connection_id) ||
+    parserUnconnected ||
     Object.keys(localProblems).length > 0 ||
     INGESTION_FORM_FIELDS.some((field) => field !== "pdf_parser" && field in errors);
   const [attentionShown, setAttentionShown] = useState(false);
@@ -182,11 +194,31 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
     if (!detailsOpen) setDetailsOpen(true);
   }
 
+  const chooseDeploymentWide = (appScope: boolean) => {
+    setDeploymentWide(appScope);
+    setEmbeddingSecretId(null);
+    setEmbeddingEndpointId(null);
+    setEmbeddingBaseUrl("");
+    if (appScope) {
+      setEmbeddingProvider(
+        embeddingModels?.providers.find((entry) => entry.keyless || entry.any_model)?.provider ??
+          null,
+      );
+      setIngestion((current) => ({
+        ...current,
+        pdf_parser: current.pdf_parser === "llamaparse" ? "pymupdf" : current.pdf_parser,
+        llamaparse_secret_id: null,
+        ocr_endpoint_id: null,
+        parser_connection_id: null,
+      }));
+    }
+  };
+
   const reset = () => {
     setName("");
     setDescription("");
     setAudience(EVERYONE);
-    setIngestion(DEFAULT_INGESTION_CONFIG);
+    setIngestion(NEW_KB_INGESTION_CONFIG);
     setEmbeddingModel(null);
     setEmbeddingProvider(null);
     setEmbeddingSecretId(null);
@@ -317,45 +349,10 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
               </div>
               <div className="space-y-1.5" data-tour="kb-dialog-scope">
                 <Label>{t("whoCanSearchIt")}</Label>
-                {!deploymentWide && <AudiencePicker value={audience} onChange={setAudience} />}
-                {isAppAdmin && (
-                  <div className="flex items-start gap-2 pt-1 text-sm">
-                    <Checkbox
-                      id="kb-deployment-wide"
-                      checked={deploymentWide}
-                      onCheckedChange={(next) => {
-                        const appScope = next === true;
-                        setDeploymentWide(appScope);
-                        setEmbeddingSecretId(null);
-                        setEmbeddingEndpointId(null);
-                        setEmbeddingBaseUrl("");
-                        if (appScope) {
-                          setEmbeddingProvider(
-                            embeddingModels?.providers.find(
-                              (entry) => entry.keyless || entry.any_model,
-                            )?.provider ?? null,
-                          );
-                          setIngestion((current) => ({
-                            ...current,
-                            pdf_parser:
-                              current.pdf_parser === "llamaparse" ? "pymupdf" : current.pdf_parser,
-                            llamaparse_secret_id: null,
-                            ocr_endpoint_id: null,
-                            docling_connection_id: null,
-                          }));
-                        }
-                      }}
-                      aria-describedby="kb-deployment-wide-hint"
-                    />
-                    <div className="space-y-0.5">
-                      <label htmlFor="kb-deployment-wide" className="block">
-                        {t("deploymentWideCollection")}
-                      </label>
-                      <p id="kb-deployment-wide-hint" className="text-muted-foreground text-xs">
-                        {t("deploymentWideCollectionHint")}
-                      </p>
-                    </div>
-                  </div>
+                {deploymentWide ? (
+                  <p className="text-muted-foreground text-sm">{t("deploymentWideCollection")}</p>
+                ) : (
+                  <AudiencePicker value={audience} onChange={setAudience} />
                 )}
               </div>
 
@@ -366,9 +363,9 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
               collection without a key is refused.
             */}
               <section className="space-y-3" data-tour="kb-dialog-embeddings">
-                <div className="space-y-1">
+                <div className="flex items-center gap-1">
                   <h3 className="text-foreground text-sm font-semibold">{t("embeddings")}</h3>
-                  <p className="text-muted-foreground text-xs">{t("frozenAtCreationCollection")}</p>
+                  <ContextHelp>{t("frozenAtCreationCollection")}</ContextHelp>
                 </div>
                 {embeddingModels === undefined ? (
                   // In flight and refused are not the same sentence. With no list
@@ -453,7 +450,6 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                             ))}
                           </SelectContent>
                         </Select>
-                        <p className="text-muted-foreground text-xs">{t("widthIsFixed")}</p>
                         {checkingEndpoint ? (
                           <p className="text-muted-foreground text-xs">
                             {t("checkingEndpointModels")}
@@ -464,10 +460,6 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                           </p>
                         ) : endpointModels !== undefined && offered.length === 0 ? (
                           <p className="text-destructive text-xs">{t("endpointServesNoModel")}</p>
-                        ) : endpointModels !== undefined ? (
-                          <p className="text-muted-foreground text-xs">
-                            {t("endpointModelsListed")}
-                          </p>
                         ) : null}
                         {errors.embedding_model !== undefined && (
                           <p className="text-destructive text-xs">{errors.embedding_model}</p>
@@ -480,8 +472,9 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
 
               {/*
               The parser is the one parsing decision most people make, so it is
-              three choices on the page; chunking, OCR and image descriptions
-              wait folded. The fold opens itself when it holds something
+              three choices on the page, and so is whatever sends documents to a
+              model, since every picture or scan read that way is billed; chunking
+              and the rest wait folded. The fold opens itself when it holds something
               required - LlamaParse's key - or something refused.
             */}
               <section className="space-y-3">
@@ -495,14 +488,19 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                   error={errors.pdf_parser}
                   deploymentOnly={deploymentWide}
                 />
+                <ModelReadingSettings
+                  idPrefix="kb-new"
+                  value={ingestion}
+                  onChange={setIngestion}
+                  errors={{ ...localProblems, ...errors }}
+                  disabled={isSubmitting}
+                />
                 <MoreOptions
                   label={t("parsingDetails")}
                   open={detailsOpen}
                   onOpenChange={setDetailsOpen}
                 >
-                  <p className="text-muted-foreground text-xs">
-                    {t("leftAloneCollectionInherits")}
-                  </p>
+                  <p className="text-muted-foreground text-xs">{t("defaultsSuitMostDocuments")}</p>
                   <IngestionSettings
                     idPrefix="kb-new"
                     value={ingestion}
@@ -510,6 +508,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                     errors={{ ...localProblems, ...errors }}
                     disabled={isSubmitting}
                     withoutParser
+                    withoutModelReading
                     deploymentOnly={deploymentWide}
                     onDraftInvalid={setDraftInvalid}
                   />
@@ -531,6 +530,19 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                     rows={2}
                   />
                 </FormField>
+                {/* A deployment admin's rare choice, so it waits folded rather than
+                    sitting under the three audience tiles as a fourth answer to
+                    the same question. */}
+                {isAppAdmin && (
+                  <FormField
+                    label={t("deploymentWideCollection")}
+                    htmlFor="kb-deployment-wide"
+                    help={t("deploymentWideCollectionHint")}
+                    layout="switch"
+                  >
+                    <Switch checked={deploymentWide} onCheckedChange={chooseDeploymentWide} />
+                  </FormField>
+                )}
               </MoreOptions>
             </fieldset>
           </div>

@@ -9,9 +9,10 @@ them and one scope's keys cannot reach another's process.
 
 import asyncio
 import contextlib
+import json
 import re
 import secrets
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from typing import Annotated
 
 import anyio
@@ -23,13 +24,14 @@ from starlette.types import Receive, Scope, Send
 
 from app.subscription_gateway._account_data import account_prefix, account_usage
 
-from ._instances import GatewayError, Instance, Supervisor
+from ._instances import STARTUP_PROBE_INTERVAL, GatewayError, Instance, Supervisor
 from ._usage import antigravity_usage, claude_usage, codex_usage, kimi_usage
 
 PROVIDERS = frozenset({"claude", "codex", "antigravity", "kimi", "kimi-ai", "xai", "devin", "meta"})
 """Sign-ins CLIProxyAPI's management API supports; anything else is refused."""
 
 _ACCOUNT = re.compile(r"^[A-Za-z0-9._@+-]{1,200}$")
+_PINNED_MODEL = re.compile(r"account-[a-f0-9]{24}/[^\s]+")
 _STATE = re.compile(r"^[A-Za-z0-9._~-]{1,200}$")
 _HOP = frozenset(
     {
@@ -132,6 +134,37 @@ def _model_ids(listed: JsonValue) -> list[str]:
     return ids
 
 
+def _pinned_model(body: bytes) -> str | None:
+    try:
+        payload: JsonValue = json.loads(body)
+    except ValueError, RecursionError:
+        return None
+    model = payload.get("model") if isinstance(payload, dict) else None
+    return model if isinstance(model, str) and _PINNED_MODEL.fullmatch(model) else None
+
+
+async def _wait_for_model(
+    client: httpx.AsyncClient, instance: Instance, model: str, clock: Callable[[], float]
+) -> None:
+    """Wait within the child's startup window for its exact account route."""
+    deadline = instance.startup_deadline
+    headers = {"Authorization": f"Bearer {instance.client_key}"}
+    while (remaining := deadline - clock()) > 0:
+        with (
+            anyio.move_on_after(remaining),
+            contextlib.suppress(httpx.RequestError, ValueError, RecursionError),
+        ):
+            response = await client.get(f"{instance.base_url}/v1/models", headers=headers)
+            if response.status_code == 200:
+                catalog: JsonValue = response.json()
+                rows = catalog.get("data") if isinstance(catalog, dict) else None
+                if isinstance(rows, list) and any(
+                    isinstance(row, dict) and row.get("id") == model for row in rows
+                ):
+                    return
+        await anyio.sleep(max(0, min(STARTUP_PROBE_INTERVAL, deadline - clock())))
+
+
 class _ForwardedResponse(StreamingResponse):
     """Own the upstream lease even when streaming or ASGI delivery fails."""
 
@@ -198,12 +231,20 @@ def create_app(supervisor: Supervisor, token: str, *, reap_seconds: float = 60) 
             client = await held.enter_async_context(
                 httpx.AsyncClient(timeout=httpx.Timeout(600, connect=10))
             )
+            body = await request.body()
+            if (
+                request.method == "POST"
+                and supervisor.clock() < instance.startup_deadline
+                and (model := _pinned_model(body)) is not None
+            ):
+                # The child can answer HTTP before it has registered its account routes.
+                await _wait_for_model(client, instance, model, supervisor.clock)
             upstream = await client.send(
                 client.build_request(
                     request.method,
                     f"{instance.base_url}/v1/{path}",
                     params=request.query_params,
-                    content=await request.body(),
+                    content=body,
                     headers={
                         **{
                             key: value

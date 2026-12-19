@@ -72,7 +72,7 @@ export function PromptVariablesPanel({
     <BuildSection
       framed={framed}
       title={t("variablesTitle")}
-      description={t("variablesHint")}
+      headerEnd={<ContextHelp>{t("variablesHint")}</ContextHelp>}
       summary={t("buildSummary.variables", { count: custom.length })}
     >
       <div className="flex flex-wrap gap-1.5">

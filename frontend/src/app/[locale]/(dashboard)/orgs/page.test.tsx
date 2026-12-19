@@ -20,7 +20,10 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/orgs",
 }));
 vi.mock("@/hooks", () => ({
-  usePermissions: () => ({ can: (permission: Permission) => state.held.includes(permission) }),
+  usePermissions: () => ({
+    isLoaded: true,
+    can: (permission: Permission) => state.held.includes(permission),
+  }),
   useOrganizationList: () => ({
     isPending: state.pending,
     error: state.error,
@@ -43,7 +46,26 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.error = null;
   state.pending = false;
+  state.held = [Perm.membersView];
+});
+
+it("opens the role catalog only for the active organization without directory access", () => {
   state.held = [];
+  const { rerender } = render(<OrgsPage />);
+  expect(screen.getByRole("link", { name: "Open Personal" })).toHaveAttribute(
+    "href",
+    "/orgs/personal/roles",
+  );
+  expect(screen.getByRole("link", { name: "Open Northwind Labs" })).toHaveAttribute(
+    "href",
+    "/orgs/company/members",
+  );
+  state.held = [Perm.membersView];
+  rerender(<OrgsPage />);
+  expect(screen.getByRole("link", { name: "Open Personal" })).toHaveAttribute(
+    "href",
+    "/orgs/personal/members",
+  );
 });
 
 it("filters memberships by name or slug without requesting other organizations", async () => {
@@ -109,6 +131,7 @@ it("keeps organization switch actions aligned without workspace settings shortcu
   expect(screen.queryByText("Settings for this workspace")).toBeNull();
   expect(screen.queryByRole("link", { name: "AI & services" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Budget and approvals" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Current" })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "Current" })).toBeNull();
+  expect(screen.getByText("Current")).toBeVisible();
   expect(screen.getByRole("button", { name: "Switch" })).toBeEnabled();
 });

@@ -33,8 +33,8 @@ const CATALOG = ["GitHub", "PostgreSQL", "Notion", "Sentry"];
  */
 async function findSeededServer(page: Page) {
   await page.goto("/mcp-servers");
-  await expect(pageHeading(page, "MCP servers")).toBeVisible();
-  await page.getByRole("textbox", { name: "Search servers…" }).fill(SEEDED_ORG_MCP_NAME);
+  await expect(pageHeading(page, "Integrations")).toBeVisible();
+  await page.getByRole("textbox", { name: "Search integrations…" }).fill(SEEDED_ORG_MCP_NAME);
   const card = page.getByRole("group", { name: SEEDED_ORG_MCP_NAME });
   await expect(card).toBeVisible();
   return card;
@@ -43,10 +43,10 @@ async function findSeededServer(page: Page) {
 test.describe("MCP servers", () => {
   test("lists every server the deployment curates, with what each needs", async ({ page }) => {
     await page.goto("/mcp-servers");
-    await expect(pageHeading(page, "MCP servers")).toBeVisible();
+    await expect(pageHeading(page, "Integrations")).toBeVisible();
 
     for (const server of CATALOG) {
-      await page.getByRole("textbox", { name: "Search servers…" }).fill(server);
+      await page.getByRole("textbox", { name: "Search integrations…" }).fill(server);
       const card = page.getByRole("group", { name: server, exact: true });
       await expect(card, `${server} should be in the catalog`).toBeVisible();
       // Every card has the same foot whatever its state: where it stands, and
@@ -88,7 +88,7 @@ test.describe("MCP servers", () => {
     // icons at all. Asserted as "two cards draw different glyphs" rather than on
     // a class or a file name — identical marks are the bug, whatever draws them.
     await page.goto("/mcp-servers");
-    await expect(pageHeading(page, "MCP servers")).toBeVisible();
+    await expect(pageHeading(page, "Integrations")).toBeVisible();
 
     // A baked full-colour logo where the catalog has one, a brand glyph where
     // it does not: either way the mark is the first image on the card.
@@ -115,7 +115,7 @@ test.describe("MCP servers", () => {
 
   test("connects from the row rather than sending you to a second page", async ({ page }) => {
     await page.goto("/mcp-servers");
-    await expect(pageHeading(page, "MCP servers")).toBeVisible();
+    await expect(pageHeading(page, "Integrations")).toBeVisible();
 
     // Asserted against a catalog that is on screen. Absence on a page that
     // failed to load is not a finding, it is an accident.
@@ -131,7 +131,7 @@ test.describe("MCP servers", () => {
     // Bookmarks and in-flight links outlive a navigation change.
     await page.goto("/settings/integrations");
     await expect(page).toHaveURL(/\/mcp-servers$/);
-    await expect(pageHeading(page, "MCP servers")).toBeVisible();
+    await expect(pageHeading(page, "Integrations")).toBeVisible();
   });
 
   test("no credential reaches the page", async ({ page }) => {

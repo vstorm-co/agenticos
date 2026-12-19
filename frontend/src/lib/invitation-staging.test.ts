@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { acceptStagedInvitation, stageInvitation } from "./invitation-staging";
 import { apiClient } from "./api-client";
+import { ApiError } from "./api-error";
 
 vi.mock("./api-client", () => ({ apiClient: { post: vi.fn() } }));
 
@@ -14,16 +15,38 @@ describe("staging an invitation from the browser", () => {
       flow: "0123456789abcdef0123456789abcdef",
     });
 
-    await expect(stageInvitation("a-token")).resolves.toBe("0123456789abcdef0123456789abcdef");
+    await expect(stageInvitation("a-token")).resolves.toEqual({
+      status: "staged",
+      flow: "0123456789abcdef0123456789abcdef",
+    });
     expect(apiClient.post).toHaveBeenCalledWith("/invitations/stage", { token: "a-token" });
   });
 
-  it("answers nothing for a refused staging rather than throwing", async () => {
-    // A forged token, a rate limit and an unreachable server all land here; the
-    // caller keeps the invitee on the link they hold and offers to try again.
-    vi.mocked(apiClient.post).mockRejectedValueOnce(new Error("not found"));
+  it.each([
+    ["a dead link", 404],
+    ["a malformed token", 422],
+  ])("answers a refusal for %s, which no retry can turn into a staging", async (_, status) => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(status, "refused"));
 
-    await expect(stageInvitation("forged")).resolves.toBeNull();
+    await expect(stageInvitation("forged")).resolves.toEqual({ status: "refused" });
+  });
+
+  it.each([
+    ["a rate limit", new ApiError(429, "slow down")],
+    ["a server fault", new ApiError(503, "down")],
+    ["a request timeout", new ApiError(408, "timeout")],
+    ["no response at all", new TypeError("Failed to fetch")],
+    ["its own deadline", new DOMException("timed out", "TimeoutError")],
+  ])("answers unavailable for %s, leaving the link as good as it was", async (_, error) => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(error);
+
+    await expect(stageInvitation("a-token")).resolves.toEqual({ status: "unavailable" });
+  });
+
+  it("lets a failure that is neither surface rather than calling it either", async () => {
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new RangeError("a bug"));
+
+    await expect(stageInvitation("a-token")).rejects.toThrow("a bug");
   });
 });
 

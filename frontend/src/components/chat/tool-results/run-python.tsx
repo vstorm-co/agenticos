@@ -91,14 +91,20 @@ export function RunPythonResult({
       )}
 
       {error && (
-        <div className="border-destructive/30 bg-destructive/[0.06] text-foreground rounded-lg border p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+        <div className="border-destructive/30 bg-destructive/[0.06] text-foreground rounded-lg border p-3 font-mono text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap">
           {error}
         </div>
       )}
 
       {outputText && (
         <CollapsibleBlock label={t("output")} copyText={outputText} open>
-          <pre className="text-foreground/85 max-h-80 scrollbar-thin overflow-y-auto p-3.5 font-mono text-[12.5px] leading-relaxed whitespace-pre-wrap">
+          <pre
+            className="text-foreground/85 max-h-80 scrollbar-thin overflow-y-auto p-3.5 font-mono text-xs leading-relaxed wrap-anywhere whitespace-pre-wrap focus-visible:outline-2 focus-visible:-outline-offset-2"
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need to scroll long program output
+            tabIndex={0}
+            role="region"
+            aria-label={t("output")}
+          >
             {outputText}
           </pre>
         </CollapsibleBlock>

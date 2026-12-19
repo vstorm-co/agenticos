@@ -1,5 +1,5 @@
 ---
-source_sha: "f2aed7ebed0e"
+source_sha: "dc5347c2b4fb"
 ---
 
 # Auf einem Server deployen { #deploy-to-a-server }
@@ -457,7 +457,7 @@ beispielsweise als `/etc/nginx/conf.d/agenticos.conf`, und führen Sie vor dem
 Neuladen `nginx -t` aus.
 
 Der API-Host und die aufgeführten Multipart-Upload-Routen der Konsole setzen
-`client_max_body_size 55m;`: den größten Wert aus
+`client_max_body_size 105m;`: den größten Wert aus
 `MAX_UPLOAD_SIZE_MB`, `CHAT_MAX_UPLOAD_SIZE_MB`, `EMBED_MAX_UPLOAD_SIZE_MB` und
 `ML_MAX_UPLOAD_SIZE_MB` plus 5 MiB für den Multipart-Rahmen. Erhöhen Sie **beide**
 Proxy-Grenzen, wenn Sie diesen größten Wert erhöhen. Nginx erlaubt sonst nur
@@ -590,6 +590,10 @@ oder `0` bei Docker Desktop, wo der eingebundene Socket der VM gehört. Ein expl
 `DOCKER_GID` in der Umgebung oder auf der `make`-Befehlszeile hat Vorrang. Sonst wird nichts in `.env` gebraucht: das Backend erreicht den Daemon
 über eine Sandbox-*Connection*, die jemand in der Konsole anlegt, und
 `http://sandboxd:8080` wird als die eigene dieses Deployments erkannt.
+
+Um aufwendige Builds von diesem Host fernzuhalten, betreiben Sie die Sandbox
+stattdessen oder zusätzlich auf einer eigenen Maschine:
+[Sandboxes auf einer eigenen Maschine betreiben](howto/remote-sandbox.md).
 
 !!! warning "Ein Profil, von dem Compose nichts weiß, ist ein Dienst, den Compose stoppt"
 

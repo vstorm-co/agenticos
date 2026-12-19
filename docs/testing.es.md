@@ -1,5 +1,5 @@
 ---
-source_sha: "b4b7a56be679"
+source_sha: "c4eb6f6f1e15"
 ---
 
 # Pruebas { #testing }
@@ -640,6 +640,32 @@ unitaria de un servicio que encola un job parchea `enqueue` donde el servicio lo
 importó y comprueba el payload, como hace la fixture `queued_fires` en
 `tests/test_agent_triggers.py`.
 
+## El corpus de PDF { #the-pdf-corpus }
+
+**Lo que un parser hace con un PDF se prueba con PDF que exportaron herramientas
+reales.** Un PDF que escribe una prueba con PyMuPDF tiene la estructura que quiso
+su autor; uno que escribió LibreOffice, Chrome o Pages tiene la estructura que esas
+herramientas escriben de verdad: encabezados etiquetados, marcos redondeados
+dibujados a trozos, un resaltado dibujado como un rectángulo relleno.
+`backend/tests/fixtures/pdf_corpus/` guarda esos PDF, las fuentes desde las que se
+exportaron y `build.py`, que los vuelve a exportar en un Mac con LibreOffice,
+Chrome y Pages. Los archivos `docs-*` son páginas de este sitio impresas por
+Chrome; ningún archivo contiene datos de clientes.
+
+`tests/test_pdf_corpus.py` lee cada uno a través del procesador, con PyMuPDF y
+LiteParse y un descriptor que responde `A picture.`, y comprueba el texto exacto de
+los chunks: una fila de una tabla, un elemento de lista anidado, un aviso, dónde
+cae la descripción de una imagen. Lo que LiteParse todavía no consigue está marcado
+`xfail(strict=True)` con la carencia del motor como motivo, así que la marca tiene
+que quitarse el día en que LiteParse la cierre. Un caso nuevo de análisis recibe
+aquí su fuente y su PDF, y una comprobación del texto del chunk que encontraría una
+búsqueda.
+
+El [benchmark de análisis](parsing-eval.md) mide muchos más PDF con números en
+lugar de chunks exactos: palabras, orden, títulos, listas y tablas de 126
+documentos inventados, desde prosa hasta escaneos y archivos rotos, frente a una
+línea base que el job de CI `parsing-eval` exige a cada cambio.
+
 ## Resumen { #recap }
 
 - **Cuatro capas**: unitaria, de integración, de API y E2E. Elige por lo que el test
@@ -655,16 +681,34 @@ importó y comprueba el payload, como hace la fixture `queued_fires` en
 
 La suite del backend se ejecuta en cuatro jobs aislados, cada uno con PostgreSQL,
 Redis y almacén de objetos propios. Cada archivo de tests se asigna exactamente
-una vez; el reparto inicial equilibra el tamaño del código fuente. Cada shard usa
-hasta cuatro workers de pytest y recoge cobertura sin aplicar un umbral parcial.
+una vez. El reparto equilibra los shards según los tiempos por archivo de los
+informes JUnit. Cada shard usa hasta cuatro workers de pytest y recoge cobertura
+sin aplicar un umbral parcial.
 El check obligatorio `test` rechaza shards fallidos y datos ausentes, adicionales,
 vacíos o corruptos; combina los cuatro informes y aplica el mismo **umbral del
 100% de cobertura de plataforma**. Las rutas relativas permiten combinar datos
 de distintos checkouts.
 
-Se conservan los informes JUnit y las 30 fases de tests más lentas de cada shard.
-El tamaño del archivo es una estimación inicial; la aceleración real debe medirse
-en CI. `make test` conserva la suite local completa y su umbral;
+Para los archivos sin medición, el script multiplica el tamaño actual del archivo
+por el total de segundos medidos dividido entre el tamaño actual total, en bytes,
+de los archivos con medición. Si esos archivos suman cero bytes en el árbol
+actual, el script equilibra los shards según el tamaño del código fuente.
+
+Para actualizar `scripts/backend_test_timings.json`, elige una ejecución exitosa
+de CI en `main` con los artefactos de los cuatro shards del backend. Asigna el ID
+de la ejecución a `RUN_ID`, ejecuta estos comandos desde la raíz del repositorio
+e indica el ID y el SHA del commit en el PR.
+
+```bash
+reports=$(mktemp -d)
+gh run download "$RUN_ID" -R vstorm-co/agenticos --pattern 'backend-shard-*' --dir "$reports"
+(cd backend && uv run python ../scripts/ci_backend_shards.py refresh-timings --reports-dir "$reports")
+```
+
+Los segundos de JUnit sirven como pesos para el reparto. Mide en CI la duración
+real de los jobs de cada shard y de sus pasos de tests. CI también conserva las
+30 fases de tests más lentas de cada shard. `make test` conserva la suite local
+completa y su umbral.
 `make coverage-all REUSE_COVERAGE=1` usa los datos combinados sin repetir los tests.
 
 El lint del frontend, el build de producción y cuatro shards de tests se ejecutan

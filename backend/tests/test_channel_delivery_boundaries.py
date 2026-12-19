@@ -21,7 +21,12 @@ def worker(monkeypatch):
 
     org, identifier = uuid4(), uuid4()
     bot = MagicMock(
-        id=identifier, organization_id=org, platform="email", is_active=True, webhook_mode=True
+        id=identifier,
+        organization_id=org,
+        platform="email",
+        is_active=True,
+        webhook_mode=True,
+        authorization_generation=uuid4(),
     )
     db = AsyncMock()
 
@@ -236,3 +241,146 @@ async def test_discord_worker_restores_the_encrypted_interaction_reply_scope(
     else:
         with pytest.raises(RuntimeError, match="requires the Discord"):
             await channel_tasks.process_channel_message(normalize(bot, incoming))
+
+
+@pytest.mark.parametrize(
+    "change", ["missing", "inactive", "tenant", "platform", "generation", "legacy"]
+)
+@pytest.mark.parametrize("kind", ["delivery", "refusal"])
+async def test_whatsapp_worker_rechecks_bot_authority(worker, monkeypatch, change, kind):
+    from contextlib import nullcontext
+
+    from app.core.exceptions import BadRequestError
+    from app.repositories import channel_bot_repo
+    from app.services.channels import whatsapp_inbound
+    from app.worker.jobs import WhatsAppDelivery, WhatsAppWindowRefusal
+
+    bot, _ = worker
+    org = bot.organization_id
+    generation = bot.authorization_generation
+    bot.platform = "whatsapp"
+    if change == "missing":
+        channel_bot_repo.get_for_inbound.return_value = None
+    elif change == "inactive":
+        bot.is_active = False
+    elif change == "tenant":
+        bot.organization_id = uuid4()
+    elif change == "platform":
+        bot.platform = "sms"
+    elif change == "generation":
+        bot.authorization_generation = uuid4()
+    else:
+        generation = None
+    handle, reclaim = AsyncMock(), AsyncMock()
+    monkeypatch.setattr(whatsapp_inbound, "handle_customer", handle)
+    monkeypatch.setattr(whatsapp_inbound, "reclaim_after_refusal", reclaim)
+    outcome = (
+        pytest.raises(BadRequestError, match="The WhatsApp connection changed")
+        if change in {"generation", "legacy"}
+        else nullcontext()
+    )
+    with outcome:
+        if kind == "delivery":
+            await channel_tasks.process_whatsapp_delivery(
+                WhatsAppDelivery(
+                    organization_id=org,
+                    bot_id=bot.id,
+                    authorization_generation=generation,
+                    chat_id="customer",
+                    messages_json="[]",
+                )
+            )
+        else:
+            await channel_tasks.process_whatsapp_window_refusal(
+                WhatsAppWindowRefusal(
+                    organization_id=org,
+                    bot_id=bot.id,
+                    authorization_generation=generation,
+                    chat_id="customer",
+                    run_id=uuid4(),
+                )
+            )
+    handle.assert_not_awaited()
+    reclaim.assert_not_awaited()
+
+
+@pytest.mark.parametrize("invalid", [None, "empty", "other_customer", "malformed"])
+async def test_whatsapp_worker_restores_validated_messages_after_restart(
+    worker, monkeypatch, invalid
+):
+    from datetime import UTC, datetime
+
+    from pydantic import TypeAdapter, ValidationError
+
+    from app.services.channels import whatsapp_inbound
+    from app.services.channels.whatsapp_payload import WhatsAppMessage
+    from app.worker.jobs import WhatsAppDelivery
+
+    bot, _ = worker
+    bot.platform = "whatsapp"
+    message = WhatsAppMessage(
+        wamid="wamid.1",
+        bsuid="customer",
+        kind="text",
+        text="Hello",
+        sent_at=datetime.now(UTC),
+        profile_name=None,
+        username=None,
+        phone=None,
+        media_id=None,
+        mime_type=None,
+        filename=None,
+    )
+    payload = TypeAdapter(list[WhatsAppMessage]).dump_json([message]).decode()
+    if invalid == "empty":
+        payload = "[]"
+    elif invalid == "malformed":
+        payload = "{}"
+    handle = AsyncMock()
+    monkeypatch.setattr(whatsapp_inbound, "handle_customer", handle)
+    job = WhatsAppDelivery(
+        organization_id=bot.organization_id,
+        bot_id=bot.id,
+        authorization_generation=bot.authorization_generation,
+        chat_id="other" if invalid == "other_customer" else "customer",
+        messages_json=payload,
+    )
+    if invalid:
+        with pytest.raises(ValidationError if invalid == "malformed" else ValueError):
+            await channel_tasks.process_whatsapp_delivery(job)
+        handle.assert_not_awaited()
+    else:
+        await channel_tasks.process_whatsapp_delivery(job)
+        handle.assert_awaited_once_with(
+            str(bot.id),
+            bot.organization_id,
+            "customer",
+            [message],
+            authorization_generation=job.authorization_generation,
+        )
+
+
+async def test_whatsapp_window_refusal_reaches_the_named_run(worker, monkeypatch):
+    from app.services.channels import whatsapp_inbound
+    from app.worker.jobs import WhatsAppWindowRefusal
+
+    bot, _ = worker
+    bot.platform = "whatsapp"
+    job = WhatsAppWindowRefusal(
+        organization_id=bot.organization_id,
+        bot_id=bot.id,
+        authorization_generation=bot.authorization_generation,
+        chat_id="customer",
+        run_id=uuid4(),
+    )
+    reclaim = AsyncMock()
+    monkeypatch.setattr(whatsapp_inbound, "reclaim_after_refusal", reclaim)
+    await channel_tasks.process_whatsapp_window_refusal(job)
+    reclaim.assert_awaited_once_with(
+        str(bot.id),
+        bot.organization_id,
+        "customer",
+        job.run_id,
+        None,
+        authorization_generation=job.authorization_generation,
+    )

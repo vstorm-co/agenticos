@@ -4,11 +4,30 @@ from typing import Any, Literal
 
 from pydantic import Field, computed_field, field_validator
 
+from app.core.secret_kinds import SecretKind
 from app.schemas.base import BaseSchema
-from app.services.ingestion_config import IngestionOverride
+from app.services.ingestion_config import IngestionOverride, PdfParserName
 from app.services.rag.citation import cited_page
 from app.services.rag.config import DEFAULT_COLLECTION_NAME
 from app.services.rag.filters import RetrievalFilters
+from app.services.rag.models import IngestionWarnings
+
+
+class KBDocumentQuery(BaseSchema):
+    """Filter and order the collection before taking a page. An exact filename remains available for citations."""
+
+    model_config = {"str_strip_whitespace": False}
+
+    skip: int = Field(0, ge=0)
+    limit: int = Field(50, ge=1, le=100)
+    filename: str | None = Field(None, max_length=255)
+    name_contains: str | None = Field(None, max_length=255)
+    parser: PdfParserName | Literal["unrecorded"] | None = None
+    status: (
+        Literal["stored", "processing", "done", "error", "parsing", "missing_pictures"] | None
+    ) = None
+    sort_by: Literal["filename", "parser", "status"] | None = None
+    direction: Literal["asc", "desc"] = "asc"
 
 
 class RAGSearchRequest(BaseSchema):
@@ -101,6 +120,10 @@ class RAGIngestionStatus(BaseSchema):
             "not hold it at `indexing`; it is counted in `failed_count`."
         ),
     )
+    parsing_count: int = Field(
+        default=0,
+        description="Originals being parsed for preview, independent of indexing and document list filters.",
+    )
     processing_count: int = Field(
         default=0, description="Documents queued or being ingested - neither finished nor failed"
     )
@@ -167,6 +190,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     chunk_count: int = 0
     has_file: bool = False
     has_parsed_content: bool = False
+    # A stored original's preview parse: `parsing`, `parsed` or `failed`, and
+    # null when nobody asked for one. Its failure is in `error_message`.
+    parse_state: str | None = None
     created_at: str | None = None
     completed_at: str | None = None
     # What actually read this document, rather than what the collection is
@@ -175,6 +201,9 @@ class RAGTrackedDocumentItem(BaseSchema):
     # start calling ordinary uploads departures.
     parser: str | None = None
     image_description_model: str | None = None
+    # What did not go right in a document that still indexed, for example how many
+    # pictures the description model could not describe; `None` when nothing.
+    ingestion_warnings: IngestionWarnings | None = None
     embedding_model: str | None = None
     was_overridden: bool = False
     # Which part of the organization the document was ingested as belonging to,
@@ -207,6 +236,31 @@ class RAGParsedPage(BaseSchema):
     has_text: bool
 
 
+class RAGParsedPicture(BaseSchema):
+    """A picture a preview parse found, and what became of it.
+
+    `bbox` is where it is drawn, in points from the top left of a page of
+    `page_size`; both are null when the parser does not report placements.
+    `description` is what the model said, for a `described` picture only. A
+    preview sends nothing to the model, so what it finds is `pending`: read when
+    the document is indexed. `scan` marks a whole page with no text layer, which
+    PyMuPDF's OCR hands to the same model. A `skipped` picture is not described on
+    its own: `reason` says why, and `refers_to` is the place (from 1) in this list of
+    the picture that describes it, when there is one.
+    """
+
+    page_num: int
+    fate: Literal["described", "failed", "too_small", "too_large", "pending", "skipped"]
+    bbox: tuple[float, float, float, float] | None = None
+    page_size: tuple[float, float] | None = None
+    description: str = ""
+    scan: bool = False
+    reason: Literal["grouped", "duplicate", "clipped", "hidden", "folded", "unreadable"] | None = (
+        None
+    )
+    refers_to: int | None = None
+
+
 class RAGParsedContent(BaseSchema):
     """How a document parsed: the stored chunks, reconstructed in page order."""
 
@@ -216,6 +270,26 @@ class RAGParsedContent(BaseSchema):
     chunk_count: int
     has_text: bool
     pages: list[RAGParsedPage]
+    describes_pictures: bool = False
+    """Whether the configuration it was parsed with sends pictures to a model."""
+    image_model: str | None = None
+    """The `provider:model` that read its pictures or scans, if one did."""
+    pictures: list[RAGParsedPicture] = Field(default_factory=list)
+    """The pictures a preview parse found; empty for an indexed document."""
+
+
+class RAGDocumentPage(BaseSchema):
+    """One page of a document's original, as the preview draws it."""
+
+    page_num: int
+    width: float
+    height: float
+
+
+class RAGDocumentPages(BaseSchema):
+    """The pages of a PDF original, in points; empty for any other file."""
+
+    pages: list[RAGDocumentPage]
 
 
 class RAGIngestResponse(BaseSchema):
@@ -276,6 +350,9 @@ class RAGSyncLogItem(BaseSchema):
     error_message: str | None = None
     started_at: str | None = None
     completed_at: str | None = None
+    # Whether this is a run still under way, so worth reading again: `running`,
+    # and not older than any run could last (`sync_run_live`).
+    live: bool = False
 
     @field_validator("started_at", "completed_at", mode="before")
     @classmethod
@@ -324,6 +401,7 @@ class EmbeddingProviderEntry(BaseSchema):
     # The model is typed rather than listed, and its width is measured: `models` is
     # empty and the form asks for a name.
     any_model: bool
+    secret_kind: SecretKind | None = None
 
 
 class EmbeddingModelsResponse(BaseSchema):

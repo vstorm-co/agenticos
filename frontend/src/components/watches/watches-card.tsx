@@ -21,7 +21,7 @@ import {
   TooltipProvider,
 } from "@/components/ui";
 import { useAgents, useMcpConnections, useOrganizations } from "@/hooks";
-import { useWatches } from "@/hooks/use-watches";
+import { useWatchConnections, useWatches } from "@/hooks/use-watches";
 import { getErrorMessage } from "@/lib/api-error";
 import { ROUTES } from "@/lib/constants";
 import { cn, timeAgo } from "@/lib/utils";
@@ -36,7 +36,7 @@ export const WATCH_FINDINGS = `${ROUTES.INBOX}?filter=watches`;
 /** Whether the person may start a watch here: the organization allows it and they have an account. */
 export function useCanWatch(): boolean {
   const { activeOrg } = useOrganizations();
-  const { connections } = useMcpConnections();
+  const { connections } = useWatchConnections();
   return activeOrg?.proactive_watches_enabled === true && connections.length > 0;
 }
 
@@ -62,6 +62,7 @@ export function WatchesCard({
   const router = useRouter();
   const { activeOrg } = useOrganizations();
   const { connections } = useMcpConnections();
+  const { connections: watchableAccounts } = useWatchConnections();
   const { watches: allWatches, isLoading, error, refetch, update, remove } = useWatches();
   const watches = allWatches.filter(
     (watch) => (!agentId || watch.agent_id === agentId) && (!watchId || watch.id === watchId),
@@ -140,7 +141,7 @@ export function WatchesCard({
         <ListCardEmpty icon={Radar} title={t("watchUnavailable")} />
       ) : !allowed ? (
         <ListCardEmpty icon={Radar} title={t("offTitle")} description={t("orgOff")} />
-      ) : connections.length === 0 ? (
+      ) : watchableAccounts.length === 0 ? (
         <ListCardEmpty
           icon={Radar}
           title={t("noConnectionsTitle")}

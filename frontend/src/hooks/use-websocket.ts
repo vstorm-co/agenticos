@@ -342,10 +342,16 @@ export function useWebSocket({
   }, []);
 
   const sendMessage = useCallback((data: string | object) => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      const message = typeof data === "string" ? data : JSON.stringify(data);
-      wsRef.current.send(message);
+    const socket = wsRef.current;
+    if (
+      socket?.readyState !== WebSocket.OPEN ||
+      wsSigRef.current !== wantedSigRef.current ||
+      !shouldReconnectRef.current
+    ) {
+      return false;
     }
+    socket.send(typeof data === "string" ? data : JSON.stringify(data));
+    return true;
   }, []);
 
   useEffect(() => {

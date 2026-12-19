@@ -51,16 +51,21 @@ it("counts what the server says waits on the reader, past the rows it lists", as
   expect(state.decidable).toHaveBeenCalledWith(5);
 });
 
-it("reads only the calls of somebody who may not decide, which are their own", async () => {
+it("includes directly assigned workflow steps alongside personal tool calls for a member", async () => {
   state.allowed = false;
   const { result } = renderHook(() => usePendingApprovals(), { wrapper });
   await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-  expect(result.current).toMatchObject({ decidesAll: false, steps: [], count: 3, error: null });
+  expect(result.current).toMatchObject({
+    decidesAll: false,
+    steps: [{ id: "s1" }],
+    count: 63,
+    error: null,
+  });
   expect(result.current.tools.map((call) => call.id)).toEqual(["t1"]);
   await result.current.refetch();
   expect(state.get).toHaveBeenCalledTimes(2);
-  expect(state.decidable).not.toHaveBeenCalled();
+  expect(state.decidable).toHaveBeenCalledTimes(2);
   expect(state.refetchPermissions).not.toHaveBeenCalled();
 });
 

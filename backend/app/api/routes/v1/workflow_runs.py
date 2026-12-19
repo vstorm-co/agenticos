@@ -16,8 +16,10 @@ from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import StringConstraints
+from pydantic import ValidationError as SchemaError
 
 from app.api.deps import (
     Auth,
@@ -26,8 +28,9 @@ from app.api.deps import (
     limit_workflow_run,
     require,
 )
-from app.api.public_api import PUBLIC
+from app.api.public_api import INTERNAL, PUBLIC
 from app.api.routes.v1._stored_bytes import stored_file_response
+from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.field_errors import field_details
 from app.core.permissions import Perm
@@ -44,6 +47,7 @@ from app.schemas.workflow_log_entry import (
     is_time_zone,
 )
 from app.schemas.workflow_run import (
+    WaitingWorkflowQuestionList,
     WorkflowEventList,
     WorkflowFileList,
     WorkflowNodeRunList,
@@ -56,7 +60,9 @@ from app.schemas.workflow_run import (
     WorkflowRunStart,
     WorkflowStepResolve,
 )
+from app.services.workflow_execution.exceptions import WorkflowFileQuotaError
 from app.services.workflow_execution.resume import read_workflow_body, require_resume_token
+from app.services.workflow_execution.staged_files import Upload
 
 router = APIRouter(dependencies=[PUBLIC])
 resume_router = APIRouter()
@@ -106,6 +112,68 @@ async def start_workflow_run(
         deadline_seconds=data.deadline_seconds,
         step=data.step,
         entry_node_id=data.entry_node_id,
+        notify_when_done=data.notify_when_done,
+    )
+
+
+@router.post(
+    "/with-files",
+    response_model=WorkflowRunRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(limit_workflow_run)],
+)
+async def start_workflow_run_with_files(
+    service: WorkflowExecutionSvc,
+    ctx: Auth,
+    start: str = Form(
+        description="The run to start, as `POST /workflow-runs` takes it, as a JSON string"
+    ),
+    files: list[UploadFile] = File(description="The files, each for one file field"),
+    fields: list[Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]] = Form(
+        description="The file field each file is for, in the order of `files`"
+    ),
+) -> Any:
+    """Start a run with files uploaded for the trigger's `file` and `files` fields.
+
+    Each file becomes one of the run's own files, kept as long as the run's files
+    are, and its reference is put in its field: a `file` field takes one, a `files`
+    field up to 20, in the order sent. A file field must not hold a reference written
+    into `start.input`. Files are documents, spreadsheets, text and images of up to
+    `MAX_UPLOAD_SIZE_MB` each; together at most `WORKFLOW_RUN_MAX_FILE_BYTES` (413
+    `FILE_QUOTA_EXCEEDED`). A file for a field that takes none, or more files than a
+    field takes, is 422 `WORKFLOW_RUN_INPUT_INVALID`; otherwise as `POST /workflow-runs`."""
+    try:
+        data = WorkflowRunStart.model_validate_json(start)
+    except SchemaError as exc:
+        problems = [
+            {**problem, "loc": ("body", "start", *problem["loc"])}
+            for problem in exc.errors(include_url=False, include_input=False, include_context=False)
+        ]
+        raise RequestValidationError(problems) from exc
+    if len(fields) != len(files):
+        message = "Name one file field for each file"
+        raise ValidationError(message=message, details=field_details("fields", message))
+    per_file = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1
+    uploads: list[Upload] = []
+    total = 0
+    for field, file in zip(fields, files, strict=True):
+        content = await file.read(per_file)
+        total += len(content)
+        if total > settings.WORKFLOW_RUN_MAX_FILE_BYTES:
+            raise WorkflowFileQuotaError(
+                scope="run", limit=settings.WORKFLOW_RUN_MAX_FILE_BYTES, stored=0, requested=total
+            )
+        uploads.append(Upload(field=field, filename=file.filename, data=content))
+    return await service.start(
+        ctx,
+        data.workflow_id,
+        mode=data.mode,
+        run_input=data.input,
+        deadline_seconds=data.deadline_seconds,
+        step=data.step,
+        entry_node_id=data.entry_node_id,
+        uploads=uploads,
+        notify_when_done=data.notify_when_done,
     )
 
 
@@ -142,6 +210,19 @@ async def list_workflow_runs(
         created_before=created_before,
     )
     return await service.list(ctx, workflow_id=workflow_id, filters=filters, skip=skip, limit=limit)
+
+
+@router.get(
+    "/waiting-questions", response_model=WaitingWorkflowQuestionList, openapi_extra=INTERNAL
+)
+async def list_waiting_workflow_questions(
+    service: WorkflowExecutionSvc,
+    ctx: Auth,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+) -> Any:
+    """Find unanswered workflow questions the signed-in person can still answer."""
+    return await service.list_waiting_questions(ctx, skip=skip, limit=limit)
 
 
 @router.get("/{run_id}", response_model=WorkflowRunRead)
@@ -360,20 +441,21 @@ async def list_workflow_logs(
     include_test: bool = Query(default=False, description="Lines written by test runs as well"),
     run: str | None = Query(
         default=None,
-        description="Only this run's lines: a run id, or the 4 or more characters it starts with",
+        description="Only this run's lines: a run id, the 4 or more characters it starts with, or `last` for the newest run that wrote a line",
     ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
 ) -> Any:
     """A workflow's log, newest first (`created_at`, then `seq`): the lines its steps' Quick
     Logs wrote, narrowed by step, outcome, run, time window and text. Test runs are left out
-    unless `include_test` asks for them. Page with `skip` and `limit` (at most 100); `total`
+    unless `include_test` asks for them. `run=last` narrows to the newest run that wrote a
+    line (test runs counted only with `include_test`, public-origin runs only for a key). Page with `skip` and `limit` (at most 100); `total`
     counts every matching line. `from` and `to` are ISO 8601 timestamps, `from` inclusive and
     `to` exclusive. Gated like the workflow's runs: a key needs the `workflows:view` scope
     and reads only the lines of public-origin runs, including runs started by keys; a workflow the caller cannot view, or one of
     another organization, answers 404."""
-    if run is not None and not is_run_filter(run):
-        message = "A run id, or its first 4 or more characters"
+    if run is not None and not is_run_filter(run, allow_last=True):
+        message = "A run id, its first 4 or more characters, or last"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(
         node_instance_id=node_instance_id,
@@ -404,7 +486,7 @@ async def get_workflow_log_summary(
     include_test: bool = Query(default=False, description="Lines written by test runs as well"),
     run: str | None = Query(
         default=None,
-        description="Only this run's lines: a run id, or the 4 or more characters it starts with",
+        description="Only this run's lines: a run id, the 4 or more characters it starts with, or `last` for the newest run that wrote a line",
     ),
 ) -> Any:
     """A workflow's log counted per day and outcome, for a dashboard: the last `days` days
@@ -419,8 +501,8 @@ async def get_workflow_log_summary(
     if not is_time_zone(tz):
         message = "An IANA time zone name, such as Europe/Warsaw"
         raise ValidationError(message=message, details=field_details("tz", message))
-    if run is not None and not is_run_filter(run):
-        message = "A run id, or its first 4 or more characters"
+    if run is not None and not is_run_filter(run, allow_last=True):
+        message = "A run id, its first 4 or more characters, or last"
         raise ValidationError(message=message, details=field_details("run", message))
     filters = LogFilters(
         node_instance_id=node_instance_id,

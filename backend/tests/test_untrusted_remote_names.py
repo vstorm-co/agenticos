@@ -37,6 +37,7 @@ from app.services.rag.connectors.google_drive import GoogleDriveConnector
 from app.services.rag.connectors.s3 import S3Connector
 from app.services.rag.drive_api import DRIVE_API, DriveClient
 from app.services.rag.filters import Source
+from app.services.rag.ingestion import StoredDocument
 from app.services.rag.remote_names import checked_drive_folder_id, destination_within
 from app.services.rag.sources.base import SourceFile
 from app.services.rag.sources.google_drive import GoogleDriveSource
@@ -466,6 +467,7 @@ class TestTheLegacyCliSources:
         )
         source.download_file = AsyncMock(return_value=tmp_path / "report.pdf")  # type: ignore[method-assign]
         ingestion = MagicMock()
+        ingestion.existing_document = AsyncMock(return_value=StoredDocument())
         ingestion.ingest_file = AsyncMock(return_value=MagicMock(status=MagicMock(value="done")))
 
         await source.sync(collection_name="docs", ingestion_service=ingestion)

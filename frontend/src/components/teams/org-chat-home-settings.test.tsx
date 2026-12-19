@@ -36,6 +36,24 @@ vi.mock("@/hooks/use-console-experience", () => ({
   },
 }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { patch: vi.fn() } }));
+vi.mock("@/hooks/use-agents", () => ({
+  useAgents: () => ({
+    agents: [
+      { id: "shared", name: "Welcome agent", status: "published", visibility: "org" },
+      { id: "private", name: "Private agent", status: "published", visibility: "private" },
+    ],
+    isLoading: false,
+  }),
+}));
+vi.mock("@/hooks/use-model-providers", () => ({
+  useModelProfiles: () => ({
+    profiles: [
+      { id: "default-model", label: "Chat model", chat_capable: true, fallback_profile_ids: [] },
+      { id: "personal", label: "Personal model", signs_in: true, fallback_profile_ids: [] },
+    ],
+    loaded: true,
+  }),
+}));
 vi.mock("sonner", () => ({ toast: { error: env.error } }));
 vi.mock("./org-console-navigation", () => ({
   OrganizationConsoleNavigation: ({
@@ -75,6 +93,7 @@ beforeEach(() => {
 it("does not expose or read admin defaults without this workspace's permission", () => {
   const result = mount();
   expect(screen.queryByRole("combobox")).toBeNull();
+  expect(screen.queryByRole("switch")).toBeNull();
   expect(env.read).not.toHaveBeenCalled();
   env.can = true;
   useOrgStore.setState({ activeOrgId: "org-two" });
@@ -89,8 +108,7 @@ it("does not expose or read admin defaults without this workspace's permission",
 it("sends only a named default field to the explicit organization", async () => {
   env.can = true;
   mount();
-  await userEvent.click(screen.getByRole("combobox", { name: "Prompt suggestions" }));
-  await userEvent.click(screen.getByRole("option", { name: "Hide" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Prompt suggestions" }));
   await waitFor(() =>
     expect(apiClient.patch).toHaveBeenCalledWith(
       "/orgs/org-one",
@@ -103,8 +121,7 @@ it("surfaces an org settings refusal instead of claiming a local save", async ()
   env.can = true;
   vi.mocked(apiClient.patch).mockRejectedValue(new Error("refused"));
   mount();
-  await userEvent.click(screen.getByRole("combobox", { name: "Setup reminders" }));
-  await userEvent.click(screen.getByRole("option", { name: "Hide" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Setup reminders" }));
   await waitFor(() => expect(env.error).toHaveBeenCalled());
 });
 
@@ -139,7 +156,7 @@ it("keeps unrelated controls mounted and enabled while a cost write waits, then 
   await waitFor(() => expect(cost).toBeDisabled());
   expect(screen.getByRole("switch", { name: "Desktop app invitation" })).toBe(invitation);
   expect(invitation).toBeEnabled();
-  expect(screen.getByRole("combobox", { name: "Prompt suggestions" })).toBeEnabled();
+  expect(screen.getByRole("switch", { name: "Prompt suggestions" })).toBeEnabled();
 
   await userEvent.click(invitation);
   await waitFor(() => expect(invitation).toBeDisabled());
@@ -207,4 +224,36 @@ it("refreshes discovery catalogs only for role defaults and retains its save cal
   expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.mcpServers.lists() });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.mcpServers.entries() });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.skills.gallery() });
+});
+
+it("lets an administrator save member setup with an eligible model and an organization agent", async () => {
+  env.can = true;
+  mount();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Member setup/ }));
+  await user.click(screen.getByRole("switch", { name: "Hide Models" }));
+  await user.click(screen.getByRole("switch", { name: "Hide First task" }));
+  await user.click(screen.getByRole("combobox", { name: "Default chat model" }));
+  expect(screen.queryByRole("option", { name: "Personal model" })).toBeNull();
+  await user.click(screen.getByRole("option", { name: "Chat model" }));
+  await user.click(screen.getByRole("combobox", { name: "Open chat with" }));
+  expect(screen.queryByRole("option", { name: "Private agent" })).toBeNull();
+  await user.click(screen.getByRole("option", { name: "Welcome agent" }));
+  expect(apiClient.patch).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() =>
+    expect(apiClient.patch).toHaveBeenCalledExactlyOnceWith(
+      "/orgs/org-one",
+      {
+        member_setup: {
+          hide_models: true,
+          hide_first_task: true,
+          start_agent_id: "shared",
+          default_model_profile_id: "default-model",
+        },
+      },
+      { headers: { "X-Organization-Id": "org-one" } },
+    ),
+  );
 });

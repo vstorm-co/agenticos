@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -257,35 +257,31 @@ describe("BrowserWindow - the agent's browser, drawn as a browser", () => {
     expect(screen.queryByTestId("agent-cursor")).toBeNull();
   });
 
-  it("closes, maximises and restores, and opens on its own page", async () => {
+  it("closes, opens in the side panel, and opens on its own page", async () => {
     const onClose = vi.fn();
-    const onMaximize = vi.fn();
-    const { rerender } = render(
+    const onOpenPanel = vi.fn();
+    render(
       <BrowserWindow
         browse={browse()}
         control={null}
         onClose={onClose}
-        onMaximize={onMaximize}
+        onOpenPanel={onOpenPanel}
         newTabHref="/browse/run-1/c1"
       />,
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Maximize" }));
+    expect(screen.queryByRole("menuitem", { name: "Maximize" })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open beside the chat" }));
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Close the browser panel" }));
-    expect(onMaximize).toHaveBeenCalledOnce();
+    expect(onOpenPanel).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
     expect(screen.getByRole("menuitem", { name: "Open in a new tab" })).toHaveAttribute(
       "href",
       "/browse/run-1/c1",
     );
-
-    await userEvent.keyboard("{Escape}");
-    rerender(<BrowserWindow browse={browse()} control={null} onMaximize={onMaximize} maximized />);
-    await userEvent.click(screen.getByRole("button", { name: "Browser options" }));
-    expect(screen.getByRole("menuitem", { name: "Back under the message" })).toBeInTheDocument();
   });
 });
 
@@ -662,20 +658,21 @@ it("allows an explicit retry after a takeover was refused", async () => {
   expect(screen.getByRole("button", { name: "Take over" })).toBeEnabled();
 });
 
-it("keeps control status off the toolbar and uses accessible icon actions", () => {
+it("says who drives in a bar under the page, with the hand-over named in it", () => {
   const live = control();
   const view = render(<BrowserWindow browse={browse()} control={live} controlState="none" />);
   expect(screen.queryByText("View only")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Take over" })).toHaveTextContent(/^$/);
+  const bar = () => document.querySelector("[data-control-bar]") as HTMLElement;
+  expect(within(bar()).getByRole("button", { name: "Take over" })).toHaveTextContent("Take over");
   expect(screen.getByRole("button", { name: "Take over" })).toHaveAttribute(
     "aria-pressed",
     "false",
   );
   view.rerender(<BrowserWindow browse={browse()} control={null} controlState="agent" />);
-  expect(screen.getByText("Agent controls")).toHaveClass("sr-only");
+  expect(within(bar()).getByRole("status")).toHaveTextContent("Agent controls");
   expect(screen.queryByRole("button", { name: "Take over" })).toBeNull();
   view.rerender(<BrowserWindow browse={browse()} control={live} controlState="human" />);
-  expect(screen.getByText("Another viewer controls")).toHaveClass("sr-only");
+  expect(within(bar()).getByRole("status")).toHaveTextContent("Another viewer controls");
   view.rerender(
     <BrowserWindow
       browse={browse({ heldById: "u1", heldBy: "Ada" })}
@@ -683,8 +680,8 @@ it("keeps control status off the toolbar and uses accessible icon actions", () =
       controlState="human"
     />,
   );
-  expect(screen.getByText("You control")).toHaveClass("sr-only");
-  expect(screen.getByRole("button", { name: "Hand it back" })).toHaveTextContent(/^$/);
+  expect(within(bar()).getByRole("status")).toHaveTextContent("You control");
+  expect(screen.getByRole("button", { name: "Hand it back" })).toHaveTextContent("Hand it back");
   expect(screen.getByRole("button", { name: "Hand it back" })).toHaveAttribute(
     "aria-pressed",
     "true",

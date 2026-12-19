@@ -63,23 +63,6 @@ describe("the composer's editor", () => {
     expect(messageOf(box())).toBe("hi");
   });
 
-  it("keeps its hint on focus and removes it only when the message changes", () => {
-    const props = {
-      mentions: [],
-      onChange: vi.fn(),
-      placeholder: "Type a message...",
-      idle: <p>Use / commands or @ resources</p>,
-    };
-    const { rerender } = render(<ComposerEditor {...props} value="" />);
-    fireEvent.focus(box());
-    expect(screen.getByText("Use / commands or @ resources")).toBeInTheDocument();
-    expect(screen.queryByText("Type a message...")).toBeNull();
-    rerender(<ComposerEditor {...props} value="Hello" />);
-    expect(screen.queryByText("Use / commands or @ resources")).toBeNull();
-    rerender(<ComposerEditor {...props} value="" />);
-    expect(screen.getByText("Use / commands or @ resources")).toBeInTheDocument();
-  });
-
   it("lets IME confirm text without sending or inserting a newline", () => {
     const keyDown = vi.fn();
     render(
@@ -89,11 +72,10 @@ describe("the composer's editor", () => {
         onChange={vi.fn()}
         onKeyDown={keyDown}
         placeholder="Type a message..."
-        idle={<span>Use shortcuts</span>}
       />,
     );
     fireEvent.compositionStart(box());
-    expect(screen.queryByText("Use shortcuts")).toBeNull();
+    expect(screen.queryByText("Type a message...")).toBeNull();
     fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
     expect(keyDown).not.toHaveBeenCalled();
     fireEvent.compositionEnd(box());
@@ -377,4 +359,60 @@ describe("the editor's selection", () => {
     window.getSelection()!.removeAllRanges();
     expect(handle.current!.selection()).toEqual({ from: 0, to: 5 });
   });
+});
+
+describe("Markdown drafts", () => {
+  it.each([
+    ["- first", "- first\n- "],
+    ["* first", "* first\n* "],
+    ["  9. first", "  9. first\n  10. "],
+    ["first\n  - ", "first\n"],
+    ["```yaml\n- first", "```yaml\n- first\n"],
+  ])("continues or ends %j with Shift+Enter", (initial, expected) => {
+    render(<Harness initial={initial} />);
+    fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+    expect(messageOf(box())).toBe(expected);
+  });
+
+  it("moves a nested item around a mention, preserving text and caret", () => {
+    const handle = createRef<ComposerEditorHandle>();
+    render(<Harness initial={"- ticket\n* @Notion issue"} handle={handle} mentions={[NOTION]} />);
+    handle.current?.setCaret(18);
+    fireEvent.keyDown(box(), { key: "Tab" });
+    expect(messageOf(box())).toBe("- ticket\n  * @Notion issue");
+    expect(handle.current?.selection()).toEqual({ from: 20, to: 20 });
+    fireEvent.keyDown(box(), { key: "Tab", shiftKey: true });
+    expect(messageOf(box())).toBe("- ticket\n* @Notion issue");
+    expect(handle.current?.selection()).toEqual({ from: 18, to: 18 });
+    fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+    expect(messageOf(box())).toBe("- ticket\n* @Notion\n*  issue");
+  });
+
+  it("removes the empty marker on Backspace and leaves other keys native", () => {
+    render(<Harness initial={"- first\n2. "} />);
+    fireEvent.keyDown(box(), { key: "Backspace" });
+    expect(messageOf(box())).toBe("- first\n");
+    expect(fireEvent.keyDown(box(), { key: "Tab" })).toBe(true);
+    expect(fireEvent.keyDown(box(), { key: "Backspace" })).toBe(true);
+  });
+
+  it("keeps literal links inside code when the surrounding prose has chips", () => {
+    const value =
+      "https://before.test \n```js\nconst url = 'https://code.test ';\n```\nhttps://after.test ";
+    render(<Harness initial={value} />);
+    expect(chips("link")).toEqual(["https://before.test", "https://after.test"]);
+    expect(messageOf(box())).toBe(value);
+  });
+});
+
+it("leaves non-empty bullet deletion to the browser and reverts a root indent", () => {
+  const handle = createRef<ComposerEditorHandle>();
+  const initial = "```txt\nexample\n```\n- item\nnext";
+  render(<Harness initial={initial} handle={handle} />);
+  handle.current?.setCaret(initial.indexOf("item"));
+  expect(fireEvent.keyDown(box(), { key: "Backspace" })).toBe(true);
+  fireEvent.keyDown(box(), { key: "Tab", shiftKey: true });
+  expect(messageOf(box())).toBe(initial);
+  fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+  expect(messageOf(box())).toBe(initial.replace("- item", "- \n- item"));
 });

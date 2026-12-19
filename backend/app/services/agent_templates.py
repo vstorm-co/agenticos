@@ -24,7 +24,7 @@ import logging
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from app.core.config import settings
 from app.services.skill_library import split_frontmatter
@@ -74,6 +74,9 @@ class AgentTemplate:
     """What a person still has to provide: `collection`, `context`, `sandbox`."""
 
     budget_usd: float | None = None
+
+    unattended_approval: Literal["wait", "continue"] = "continue"
+    """What a gated call does when nobody follows the run. New agents carry on (#3959)."""
 
     starters: tuple[str, ...] = ()
     """First messages the chat offers, as the spec takes them."""
@@ -133,8 +136,9 @@ def get(key: str) -> AgentTemplate | None:
 
 
 def starter_capabilities(*, container_workspace: bool | None = None) -> dict[str, dict[str, Any]]:
-    """The starter template's capability bindings, keyed by capability id.
+    """The common capability bindings inherited from the starter template, keyed by ID.
 
+    New console agents can opt into conversation search.
     Empty where the template is missing from this image, which recommends
     nothing rather than failing the catalog that asks. `container_workspace` is
     whether the organization asking can run one; omitted, use the deployment
@@ -148,7 +152,7 @@ def starter_capabilities(*, container_workspace: bool | None = None) -> dict[str
         for binding in for_this_deployment(
             starter.capabilities, container_workspace=container_workspace
         )
-        if binding["id"] not in AGENTICOS_ONLY
+        if binding["id"] not in AGENTICOS_ONLY and binding["id"] != "conversation_search"
     }
     # Ordinary new agents do not inherit Computer use, so keep their lighter
     # default workspace instead of provisioning a desktop they cannot drive.
@@ -243,6 +247,13 @@ def _read(folder: Path, *, industry: str) -> AgentTemplate:
         raise TypeError(f"{manifest} has a `capabilities` that is not a list")
 
     budget = metadata.get("budget_usd")
+    match metadata.get("unattended_approval", "continue"):
+        case "wait":
+            unattended: Literal["wait", "continue"] = "wait"
+        case "continue":
+            unattended = "continue"
+        case other:
+            raise ValueError(f"{manifest} has an `unattended_approval` of {other!r}")
     return AgentTemplate(
         key=f"{industry}/{folder.name}",
         name=str(metadata.get("name") or folder.name),
@@ -254,6 +265,7 @@ def _read(folder: Path, *, industry: str) -> AgentTemplate:
         mcp_servers=_bindings(metadata.get("mcp_servers")),
         attach=_strings(metadata.get("attach")),
         budget_usd=float(budget) if isinstance(budget, int | float) else None,
+        unattended_approval=unattended,
         starters=_strings(metadata.get("starters")),
         avatar=avatar if (avatar := folder / AVATAR).is_file() else None,
     )

@@ -64,7 +64,7 @@ export default function GroupsPage() {
           isLoading={isLoading}
           error={error}
           canManage={canManage}
-          onCreate={() => setTemplates(true)}
+          onCreate={() => setEditing("new")}
           onEdit={setEditing}
           onDelete={setDeleting}
           onOpenMembers={setViewing}

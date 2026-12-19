@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useTable, useTableRecord, useTables, useAllTables } from "./use-tables";
+import { useAllTables, useTable, useTableRecord, useTableTemplates, useTables } from "./use-tables";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 
@@ -121,6 +121,21 @@ describe("useTable", () => {
     expect(toastSuccess).toHaveBeenCalled();
   });
 
+  it("renames a table without a toast, leaving a refusal to the field", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ id: "t1", name: "Orders", columns: [] });
+    vi.mocked(apiClient.patch).mockResolvedValueOnce({ id: "t1", name: "Invoices", columns: [] });
+    const { result } = renderHook(() => useTable("t1"), { wrapper });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await result.current.rename.mutateAsync("Invoices");
+    expect(apiClient.patch).toHaveBeenCalledWith("/tables/t1", { name: "Invoices" });
+
+    vi.mocked(apiClient.patch).mockRejectedValueOnce(new ApiError(409, "Name taken"));
+    await expect(result.current.rename.mutateAsync("Taken")).rejects.toThrow("Name taken");
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("toasts a localized message when the update is refused", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ id: "t1", name: "Orders", columns: [] });
     vi.mocked(apiClient.patch).mockRejectedValue(new ApiError(409, "Name taken"));
@@ -222,6 +237,7 @@ describe("what a table write refreshes", () => {
     search: "",
     includeArchived: false,
     sort: "name",
+    scope: null,
     skip: 0,
     limit: 50,
   });
@@ -306,5 +322,14 @@ describe("useAllTables", () => {
   it("does not fetch a picker that is not needed", () => {
     renderHook(() => useAllTables(false), { wrapper });
     expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("useTableTemplates", () => {
+  it("reads the templates once", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [{ id: "note" }] });
+    const { result } = renderHook(() => useTableTemplates(), { wrapper });
+    await waitFor(() => expect(result.current.templates).toEqual([{ id: "note" }]));
+    expect(apiClient.get).toHaveBeenCalledWith("/tables/templates");
   });
 });

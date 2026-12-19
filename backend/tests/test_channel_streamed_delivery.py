@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.db.models.agent_run import RunStatus
+from app.services.channels.exceptions import PartlyDelivered
 from app.services.channels.router import ChannelMessageRouter
 
 pytestmark = pytest.mark.anyio
@@ -47,6 +48,7 @@ async def _deliver(
     handle: str | None = None,
     streamed: Any = None,
     rate_answers: bool = True,
+    platform: str = "slack",
 ) -> None:
     with (
         patch(f"{ROUTER}.get_adapter", return_value=adapter),
@@ -54,12 +56,31 @@ async def _deliver(
     ):
         await router._deliver(
             MagicMock(id="bot-1", api_base_url=None, rate_answers=rate_answers),
-            MagicMock(platform="slack", platform_chat_id="C1:1.1"),
+            MagicMock(platform=platform, platform_chat_id="C1:1.1"),
             "the answer",
             answered,
             handle,
             streamed,
         )
+
+
+class TestAnAnswerNamesItsRun:
+    async def test_a_posted_answer_names_its_run(self) -> None:
+        router, send_reply = _router()
+        await _deliver(router, MagicMock(), _answered())
+        assert send_reply.await_args.kwargs["run_id"] == str(RUN_ID)
+
+    async def test_the_streamed_fallback_names_its_run_too(self) -> None:
+        router, send_reply = _router()
+        await _deliver(
+            router, MagicMock(), _answered(), handle="222.2", streamed=_streamed(continues=False)
+        )
+        assert send_reply.await_args.kwargs["run_id"] == str(RUN_ID)
+
+    async def test_an_answer_with_no_run_names_none(self) -> None:
+        router, send_reply = _router()
+        await _deliver(router, MagicMock(), _answered(run_id=None))
+        assert send_reply.await_args.kwargs["run_id"] is None
 
 
 class TestAStreamedAnswerEnds:
@@ -140,6 +161,30 @@ class TestAnEditedAnswerIsRated:
         assert adapter.offer_feedback.await_args.args[2:] == ("h1", str(RUN_ID))
         assert adapter.offer_feedback.await_args.kwargs == {"bot_id": "bot-1"}
 
+    async def test_the_thumbs_wait_for_a_chart_or_a_file_to_arrive(self) -> None:
+        router, send_reply = _router()
+        send_reply.return_value = True
+        adapter = MagicMock(update_reply=AsyncMock(return_value=None), offer_feedback=AsyncMock())
+        order = MagicMock()
+        order.attach_mock(send_reply, "send_reply")
+        order.attach_mock(adapter.offer_feedback, "offer_feedback")
+
+        await _deliver(router, adapter, _answered(image_png=b"png"), handle="h1")
+
+        assert [call[0] for call in order.mock_calls] == ["send_reply", "offer_feedback"]
+        assert send_reply.await_args.args[2] == ""
+        assert adapter.offer_feedback.await_args.args[1].text == "the answer"
+
+    async def test_no_thumbs_when_the_chart_or_file_did_not_arrive(self) -> None:
+        router, send_reply = _router()
+        send_reply.return_value = False
+        adapter = MagicMock(update_reply=AsyncMock(return_value=None), offer_feedback=AsyncMock())
+
+        await _deliver(router, adapter, _answered(attachments=[MagicMock()]), handle="h1")
+
+        send_reply.assert_awaited_once()
+        adapter.offer_feedback.assert_not_awaited()
+
     async def test_thumbs_a_platform_refuses_cost_the_answer_nothing(self) -> None:
         router, send_reply = _router()
         adapter = MagicMock(
@@ -150,6 +195,53 @@ class TestAnEditedAnswerIsRated:
         await _deliver(router, adapter, _answered(), handle="h1")
 
         send_reply.assert_not_awaited()
+
+
+class TestTeamsDeliveryFeedback:
+    @pytest.mark.parametrize("handle", [None, "placeholder"])
+    async def test_offer_rating_after_full_answer_sent_as_a_new_post(
+        self,
+        handle: str | None,
+    ) -> None:
+        adapter = MagicMock(
+            update_reply=AsyncMock(side_effect=RuntimeError("placeholder deleted")),
+            send_message=AsyncMock(return_value=None),
+            offer_feedback=AsyncMock(),
+        )
+
+        await _deliver(
+            ChannelMessageRouter(), adapter, _answered(), handle=handle, platform="teams"
+        )
+
+        adapter.send_message.assert_awaited_once()
+        adapter.offer_feedback.assert_awaited_once()
+        assert adapter.send_message.await_args.args[1].text == "the answer"
+        assert adapter.offer_feedback.await_args.args[2:] == ("", str(RUN_ID))
+        assert [call[0] for call in adapter.mock_calls][-2:] == ["send_message", "offer_feedback"]
+
+    async def test_do_not_rate_an_unconfirmed_post(self) -> None:
+        adapter = MagicMock(
+            send_message=AsyncMock(side_effect=RuntimeError("could not post")),
+            offer_feedback=AsyncMock(),
+        )
+
+        await _deliver(ChannelMessageRouter(), adapter, _answered(), platform="teams")
+
+        adapter.offer_feedback.assert_not_awaited()
+
+    async def test_do_not_repost_or_rate_a_partial_final_edit(self) -> None:
+        adapter = MagicMock(
+            update_reply=AsyncMock(side_effect=PartlyDelivered()),
+            send_message=AsyncMock(),
+            offer_feedback=AsyncMock(),
+        )
+
+        await _deliver(
+            ChannelMessageRouter(), adapter, _answered(), handle="placeholder", platform="teams"
+        )
+
+        adapter.send_message.assert_not_awaited()
+        adapter.offer_feedback.assert_not_awaited()
 
 
 class TestAFailureInAStream:

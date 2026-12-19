@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import Field, JsonValue
 
 from app.schemas.base import BaseSchema
+from app.schemas.connected_account import ConnectedAccountRead
 
 
 class PortalPresetRead(BaseSchema):
@@ -26,6 +27,8 @@ class PortalPresetRead(BaseSchema):
 
 
 class PortalRead(BaseSchema):
+    connection_choices: list[ConnectedAccountRead] = []
+    native_provider: str | None = None
     """One connectable service and the events it fires an agent on."""
 
     key: str
@@ -105,6 +108,14 @@ class PortalRead(BaseSchema):
             "Whether the connection's granted scopes include every webhook_admin_scope "
             "this portal registers with - the create-vs-reauthorize decision, answered "
             "without exposing what was granted"
+        ),
+    )
+    connection_covers_write_scopes: bool = Field(
+        default=False,
+        description=(
+            "Whether the connection's granted scopes include every write_scope this "
+            "portal's workflow steps change mail with - false for a grant consented "
+            "before writing was asked for, which a reconnect repairs"
         ),
     )
     presets: list[PortalPresetRead]

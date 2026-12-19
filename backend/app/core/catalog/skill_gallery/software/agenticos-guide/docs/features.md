@@ -140,7 +140,7 @@ upload — which is unusual, and it is where retrieval quality is actually won:
 | | |
 |---|---|
 | **PDF parser** | `pymupdf` — local, fast, and the only one that extracts embedded images for description · `liteparse` — local and layout-aware, keeping tables as ASCII grids rather than flattening them · `llamaparse` — a cloud service billed per page that returns markdown · `docling` — a Docling Serve you host yourself, keeping layout, tables and pages |
-| **Chunking** | `recursive`, `markdown` or `fixed`, with your own size and overlap |
+| **Chunking** | `recursive`, `markdown`, `fixed` or `structured` (by document structure: tables, lists and code kept whole), with your own size and overlap |
 | **OCR** | On demand or automatic, with a language |
 | **Images in documents** | Described by a model profile you choose, with your own prompt |
 
@@ -163,6 +163,8 @@ Publish once. The same runner answers on all of these:
 - **The HTTP API**, and a raw WebSocket for streaming
 - **Slack**, **Telegram**, **Mattermost**, **Discord** and **Matrix**, where an `@mention` runs as the
   person who sent it — not as the bot
+- **WhatsApp**, in direct chats, answered in text, with a member linked by a code
+  sent from the chat
 
 Speech to text runs on the organization's own provider on these too: dictation
 in web chat, on a hosted page and in the widget, and voice notes transcribed

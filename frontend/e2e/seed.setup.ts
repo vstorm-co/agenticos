@@ -1,5 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 
+import type { WorkflowDetail, WorkflowGraph } from "@/lib/workflows/types";
+
 // `./fixtures`, not `@playwright/test` — so the seed gets the same net every
 // spec has: a step whose page took a 5xx from `/api/*` fails naming that,
 // instead of succeeding at the write and then timing out on a row the failed
@@ -19,6 +21,10 @@ import {
   LIVE_RECORD_TITLE,
   LIVE_TABLE_NAME,
   LIVE_VIEW_NAME,
+  PYTHON_EDITOR_ARGS,
+  PYTHON_EDITOR_CODE,
+  PYTHON_EDITOR_STEP,
+  PYTHON_EDITOR_WORKFLOW,
   SEEDED_EMBEDDING_KEY_LABEL,
   SEEDED_EMBEDDING_KEY_SECRET,
   SEEDED_KB_NAME,
@@ -45,6 +51,7 @@ import {
   rowsAt,
   signInAs,
   submitDialog,
+  readWithoutModel,
 } from "./helpers";
 
 /**
@@ -117,6 +124,67 @@ setup("the owner has finished onboarding", async ({ page }) => {
   expect(response.ok(), `marking onboarding done answered ${response.status()}`).toBe(true);
 });
 
+setup("a workflow draft has a Python action and many mapped inputs", async ({ page }) => {
+  const request = page.request;
+  const path = "/api/workflows";
+  if (await alreadyThere(request, path, "name", PYTHON_EDITOR_WORKFLOW)) return;
+
+  const entry = crypto.randomUUID();
+  const step = crypto.randomUUID();
+  const graph: WorkflowGraph = {
+    entry_node_id: entry,
+    nodes: [
+      {
+        id: entry,
+        definition_id: "trigger.manual",
+        definition_version: 1,
+        config: {},
+        layout: { x: 0, y: 0 },
+      },
+      {
+        id: step,
+        definition_id: "code.python.actions",
+        definition_version: 1,
+        label: PYTHON_EDITOR_STEP,
+        config: { code: PYTHON_EDITOR_CODE },
+        layout: { x: 300, y: 0 },
+      },
+    ],
+    edges: [
+      {
+        id: crypto.randomUUID(),
+        source_node_id: entry,
+        source_port: "out",
+        target_node_id: step,
+        target_port: "in",
+      },
+    ],
+    bindings: [
+      {
+        target_node_id: step,
+        target_field: "args",
+        source: {
+          kind: "literal",
+          value: Object.fromEntries(["field_", ...PYTHON_EDITOR_ARGS].map((key) => [key, 0])),
+        },
+      },
+    ],
+    scopes: [],
+  };
+  const imported = await request.post(`${path}/import`, {
+    data: { name: PYTHON_EDITOR_WORKFLOW, graph },
+  });
+  expect(imported.ok(), `importing the Python editor fixture answered ${imported.status()}`).toBe(
+    true,
+  );
+  const { workflow } = (await imported.json()) as { workflow: { id: string } };
+  await nowListed(request, path, "id", workflow.id);
+  const saved = await json<WorkflowDetail>(request, `${path}/${workflow.id}`);
+  expect(saved.draft_graph?.nodes.find((node) => node.id === step)?.config.code).toBe(
+    PYTHON_EDITOR_CODE,
+  );
+});
+
 setup("a skill exists", async ({ page }) => {
   if (await alreadyThere(page.request, "/api/skills", "name", SEEDED_SKILL_NAME)) return;
 
@@ -164,6 +232,7 @@ setup("a knowledge base exists", async ({ page }) => {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name").fill(SEEDED_KB_NAME);
   await chooseEmbeddingKey(page, dialog, SEEDED_EMBEDDING_KEY_LABEL);
+  await readWithoutModel(dialog);
   // The one site of this shape that has never flaked — because `getByText` does
   // not consult the accessibility tree, so an open dialog does not hide the row
   // from it. The refusal it cannot report is the same one, so it goes through
@@ -337,7 +406,7 @@ setup("the organization has connected an MCP server", async ({ page }) => {
   }
 
   await page.goto("/mcp-servers");
-  await expect(pageHeading(page, "MCP servers")).toBeVisible();
+  await expect(pageHeading(page, "Integrations")).toBeVisible();
 
   // The page is a catalog now, so a server that is not in it is reached through
   // the custom entry rather than through one "add" button.
@@ -611,9 +680,10 @@ async function acceptAsColleague(
   try {
     const colleague = await context.newPage();
     await colleague.goto(`/invitations/${token}`);
+    // The page stages the token on arrival and accepts through the staged handle.
     const accepted = colleague.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === `/api/invitations/${token}` &&
+        new URL(response.url()).pathname === "/api/invitations/pending/accept" &&
         response.request().method() === "POST" &&
         response.status() !== 401,
     );

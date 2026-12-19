@@ -64,7 +64,7 @@ from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 from pydantic_core import to_jsonable_python
 
-from app.agents.approval import refusal
+from app.agents.approval import NOBODY_IN_AN_EVAL, refusal
 from app.agents.capabilities import LOAD_CAPABILITY, CapabilityBinding
 from app.agents.capabilities import get as get_capability
 from app.agents.capabilities.approval import ApprovalGate
@@ -97,6 +97,7 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:conversation_search.read_conversation",
         "capability:conversation_search.search_conversations",
         "capability:knowledge.search_documents",
+        "capability:knowledge.view_picture",
         "capability:memory_files.list_memory",
         "capability:memory_files.read_memory",
         "capability:memory_files.recall",
@@ -109,16 +110,13 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:planning.update_task_status",
         "capability:planning.update_task_statuses",
         "capability:planning.write_plan",
-        "capability:projects.search_projects",
-        "capability:projects.select_project_context",
-        "capability:projects.list_project_files",
-        "capability:projects.read_project_file",
         "capability:sandbox.select_project_workspace",
         "capability:sandbox.select_execution_target",
         "capability:sandbox.glob",
         "capability:sandbox.grep",
         "capability:sandbox.ls",
         "capability:sandbox.read_file",
+        "capability:sandbox.present_file",
         "capability:skills.load_capability",
         "capability:skills.read_skill_resource",
         "capability:subagents.answer_subagent",
@@ -132,6 +130,7 @@ LIVE_IN_ISOLATION: frozenset[str] = frozenset(
         "capability:subagents.task",
         "capability:subagents.wait_tasks",
         "capability:tool_output_limits.read_tool_result",
+        "capability:visuals.list_visuals",
         "capability:workflows.get_workflow_run",
         "capability:workflows.list_workflows",
     }
@@ -498,7 +497,7 @@ class IsolationGuard(AbstractCapability[AgentDeps]):
                 InterceptionOutcome.BLOCKED,
                 InterceptionReason.NEEDS_APPROVAL,
             )
-            return refusal(tool_def.name, "an evaluation run cannot ask anyone to approve it")
+            return refusal(tool_def.name, NOBODY_IN_AN_EVAL)
         return await handler(args)
 
     def _intercept(

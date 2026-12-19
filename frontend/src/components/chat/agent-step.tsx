@@ -2,7 +2,15 @@
 
 import { Children, useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, ChevronRight, LoaderCircle, X, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  EyeOff,
+  LoaderCircle,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 import { logoDataUri } from "@/lib/mcp-catalog";
 import { cn } from "@/lib/utils";
@@ -82,6 +90,16 @@ export function AgentSteps({ children, showAll = false, done = false }: AgentSte
   );
 }
 
+const CODE_SUBJECTS: ReadonlySet<StepKind> = new Set([
+  "write",
+  "edit",
+  "read",
+  "list",
+  "search",
+  "shell",
+  "code",
+]);
+
 interface AgentStepProps {
   label: string;
   /** An MCP server's domain, whose logo stands in for the icon. */
@@ -95,7 +113,8 @@ interface AgentStepProps {
   detail?: string | null;
   kind: StepKind;
   icon?: LucideIcon;
-  state: "running" | "done" | "error" | "parked";
+  /** `stopped`: the transcript has no outcome for this call. */
+  state: "running" | "done" | "error" | "parked" | "stopped";
   /**
    * What a parked step waits for. A question's own label already says it waits
    * for an answer, so only an approval carries the explicit status note.
@@ -106,6 +125,8 @@ interface AgentStepProps {
   onToggle?: () => void;
   /** Shown beside the chevron once expanded - the raw view toggle, mainly. */
   actions?: ReactNode;
+  /** Who else sees this step, when that is not everyone who reads the chat. */
+  hiddenNote?: string | null;
   children?: ReactNode;
 }
 
@@ -135,6 +156,7 @@ export function AgentStep({
   expanded,
   onToggle,
   actions,
+  hiddenNote,
   children,
 }: AgentStepProps) {
   const t = useTranslations("chat.steps");
@@ -175,19 +197,41 @@ export function AgentStep({
       <span
         className={cn(
           "min-w-0 truncate text-[13px] leading-5",
-          state === "error" ? "text-destructive" : "text-foreground/75",
+          state === "error"
+            ? "text-destructive"
+            : state === "stopped"
+              ? "text-muted-foreground"
+              : "text-foreground/75",
           state === "running" && "text-foreground",
         )}
       >
         {label}
       </span>
+      {state === "stopped" && (
+        <span className="text-muted-foreground shrink-0 text-[11px] leading-4">
+          {t("noResult")}
+        </span>
+      )}
       {state === "parked" && parkedOn === "approval" && (
         <span className="border-border bg-muted text-foreground/80 shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
           {t("awaitingApproval")}
         </span>
       )}
+      {hiddenNote !== null && hiddenNote !== undefined && (
+        <span className="border-border text-muted-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] leading-4">
+          <EyeOff className="size-3" aria-hidden />
+          {hiddenNote}
+        </span>
+      )}
       {detail !== null && detail !== undefined && (
-        <span className="text-muted-foreground min-w-0 flex-1 truncate font-mono text-xs">
+        <span
+          className={cn(
+            "text-muted-foreground min-w-0 flex-1 truncate text-xs",
+            // Paths, patterns and commands are code; a query, a ticket's title or
+            // an error is a sentence, and a sentence set in mono reads as code.
+            CODE_SUBJECTS.has(kind) && state !== "error" && "font-mono",
+          )}
+        >
           {detail}
         </span>
       )}
@@ -200,7 +244,7 @@ export function AgentStep({
   );
 
   return (
-    <div className="group/step relative py-0.5">
+    <div className="group/step relative py-0.5" data-step-open={expanded ? "" : undefined}>
       {/* The icon sits on the rail rather than beside it, which is what makes a run
           of steps read as one thread instead of an indented list. */}
       <div className="flex items-center gap-2">
@@ -231,9 +275,10 @@ export function AgentStep({
 
       {children !== undefined && (
         <DisclosureContent open={expanded} id={detailsId} triggerId={`${detailsId}-toggle`}>
-          <div className="border-border/60 bg-muted/15 mt-1 mb-2 ml-9 min-w-0 overflow-hidden rounded-lg border p-3">
-            {children}
-          </div>
+          {/* No frame of its own: every detail inside brings its own box, and a
+              box around those was a card in a card. Flush on a phone, where the
+              indent under the label cost a sixth of the width. */}
+          <div className="mt-1 mb-2 ml-9 min-w-0 max-sm:ml-0">{children}</div>
         </DisclosureContent>
       )}
     </div>

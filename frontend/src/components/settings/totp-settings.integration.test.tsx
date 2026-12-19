@@ -7,7 +7,7 @@ import { ApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/stores";
 import type { User } from "@/types";
-import { TotpSettings } from "./totp-settings";
+import { MFA_STEP_DEADLINE_MS, TotpSettings } from "./totp-settings";
 
 vi.mock("@/lib/api-client", async () => {
   const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
@@ -45,7 +45,11 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   expect(
     await screen.findByRole("img", { name: "Authenticator setup QR code" }),
   ).toBeInTheDocument();
-  expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/enroll", { password: "my-password" });
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/auth/mfa/totp/enroll",
+    { password: "my-password" },
+    { signal: expect.any(AbortSignal) },
+  );
   expect(screen.getByText("Scan this QR code with your authenticator app.")).toHaveFocus();
   const manualKey = screen.getByText("EXAMPLE", { exact: true });
   const revealKey = screen.getByText("Or enter this setup key manually.");
@@ -60,10 +64,11 @@ it("enrolls an authenticator, reveals recovery codes once, and replaces the sess
   expect(screen.getByRole("heading", { name: "Save your recovery codes" })).toHaveFocus();
   expect(screen.getByRole("button", { name: "Download .txt" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Copy all codes" })).toBeVisible();
-  expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/confirm", {
-    enrollment: "pending-setup",
-    code: "012345",
-  });
+  expect(apiClient.post).toHaveBeenCalledWith(
+    "/auth/mfa/totp/confirm",
+    { enrollment: "pending-setup", code: "012345" },
+    { lockWaitDeadline: expect.any(AbortSignal) },
+  );
   expect(useAuthStore.getState().accessToken).toBe("new-token");
 
   await userEvent.click(screen.getByRole("button", { name: "Done" }));
@@ -93,10 +98,11 @@ it("clears the current session's verified state after disabling the authenticato
     expect(
       await screen.findByRole("button", { name: "Enable two-step verification" }),
     ).toBeVisible();
-    expect(apiClient.post).toHaveBeenCalledWith("/auth/mfa/totp/disable", {
-      password: "my-password",
-      code: "012345",
-    });
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/auth/mfa/totp/disable",
+      { password: "my-password", code: "012345" },
+      { lockWaitDeadline: expect.any(AbortSignal) },
+    );
     expect(useAuthStore.getState().user?.mfa_verified).toBe(false);
   } finally {
     useAuthStore.setState({ user: null, accessToken: null });
@@ -146,9 +152,94 @@ it.each(["totp", "recovery"])(
     expect(
       await screen.findByRole("button", { name: "Enable two-step verification" }),
     ).toBeVisible();
-    expect(apiClient.post).toHaveBeenLastCalledWith("/auth/mfa/totp/disable", {
-      password: "my-password",
-      code: alternative,
-    });
+    expect(apiClient.post).toHaveBeenLastCalledWith(
+      "/auth/mfa/totp/disable",
+      { password: "my-password", code: alternative },
+      { lockWaitDeadline: expect.any(AbortSignal) },
+    );
   },
 );
+
+it("ends a Verify stuck behind another session writer with an error to retry", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: false });
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({
+      enrollment: "pending-setup",
+      provisioning_uri: "otpauth://totp/Example?secret=EXAMPLE",
+      manual_key: "EXAMPLE",
+    })
+    .mockImplementationOnce(
+      (_path, _body, options) =>
+        new Promise((_resolve, reject) => {
+          // The lock wait is the one thing the deadline may end.
+          const deadline = (options as { lockWaitDeadline: AbortSignal }).lockWaitDeadline;
+          deadline.addEventListener("abort", () => reject(deadline.reason), { once: true });
+        }),
+    );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TotpSettings userId="u-1" required />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Enable two-step verification" }),
+  );
+  await userEvent.type(screen.getByLabelText("Current password"), "my-password");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Six-digit code"), "012345");
+
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+  expect(timeout).toHaveBeenCalledWith(MFA_STEP_DEADLINE_MS);
+  controller.abort(new DOMException("Timed out", "TimeoutError"));
+
+  expect(await screen.findByText(/did not answer in time/i)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Verify" })).toBeEnabled();
+  timeout.mockRestore();
+});
+
+it("lets a Verify the server has received answer after the deadline", async () => {
+  vi.mocked(apiClient.get).mockResolvedValueOnce({ available: true, enabled: false });
+  let answer: (value: { recovery_codes: string[]; access_token: string }) => void = () => {};
+  vi.mocked(apiClient.post)
+    .mockResolvedValueOnce({
+      enrollment: "pending-setup",
+      provisioning_uri: "otpauth://totp/Example?secret=EXAMPLE",
+      manual_key: "EXAMPLE",
+    })
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <TotpSettings userId="u-1" required />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Enable two-step verification" }),
+  );
+  await userEvent.type(screen.getByLabelText("Current password"), "my-password");
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await userEvent.type(await screen.findByLabelText("Six-digit code"), "012345");
+
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  try {
+    await userEvent.click(screen.getByRole("button", { name: "Verify" }));
+    controller.abort(new DOMException("Timed out", "TimeoutError"));
+    answer({ recovery_codes: ["late-recovery-code"], access_token: "late-token" });
+
+    expect(await screen.findByText("late-recovery-code")).toBeInTheDocument();
+    expect(screen.queryByText(/did not answer in time/i)).not.toBeInTheDocument();
+    expect(useAuthStore.getState().accessToken).toBe("late-token");
+  } finally {
+    timeout.mockRestore();
+    useAuthStore.setState({ accessToken: null });
+  }
+});

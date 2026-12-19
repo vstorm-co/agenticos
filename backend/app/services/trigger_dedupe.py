@@ -24,6 +24,7 @@ server anyway, so a failure said nothing about whether the fire existed.
 """
 
 import logging
+from hashlib import sha256
 from uuid import UUID
 
 from app.clients.redis import RedisClient
@@ -62,6 +63,17 @@ def is_configured() -> bool:
 
 def _key(trigger_id: UUID, delivery_id: str) -> str:
     return f"trigger:seen:{trigger_id}:{delivery_id}"
+
+
+def poll_receipt(trigger_id: UUID, delivery_id: str) -> str:
+    """A retained poll window can outlive Redis delivery claims."""
+    return sha256(_key(trigger_id, delivery_id).encode()).hexdigest()
+
+
+def read_poll_receipts(stored: object) -> set[str]:
+    return (
+        {entry for entry in stored if isinstance(entry, str)} if isinstance(stored, list) else set()
+    )
 
 
 async def claim_event_delivery(*, trigger_id: UUID, delivery_id: str) -> bool:

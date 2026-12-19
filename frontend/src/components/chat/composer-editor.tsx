@@ -2,13 +2,13 @@
 
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
-  type ReactNode,
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
@@ -17,12 +17,15 @@ import { readableLink, richSegments } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 
+import { highlightComposer } from "./composer-highlight";
+import { codeBlocks, listEdit } from "./composer-markdown";
 import { LinkFavicon } from "./link-favicon";
 import { MentionMark } from "./mention-chip";
 
 /** What the composer can ask of the editor it types into. */
 export interface ComposerEditorHandle {
   focus: (options?: FocusOptions) => void;
+  blur: () => void;
   /** Put the caret `offset` characters into the message, after a chip that spans it. */
   setCaret: (offset: number) => void;
   /**
@@ -45,14 +48,19 @@ type Piece =
 function piecesOf(value: string, mentions: readonly Mentionable[]): Piece[] {
   let offset = 0;
   const pieces: Piece[] = [];
+  const blocks = codeBlocks(value);
+  let block = blocks.next();
   for (const segment of richSegments(value, mentions)) {
+    while (!block.done && offset >= block.value.end) block = blocks.next();
+    const inCode = !block.done && offset >= block.value.start;
     offset += segment.text.length;
     const settled = /\s/.test(value.charAt(offset));
-    const piece: Piece = segment.item
-      ? { kind: "mention", text: segment.text, item: segment.item }
-      : segment.url && settled
-        ? { kind: "link", text: segment.text, url: segment.url }
-        : { kind: "text", text: segment.text };
+    const piece: Piece =
+      !inCode && segment.item
+        ? { kind: "mention", text: segment.text, item: segment.item }
+        : !inCode && segment.url && settled
+          ? { kind: "link", text: segment.text, url: segment.url }
+          : { kind: "text", text: segment.text };
     const last = pieces.at(-1);
     if (piece.kind === "text" && last?.kind === "text") last.text += piece.text;
     else pieces.push(piece);
@@ -197,7 +205,6 @@ export function ComposerEditor({
   onKeyDown,
   onPaste,
   placeholder,
-  idle,
   disabled = false,
   readOnly = false,
   enterKeyHint,
@@ -211,8 +218,6 @@ export function ComposerEditor({
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void;
   placeholder: string;
-  /** Shown instead of the placeholder while the box is empty, even when focused. */
-  idle?: ReactNode;
   disabled?: boolean;
   /** Shown, focusable and dimmed, but not editable - the box while a dictation runs. */
   readOnly?: boolean;
@@ -247,6 +252,7 @@ export function ComposerEditor({
     focus: (options) => {
       if (!disabled) rootRef.current?.focus(options ?? { preventScroll: true });
     },
+    blur: () => rootRef.current?.blur(),
     setCaret: (offset: number) => {
       const root = rootRef.current;
       if (root === null) return;
@@ -289,6 +295,10 @@ export function ComposerEditor({
     if (focused) placeCaret(root, keep);
   }, [value, mentions]);
 
+  useEffect(() => {
+    if (rootRef.current && !isComposing) return highlightComposer(rootRef.current);
+  }, [value, mentions, isComposing]);
+
   /** Tell the composer what the editor now says, and where its caret is. */
   const report = (root: HTMLElement) => {
     const text = read(root).text;
@@ -305,18 +315,14 @@ export function ComposerEditor({
 
   return (
     <div className="composer-editor-shell relative [--composer-padding:0.375rem] sm:[--composer-padding:0.625rem]">
-      {value === "" &&
-        !isComposing &&
-        (idle ? (
-          idle
-        ) : (
-          <span
-            aria-hidden
-            className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 truncate py-(--composer-padding) text-base"
-          >
-            {placeholder}
-          </span>
-        ))}
+      {value === "" && !isComposing && (
+        <span
+          aria-hidden
+          className="text-muted-foreground pointer-events-none absolute inset-x-0 top-0 truncate py-(--composer-padding) text-base"
+        >
+          {placeholder}
+        </span>
+      )}
       <div
         ref={rootRef}
         role="textbox"
@@ -356,7 +362,7 @@ export function ComposerEditor({
           // compositionend. Leave that keystroke to the editor, never the send menu.
           if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229) return;
           onKeyDown?.(event);
-          if (event.defaultPrevented) return;
+          if (event.defaultPrevented || disabled || readOnly) return;
           // Formatting has nowhere to go in a plain message.
           if (
             (event.metaKey || event.ctrlKey) &&
@@ -364,6 +370,27 @@ export function ComposerEditor({
           ) {
             event.preventDefault();
             return;
+          }
+          if (
+            ["Enter", "Tab", "Backspace"].includes(event.key) &&
+            !event.altKey &&
+            !event.metaKey &&
+            !event.ctrlKey
+          ) {
+            const selected = selectionIn(event.currentTarget);
+            if (!selected || selected.from === selected.to) {
+              const edit = listEdit(
+                value,
+                selected?.from ?? value.length,
+                event.key,
+                event.shiftKey,
+              );
+              if (edit) {
+                event.preventDefault();
+                emit(edit.text, edit.caret);
+                return;
+              }
+            }
           }
           if (event.key === "Enter") {
             event.preventDefault();

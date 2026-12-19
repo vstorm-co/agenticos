@@ -96,6 +96,9 @@ export const WORKSPACE_DETAIL = "workspace-detail";
 /** A table's detail view, `/tables/<id>`, collapsed to one identity the same way. */
 export const TABLE_DETAIL = "table-detail";
 
+/** One record opened as a page, `/tables/<id>/records/<record>`: "?"-only, like its table. */
+export const TABLE_RECORD = "table-record";
+
 /**
  * One workflow's runs, `/workflows/<id>/runs`, collapsed the same way. Not
  * `/workflows/runs` - every workflow's runs - which is a page of its own.
@@ -196,7 +199,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "deployment-console-navigation",
     page: "/admin/settings",
     target: "deployment-console-navigation",
-    activate: "deployment-identity-tab",
+    activate: ["deployment-identity-tab", "deployment-console-expand"],
     optional: true,
   },
   {
@@ -216,29 +219,39 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
   {
+    id: "organization-member-setup",
+    page: ORG_MEMBERS,
+    target: "organization-member-setup",
+    activate: ["org-tab-assistant", "organization-member-setup-expand"],
+    permission: Perm.orgSettings,
+    optional: true,
+  },
+  {
     id: "personal-console-navigation",
     page: SETTINGS_DETAIL,
     target: "personal-console-navigation",
-    activate: "personal-console-navigation-open",
+    activate: ["personal-console-expand", "personal-console-navigation-open"],
     optional: true,
   },
   {
     id: "personal-console-catalogs",
     page: SETTINGS_DETAIL,
     target: "personal-console-catalogs",
+    activate: "personal-console-expand",
     optional: true,
   },
   {
     id: "personal-console-notices",
     page: SETTINGS_DETAIL,
     target: "personal-console-notices",
+    activate: "personal-console-expand",
     optional: true,
   },
   {
     id: "deployment-chat-costs",
     page: "/admin/settings",
     target: "deployment-chat-costs",
-    activate: "deployment-identity-tab",
+    activate: ["deployment-identity-tab", "deployment-console-expand"],
     optional: true,
   },
   {
@@ -489,20 +502,18 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "chat-model-picker",
     page: ROUTES.CHAT,
     target: "chat-model-picker",
-    activate: ["chat-settings", "chat-settings-model"],
+    // The model button beside the shield opens the library.
+    activate: ["chat-model-open"],
   },
   // The call button sits in the composer whenever an agent is selected - offered
   // or crossed out - but readiness loads after the page, so the stop is optional:
   // a slow read must not pin the caption to nothing (#54).
   { id: "chat-voice-call", page: ROUTES.CHAT, target: "chat-voice-call", optional: true },
-  // Inside the same popover as the model, so the walk opens it - `activate` on a
-  // popover's trigger clicks it - and the next stop finds it already open.
-  // `optional` because the section renders only for someone who may change it.
+  // The shield in the composer's row, always in sight, so nothing opens for it.
   {
     id: "chat-approval-mode",
     page: ROUTES.CHAT,
     target: "chat-approval-mode",
-    activate: ["chat-settings", "chat-settings-preferences"],
     optional: true,
   },
   // Same popover, and rendered only for an agent bound to each person's own
@@ -521,14 +532,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.AGENTS,
     target: "agents-templates",
     activate: "page-secondary-actions",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   {
     id: "agents-new",
     page: ROUTES.AGENTS,
     target: "agents-new",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   { id: "agents-filters", page: ROUTES.AGENTS, target: "agents-filters" },
@@ -692,6 +703,15 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
     agentKind: "ordinary",
   },
+  {
+    id: "agent-background",
+    page: AGENT_BUILDER,
+    target: "agent-background",
+    activate: "agent-tab-background",
+    permission: Perm.agentsView,
+    inTour: true,
+    agentKind: "ordinary",
+  },
   // The Evals tab reads the agent's eval runs, which `runs:view` gates.
   {
     id: "agent-evals",
@@ -807,7 +827,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-new",
     page: ROUTES.SKILLS,
     target: "skills-new",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   {
@@ -815,7 +835,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-import",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
   },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
@@ -824,7 +844,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-gallery",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   { id: "skills-list", page: ROUTES.SKILLS, target: "skills-list", permission: Perm.skillsView },
@@ -899,7 +919,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-new-fork",
     page: SKILL_DETAIL,
     target: "skill-new-fork",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     optional: true,
   },
   {
@@ -921,6 +941,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-improvement-start",
     page: SKILL_IMPROVEMENT_START,
     target: "skill-improvement-start",
+    permission: Perm.skillsEdit,
+    optional: true,
+  },
+  // Shown only once the start is priced; a line with nothing to learn from has no choice.
+  {
+    id: "skill-improvement-mode",
+    page: SKILL_IMPROVEMENT_START,
+    target: "improvement-mode",
     permission: Perm.skillsEdit,
     optional: true,
   },
@@ -980,7 +1008,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "context-new",
     page: ROUTES.CONTEXT,
     target: "context-new",
-    permission: Perm.contextEdit,
+    permission: Perm.contextCreate,
     inTour: true,
   },
   {
@@ -1008,14 +1036,19 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   { id: "groups-list", page: ROUTES.GROUPS, target: "groups-list" },
-  { id: "group-members", page: GROUP_DETAIL, target: "group-members" },
+  {
+    id: "group-members",
+    page: GROUP_DETAIL,
+    target: "group-members",
+    activate: "page-secondary-actions",
+  },
   { id: "group-add-to", page: GROUP_DETAIL, target: "group-add-to" },
 
   {
     id: "datasets-new",
     page: ROUTES.DATASETS,
     target: "datasets-new",
-    permission: Perm.datasetsEdit,
+    permission: Perm.datasetsCreate,
     inTour: true,
   },
   {
@@ -1078,12 +1111,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.workflowsView,
   },
   {
-    id: "workflow-canvas-fullscreen",
-    page: WORKFLOW_DETAIL,
-    target: "workflow-canvas-fullscreen",
-    optional: true,
-  },
-  {
     id: "workflow-step-view",
     page: WORKFLOW_DETAIL,
     target: "workflow-step-view",
@@ -1092,7 +1119,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: "workflow-python-actions",
     page: WORKFLOW_DETAIL,
-    target: "workflow-python-actions",
+    target: "workflow-add-step",
+    permission: Perm.workflowsEdit,
+    optional: true,
+  },
+  {
+    id: "workflow-python-bind-function",
+    page: WORKFLOW_DETAIL,
+    target: "workflow-python-bind-function",
     permission: Perm.workflowsEdit,
     optional: true,
   },
@@ -1115,6 +1149,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // who reached the page may see a workflow, which is all both stops need.
   { id: "workflow-stats", page: WORKFLOW_RUNS_DETAIL, target: "workflow-stats" },
   { id: "workflow-run-history", page: WORKFLOW_RUNS_DETAIL, target: "workflow-run-history" },
+  { id: "workflow-run-id", page: WORKFLOW_RUN_DETAIL, target: "workflow-run-id" },
+  {
+    id: "workflow-run-approvals",
+    page: WORKFLOW_RUN_DETAIL,
+    target: "workflow-run-approvals",
+    optional: true,
+  },
   {
     id: "workflow-run-questions",
     page: WORKFLOW_RUN_DETAIL,
@@ -1133,6 +1174,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
+  { id: "explore", page: ROUTES.EXPLORE, target: "explore" },
   // Published artifacts - pages agents wrote. Nothing to create here (a run
   // publishes one), so a single describing stop on the list, view-gated.
   {
@@ -1261,7 +1303,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "knowledge-new",
     page: ROUTES.RAG,
     target: "knowledge-new",
-    permission: Perm.collectionsEdit,
+    permission: Perm.collectionsCreate,
     inTour: true,
   },
   {
@@ -1316,8 +1358,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.connectionsManage,
   },
 
-  // The collection detail, entered from the Knowledge list. Three tabs since
-  // #939, so each stop selects its own: the header and the stats strip are above
+  // The collection detail, entered from the Knowledge list. Its tabs each have a
+  // stop that selects its own tab: the header and the stats strip are above
   // them and need no `activate`, and the three sections below do.
   { id: "kb-header", page: KB_DETAIL, target: "kb-header", permission: Perm.collectionsView },
   {
@@ -1329,11 +1371,17 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   {
+    id: "kb-search",
+    page: KB_DETAIL,
+    target: "kb-search",
+    activate: "kb-tab-search",
+    permission: Perm.collectionsView,
+  },
+  {
     id: "kb-ingestion",
     page: KB_DETAIL,
-    target: "kb-ingestion",
-    activate: "kb-tab-ingestion",
-    permission: Perm.collectionsView,
+    target: "kb-edit",
+    permission: Perm.collectionsEdit,
   },
   {
     id: "kb-sync",
@@ -1391,6 +1439,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   {
+    id: "tables-start-with",
+    page: ROUTES.TABLES,
+    target: "tables-start-with",
+    permission: Perm.tablesCreate,
+    inTour: true,
+  },
+  {
     id: "tables-catalog",
     page: ROUTES.TABLES,
     target: "tables-catalog",
@@ -1429,6 +1484,10 @@ export const TOUR_STEPS: readonly TourStep[] = [
     activate: "page-secondary-actions",
   },
   { id: "table-view-tabs", page: TABLE_DETAIL, target: "table-view-tabs" },
+  // A record opened as a page. Ungated for the same reason as the table's own
+  // steps: anyone who can open the table can comment and read its history.
+  { id: "table-record-comments", page: TABLE_RECORD, target: "record-comments" },
+  { id: "table-record-activity", page: TABLE_RECORD, target: "record-activity" },
 
   { id: "orgs-new", page: ROUTES.ORGS, target: "orgs-new" },
 
@@ -1456,7 +1515,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-proactivity-model",
     activate: ["org-tab-assistant", "org-proactivity-expand"],
     permission: Perm.budgetsManage,
-    anyPermission: [Perm.connectionsManage],
+    anyPermission: [Perm.modelsManage],
     optional: true,
   },
   {
@@ -1500,8 +1559,26 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.budgetsManage,
     optional: true,
   },
+  // Reported messages: the tab and its list exist only for `members:manage`.
+  {
+    id: "org-reports",
+    page: ORG_MEMBERS,
+    target: "org-reports",
+    activate: "org-tab-reports",
+    permission: Perm.membersManage,
+  },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },
+  // The organization's own roles: the list is everybody's to read, defining one
+  // is Owner's and Admin's (`roles:manage`), and the button renders only for them.
+  { id: "org-custom-roles", page: ORG_ROLES, target: "org-custom-roles" },
+  {
+    id: "org-custom-roles-new",
+    page: ORG_ROLES,
+    target: "org-custom-roles-new",
+    permission: Perm.rolesManage,
+    optional: true,
+  },
   {
     id: "org-retention",
     page: ORG_RETENTION,
@@ -1540,11 +1617,23 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "vault-new",
     page: ROUTES.VAULT,
     target: "vault-new",
-    permission: Perm.secretsEdit,
+    permission: Perm.secretsCreate,
     inTour: true,
+  },
+  {
+    id: "integration-provider-setup",
+    page: ROUTES.VAULT,
+    target: "integration-provider-setup",
+    permission: Perm.connectionsView,
   },
   { id: "vault-keys", page: ROUTES.VAULT, target: "vault-keys", permission: Perm.secretsView },
 
+  {
+    id: "personal-integration-accounts",
+    page: ROUTES.MCP_SERVERS,
+    target: "personal-integration-accounts",
+    optional: true,
+  },
   {
     id: "mcp-catalog",
     page: ROUTES.MCP_SERVERS,
@@ -1591,6 +1680,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     inTour: true,
   },
   {
+    id: "channels-mattermost-setup",
+    page: ROUTES.CHANNELS,
+    target: "channels-mattermost-setup",
+    permission: Perm.channelsManage,
+    optional: true,
+    inTour: true,
+  },
+  {
     id: "channels-list",
     page: ROUTES.CHANNELS,
     target: "channels-list",
@@ -1630,6 +1727,22 @@ export const TOUR_STEPS: readonly TourStep[] = [
     permission: Perm.membersManage,
     optional: true,
   },
+  // Only on a page with a request waiting, and only a WhatsApp row has the customers
+  // button, so neither is promised to a tour that has nothing to point at.
+  {
+    id: "channels-binding-requests",
+    page: ROUTES.CHANNELS,
+    target: "channels-binding-requests",
+    permission: Perm.channelsManage,
+    optional: true,
+  },
+  {
+    id: "channels-customers",
+    page: ROUTES.CHANNELS,
+    target: "channels-customers",
+    permission: Perm.channelsManage,
+    optional: true,
+  },
 
   {
     id: "sandboxes-connections",
@@ -1643,7 +1756,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "projects-new",
     page: ROUTES.PROJECTS,
     target: "projects-new",
-    permission: Perm.projectsEdit,
+    permission: Perm.projectsCreate,
+  },
+  {
+    id: "projects-import",
+    page: ROUTES.PROJECTS,
+    target: "projects-import",
+    permission: Perm.projectsCreate,
   },
   {
     id: "projects-list",
@@ -1663,41 +1782,6 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "project-file-location", page: PROJECT_DETAIL, target: "project-file-location" },
   { id: "project-graph", page: PROJECT_DETAIL, target: "workspace-graph", optional: true },
 
-  {
-    id: "project-file-fullscreen",
-    page: PROJECT_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
-  {
-    id: "workspace-file-fullscreen",
-    page: WORKSPACE_DETAIL,
-    target: "workspace-fullscreen",
-    optional: true,
-  },
-  {
-    id: "agent-editor-fullscreen",
-    page: AGENT_BUILDER,
-    target: "text-editor-expand",
-    activate: "agent-tab-build",
-    permission: Perm.agentsView,
-    optional: true,
-  },
-  {
-    id: "skill-editor-fullscreen",
-    page: ROUTES.SKILLS,
-    target: "text-editor-expand",
-    permission: Perm.skillsView,
-    optional: true,
-  },
-  {
-    id: "context-editor-fullscreen",
-    page: ROUTES.CONTEXT,
-    target: "text-editor-expand",
-    permission: Perm.contextView,
-    optional: true,
-  },
-
   // Other vendors' agents, reached over A2A (#2092). The list is what the page
   // is for; registering is `agents:edit`, which the button carries.
   {
@@ -1710,7 +1794,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "remote-agents-register",
     page: ROUTES.REMOTE_AGENTS,
     target: "remote-agents-register",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
   },
 
   {
@@ -1723,7 +1807,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "event-sources-create",
     page: ROUTES.EVENT_SOURCES,
     target: "event-sources-create",
-    permission: Perm.eventSourcesEdit,
+    permission: Perm.eventSourcesCreate,
   },
   {
     id: "event-sources-deliveries",
@@ -1767,10 +1851,24 @@ export const TOUR_STEPS: readonly TourStep[] = [
     optional: true,
   },
 
+  {
+    id: "routine-event-prompt",
+    page: ROUTES.ROUTINES,
+    target: "routine-event-prompt",
+    permission: Perm.agentsRun,
+    optional: true,
+  },
+
   // What the platform brought the reader on its own (#2301). "?"-only, like the
   // routines stop: the launch walk does not take a first login here.
   { id: "inbox-filters", page: ROUTES.INBOX, target: "inbox-filters" },
   { id: "inbox-questions", page: ROUTES.INBOX, target: "inbox-questions", optional: true },
+  {
+    id: "inbox-workflow-questions",
+    page: ROUTES.INBOX,
+    target: "inbox-workflow-questions",
+    optional: true,
+  },
 
   { id: "workspaces-browser", page: ROUTES.DOCUMENTS, target: "workspaces-browser" },
   // The detail a workspace opens onto — the file tree. "?"-only and shown in
@@ -1820,6 +1918,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   // written something - and an unmarked step waits four seconds for an element
   // an empty store never mounts (#1594).
   { id: "memory-views", page: SETTINGS_DETAIL, target: "memory-views", optional: true },
+  {
+    id: "memory-create-claim",
+    page: SETTINGS_DETAIL,
+    target: "memory-create-claim",
+    optional: true,
+  },
+  { id: "memory-create-note", page: SETTINGS_DETAIL, target: "memory-create-note", optional: true },
   { id: "my-memory", page: SETTINGS_DETAIL, target: "my-memory", optional: true },
   // Optional too: the section renders only where something is on record about the person.
   { id: "my-claims", page: SETTINGS_DETAIL, target: "my-claims", optional: true },
@@ -1889,6 +1994,7 @@ export function pageKey(path: string): string {
   if (path.startsWith(`${ROUTES.SETTINGS}/`)) return SETTINGS_DETAIL;
   if (path.startsWith(`${ROUTES.DOCUMENTS}/`)) return WORKSPACE_DETAIL;
   if (path.startsWith(`${ROUTES.PROJECTS}/`)) return PROJECT_DETAIL;
+  if (/^\/tables\/[^/]+\/records\/[^/]+/.test(path)) return TABLE_RECORD;
   if (path.startsWith(`${ROUTES.TABLES}/`)) return TABLE_DETAIL;
   if (path.startsWith(`${ROUTES.ARTIFACTS}/`)) return ARTIFACT_DETAIL;
   if (/^\/workflows\/[^/]+\/runs\/[^/]+$/.test(path)) return WORKFLOW_RUN_DETAIL;

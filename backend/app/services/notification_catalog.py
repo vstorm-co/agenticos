@@ -39,7 +39,11 @@ class ContentGate(enum.Enum):
     ANNOUNCEMENT_AUDIENCE = "announcement_audience"
     ARTIFACTS_VIEW = "artifacts_view"
     WORKFLOWS_VIEW = "workflows_view"
+    SHARED_MEMORY = "shared_memory"
     SHARED_CONVERSATION = "shared_conversation"
+    CHANNELS_MANAGE = "channels_manage"
+    MEMBERS_MANAGE = "members_manage"
+    TABLES_VIEW = "tables_view"
     IMPROVEMENT_CRITERIA = "improvement_criteria"
 
 
@@ -50,6 +54,8 @@ class ContentGate(enum.Enum):
 CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     NotificationEventType.IMPROVEMENT_FINISHED: ContentGate.IMPROVEMENT_CRITERIA,
     NotificationEventType.RESOURCE_SHARED: ContentGate.SHARED_CONVERSATION,
+    # Read only while the recipient can still open the chat it points into.
+    NotificationEventType.MENTIONED: ContentGate.SHARED_CONVERSATION,
     NotificationEventType.APPROVAL_REQUESTED: ContentGate.DEGRADE,
     NotificationEventType.USAGE_REPORT: ContentGate.RUNS_VIEW,
     NotificationEventType.AGENT_USAGE_REPORT: ContentGate.RUNS_VIEW,
@@ -74,6 +80,16 @@ CONTENT_GATE: dict[NotificationEventType, ContentGate] = {
     # Names a workflow and how many of its log lines matched, never the lines: only
     # someone who may still view the workflow is shown the row.
     NotificationEventType.WORKFLOW_LOG_ALERT: ContentGate.WORKFLOWS_VIEW,
+    # Names an agent and a bot, never a customer: only someone who may still decide the
+    # request is shown the row. Its answer goes to the one who asked and needs no recheck.
+    NotificationEventType.CHANNEL_BINDING_REQUESTED: ContentGate.CHANNELS_MANAGE,
+    # Names who reported what kind of message, never the message: only someone who may
+    # still decide reports is shown the row.
+    NotificationEventType.CONTENT_REPORTED: ContentGate.MEMBERS_MANAGE,
+    # Names a table and a column, never a cell: only someone who may still open the
+    # table is shown the row.
+    NotificationEventType.TABLE_CELLS_REVIEW: ContentGate.TABLES_VIEW,
+    NotificationEventType.MEMORY_DEADLINE_CHANGE: ContentGate.SHARED_MEMORY,
 }
 
 # `security_event`, `configuration_changed` and `background_task_paused` bypass

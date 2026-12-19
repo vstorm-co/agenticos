@@ -4,7 +4,7 @@ import WidgetKit
 
 /// What an agent is doing, drawn by the system while the app is away
 /// (`LiveActivityPlugin`): a run or a voice call with its clock, a question
-/// waiting on an answer, or an approval with its two buttons, on the lock screen and in the Dynamic Island. Every tap is an
+/// waiting on an answer, or an approval with its review link, on the lock screen and in the Dynamic Island. Every tap is an
 /// `agenticos://activity` link, so a decision goes through the app's lock and
 /// is made by the console with its own session.
 struct AgentLiveActivity: Widget {
@@ -39,7 +39,7 @@ struct AgentLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           if attributes.approvalId != nil, attributes.isApproval {
-            Decision(state: state)
+            Decision(path: attributes.path, state: state)
               .padding(.top, 6)
           }
         }
@@ -94,12 +94,13 @@ private struct Trailing: View {
   }
 }
 
-/// Open the queue so the person can inspect the tool and choose explicitly.
+/// Open this request for review. The choice stays inside the unlocked app.
 private struct Decision: View {
+  let path: String
   let state: AgentActivityAttributes.ContentState
 
   var body: some View {
-    Link(destination: ActivityLink.open("/runs?tab=approvals")) {
+    Link(destination: ActivityLink.open(path)) {
       Text(state.approveLabel ?? "Review approval")
         .font(.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity, minHeight: 40)
@@ -130,7 +131,7 @@ private struct LockScreenActivity: View {
         Trailing(attributes: attributes, state: state, compact: false)
       }
       if attributes.approvalId != nil, attributes.isApproval {
-        Decision(state: state)
+        Decision(path: attributes.path, state: state)
       }
     }
     .padding(16)

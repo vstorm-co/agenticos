@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { AddToAgentPrompt } from "@/components/agents/add-to-agent";
 import { AssistantWidget } from "@/components/assistant/assistant-widget";
-import { DeploymentGate } from "@/components/branding/deployment-gate";
+import { DeploymentGate, DeploymentNotices } from "@/components/branding/deployment-gate";
 import { DesktopBridge } from "@/components/desktop/desktop-bridge";
 import { MobileBridge } from "@/components/mobile/mobile-bridge";
 import { PullToRefresh } from "@/components/mobile/pull-to-refresh";
@@ -77,6 +77,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             where the column is a slide-over that needs opening. */}
               <MobileHeader />
               <ImpersonationBanner />
+              <DeploymentNotices />
               <OfflineBanner />
               <StaleReadBanner />
               <InstallPrompt />

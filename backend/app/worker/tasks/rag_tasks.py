@@ -5,19 +5,20 @@ import hashlib
 import json
 import logging
 import tempfile
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Collection, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
 from app.core.config import settings
-from app.core.exceptions import EmbeddingBudgetError, NotFoundError
+from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
@@ -35,34 +36,52 @@ from app.repositories import (
 )
 from app.repositories import sync_log as sync_log_repo
 from app.repositories import sync_source as sync_source_repo
-from app.repositories.rag_document import CollectionScope
+from app.repositories.rag_document import CollectionScope, storable_filename
 from app.services import rag_scratch
 from app.services.embedding_resolution import (
     ResolvedEmbeddings,
     embeddings_for_collection,
 )
+from app.services.file_storage import get_file_storage
 from app.services.ingestion_config import (
     IngestionConfig,
     IngestionConfigService,
     deployment_defaults,
 )
 from app.services.notifications import NotificationService
+from app.services.rag.activity import document_source
 from app.services.rag.config import DocumentExtensions
-from app.services.rag.connectors import CONNECTOR_REGISTRY, RemoteListing, WithdrawnFile
+from app.services.rag.connectors import (
+    CONNECTOR_REGISTRY,
+    RemoteListing,
+    SourceChangedDuringSync,
+    SourceCredentialRefused,
+    WithdrawnFile,
+)
 from app.services.rag.docling import ParserTask
 from app.services.rag.documents import DocumentProcessor
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.failures import IngestionStage, failure_summary
 from app.services.rag.filters import Source
-from app.services.rag.ingestion import IngestionService
-from app.services.rag.models import IngestionResult, IngestionStatus
+from app.services.rag.image_describer import DescriptionKey
+from app.services.rag.ingestion import IngestionService, PictureRetry
+from app.services.rag.models import IngestionResult, IngestionStatus, IngestionWarnings
 from app.services.rag.provenance import iso_doc_date
 from app.services.rag.vectorstore import EmbeddingResolver
 from app.services.rag.vectorstore import PgVectorStore as VectorStore
 from app.services.spend import assert_organization_within_budget
 from app.services.sync_source import PAUSED_SOURCE, SyncSourceService, SyncState, sync_fingerprint
 from app.worker.attempt import is_final_attempt
-from app.worker.jobs import IngestDocument, SyncCollection, SyncConnectorSource, sync_source_key
+from app.worker.jobs import (
+    IngestDocument,
+    ParseDocument,
+    SyncCollection,
+    SyncConnectorSource,
+    sync_source_key,
+)
+
+if TYPE_CHECKING:
+    from app.services.integrations import AccountToken
 
 logger = logging.getLogger(__name__)
 
@@ -163,7 +182,8 @@ async def _ingestion_service(
     the job's way out.
     """
     rag_settings = settings.rag
-    engine = create_async_engine(settings.DATABASE_URL)
+    # Chunk text is bound as statement values: hide them from errors, and so from logs.
+    engine = create_async_engine(settings.DATABASE_URL, hide_parameters=True)
     try:
         yield IngestionService(
             processor=processor,
@@ -332,6 +352,7 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
             job.replace,
             job.attempt,
             replace_own_only=job.replace_own_only,
+            retry_pictures=job.retry_pictures,
         )
         ended = True
         return outcome
@@ -347,6 +368,106 @@ async def ingest_document(job: IngestDocument) -> dict[str, Any]:
     finally:
         if ended:
             _discard_scratch(job.filepath)
+
+
+async def parse_document(job: ParseDocument) -> dict[str, Any]:
+    """Parse a stored original for its preview: the snapshot, never the vectors.
+
+    Reads the document with the settings on its row, as an index would, and
+    writes each chunk as a line of the parsed-text snapshot the document's
+    Parsed view reads. Nothing is sent to a model: the pictures and scanned
+    pages one would read are marked as pending, and indexing reads them.
+    A failure is put on the row, summarized, and the job is not retried: the
+    person who asked parses it again. The scratch copy goes in every case.
+    """
+    logger.info("Parsing for a preview: %s", job.source_path)
+    try:
+        return await _run_preview(job)
+    except Exception as exc:
+        logger.exception("Preview parse failed for %s", job.source_path)
+        await _fail_preview(job, failure_summary(exc, stage=IngestionStage.PARSE), settling=False)
+        raise
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def _run_preview(job: ParseDocument) -> dict[str, Any]:
+    from app.services.rag.parsed_snapshot import ParsedSnapshotChunk, check_preview_snapshot
+    from app.services.rag_document import RAGDocumentService
+
+    rag_document_id = str(job.rag_document_id)
+    async with get_worker_db_context() as db:
+        try:
+            record = await RAGDocumentService(db).get_document(rag_document_id)
+        except NotFoundError:
+            logger.info("Document %s was deleted before its preview", rag_document_id)
+            return {"status": "deleted", "filename": job.source_path}
+        organization_id = record.organization_id
+        storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
+        processor = await IngestionConfigService(db).build_processor(
+            organization_id,
+            IngestionConfig.model_validate(record.ingestion_config),
+            defer_model=True,
+        )
+
+    ledger = SpendLedger(organization_id=organization_id)
+    try:
+        async with rag_scratch.parse_source(
+            Path(job.filepath), storage_path=storage_path
+        ) as file_path:
+            with metered_by(ledger), document_source(organization_id, job.rag_document_id):
+                document = await processor.process_file(file_path)
+    finally:
+        await _record_embedding_spend(
+            ledger, organization_id=organization_id, rag_document_id=job.rag_document_id
+        )
+
+    lines = [
+        ParsedSnapshotChunk(
+            page_num=chunk.page_num, chunk_num=chunk.chunk_num, content=chunk.chunk_content
+        ).model_dump_json()
+        for chunk in document.chunked_pages or []
+    ]
+    check_preview_snapshot(lines)
+    storage = get_file_storage()
+    snapshot = await storage.save(
+        f"rag/{job.collection_name}/_parsed",
+        f"{rag_document_id}.jsonl",
+        "\n".join(lines).encode(),
+    )
+    async with get_worker_db_context() as db:
+        recorded = await RAGDocumentService(db).complete_parse(
+            rag_document_id,
+            dispatch=job.dispatch,
+            parsed_content_path=snapshot,
+            pictures=document.pictures,
+        )
+    if not recorded:
+        # Deleted, indexed or parsed again while this ran: the row points at
+        # no snapshot of this run's, so the file is nobody's.
+        await storage.delete(snapshot)
+        return {"status": "ended", "filename": job.source_path}
+    logger.info("Preview parse complete: %s (%d chunks)", job.source_path, len(lines))
+    return {"status": "parsed", "filename": job.source_path, "chunks": len(lines)}
+
+
+async def _fail_preview(job: ParseDocument, error_message: str, *, settling: bool) -> None:
+    """Put a preview's failure on its row, if the row is still waiting for this job.
+
+    `settling` is the queue's settler calling: a failure to write is raised so
+    the job's end stays owed, as `_fail_document` does for an ingest.
+    """
+    from app.services.rag_document import RAGDocumentService
+
+    try:
+        async with get_worker_db_context() as db:
+            await RAGDocumentService(db).fail_parse(
+                str(job.rag_document_id), dispatch=job.dispatch, error_message=error_message
+            )
+    except SQLAlchemyError:
+        if settling:
+            raise
+        logger.exception("Could not record the failed preview of %s", job.rag_document_id)
 
 
 def _discard_scratch(filepath: str) -> None:
@@ -484,6 +605,92 @@ class _DocumentParserTasks:
             )
 
 
+class _DocumentDescriptionCache:
+    """Where one document's picture descriptions are kept, in sessions of their own.
+
+    One session to read before the pictures are described, one to write each
+    answer as it arrives and one to drop what the document no longer holds, never
+    one held open across the model calls.
+    """
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def load(self, key: DescriptionKey, digests: Collection[str]) -> dict[str, str]:
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).cached_image_descriptions(
+                    self._id, key, digests
+                )
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: without it, every picture is described.
+            logger.warning(
+                "Could not read the kept picture descriptions of %s (%s)",
+                self._id,
+                type(exc).__name__,
+            )
+            return {}
+
+    async def save(
+        self, key: DescriptionKey, found: Mapping[str, str], current: Collection[str]
+    ) -> None:
+        """Keep the answers; a document deleted mid-parse, or a database error, is noted, not failed.
+
+        The worker session commits when it exits, so a foreign key violation can
+        surface there as well as in the write: the catch is around the whole
+        block.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                await RAGDocumentService(db).remember_image_descriptions(
+                    self._id, key, found, current
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were described", self._id)
+        except SQLAlchemyError as exc:
+            # The cache only saves cost: a failed write must never change how the
+            # document ends, a refusal into a retry least of all.
+            logger.warning(
+                "Could not keep the picture descriptions of %s (%s)", self._id, type(exc).__name__
+            )
+
+
+class _DocumentPictures:
+    """Where one document's described pictures are stored, each in a session of its own."""
+
+    def __init__(self, rag_document_id: str) -> None:
+        self._id = rag_document_id
+
+    async def keep(self, digest: str, data: bytes, mime_type: str, page_num: int) -> str | None:
+        """Store a picture; `None` for a document deleted mid-parse, whose tags then carry no id.
+
+        Not a cache: a storage or database error fails the document, which a retry
+        parses again with its descriptions already kept.
+        """
+        from app.services.rag_document import RAGDocumentService
+
+        try:
+            async with get_worker_db_context() as db:
+                return await RAGDocumentService(db).keep_picture(
+                    self._id, digest, data, mime_type=mime_type, page_num=page_num
+                )
+        except IntegrityError:
+            logger.info("Document %s was deleted while its pictures were stored", self._id)
+            return None
+
+    async def retain(self, digests: Collection[str]) -> None:
+        from app.services.file_storage import delete_files_best_effort
+        from app.services.rag_document import RAGDocumentService
+
+        async with get_worker_db_context() as db:
+            dropped = await RAGDocumentService(db).retain_pictures(self._id, digests)
+        await delete_files_best_effort(dropped)
+
+
 async def _run_ingestion(
     rag_document_id: str,
     collection_name: str,
@@ -493,6 +700,7 @@ async def _run_ingestion(
     attempt: int,
     *,
     replace_own_only: bool = False,
+    retry_pictures: bool = False,
 ) -> dict[str, Any]:
     """Parse and index one uploaded document, exactly as its record says to.
 
@@ -513,6 +721,10 @@ async def _run_ingestion(
             # retry could change, so the job ends here (#2681).
             logger.info("Document %s was deleted before it was parsed", rag_document_id)
             return {"status": "deleted", "filename": source_path}
+        if retry_pictures and (
+            record.ingestion_attempt != attempt or record.status != DocumentStatus.PROCESSING
+        ):
+            return {"status": "ended", "filename": source_path}
         organization_id = record.organization_id
         storage_path = record.storage_path if settings.FILE_STORAGE_BACKEND == "s3" else None
         # Checked again here, not only at upload: the budget can be reached by
@@ -530,7 +742,18 @@ async def _run_ingestion(
             organization_id,
             config,
             task_store=_DocumentParserTasks(rag_document_id, attempt),
+            description_cache=_DocumentDescriptionCache(rag_document_id),
+            picture_store=_DocumentPictures(rag_document_id),
         )
+        picture_retry = None
+        if retry_pictures:
+            previous = IngestionWarnings.model_validate(
+                record.ingestion_warnings or {}
+            ).image_description
+            if not previous or not record.vector_document_id or processor.image_describer is None:
+                raise RuntimeError("The document is no longer available for picture retry")
+            processor.retry_failures = previous
+            picture_retry = PictureRetry(record.vector_document_id, attempt, previous)
         # The collection's own scope, off the knowledge base this document is
         # tracked under: the base itself (#2537) and its tenant - its organization
         # for an org base, None for an app-scoped one every organization reads.
@@ -553,12 +776,13 @@ async def _run_ingestion(
         # S3 copies have a worker-local mtime; the trusted tenant comes off the row.
         upload_mtime = file_path.stat().st_mtime if file_path.exists() else None
         try:
-            with metered_by(ledger):
+            with metered_by(ledger), document_source(organization_id, UUID(rag_document_id)):
                 result = await ingester.ingest_file(
                     filepath=file_path,
                     rag_document_id=UUID(rag_document_id),
                     collection_name=collection_name,
                     replace=replace,
+                    picture_retry=picture_retry,
                     source_path=source_path,
                     still_wanted=lambda: _still_ingestable(rag_document_id, collection_name),
                     may_replace=(
@@ -634,6 +858,9 @@ async def _run_ingestion(
     # `ingest_file` only sets `document_id` on the branch that returns `DONE` -
     # the two travel together in `IngestionResult`.
     assert result.document_id is not None
+    if picture_retry is not None:
+        # The store published the warning and chunks in one transaction.
+        return {"status": "done", "document_id": result.document_id, "filename": source_path}
 
     try:
         async with get_worker_db_context() as db:
@@ -643,6 +870,7 @@ async def _run_ingestion(
                 vector_document_id=result.document_id,
                 chunk_count=result.chunk_count,
                 replaced_document_id=result.replaced_document_id,
+                warnings=result.warnings,
                 attempt=attempt,
             )
             if not recorded:
@@ -783,12 +1011,12 @@ async def _run_sync(
                     }
 
             source_path = str(await asyncio.to_thread(filepath.resolve))
+            # One scan for both answers. They are facts about the same document,
+            # and asking for them separately is what let a live file's hash be
+            # compared against a different document's (#548). Asked in `full` too:
+            # the ingest below may replace this document and no other.
+            existing = await ingester.existing_document(collection_name, source_path)
             if mode in ("new_only", "update_only"):
-                # One scan for both answers. They are facts about the same
-                # document, and asking for them separately is what let a live
-                # file's hash be compared against a different document's (#548).
-                existing = await ingester.existing_document(collection_name, source_path)
-
                 if mode == "new_only":
                     if existing.document_id:
                         file_hash = await asyncio.to_thread(_hash_file, filepath)
@@ -831,12 +1059,23 @@ async def _run_sync(
                     embedding_model=embedding_model,
                 )
 
-                with metered_by(ledger):
+                # Each file's pictures are kept under its own row.
+                ingester.processor = processor.for_document(
+                    description_cache=_DocumentDescriptionCache(row_id),
+                    picture_store=_DocumentPictures(row_id),
+                )
+                with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                     result = await ingester.ingest_file(
                         filepath=filepath,
                         rag_document_id=UUID(row_id),
                         collection_name=collection_name,
                         replace=True,
+                        # Only the document already at this path: the ingest's last
+                        # resort matches by content alone, and another file with the
+                        # same bytes is not this one's earlier copy.
+                        may_replace=ingester.replaces_only_its_own(
+                            collection_name, source_path, existing.document_id
+                        ),
                         still_wanted=lambda rid=row_id: _still_ingestable(rid, collection_name),
                         # The address this flow already looks documents up by. It
                         # was omitted, so the stored document identified itself by
@@ -872,6 +1111,10 @@ async def _run_sync(
                         ingested += 1
                 else:
                     failed += 1
+                    if result.model_unusable:
+                        # Every later file would meet the same refusal.
+                        policy_failure = result.error_message
+                        break
             except Exception as e:
                 logger.warning("Sync file error %s: %s", filepath.name, e)
                 failed += 1
@@ -891,7 +1134,8 @@ async def _run_sync(
         await _record_embedding_spend(ledger, organization_id=organization_id, rag_document_id=None)
 
         async with get_worker_db_context() as db:
-            await RAGSyncService(db).complete_sync(
+            sync_svc = RAGSyncService(db)
+            settled = await sync_svc.complete_sync(
                 sync_log_id,
                 status="done" if failed == 0 else "error",
                 total_files=len(files),
@@ -901,6 +1145,20 @@ async def _run_sync(
                 failed=failed,
                 error_message=policy_failure,
             )
+            if settled is None:
+                # A cancel won the compare-and-set: the status stays, and the log
+                # still says what was done before it.
+                await sync_svc.complete_sync(
+                    sync_log_id,
+                    status="cancelled",
+                    expected_status="cancelled",
+                    total_files=len(files),
+                    ingested=ingested,
+                    updated=updated,
+                    skipped=skipped,
+                    failed=failed,
+                    error_message=policy_failure,
+                )
 
         if policy_failure is not None:
             return {
@@ -912,7 +1170,8 @@ async def _run_sync(
                 "failed": failed,
             }
         return {
-            "status": "done",
+            # `None`: cancelled after the last file, and kept so (compare-and-set).
+            "status": "done" if settled is not None else "cancelled",
             "ingested": ingested,
             "updated": updated,
             "skipped": skipped,
@@ -955,9 +1214,9 @@ async def _fail_document(
     the rescuer runs it again. Swallowed, the job was marked settled over a row
     left `processing` for good, which the document's own retry refuses (#2681).
 
-    Failure is the only status this records. Reaching `DONE` needs the vector
-    document's id, which only `_run_ingestion` holds, so it calls
-    `complete_ingestion` itself.
+    A failed picture retry restores the previous indexed document to `DONE`
+    with its warning and the retry error. Other failed ingestions end in
+    `ERROR`. Only `_run_ingestion` can publish a new index.
     """
     from app.services.rag_document import RAGDocumentService
 
@@ -994,10 +1253,46 @@ async def _update_sync_log(sync_log_id: str, status: str, error_message: str | N
         logger.warning("Failed to update SyncLog: %s", e)
 
 
+async def _refreshable_source_account(
+    *,
+    organization_id: UUID,
+    connection_id: UUID,
+    provider: Literal["google", "microsoft", "slack", "odoo"],
+    person_id: UUID | None,
+    legacy_binding: bool = False,
+) -> AccountToken:
+    from pydantic import SecretStr
+
+    from app.services.integrations import IntegrationService
+
+    if person_id is None and not legacy_binding:
+        raise AuthorizationError(message="The account binding has no active creator")
+
+    async def grant() -> AccountToken:
+        async with get_worker_db_context() as token_db:
+            return await IntegrationService(token_db).source_token(
+                organization_id=organization_id,
+                connection_id=connection_id,
+                provider=provider,
+                person_id=person_id,
+            )
+
+    async def renew() -> SecretStr:
+        return (await grant()).api_key
+
+    account = await grant()
+    account.bind_renewal(renew)
+    return account
+
+
 async def _connector_credential(
     db: AsyncSession, secret_id: UUID | None, organization_id: UUID
-) -> StorableSecret | None:
-    """The unsealed credential a sync source names, or `None`.
+) -> tuple[StorableSecret | None, UUID | None]:
+    """The unsealed credential a sync source names, and its generation, from one row.
+
+    The generation is the one the credential was read at: a rotation between two
+    separate reads would pair a new credential with the old generation, and the
+    run's refusal of it would then look like a refusal of a replaced credential.
 
     Both ids arrive as `uuid.UUID` - `get_source` answers with the model, whose
     columns are `PG_UUID(as_uuid=True)` - so nothing here re-parses them. Passing
@@ -1005,7 +1300,7 @@ async def _connector_credential(
     'replace'`, which is what this did before review and what a fixture holding a
     string instead of a UUID hid.
 
-    `None` for three reasons, and the connector treats them alike because a
+    The credential is `None` for three reasons, and the connector treats them alike because a
     caller cannot act on the difference: the source names no credential, the
     secret was deleted from the vault (the column is `ON DELETE SET NULL`), or
     the envelope will not open. What must *not* happen is a fallback - a Drive or
@@ -1018,13 +1313,13 @@ async def _connector_credential(
     vault could reach another organization's row in it.
     """
     if secret_id is None:
-        return None
+        return None, None
     row = await organization_secret_repo.get(db, secret_id, organization_id=organization_id)
     if row is None:
         logger.warning("sync_source_secret_missing", extra={"organization": str(organization_id)})
-        return None
+        return None, None
     try:
-        return unseal_secret(
+        credential = unseal_secret(
             row.sealed_secret,
             kind=SecretKind(row.kind),
             scope=VaultScope.organization(organization_id),
@@ -1032,7 +1327,8 @@ async def _connector_credential(
         )
     except Exception:
         logger.warning("sync_source_secret_unusable", extra={"secret": str(row.id)})
-        return None
+        return None, row.authorization_generation
+    return credential, row.authorization_generation
 
 
 async def _open_document_row(
@@ -1125,6 +1421,7 @@ async def _settle_document_row(
                     vector_document_id=result.document_id,
                     chunk_count=result.chunk_count,
                     replaced_document_id=result.replaced_document_id,
+                    warnings=result.warnings,
                     attempt=1,
                 ):
                     await documents.discard_untracked(
@@ -1208,6 +1505,37 @@ async def _notify_sync_start_failure(
 
 # How many of a listing's problems a sync log names before it counts the rest.
 _NAMED_PROBLEMS = 3
+
+
+async def _sync_cancelled(sync_log_id: str) -> bool:
+    """Whether the run's log was cancelled (`RAGSyncService.cancel_sync`) while it ran."""
+    async with get_worker_db_context() as db:
+        log = await sync_log_repo.get_by_id(db, UUID(sync_log_id))
+        return log is not None and log.status == "cancelled"
+
+
+async def _rename_skipped(
+    ingester: IngestionService, collection_name: str, names: dict[str, str]
+) -> None:
+    """Rename skipped documents' chunks to what their source calls them now, best effort.
+
+    A file skipped as unchanged is not read again, so nothing else would rewrite the
+    name its chunks carry - and a document indexed under an address's last segment
+    (an id) is corrected the same way, with no re-ingest. One update for the run, after
+    its files are counted: a name is cosmetic, so a failure is logged and nothing
+    more - it never counts a file as failed, notes the sync log or changes the run's
+    status. A name longer than the document column is left out here as
+    `refresh_names` leaves it out there, so a chunk and its row agree; a name
+    Postgres cannot store (a NUL byte) is left out of both.
+    """
+    fitting = {doc: name for doc, name in names.items() if storable_filename(name)}
+    if not fitting:
+        return
+    try:
+        await ingester.record_filenames(collection_name, fitting)
+    except Exception:
+        # A fixed message: the names and the driver's text stay out of the logs.
+        logger.warning("Could not rename the chunks of files skipped by a sync")
 
 
 async def _remove_unlisted(
@@ -1393,8 +1721,12 @@ def _sync_summary(failed: int, notes: list[str]) -> str | None:
     parts = ([f"{failed} files failed."] if failed else []) + named
     if rest:
         parts.append(f"And {rest} more.")
-    return " ".join(parts) or None
+    # A note can quote a remote file's name, and Postgres text refuses a NUL
+    # byte: kept, it would fail the write that records the whole run.
+    return " ".join(parts).replace("\x00", "") or None
 
+
+UNRECORDED_OUTCOME = "This sync's outcome could not be recorded."
 
 OVERLAPPING_RUN = "Another sync of this source is still running, so this one did not start."
 
@@ -1453,6 +1785,12 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         )
         if sync_log_id is not None and queued_log is None:
             return {"status": "skipped", "message": "This sync request no longer exists."}
+        if queued_log is not None and queued_log.status != "running":
+            # Cancelled while queued, or settled by another writer: before any
+            # refusal is reported, the source is touched or anything is listed.
+            if queued_log.status == "cancelled":
+                return {"status": "cancelled"}
+            return {"status": "skipped", "message": "This sync request was already settled."}
         if queued_log is not None and (
             queued_log.collection_name != source.collection_name
             or (
@@ -1566,7 +1904,45 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         # be kept (#937). `None` here is a source with no credential, or one
         # whose secret was deleted - the connector refuses rather than reaching
         # for a deployment-wide fallback, because there is not one.
-        credential = await _connector_credential(db, source.secret_id, organization_id)
+        secret_id = source.secret_id
+        generation: UUID | None = None
+        if config.get("connection_id") is not None and source.connector_type in {
+            "gdrive",
+            "sharepoint",
+            "slack",
+            "odoo",
+        }:
+            try:
+                credential = await _refreshable_source_account(
+                    organization_id=organization_id,
+                    connection_id=UUID(str(config["connection_id"])),
+                    provider={
+                        "gdrive": "google",
+                        "sharepoint": "microsoft",
+                        "slack": "slack",
+                        "odoo": "odoo",
+                    }[source.connector_type],
+                    person_id=source.created_by_user_id,
+                    legacy_binding=source.legacy_account_binding,
+                )
+            except AuthorizationError:
+                message = (
+                    "Access to the connected account was lost. Rebind the account before syncing."
+                )
+                await _notify_sync_start_failure(
+                    db,
+                    source=source,
+                    sync_log_id=sync_log_id,
+                    started_at=attempt_started_at,
+                    message=message,
+                )
+                await source_svc.update_after_sync(
+                    source_id, "error", message, expected_knowledge_base_id=status_target_id
+                )
+                return {"status": "error", "message": message}
+        else:
+            # Read the credential and its generation from the same row.
+            credential, generation = await _connector_credential(db, secret_id, organization_id)
 
         # The log the job was queued with - a manual trigger and the schedule both
         # open one - or, for a source that had no collection when it was
@@ -1671,8 +2047,17 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
     # source ingested them and whether or not this run gets as far as the
     # download (#1879).
     kept: set[tuple[str, str]] = set()
+    # A file skipped as unchanged keeps the name it was stored under, so a rename
+    # at the source would never show: its current name, by stored document id.
+    skipped_names: dict[str, str] = {}
     ledger = SpendLedger(organization_id=organization_id)
     version: str | None = None
+    # True once a connector reported the credential refused, False once one
+    # authenticated, None while the run learned nothing about it.
+    credential_refused: bool | None = None
+    # Set when the run's log was cancelled: it stops, keeps what it ingested, and
+    # removes nothing, since what it did not reach is no evidence anything went.
+    cancelled = False
 
     async with _ingestion_service(
         processor=processor, organization_id=organization_id, scope=scope
@@ -1704,6 +2089,10 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                 if unchanged
                 else await connector.list_files(config, credential)
             )
+            # The source answered, so the credential was accepted: a connector
+            # whose `remote_version` makes no request has learned nothing until
+            # here, and a failed listing must not clear an earlier refusal.
+            credential_refused = False
             # After the listing and before the files, so what it clears is
             # ingested again by this same run rather than missing until the next.
             unsettled, inherited = await _reconcile_stale_rows(
@@ -1724,7 +2113,16 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
 
             with tempfile.TemporaryDirectory() as tmp_dir:
                 for remote_file in files:
+                    # Asked before each file, so before its download: one read by
+                    # primary key, next to a listing lookup, a transfer and an
+                    # embedding per file - and a cancel takes effect within one
+                    # file, as the local sync's does.
+                    if await _sync_cancelled(log_id):
+                        logger.info("Sync of source %s cancelled", source_id)
+                        cancelled = True
+                        break
                     row_id: str | None = None
+                    unusable_model: str | None = None
                     try:
                         # `sync_mode` used to reach one argument here and nothing
                         # else, so a scheduled source re-embedded every file every
@@ -1750,6 +2148,20 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             skipped += 1
                             continue
 
+                        # Likewise when the source vouches for the file as stored:
+                        # its revision follows content, so an equal one is the
+                        # same bytes without the transfer a hash would need. Never
+                        # in `full`, and never without a stored document to match.
+                        if (
+                            sync_mode != "full"
+                            and remote_file.revision
+                            and existing.document_id
+                            and existing.source_revision == remote_file.revision
+                        ):
+                            skipped += 1
+                            skipped_names[existing.document_id] = remote_file.name
+                            continue
+
                         local_path = await connector.download_file(
                             remote_file, Path(tmp_dir), config=config, credential=credential
                         )
@@ -1768,7 +2180,19 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 == existing.content_hash
                             )
                         ):
+                            if (
+                                remote_file.revision
+                                and existing.document_id
+                                and existing.source_revision != remote_file.revision
+                            ):
+                                # Same bytes under a new revision: remember it, so
+                                # the next run skips without the download.
+                                await ingester.record_source_revision(
+                                    collection_name, existing.document_id, remote_file.revision
+                                )
                             skipped += 1
+                            if existing.document_id:
+                                skipped_names[existing.document_id] = remote_file.name
                             continue
 
                         stat_result = await asyncio.to_thread(local_path.stat)
@@ -1795,7 +2219,12 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             sync_source_id=UUID(source_id),
                         )
 
-                        with metered_by(ledger):
+                        # Each file's pictures are kept under its own row.
+                        ingester.processor = processor.for_document(
+                            description_cache=_DocumentDescriptionCache(row_id),
+                            picture_store=_DocumentPictures(row_id),
+                        )
+                        with metered_by(ledger), document_source(organization_id, UUID(row_id)):
                             result = await ingester.ingest_file(
                                 filepath=local_path,
                                 rag_document_id=UUID(row_id),
@@ -1807,7 +2236,18 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 # has decided to ingest, whatever it matched has to
                                 # go, or the collection grows a copy.
                                 replace=True,
+                                # But only the document this file already had, the
+                                # one found above. The ingest's last resort matches
+                                # by content alone, and another listed file with the
+                                # same bytes is not this file's earlier copy:
+                                # replacing it deleted that file's vectors and row.
+                                may_replace=ingester.replaces_only_its_own(
+                                    collection_name, remote_file.source_path, existing.document_id
+                                ),
                                 source_path=remote_file.source_path,
+                                # What the source calls it: an id-addressed file's address
+                                # ends in its id, which is no name for a chunk to carry.
+                                display_name=remote_file.name,
                                 # The trusted tenant already rides `ingester`'s own
                                 # bound `self._scope`, resolved from the source's
                                 # collection when it was built above; `source` is
@@ -1825,6 +2265,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 # correct, tested, and with no data behind it
                                 # (#1777).
                                 organizational_unit=source.organizational_unit,
+                                source_revision=remote_file.revision or "",
                             )
 
                         settled = await _settle_document_row(
@@ -1845,6 +2286,12 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                                 ingested += 1
                         else:
                             failed += 1
+                            if result.model_unusable:
+                                unusable_model = result.error_message
+                    except SourceCredentialRefused, SourceChangedDuringSync:
+                        # Not a per-file problem: every later file would fail the same
+                        # way. The outer handler records it once and removes nothing.
+                        raise
                     except WithdrawnFile as e:
                         logger.info("Not syncing %s: %s", remote_file.name, e.message)
                         withdrawn.add(remote_file.source_path)
@@ -1852,7 +2299,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     except Exception as e:
                         logger.warning("Failed to sync %s: %s", remote_file.name, e)
                         failed += 1
-                        if row_id is not None:
+                        if row_id is None:
+                            # Nothing was opened to carry a reason - a refused
+                            # download, a size cap - so the sync log names it.
+                            notes.append(
+                                f"{remote_file.name}: "
+                                f"{failure_summary(e, stage=IngestionStage.FETCH)}"
+                            )
+                        else:
                             # A row `_open_document_row` already opened, left
                             # `PROCESSING` for ever with no per-file
                             # `INGESTION_FAILED` if `ingest_file` (or anything
@@ -1877,18 +2331,40 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                             )
                         if isinstance(e, EmbeddingBudgetError):
                             raise
+                    if unusable_model is not None:
+                        # Every later file would meet the same refusal: the run
+                        # ends here and its log names the cause.
+                        notes.append(unusable_model)
+                        break
 
+            await _rename_skipped(ingester, collection_name, skipped_names)
             if kept:
                 from app.services.rag_document import RAGDocumentService
 
                 async with get_worker_db_context() as db:
-                    await RAGDocumentService(db).claim_listed(
+                    listed_documents = RAGDocumentService(db)
+                    await listed_documents.claim_listed(
                         sync_source_id=UUID(source_id),
                         scope=document_scope,
                         documents=kept,
                     )
+                # After the claims, in a boundary of its own: a name is cosmetic,
+                # so a rename the database refuses must not fail the sync.
+                try:
+                    async with get_worker_db_context() as db:
+                        await RAGDocumentService(db).refresh_names(
+                            sync_source_id=UUID(source_id),
+                            scope=document_scope,
+                            names=skipped_names,
+                        )
+                except Exception:
+                    # A fixed message: the names and the driver's text stay out of the logs.
+                    logger.warning("Could not rename the rows of files skipped by a sync")
+            # Asked once more: a cancel after the last file must not remove.
+            if not cancelled and not unchanged and await _sync_cancelled(log_id):
+                cancelled = True
             # An early stop listed nothing, which is no evidence anything went.
-            if not unchanged:
+            if not unchanged and not cancelled:
                 removed, unremoved = await _remove_unlisted(
                     ingester,
                     listing=listing,
@@ -1901,10 +2377,14 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         except Exception as e:
             logger.exception("Source sync failed for %s", source_id)
             failed = max(failed, 1)
+            if isinstance(e, SourceCredentialRefused):
+                credential_refused = True
             # Through `failure_summary`: a connector's own refusal - robots.txt
             # unreachable, a credential of the wrong kind - is ours and kept
             # whole, and anything else is reduced to its type (#423).
-            notes.append(failure_summary(e, stage=IngestionStage.SYNC))
+            # First: per-file notes already fill the summary's named lines, and
+            # the reason the whole run stopped must not be the "And N more".
+            notes.insert(0, failure_summary(e, stage=IngestionStage.SYNC))
         finally:
             await connector.aclose()
 
@@ -1915,22 +2395,65 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
         source_svc = SyncSourceService(db)
         try:
             status = "done" if not failed else "error"
+            if credential_refused and secret_id is not None:
+                live = await sync_source_repo.get_by_id(db, UUID(source_id))
+                current = await organization_secret_repo.authorization_generation(
+                    db, secret_id, organization_id=organization_id
+                )
+                if (live is not None and live.secret_id != secret_id) or current != generation:
+                    # The vault rotated the credential, or the source was pointed
+                    # at another one, under this run: the refusal belongs to the
+                    # old one.
+                    credential_refused = None
+                    notes.append(
+                        "The source's credential was replaced while this sync ran, "
+                        "so the next sync uses the new one."
+                    )
             summary = _sync_summary(failed, notes)
             # The source before its log: deleting a source holds it and then
             # reaches its logs through their foreign key, and the other order
             # deadlocks with that, recording a finished run as stopped (#2745).
             await sync_source_repo.lock(db, UUID(source_id))
-            log = await sync_svc.complete_sync(
-                log_id,
-                status=status,
-                total_files=total,
-                ingested=ingested,
-                updated=updated,
-                skipped=skipped,
-                failed=failed,
-                removed=removed,
-                error_message=summary,
+            counts = {
+                "total_files": total,
+                "ingested": ingested,
+                "updated": updated,
+                "skipped": skipped,
+                "failed": failed,
+                "removed": removed,
+                "error_message": summary,
+            }
+            # Only out of `running`: a cancel that lands after the last check
+            # above is kept rather than overwritten.
+            log = (
+                None
+                if cancelled
+                else await sync_svc.complete_sync(
+                    log_id, status=status, expected_status="running", **counts
+                )
             )
+            if log is None and not cancelled and not await _sync_cancelled(log_id):
+                # Settled by another writer - a retry of this job onto the same
+                # log, say - whose outcome stands.
+                logger.warning("Sync log of source %s was settled elsewhere", source_id)
+                return {"status": "skipped", "message": "This sync's log was settled elsewhere."}
+            if log is None:
+                # Cancelled: the counts say what was done before it, the status
+                # stays, and the source keeps its last finished result - a
+                # cancel is neither a success to store a state for nor a failure
+                # to report.
+                await sync_svc.complete_sync(
+                    log_id, status="cancelled", expected_status="cancelled", **counts
+                )
+                return {
+                    "status": "cancelled",
+                    "total": total,
+                    "ingested": ingested,
+                    "updated": updated,
+                    "skipped": skipped,
+                    "removed": removed,
+                    "failed": failed,
+                }
             await source_svc.update_after_sync(
                 source_id,
                 status=status,
@@ -1944,6 +2467,7 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     else None
                 ),
                 expected_knowledge_base_id=knowledge_base_id,
+                credential_refused=credential_refused,
             )
             if log is not None:
                 # Attached to `complete_sync` above, not to `update_after_sync`:
@@ -1992,6 +2516,13 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
                     )
         except Exception:
             logger.error("Failed to update sync status for source %s", source_id)
+            # The job returns from here, so no settler runs after it: close the
+            # log in a session of its own rather than leave it running. Rolled
+            # back first: this session holds the log's row lock, which the
+            # other session's compare-and-set would wait on for ever, and may
+            # hold a half-written `done`.
+            await db.rollback()
+            await _update_sync_log(log_id, "error", error_message=UNRECORDED_OUTCOME)
 
     logger.info(
         "Source sync complete: %s - total=%d, ingested=%d, updated=%d, skipped=%d, failed=%d, "
@@ -2088,6 +2619,21 @@ async def settle_lost_ingest(job: IngestDocument, reason: str) -> None:
             error_message=_stopped(reason),
             attempt=job.attempt,
             settling=True,
+        )
+    finally:
+        _discard_scratch(job.filepath)
+
+
+async def settle_lost_parse(job: ParseDocument, reason: str) -> None:
+    """A preview whose job ended for good without the handler saying so.
+
+    A child killed for its memory cannot mark its row, which would stay
+    `parsing` and refuse both a new parse and an index.
+    """
+    try:
+        logger.warning("Preview parse stopped before completion: %s", reason)
+        await _fail_preview(
+            job, "The parse stopped before completion. Parse the document again.", settling=True
         )
     finally:
         _discard_scratch(job.filepath)

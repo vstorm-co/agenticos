@@ -57,6 +57,10 @@ class IngestionStage(Enum):
         "The document could not be ingested",
         "retry the upload",
     )
+    FETCH = (
+        "The file could not be read from its source",
+        "check the source's log, then run the sync again",
+    )
     SYNC = (
         "The sync did not finish",
         "check the source's credential, then run it again",

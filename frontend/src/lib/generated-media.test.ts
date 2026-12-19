@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { useOrgStore } from "@/stores/org-store";
 
 import { generatedMediaUrl, SESSION_SURFACE, type MediaSurface } from "./generated-media";
 
@@ -6,12 +8,18 @@ const HOSTED: MediaSurface = { kind: "hosted", publicKey: "pk_abc" };
 const TOKEN = `1792689903.${"a".repeat(64)}`;
 
 /**
- * Where a generated file's card fetches it from, on each surface (#2309).
+ * Where a generated file's card fetches it from, on each surface (#2309, #3823).
  *
- * The console keeps the address it always had; a hosted page reads through its own
- * key with the link the socket signed, because a visitor has no session to forward.
+ * A signed-in chat names the selected organization, because the player cannot
+ * send the organization header. With nothing selected the address stays bare.
+ * A hosted page reads through its own key with the link the socket signed,
+ * because a visitor has no session to forward.
  */
 describe("the address of a generated file", () => {
+  beforeEach(() => {
+    useOrgStore.setState({ activeOrgId: null, refusedOrgIds: [] });
+  });
+
   it("is the console's own in a signed-in chat", () => {
     expect(generatedMediaUrl({ filename: "abc_image.png" }, SESSION_SURFACE)).toBe(
       "/api/generated/abc_image.png",
@@ -21,6 +29,31 @@ describe("the address of a generated file", () => {
   it("ignores a token in a signed-in chat, where the session is what opens it", () => {
     expect(generatedMediaUrl({ filename: "abc_image.png", token: TOKEN }, SESSION_SURFACE)).toBe(
       "/api/generated/abc_image.png",
+    );
+  });
+
+  it("names the selected organization, and follows a switch (#3823)", () => {
+    useOrgStore.setState({ activeOrgId: "org-a" });
+    expect(generatedMediaUrl({ filename: "clip.mp3" }, SESSION_SURFACE)).toBe(
+      "/api/generated/clip.mp3?organization_id=org-a",
+    );
+
+    useOrgStore.setState({ activeOrgId: "org-b" });
+    expect(generatedMediaUrl({ filename: "clip.mp3" }, SESSION_SURFACE)).toBe(
+      "/api/generated/clip.mp3?organization_id=org-b",
+    );
+
+    useOrgStore.setState({ activeOrgId: null });
+    expect(generatedMediaUrl({ filename: "clip.mp3" }, SESSION_SURFACE)).toBe(
+      "/api/generated/clip.mp3",
+    );
+  });
+
+  it("keeps a hosted page on its signed link when an organization is selected", () => {
+    useOrgStore.setState({ activeOrgId: "org-a" });
+
+    expect(generatedMediaUrl({ filename: "abc_video.mp4", token: TOKEN }, HOSTED)).toBe(
+      `/api/embed/pk_abc/generated/abc_video.mp4?token=${TOKEN}`,
     );
   });
 

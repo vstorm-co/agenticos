@@ -26,6 +26,7 @@ from app.services.channel_bot import unseal_command_token, unseal_webhook_secret
 from app.services.channels import get_adapter
 from app.services.channels.base import read_feedback
 from app.services.channels.feedback import FeedbackOutcome
+from app.services.channels.i18n import phrase
 from app.services.channels.mattermost import MattermostAdapter, decode_webhook_body
 from app.worker.background.channel import (
     process_channel_press,
@@ -114,10 +115,8 @@ async def mattermost_action(
             "mattermost_feedback_result", extra={"outcome": outcome.value, "bot_id": str(bot_id)}
         )
         if outcome != FeedbackOutcome.SAVED:
-            return {
-                "ephemeral_text": "Your rating was not saved. This answer is no longer available to rate."
-            }
-        return {"ephemeral_text": "Your rating was saved."}
+            return {"ephemeral_text": phrase("feedback.rating_not_saved", press.locale)}
+        return {"ephemeral_text": phrase("feedback.rating_saved", press.locale)}
     spawn(process_channel_press(press), name=f"mattermost_press:{bot_id}")
     return {}
 

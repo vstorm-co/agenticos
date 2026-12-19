@@ -16,8 +16,8 @@ const FIRST_ROWS = 5;
  * What waits on the caller's decision: agents' parked tool calls and workflow
  * steps asking for approval, the two queues Activity → Approvals shows.
  *
- * The steps are read only for a caller holding `approvals:decide`, which that
- * list requires. The calls are read for everyone: without the permission the
+ * The server includes directly assigned workflow steps for any member.
+ * The calls are read for everyone: without organization approval permission the
  * server lists only the caller's own platform calls that always ask, which
  * nobody else may approve - `decidesAll` says which of the two the caller reads.
  * The server narrows each queue to what the console may decide - a step's
@@ -48,14 +48,14 @@ export function usePendingApprovals() {
     staleTime: 30_000,
     gcTime: 30 * 60_000,
     refetchInterval: 30_000,
-    enabled: allowed,
+    enabled: loaded,
   });
-  const reads = allowed ? [tools, steps] : [tools];
+  const reads = [tools, steps];
   return {
     decidesAll: allowed,
     tools: loaded ? (tools.data?.items ?? []) : [],
-    steps: allowed ? (steps.data?.items ?? []) : [],
-    count: loaded ? (tools.data?.total ?? 0) + (allowed ? (steps.data?.total ?? 0) : 0) : 0,
+    steps: loaded ? (steps.data?.items ?? []) : [],
+    count: loaded ? (tools.data?.total ?? 0) + (steps.data?.total ?? 0) : 0,
     isLoading: permissions.isLoading || (loaded && reads.some((read) => read.isLoading)),
     error: permissions.error ?? (loaded ? (reads.find((read) => read.error)?.error ?? null) : null),
     refetch: !loaded

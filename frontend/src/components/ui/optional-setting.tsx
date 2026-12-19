@@ -137,7 +137,7 @@ export function OptionalSlider({
           disabled={disabled}
           className={cn(
             CONTROL_FOCUS,
-            "accent-foreground touch:min-h-11 h-1.5 min-w-0 flex-1",
+            "accent-foreground touch:min-h-10 h-1.5 min-w-0 flex-1",
             !isSet && "opacity-40",
           )}
           onChange={(event) => onChange(Number(event.target.value))}

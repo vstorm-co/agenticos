@@ -18,13 +18,12 @@ Swift for iOS, Kotlin for Android - under `mobile/src-tauri/`.
 
 ## Availability and self-installation
 
-!!! info "Mobile builds are available for development, not public distribution"
+!!! info "iPhone on the App Store, Android for development"
 
-    We build the mobile app in CI, but do not currently publish it through TestFlight,
-    the App Store or Google Play, or provide a supported mobile release download.
-    To use the native app now, build and install it yourself and connect it to an
-    AgenticOS deployment operated by you or your organization. We do not provide
-    a hosted AgenticOS server or Apple signing accounts with the app.
+    The iPhone app is on the [App Store](https://apps.apple.com/app/agenticos-by-vstorm/id6841941462). It connects to an AgenticOS
+    deployment operated by you or your organization; we do not provide a hosted
+    AgenticOS server. Android is not on Google Play and has no supported release
+    download: build and install it yourself, as described below.
 
 The **Apps** workflow builds an Android debug APK and an unsigned iOS simulator
 app. These are development checks, not store releases. An iOS simulator build
@@ -47,10 +46,21 @@ from the phone; `localhost` on a phone refers to the phone, not your development
 computer. The [browser/home-screen version](#installing-the-console-instead)
 remains an option without building the native app.
 
-Public mobile distribution is disabled by default in the release workflow.
-Enabling it later requires `AGENTICOS_MOBILE_RELEASES_ENABLED=true`; iOS also
-requires `AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
-[app releases](desktop.md#installers-and-updates). The regular CI builds remain enabled.
+The welcome screen offers **Scan a code** and **Enter the address**, and below
+them **I don't have a server**. That screen explains that AgenticOS runs on a
+server the phone connects to, that a company may already run one, and that the
+desktop app runs AgenticOS on a computer. **Get the desktop app** opens the
+[GitHub release](https://github.com/vstorm-co/agenticos/releases/latest) in the
+system browser. A desktop app's local workspace answers on that computer's
+loopback only, so the screen says plainly that the phone needs a server it can
+reach; the phone cannot connect to the local workspace.
+
+The release workflow opts in to each platform separately. Android uses
+`AGENTICOS_MOBILE_RELEASES_ENABLED=true`. iOS uses
+`AGENTICOS_TESTFLIGHT_ENABLED=true` and the signing configuration in
+[app releases](desktop.md#installers-and-updates). With
+`AGENTICOS_APP_STORE_SUBMISSION_ENABLED=true`, a release that changed the app also goes
+to App Store review. Regular CI builds remain enabled.
 
 ## Signing in
 
@@ -64,9 +74,11 @@ is opened only after confirmation, under the phone's own name. Typing the server
 address and signing in works too. The session survives restarts, and the app
 locks behind Face ID, Touch ID or the fingerprint after five minutes away.
 
-**Active sessions**, under Settings → Profile, lists every signed-in device:
+**Active sessions**, under Settings → Account & security, lists every signed-in device:
 "AgenticOS for iOS 0.2.0" for the app, the browser otherwise, and which of them
 receive push. Revoking one there signs that app out at once.
+
+To erase a regular account, open **Settings → Account & security → Delete account**. Confirm that it is you if you signed in a while ago.
 
 If an initial connection or sign-in return has not finished loading after 30
 seconds, the app returns to the server form with the saved address and a
@@ -74,6 +86,8 @@ connection message. Retry or enter another address. A cached offline page that
 loads successfully stays open.
 
 ## Connection readiness and saved servers
+
+From sign-in or registration, tap **Switch server** to open saved connections.
 
 After signing in, **Finish setting up this phone** checks the account, an available
 published agent, app lock and notifications. Existing accounts receive the same
@@ -86,7 +100,7 @@ button; returning to the app rechecks the permission.
 **Settings → Mobile app → Switch server** opens saved connections. Give a server a
 name, scan another pairing code, or enter another address. Up to 20 servers are
 kept. Existing installations migrate their current address automatically. Returning
-to a saved server opens its dashboard and uses its persistent session. Cookies and
+to a saved server opens its chat and uses its persistent session. Cookies and
 offline storage are not copied between origins; signing out or changing account
 continues to clear that account's device cache. Different saved servers must use
 different hostnames: cookies are not isolated by port. Removing a saved entry does
@@ -107,6 +121,8 @@ Switching servers also removes pinned agents from the iOS app-icon quick actions
 
 
 ## Notification privacy
+
+Approval Live Activities show the action and the agent requesting it. Open the approval to see its arguments and decide.
 
 Phone notification preferences belong to the current sign-in. **Settings →
 Notifications** can hide notification text; chat settings can mute a conversation.
@@ -132,7 +148,8 @@ permission. No Firebase dependency is added.
 | A browser, or the console added to a home screen | Web Push, with the deployment's own key | Settings → Notifications |
 
 Each event's notifications - email, push - are chosen per event under Settings →
-Notifications. A notification opens its page through the app's lock.
+Notifications, where a channel's column header also turns it on or off for every
+event at once. A notification opens its page through the app's lock.
 
 Push registered by a sign-in stops when that session is revoked or expires. A
 linked token is delivered to only when its session belongs to the same user.
@@ -156,9 +173,10 @@ notification on Android - show what is live for you:
 - a question an agent is waiting on you to answer, which opens its conversation;
 - a voice call in progress, with its clock, saying when the agent asks something.
 
-Activity links open the approval queue. They never approve or reject a tool by
-themselves: inspect its arguments and choose explicitly in the app. Legacy
-approve/reject links also open review without making a decision.
+After you unlock the app, **Review approval** opens that request in the queue.
+The app checks that it is still pending and shows its arguments. Choose Approve
+or Reject in the app. If the request is no longer available, close the notice
+to return to the list. Older links open the queue without making a decision.
 
 **Widgets.** The glance widget counts the approvals waiting for you and your runs
 in flight, with the time they were counted, and the share of the organization's
@@ -177,15 +195,36 @@ while the app is locked.
 
 ## In the app
 
-- **A chat like a messenger.** The composer's `+` opens Camera, Photos and Files,
-  then voice input and commands, the call, the model and approvals. Opening the
-  chat offers a photo taken a moment ago; only the photos you tap reach the
-  message.
+- **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone and Android the selected picker opens directly. If it fails, retry from the composer without losing your draft. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Swipe sideways through Inbox one item at a time. Tap the editor to fold away Inbox and suggested prompts. Sending a message dismisses the keyboard.
+- **Touch controls.** On a narrow workflow canvas, open the zoom menu to tidy the graph. The hand, selection and fit buttons and the dataset case actions have separate touch targets.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
   act.
 - **Pages move like the phone's own.** A page opened slides in from the trailing
   edge and one gone back to from the leading edge. Reduced motion turns it off.
+- **The phone's own chrome.** On iPhone the status bar, the keyboard and the
+  system's sheets follow the console's theme rather than only the phone's. Tap
+  the status bar to scroll back to the top. The keyboard opens without the
+  browser's previous, next and Done bar; drag the page to put it away.
+- **A title that stays in view.** Once a page's title scrolls up under the top
+  bar, the bar shows it. A switch ticks under the finger as it flips.
+- **Swipe for the menu.** Start near the left edge and swipe right to open the
+  menu. Swipe left to close it. The menu follows your finger and finishes the
+  move when you flick or let go past halfway. Inbox, approvals, the workflow
+  canvas and content scrolled sideways keep their own gestures.
+- **Consent before the first message.** The phone app asks once per account
+  before anything is sent to a model. The prompt names the AI providers and
+  models configured in your organization. The composer opens after you agree,
+  and the agreement is stored with the account, so a reinstall or a second
+  phone does not ask again. See
+  [data protection](data-protection.md#what-leaves-the-deployment).
+- **Report and block.** The flag under a message
+  [reports it](governance.md#reported-messages) and can block a teammate.
+- **Round buttons and sheets.** The top bar's buttons are round and float over
+  the page, and its edge shows only once the page runs under it. A sheet has its
+  close button on the left and its title centred. Tap the line above an answer,
+  such as "Worked for 12s · 3 steps", to open its steps in a sheet, on a
+  timeline.
 
 The sign-in form and chat fit the visible area above the keyboard, including
 the status bar and home indicator. Touch controls keep a full tap target even
@@ -202,10 +241,12 @@ spend, failures and conversations to pick up again. The copy is sealed with a ke
 no script can read out and deleted on sign-out or a switch of organization; a
 plain browser tab keeps nothing.
 
-Offline, the console shows that copy under a banner saying when it was saved. A
-message written offline waits above the composer, survives closing the app, and
-sends when the connection returns; one the server refuses comes back marked "Not
-sent" with the reason.
+Offline, the console shows the saved copy and when it was saved. Queued
+messages survive closing the app. The open chat sends waiting messages when
+the connection returns. Tap **View queue** to see counts by chat and open each
+other chat to send its messages. Resume paused messages in the chat. A message
+the server refused stays marked “Not sent” with the reason until you retry or
+remove it.
 
 ## Installing the console instead
 

@@ -35,6 +35,34 @@ interface SecretFieldsProps {
   errors?: Readonly<Record<string, string>>;
 }
 
+/**
+ * Fields the server fills in, which nobody types, by kind.
+ *
+ * The form is generated from the kind's schema, so a field the flow sets by itself
+ * would be offered anyway. `dropbox_app.account_id` is written only by Authorize
+ * with Dropbox, to bind a later authorization to the same account; a pasted token
+ * leaves it empty.
+ */
+const SERVER_MANAGED: Readonly<Record<string, readonly string[]>> = {
+  dropbox_app: ["account_id"],
+};
+
+function withoutServerManaged(info: SecretKindInfo): SecretKindInfo {
+  const hidden = SERVER_MANAGED[info.kind];
+  if (!hidden) return info;
+  const schema = info.json_schema;
+  return {
+    ...info,
+    json_schema: {
+      ...schema,
+      properties: Object.fromEntries(
+        Object.entries(schema.properties ?? {}).filter(([name]) => !hidden.includes(name)),
+      ),
+      required: (schema.required ?? []).filter((name) => !hidden.includes(name)),
+    },
+  };
+}
+
 export function SecretFields({
   info,
   value,
@@ -48,17 +76,18 @@ export function SecretFields({
     info.kind === "webhook_credentials" && (field === "username" || field === "password")
       ? { title: t(field), description: "" }
       : null;
+  const shown = withoutServerManaged(info);
   return (
     <div className="space-y-4">
       {/* What the shape is, only where there is more than one field to read
           it against: over a lone API key field it was a sentence about nothing. */}
-      {secretFieldNames(info.json_schema).length > 1 && (
+      {secretFieldNames(shown.json_schema).length > 1 && (
         <p className="text-muted-foreground text-xs leading-relaxed">
-          {info.kind === "webhook_credentials" ? t("vaultBasicHelp") : info.description}
+          {info.kind === "webhook_credentials" ? t("vaultBasicHelp") : shown.description}
         </p>
       )}
       <SchemaForm
-        schema={info.json_schema}
+        schema={shown.json_schema}
         value={value}
         onChange={onChange}
         disabled={disabled}

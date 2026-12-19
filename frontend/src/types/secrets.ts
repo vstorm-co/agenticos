@@ -19,8 +19,10 @@ export type SecretKind =
   | "github_oauth_app"
   | "google_oauth_app"
   | "mcp_oauth_client"
+  | "slack_oauth_app"
   | "git_token"
   | "entra_app"
+  | "dropbox_app"
   | "http_credential"
   | "webhook_credentials"
   | "smtp_account"
@@ -208,6 +210,13 @@ export interface SecretPurposeList {
 /** How far a secret reaches. The same scale every shared resource here uses. */
 export type SecretVisibility = "private" | "team" | "org";
 
+/**
+ * What the server did about the Dropbox authorization a rotation replaced; see
+ * `PATCH /secrets/{id}`. `revoking`: a background job asks Dropbox once the change
+ * is saved. `kept`: another credential here still uses it.
+ */
+export type PreviousAuthorization = "revoking" | "kept";
+
 export interface Secret {
   /** Effective edit access in listings; absent on older deployments or write responses. */
   can_edit?: boolean;
@@ -284,6 +293,12 @@ export interface NewSecret {
  * by id, so replacing the value leaves all of them working. The kind cannot
  * change - the server answers 400 - so it is not offered.
  */
+/** A saved secret as `PATCH /secrets/{id}` answers it. */
+export interface SecretUpdated extends Secret {
+  /** Set when a Dropbox credential's refresh token changed. */
+  previous_authorization?: PreviousAuthorization | null;
+}
+
 export interface SecretEdit {
   id: string;
   name?: string;

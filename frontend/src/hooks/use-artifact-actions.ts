@@ -1,5 +1,6 @@
 "use client";
 
+import { clientUuid } from "@/lib/ids";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -17,28 +18,31 @@ import {
   sameRun,
   settledRun,
   startedRun,
+  stillGoing,
   type InputProblem,
   type RejectReason,
   type RunRequest,
 } from "@/lib/artifact-actions";
+import { currentInputs } from "@/lib/app-task-bridge";
 import { qk } from "@/lib/query-keys";
+import type { AppTask } from "@/types/app-task";
 import type {
   ArtifactActionRun,
   ArtifactActionRunStarted,
   ArtifactActionView,
 } from "@/types/artifact";
 
-/** Who the console is asking right now: one confirmation at a time, of either kind. */
-export type Asking = "link" | "run" | null;
+/** Who the console is asking right now: one question at a time, of any kind. */
+export type Asking = "link" | "run" | "file" | null;
 
-/** The gate link and run dialogs share, so a page cannot stack one question on another. */
+/** The gate the link, run and file dialogs share, so a page cannot stack one question on another. */
 export interface AskingGate {
   /** What is being asked right now, if anything. */
   held: () => Asking;
   /** Takes the gate for `kind`; false, and nothing changes, when it is held. */
-  take: (kind: "link" | "run") => boolean;
+  take: (kind: Exclude<Asking, null>) => boolean;
   /** Lets go, only if `kind` is what holds it. */
-  release: (kind: "link" | "run") => void;
+  release: (kind: Exclude<Asking, null>) => void;
 }
 
 /** One gate for the life of the component that owns both dialogs. */
@@ -90,17 +94,28 @@ export function useArtifactActionApi(artifactId: string) {
   const queryClient = useQueryClient();
   return useMemo(
     () => ({
-      start: (versionId: string, workflowId: string, input: Record<string, unknown>) =>
+      start: (
+        versionId: string,
+        action: ArtifactActionView,
+        input: Record<string, unknown>,
+        task: { id: string; key: string } | null = null,
+      ) =>
         apiClient.post<ArtifactActionRunStarted>(
-          `/apps/${artifactId}/versions/${versionId}/actions/${workflowId}/runs`,
-          { input },
+          action.kind === "agent"
+            ? `/apps/${artifactId}/versions/${versionId}/agent-actions/${action.agent_id}/runs`
+            : `/apps/${artifactId}/versions/${versionId}/actions/${action.workflow_id}/runs`,
+          task === null ? { input } : { input, task_id: task.id, idempotency_key: task.key },
         ),
       // Never served from the cache: a run moves, and every read is the point.
-      read: (runId: string) =>
+      read: (runId: string, kind: ActionKind = "workflow") =>
         queryClient.fetchQuery({
           queryKey: qk.artifacts.actionRun(artifactId, runId),
           queryFn: () =>
-            apiClient.get<ArtifactActionRun>(`/apps/${artifactId}/actions/runs/${runId}`),
+            apiClient.get<ArtifactActionRun>(
+              kind === "agent"
+                ? `/apps/${artifactId}/actions/agent-runs/${runId}`
+                : `/apps/${artifactId}/actions/runs/${runId}`,
+            ),
           staleTime: 0,
           gcTime: 0,
           retry: false,
@@ -110,10 +125,57 @@ export function useArtifactActionApi(artifactId: string) {
   );
 }
 
+/** The App task a request runs in, as the dialog shows it (#3712). */
+export interface PendingTask {
+  id: string;
+  title: string;
+  /** Where the run's files go: a Project's folder, or the person's own task. */
+  destination: { kind: "project"; project: string | null; folder: string } | { kind: "personal" };
+  /** The names of the files each file field sends, by field. */
+  files: Record<string, string[]>;
+  /**
+   * Sent with the start: the server answers a second start under it with the run
+   * the first one began, so a double click or a retried request starts one run.
+   */
+  key: string;
+}
+
 /** A request waiting on the person, with what the dialog needs to show it. */
 export interface PendingAction {
   request: RunRequest;
   action: ArtifactActionView;
+  /** The App task it runs in, or null when none is open. */
+  task: PendingTask | null;
+}
+
+/** The App task open beside the page, which its runs are submitted for. */
+export interface OpenTask {
+  task: AppTask;
+  /** The name of the task's Project, once read; null while it is or for a personal task. */
+  projectName: string | null;
+}
+
+/** What the dialog shows of the task a request runs in. */
+function pendingTask(open: OpenTask, action: ArtifactActionView, input: Record<string, unknown>) {
+  const { task, projectName } = open;
+  const files: Record<string, string[]> = {};
+  for (const field of action.fields) {
+    if (field.type !== "file" && field.type !== "files") continue;
+    const given = input[field.name];
+    const ids = typeof given === "string" ? [given] : Array.isArray(given) ? given : [];
+    const inputs = currentInputs(task, field.name);
+    files[field.name] = ids.map((id) => inputs.get(String(id))?.filename ?? String(id));
+  }
+  return {
+    id: task.id,
+    title: task.title,
+    destination:
+      task.project_id !== null && task.folder !== null
+        ? { kind: "project" as const, project: projectName, folder: task.folder }
+        : { kind: "personal" as const },
+    files,
+    key: clientUuid(),
+  } satisfies PendingTask;
 }
 
 /** A run waiting on someone, which the console points at. */
@@ -121,6 +183,19 @@ export interface PausedRun {
   runId: string;
   name: string;
   path: string;
+}
+
+type ActionKind = "workflow" | "agent";
+
+/**
+ * An agent's run a page started (#3898), as the console shows it beside the page:
+ * its questions to answer and the files it presented, until the person closes it.
+ */
+export interface AgentRunView {
+  /** The run request's id, which its reads name. */
+  runId: string;
+  name: string;
+  run: ArtifactActionRun;
 }
 
 interface Options {
@@ -133,8 +208,12 @@ interface Options {
   /** The view says this is the page viewer's address. Off, nothing is listened for. */
   enabled: boolean;
   actions: readonly ArtifactActionView[];
-  /** Shared with the link dialog: only one of the two may be open. */
+  /** Shared with the link and file dialogs: only one may be open. */
   asking: AskingGate;
+  /** The App task open beside the page: its runs are submitted for it. */
+  task?: OpenTask | null;
+  /** A run of the task moved: what the console shows of the task is read again. */
+  onTaskRun?: (taskId: string) => void;
 }
 
 /**
@@ -177,18 +256,25 @@ export function useArtifactActions({
   enabled,
   actions,
   asking,
+  task = null,
+  onTaskRun,
 }: Options) {
   const t = useTranslations("artifacts");
   const tErrors = useTranslations("errors");
+  const queryClient = useQueryClient();
   const api = useArtifactActionApi(artifactId);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [paused, setPaused] = useState<PausedRun[]>([]);
+  const [agentRuns, setAgentRuns] = useState<AgentRunView[]>([]);
+  // The agent runs being read now, so an answer given after the console stopped
+  // reading a paused one reads it again.
+  const following = useRef(new Set<string>());
   // What a message needs to be decided on at the moment it arrives, kept out of
   // state so two requests in one tick cannot both find the dialog closed.
   const session = useRef({ open: false, cancels: 0, generation: 0, loadedFor: "" });
-  const current = useRef({ nonce, versionId, api });
+  const current = useRef({ nonce, versionId, api, task, onTaskRun });
   useEffect(() => {
-    current.current = { nonce, versionId, api };
+    current.current = { nonce, versionId, api, task, onTaskRun };
   });
 
   // One function for the life of the hook: it reads the frame when called, never while rendering.
@@ -216,6 +302,7 @@ export function useArtifactActions({
       if (asked !== null) post(rejection(at, asked.request.id, "page_changed"));
       ask(null);
       setPaused((all) => (all.length === 0 ? all : []));
+      setAgentRuns((all) => (all.length === 0 ? all : []));
     },
     [post, ask, release],
   );
@@ -238,53 +325,75 @@ export function useArtifactActions({
   }, [reset]);
 
   const follow = useCallback(
-    async (request: RunRequest, runId: string, name: string, at: string, generation: number) => {
+    async (
+      request: RunRequest,
+      runId: string,
+      name: string,
+      at: string,
+      generation: number,
+      kind: ActionKind = "workflow",
+    ) => {
       let delay = FIRST_POLL_MS;
       let failed = 0;
       let last: ArtifactActionRun | null = null;
       let pausedFor = 0;
       const alive = () => session.current.generation === generation;
-      while (alive()) {
-        if (pausedFor > 0) {
-          if (pausedFor >= PAUSED_POLL_LIMIT_MS) {
-            // Settle the page's promise with the last projection; the listed run is the way on.
-            if (last !== null) post(settledRun(at, request.id, last));
-            return;
+      if (kind === "agent") following.current.add(runId);
+      try {
+        while (alive()) {
+          if (pausedFor > 0) {
+            if (pausedFor >= PAUSED_POLL_LIMIT_MS) {
+              // Settle the page's promise with the last projection; the listed run is the way on.
+              if (last !== null) post(settledRun(at, request.id, last));
+              return;
+            }
+            await whenVisible();
+            if (!alive()) return;
           }
-          await whenVisible();
+          await new Promise((resolve) => setTimeout(resolve, delay));
           if (!alive()) return;
-        }
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        if (!alive()) return;
-        const waited = delay;
-        delay = Math.min(delay * POLL_BACKOFF, LONGEST_POLL_MS);
-        let run: ArtifactActionRun | null = null;
-        try {
-          run = await current.current.api.read(runId);
-        } catch {
-          // Counted below, once the page is known to still be there.
-        }
-        if (!alive()) return;
-        if (run === null) {
-          failed += 1;
-          if (failed >= MAX_FAILED_READS) {
-            post(rejection(at, request.id, "failed"));
-            return;
+          const waited = delay;
+          delay = Math.min(delay * POLL_BACKOFF, LONGEST_POLL_MS);
+          let run: ArtifactActionRun | null = null;
+          try {
+            run = await current.current.api.read(runId, kind);
+          } catch {
+            // Counted below, once the page is known to still be there.
           }
-          continue;
+          if (!alive()) return;
+          if (run === null) {
+            failed += 1;
+            if (failed >= MAX_FAILED_READS) {
+              post(rejection(at, request.id, "failed"));
+              return;
+            }
+            continue;
+          }
+          failed = 0;
+          pausedFor = run.paused ? pausedFor + waited : 0;
+          if (!sameRun(last, run)) {
+            last = run;
+            post(progress(at, request.id, run));
+            if (run.task_id) current.current.onTaskRun?.(run.task_id);
+            // An agent's run shows its own card, with its questions and its conversation.
+            const path = run.paused && kind === "workflow" ? consolePath(run.run_path) : null;
+            setPaused((all) => {
+              const rest = all.filter((item) => item.runId !== runId);
+              return path === null ? rest : [...rest, { runId, name, path }];
+            });
+            if (kind === "agent") {
+              const seen = run;
+              setAgentRuns((all) => [
+                ...all.filter((item) => item.runId !== runId),
+                { runId, name, run: seen },
+              ]);
+            }
+          }
+          // A task's run is followed until its files are saved, so the page hears of them.
+          if (!stillGoing(run)) return;
         }
-        failed = 0;
-        pausedFor = run.paused ? pausedFor + waited : 0;
-        if (!sameRun(last, run)) {
-          last = run;
-          post(progress(at, request.id, run));
-          const path = run.paused ? consolePath(run.run_path) : null;
-          setPaused((all) => {
-            const rest = all.filter((item) => item.runId !== runId);
-            return path === null ? rest : [...rest, { runId, name, path }];
-          });
-        }
-        if (run.finished) return;
+      } finally {
+        if (kind === "agent") following.current.delete(runId);
       }
     },
     [post],
@@ -306,15 +415,39 @@ export function useArtifactActions({
       if (session.current.cancels >= MAX_CANCELS) return refuse(request, "too_many_cancels", nonce);
       const action = resolveAction(actions, request.action);
       if (action === null) return refuse(request, "unknown_action", nonce);
-      const problems = inputProblems(action.fields, request.input);
+      const displayed = current.current.task;
+      const open =
+        displayed === null
+          ? null
+          : {
+              ...displayed,
+              task:
+                queryClient.getQueryData<AppTask>(qk.appTasks.detail(displayed.task.id)) ??
+                displayed.task,
+            };
+      const asksForFiles = action.fields.some(
+        (field) =>
+          (field.type === "file" || field.type === "files") &&
+          request.input[field.name] !== undefined &&
+          request.input[field.name] !== null,
+      );
+      if (asksForFiles && open === null) return refuse(request, "no_task", nonce);
+      const problems = inputProblems(action.fields, request.input, open?.task ?? null);
       if (problems.length > 0) return refuse(request, "invalid_input", nonce, problems);
+      // A task the person may only read is not theirs to run in: the page runs without it.
+      const runsIn = open !== null && open.task.can_continue ? open : null;
+      if (asksForFiles && runsIn === null) return refuse(request, "no_task", nonce);
       session.current.open = true;
       asking.take("run");
-      ask({ request, action });
+      ask({
+        request,
+        action,
+        task: runsIn === null ? null : pendingTask(runsIn, action, request.input),
+      });
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
-  }, [enabled, frame, nonce, actions, asking, refuse, ask]);
+  }, [enabled, frame, nonce, actions, asking, refuse, ask, queryClient]);
 
   const cancel = useCallback(() => {
     const asked = pendingRef.current;
@@ -335,12 +468,21 @@ export function useArtifactActions({
     try {
       const started = await current.current.api.start(
         version,
-        asked.action.workflow_id,
+        asked.action,
         asked.request.input,
+        asked.task === null ? null : { id: asked.task.id, key: asked.task.key },
       );
+      if (asked.task !== null) current.current.onTaskRun?.(asked.task.id);
       if (session.current.generation !== generation) return;
-      post(progress(at, asked.request.id, startedRun(started.status)));
-      void follow(asked.request, started.run_id, asked.action.name, at, generation);
+      post(progress(at, asked.request.id, startedRun(started.status, asked.task?.id ?? null)));
+      void follow(
+        asked.request,
+        started.run_id,
+        asked.action.name,
+        at,
+        generation,
+        asked.action.kind ?? "workflow",
+      );
     } catch (error) {
       if (session.current.generation !== generation) return;
       const status = error instanceof ApiError ? error.status : 0;
@@ -360,5 +502,26 @@ export function useArtifactActions({
     }
   }, [follow, post, refuse, ask, release, t, tErrors]);
 
-  return { pending, paused, cancel, confirm, onLoad };
+  /**
+   * An agent run's questions were answered: it is read again if the console had
+   * stopped reading it while it waited, so the person sees it go on.
+   */
+  const answered = useCallback(
+    (runId: string) => {
+      const shown = agentRuns.find((item) => item.runId === runId);
+      if (shown === undefined || following.current.has(runId)) return;
+      // The page's request was settled when the console stopped reading: what is read
+      // now is for the card alone, under an id the page never made.
+      const request = { id: "", action: shown.name, input: {} };
+      void follow(request, runId, shown.name, "", session.current.generation, "agent");
+    },
+    [agentRuns, follow],
+  );
+
+  /** The person closed an agent run's card. */
+  const dismiss = useCallback((runId: string) => {
+    setAgentRuns((all) => all.filter((item) => item.runId !== runId));
+  }, []);
+
+  return { pending, paused, agentRuns, answered, dismiss, cancel, confirm, onLoad };
 }

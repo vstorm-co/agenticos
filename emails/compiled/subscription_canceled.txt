@@ -4,7 +4,9 @@ Hi [[name]],
 
 Your [[plan_name]] subscription has been canceled. You'll have access until [[access_until]].
 
-We'd love to have you back - resubscribe anytime:
+Resubscribe anytime:
 [[resubscribe_url]]
 
-- The [[app_name]] Team
+--
+You received this because you manage billing on [[app_name]].
+AgenticOS is open source: https://github.com/vstorm-co/agenticos

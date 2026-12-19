@@ -22,7 +22,7 @@ setup("authenticate as the bootstrapped owner", async ({ page }) => {
 
   await page.getByLabel("Email").fill(OWNER_EMAIL);
   await page.getByLabel("Password").fill(OWNER_PASSWORD);
-  await page.getByRole("button", { name: "Login" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
   // Login lands on /dashboard for every role — one landing page, shared by
   // every sign-in path. Arriving there is proof the credentials were accepted;

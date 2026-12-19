@@ -11,6 +11,7 @@ import {
   type ConversationQuery,
 } from "./use-conversations";
 import { apiClient } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-error";
 import * as invalidation from "@/lib/coalesced-invalidation";
 import { qk } from "@/lib/query-keys";
 import {
@@ -562,7 +563,7 @@ describe("the conversation named in the address bar", () => {
       currentCost: { input_tokens: 1, output_tokens: 2, cost_usd: "4.00", cost_is_partial: false },
     });
     vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
-      if (path.includes("/messages")) throw new Error("404");
+      if (path.includes("/messages")) throw new ApiError(404, "Not found");
       return { items: [], total: 0 };
     });
 
@@ -573,7 +574,30 @@ describe("the conversation named in the address bar", () => {
     expect(useConversationStore.getState().currentConversationId).toBeNull();
     expect(useConversationStore.getState().currentMessages).toEqual([]);
     expect(useConversationStore.getState().currentCost).toBeNull();
+    expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
   });
+
+  it.each([
+    ["a server error", new ApiError(503, "Unavailable")],
+    ["a request that never answered", new TypeError("Failed to fetch")],
+  ])(
+    "keeps the linked id through %s, which says nothing about the conversation",
+    async (_, failure) => {
+      window.history.replaceState({}, "", "/chat?id=c-9");
+      const result = await hook();
+      vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
+        if (path.includes("/messages")) throw failure;
+        return { items: [], total: 0 };
+      });
+
+      await act(async () => {
+        await result.current.fetchConversations();
+      });
+
+      expect(new URLSearchParams(window.location.search).get("id")).toBe("c-9");
+      expect(result.current.error).not.toBeNull();
+    },
+  );
 
   it("drops a linked thread that arrives after somebody else has signed in", async () => {
     // Same race as a select, through the other door: the address bar's `?id=`
@@ -1029,6 +1053,57 @@ describe("creating, renaming and removing a conversation", () => {
     });
 
     expect(toast.error).toHaveBeenCalledWith("Failed to delete conversation");
+  });
+
+  it("reports a project chat deletion returning 404 without clearing the open chat", async () => {
+    const transcript = [
+      {
+        id: "m-1",
+        conversation_id: "c-1",
+        role: "user",
+        content: "hello",
+        created_at: "2026-07-01T00:00:00Z",
+      },
+    ] as const;
+    window.history.replaceState(null, "", "/chat?id=c-1");
+    serve({
+      items: [conversation("c-1", { project_id: "p-1", user_id: "starter" })],
+      messages: [...transcript],
+    });
+    const result = await hook();
+    await act(async () => {
+      await result.current.fetchConversations();
+    });
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    act(() => {
+      useChatStore.getState().addMessage({
+        id: "m-1",
+        role: "user",
+        content: "hello",
+        timestamp: new Date(transcript[0].created_at),
+      });
+    });
+    const messages = useChatStore.getState().messages;
+    vi.mocked(apiClient.delete).mockRejectedValue(
+      new ApiError(404, "Conversation not found", {
+        error: {
+          code: "NOT_FOUND",
+          message: "Conversation not found",
+          details: { conversation_id: "c-1" },
+        },
+      }),
+    );
+
+    await act(async () => {
+      await result.current.deleteConversation("c-1");
+    });
+
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith("Failed to delete conversation");
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(useConversationStore.getState().currentConversationId).toBe("c-1");
+    expect(useConversationStore.getState().currentMessages).toEqual(transcript);
+    expect(useChatStore.getState().messages).toEqual(messages);
+    expect(window.location.search).toBe("?id=c-1");
   });
 });
 
@@ -1610,7 +1685,7 @@ describe("starting a new chat", () => {
     expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-default");
   });
 
-  it("leaves the selection alone when nobody starred an agent", async () => {
+  it("empties the choice when nobody starred an agent, so the picker gives it to AgenticOS", async () => {
     const result = await hook();
     useAgentSelectionStore.setState({ selectedAgentId: "a-other", defaultAgentId: null });
 
@@ -1618,7 +1693,7 @@ describe("starting a new chat", () => {
       await result.current.startNewChat();
     });
 
-    expect(useAgentSelectionStore.getState().selectedAgentId).toBe("a-other");
+    expect(useAgentSelectionStore.getState().selectedAgentId).toBeNull();
   });
 });
 
@@ -1668,8 +1743,8 @@ describe("reading an open conversation again (#54)", () => {
           pending.push(resolve);
         }),
     );
-    let first!: Promise<void>;
-    let second!: Promise<void>;
+    let first!: ReturnType<typeof result.current.rereadConversation>;
+    let second!: ReturnType<typeof result.current.rereadConversation>;
     act(() => {
       first = result.current.rereadConversation("c-1");
       second = result.current.rereadConversation("c-1");

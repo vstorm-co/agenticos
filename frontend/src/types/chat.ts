@@ -1,6 +1,7 @@
 import type { McpAppData } from "@/lib/mcp-apps-api";
 import type { ChatPerson } from "./conversation";
 import type { Mentionable } from "./mention";
+import type { PartialReason } from "./runs";
 
 export type MessageRole = "user" | "assistant" | "system";
 /** Rating values for message feedback. */
@@ -25,6 +26,8 @@ export interface ChatMessageFile {
  * device so closing the app does not lose it (#2097).
  */
 export interface QueuedMessage {
+  /** Replay this saved prompt without linking its files a second time. */
+  retryOf?: string;
   id: string;
   /** A continuation keeps its requesting agent; undefined follows the current picker. */
   agentId?: string | null;
@@ -86,8 +89,11 @@ export interface ChatMessage {
   runWaitingFor?: "approval" | "answer";
   runStartedAt?: Date;
   runFailed?: boolean;
+  runStepNames?: string[];
   /** Safe run failure explanation, shown separately from the assistant's words. */
   runError?: string;
+  /** Code for why a run did not continue once its calls were decided. */
+  runWaitingReason?: string;
   /** Group ID for related messages in a multi-agent chain. */
   groupId?: string;
   /** IDs of attached files - kept for sending. Use `files` for rendering. */
@@ -160,6 +166,8 @@ export interface ChatMessage {
   user_rating?: UserRating;
   /** Aggregate rating counts */
   rating_count?: { likes: number; dislikes: number } | null;
+  /** The emoji people put on this message, grouped, the reader's own marked. */
+  reactions?: ReactionGroup[];
   /** Reasoning trace from extended-thinking models. Rendered dimmed +
    *  collapsible above the final response. */
   thinking?: string;
@@ -177,15 +185,32 @@ export interface ChatMessage {
   usage?: TurnUsage;
 }
 
+/** How a hidden call is shown: name and arguments only, or not at all to most readers. */
+export type ToolUIVisibilityStamp = "redacted" | "private";
+
+/** What a redacted call carries instead of its result for a reader who may not see it. */
+export const REDACTED_RESULT = "[REDACTED]";
+
 export interface ToolCall {
   tool_id?: string | null;
   presentation_kind?: "draft" | "generic" | "platform" | null;
+  /** Set when the agent hides this call from people who may not configure it. */
+  ui_visibility?: ToolUIVisibilityStamp | null;
   id: string;
   name: string;
   args: Record<string, unknown>;
   result?: unknown;
   /** The page its MCP server shows with the result, where the connection shows pages (#3450). */
   mcp_app?: McpAppData | null;
+  /**
+   * The approval that let a gated call run, as the stored transcript reads it; a
+   * live turn's calls have none until it is read back.
+   */
+  approval_id?: string | null;
+  /** How that approval was given: a click on the call, standing consent, or a plan. */
+  decided_via?: "click" | "standing" | "plan" | null;
+  /** The plan's own approval, for a call a plan let run. */
+  plan_approval_id?: string | null;
   status:
     | "pending"
     | "running"
@@ -301,6 +326,7 @@ export interface ChartSpec {
 export type WSEventType =
   // Read by `use-chat.ts`.
   | "conversation_created"
+  | "mentions_unreached"
   | "message_saved"
   | "next_steps"
   | "user_prompt"
@@ -311,6 +337,7 @@ export type WSEventType =
   | "thinking_delta"
   | "part_start"
   | "tool_call_delta"
+  | "response_replaced"
   | "visual_images"
   | "tool_call"
   | "tool_result"
@@ -331,6 +358,7 @@ export type WSEventType =
   | "compaction_finished"
   | "compaction_impossible"
   | "personal_services_unavailable"
+  | "skills_unavailable"
   // The run's sandbox is still being opened - usually its runtime image being built
   // after an update (#2222) - and then that it is open, or failed to open.
   | "sandbox_preparing"
@@ -338,8 +366,11 @@ export type WSEventType =
   // Following a turn another socket is writing - the reader came back to a
   // conversation whose agent was still answering (`app/services/live_turn.py`).
   | "turn_attached"
+  | "turn_stop_failed"
   | "background_task_turn"
   | "turn_prompt"
+  // Another agent answers the same message next (`agent_session._answer`).
+  | "turn_passed"
   | "presence"
   | "typing"
   | "turn_followed_to_end"
@@ -472,6 +503,8 @@ export interface TurnUsage {
    * more than nothing, provided it does not claim to be exact.
    */
   cost_is_partial?: boolean | null;
+  /** Why the answer is only part of what was asked; null or absent for a whole one. */
+  partial_reason?: PartialReason | null;
   budget_percent: number | null;
   /** This agent's own monthly cap, which is the one an author can raise. */
   agent_budget_percent: number | null;
@@ -526,6 +559,7 @@ export interface WSEvent {
 export interface ActionRequest {
   can_remember?: boolean;
   subagent_name?: string | null;
+  subagent_agent_id?: string | null;
   /** The `approvals` row. What a decision is recorded against. */
   id: string;
   /** The model's own id for the call, so the card drawn for it can be resolved. */
@@ -791,6 +825,11 @@ export interface Compaction {
   messages_before: number | null;
   /** How many it holds now. Null while it is running, and null if it failed. */
   messages_after: number | null;
+  /**
+   * Why it is compacting: `threshold` at the trigger, `context_overflow` when the
+   * provider refused a request as too long and it is sent again. Not rendered.
+   */
+  reason?: string | null;
   /** On `compaction_impossible`: what every request carries before any message. */
   overhead_tokens?: number | null;
   /** On `compaction_impossible`: the window the trigger was measured against. */
@@ -904,6 +943,16 @@ export interface PersonalServiceGap {
 }
 
 /**
+ * One of the agent's bound skills this turn could not load, sent once per turn as
+ * `skills_unavailable`. `name` is null where the skill is gone or the person may
+ * not view it.
+ */
+export interface UnavailableSkill {
+  name: string | null;
+  reason: "deleted" | "version_deleted" | "fork_deleted";
+}
+
+/**
  * A run paused on `connect_account`: the agent needs one of the person's own
  * services, and waits while they connect it.
  *
@@ -928,4 +977,14 @@ export interface ConnectionRequest {
   catalog_key: string;
   name: string;
   gap: Exclude<PersonalServiceGapKind, "nobody_to_speak_as">;
+}
+
+/** One emoji on one message, as the reader sees it - `ReactionGroup` on the server. */
+export interface ReactionGroup {
+  emoji: string;
+  count: number;
+  /** Whether the reader is one of those who put it there. */
+  mine: boolean;
+  /** The first few people who reacted, by name, the reader included. */
+  people: string[];
 }

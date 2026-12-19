@@ -4,12 +4,33 @@
 
 export const DRAWN_HUE: Readonly<Record<string, number>> = {
   external_acp: 205,
+  word: 220,
+  imap_mail: 220,
+  odoo_contacts: 280,
+  odoo_crm: 280,
+  odoo_sales: 280,
+  odoo_accounting: 280,
+  odoo_inventory: 280,
+  odoo_projects: 280,
+
+  gmail: 220,
+  google_calendar: 220,
+  google_drive: 220,
+  google_docs: 220,
+  google_sheets: 220,
+  google_slides: 220,
+  outlook_mail: 220,
+  outlook_calendar: 220,
+  microsoft_files: 220,
+  excel: 220,
+  teams: 220,
+  slack: 220,
+
   channel_actions: 220,
   visuals: 140,
   background_tools: 222,
   background_tasks: 222,
   workflows: 270,
-  projects: 205,
   text_to_speech: 28,
   computer_use: 200,
   video_generation: 300,
@@ -18,6 +39,9 @@ export const DRAWN_HUE: Readonly<Record<string, number>> = {
 
   monitor: 55,
   drafts: 36,
+  run_limits: 18,
+  require_verification: 140,
+  completion_check: 95,
 };
 
 /** Independent topic windows with a return path to the main conversation. */
@@ -319,16 +343,34 @@ const EXTERNAL_ACP =
   '<rect class="inr" x="151" y="44" width="32" height="41" rx="4"/>' +
   '<path class="igrid2" d="M158 55H176M158 64H172"/></svg>';
 
-/** A shared project folder with reference documents, separate from a terminal. */
-const PROJECTS =
+/** Run limits: a gauge standing on the base, its bar nearly full, with a stop above it. */
+const RUN_LIMITS =
   '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
   '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
   '<polygon class="ict" points="120,35 195,78 120,121 45,78"/>' +
-  '<path class="inl" d="M58 40H92L102 49H175V95H58Z"/>' +
-  '<g class="breathe"><rect class="int" x="88" y="22" width="46" height="59" rx="4"/>' +
-  '<path class="igrid2" d="M98 35H124M98 44H124M98 53H116"/></g>' +
-  '<path class="inr" d="M58 61H181L170 101H67Z"/>' +
-  '<path class="igrid2" d="M92 78H151M100 86H141"/>' +
+  '<rect class="inl" x="78" y="58" width="84" height="16" rx="4"/>' +
+  '<g class="breathe"><rect class="inr" x="82" y="62" width="62" height="8" rx="2"/></g>' +
+  '<path class="igrid2" d="M102 38H138M120 30V46"/>' +
+  "</svg>";
+
+/** Require verification: a slab with a ticked check line and the line it checks beneath. */
+const REQUIRE_VERIFICATION =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<polygon class="ict" points="120,35 195,78 120,121 45,78"/>' +
+  '<rect class="inl" x="78" y="58" width="84" height="16" rx="4"/>' +
+  '<g class="breathe"><path class="inr" d="M90 66l6 6 14-12" fill="none" stroke-width="4"/></g>' +
+  '<path class="igrid2" d="M118 66H152M100 86H141"/>' +
+  "</svg>";
+
+/** Completion check: a slab holding a checklist, its first line ticked. */
+const COMPLETION_CHECK =
+  '<svg viewBox="0 0 240 135" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' +
+  '<polygon class="ishb" points="120,46.5 195.7,90.2 120,133.8 44.3,90.2"/>' +
+  '<polygon class="ict" points="120,35 195,78 120,121 45,78"/>' +
+  '<rect class="inl" x="82" y="56" width="76" height="22" rx="4"/>' +
+  '<g class="breathe"><path class="inr" d="M92 66l4 4 8-8" fill="none" stroke-width="3"/></g>' +
+  '<path class="igrid2" d="M112 66H148M100 88H141"/>' +
   "</svg>";
 
 export const DRAWN_ART: Readonly<Record<string, string>> = {
@@ -338,12 +380,14 @@ export const DRAWN_ART: Readonly<Record<string, string>> = {
   background_tools: BACKGROUND_TOOLS,
   background_tasks: BACKGROUND_TASKS,
   workflows: WORKFLOWS,
-  projects: PROJECTS,
   monitor: MONITOR,
   text_to_speech: TEXT_TO_SPEECH,
   computer_use: COMPUTER_USE,
   video_generation: VIDEO_GENERATION,
   follow_ups: FOLLOW_UPS,
+  run_limits: RUN_LIMITS,
+  require_verification: REQUIRE_VERIFICATION,
+  completion_check: COMPLETION_CHECK,
   phone_calls: PHONE_CALLS,
   drafts: DRAFTS,
 };

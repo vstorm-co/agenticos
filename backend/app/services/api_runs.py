@@ -23,7 +23,9 @@ import hashlib
 import json
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from functools import partial
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -46,16 +48,16 @@ from app.db.models.background_job import BackgroundJob, JobStatus
 from app.db.session import get_db_context
 from app.repositories import agent_run_repo
 from app.repositories import background_job as background_job_repo
-from app.repositories import member as member_repo
 from app.repositories import user as user_repo
 from app.schemas.agent import AgentRunRequest, AgentRunResult, RunRequestRead, RunRequestStatus
 from app.services.agent_registry import AgentRegistryService
 from app.services.agent_runner import AgentRunnerService
 from app.services.api_key import ApiKeyService
 from app.services.attachments import load_attached_files
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.conversation import ConversationService
-from app.worker.jobs import RUN_AGENT, RunAgent
+from app.worker.jobs import RUN_AGENT, CommentReply, RunAgent
 
 _STATUS: dict[JobStatus, RunRequestStatus] = {
     "queued": "queued",
@@ -85,6 +87,17 @@ def scoped_key(ctx: AuthContext, idempotency_key: str) -> str:
     return hashlib.sha256(f"{ctx.subject_id}:{idempotency_key}".encode()).hexdigest()
 
 
+@dataclass(frozen=True)
+class AppRunOrigin:
+    """The App and the task an agent action is queued for (#3898)."""
+
+    artifact_id: UUID
+    task_id: UUID | None
+    submission_id: UUID | None = None
+    """The task submission the run is, recorded with it: only the latest sets the
+    task's status."""
+
+
 class ApiRunService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -96,8 +109,20 @@ class ApiRunService:
         request: AgentRunRequest,
         *,
         idempotency_key: str | None,
+        reply: CommentReply | None = None,
+        app: AppRunOrigin | None = None,
+        fingerprint: str | None = None,
+        quotes_others: bool = False,
     ) -> RunRequestRead:
         """Check what can be checked now, queue the run, and answer the request to poll.
+
+        With `reply` the run was asked from that record comment thread, where its
+        asker may post its answer. `app` is set by an App's agent action (#3898):
+        the run parks on its questions rather than asking nobody, and is recorded
+        as the App's and its task's. `fingerprint` replaces the request's own, for
+        a caller whose request carries per-attempt copies (`replayed`).
+        `quotes_others` says the prompt quotes what other people wrote, as a record
+        drafted into does; a comment `reply` always does.
 
         Raises:
             AlreadyExistsError: `idempotency_key` was used for a different request.
@@ -107,14 +132,12 @@ class ApiRunService:
             BadRequestError: The agent is archived or unpublished, or the
                 conversation was not opened over the API.
         """
-        fingerprint = digest(agent_id, request)
+        fingerprint = fingerprint or digest(agent_id, request)
         stored_key = None if idempotency_key is None else scoped_key(ctx, idempotency_key)
-        if stored_key is not None:
-            existing = await background_job_repo.get_by_idempotency_key(
-                self.db, organization_id=ctx.organization_id, idempotency_key=stored_key
-            )
-            if existing is not None:
-                return self._replay(existing, fingerprint)
+        if idempotency_key is not None:
+            replayed = await self.replayed(ctx, idempotency_key, fingerprint)
+            if replayed is not None:
+                return replayed
         # The agent before anything is queued: a run of an agent the caller may
         # not run, or that is archived or unpublished, is a refusal now rather than
         # a job that sits in the queue until a worker refuses it.
@@ -149,6 +172,12 @@ class ApiRunService:
                     project_execution_target=request.project_execution_target,
                     file_ids=[file.id for file in attached],
                     digest=fingerprint,
+                    reply=reply,
+                    artifact_id=None if app is None else app.artifact_id,
+                    app_task_id=None if app is None else app.task_id,
+                    app_submission_id=None if app is None else app.submission_id,
+                    parks_questions=app is not None,
+                    quotes_others=quotes_others,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -177,7 +206,7 @@ class ApiRunService:
         job = await background_job_repo.get(self.db, job_id)
         assert job is not None
         await self.db.refresh(job)
-        return self._read(job)
+        return self.read_request(job)
 
     async def get(self, ctx: AuthContext, request_id: UUID) -> RunRequestRead:
         """The caller's own run request, wherever it has got to.
@@ -190,7 +219,7 @@ class ApiRunService:
             raise NotFoundError(message="Run request not found", details={"id": str(request_id)})
         if RUN_AGENT.load(job.payload).user_id != ctx.subject_id:
             raise NotFoundError(message="Run request not found", details={"id": str(request_id)})
-        return self._read(job)
+        return self.read_request(job)
 
     async def run(self, job: RunAgent) -> AgentRunResult:
         """What the worker does with a queued request: the synchronous call, made now."""
@@ -202,6 +231,9 @@ class ApiRunService:
             self.db, [str(file_id) for file_id in job.file_ids], user_id=ctx.subject_id
         )
         runner = AgentRunnerService(self.db)
+        # As the synchronous call does: an agent with an `output_schema`
+        # answers with an object, which the request's result carries too.
+        structured: list[dict[str, Any]] = []
         output, run = await runner.execute(
             ctx,
             job.agent_id,
@@ -212,26 +244,42 @@ class ApiRunService:
             environment_id=job.environment_id,
             project_execution_target=job.project_execution_target,
             attachments=attachments,
+            structured=structured,
             reports_failure=True,
+            # Asked from a record comment: the prompt quotes the thread, which
+            # people with less access than the asker may have written.
+            quotes_others=job.quotes_others or job.reply is not None,
+            parks_questions=job.parks_questions,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})
                 if job.execution_token is not None
                 else None
             ),
         )
-        return AgentRunResult(
+        result = AgentRunResult(
             run_id=run.id,
             conversation_id=job.conversation_id,
             output=output,
+            structured=structured[0] if structured else None,
             status=run.status,
             cost_usd=run.cost_usd,
             cost_is_partial=run.cost_is_partial,
+            partial_reason=run.partial_reason,
             input_tokens=run.input_tokens,
             output_tokens=run.output_tokens,
             cache_read_tokens=run.cache_read_tokens,
             cache_write_tokens=run.cache_write_tokens,
             parked=await runner.parked_calls(ctx, run),
+            questions=await runner.parked_questions(ctx, run) if job.parks_questions else [],
         )
+        if job.app_task_id is not None:
+            # Function-local: the App's agent actions queue their runs through this service.
+            from app.services.app_agent_actions import settle_task
+
+            await settle_task(
+                self.db, job.organization_id, job.app_task_id, run.status, job.app_submission_id
+            )
+        return result
 
     @staticmethod
     @asynccontextmanager
@@ -279,20 +327,30 @@ class ApiRunService:
         """The asker's authority as it stands now, not as it stood when they asked."""
         if job.api_key_id is not None:
             return await keys.context_for_key(job.api_key_id, organization_id=job.organization_id)
-        membership = await member_repo.get_active(
-            self.db, organization_id=job.organization_id, user_id=job.user_id
-        )
         user = await user_repo.get_by_id(self.db, job.user_id)
-        if membership is None or user is None or not user.is_active:
+        ctx = await PrincipalService(self.db).for_deferred_member(
+            organization_id=job.organization_id, user_id=job.user_id
+        )
+        if ctx is None or user is None or not user.is_active:
             raise AuthenticationError(
                 message="The person who asked for this run can no longer run it"
             )
-        return AuthContext(
-            user_id=job.user_id,
-            organization_id=job.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
+        return ctx
+
+    async def replayed(
+        self, ctx: AuthContext, idempotency_key: str, fingerprint: str
+    ) -> RunRequestRead | None:
+        """The request `idempotency_key` already queued for `ctx`, if any.
+
+        Raises:
+            AlreadyExistsError: The key was used for a request of another fingerprint.
+        """
+        existing = await background_job_repo.get_by_idempotency_key(
+            self.db,
+            organization_id=ctx.organization_id,
+            idempotency_key=scoped_key(ctx, idempotency_key),
         )
+        return None if existing is None else self._replay(existing, fingerprint)
 
     def _replay(self, job: BackgroundJob, fingerprint: str) -> RunRequestRead:
         if job.kind != RUN_AGENT.kind or RUN_AGENT.load(job.payload).digest != fingerprint:
@@ -300,10 +358,11 @@ class ApiRunService:
                 message="This Idempotency-Key was already used for a different request",
                 details={"id": str(job.id)},
             )
-        return self._read(job)
+        return self.read_request(job)
 
     @staticmethod
-    def _read(job: BackgroundJob) -> RunRequestRead:
+    def read_request(job: BackgroundJob) -> RunRequestRead:
+        """A queued run request as its asker reads it."""
         payload = RUN_AGENT.load(job.payload)
         # An incorporated request did not start another run or produce a second answer.
         result = job.result

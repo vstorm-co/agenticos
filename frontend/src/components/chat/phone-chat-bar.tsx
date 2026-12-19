@@ -1,43 +1,78 @@
 "use client";
 
-import { Menu, MessagesSquare, SquarePen } from "lucide-react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { Menu, MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { useConversations } from "@/hooks";
 import { useUnreadNotificationCount } from "@/hooks/use-notifications";
+import { ROUND_CHROME } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 import { useChatSidebarStore, useSidebarStore } from "@/stores";
 
-const ROUND =
-  "bg-background/80 text-foreground pointer-events-auto inline-flex size-11 items-center justify-center rounded-full border border-foreground/[0.06] shadow-sm backdrop-blur-md [&_svg]:size-5";
+interface Slot {
+  element: HTMLElement | null;
+  set: (element: HTMLElement | null) => void;
+  title: string | null;
+  setTitle: (title: string | null) => void;
+}
+
+const PhoneChatBarSlot = createContext<Slot | null>(null);
+
+/** Lets the chat put its own ⋯ into the bar, beside the conversations. */
+export function PhoneChatBarProvider({ children }: { children: ReactNode }) {
+  const [element, set] = useState<HTMLElement | null>(null);
+  const [title, setTitle] = useState<string | null>(null);
+  return (
+    <PhoneChatBarSlot.Provider value={{ element, set, title, setTitle }}>
+      {children}
+    </PhoneChatBarSlot.Provider>
+  );
+}
+
+/** Names the open conversation in the phone's bar while the caller is mounted. */
+export function usePhoneChatBarTitle(title: string | null): void {
+  const setTitle = useContext(PhoneChatBarSlot)?.setTitle;
+  useEffect(() => {
+    if (!setTitle) return;
+    setTitle(title);
+    return () => setTitle(null);
+  }, [setTitle, title]);
+}
+
+/** Where the chat's ⋯ goes on a phone; null outside the chat page, or before the bar mounts. */
+export function usePhoneChatBarSlot(): HTMLElement | null {
+  return useContext(PhoneChatBarSlot)?.element ?? null;
+}
 
 /**
- * The chat's top on a phone: no bar, a few buttons floating over the
- * transcript as a messenger draws them - the menu on the left, and on the
- * right the conversations and a new chat (#2066, #2097).
+ * The chat's top on a phone: the menu on the left, the open conversation's
+ * title, and on the right one pill with the conversations and the chat's ⋯
+ * (#2066, #2097). A new chat is the list's own first action, so it is not
+ * repeated here.
  *
- * The page's own header steps aside on the chat (`MobileHeader`), so the
- * transcript has the whole height; what scrolls under the buttons fades into
- * the page behind them. The menu carries a dot while something in the inbox
- * is unread, since the bell is in the drawer it opens.
+ * The page's own header steps aside on the chat (`MobileHeader`). The bar has
+ * its own background (#3959 round 3): buttons floating over a fading transcript
+ * left the reader not knowing which chat was open. The menu carries a dot while
+ * something in the inbox is unread, since the bell is in the drawer it opens.
  */
 export function PhoneChatBar() {
   const t = useTranslations("nav");
-  const ts = useTranslations("chat.sidebar");
   const toggleMenu = useSidebarStore((state) => state.toggle);
   const openConversations = useChatSidebarStore((state) => state.open);
-  const { startNewChat } = useConversations();
   const unread = useUnreadNotificationCount();
+  const slot = useContext(PhoneChatBarSlot);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-30 md:hidden">
-      <div className="from-background via-background/85 absolute inset-x-0 top-0 h-20 bg-gradient-to-b to-transparent" />
-      <div className="relative flex items-center justify-between px-3 pt-2">
+    <div
+      data-phone-chat-top
+      className="bg-background border-border absolute inset-x-0 top-0 z-30 border-b md:hidden"
+    >
+      <div className="relative flex items-center justify-between gap-2 px-3 py-2">
         <button
           type="button"
           onClick={toggleMenu}
           aria-label={t("toggleMenu")}
-          className={cn(ROUND, "relative")}
+          className={cn(ROUND_CHROME, "relative")}
         >
           <Menu aria-hidden />
           {unread.count > 0 && (
@@ -47,18 +82,20 @@ export function PhoneChatBar() {
             />
           )}
         </button>
+        <p className="min-w-0 flex-1 truncate text-center text-sm font-medium">
+          {slot?.title ?? ""}
+        </p>
         <div
+          data-phone-chat-bar
           className={cn(
-            ROUND,
-            "h-auto w-auto gap-1 p-1 [&>button]:inline-flex [&>button]:size-11 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full",
+            ROUND_CHROME,
+            "[&_button]:text-foreground h-auto w-auto gap-1 p-1 [&_button]:inline-flex [&_button]:size-11 [&_button]:items-center [&_button]:justify-center [&_button]:rounded-full",
           )}
         >
           <button type="button" onClick={openConversations} aria-label={t("openConversations")}>
             <MessagesSquare aria-hidden />
           </button>
-          <button type="button" onClick={() => void startNewChat()} aria-label={ts("newChat")}>
-            <SquarePen aria-hidden />
-          </button>
+          <span ref={slot?.set} className="contents" />
         </div>
       </div>
     </div>

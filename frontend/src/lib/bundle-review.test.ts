@@ -97,13 +97,15 @@ it("offers destination pickers only for resource adapters implemented by the API
   for (const kind of [
     "agent",
     "workflow",
+    "app",
     "knowledge_base",
     "local_service",
+    "connected_account",
     "agent_version",
     "table",
   ])
     expect(supportsImportDestination(kind)).toBe(true);
-  for (const kind of ["app", "project", "channel_bot", "embedding_endpoint"])
+  for (const kind of ["project", "channel_bot", "embedding_endpoint"])
     expect(supportsImportDestination(kind)).toBe(false);
 });
 

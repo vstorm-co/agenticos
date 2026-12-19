@@ -21,6 +21,10 @@ vi.mock("@/hooks/use-console-experience", () => ({
     refetch: vi.fn(),
   }),
 }));
+// The editor offers the Administer preset only to someone holding org settings.
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => false, isLoading: false }),
+}));
 beforeEach(() => {
   owner.organizationId = "first";
   owner.userId = "one";
@@ -99,4 +103,15 @@ it("does not offer a personal navigation editor before policy is loaded", () => 
   owner.data = undefined;
   render(<ConsoleNavigationDialog sidebar />);
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("keeps the manual route into guided setup with the onboarding reminders", () => {
+  render(<ChatHomePreferences />);
+  const reminders = screen
+    .getByRole("heading", { name: "Setup reminders" })
+    .closest('[data-slot="settings-card"]');
+  expect(reminders).not.toBeNull();
+  const link = screen.getByRole("link", { name: "Open setup" });
+  expect(reminders).toContainElement(link);
+  expect(link).toHaveAttribute("href", "/onboarding");
 });

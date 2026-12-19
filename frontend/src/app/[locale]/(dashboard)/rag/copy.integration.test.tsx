@@ -41,6 +41,7 @@ vi.mock("next-intl", async (importOriginal) => {
     // The status badge reads the shared `ragStatus` namespace rather than
     // `pages.kb`, so marking only the page's own messages would leave its word
     // indistinguishable from one the component wrote itself.
+    audience: { ...en.audience, everyone: mark(en.audience.everyone) },
     ragStatus: Object.fromEntries(Object.entries(en.ragStatus).map(([key, m]) => [key, mark(m)])),
     pages: {
       ...en.pages,
@@ -93,6 +94,7 @@ const COLLECTION: KnowledgeBase = {
   description: "Everything HR keeps",
   collection_name: "org_handbook",
   scope: "org",
+  visibility: "org",
   is_default: true,
   ingestion_config: DEFAULT_INGESTION_CONFIG,
   embedding_model: "text-embedding-3-small",
@@ -217,10 +219,10 @@ beforeEach(() => {
 });
 
 describe("what a collection's own page says", () => {
-  it("takes its scope word and its default marker from the catalog", async () => {
+  it("labels the collection audience using the shared catalog", async () => {
     await mountDetail();
 
-    expect(screen.getByText(`${MARK}Organization · ${MARK}Default`)).toBeVisible();
+    expect(screen.getByLabelText(`${MARK}Everyone`)).toBeVisible();
   });
 
   it("takes a document's status badge from the catalog", async () => {
@@ -238,31 +240,28 @@ describe("what a collection's own page says", () => {
     expect(screen.getByText(new RegExp(`${MARK}12 chunks`))).toBeVisible();
   });
 
-  it("counts the table's own footer through a plural message", async () => {
+  it("gives the documents tab a localized count and a compact visible badge", async () => {
     await mountDetail();
 
-    expect(screen.getByText(new RegExp(`^${MARK}Showing 1 of 57 documents`))).toBeVisible();
+    const documents = screen.getByRole("tab", { name: `${MARK}Documents` });
+    expect(documents).toHaveAttribute("aria-description", `${MARK}57 documents`);
+    expect(documents).toHaveTextContent("57");
   });
 
-  it("offers the drag hint to a caller who may upload", async () => {
+  it("offers localized file actions to a caller who may upload", async () => {
     await mountDetail();
-
-    expect(screen.getByText(new RegExp(`${MARK}drag files anywhere to add$`))).toBeVisible();
+    expect(screen.getByRole("button", { name: `${MARK}Upload options` })).toBeVisible();
   });
 
-  it("tells a Viewer the count and not to drag files in", async () => {
-    // Every other write affordance here is already gated on `collections:edit`
-    // - Upload, Parse options, the delete menu, the per-row remove button, the
-    // empty state. The footer was copy rather than a control, so it was missed,
-    // and it instructed a Viewer to attempt something `handleFiles` returns
-    // straight back out of and the server would refuse besides.
+  it("tells a viewer the count without inviting uploads", async () => {
     caller.holds = [Perm.collectionsView];
-
     await mountDetail();
-
-    const footer = screen.getByText(`${MARK}Showing 1 of 57 documents`);
-    expect(footer).toBeVisible();
-    expect(footer).not.toHaveTextContent("drag files anywhere to add");
+    expect(screen.getByText("1–20 of 57")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Upload/ })).toBeNull();
+    fireEvent.dragEnter(screen.getByRole("heading", { name: "Handbook", level: 1 }), {
+      dataTransfer: { types: ["Files"], items: [{ kind: "file", type: "text/plain" }] },
+    });
+    expect(screen.queryByTestId("project-file-drop-overlay")).toBeNull();
   });
 
   it("takes a sync source's schedule from the catalog", async () => {
@@ -289,11 +288,17 @@ describe("what a collection's own page says", () => {
 
 describe("what the list of collections says", () => {
   it("takes a card's scope word from the catalog", async () => {
+    // Only a deployment-wide collection names its scope on the card: the
+    // audience chip already says personal or organization.
+    const served = vi.mocked(apiClient.get).getMockImplementation();
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path === "/kb" ? { items: [{ ...COLLECTION, scope: "app" }], total: 1 } : served?.(path),
+    );
     await act(async () => {
       render(<KBPage />, { wrapper });
     });
 
-    expect(await screen.findByText(`${MARK}Organization`)).toBeVisible();
+    expect(await screen.findByText(`${MARK}App-wide`)).toBeVisible();
   });
 
   it("draws the card's own class list rather than reading one out of the catalog", async () => {

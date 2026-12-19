@@ -25,9 +25,9 @@ export function WorkflowEditorLoading() {
         badges={<Skeleton className="h-6 w-28 rounded-full" />}
         actions={
           <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
-            <Skeleton className="touch:min-h-11 size-9 rounded-lg" />
-            <Skeleton className="touch:min-h-11 h-9 w-20 rounded-lg" />
-            <Skeleton className="touch:min-h-11 h-9 w-24 rounded-lg" />
+            <Skeleton className="touch:min-h-10 size-9 rounded-lg" />
+            <Skeleton className="touch:min-h-10 h-9 w-20 rounded-lg" />
+            <Skeleton className="touch:min-h-10 h-9 w-24 rounded-lg" />
           </div>
         }
       />

@@ -1,5 +1,5 @@
 ---
-source_sha: "54da4f204aeb"
+source_sha: "57e1e8a06c52"
 ---
 
 # Begriffe { #concepts }
@@ -316,9 +316,9 @@ genutzt_ einen unbeaufsichtigten Run von dem einer Person unterscheiden kann.
 Jedes Auslösen ist ein eigener Run in **Aktivität** (Aktivität), und seine Antworten sammeln sich
 in einer Run-Log-Unterhaltung, die der Trigger einmal eröffnet — sofort, sobald
 der Trigger angelegt ist, sodass er ein anklickbarer Eintrag ist, bevor er je
-ausgelöst hat. Ein Trigger kann außerdem jede Antwort in einem Teams-Channel oder
-Gruppenchat posten, in dem der Bot seiner Organisation ist
-([Microsoft Teams](channels.md#microsoft-teams)).
+ausgelöst hat. Ein Trigger kann außerdem jede Antwort vom Teams-Bot seines Agents
+in einem Team-Channel posten lassen oder in einem Gruppenchat, in dem die Person ist,
+die ihn erstellt hat ([Microsoft Teams](channels.md#microsoft-teams)).
 
 ### Zwei Arten auszulösen { #two-ways-to-fire }
 
@@ -406,6 +406,19 @@ Problemen filtert, sollte nicht durch korrekt arbeitende Plattform waten müssen
 | `loop_stopped`      | wiederholte nach einer Warnung dieselben Tool-Aufrufe und wurde [gestoppt](governance.md#step-limits)                                                                  |
 | `cancelled`         | wurde gestoppt: die Stopp-Schaltfläche im Composer, ein weggefallener Socket, eine von oben abgebrochene Delegation. Auf jeder Oberfläche, nicht nur der streamenden   |
 | `awaiting_approval` | ist auf einem Approval geparkt und ist **fortsetzbar** — sein Nachrichtenverlauf ist gespeichert, sodass die Entscheidung für die Unterhaltung gilt, zu der sie gehört |
+
+Ein Run mit dem Status `completed` kann trotzdem einen **Teilgrund** tragen:
+seine Antwort ist nicht alles, was verlangt wurde. Die Gründe, nach Vorrang:
+
+| Teilgrund | Der Run wurde abgeschlossen, aber |
+|---|---|
+| `request_limit` | er erreichte sein Schrittlimit und antwortete mit dem, was er hatte |
+| `tool_calls_limit` | er erreichte sein Tool-Aufruf-Budget und antwortete mit dem, was er hatte |
+| `goal_unmet` | die [Abschlussprüfung](reference/capabilities.md#completion-check) nahm die Antwort nie an |
+| `unverified` | die Antwort ist ungeprüft: die Änderungen wurden nicht getestet oder der Judge konnte nicht laufen |
+
+Die Konsole zeigt es als Badge **Partial**. Es ist eine Markierung auf einem
+abgeschlossenen Run, kein eigener Status.
 
 Ein Run, der _innerhalb einer Delegation_ parkt, speichert eine Ebene je Agent,
 jede mit ihrer eigenen Unterhaltung, sodass ein Approval den stehengebliebenen
@@ -541,6 +554,16 @@ wie jeder andere, gestreamt oder nicht. Sie trägt die Klasse der Ausnahme und n
 deren Meldung, denn ein Provider-SDK schreibt die fehlschlagende URL — und damit
 einen Schlüssel in ihrem Query-String — in diesen String.
 
+Eine Antwort, deren Stream **vor dem abschließenden Ereignis des Providers endete**,
+ist als `incomplete` markiert. Der Run arbeitet mit ihr, als wäre sie vollständig,
+und sein Status lautet abgeschlossen, daher zeigt sich eine abgeschnittene Antwort
+an dieser Markierung. Jeder Eintrag nennt außerdem den Anfrageschritt, den er
+beantwortet hat, und der wievielte Versuch er war. Hat ein Fallback oder eine
+Wiederholung den Schritt vorher versucht, listet der Eintrag diese Versuche auf —
+das Modell, ob er eine Ausnahme warf oder seine Antwort abgelehnt wurde, und die
+Klasse der Ausnahme — und eine Antwort, die ein späterer Versuch ersetzt hat, ist
+als `replaced` markiert.
+
 ---
 
 ## Drei weitere, weil sie leicht zu verwechseln sind { #three-more-because-they-are-easy-to-confuse }
@@ -639,6 +662,10 @@ Unterhalb des Inline-Spezialisten sitzt eine dritte Art: ein **dynamischer
 Spezialist**, zur Laufzeit vom Model erfunden unter
 [`allow_dynamic`](reference/capabilities.md#delegation).
 
+Der Auftrag, den das Modell für ihn schreibt, erreicht den Spezialisten als Bitte des
+Nutzers, unterhalb der eigenen Anweisungen der Plattform, nie als sein System-Prompt
+([Autorität von Anweisungen](security.md#instruction-authority)).
+
 Er ist ein Spezialist, der nicht einmal im Spec eines Elternteils steht, und er
 wird nirgends persistiert — einen aufzubewahren hieße, einen Agent zu
 veröffentlichen, und das Veröffentlichen ist die Handlung einer Person.
@@ -691,6 +718,19 @@ ist schlimmer als eine Ablehnung, weil niemand es erfährt.
 Bezahlt wird das im Builder, der jeden Pin mit dem vergleicht, was der Delegate
 jetzt veröffentlicht, und anbietet, ihn weiterzusetzen.
 
+Der Veröffentlichungsdialog zeigt die Agenten, die den zu veröffentlichenden
+Agenten gepinnt haben. Wählen Sie die Aufrufer aus, die zur neuen Version
+wechseln sollen. Das System veröffentlicht sie in derselben Transaktion erneut
+und setzt den Pin auch in ihren Entwürfen auf die neue Version. Aufrufer,
+die Sie nicht neu veröffentlichen dürfen, behalten ihren Pin. Aufrufer,
+die Sie nicht sehen dürfen, erscheinen nur als Anzahl.
+
+Über die API listet `GET /api/v1/agents/{agent_id}/callers` sie auf, und
+`update_callers` in `POST /api/v1/agents/{agent_id}/publish` nennt die, die
+mitgehen. Verweigert einer, wird nichts veröffentlicht. Ein Aufrufer, dessen
+Standard-Environment gepinnt ist, erhält eine neue Version, aber dieses
+Environment bleibt, wo es ist, wie bei jeder anderen Veröffentlichung.
+
 Siehe die [`subagents`-Capability](reference/capabilities.md#delegation) für die
 Obergrenzen und die Tools, und
 [Berechtigungen](permissions.md#delegation-is-not-a-privilege-boundary) dafür,
@@ -702,7 +742,7 @@ wer an was delegieren darf.
 
 Bewertung, Testfallgenerierung und Verbesserung verwenden im Code definierte Helfer. Ihre Konfiguration gehört zum Dataset; sie erscheinen nicht als erstellbare oder bearbeitbare Agenten im Katalog. Architect und AgenticOS-Assistenten bleiben gewöhnliche Produktagenten.
 
-**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `connections:manage`.
+**Bewertung** wählt Modell, Anweisungen, Kriterien und Bestehensgrenze. **Einstellungen** wählt Modelle und Anweisungen für Generierung und Verbesserung, mit derselben Modellauswahl und demselben Markdown-Editor wie Agent Builder. Die anfänglichen Anweisungen stammen aus dem Code. Änderungen benötigen `datasets:edit`, das Hinzufügen eines Modells auch `models:manage`.
 
 Generierungen, Autorenanfragen und Verbesserungssitzungen behalten Modell und Anweisungen ihres Starts. Änderungen gelten für spätere Aufgaben. Historische Helferidentitäten und veröffentlichte Versionen bleiben für Run-Zuordnung, Budgets und alte Pins gespeichert; sie belegen keine Benutzeragentenplätze.
 

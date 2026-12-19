@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.100.0"
+version = "1.128.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -9,6 +9,9 @@ authors = [
 ]
 
 dependencies = [
+    # IMAP connected accounts reuse Mirage's email protocol and MIME parser.
+    # Keep this pin aligned with the optional terminal backends below.
+    "mirage-ai[email]==0.1.0",
     # Uncapped on purpose. FastAPI, Pydantic AI, Logfire and genai-prices track
     # the newest release: this platform's whole subject matter moves at their
     # pace, and genai-prices in particular *is* the model price snapshot, so an
@@ -20,12 +23,12 @@ dependencies = [
     # is what makes the request's transaction commit before the response is sent
     # (#353), and an older FastAPI answers `TypeError` at import rather than
     # quietly reverting. CI exercises the version recorded in uv.lock.
-    "fastapi>=0.165.0",
+    "fastapi>=0.167.0",
     "uvicorn[standard]>=0.54.0",
     "pydantic[email]>=2.14.4",
     "pydantic-settings>=2.16.3",
     "python-multipart>=0.0.34",
-    "logfire[fastapi,asyncpg,redis,httpx]>=6.0.1",
+    "logfire[fastapi,asyncpg,redis,httpx]>=6.2.0",
     "sqlalchemy[asyncio]>=2.1.9",
     "asyncpg>=0.32.0",
     # Alembic's, not the application's. Every application URL is
@@ -45,6 +48,11 @@ dependencies = [
     # declared only in the `dev` group - so `uv sync --no-dev`, which is what the
     # image builds with, was relying on Starlette to pull it in.
     "anyio>=4.16.0",
+    # `zoneinfo` reads the system's zones first and falls back to this. The slim
+    # Debian trixie image ships `tzdata` without the legacy aliases (they moved
+    # to `tzdata-legacy`), so a browser's `Asia/Saigon` or `Asia/Calcutta` was
+    # refused as "not an IANA time zone". This package carries every alias.
+    "tzdata>=2025.2",
     "redis>=8.1.0",
     "aiosmtplib>=5.1.3",
     # Starlette's requirement for `SessionMiddleware`, which `main.py` adds for
@@ -58,9 +66,9 @@ dependencies = [
     # whatever is current, which is fine as long as the lock resolves to at least
     # as new: this group's bump once locked 2.30.0 while `main` already held
     # 2.31.0, and the image installs the lock verbatim (`uv sync --frozen`).
-    "pydantic-ai-slim[typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime]>=2.76.0",
-    "genai-prices>=0.2.5",
-    "pydantic-ai-slim[mcp]>=2.76.0",
+    "pydantic-ai-slim[openai,typesafe,openrouter,anthropic,google,duckduckgo,web-fetch,groq,mistral,cohere,huggingface,xai,openai-realtime,google-realtime,xai-realtime,elevenlabs-realtime,jsonschema]>=2.81.0",
+    "genai-prices>=0.3.0",
+    "pydantic-ai-slim[mcp]>=2.81.0",
     # The MCP SDK. Uncapped since #1820 moved the one path where our code and
     # the SDK exchange HTTP objects onto `httpx2`, which 2.0 migrated the whole
     # SDK to: `PinnedAsyncClient` (`app/core/pinned_http.py`) and the MCP OAuth
@@ -80,7 +88,10 @@ dependencies = [
     # search all build and send their own requests.
     "mcp>=2.3.0",
     # The platform's own MCP server and its OAuth endpoints (#2058, #2059).
-    "fastmcp>=4.2.6",
+    "fastmcp>=4.2.10",
+    # The code `fastmcp` wraps, declared so a dependency update moves both: the
+    # override in `[tool.uv]` replaces the exact pin that otherwise ties them.
+    "fastmcp-slim[client,server]>=4.2.10",
     # Wrapped by three capabilities: `guardrails` (the ready-made secret/PII
     # detectors and the input/output/tool guard edges), `planning` (the plan
     # store, tools and cache-safe tail reminder) and `compaction` (the
@@ -89,7 +100,7 @@ dependencies = [
     # freeze the detectors and the model registry they read. Every agent also
     # wraps RepairToolArguments, whose json-repair dependency is selected by
     # its capability extra in the 0.64 release.
-    "pydantic-ai-harness[code-mode,e2b,opensandbox,repair-tool-arguments]>=0.76.0",
+    "pydantic-ai-harness[boxd,code-mode,e2b,opensandbox,repair-tool-arguments]>=0.81.0",
     # The provider adapter uses SDK 1.2 retry and transport configuration explicitly.
     "opensandbox>=1.2.1,<2",
     "websockets>=17.4",
@@ -105,7 +116,7 @@ dependencies = [
     "python-docx>=1.1.0",
     "openpyxl>=3.1.0",
     "llama-cloud>=2.18.0",
-    "liteparse>=2.21.3",
+    "liteparse>=2.23.3",
     # `html.parse` reads markup with bs4's standard-library parser and picks
     # elements with soupsieve. Both already ship through `pydantic-ai-slim`'s
     # web-fetch extra; declared here so a release of it cannot drop them.
@@ -134,6 +145,9 @@ dependencies = [
     # Renders a Markdown artifact into the page it is served as. Already here
     # through `rich`; declared because `app/services/artifact.py` imports it.
     "markdown-it-py>=4.3.0",
+    # The footnote syntax for the Markdown block reader in
+    # `app/services/rag/_blocks.py`. Pure Python and depends only on markdown-it-py.
+    "mdit-py-plugins>=0.7.0,<0.8",
     "tqdm>=4.70.1",
     "tavily-python>=0.8.5",
     # Saved workflow checkpoints require the exact Monty version that wrote them.
@@ -142,7 +156,7 @@ dependencies = [
     # platform's three skills tools collapsed to one: the catalog is the model's
     # own capability list, `load_capability` opens a skill, and only
     # `read_skill_resource` survives as a tool (#1658).
-    "pydantic-ai-skills>=2.1.2",
+    "pydantic-ai-skills>=2.1.3",
     # `console` for the tools, `workspaces` for the workspace capabilities,
     # `remote` for the Files panel's archive client and `daytona` for Daytona
     # connections (the `daytona` package; the old `daytona-sdk` never imported).
@@ -232,7 +246,6 @@ dependencies = [
     # (RFC 8291) and the VAPID signature (RFC 8292) every push service demands.
     # MPL-2.0, reviewed in licenses/policy.toml.
     "pywebpush>=2",
-    "pydantic-ai-otari>=0.1.0,<0.2",
     "pyotp>=2.9,<3",
 ]
 
@@ -409,6 +422,7 @@ DEP002 = [
     "greenlet",         # SQLAlchemy's async bridge
     "itsdangerous",     # Starlette signs `SessionMiddleware` cookies with it
     "aiohttp",          # `slack_sdk.socket_mode.aiohttp` imports it; nothing here does
+    "tzdata",           # `zoneinfo`'s fallback for zones the image's own tzdata lacks
 ]
 
 [tool.ruff]
@@ -417,7 +431,7 @@ line-length = 100
 # These run on the runner's own `python3` (3.12), before any toolchain is
 # installed - CI's first job, and the dependency-graph submission - so they keep
 # to syntax that interpreter parses.
-per-file-target-version = { "../deploy/updater/*.py" = "py312", "../scripts/ci_changed_scope.py" = "py312", "../scripts/dependency_snapshot.py" = "py312" }
+per-file-target-version = { "../deploy/updater/*.py" = "py312", "../scripts/ci_changed_scope.py" = "py312", "../scripts/dependency_snapshot.py" = "py312", "../scripts/app_store_submit.py" = "py312" }
 
 [tool.ruff.lint]
 # Dotless i is a distinct Turkish letter used in localized messages.
@@ -495,7 +509,7 @@ ignore = [
 "../loadtest/**" = ["T201"]
 # The retrieval evaluation is the same kind of console tool: it prints its progress
 # and the report a run produces, and nothing under `app/` imports it.
-"../evals/**" = ["T201"]
+"../evals/**" = ["T201", "S311", "RUF001"]  # reports print; synthetic data: seeded random, any script
 # Postgres cannot parameterise an identifier, so a table name must be
 # interpolated. `_validate_collection_name` rejects anything but
 # [a-zA-Z0-9_] before it reaches a query, and every *value* is bound. This is
@@ -664,6 +678,7 @@ include = [
     "app/commands/invite_members.py",
     "app/commands/data_protection.py",
     "app/commands/mcp_audit.py",
+    "app/commands/mcp_approvals.py",
     "app/commands/skill_checks.py",
     "app/core/permissions.py",
     "app/core/platform_tool_policy.py",
@@ -701,6 +716,11 @@ include = [
     "app/services/rag/web_page.py",
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
+    "app/services/rag/connectors/slack.py",
+    "app/services/rag/connectors/odoo.py",
+    "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -715,6 +735,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -725,20 +746,34 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
+    "app/services/api_key_policy.py",
+    "app/services/approval_policy.py",
+    "app/services/collection_policy.py",
+    "app/services/member_directory.py",
+    "app/services/membership_policy.py",
+    "app/services/notification_content_policy.py",
+    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
+    "app/services/workspace_upload.py",
+    "app/services/rag/activity.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
+    "app/services/conversation_mentions.py",
     "app/services/agent_environment.py",
     "app/services/agent_exposure.py",
     # What the model is actually told about each tool, read off the built
@@ -761,13 +796,20 @@ include = [
     "app/services/agent_defaults.py",
     "app/services/shipped_agents.py",
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -790,6 +832,7 @@ include = [
     "app/services/sandbox_connection.py",
     "app/services/sandbox_runtimes.py",
     "app/services/run_project_workspace.py",
+    "app/services/run_state.py",
     "app/schemas/project_filesystem.py",
     "app/schemas/project_filesystem_authority.py",
     "app/repositories/project_filesystem.py",
@@ -829,14 +872,24 @@ include = [
     "app/services/skill_workspace.py",
     "app/services/channels/attachments.py",
     "app/services/channels/sms_media.py",
+    "app/services/channels/sms_setup.py",
     "app/services/channels/dedupe.py",
     "app/services/channels/stream_lease.py",
     "app/services/channels/feedback.py",
+    "app/services/channels/i18n.py",
     "app/services/channels/membership.py",
     "app/services/channels/mentions.py",
     "app/services/channels/observation.py",
     "app/schemas/channel_observer.py",
     "app/db/models/channel_observation.py",
+    "app/services/channels/public_line.py",
+    "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
+    "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
     "app/services/channels/prompts.py",
@@ -850,11 +903,18 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
+    "app/services/channels/teams_card.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
+    "app/services/channels/whatsapp_format.py",
+    "app/services/channels/whatsapp_interactive.py",
+    "app/services/channels/whatsapp_payload.py",
+    "app/services/channels/whatsapp_templates.py",
+    "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     "app/repositories/channel_prompt.py",
@@ -866,6 +926,9 @@ include = [
     "app/services/embed_voice_js.py",
     "app/services/embedding_resolution.py",
     "app/services/approvals.py",
+    "app/services/operator_plan.py",
+    "app/services/plan_coordinator.py",
+    "app/schemas/operator_plan.py",
     "app/services/audit.py",
     "app/services/impersonation.py",
     "app/services/ws_auth.py",
@@ -887,6 +950,13 @@ include = [
     "app/services/ingestion_config.py",
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -907,15 +977,20 @@ include = [
     "app/api/routes/v1/admin_announcements.py",
     "app/services/mcp_catalog.py",
     "app/services/portal_catalog.py",
+    "app/core/mail_credential.py",
+    "app/core/odoo_credential.py",
+    "app/services/integrations/**",
     "app/services/portals/__init__.py",
     "app/services/portals/base.py",
     "app/services/portals/exceptions.py",
     "app/services/portals/github.py",
     "app/services/portals/github_app.py",
+    "app/services/portals/github_app_manifest.py",
     "app/services/portals/_api.py",
     "app/services/portals/_calendar.py",
     "app/services/portals/_files.py",
     "app/services/portals/github_oauth.py",
+    "app/services/sign_in_identity.py",
     "app/services/portals/google_calendar.py",
     "app/services/portals/google_drive.py",
     "app/services/portals/mail_auth.py",
@@ -941,6 +1016,9 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
+    "app/worker/tasks/dropbox_tasks.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -948,8 +1026,10 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
+    "app/services/mcp_approval_upgrade.py",
     "app/services/speech_to_text.py",
     "app/services/speech_to_text_settings.py",
     "app/services/realtime_models.py",
@@ -987,6 +1067,44 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # The web links, warnings and highlights in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_marks.py",
+    # A tagged PDF's headings and figure alt text, for a page LiteParse read.
+    "app/services/rag/_liteparse_tags.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
+    # Running headers and footers: the shared rule, and LiteParse's side of it.
+    "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
+    # Drawn figures and picture groups on a page LiteParse read, and their labels.
+    "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
+    # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
+    "app/services/rag/_structure.py",
+    # Which link addresses reach a document's indexed text.
+    "app/services/rag/_links.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -997,6 +1115,9 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/db/models/custom_role.py",
+    "app/schemas/custom_role.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -1010,13 +1131,18 @@ include = [
     "app/repositories/agent_environment.py",
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
+    "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
+    "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
+    "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",
@@ -1074,6 +1200,10 @@ include = [
     "app/services/dataset.py",
     "app/services/dataset_files.py",
     "app/api/routes/v1/datasets.py",
+    "app/db/models/run_outcome.py",
+    "app/schemas/run_outcome.py",
+    "app/repositories/run_outcome.py",
+    "app/services/run_outcome.py",
     "app/db/models/knowledge_gap.py",
     "app/schemas/knowledge_gap.py",
     "app/db/models/skill_usage.py",
@@ -1125,6 +1255,14 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/public_app.py",
+    "app/services/app_agent_actions.py",
+    "app/db/models/app_task.py",
+    "app/schemas/app_task.py",
+    "app/repositories/app_task.py",
+    "app/services/app_task.py",
+    "app/api/routes/v1/app_tasks.py",
+    "app/worker/tasks/app_task_tasks.py",
     "app/services/artifact_bindings.py",
     "app/services/artifact_log_bindings.py",
     "app/services/artifact_consent.py",
@@ -1160,6 +1298,12 @@ include = [
     # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
+    # Whether an account with an unconfirmed address may use the deployment.
+    "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -1183,6 +1327,8 @@ include = [
     "app/services/platform_mcp/_disclosure.py",
     "app/services/platform_mcp/_details.py",
     "app/services/platform_mcp/_administration.py",
+    "app/services/platform_mcp/_operator.py",
+    "app/services/platform_mcp/_projects.py",
     "app/services/solution.py",
     "app/repositories/solution_installation.py",
     "app/schemas/change_event.py",
@@ -1212,7 +1358,14 @@ include = [
     "app/services/memory/_claims.py",
     "app/services/memory/_runtime.py",
     "app/services/memory/extraction.py",
+    "app/services/memory/corrections.py",
+    "app/schemas/draft_correction.py",
     "app/services/memory/facade.py",
+    "app/services/memory_access.py",
+    "app/services/memory_inbox.py",
+    "app/services/memory_inbox_policy.py",
+    "app/services/memory/workflow.py",
+    "app/services/memory/sources.py",
     "app/services/primary_conversation.py",
     "app/services/screened_replay.py",
     "app/services/outcome.py",
@@ -1251,12 +1404,11 @@ include = [
     "app/services/routine_sources.py",
     "app/services/channel_actions.py",
     "app/schemas/routine_sources.py",
-    "app/services/routine_actions.py",
-    "app/schemas/routine_actions.py",
+    "app/services/routine_access.py",
+    "app/schemas/routine_access.py",
     "app/services/routine_readiness.py",
     "app/schemas/routine_readiness.py",
-    "app/services/routine_tools.py",
-    "app/schemas/routine_tools.py",
+    "app/schemas/routine_tool_keys.py",
     "app/services/routine_delivery.py",
     "app/repositories/routine_delivery.py",
     "app/api/routes/v1/memory.py",
@@ -1313,6 +1465,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",
@@ -1380,6 +1534,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a
@@ -1448,6 +1603,13 @@ include = [
     # that skipped one would overwrite or leak a tenant's rows silently (#1782).
     "app/db/models/virtual_table.py",
     "app/repositories/virtual_table.py",
+    "app/repositories/table_home.py",
+    "app/db/models/table_column_fill.py",
+    "app/repositories/table_column_fill.py",
+    "app/worker/tasks/table_fill_tasks.py",
+    "app/db/models/table_import.py",
+    "app/repositories/table_import.py",
+    "app/worker/tasks/table_import_tasks.py",
     "app/schemas/virtual_table.py",
     "app/services/virtual_tables/**",
     "app/api/routes/v1/virtual_tables.py",
@@ -1581,6 +1743,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -1597,6 +1762,7 @@ include = [
     "app/services/watch_presets.py",
     "app/repositories/watch.py",
     "app/api/routes/v1/me_watches.py",
+    "app/api/routes/v1/me_agenda.py",
     # How much of a run's input is tool output sent again.
     "app/repositories/tool_output_report.py",
     "app/services/tool_output_report.py",
@@ -1687,6 +1853,7 @@ include = [
     "app/commands/invite_members.py",
     "app/commands/data_protection.py",
     "app/commands/mcp_audit.py",
+    "app/commands/mcp_approvals.py",
     "app/commands/skill_checks.py",
     "app/core/permissions.py",
     "app/core/platform_tool_policy.py",
@@ -1724,6 +1891,11 @@ include = [
     "app/services/rag/web_page.py",
     # Which host is sent the Entra app's secret, its Graph token or neither.
     "app/services/rag/connectors/sharepoint.py",
+    "app/services/rag/connectors/slack.py",
+    "app/services/rag/connectors/odoo.py",
+    "app/services/rag/connectors/_http.py",
+    # Which host is sent the app's refresh token and the access token it mints.
+    "app/services/rag/connectors/dropbox.py",
     # The query strings a knowledge search runs, and the one place an expansion
     # failure is allowed to fall back to the plain query (#1649).
     "app/services/rag/query_analysis.py",
@@ -1738,6 +1910,7 @@ include = [
     # the wire and one place that builds it - the module reads `loc` and `msg`
     # and nothing else, which is what keeps a caller's own submission out of a
     # response body a fifth call site would otherwise hand it (#882).
+    "app/core/event_prompt.py",
     "app/core/field_errors.py",
     "app/core/phone.py",
     "app/core/redaction.py",
@@ -1748,20 +1921,34 @@ include = [
     # Which tables alembic owns and which the vector store makes at runtime. It is
     # two statements, and one of them decides whether `db-check` reports real drift.
     "app/db/vector_tables.py",
+    "app/db/chat_json.py",
     # Which explicit `null` on an update may reach a row. It is one function and
     # it stands between a legal request and a 500 naming a database constraint
     # (#637), which is the kind of thing a branch that never runs is exactly how
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
+    "app/services/api_key_policy.py",
+    "app/services/approval_policy.py",
+    "app/services/collection_policy.py",
+    "app/services/member_directory.py",
+    "app/services/membership_policy.py",
+    "app/services/notification_content_policy.py",
+    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
     # held to rather than reporting it.
     "app/services/rate_limit.py",
     "app/services/agent_chat.py",
+    "app/services/file_limits.py",
+    "app/services/workspace_upload.py",
+    "app/services/rag/activity.py",
     "app/services/follow_ups.py",
     "app/services/mentions.py",
+    "app/services/conversation_mentions.py",
     "app/services/agent_environment.py",
     "app/services/agent_exposure.py",
     # What the model is actually told about each tool, read off the built
@@ -1787,13 +1974,20 @@ include = [
     # every frame it accepts. It sat outside both gates while `use-chat.ts`
     # switched on its names, which is the drift #144 describes.
     "app/services/agent_session.py",
+    "app/services/chat_participants.py",
     # The turn loop itself, shared by the dashboard chat and the embedded
     # widget since #634. One frame vocabulary for both sockets, and the sink a
     # public surface filters at - so a toggle that fails open sends an agent's
     # reasoning to a stranger.
     "app/services/run_stream.py",
+    "app/services/tool_visibility.py",
     "app/services/run_reaper.py",
     "app/services/run_heartbeat.py",
+    # Agent presence: a person's agents and what each is doing for them now.
+    "app/core/run_progress.py",
+    "app/services/agent_presence.py",
+    "app/repositories/agent_presence.py",
+    "app/schemas/agent_presence.py",
     "app/repositories/agent_workspace.py",
     "app/repositories/service_connection.py",
     "app/repositories/sandbox_connection.py",
@@ -1816,6 +2010,7 @@ include = [
     "app/services/sandbox_connection.py",
     "app/services/sandbox_runtimes.py",
     "app/services/run_project_workspace.py",
+    "app/services/run_state.py",
     "app/schemas/project_filesystem.py",
     "app/schemas/project_filesystem_authority.py",
     "app/repositories/project_filesystem.py",
@@ -1855,14 +2050,24 @@ include = [
     "app/services/skill_workspace.py",
     "app/services/channels/attachments.py",
     "app/services/channels/sms_media.py",
+    "app/services/channels/sms_setup.py",
     "app/services/channels/dedupe.py",
     "app/services/channels/stream_lease.py",
     "app/services/channels/feedback.py",
+    "app/services/channels/i18n.py",
     "app/services/channels/membership.py",
     "app/services/channels/mentions.py",
     "app/services/channels/observation.py",
     "app/schemas/channel_observer.py",
     "app/db/models/channel_observation.py",
+    "app/services/channels/public_line.py",
+    "app/services/channel_binding_requests.py",
+    # Reporting messages, blocking members, consent to AI processing (App Review).
+    "app/services/content_reports.py",
+    "app/schemas/content_report.py",
+    "app/db/models/content_report.py",
+    "app/api/routes/v1/content_reports.py",
+    "app/services/channels/whatsapp_erasure.py",
     # Approvals and questions offered as buttons in a chat, and the Slack app
     # around the bot (#2064, #2067, #2068).
     "app/services/channels/prompts.py",
@@ -1876,11 +2081,18 @@ include = [
     "app/services/channels/routine_answer.py",
     "app/services/channels/continuation.py",
     "app/services/parked_runs.py",
+    "app/services/web_chat_continuation.py",
     "app/services/channels/slack_answer.py",
     "app/services/channels/slack_app.py",
     "app/services/channels/slack_manifest.py",
+    "app/services/channels/teams_card.py",
     "app/services/channels/telegram_format.py",
     "app/services/channels/telegram_press.py",
+    "app/services/channels/whatsapp_format.py",
+    "app/services/channels/whatsapp_interactive.py",
+    "app/services/channels/whatsapp_payload.py",
+    "app/services/channels/whatsapp_templates.py",
+    "app/services/channels/whatsapp_window.py",
     # What the Discord adapter says and reads, without the I/O (#2079).
     "app/services/channels/discord_protocol.py",
     "app/repositories/channel_prompt.py",
@@ -1896,6 +2108,9 @@ include = [
     "app/services/embed_voice_js.py",
     "app/services/embedding_resolution.py",
     "app/services/approvals.py",
+    "app/services/operator_plan.py",
+    "app/services/plan_coordinator.py",
+    "app/schemas/operator_plan.py",
     # The read half of the audit trail. `audit:read` is the only way to see who
     # did what in an organization, and the scope is the whole point of the
     # service: one wrong argument here would show another tenant's actions.
@@ -1943,6 +2158,13 @@ include = [
     # the same judgement the vault and the exception handlers are held to.
     "app/services/rag/failures.py",
     "app/services/rag/docling.py",
+    # The other document parsers a collection or a chat may send a file to (#3986),
+    # and the reading of chat attachments they serve: what leaves for a third-party
+    # server, and what a turn waits on.
+    "app/services/rag/parser_errors.py",
+    "app/services/rag/vision.py",
+    "app/services/rag/markdown_http.py",
+    "app/services/attachment_reading.py",
     "app/services/rag_scratch.py",
     # Who hears that a run stopped on its budget or parked on an approval. The
     # emails are the only signal for a run nobody was watching — a Slack
@@ -1963,15 +2185,20 @@ include = [
     "app/api/routes/v1/admin_announcements.py",
     "app/services/mcp_catalog.py",
     "app/services/portal_catalog.py",
+    "app/core/mail_credential.py",
+    "app/core/odoo_credential.py",
+    "app/services/integrations/**",
     "app/services/portals/__init__.py",
     "app/services/portals/base.py",
     "app/services/portals/exceptions.py",
     "app/services/portals/github.py",
     "app/services/portals/github_app.py",
+    "app/services/portals/github_app_manifest.py",
     "app/services/portals/_api.py",
     "app/services/portals/_calendar.py",
     "app/services/portals/_files.py",
     "app/services/portals/github_oauth.py",
+    "app/services/sign_in_identity.py",
     "app/services/portals/google_calendar.py",
     "app/services/portals/google_drive.py",
     "app/services/portals/mail_auth.py",
@@ -1997,6 +2224,9 @@ include = [
     "app/services/bedrock_models.py",
     "app/services/openai_codex.py",
     "app/services/chatgpt_plan.py",
+    "app/services/dropbox_oauth.py",
+    "app/services/dropbox_authorization.py",
+    "app/worker/tasks/dropbox_tasks.py",
     "app/services/runtime_tool_approvals.py",
     "app/repositories/chatgpt_registration.py",
     # Same shape and the same reason as `image_models`: what a picker offers is
@@ -2004,8 +2234,10 @@ include = [
     # reach, and an entry that quietly stops being offered - or starts being
     # offered and fails on the first voice note - is invisible without a test.
     "app/services/mcp_listing.py",
+    "app/services/mcp_policy.py",
     "app/services/mcp_registry.py",
     "app/services/mcp_audit.py",
+    "app/services/mcp_approval_upgrade.py",
     "app/services/speech_to_text.py",
     "app/services/speech_to_text_settings.py",
     "app/services/realtime_models.py",
@@ -2043,6 +2275,44 @@ include = [
     # this module decided to store - so it is held to the bar the code it
     # replaced never was.
     "app/services/rag/_splitters.py",
+    # The block reader the structured chunking strategy walks: where each
+    # heading, table, list and code block starts and ends in a page.
+    "app/services/rag/_blocks.py",
+    # The text a chunk is embedded and keyword-scored as: link addresses left out.
+    "app/services/rag/_embedding_text.py",
+    # The structured chunking strategy: packs whole blocks into chunks and cuts an
+    # oversized one along its rows, items or lines.
+    "app/services/rag/_structured.py",
+    # Boxes on a page: the PDF readers' shared measure of where things sit.
+    "app/services/rag/_geometry.py",
+    # Where a picture's description sits in a page and the line that carries it.
+    "app/services/rag/_pictures.py",
+    # Where LiteParse's and Docling's pictures sit in a page, as tokens.
+    "app/services/rag/_liteparse_pictures.py",
+    # The web links, warnings and highlights in a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_marks.py",
+    # A tagged PDF's headings and figure alt text, for a page LiteParse read.
+    "app/services/rag/_liteparse_tags.py",
+    # The line breaks in the table cells of a page LiteParse wrote as markdown.
+    "app/services/rag/_liteparse_tables.py",
+    # Running headers and footers: the shared rule, and LiteParse's side of it.
+    "app/services/rag/_running_text.py",
+    # Drawn figures: which vector drawings on a page are figures, and their labels.
+    "app/services/rag/_figures.py",
+    # Which raster pictures a PyMuPDF page shows, as stored or rendered.
+    "app/services/rag/_picture_regions.py",
+    # Drawn figures and picture groups on a page LiteParse read, and their labels.
+    "app/services/rag/_liteparse_figures.py",
+    # A PyMuPDF page's text blocks: Symbol fonts, headings, emphasis, bullets, footnotes.
+    "app/services/rag/_text_layer.py",
+    # A PyMuPDF page's blocks in reading order when the file draws them in another.
+    "app/services/rag/_stream_order.py",
+    # A tagged PDF's structure tree as PyMuPDF reads it: headings, figures' alt text.
+    "app/services/rag/_structure.py",
+    # Which link addresses reach a document's indexed text.
+    "app/services/rag/_links.py",
+    # A PDF original's pages, measured and drawn for the upload preview.
+    "app/services/rag/page_render.py",
     # The retrieval filter contract (FA-039): the narrowing-only business
     # filters, the server-trusted tenant/authorization scope, and their
     # composition. Trust-boundary validation, gated where the rest of the RAG
@@ -2053,6 +2323,9 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/db/models/custom_role.py",
+    "app/schemas/custom_role.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -2066,13 +2339,18 @@ include = [
     "app/repositories/agent_environment.py",
     "app/repositories/agent_exposure.py",
     "app/repositories/channel_observation.py",
+    "app/repositories/channel_binding_request.py",
+    "app/repositories/content_report.py",
+    "app/repositories/customer_erasure.py",
     "app/repositories/agent_trigger.py",
     "app/repositories/ingestion_spend.py",
+    "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",
@@ -2130,6 +2408,10 @@ include = [
     "app/services/dataset.py",
     "app/services/dataset_files.py",
     "app/api/routes/v1/datasets.py",
+    "app/db/models/run_outcome.py",
+    "app/schemas/run_outcome.py",
+    "app/repositories/run_outcome.py",
+    "app/services/run_outcome.py",
     "app/db/models/knowledge_gap.py",
     "app/schemas/knowledge_gap.py",
     "app/db/models/skill_usage.py",
@@ -2181,6 +2463,14 @@ include = [
     "app/repositories/artifact_share_request.py",
     "app/services/artifact.py",
     "app/services/artifact_actions.py",
+    "app/services/public_app.py",
+    "app/services/app_agent_actions.py",
+    "app/db/models/app_task.py",
+    "app/schemas/app_task.py",
+    "app/repositories/app_task.py",
+    "app/services/app_task.py",
+    "app/api/routes/v1/app_tasks.py",
+    "app/worker/tasks/app_task_tasks.py",
     "app/services/artifact_bindings.py",
     "app/services/artifact_log_bindings.py",
     "app/services/artifact_consent.py",
@@ -2216,6 +2506,12 @@ include = [
     # account-settings action, independently of password recovery.
     "app/schemas/credential_revocation.py",
     "app/services/credential_revocation.py",
+    # Whether an account with an unconfirmed address may use the deployment.
+    "app/services/email_confirmation.py",
+    # What an account set up before its address was confirmed, paused for its owner.
+    "app/repositories/pre_confirmation.py",
+    "app/schemas/pre_confirmation.py",
+    "app/services/pre_confirmation.py",
     # A phone signed in from a QR the console shows: single-use, a minute, and the
     # session opened only when the phone redeems it (#2097).
     "app/services/device_pairing.py",
@@ -2239,6 +2535,8 @@ include = [
     "app/services/platform_mcp/_disclosure.py",
     "app/services/platform_mcp/_details.py",
     "app/services/platform_mcp/_administration.py",
+    "app/services/platform_mcp/_operator.py",
+    "app/services/platform_mcp/_projects.py",
     "app/services/solution.py",
     "app/repositories/solution_installation.py",
     "app/schemas/change_event.py",
@@ -2268,7 +2566,14 @@ include = [
     "app/services/memory/_claims.py",
     "app/services/memory/_runtime.py",
     "app/services/memory/extraction.py",
+    "app/services/memory/corrections.py",
+    "app/schemas/draft_correction.py",
     "app/services/memory/facade.py",
+    "app/services/memory_access.py",
+    "app/services/memory_inbox.py",
+    "app/services/memory_inbox_policy.py",
+    "app/services/memory/workflow.py",
+    "app/services/memory/sources.py",
     "app/services/primary_conversation.py",
     "app/services/screened_replay.py",
     "app/services/outcome.py",
@@ -2307,12 +2612,11 @@ include = [
     "app/services/routine_sources.py",
     "app/services/channel_actions.py",
     "app/schemas/routine_sources.py",
-    "app/services/routine_actions.py",
-    "app/schemas/routine_actions.py",
+    "app/services/routine_access.py",
+    "app/schemas/routine_access.py",
     "app/services/routine_readiness.py",
     "app/schemas/routine_readiness.py",
-    "app/services/routine_tools.py",
-    "app/schemas/routine_tools.py",
+    "app/schemas/routine_tool_keys.py",
     "app/services/routine_delivery.py",
     "app/repositories/routine_delivery.py",
     "app/api/routes/v1/memory.py",
@@ -2369,6 +2673,8 @@ include = [
     "app/repositories/skill_improvement.py",
     "app/schemas/skill_improvement.py",
     "app/services/skill_improvement.py",
+    "app/services/skill_improvement_search.py",
+    "app/services/skill_search_access.py",
     "app/api/routes/v1/skill_improvements.py",
     "app/worker/tasks/skill_check_tasks.py",
     "app/db/models/context_proposal.py",
@@ -2436,6 +2742,7 @@ include = [
     "app/services/embed_generated_media.py",
     "app/api/routes/v1/embed_generated_media.py",
     "app/worker/tasks/generated_media_tasks.py",
+    "app/worker/tasks/chat_file_tasks.py",
     # What this deployment calls itself, who may register, and whether it is open
     # at all. The identity half is cosmetic; the other two are refusals - a sign-up
     # policy applied on the only unauthenticated paths that mint an account, and a
@@ -2504,6 +2811,13 @@ include = [
     # that skipped one would overwrite or leak a tenant's rows silently (#1782).
     "app/db/models/virtual_table.py",
     "app/repositories/virtual_table.py",
+    "app/repositories/table_home.py",
+    "app/db/models/table_column_fill.py",
+    "app/repositories/table_column_fill.py",
+    "app/worker/tasks/table_fill_tasks.py",
+    "app/db/models/table_import.py",
+    "app/repositories/table_import.py",
+    "app/worker/tasks/table_import_tasks.py",
     "app/schemas/virtual_table.py",
     "app/services/virtual_tables/**",
     "app/api/routes/v1/virtual_tables.py",
@@ -2637,6 +2951,9 @@ include = [
     # background jobs, and the suggestions it leaves them (#2301).
     "app/services/proactive/**",
     "app/repositories/personal_context.py",
+    "app/repositories/rag_image_description.py",
+    "app/repositories/rag_document_picture.py",
+    "app/db/models/rag_document_picture.py",
     "app/db/models/personal_context.py",
     "app/schemas/personal_context.py",
     "app/services/suggestions.py",
@@ -2653,6 +2970,7 @@ include = [
     "app/services/watch_presets.py",
     "app/repositories/watch.py",
     "app/api/routes/v1/me_watches.py",
+    "app/api/routes/v1/me_agenda.py",
     # How much of a run's input is tool output sent again.
     "app/repositories/tool_output_report.py",
     "app/services/tool_output_report.py",
@@ -2697,4 +3015,17 @@ constraint-dependencies = ["opentelemetry-api>=1.45.2"]
 # CVE-2026-113725 only from 21.14.7, which needs packaging 26.3 - so the cap
 # held a known advisory in the lock. xai-sdk reads versions with packaging's
 # stable API; the xAI realtime tests exercise it. Drop this once xai-sdk allows 26.
-override-dependencies = ["pydantic[email]>=2.14.4", "packaging>=26.3"]
+#
+# pydantic-ai-slim from 2.78 caps fastmcp-slim below 4.2.6, where a dropped
+# kept-alive stdio client leaks its server process. Every MCP server here is
+# reached over HTTP, so the leak cannot occur, and the cap would hold Pydantic AI
+# at 2.77 or our own MCP server below 4.2.6. Both extras, because an override
+# replaces fastmcp's own exact pin on fastmcp-slim too, which also means the lock
+# no longer moves fastmcp-slim with fastmcp: upgrade both packages together.
+# tests/test_fastmcp_override.py refuses a stdio transport, fails when the two
+# versions part, and fails once slim drops the cap; remove this then.
+override-dependencies = [
+    "pydantic[email]>=2.14.4",
+    "packaging>=26.3",
+    "fastmcp-slim[client,server]>=4.2.10",
+]

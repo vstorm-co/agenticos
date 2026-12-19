@@ -7,6 +7,7 @@ from app.workflows.nodes.ai_prompt._handler import (
     AiPromptConfig,
     AiPromptInput,
     AiPromptOutput,
+    check_config,
     check_resources,
     handle,
 )
@@ -33,5 +34,6 @@ register(
         handler=handle,
         spends_budget=True,
         resource_check=check_resources,
+        config_check=check_config,
     )
 )

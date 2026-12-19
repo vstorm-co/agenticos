@@ -1,9 +1,8 @@
 """Signing somebody in through an identity provider.
 
-One pair of routes for every provider, because the flow is one flow: OpenID
-Connect's authorization-code exchange, ending in a single-use code the frontend
-swaps for the token pair. `google` and a deployment's own `oidc` differ in their
-discovery document and in nothing this module does (#1419).
+One pair of routes for Google, GitHub and generic OIDC. The shared
+authorization-code flow ends in a single-use code the frontend swaps for the
+local token pair. Provider identity normalization lives outside these handlers.
 """
 
 import logging
@@ -37,6 +36,7 @@ from app.core.oauth import (
     refusal_reason,
     required_authentication_contexts,
     sign_in_client,
+    username_claim,
     verification_claim_names,
     verified_identity,
 )
@@ -211,7 +211,7 @@ async def provider_callback(
         mfa_subject = verify_authentication_context(
             token, required_authentication_contexts(provider)
         )
-        claims = await claims_for(client, token)
+        claims = await claims_for(client, token, provider=provider)
         identity = verified_identity(claims)
 
         if identity is None:
@@ -263,6 +263,11 @@ async def provider_callback(
             return RedirectResponse(url=f"{frontend}/login?{params}")
         user = await mfa.lock_sign_in(user)
         require_external_sign_in(user, verified_mfa=mfa_subject is not None)
+        # Before the group sync: that audits, taking the organization's audit
+        # chain, and nothing may lock a row for this person after it (#1763).
+        username = username_claim(claims) if provider == "oidc" else None
+        if username is not None:
+            await user_service.record_oidc_username(user, username)
         if groups is not None:
             await directory_sync.apply(user.id, groups, provider=provider)
 
@@ -299,6 +304,7 @@ async def provider_callback(
             proved_email=email,
             mfa_method="oidc" if mfa_subject is not None else None,
             signed_in=True,
+            method="provider",
         )
         if mfa_subject is not None:
             await user_service.record_oidc_mfa(user)

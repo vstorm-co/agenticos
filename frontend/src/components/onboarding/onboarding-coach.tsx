@@ -358,9 +358,12 @@ export function OnboardingCoach() {
         ? [...document.querySelectorAll(`[data-tour="${step.target}"]`)].some(isRendered)
         : false;
       if (step.activate && !targetIsVisible) {
-        const trigger = await waitForElement(`[data-tour="${step.activate}"]`, signal);
+        const trigger = await waitForElement(`[data-tour="${step.activate}"]`, signal, undefined, {
+          allowResponsiveTab: true,
+        });
         if (signal.aborted) return;
-        if (trigger instanceof HTMLElement) activateTab(trigger);
+        if (trigger instanceof HTMLElement)
+          activateTab(trigger, { moveFocus: isRendered(trigger) });
       }
       if (!step.target) return;
       // A dynamic step points at the very agent this flow created, resolved from

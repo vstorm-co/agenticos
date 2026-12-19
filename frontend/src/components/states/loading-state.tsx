@@ -1,12 +1,27 @@
 import type { ReactNode } from "react";
 
+import {
+  KANBAN_GRID,
+  KANBAN_HEADER,
+  KANBAN_LANE,
+  TABLE_WORKSPACE,
+  TABLE_TOOLBAR,
+  TABLE_SEARCH,
+} from "@/components/tables/table-layout";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 /** Use a skeleton only for a known layout; pending reserves space without inventing fields. */
 type Variant =
-  "skeleton-list" | "skeleton-cards" | "skeleton-tiles" | "skeleton-table" | "pending" | "stats";
+  | "skeleton-list"
+  | "skeleton-cards"
+  | "skeleton-tiles"
+  | "skeleton-table"
+  | "skeleton-board"
+  | "pending"
+  | "stats";
 
 /**
  * How many placeholders a variant shows when the caller does not say.
@@ -23,6 +38,7 @@ const DEFAULT_ROWS: Record<Variant, number> = {
   "skeleton-cards": 6,
   "skeleton-tiles": 6,
   "skeleton-table": 8,
+  "skeleton-board": 6,
   pending: 1,
   stats: 4,
 };
@@ -69,6 +85,8 @@ export function LoadingState({
       return <TileGrid count={count} className={className} />;
     case "skeleton-table":
       return <Table rows={count} columns={columns} className={className} />;
+    case "skeleton-board":
+      return <Board lanes={count} className={className} />;
     case "pending":
       return (
         <Shell className={cn("flex min-h-48 items-center justify-center", className)}>
@@ -189,7 +207,7 @@ function Table({
         <thead>
           <tr className="border-b">
             {cols.map((col) => (
-              <th key={col} className="px-3 py-2 first:pl-0">
+              <th key={col} className="h-9 px-3 py-2 first:pl-0">
                 <Bar className="h-3 w-16" />
               </th>
             ))}
@@ -197,18 +215,58 @@ function Table({
         </thead>
         <tbody>
           {keys(rows).map((row) => (
-            <tr key={row} className="border-b last:border-0">
+            // A real row's height, with a face and two lines first, so nothing
+            // jumps when the rows arrive.
+            <tr key={row} className="h-14 border-b last:border-0">
               {cols.map((col) => (
-                <td key={col} className="px-3 py-3 first:pl-0">
-                  <Bar
-                    className={cn("bg-foreground/8 h-3", CELL_WIDTHS[col % CELL_WIDTHS.length])}
-                  />
+                <td key={col} className="px-3 py-2 first:pl-0">
+                  {col === 0 ? (
+                    <div className="flex items-center gap-3">
+                      <Bar className="size-8 shrink-0 rounded-full" />
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <Bar className="h-3.5 w-40 max-w-full" />
+                        <Bar className="bg-foreground/8 h-3 w-24 max-w-full" />
+                      </div>
+                    </div>
+                  ) : (
+                    <Bar className={cn("h-3.5", CELL_WIDTHS[(col + row) % CELL_WIDTHS.length])} />
+                  )}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
       </table>
+    </Shell>
+  );
+}
+
+/** Lanes of cards, as a Kanban board draws them. Task boards. */
+function Board({ lanes, className }: { lanes: number; className?: string }) {
+  return (
+    <Shell className={cn(TABLE_WORKSPACE, className)}>
+      <div className={TABLE_TOOLBAR}>
+        <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:basis-full max-sm:justify-end">
+          <Bar className="h-9 w-28 rounded-lg" />
+        </div>
+        <Bar className={cn(TABLE_SEARCH, "h-9 rounded-lg max-sm:h-11")} />
+        {keys(3).map((button) => (
+          <Bar key={button} className="size-9 rounded-lg" />
+        ))}
+      </div>
+      <div className={cn(KANBAN_GRID, "overflow-hidden")}>
+        {keys(lanes).map((lane) => (
+          <div key={lane} className={KANBAN_LANE}>
+            <div className={KANBAN_HEADER}>
+              <Bar className="h-5 w-20 rounded-full" />
+              <Bar className="bg-foreground/8 h-4 w-6 rounded-full" />
+            </div>
+            <div className="min-h-24 grow">
+              <Skeleton className="h-16 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
     </Shell>
   );
 }

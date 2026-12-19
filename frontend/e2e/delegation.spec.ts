@@ -2,7 +2,15 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, FAKE_KEY_LABEL, openBuilderTab, pageHeading, pageStatus } from "./helpers";
+import {
+  AUTH_STATE,
+  FAKE_KEY_LABEL,
+  openBuilderTab,
+  nameModelProfile,
+  openConnectionSettings,
+  pageHeading,
+  pageStatus,
+} from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -162,7 +170,7 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
 
   // "Live" is the websocket being up rather than the page having rendered.
   await expect(page.getByText("Live")).toBeVisible({ timeout: 30_000 });
-  const composer = page.getByRole("textbox", { name: "Type a message..." });
+  const composer = page.getByRole("textbox", { name: /^Message / });
   await expect(composer).toBeEnabled();
   await composer.fill("Do the thing that needs the specialist.");
   await page.getByRole("button", { name: "Send message" }).click();
@@ -172,7 +180,8 @@ test("an agent delegates to another, and both runs are recorded", async ({ page 
 
   // 5. the exchange, under the answer
   // The parent's own answer, which arrives after the delegation it waited on.
-  await expect(page.getByRole("main").getByText(parentToken)).toBeVisible({
+  // In the transcript: the conversation list beside it previews the answer too.
+  await expect(page.locator("[data-chat-scroller]").getByText(parentToken)).toBeVisible({
     timeout: TURN_TIMEOUT,
   });
 
@@ -304,22 +313,12 @@ async function instruct(page: Page, instructions: string): Promise<void> {
 async function addStubModel(page: Page, label: string): Promise<void> {
   await page.locator('[id$="-add-model-provider"]:visible').click();
   await page.getByRole("option", { name: PROVIDER_LABEL, exact: true }).click();
-  await page.locator('[id$="-add-model-id"]:visible').click();
-  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
-  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
-
   // The key picker only appears once a provider has more than one key stored -
   // with exactly one there is nothing to decide. The seed's is the one stored for
   // the stub; no request is authenticated, because the stub does not check.
   // Existing profiles keep connection details folded; open them before choosing
   // the credential and endpoint so this run exercises the intended connection.
-  const connectionSettings = page.getByRole("button", { name: /^Connection settings ·/ });
-  if (
-    (await connectionSettings.isVisible()) &&
-    (await connectionSettings.getAttribute("aria-expanded")) === "false"
-  ) {
-    await connectionSettings.click();
-  }
+  await openConnectionSettings(page);
 
   const keyPicker = page.locator('[id$="-add-model-key"]:visible');
   if (await keyPicker.isVisible()) {
@@ -328,8 +327,18 @@ async function addStubModel(page: Page, label: string): Promise<void> {
   }
 
   await page.locator('[id$="-add-model-endpoint"]:visible').fill(MODEL_ENDPOINT);
-  await page.getByRole("button", { name: "Name it something else" }).click();
-  await page.locator('[id$="-add-model-label"]:visible').fill(label);
+  await nameModelProfile(page, label);
+
+  // The model last: the picker saves a model chosen from its list at once,
+  // unless an endpoint or a name of its own was typed before it.
+  await page.locator('[id$="-add-model-id"]:visible').click();
+  await page.getByPlaceholder("Search models…").fill(PROVIDER_MODEL);
+  await page.getByRole("option", { name: new RegExp(`^(Use )?${PROVIDER_MODEL}\\b`) }).click();
+  // The model list is a modal popover: until it has closed, the rest of the
+  // dialog is hidden from the accessibility tree, and a role query below would
+  // read the connection settings as absent.
+  await expect(page.getByPlaceholder("Search models…")).toBeHidden();
+
   await page.getByRole("button", { name: "Add model" }).click();
 
   await expectModel(page, label);
@@ -377,7 +386,11 @@ async function publish(page: Page): Promise<void> {
   // Publish says what it moves before it does it (#519) - the dialog's own
   // Publish is the one that actually publishes.
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
-  await expect(pageStatus(page)).toContainText("published", { timeout: 30_000 });
+  // Published shows as the ring round the avatar beside the title: green, with
+  // the word for a screen reader.
+  const state = pageStatus(page);
+  await expect(state).toHaveAttribute("data-status-ring", "live", { timeout: 30_000 });
+  await expect(state).toContainText("published");
 }
 
 /**

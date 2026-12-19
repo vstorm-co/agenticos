@@ -5,13 +5,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Binding, NodeDefinition } from "@/lib/workflows/types";
 import {
+  DEBUG_ECHO,
+  echo,
+  edge,
   graph,
   makeCatalog,
   makeDefinition,
+  port,
   node,
 } from "@/components/workflows/validation/fixtures";
 
 import { useWorkflowEditorStore } from "@/stores/workflow-editor-store";
+import { DataView } from "../node-editor/data-view";
 import { NodeForm } from "./node-form";
 import type { Schema } from "./schema-model";
 
@@ -151,6 +156,7 @@ vi.mock("@/components/workflows/pickers", () => ({
         onClick={() => onChange({ agent_id: "ag", version_id: "v" })}
       />
       <span>{value.agent_id ?? "agent-none"}</span>
+      <span data-testid="agent-pin">{JSON.stringify(value)}</span>
       {error !== undefined && <span>{error}</span>}
     </div>
   ),
@@ -458,6 +464,23 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "item.ok" });
   });
 
+  it("writes a custom condition with the value root", () => {
+    const { updateNodeConfig } = renderForm({
+      definition: makeDefinition({
+        id: "logic.if",
+        config_schema: {
+          type: "object",
+          properties: { condition: { title: "Condition", type: "string", "x-condition": "value" } },
+          required: ["condition"],
+        },
+      }),
+      config: { condition: "length(value) + 1" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: /^Condition/ }), {
+      target: { value: "length(value) + 2" },
+    });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { condition: "length(value) + 2" });
+  });
   it("draws a merge's own panel in place of its raw config", () => {
     renderForm({
       definition: makeDefinition({ id: "logic.merge", kind: "control" }),
@@ -779,7 +802,7 @@ describe("NodeForm sections", () => {
     expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
   });
 
-  it("inserts, edits, and removes an existing versioned action", async () => {
+  it("binds a versioned MCP action, picks its approvers, and keeps direct calls available", async () => {
     const script = makeDefinition({
       id: "code.python.actions",
       config_schema: {
@@ -796,11 +819,14 @@ describe("NodeForm sections", () => {
       name: "Call a tool",
       version: 2,
       python_callable: true,
+      python_name: "workflow__mcp_call",
       config_schema: {
         type: "object",
         properties: {
           connection_id: { type: "string" },
           tool: { type: "string" },
+          approvers: { type: "array", items: { type: "string" }, "x-resource": "member" },
+          approver_groups: { type: "array", items: { type: "string" }, "x-resource": "group" },
         },
         required: ["connection_id", "tool"],
       },
@@ -817,7 +843,6 @@ describe("NodeForm sections", () => {
     function Form() {
       const [config, setConfig] = useState<Record<string, unknown>>({
         code: "answer = None",
-        actions: { lookup: { type: "mcp.call", version: 2, config: {} } },
       });
       const instance = node("N", script.id, config);
       return (
@@ -838,17 +863,44 @@ describe("NodeForm sections", () => {
       );
     }
     render(<Form />);
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
-    expect(screen.queryByLabelText("Python function name")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: /lookup\(arguments/ }));
+    const bind = screen.getByRole("button", { name: "Bind function" });
+    await userEvent.click(bind);
+    expect(screen.queryByRole("option", { name: /trigger.manual|debug.echo/ })).toBeNull();
+    const action = screen.getByLabelText("Action to bind");
+    await userEvent.selectOptions(action, "mcp.call@2");
+    await userEvent.selectOptions(action, "");
+    expect(screen.queryByRole("textbox", { name: "Python function name" })).toBeNull();
+    await userEvent.selectOptions(action, "mcp.call@2");
+    const name = screen.getByRole("textbox", { name: "Python function name" });
+    const add = screen.getByRole("button", { name: "Add binding" });
+    expect(name).toHaveValue("mcp_call");
+    for (const invalid of ["print", "workflow__mcp_call", "step__lookup", "mcp__search"]) {
+      fireEvent.change(name, { target: { value: invalid } });
+      expect(add).toBeDisabled();
+      expect(name).toHaveAccessibleDescription(/names beginning with workflow__/i);
+    }
+    fireEvent.change(name, { target: { value: "mcp_call" } });
+    expect(name).not.toHaveAccessibleDescription();
+    name.focus();
+    await userEvent.tab();
+    expect(add).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(save).toHaveBeenLastCalledWith({
+      code: "answer = None",
+      actions: { mcp_call: { type: "mcp.call", version: 2, config: {} } },
+    });
+    const newBinding = screen.getByRole("button", { name: /mcp_call\(arguments/ });
+    expect(newBinding).toHaveAttribute("aria-expanded", "true");
+    expect(newBinding).toHaveFocus();
+    expect(screen.getByRole("option", { name: /^workflow__mcp_call\(/ })).toBeVisible();
     const code = screen.getByRole("textbox", { name: "Code" }) as HTMLTextAreaElement;
     code.focus();
     code.setSelectionRange(9, 13);
     await userEvent.selectOptions(
       screen.getByLabelText("Insert function call at cursor"),
-      "lookup(arguments=...)",
+      "mcp_call(arguments=...)",
     );
-    expect(code).toHaveValue("answer = lookup(arguments=...)");
+    expect(code).toHaveValue("answer = mcp_call(arguments=...)");
     expect(code).toHaveFocus();
     expect(code.value.slice(code.selectionStart, code.selectionEnd)).toBe("...");
     await userEvent.keyboard("args");
@@ -860,20 +912,48 @@ describe("NodeForm sections", () => {
       required: ["host"],
     };
     await userEvent.click(screen.getByRole("button", { name: "pick-tool" }));
+    await userEvent.click(screen.getByRole("button", { name: "toggle-member-u1" }));
+    await userEvent.click(screen.getByRole("button", { name: "pick-approval-group" }));
     expect(save).toHaveBeenLastCalledWith({
-      code: "answer = lookup(arguments=args)",
+      code: "answer = mcp_call(arguments=args)",
       actions: {
-        lookup: { type: "mcp.call", version: 2, config: { connection_id: "c1", tool: "find" } },
+        mcp_call: {
+          type: "mcp.call",
+          version: 2,
+          config: {
+            connection_id: "c1",
+            tool: "find",
+            approvers: ["u1"],
+            approver_groups: ["engineering"],
+          },
+        },
       },
     });
     fireEvent.click(screen.getByText("Tool argument schema"));
-    expect(screen.getByRole("option", { name: 'lookup(arguments={"host": ...})' })).toBeVisible();
+    expect(screen.getByRole("option", { name: 'mcp_call(arguments={"host": ...})' })).toBeVisible();
+    await userEvent.click(bind);
+    await userEvent.selectOptions(screen.getByLabelText("Action to bind"), "mcp.call@2");
+    const secondName = screen.getByRole("textbox", { name: "Python function name" });
+    expect(secondName).toHaveValue("mcp_call_2");
+    fireEvent.change(secondName, { target: { value: "mcp_call" } });
+    expect(screen.getByRole("button", { name: "Add binding" })).toBeDisabled();
+    await userEvent.click(bind);
     mcpTool.schema = null;
-    await userEvent.click(screen.getByRole("button", { name: "Remove lookup" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove mcp_call" }));
     expect(save).toHaveBeenLastCalledWith({
-      code: "answer = lookup(arguments=args)",
+      code: "answer = mcp_call(arguments=args)",
       actions: {},
     });
+  });
+
+  it("omits binding controls when the catalog has no bindable actions", () => {
+    renderForm({
+      definition: makeDefinition({
+        id: "code.python.actions",
+        config_schema: { type: "object", properties: { actions: { type: "object" } } },
+      }),
+    });
+    expect(screen.queryByText("Saved function bindings")).toBeNull();
   });
 
   it("opens an imported function with default version and config, even at the binding limit", async () => {
@@ -899,7 +979,7 @@ describe("NodeForm sections", () => {
       ],
       errors: new Map([["config.actions.lookup.config.tool", "Tool was removed"]]),
     });
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.getByRole("button", { name: "Bind function" })).toBeDisabled();
     const settings = screen.getByRole("button", { name: /lookup\(/ });
     await userEvent.click(settings);
     expect(screen.getByText("mcp-tool:null:null:Tool was removed")).toBeVisible();
@@ -1050,7 +1130,7 @@ describe("NodeForm sections", () => {
     });
     expect(screen.getByText("Action unavailable")).toBeVisible();
     expect(screen.getByRole("button", { name: "Remove legacy" })).toBeDisabled();
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Bind function" })).toBeNull();
   });
 
   it("pins a channel step's bot through the bot picker, and clears it", async () => {
@@ -1138,6 +1218,23 @@ describe("config leaves", () => {
     expect(screen.getByText("ag")).toBeVisible();
   });
 
+  it("hands a live pin to the agent picker whole, without a version", () => {
+    renderForm({ config: { agent: { agent_id: "ag", follow_live: true } } });
+    expect(JSON.parse(screen.getByTestId("agent-pin").textContent ?? "")).toEqual({
+      agent_id: "ag",
+      version_id: null,
+      follow_live: true,
+    });
+  });
+
+  it("hands a fixed pin to the agent picker without follow_live", () => {
+    renderForm({ config: { agent: { agent_id: "ag", version_id: "v" } } });
+    expect(JSON.parse(screen.getByTestId("agent-pin").textContent ?? "")).toEqual({
+      agent_id: "ag",
+      version_id: "v",
+    });
+  });
+
   it("pins and clears a table", async () => {
     const { updateNodeConfig } = renderForm({
       config: { table: { kind: "table", table_id: "t", column_ids: null, schema_version: 1 } },
@@ -1220,6 +1317,18 @@ describe("config leaves", () => {
     expect(updateNodeConfig).not.toHaveBeenCalled();
   });
 
+  it("clears a configured value when its bindable field is emptied", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      config: { dynamic: "https://api.example.com" },
+    });
+    const field = screen.getByLabelText("Dynamic");
+    expect(field).toHaveValue("https://api.example.com");
+    await userEvent.clear(field);
+    fireEvent.blur(field);
+    expect(removeBinding).toHaveBeenCalledWith("N", "dynamic");
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  });
+
   it("recurses into a nested object", async () => {
     const { updateNodeConfig } = renderForm();
     await userEvent.type(screen.getByLabelText("Inner"), "h");
@@ -1254,9 +1363,19 @@ describe("a code field", () => {
     expect(screen.getByText(/Add a Python with actions step to call MCP tools/)).toBeVisible();
   });
 
-  it("offers a direct table call with its config and input fields", () => {
+  it("offers a direct table call and an optional binding with its own alias", async () => {
     renderForm({
-      definition: { ...code, id: "code.python.actions" },
+      definition: {
+        ...code,
+        id: "code.python.actions",
+        config_schema: {
+          type: "object",
+          properties: {
+            code: { type: "string", "x-code": "python" },
+            actions: { type: "object" },
+          },
+        },
+      },
       config: {},
       catalogEntries: [
         makeDefinition({
@@ -1274,13 +1393,17 @@ describe("a code field", () => {
     });
     expect(screen.getByLabelText("Insert function call at cursor")).toBeVisible();
     expect(screen.queryByRole("switch", { name: "Use all workflow tools" })).toBeNull();
-    expect(screen.queryByLabelText("Available functions")).toBeNull();
     expect(screen.queryByLabelText("Python function name")).toBeNull();
     expect(
       screen.getByRole("option", {
         name: "workflow__table_record_get(table=..., external_id=...)",
       }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Bind function" }));
+    await userEvent.selectOptions(screen.getByLabelText("Action to bind"), "table.record.get@1");
+    expect(screen.getByRole("textbox", { name: "Python function name" })).toHaveValue(
+      "table_record_get",
+    );
   });
 
   it("is edited in the code editor, with its help and its error", async () => {
@@ -1797,6 +1920,54 @@ describe("record values from a table's columns", () => {
     expect(screen.queryByText("Title")).toBeNull();
   });
 
+  it("shows a value bound by column label, as a template binds it, and keeps id-keyed ones", () => {
+    tableColumns.columns = [
+      column({ id: "title-col", label: "Title", type: "text" }),
+      column({ id: "notes-col", label: "Notes", type: "text" }),
+      column({ id: "source-col", label: "Source ID", type: "text" }),
+    ];
+    const literal = (target_field: string, value: string) =>
+      ({ target_node_id: "N", target_field, source: { kind: "literal", value } }) as Binding;
+    renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        literal("values/Title", "Hello"),
+        literal("values/notes", "Folded"),
+        literal("values/source-col", "By id"),
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    expect(screen.getByLabelText("Title")).toHaveValue("Hello");
+    expect(screen.getByLabelText("Notes")).toHaveValue("Folded");
+    expect(screen.getByLabelText("Source ID")).toHaveValue("By id");
+  });
+
+  it("keys a column by its id, whatever key another step's value uses", () => {
+    tableColumns.columns = [column({ id: "title-col", label: "Title", type: "text" })];
+    const { upsertBinding } = renderForm({
+      folded: true,
+      config: { table: { table_id: "table-id", schema_version: 1, column_ids: null } },
+      bindings: [
+        {
+          target_node_id: "Other",
+          target_field: "values/Title",
+          source: { kind: "literal", value: "Elsewhere" },
+        } as Binding,
+      ],
+      definition: recordStep("table.record.upsert"),
+    });
+
+    const title = screen.getByLabelText("Title");
+    expect(title).toHaveValue("");
+    fireEvent.change(title, { target: { value: "Mine" } });
+    fireEvent.blur(title);
+    expect(upsertBinding).toHaveBeenLastCalledWith(
+      expect.objectContaining({ target_node_id: "N", target_field: "values/title-col" }),
+    );
+  });
+
   it("falls back to one untyped values field once the whole object is bound", () => {
     tableColumns.columns = [column({ id: "title", label: "Title", type: "text" })];
     renderForm({
@@ -1827,12 +1998,21 @@ describe("a record filter's column", () => {
           filters: {
             type: "array",
             title: "Filters",
+            "x-bindable-filter-values": id !== "trigger.table_record",
             items: {
               type: "object",
               properties: {
                 column_id: { type: "string", format: "uuid", title: "Column Id" },
-                op: { type: "string", enum: ["eq", "ne"], title: "Op" },
-                value: { type: "string", title: "Typed value" },
+                op: { type: "string", enum: ["eq", "ne", "in", "is_null"], title: "Op" },
+                value: {
+                  title: "Typed value",
+                  anyOf: [
+                    { type: "string" },
+                    { type: "boolean" },
+                    { type: "array", items: { type: "string" } },
+                    { type: "null" },
+                  ],
+                },
               },
               required: ["column_id", "op"],
             },
@@ -1840,6 +2020,255 @@ describe("a record filter's column", () => {
         },
       },
     });
+
+  const tablePin = { table_id: "table-id", schema_version: 1, column_ids: null };
+  const filter = { column_id: "name-col", op: "eq" };
+  const bound: Binding = {
+    target_node_id: "N",
+    target_field: "filters/0/value",
+    source: { kind: "node_output", node_id: "A", port: "out", field_path: ["echoed"] },
+  };
+
+  function renderThreadFilter(operand: typeof filter & { value?: string } = filter) {
+    const def = filterStep("table.record.query");
+    const payload = {
+      type: "object",
+      properties: { payload: { type: "object", additionalProperties: true } },
+    };
+    const manual = makeDefinition({
+      id: "trigger.manual",
+      name: "Manual trigger",
+      ports: [port("out", "output", payload)],
+      output_schema: payload,
+    });
+    const result = {
+      type: "object",
+      properties: {
+        records: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { fields: { type: "object", additionalProperties: true } },
+          },
+        },
+      },
+    };
+    const previous = makeDefinition({
+      id: "test.read",
+      name: "Earlier read",
+      ports: [port("in", "input", null), port("out", "output", result)],
+    });
+    const target = node("N", def.id, { table: tablePin, filters: [operand] });
+    const upsertBinding = vi.fn();
+    const updateNodeConfig = vi.fn();
+    render(
+      <>
+        <DataView
+          source="A"
+          names={new Map([["A", "Manual trigger"]])}
+          value={{ payload: { thread_id: "f9c6635548a8" } }}
+        />
+        <NodeForm
+          definition={def}
+          node={target}
+          graph={graph({
+            entry: "A",
+            nodes: [node("A", manual.id), node("R", previous.id), target],
+            edges: [edge("e", "A", "out", "R", "in"), edge("f", "R", "out", "N", "in")],
+          })}
+          catalog={makeCatalog([manual, previous, def])}
+          bindings={[]}
+          errors={new Map()}
+          updateNodeConfig={updateNodeConfig}
+          upsertBinding={upsertBinding}
+          removeBinding={vi.fn()}
+        />
+      </>,
+    );
+    return { input: screen.getByLabelText("Typed value"), upsertBinding, updateNodeConfig };
+  }
+
+  it("copies and drags a manual trigger field into eq as the same typed reference", async () => {
+    const user = userEvent.setup();
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter();
+    const expression = "{{Manual trigger.payload.thread_id}}";
+    const column = screen.getByRole("columnheader", { name: "payload.thread_id" });
+    await user.click(screen.getByRole("button", { name: "Copy reference " + expression }));
+    expect(await navigator.clipboard.readText()).toBe(expression);
+    await user.click(input);
+    await user.paste();
+    const expected = {
+      ...bound,
+      source: { ...bound.source, field_path: ["payload", "thread_id"] },
+    };
+    expect(upsertBinding).toHaveBeenLastCalledWith(expected);
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? "",
+      get types() {
+        return [...data.keys()];
+      },
+    };
+    fireEvent.dragStart(column, { dataTransfer });
+    expect(data.get("text/plain")).toEqual(expression);
+    fireEvent.dragOver(input, { dataTransfer });
+    fireEvent.drop(input, { dataTransfer });
+    expect(upsertBinding).toHaveBeenCalledTimes(2);
+    expect(upsertBinding).toHaveBeenLastCalledWith(expected);
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("replaces a stale literal when a typed filter reference is completed", () => {
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter({
+      ...filter,
+      value: "old",
+    });
+    fireEvent.change(input, { target: { value: "{{Manual trigger.payload.thread_id}}" } });
+    expect(upsertBinding).toHaveBeenCalledWith({
+      ...bound,
+      source: { ...bound.source, field_path: ["payload", "thread_id"] },
+    });
+    expect(updateNodeConfig).toHaveBeenCalledExactlyOnceWith("N", {
+      table: tablePin,
+      filters: [filter],
+    });
+  });
+
+  it("resolves an indexed record reference and refuses unknown steps and self reads", () => {
+    const { input, upsertBinding, updateNodeConfig } = renderThreadFilter();
+    const paste = (text: string) =>
+      fireEvent.paste(input, { clipboardData: { getData: () => text } });
+    expect(paste("a,b")).toBe(true);
+    expect(paste("{{Missing.output}}")).toBe(false);
+    expect(paste("{{table.record.query.records}}")).toBe(false);
+    expect(upsertBinding).not.toHaveBeenCalled();
+    expect(paste("{{Earlier read.records.1.fields.thread_id}}")).toBe(false);
+    expect(upsertBinding).toHaveBeenCalledWith({
+      ...bound,
+      source: {
+        kind: "node_output",
+        node_id: "R",
+        port: "out",
+        field_path: ["records", "1", "fields", "thread_id"],
+      },
+    });
+    expect(updateNodeConfig).not.toHaveBeenCalled();
+  });
+
+  it("clears an incompatible operand when changing a list operator to equality", async () => {
+    const { updateNodeConfig, removeBinding } = renderForm({
+      definition: filterStep(),
+      config: { table: tablePin, filters: [{ ...filter, op: "in", value: ["one"] }] },
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: /Op/ }));
+    await userEvent.click(screen.getByRole("option", { name: "eq" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
+  });
+
+  it("binds only the value of an existing filter to an earlier step", async () => {
+    const def = filterStep("table.record.query");
+    const target = node("N", def.id, { table: tablePin, filters: [filter] });
+    const upsertBinding = vi.fn();
+    render(
+      <NodeForm
+        definition={def}
+        node={target}
+        graph={graph({
+          entry: "A",
+          nodes: [echo("A"), target],
+          edges: [edge("e", "A", "out", "N", "in")],
+        })}
+        catalog={makeCatalog([DEBUG_ECHO, def])}
+        bindings={[]}
+        errors={new Map()}
+        updateNodeConfig={vi.fn()}
+        upsertBinding={upsertBinding}
+        removeBinding={vi.fn()}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Take Typed value from an earlier step" }),
+    );
+    await userEvent.click(screen.getByRole("option", { name: /^Echo/ }));
+    await userEvent.click(screen.getByRole("option", { name: /echoed/ }));
+    expect(upsertBinding).toHaveBeenCalledWith(bound);
+  });
+
+  it("edits a literal imported in bindings without leaving a stale override", () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep(),
+      bindings: [{ ...bound, source: { kind: "literal", value: "original" } }],
+    });
+    const input = screen.getByLabelText("Typed value");
+    expect(input).toHaveValue("original");
+    fireEvent.change(input, { target: { value: "changed" } });
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "changed" }],
+    });
+  });
+
+  it("clears a bound operand and its old literal together", async () => {
+    const { removeBinding, updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [{ ...filter, value: "old" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Type Typed value instead" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", { table: tablePin, filters: [filter] });
+  });
+
+  it("defaults to created time and stores the sortable column id", async () => {
+    const definition = makeDefinition({
+      id: "table.record.query",
+      config_schema: {
+        type: "object",
+        properties: { sort: { type: "object", properties: { by: { type: "string" } } } },
+      },
+    });
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, sort: { by: "" } },
+      definition,
+    });
+    const picker = screen.getByRole("combobox", { name: "Sort by" });
+    expect(picker).toHaveTextContent("Created");
+    await userEvent.click(picker);
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(updateNodeConfig).toHaveBeenCalledWith("N", {
+      table: tablePin,
+      sort: { by: "name-col" },
+    });
+  });
+
+  it("drops the old binding when choosing a new column", async () => {
+    const { removeBinding } = renderForm({
+      config: { table: tablePin, filters: [{ column_id: "old", op: "eq" }] },
+      definition: filterStep(),
+      bindings: [bound],
+    });
+    await userEvent.click(screen.getByRole("combobox", { name: "Column" }));
+    await userEvent.click(screen.getByRole("option", { name: "Full name" }));
+    expect(removeBinding).toHaveBeenCalledWith("N", "filters/0/value");
+  });
+
+  it("keeps a comma inside an equality operand, and a trigger filter static", () => {
+    const { updateNodeConfig } = renderForm({
+      config: { table: tablePin, filters: [filter] },
+      definition: filterStep("trigger.table_record"),
+    });
+    expect(screen.queryByRole("button", { name: /from an earlier step/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Typed value"), { target: { value: "Smith, Jo" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
+      table: tablePin,
+      filters: [{ ...filter, value: "Smith, Jo" }],
+    });
+  });
 
   it("offers a select column's options as the value, and leaves any other column typed", async () => {
     tableColumns.columns = [
@@ -2086,7 +2515,7 @@ it("replaces legacy decision credentials with the selected decision model profil
 });
 
 it("opens a saved condition and retains it when switching to its expression with help", async () => {
-  renderForm({
+  const { updateNodeConfig } = renderForm({
     definition: makeDefinition({
       id: "data.filter",
       config_schema: {
@@ -2108,6 +2537,33 @@ it("opens a saved condition and retains it when switching to its expression with
   await userEvent.click(screen.getByRole("button", { name: "Write it as an expression" }));
   expect(screen.getByRole("textbox", { name: /^Condition/ })).toHaveValue("item.active");
   expect(screen.getByText("Keep only active rows.")).toBeVisible();
+  const input = screen.getByRole("textbox", { name: /^Condition/ });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+});
+
+it.each(["source", "item"])("updates and clears an expression rooted at %s", (root) => {
+  const { updateNodeConfig } = renderForm({
+    definition: makeDefinition({
+      id: "data.map",
+      config_schema: {
+        type: "object",
+        properties: { path: { type: "string", title: "Path", "x-expression": root } },
+        required: ["path"],
+      },
+    }),
+    config: root === "item" ? { path: "item.value" } : {},
+    errors: new Map([["path", "Invalid path"]]),
+  });
+  const input = screen.getByRole("textbox", { name: "Path" });
+  expect(screen.getByText("Invalid path")).toBeVisible();
+  expect(input).toHaveValue(root === "item" ? "item.value" : "");
+  fireEvent.change(input, { target: { value: root + ".price * 2" } });
+  expect(updateNodeConfig).toHaveBeenLastCalledWith("N", { path: root + ".price * 2" });
+  if (root === "item") {
+    fireEvent.change(input, { target: { value: "" } });
+    expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {});
+  }
 });
 
 it("explains the input contract of a workflow called by another workflow", () => {
@@ -2165,5 +2621,60 @@ it("retains invalid monetary input and explicitly clears a valid optional node l
   expect(updateNodeConfig).toHaveBeenLastCalledWith("N", {
     max_cost_usd: null,
     monetary_inputs: {},
+  });
+});
+
+describe("Teams Adaptive Card inputs", () => {
+  function cardStep(id: string) {
+    return makeDefinition({
+      id,
+      input_schema: {
+        type: "object",
+        properties: {
+          text: { type: "string", title: "Message" },
+          card_title: { anyOf: [{ type: "string" }, { type: "null" }] },
+          card_label_1: { type: "string" },
+          card_value_1: { type: "string" },
+          card_completed: { type: "boolean", default: false },
+          card_details: { type: "string" },
+          card_link_url: { type: "string" },
+        },
+        required: ["text"],
+      },
+    });
+  }
+  it.each(["teams.message.send", "teams.message.update"])(
+    "keeps %s text-only until fields are bound",
+    async (id) => {
+      const { upsertBinding } = renderForm({ definition: cardStep(id), folded: true });
+      const section = screen.getByText("Teams Adaptive Card");
+      expect(section.closest("details")).not.toHaveAttribute("open");
+      await userEvent.click(section);
+      await userEvent.type(screen.getByLabelText("Card title"), "A");
+      expect(upsertBinding).toHaveBeenLastCalledWith({
+        target_node_id: "N",
+        target_field: "card_title",
+        source: { kind: "literal", value: "A" },
+      });
+      expect(screen.getByLabelText("Label 1")).toBeVisible();
+      expect(screen.getByLabelText("Value 1")).toBeVisible();
+      expect(screen.getByLabelText("Link URL")).toBeVisible();
+      expect(screen.getByText("Show as completed")).toBeVisible();
+    },
+  );
+  it("reveals configured cards and keeps the original title binding", () => {
+    renderForm({
+      definition: cardStep("teams.message.update"),
+      bindings: [
+        {
+          target_node_id: "N",
+          target_field: "card_title",
+          source: { kind: "literal", value: "Closed" },
+        },
+      ],
+      disabled: true,
+    });
+    expect(screen.getByText("Teams Adaptive Card").closest("details")).toHaveAttribute("open");
+    expect(screen.getByLabelText("Card title")).toHaveValue("Closed");
   });
 });

@@ -4,19 +4,21 @@ import Link from "next/link";
 import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import {
-  Button,
-  ResourceCard,
-  ResourceCardHeader,
-  ResourceCardDescription,
-  ResourceCardFooter,
-} from "@/components/ui";
+import { Button, ResourceCard, ResourceCardHeader, ResourceCardDescription } from "@/components/ui";
+import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { ROUTES } from "@/lib/constants";
 import { DatasetIcon } from "./dataset-chip";
-import { datasetNextStep } from "./dataset-journey";
+import { datasetNextStep, type DatasetNextStep } from "./dataset-journey";
 import type { Dataset } from "@/types/datasets";
 
 const VISIBILITY_ICON = { org: Building2, team: Users, private: Lock } as const;
+
+/** Ready to run once its cases are graded; until then it is still being written. */
+const STEP_RING: Record<DatasetNextStep, RingTone> = {
+  cases: "draft",
+  grading: "draft",
+  evals: "live",
+};
 
 interface DatasetCardProps {
   dataset: Dataset;
@@ -26,7 +28,8 @@ interface DatasetCardProps {
 /**
  * One dataset in the list - the agents gallery's card, for a dataset: what it is
  * called, how many cases it holds and at which version, who may reach it and when
- * it last changed.
+ * it last changed. How far it is from an eval run is the ring round its icon,
+ * as on the agents gallery.
  */
 export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   const t = useTranslations("datasets");
@@ -43,7 +46,9 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
         aria-label={tc("openNamed", { name: dataset.name })}
       />
       <ResourceCardHeader className="pointer-events-none">
-        <DatasetIcon tone="gray" icon={FlaskConical} className="size-10" />
+        <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
+          <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
+        </StatusRing>
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="text-foreground line-clamp-2 font-semibold break-words">{dataset.name}</p>
           <span
@@ -60,18 +65,14 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
       <ResourceCardDescription className="pointer-events-none my-4 line-clamp-2">
         {dataset.description}
       </ResourceCardDescription>
-      <ResourceCardFooter className="pointer-events-none border-0 pt-0 text-xs">
-        <span className="text-muted-foreground">
-          {t("caseCount", { count: dataset.case_count })}
-        </span>
-        <span className="text-muted-foreground">{t(`journey.status.${next}`)}</span>
+      {/* One row for the counts and the card's own controls, not a row each. */}
+      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 text-xs">
+        <span className="pointer-events-none">{t("caseCount", { count: dataset.case_count })}</span>
         {dataset.latest_version > 0 && (
-          <span className="text-muted-foreground">
+          <span className="pointer-events-none">
             {t("versionNumber", { number: dataset.latest_version })}
           </span>
         )}
-      </ResourceCardFooter>
-      <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 pt-3 text-xs">
         {dataset.skill_id && (
           <Link
             href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}

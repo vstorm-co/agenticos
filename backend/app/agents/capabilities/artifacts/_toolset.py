@@ -20,7 +20,7 @@ import re
 from collections.abc import Mapping
 from datetime import datetime
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, ValidationError
@@ -83,6 +83,7 @@ _NO_AGENT = (
     "Publishing is not available here: this run has no saved agent to publish under. "
     "Tell the user the page could not be published, and give them the content instead."
 )
+_NO_PUBLISHER: Final = "Pages cannot be published from this conversation."
 _NO_READER = (
     "Reading a published page is not available here: nobody is signed in on this "
     "surface, so there is no one the page could be opened for."
@@ -211,7 +212,7 @@ class PublishedArtifactResult(BaseModel):
     )
     actions: list[ActionDisclosure] | Literal["kept"] = Field(
         default_factory=list,
-        description="The workflows the page may start, or `kept` when carried unchanged",
+        description="The workflows and agents the page may start, or `kept` when carried unchanged",
     )
     consent: Literal["not_needed", "pending", "consented", "declined", "withdrawn"] = Field(
         default="not_needed",
@@ -305,6 +306,7 @@ def build_artifacts_toolset(
     *,
     table_grants: Mapping[UUID, frozenset[str]],
     workflow_ids: frozenset[UUID] = frozenset(),
+    agent_ids: frozenset[UUID] = frozenset(),
     screenshot: bool = True,
 ) -> FunctionToolset[AgentDeps]:
     """The artifact tools, `publish_artifact` reading from the run's workspace when it has one.
@@ -361,7 +363,8 @@ def build_artifacts_toolset(
         (`window.mermaid`) for diagrams; three.js as ES modules through an import map
         (`"three": "./lib/three-0.186.0/three.module.js"`, with
         `lib/three-0.186.0/three.core.js` beside it and
-        `lib/three-0.186.0/addons/controls/OrbitControls.js` under `three/addons/`);
+        `lib/three-0.186.0/addons/controls/OrbitControls.js` under `three/addons/`, the
+        only addon served);
         a map through `lib/leaflet-1.9.4/leaflet.css`, `lib/leaflet-1.9.4/leaflet.js`
         and `lib/agenticos-map-2.js` (`AOMap.itinerary`: numbered pins in order, on the
         deployment's map tiles or as an outline without them - its own layout, so no
@@ -423,12 +426,16 @@ def build_artifacts_toolset(
                 digits and `_`; a field may be named as its column is labelled (`Status`,
                 `Created At`). Omit to keep the page's current bindings - the usual case
                 when changing a page's look. `{}` removes them.
-            actions: Workflows a member may start from the page, at most 5, as
-                `[{"workflow": id or exact name, "label": "Approve"}]`. Only workflows
-                from `list_workflows` (bound to this agent) that start from a Manual or
-                API trigger, and that the person you act for may run. The member confirms
-                every run. Omit to keep the current ones; `[]` removes them. Needs a
-                person behind the run.
+            actions: Workflows or agents a member may start from the page, at most 5,
+                as `[{"workflow": id or exact name, "label": "Approve"}]` or
+                `[{"agent": id or exact name, "label": "Review"}]`. A workflow must be one
+                from `list_workflows` (bound to this agent) that starts from a Manual or
+                API trigger; an agent must be one of your subagents. Either must be one
+                the person you act for may run. An agent action takes the person's
+                `prompt` and the App task's `files`, runs in one conversation per task,
+                and may ask the person questions on the page. The member confirms every
+                run. Omit to keep the current ones; `[]` removes them. Needs a person
+                behind the run.
 
         Returns:
             A JSON reference to the published page - its `url`, the `version` number,
@@ -444,8 +451,8 @@ def build_artifacts_toolset(
             the person this run is for until they share it. `consent` says whether the
             page's owner has agreed to share this version's data: `pending` means
             everyone else still sees what `audience` says until the owner confirms it in
-            the console - tell the person so. `actions` lists each declared workflow by its
-            name and label, or `kept`.
+            the console - tell the person so. `actions` lists each declared workflow or
+            agent by its name and label, or `kept`.
         """
         # Function-local: `app.services.artifact` imports virtual tables, which reach this
         # package through the factory (an import cycle).
@@ -454,6 +461,8 @@ def build_artifacts_toolset(
         deps = ctx.deps
         if deps.organization_id is None or deps.agent_id is None:
             return _NO_AGENT
+        if deps.acts_as_agent:
+            return _NO_PUBLISHER
         if sum(source is not None for source in (path, content, edits)) > 1:
             return steer(ctx, _ONE_SOURCE)
         owner_user_id = UUID(deps.user_id) if deps.user_id else None
@@ -553,6 +562,7 @@ def build_artifacts_toolset(
                 table_grants=table_grants,
                 actions=actions,
                 workflow_ids=workflow_ids,
+                agent_ids=agent_ids,
             )
         except AuthorizationError as refused:
             # A refusal, so returned rather than steered: the name is somebody

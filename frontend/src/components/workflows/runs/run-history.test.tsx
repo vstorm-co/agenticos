@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 import type { ReactNode } from "react";
-import { fireEvent, render as renderRaw, screen } from "@testing-library/react";
+import { fireEvent, render as renderRaw, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,14 +10,20 @@ import type { WorkflowRunRead } from "@/lib/workflows/types";
 import { RunHistory } from "./run-history";
 
 function render(ui: ReactNode) {
-  const result = renderRaw(ui);
+  const client = new QueryClient();
+  const result = renderRaw(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
   const filters = screen.queryByRole("button", { name: /^Filters/ });
   if (filters?.getAttribute("aria-expanded") === "false") fireEvent.click(filters);
   return result;
 }
 
+vi.mock("@/lib/api-client", () => ({ apiClient: { post: vi.fn() } }));
+
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
+}));
 
 const url = vi.hoisted(() => ({ values: {} as Record<string, string | null>, set: vi.fn() }));
 const history = vi.hoisted(() => ({
@@ -24,6 +32,7 @@ const history = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   query: vi.fn(),
+  isPlaceholderData: false,
 }));
 vi.mock("@/hooks", () => ({
   useUrlState: (key: string) => [
@@ -36,6 +45,7 @@ vi.mock("@/hooks", () => ({
       runs: history.runs,
       total: history.total,
       isLoading: false,
+      isPlaceholderData: history.isPlaceholderData,
       error: history.error,
       refetch: history.refetch,
     };
@@ -94,6 +104,129 @@ describe("RunHistory", () => {
     expect(push).toHaveBeenCalledWith("/workflows/wf/runs/r1");
   });
 
+  it.each([undefined, "wf"])(
+    "cancels the chosen live row without opening it (%s)",
+    async (workflowId) => {
+      const selected = run({ id: "selected", status: "waiting_for_user", can_cancel: true });
+      history.runs = [
+        run({ id: "other", status: "running", can_cancel: true }),
+        selected,
+        run({ id: "denied", status: "running" }),
+        run({ id: "ended", can_cancel: true }),
+      ];
+      history.total = 4;
+      vi.mocked(apiClient.post)
+        .mockClear()
+        .mockResolvedValue({ ...selected, status: "cancelled" });
+      render(<RunHistory workflowId={workflowId} />);
+      expect(screen.getAllByRole("button", { name: "Cancel run" })).toHaveLength(2);
+      const cancelButtonForRun = (runId: string) =>
+        within(
+          screen.getByText(runId, { selector: "code" }).closest("tr") as HTMLElement,
+        ).getByRole("button", {
+          name: "Cancel run",
+        });
+
+      const user = userEvent.setup();
+      cancelButtonForRun("selected").focus();
+      await user.keyboard(workflowId === undefined ? "{Enter}" : " ");
+      expect(apiClient.post).toHaveBeenCalledExactlyOnceWith("/workflow-runs/selected/cancel");
+      expect(push).not.toHaveBeenCalled();
+      await user.click(cancelButtonForRun("other"));
+      expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs/other/cancel");
+      expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("offers no cancellation on the previous rows while a new filter or page loads", () => {
+    history.runs = [run({ id: "live", status: "running", can_cancel: true })];
+    history.total = 1;
+    history.isPlaceholderData = true;
+    try {
+      render(<RunHistory workflowId="wf" />);
+      expect(screen.queryByRole("button", { name: "Cancel run" })).not.toBeInTheDocument();
+    } finally {
+      history.isPlaceholderData = false;
+    }
+  });
+
+  it("shows an eight-character run ID and copies the full UUID without activating the row", async () => {
+    const id = "12345678-1234-4321-afed-123456789abc";
+    history.runs = [run({ id })];
+    const user = userEvent.setup();
+    render(<RunHistory workflowId="wf" />);
+
+    expect(screen.getByRole("columnheader", { name: "Run ID" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "12345678" })).toHaveAttribute(
+      "href",
+      `/workflows/wf/runs/${id}`,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy full ID for run 12345678" }));
+
+    expect(await navigator.clipboard.readText()).toBe(id);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("links to the originating workflow run without activating the child row", async () => {
+    const parent = "abcdef01-1234-4321-afed-123456789abc";
+    history.runs = [
+      run({
+        triggered_by: "workflow_call",
+        causation_run_id: parent,
+        causing_run: { run_id: parent, workflow_id: "caller", workflow_name: "Contact intake" },
+      }),
+    ];
+    render(<RunHistory />);
+
+    const source = screen.getByRole("link", { name: "Contact intake · abcdef01" });
+    expect(source).toHaveAttribute("href", `/workflows/caller/runs/${parent}`);
+    expect(source.closest("td")).toHaveTextContent("Called by Contact intake");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    click.preventDefault();
+    fireEvent(source, click);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes trigger types, unavailable origins and retried runs", () => {
+    history.runs = [
+      run({
+        id: "failure-child",
+        triggered_by: "workflow_failed",
+        causation_run_id: "failed-run",
+        causing_run: { run_id: "failed-run", workflow_id: "caller", workflow_name: "Intake" },
+      }),
+      run({ id: "missing", triggered_by: "workflow_call", causation_run_id: "hidden" }),
+      run({
+        id: "hidden",
+        triggered_by: "workflow_failed",
+        causation_run_id: "private-run",
+        causing_run: null,
+      }),
+      run({
+        id: "table-change",
+        triggered_by: "table_updated",
+        causation_run_id: "table-write",
+        causing_run: { run_id: "table-write", workflow_id: "table", workflow_name: "Update table" },
+      }),
+      run({ id: "retry", triggered_by: "workflow_call", retry_of_run_id: "old" }),
+    ];
+    render(<RunHistory workflowId="wf" />);
+
+    const failure = screen.getByRole("link", { name: "Intake · failed-r" });
+    expect(failure.closest("td")).toHaveTextContent("Started by the failure of Intake");
+    const tableSource = screen.getByRole("link", { name: "Update table · table-wr" });
+    expect(tableSource.closest("td")).toHaveTextContent("Record changed · Update table");
+    expect(screen.getByText("Another workflow")).toBeInTheDocument();
+    expect(screen.getByText("A failed run")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /private/ })).not.toBeInTheDocument();
+
+    const retryLink = screen.getByRole("link", { name: "Run old" });
+    const retryRow = retryLink.closest("tr") as HTMLElement;
+    expect(retryLink).toHaveAttribute("href", "/workflows/wf/runs/old");
+    expect(retryRow).toHaveTextContent("Retry of Run old");
+    expect(within(retryRow).queryByText("Another workflow")).not.toBeInTheDocument();
+  });
+
   it("asks the server for what the address filters on, from the first page when one changes", async () => {
     url.values = { status: "failed", mode: "test", trigger: "webhook", page: "2" };
     render(<RunHistory workflowId="wf" />);
@@ -113,6 +246,24 @@ describe("RunHistory", () => {
     await userEvent.click(screen.getByRole("option", { name: "Any status" }));
     expect(url.set).toHaveBeenCalledWith("status", null);
     expect(url.set).toHaveBeenCalledWith("page", null);
+  });
+
+  it("names a continued run as a test run, never a step test", () => {
+    history.runs = [
+      run({
+        id: "c1",
+        tested_step: {
+          node_id: "n1",
+          label: "Shape the answer",
+          definition_id: "data.map",
+          continued: true,
+        },
+      }),
+    ];
+    render(<RunHistory workflowId="wf" />);
+
+    expect(screen.getByText("Draft (test) · continued from Shape the answer")).toBeTruthy();
+    expect(screen.queryByText(/Step test/)).toBeNull();
   });
 
   it("names the step a step test ran, apart from a test of the whole draft", () => {

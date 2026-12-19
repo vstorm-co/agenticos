@@ -63,6 +63,7 @@ def _run(**overrides: Any) -> MagicMock:
         "input_tokens": 1200,
         "output_tokens": 300,
         "cost_usd": Decimal("0.0125"),
+        "partial_reason": None,
     }
     return MagicMock(**{**fields, **overrides})
 

@@ -91,7 +91,7 @@ export function VersionPreview({ graph, catalog, changes }: VersionPreviewProps)
             proOptions={{ hideAttribution: true }}
             aria-label={t("versionPreviewLabel")}
           >
-            <Background />
+            <Background gap={16} size={1.5} />
             <Controls showInteractive={false} />
           </ReactFlow>
         </CanvasInteractionProvider>

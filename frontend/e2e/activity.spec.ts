@@ -42,13 +42,17 @@ test.describe("Activity", () => {
       expect(response.status(), `${QUERIES[index]} did not answer`).toBe(200);
     }
 
-    // The spend figure's caption, not its "Spend" label - the tab strip says
-    // "Spend" too, and an exact-text locator would match both. The caption lives
-    // on the Spend tab since the Activity rewrite folded the landing figures
-    // into the tabs, so it is reached the way a person reaches it.
+    // The summary card's figures, not its "Spend" label - the tab strip says
+    // "Spend" too, and an exact-text locator would match both. The month's
+    // figure and the per-run caption are drawn only from an answered spend read
+    // (a refused one draws the error state instead), and the caption counts the
+    // runs that read returned. They live on the Spend tab, so they are reached
+    // the way a person reaches them.
     await page.getByRole("tab", { name: "Spend", exact: true }).click();
+    const panel = page.getByRole("tabpanel", { name: "Spend" });
+    await expect(panel.getByText("Month to date", { exact: true })).toBeVisible();
     await expect(
-      page.getByText("Over the window above, so the two figures agree.", { exact: true }),
+      panel.getByText(/^Over (no runs|1 run|[\d,]+ runs) in this window\.$/),
     ).toBeVisible();
   });
 
@@ -86,11 +90,14 @@ test.describe("Activity", () => {
 
     // An operator seeing a blank panel cannot tell "no agent needed you" from
     // "the approvals request failed", so the empty queue is said in words
-    // either way: the standalone empty state when the whole table is empty,
-    // the counted line above it when the window still holds decided rows
-    // (which earlier specs in this suite legitimately leave behind). A failed
-    // request draws neither sentence.
+    // either way, and once: the standalone empty state ("No approvals pending")
+    // when the whole table is empty, the counted line above it ("Nothing
+    // waiting · N decided") when the window still holds decided rows (which
+    // earlier specs in this suite legitimately leave behind). A failed request
+    // draws neither sentence.
     const panel = page.getByRole("tabpanel");
-    await expect(panel.getByText("Nothing waiting").first()).toBeVisible();
+    const empty = panel.getByText(/^(No approvals pending|Nothing waiting ·)/);
+    await expect(empty).toHaveCount(1);
+    await expect(empty).toBeVisible();
   });
 });

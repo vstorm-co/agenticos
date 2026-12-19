@@ -15,6 +15,7 @@ from app.agents.capabilities.budget import (
     metered_by,
 )
 from app.core.exceptions import EmbeddingBudgetError
+from app.schemas.token_pricing import TokenPricing
 from app.services import embedding_resolution as resolution
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.rag import embeddings
@@ -119,20 +120,23 @@ async def test_unreadable_usage_is_partial_and_policy_refusal_under_cap(required
 
 
 @pytest.mark.parametrize(
-    "cap,source,required",
+    "provider,cap,source,required",
     [
-        (None, EmbeddingKeySource.CONNECTION, False),
-        (Decimal(1), EmbeddingKeySource.CONNECTION, True),
-        (Decimal(1), EmbeddingKeySource.KEYLESS, False),
-        (Decimal(1), EmbeddingKeySource.ORGANIZATION, False),
+        ("openai_compatible", None, EmbeddingKeySource.CONNECTION, False),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.CONNECTION, True),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.KEYLESS, False),
+        ("openai_compatible", Decimal(1), EmbeddingKeySource.ORGANIZATION, False),
+        ("bedrock", Decimal(1), EmbeddingKeySource.ORGANIZATION, True),
+        ("mistral", Decimal(1), EmbeddingKeySource.ORGANIZATION, True),
+        ("mistral", None, EmbeddingKeySource.ORGANIZATION, False),
     ],
 )
 async def test_async_resolution_derives_usage_policy_from_actual_payer_cap(
-    monkeypatch, cap, source, required
+    monkeypatch, provider, cap, source, required
 ):
     payer = uuid4()
     identity = TargetIdentity(
-        provider="openai_compatible",
+        provider=provider,
         connection_id=uuid4(),
         base_url="https://gateway.test/v1",
         secret_id=uuid4(),
@@ -143,7 +147,7 @@ async def test_async_resolution_derives_usage_policy_from_actual_payer_cap(
     get_org = AsyncMock(return_value=MagicMock(monthly_budget_usd=cap))
     monkeypatch.setattr(resolution.organization_repo, "get_by_id", get_org)
     assert await resolution._requires_reported_usage(MagicMock(), identity) is required
-    if source is EmbeddingKeySource.CONNECTION:
+    if source is EmbeddingKeySource.CONNECTION or provider in {"bedrock", "mistral"}:
         assert get_org.call_args.args[1] == payer
     else:
         get_org.assert_not_awaited()
@@ -220,3 +224,78 @@ async def test_usage_policy_resolution_handles_unowned_or_removed_payer(monkeypa
     monkeypatch.setattr(resolution.organization_repo, "get_by_id", organization)
     assert not await resolution._requires_reported_usage(MagicMock(), identity)
     assert organization.await_count == (0 if missing_payer else 1)
+
+
+@pytest.mark.parametrize(
+    "rate,cost", [(Decimal("0.5"), Decimal("0.000004")), (Decimal(0), Decimal(0))]
+)
+async def test_a_stated_price_lets_a_capped_payer_embed_a_model_nobody_publishes(rate, cost):
+    """`bge-m3` on a gateway has no published price, so a dollar cap refused it
+    outright. The connection's stated price is what the cap is enforced on, and
+    zero is a price, not an unknown."""
+    provider = OpenAIEmbeddingProvider(
+        model="bge-m3",
+        api_key="fixture",
+        require_usage=True,
+        pricing=TokenPricing(input=rate, output=rate),
+    )
+    provider._client = MagicMock(
+        embeddings=MagicMock(
+            with_raw_response=MagicMock(
+                create=MagicMock(return_value=embedding_response([[1.0]], prompt_tokens=8))
+            )
+        )
+    )
+    ledger = SpendLedger()
+    guard = BudgetGuard(
+        ledger=ledger, limits=[SpendLimit(scope=BudgetScope.RUN, limit_usd=Decimal(1))]
+    )
+    with metered_by(ledger), guarded_by(guard):
+        assert provider.embed_queries(["query"]) == [[1.0]]
+    assert ledger.input_tokens == 8
+    assert ledger.total_usd == cost
+    assert not ledger.has_unpriced_models
+
+
+async def test_a_price_edit_replaces_the_cached_embedder() -> None:
+    from dataclasses import replace
+
+    from app.db.vector_tables import VectorScope
+    from app.services.embedding_resolution import ResolvedEmbeddings
+    from app.services.rag.vectorstore import PgVectorStore
+
+    resolved = ResolvedEmbeddings(
+        model="private-embedding-model",
+        dim=1,
+        api_key="fixture",
+        key_source=EmbeddingKeySource.CONNECTION,
+        base_url="https://gateway.test/v1",
+        provider="openai_compatible",
+        vector_scope=VectorScope(tenant=uuid4()),
+        require_usage=True,
+    )
+    rate = Decimal("0.25")
+    priced = replace(resolved, pricing=TokenPricing(input=rate, output=rate))
+    store = PgVectorStore.__new__(PgVectorStore)
+    store._resolver = AsyncMock(side_effect=[resolved, priced, priced, resolved])
+    store._services = {}
+    original, _ = await store._for_collection("docs")
+    current, _ = await store._for_collection("docs")
+    repeated, _ = await store._for_collection("docs")
+    reset, _ = await store._for_collection("docs")
+    assert current is repeated and current is not original and reset is not current
+    assert isinstance(current.provider, OpenAIEmbeddingProvider)
+    current.provider._client = MagicMock(
+        embeddings=MagicMock(
+            with_raw_response=MagicMock(
+                create=MagicMock(
+                    return_value=embedding_response([[1.0]], prompt_tokens=8),
+                )
+            )
+        )
+    )
+    with metered_by(ledger := SpendLedger()):
+        assert current.embed_query("query") == [1.0]
+    assert ledger.total_usd == Decimal("0.000002")
+    with pytest.raises(EmbeddingBudgetError):
+        reset.embed_query("query")

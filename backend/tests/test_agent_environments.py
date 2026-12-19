@@ -121,7 +121,11 @@ def _service(agent: MagicMock) -> AgentEnvironmentService:
     """A service whose agent lookup succeeds, so the tests can be about
     environments. The registry's own refusals are proven in
     `tests/test_agent_registry.py` against the real `resolve_access`."""
-    service = AgentEnvironmentService(MagicMock())
+    db = MagicMock()
+    # Moving an environment lists the agent's channel bindings to find the public
+    # lines it would move; an agent on no bot has none.
+    db.execute = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+    service = AgentEnvironmentService(db)
     service.agents = MagicMock()
     service.agents.get = AsyncMock(return_value=agent)
     # No version here runs on a ChatGPT sign-in; `test_publish_sign_ins` has one.
@@ -344,7 +348,7 @@ class TestPromoteAndRename:
             ctx = replace(ctx, api_key_id=uuid.uuid4(), key_internal=True)
         agent = _agent()
         with patch(
-            "app.services.agent_registry.current_impersonator",
+            "app.services.personal_policy.current_impersonator",
             return_value=uuid.uuid4() if delegated == "impersonation" else None,
         ):
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
@@ -366,7 +370,7 @@ class TestPromoteAndRename:
             _ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.PERSONAL_CONSENT})
         )
         agent = _agent()
-        with patch("app.services.agent_registry.current_impersonator", return_value=None):
+        with patch("app.services.personal_policy.current_impersonator", return_value=None):
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
                 ctx, agent, environment_ids={uuid.uuid4()}
             )

@@ -1,7 +1,5 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-
 import { useState } from "react";
 import { KeyRound, LogIn, LogOut } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -12,10 +10,7 @@ import { LinkFavicon } from "@/components/chat/link-favicon";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useBrowserSignIns, useSignInToSite } from "@/hooks/use-browser-sign-ins";
 
-import { useWorkspaceFullscreen } from "@/hooks/use-workspace-fullscreen";
-import { WorkspaceFullscreenButton } from "@/components/ui/workspace-fullscreen-button";
 import { SignInToSiteDialog } from "./sign-in-to-site-dialog";
-import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
 
 /**
  * The sites your agents' browser starts signed in to, and forgetting one (#2129).
@@ -27,32 +22,21 @@ import { FULLSCREEN_SAFE_PADDED } from "@/lib/safe-area";
  * holds - cookies, storage - is never shown, and no route returns it.
  */
 export function MySignIns() {
-  const { ref, expanded, toggle } = useWorkspaceFullscreen();
   const t = useTranslations("pages.signIns");
   const { available } = useSignInToSite();
   const [signingIn, setSigningIn] = useState(false);
 
   return (
-    <div
-      ref={ref}
-      className={
-        expanded
-          ? cn(
-              "bg-background fixed inset-0 z-40 flex flex-col overflow-y-auto p-4 sm:p-6",
-              FULLSCREEN_SAFE_PADDED,
-            )
-          : "flex min-h-0 flex-1 flex-col"
-      }
-    >
+    <div className="flex min-h-0 flex-1 flex-col">
       <SectionCard
-        className="bg-card flex min-h-0 flex-1 flex-col rounded-xl border px-5 sm:px-6 [&>header]:border-b"
+        framed
+        className="flex min-h-0 flex-1 flex-col"
         contentClassName="flex flex-1 flex-col justify-center"
         title={t("title")}
         description={t("description")}
         tour="my-sign-ins"
         action={
           <div className="flex items-center gap-2">
-            <WorkspaceFullscreenButton expanded={expanded} onToggle={toggle} />
             {available && (
               <Button size="sm" onClick={() => setSigningIn(true)} data-tour="sign-in-to-site">
                 <LogIn className="h-4 w-4" aria-hidden />

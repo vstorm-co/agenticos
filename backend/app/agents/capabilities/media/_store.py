@@ -144,6 +144,10 @@ class MediaReadLimitError(ValueError):
     """A copy would exceed its bounded media read allowance."""
 
 
+class MalformedMediaMarkerError(ValueError):
+    """A stored history carries a media marker that cannot be restored."""
+
+
 class BoundedOrganizationMediaStore(OrganizationMediaStore):
     """Read a snapshot with an aggregate byte and reference budget.
 

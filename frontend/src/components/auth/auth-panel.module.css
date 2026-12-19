@@ -1,0 +1,41 @@
+/* The sign-in panel's dusk wash: the content-os house pastels, blurred. Each
+   is mixed into the card colour first, so the same rule gives a pale wash over
+   the light surface and a low, dusky one over the dark one - no theme switch
+   to keep in step with the three places the console defines dark. */
+.panel {
+  --dusk-blue: #bbd1ff;
+  --dusk-lavender: #c7b8ff;
+  --dusk-orchid: #f3c6e3;
+  --dusk-mint: #a8e6d6;
+  background: color-mix(in oklab, var(--color-muted) 55%, var(--color-card));
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(72px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.blue {
+  background: color-mix(in oklab, var(--dusk-blue) 60%, var(--color-card));
+}
+
+.lavender {
+  background: color-mix(in oklab, var(--dusk-lavender) 55%, var(--color-card));
+}
+
+.orchid {
+  background: color-mix(in oklab, var(--dusk-orchid) 55%, var(--color-card));
+}
+
+.mint {
+  background: color-mix(in oklab, var(--dusk-mint) 50%, var(--color-card));
+}
+
+/* Over the dark surface the pastels mixed into the card read as a grey wash;
+   half the strength keeps them a tint. */
+:global(:root.dark) .blob {
+  opacity: 0.4;
+}

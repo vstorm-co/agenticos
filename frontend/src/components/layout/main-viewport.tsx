@@ -10,9 +10,11 @@ import { cn } from "@/lib/utils";
 export function MainViewport({ children }: { children: ReactNode }) {
   const main = useRef<HTMLElement>(null);
   useConsoleTitle(main);
-  const chat = stripLocale(usePathname()) === "/chat";
+  const pathname = stripLocale(usePathname());
+  const chat = pathname === "/chat";
+  const settings = /^\/(?:settings|admin)(?:\/|$)|^\/orgs\/[^/]+\//.test(pathname);
   return (
-    <div className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:my-2 md:me-2 md:rounded-2xl md:border">
+    <div className="bg-background border-border relative flex min-h-0 min-w-0 flex-1 flex-col md:border-s">
       {chat && <div aria-hidden className="chat-window-drag-region" data-tauri-drag-region />}
       {!chat && <div aria-hidden className="window-drag-strip" data-tauri-drag-region />}
       <main
@@ -23,7 +25,8 @@ export function MainViewport({ children }: { children: ReactNode }) {
           "relative flex min-h-0 flex-1 flex-col overflow-auto rounded-[inherit]",
           chat
             ? "p-0"
-            : "px-3 pt-(--page-inset-top) [--page-inset-top:0.5rem] sm:px-6 sm:[--page-inset-top:1.25rem]",
+            : "px-3 pt-(--page-inset-top) [--page-inset-top:0.5rem] sm:px-(--page-gutter) sm:[--page-inset-top:1.25rem] md:[--field-height:2rem]",
+          settings ? "[--page-gutter:1rem]" : "[--page-gutter:1.5rem]",
         )}
       >
         {children}

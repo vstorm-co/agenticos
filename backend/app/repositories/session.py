@@ -209,6 +209,7 @@ async def create(
     proved_email: str | None = None,
     mfa_method: MfaMethod | None = None,
     authenticated_at: datetime | None = None,
+    sign_in_method: str | None = None,
 ) -> Session:
     """Create a new session.
 
@@ -228,6 +229,7 @@ async def create(
         mfa_method=mfa_method,
         impersonator_user_id=impersonator_user_id,
         authenticated_at=authenticated_at,
+        sign_in_method=sign_in_method,
     )
     if session_id is not None:
         session.id = session_id

@@ -13,8 +13,10 @@ fixed like Google's.
 **Delegated, not application, permissions.** `Mail.Read` reads the mailbox of
 whoever consents and `Mail.Read.Shared` the shared mailboxes they can already open;
 neither needs an administrator, and neither reaches a mailbox the person could not
-read themselves. `offline_access` is what yields a refresh token - without it the
-grant lasts an hour.
+read themselves. `Mail.ReadWrite` and `Mail.ReadWrite.Shared` let a workflow step mark
+mail in those same mailboxes; a grant consented before they were asked for keeps
+reading. `offline_access` is what yields a refresh token - without it the grant lasts
+an hour.
 """
 
 import logging
@@ -147,3 +149,35 @@ async def exchange_code(
         expires_in=expires if isinstance(expires, int) else None,
         granted_scopes=str(payload.get("scope") or "").split(),
     )
+
+
+async def _account_profile(access_token: str, *, fields: str) -> dict[str, object] | None:
+    try:
+        async with httpx.AsyncClient(timeout=_TIMEOUT) as client:
+            response = await client.get(
+                "https://graph.microsoft.com/v1.0/me",
+                headers={"Authorization": f"Bearer {access_token}"},
+                params={"$select": fields},
+            )
+        if response.status_code != 200:
+            return None
+        payload = response.json()
+    except httpx.HTTPError, ValueError:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+async def account_email(access_token: str) -> str | None:
+    """The address Microsoft supplies as the account's display label."""
+    payload = await _account_profile(access_token, fields="mail,userPrincipalName")
+    if payload is None:
+        return None
+    value = payload.get("mail") or payload.get("userPrincipalName")
+    return value if isinstance(value, str) and value else None
+
+
+async def account_subject(access_token: str) -> str | None:
+    """The object ID Graph attributes to this authenticated access token."""
+    payload = await _account_profile(access_token, fields="id")
+    subject = payload.get("id") if payload is not None else None
+    return subject if isinstance(subject, str) and subject else None

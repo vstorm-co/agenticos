@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Shield, Search } from "lucide-react";
+import { ChevronRight, Shield, Search } from "lucide-react";
 
 import { UserDetailDrawer } from "@/components/admin/user-detail-drawer";
 import { ErrorState } from "@/components/states";
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { useAdminUsers, useUrlSort } from "@/hooks";
 import type { AdminUser } from "@/types";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { useChanged } from "@/hooks/use-changed";
 
 import { MfaStatusBadge } from "@/components/settings/mfa-status-badge";
@@ -33,9 +33,19 @@ export default function AdminUsersPage() {
   const t = useTranslations("pages.admin");
   const ta = useTranslations("admin");
   const mfa = useTranslations("auth.mfa");
+  const tTime = useTranslations("time");
   const locale = useLocale();
-  const { users, total, isLoading, error, fetchUsers, updateUser, deleteUser, impersonateUser } =
-    useAdminUsers();
+  const {
+    users,
+    total,
+    isLoading,
+    error,
+    fetchUsers,
+    updateUser,
+    deleteUser,
+    setEmailConfirmation,
+    impersonateUser,
+  } = useAdminUsers();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const { sort, setSort } = useUrlSort(SORT_KEYS, { by: "created_at", dir: "desc" });
@@ -110,15 +120,28 @@ export default function AdminUsersPage() {
                     row carries. There is no `users.role` since `0066` -
                     authority inside an organization is a membership row plus
                     the permission catalog, and neither is on this screen. */}
+                {/* The shield alone on a phone: spelled out, the badge ran past
+                    its cell into the 2FA column and cut the address short. */}
                 {u.is_app_admin && (
-                  <Badge variant="outline" className="shrink-0 gap-0.5 font-normal">
-                    <Shield className="h-2.5 w-2.5" />
-                    {t("app")}
+                  <Badge
+                    variant="outline"
+                    title={t("app")}
+                    className="shrink-0 gap-0.5 font-normal max-sm:px-1"
+                  >
+                    <Shield className="h-2.5 w-2.5" aria-hidden />
+                    <span className="max-sm:sr-only">{t("app")}</span>
                   </Badge>
                 )}
               </div>
+              {/* The exceptions ride on the address line as quiet words: a pill on
+                  every unconfirmed row made the column a wall of badges. Active
+                  and confirmed are every ordinary row, so only the exception shows. */}
               <p title={u.email} className="text-muted-foreground truncate text-xs">
                 {u.email}
+                {!u.is_active && <span className="text-warning"> · {t("suspended")}</span>}
+                {u.email_verified_at === null && (
+                  <span title={ta("emailNotConfirmed")}> · {ta("unconfirmed")}</span>
+                )}
               </p>
             </div>
           </div>
@@ -134,38 +157,26 @@ export default function AdminUsersPage() {
         cell: (u) => <span className="tabular-nums">{u.conversation_count}</span>,
       },
       {
-        key: "is_active",
-        hideBelow: "sm",
-        header: t("status"),
-        cell: (u) =>
-          u.is_active ? (
-            <Badge
-              variant="outline"
-              className="border-border bg-foreground/5 text-foreground font-normal"
-            >
-              {t("active")}
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="border-border text-muted-foreground font-normal">
-              {t("suspended")}
-            </Badge>
-          ),
-      },
-      {
         key: "mfa",
         header: mfa("columnHeading"),
+        className: "whitespace-nowrap",
         cell: (u) => <MfaStatusBadge totp={u.totp_enabled} oidcVerified={u.oidc_mfa_verified_at} />,
       },
       {
         key: "last_seen_at",
         hideBelow: "lg",
         header: ta("lastSeen"),
+        // Relative, with the exact time on hover: "3h ago" is what the column
+        // is read for, and the full timestamp wrapped onto two lines.
         cell: (u) => (
-          <span className="text-muted-foreground text-xs">
+          <span
+            className="text-muted-foreground text-xs whitespace-nowrap"
+            title={u.last_seen_at ? formatDateTime(u.last_seen_at, locale) : undefined}
+          >
             {u.last_seen_at === undefined
               ? "—"
               : u.last_seen_at
-                ? formatDateTime(u.last_seen_at, locale)
+                ? timeAgo(u.last_seen_at, tTime, locale)
                 : ta("neverSignedIn")}
           </span>
         ),
@@ -183,34 +194,36 @@ export default function AdminUsersPage() {
         header: t("joined"),
         sortable: true,
         cell: (u) => (
-          <span className="text-muted-foreground text-sm">{formatDate(u.created_at, locale)}</span>
+          <span className="text-muted-foreground text-sm whitespace-nowrap">
+            {formatDate(u.created_at, locale)}
+          </span>
         ),
       },
       {
         key: "actions",
-        hideBelow: "sm",
         header: "",
         align: "right",
-        className: "w-0 pr-5",
+        className: "w-0 px-1 sm:pe-5",
         cell: (u) => (
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon"
+            aria-label={t("inspect", { name: u.full_name || u.email })}
             onClick={(e) => {
               e.stopPropagation();
               handleOpenUser(u);
             }}
           >
-            {t("inspect")}
+            <ChevronRight className="rtl:rotate-180" aria-hidden />
           </Button>
         ),
       },
     ],
-    [t, ta, mfa, locale, handleOpenUser],
+    [t, ta, mfa, tTime, locale, handleOpenUser],
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <ListCard
         fill
         namedByPage
@@ -251,7 +264,6 @@ export default function AdminUsersPage() {
         {!error && (
           <ListCardFootRow>
             <PaginationBar
-              showSinglePage
               page={page}
               pageSize={PAGE_SIZE}
               total={total}
@@ -269,6 +281,7 @@ export default function AdminUsersPage() {
         onUpdate={updateUser}
         onDelete={deleteUser}
         onImpersonate={impersonateUser}
+        onEmailConfirmation={(userId, confirmed) => void setEmailConfirmation(userId, confirmed)}
       />
     </div>
   );

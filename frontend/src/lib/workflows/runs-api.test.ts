@@ -82,6 +82,40 @@ describe("runs-api", () => {
   });
 });
 
+describe("starting a run with files", () => {
+  it("sends the start and each file, named by its field, in one request", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "r" });
+    const pdf = new File(["%PDF"], "c.pdf");
+    const notes = [new File(["a"], "a.txt"), new File(["b"], "b.txt")];
+    await startWorkflowRun({
+      workflow_id: "wf",
+      mode: "real",
+      input: { note: "urgent" },
+      files: { contract: [pdf], annexes: notes, empty: [] },
+    });
+    const [path, body] = vi.mocked(apiClient.post).mock.lastCall ?? [];
+    expect(path).toBe("/workflow-runs/with-files");
+    const form = body as FormData;
+    expect(JSON.parse(String(form.get("start")))).toEqual({
+      workflow_id: "wf",
+      mode: "real",
+      input: { note: "urgent" },
+    });
+    expect(form.getAll("fields")).toEqual(["contract", "annexes", "annexes"]);
+    expect(form.getAll("files").map((file) => (file as File).name)).toEqual([
+      "c.pdf",
+      "a.txt",
+      "b.txt",
+    ]);
+  });
+
+  it("starts as JSON when no file was chosen", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ id: "r" });
+    await startWorkflowRun({ workflow_id: "wf", files: { contract: [] } });
+    expect(apiClient.post).toHaveBeenLastCalledWith("/workflow-runs", { workflow_id: "wf" });
+  });
+});
+
 describe("a run history", () => {
   it("asks for one page, narrowed only by the filters that are set", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
@@ -109,6 +143,20 @@ describe("a run history", () => {
         triggered_by: "webhook",
         created_after: "2026-09-29T12:00:00.000Z",
       },
+    });
+  });
+
+  it("sends live statuses as repeated query parameters", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    await listRunHistory({ workflowId: "wf", status: ["queued", "running"], page: 1 });
+    expect(apiClient.get).toHaveBeenLastCalledWith("/workflow-runs", {
+      params: [
+        ["skip", "25"],
+        ["limit", "25"],
+        ["workflow_id", "wf"],
+        ["status", "queued"],
+        ["status", "running"],
+      ],
     });
   });
 

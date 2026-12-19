@@ -3,7 +3,7 @@
 import contextlib
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -27,6 +27,21 @@ from app.schemas.organization import OrganizationMemberUpdate
 from app.services.email.providers.base import SendResult
 from app.services.invitation import InvitationService
 from app.services.member import MemberService
+
+
+def _ctx(
+    *,
+    role: str = "owner",
+    user_id: uuid.UUID | None = None,
+    is_app_admin: bool = False,
+    organization_id: uuid.UUID | None = None,
+) -> AuthContext:
+    return AuthContext(
+        user_id=user_id or uuid.uuid4(),
+        organization_id=organization_id or uuid.uuid4(),
+        role=role,
+        is_app_admin=is_app_admin,
+    )
 
 
 class TestMemberService:
@@ -75,11 +90,10 @@ class TestMemberService:
 
     @pytest.mark.anyio
     async def test_list_for_org_raises_if_not_member(self, service):
-        with (
-            patch("app.services.member.member_repo.get", new=AsyncMock(return_value=None)),
-            pytest.raises(NotFoundError),
-        ):
-            await service.list_for_org(uuid.uuid4(), uuid.uuid4())
+        org_id = uuid.uuid4()
+        ctx = _ctx(role="not-a-member", organization_id=org_id)
+        with pytest.raises(NotFoundError):
+            await service.list_for_org(ctx)
 
     @pytest.mark.anyio
     async def test_list_reports_deployment_admins_and_changeable_roles(
@@ -120,7 +134,7 @@ class TestMemberService:
                 new=AsyncMock(return_value={}),
             ),
         ):
-            rows, _ = await service.list_for_org(org_id, requester_id)
+            rows, _ = await service.list_for_org(requester)
             async with member_client(requester) as client:
                 response = await client.get(f"/api/v1/orgs/{org_id}/members")
 
@@ -148,10 +162,9 @@ class TestMemberService:
             member.user_id = uuid.uuid4()
             return (member, f"{role}@example.com", None, None, None)
 
-        requester = MagicMock()
-        requester.role = "viewer"
+        org_id = uuid.uuid4()
+        ctx = _ctx(role="viewer", organization_id=org_id)
         with (
-            patch("app.services.member.member_repo.get", new=AsyncMock(return_value=requester)),
             patch(
                 "app.services.member.member_repo.list_for_org",
                 new=AsyncMock(return_value=[_row("member"), _row("viewer")]),
@@ -162,7 +175,7 @@ class TestMemberService:
                 new=AsyncMock(return_value={}),
             ),
         ):
-            rows, _ = await service.list_for_org(uuid.uuid4(), uuid.uuid4())
+            rows, _ = await service.list_for_org(ctx)
 
         assert all(row[8] is False for row in rows)
 
@@ -189,7 +202,9 @@ class TestMemberService:
                 new=AsyncMock(return_value={requester_id: at}),
             ) as activity,
         ):
-            rows, total = await service.list_for_org(organization_id, requester_id)
+            rows, total = await service.list_for_org(
+                _ctx(role="owner", user_id=requester_id, organization_id=organization_id)
+            )
         activity.assert_awaited_once_with(
             service.db, organization_id=organization_id, user_ids=[requester_id, quiet_id]
         )
@@ -206,9 +221,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=AsyncMock(return_value=mock_member)),
             pytest.raises(AuthorizationError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "viewer", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="member")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "viewer", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_change_role_is_gated_on_roles_manage_not_members_manage(
@@ -230,9 +244,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=AsyncMock(return_value=requester)),
             pytest.raises(AuthorizationError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "viewer", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="test:members-only")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "viewer", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_change_role_raises_if_target_is_owner(self, service):
@@ -252,9 +265,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=mock_get),
             pytest.raises(BadRequestError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "admin", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="owner")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "admin", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_change_role_admin_cannot_assign_admin_role(self, service):
@@ -274,9 +286,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=mock_get),
             pytest.raises(AuthorizationError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "admin", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="admin")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "admin", ctx=ctx)
 
     @pytest.mark.anyio
     @pytest.mark.parametrize("requester_role", ["owner", "admin"])
@@ -301,7 +312,7 @@ class TestMemberService:
             pytest.raises(AuthorizationError),
         ):
             await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "owner", requester_id=uuid.uuid4()
+                uuid.uuid4(), uuid.uuid4(), "owner", ctx=_ctx(role=requester_role)
             )
 
         update_role.assert_not_awaited()
@@ -331,9 +342,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.update_role", new=update_role),
             pytest.raises(AuthorizationError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "owner", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="test:role-admin")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "owner", ctx=ctx)
 
         update_role.assert_not_awaited()
 
@@ -376,7 +386,7 @@ class TestMemberService:
             ),
         ):
             member, _, _, _, avatar_color, account_admin, _ = await service.change_role(
-                org_id, target_id, "admin", requester_id=requester_id
+                org_id, target_id, "admin", ctx=requester
             )
             async with member_client(requester) as client:
                 response = await client.patch(
@@ -401,7 +411,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=AsyncMock(return_value=mock_member)),
             pytest.raises(AuthorizationError),
         ):
-            await service.remove(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            ctx = _ctx(role="viewer")
+            await service.remove(ctx.organization_id, uuid.uuid4(), ctx=ctx)
 
     @pytest.mark.anyio
     async def test_remove_admin_cannot_remove_admin(self, service):
@@ -421,7 +432,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=mock_get),
             pytest.raises(AuthorizationError),
         ):
-            await service.remove(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            ctx = _ctx(role="admin")
+            await service.remove(ctx.organization_id, uuid.uuid4(), ctx=ctx)
 
     @pytest.mark.anyio
     async def test_a_custom_role_that_does_not_outrank_an_admin_cannot_remove_one(
@@ -449,7 +461,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=mock_get),
             pytest.raises(AuthorizationError),
         ):
-            await service.remove(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            ctx = _ctx(role="test:members-only")
+            await service.remove(ctx.organization_id, uuid.uuid4(), ctx=ctx)
 
     @pytest.mark.anyio
     async def test_change_role_admin_cannot_demote_admin(self, service):
@@ -473,9 +486,8 @@ class TestMemberService:
             patch("app.services.member.member_repo.get", new=mock_get),
             pytest.raises(AuthorizationError),
         ):
-            await service.change_role(
-                uuid.uuid4(), uuid.uuid4(), "viewer", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="admin")
+            await service.change_role(ctx.organization_id, uuid.uuid4(), "viewer", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_leave_owner_blocked_if_others_exist(self, service):
@@ -502,11 +514,29 @@ class TestMemberService:
             ),
             pytest.raises(AuthorizationError),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), ctx=_ctx(role="admin"))
+
+    @pytest.mark.anyio
+    async def test_transfer_ownership_refuses_app_admin_who_is_not_owner(self, service):
+        mock_requester = MagicMock()
+        mock_requester.role = "viewer"
+
+        with (
+            patch(
+                "app.services.member.member_repo.get", new=AsyncMock(return_value=mock_requester)
+            ),
+            pytest.raises(AuthorizationError),
+        ):
+            await service.transfer_ownership(
+                uuid.uuid4(),
+                uuid.uuid4(),
+                ctx=_ctx(role="viewer", is_app_admin=True),
+            )
 
     @pytest.mark.anyio
     async def test_transfer_ownership_to_self_raises(self, service):
         uid = uuid.uuid4()
+        org_id = uuid.uuid4()
         mock_requester = MagicMock()
         mock_requester.role = "owner"
 
@@ -516,13 +546,18 @@ class TestMemberService:
             ),
             pytest.raises(BadRequestError),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uid, requester_id=uid)
+            await service.transfer_ownership(
+                org_id,
+                uid,
+                ctx=AuthContext(user_id=uid, organization_id=org_id, role="owner"),
+            )
 
     @pytest.mark.anyio
     async def test_transfer_ownership_refuses_a_personal_org(self, service):
         """A personal org is 1:1 with its creator; handing it to another member
         leaves a non-creator owner that account deletion cannot see and would
         orphan (#1136)."""
+        org_id = uuid.uuid4()
         requester = MagicMock(role="owner")
         with (
             patch("app.services.member.member_repo.get", new=AsyncMock(return_value=requester)),
@@ -532,7 +567,9 @@ class TestMemberService:
             ),
             pytest.raises(BadRequestError),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            await service.transfer_ownership(
+                org_id, uuid.uuid4(), ctx=_ctx(role="owner", organization_id=org_id)
+            )
 
     @pytest.mark.anyio
     async def test_transfer_ownership_refuses_a_disabled_account_before_either_role_moves(
@@ -540,6 +577,7 @@ class TestMemberService:
     ):
         """The member list shows disabled accounts too, and an owner who cannot
         sign in leaves nobody able to administer the organization."""
+        org_id = uuid.uuid4()
         requester, new_owner = MagicMock(role="owner"), MagicMock(role="admin")
         update_role = AsyncMock()
         with (
@@ -558,7 +596,9 @@ class TestMemberService:
             patch("app.services.member.member_repo.update_role", new=update_role),
             pytest.raises(BadRequestError, match="disabled account"),
         ):
-            await service.transfer_ownership(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            await service.transfer_ownership(
+                org_id, uuid.uuid4(), ctx=_ctx(role="owner", organization_id=org_id)
+            )
 
         update_role.assert_not_awaited()
 
@@ -609,9 +649,8 @@ class TestInvitationService:
             ),
             pytest.raises(AuthorizationError),
         ):
-            await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="member")
+            await service.invite(ctx.organization_id, "user@example.com", "member", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_invite_admin_cannot_invite_as_admin(self, service):
@@ -625,9 +664,8 @@ class TestInvitationService:
             ),
             pytest.raises(AuthorizationError),
         ):
-            await service.invite(
-                uuid.uuid4(), "user@example.com", "admin", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="admin")
+            await service.invite(ctx.organization_id, "user@example.com", "admin", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_a_custom_role_holding_members_manage_cannot_invite_an_admin(
@@ -649,9 +687,8 @@ class TestInvitationService:
             patch("app.services.invitation.member_repo.get", new=AsyncMock(return_value=requester)),
             pytest.raises(AuthorizationError),
         ):
-            await service.invite(
-                uuid.uuid4(), "user@example.com", "admin", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="test:inviter")
+            await service.invite(ctx.organization_id, "user@example.com", "admin", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_a_custom_role_holding_members_manage_cannot_link_an_admin(
@@ -668,7 +705,8 @@ class TestInvitationService:
             patch("app.services.invitation.member_repo.get", new=AsyncMock(return_value=requester)),
             pytest.raises(AuthorizationError),
         ):
-            await service.create_link(uuid.uuid4(), "admin", requester_id=uuid.uuid4())
+            ctx = _ctx(role="test:inviter")
+            await service.create_link(ctx.organization_id, "admin", ctx=ctx)
 
     @pytest.mark.anyio
     async def test_invite_raises_on_duplicate_pending(self, service):
@@ -690,9 +728,8 @@ class TestInvitationService:
             ),
             pytest.raises(AlreadyExistsError),
         ):
-            await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
-            )
+            ctx = _ctx(role="owner")
+            await service.invite(ctx.organization_id, "user@example.com", "member", ctx=ctx)
 
     def _invited(self, *, send, delivers: bool = True):
         """Every patch `invite` needs to reach the email, with `send` as the outcome.
@@ -748,11 +785,28 @@ class TestInvitationService:
         with contextlib.ExitStack() as stack:
             for context in self._invited(send=accepted):
                 stack.enter_context(context)
+            ctx = _ctx(role="owner")
             _invite, delivered = await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
+                ctx.organization_id, "user@example.com", "member", ctx=ctx
             )
 
         assert delivered is True
+
+    @pytest.mark.anyio
+    async def test_the_email_says_what_the_invitee_joins_as_and_until_when(self, service):
+        """The role and the expiry are the invitation's own, not the email's guess."""
+        accepted = AsyncMock(return_value=SendResult(provider_message_id="1", accepted=True))
+        with contextlib.ExitStack() as stack:
+            for context in self._invited(send=accepted):
+                stack.enter_context(context)
+            ctx = _ctx(role="owner")
+            invite, _delivered = await service.invite(
+                ctx.organization_id, "user@example.com", "member", ctx=ctx
+            )
+
+        sent = accepted.await_args.kwargs
+        assert sent["role"] is invite.role
+        assert sent["expires_at"] is invite.expires_at
 
     @pytest.mark.anyio
     async def test_a_provider_that_only_logs_has_not_delivered_anything(self, service):
@@ -763,8 +817,9 @@ class TestInvitationService:
         with contextlib.ExitStack() as stack:
             for context in self._invited(send=logged, delivers=False):
                 stack.enter_context(context)
+            ctx = _ctx(role="owner")
             _invite, delivered = await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
+                ctx.organization_id, "user@example.com", "member", ctx=ctx
             )
 
         assert delivered is False
@@ -781,8 +836,9 @@ class TestInvitationService:
         with contextlib.ExitStack() as stack:
             for context in self._invited(send=refused):
                 stack.enter_context(context)
+            ctx = _ctx(role="owner")
             invite, delivered = await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
+                ctx.organization_id, "user@example.com", "member", ctx=ctx
             )
 
         assert delivered is False
@@ -800,8 +856,9 @@ class TestInvitationService:
         with contextlib.ExitStack() as stack:
             for context in self._invited(send=exploded):
                 stack.enter_context(context)
+            ctx = _ctx(role="owner")
             invite, delivered = await service.invite(
-                uuid.uuid4(), "user@example.com", "member", requester_id=uuid.uuid4()
+                ctx.organization_id, "user@example.com", "member", ctx=ctx
             )
 
         assert delivered is False
@@ -819,18 +876,98 @@ class TestInvitationService:
             await service.accept("bad-token", accepting_user_id=uuid.uuid4())
 
     @pytest.mark.anyio
-    async def test_accept_raises_on_non_pending_invite(self, service):
+    @pytest.mark.parametrize(
+        ("status", "code"),
+        [
+            ("accepted", "INVITATION_ALREADY_USED"),
+            ("expired", "INVITATION_EXPIRED"),
+            ("revoked", "INVITATION_REVOKED"),
+            # Declined by its invitee: to whoever holds it, as gone as a withdrawn one.
+            ("rejected", "INVITATION_REVOKED"),
+        ],
+    )
+    async def test_accept_names_why_a_spent_invite_is_refused(self, service, status, code):
         mock_invite = MagicMock()
-        mock_invite.status = "accepted"
+        mock_invite.status = status
 
         with (
             patch(
                 "app.services.invitation.invitation_repo.get_by_token",
                 new=AsyncMock(return_value=mock_invite),
             ),
-            pytest.raises(BadRequestError),
+            patch("app.services.invitation.member_repo.get", new=AsyncMock(return_value=None)),
+            pytest.raises(BadRequestError) as refused,
         ):
             await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.code == code
+        assert refused.value.details == {"status": status}
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("status", ["accepted", "pending"])
+    async def test_a_member_is_pointed_at_the_organization_they_are_in(self, service, status):
+        """Reopening the email after joining: the way on is the organization, not
+        "no longer valid" - whether the invitation was spent by them or is a link."""
+        invite = MagicMock(
+            status=status,
+            organization_id=uuid.uuid4(),
+            email=None,
+            max_uses=None,
+            email_domain=None,
+            reserved_emails=[],
+            expires_at=datetime.now(UTC) + timedelta(days=1),
+        )
+        organization = MagicMock()
+        organization.name = "Acme"
+        with (
+            patch(
+                "app.services.invitation.invitation_repo.get_by_token",
+                new=AsyncMock(return_value=invite),
+            ),
+            patch(
+                "app.services.invitation.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(email="me@acme.test")),
+            ),
+            patch(
+                "app.services.invitation.member_repo.get", new=AsyncMock(return_value=MagicMock())
+            ),
+            patch(
+                "app.services.invitation.organization_repo.get_by_id",
+                new=AsyncMock(return_value=organization),
+            ),
+            pytest.raises(AlreadyExistsError) as refused,
+        ):
+            await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.code == "INVITATION_ALREADY_MEMBER"
+        assert refused.value.details == {
+            "organization_id": invite.organization_id,
+            "organization_name": "Acme",
+        }
+
+    @pytest.mark.anyio
+    async def test_a_member_of_an_organization_that_is_gone_is_told_without_a_name(self, service):
+        invite = MagicMock(status="accepted", organization_id=uuid.uuid4())
+        with (
+            patch(
+                "app.services.invitation.invitation_repo.get_by_token",
+                new=AsyncMock(return_value=invite),
+            ),
+            patch(
+                "app.services.invitation.member_repo.get", new=AsyncMock(return_value=MagicMock())
+            ),
+            patch(
+                "app.services.invitation.organization_repo.get_by_id",
+                new=AsyncMock(return_value=None),
+            ),
+            pytest.raises(AlreadyExistsError) as refused,
+        ):
+            await service.accept("some-token", accepting_user_id=uuid.uuid4())
+
+        assert refused.value.details == {
+            "organization_id": invite.organization_id,
+            "organization_name": None,
+        }
 
     @pytest.mark.anyio
     async def test_revoke_raises_if_not_pending(self, service):
@@ -910,7 +1047,7 @@ class TestRevokingAnInvitationByItsId:
             patch("app.services.invitation.invitation_repo.revoke", new=revoke),
             pytest.raises(NotFoundError),
         ):
-            await service.revoke_by_id(uuid.uuid4(), invite.id, requester_id=uuid.uuid4())
+            await service.revoke_by_id(uuid.uuid4(), invite.id, ctx=_ctx(role="member"))
 
         revoke.assert_not_awaited()
 
@@ -923,7 +1060,7 @@ class TestRevokingAnInvitationByItsId:
             ),
             pytest.raises(NotFoundError),
         ):
-            await service.revoke_by_id(uuid.uuid4(), uuid.uuid4(), requester_id=uuid.uuid4())
+            await service.revoke_by_id(uuid.uuid4(), uuid.uuid4(), ctx=_ctx(role="member"))
 
     @pytest.mark.anyio
     async def test_a_member_without_members_manage_is_refused(self, service):
@@ -942,7 +1079,7 @@ class TestRevokingAnInvitationByItsId:
             patch("app.services.invitation.invitation_repo.revoke", new=revoke),
             pytest.raises(AuthorizationError),
         ):
-            await service.revoke_by_id(organization_id, invite.id, requester_id=uuid.uuid4())
+            await service.revoke_by_id(organization_id, invite.id, ctx=_ctx(role="member"))
 
         revoke.assert_not_awaited()
 
@@ -966,7 +1103,7 @@ class TestRevokingAnInvitationByItsId:
             patch("app.services.invitation.invitation_repo.revoke", new=revoke),
             pytest.raises(BadRequestError) as raised,
         ):
-            await service.revoke_by_id(organization_id, invite.id, requester_id=uuid.uuid4())
+            await service.revoke_by_id(organization_id, invite.id, ctx=_ctx(role="owner"))
 
         assert raised.value.details == {"status": "accepted"}
         revoke.assert_not_awaited()
@@ -989,9 +1126,7 @@ class TestRevokingAnInvitationByItsId:
             patch("app.services.invitation.invitation_repo.revoke", new=revoke),
             patch("app.services.invitation.record_audit", new=AsyncMock()) as audit,
         ):
-            revoked = await service.revoke_by_id(
-                organization_id, invite.id, requester_id=uuid.uuid4()
-            )
+            revoked = await service.revoke_by_id(organization_id, invite.id, ctx=_ctx(role="admin"))
 
         assert revoked is invite
         revoke.assert_awaited_once_with(service.db, invite)

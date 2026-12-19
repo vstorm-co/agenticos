@@ -1,5 +1,5 @@
 ---
-source_sha: "5e293badfee9"
+source_sha: "1b298106d572"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -19,7 +19,7 @@ przypadków i akceptowane przez człowieka. To ostatnie źródło jest zwykle na
 bo to pytanie, które ktoś naprawdę zadał, i odpowiedź, która go naprawdę
 zawiodła.
 
-**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar z kontrolką pełnego ekranu. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie przypadku, import, generowanie i przejście do Aktywności znajdują się przy tabeli przypadków. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
+**Przypadki**, **Wyniki** i **Ustawienia** współdzielą obszar, który wypełnia stronę. Przypadki zawierają dane wpisane i wygenerowane, Wyniki łączą testy agentów z przeglądem odpowiedzi, a Ustawienia zawierają ocenianie, generowanie i ulepszanie. Dodanie przypadku, import, generowanie i przejście do Aktywności znajdują się przy tabeli przypadków. Przypadek otwiera się w panelu bocznym, a Edytuj otwiera formularz. Najpierw są pytanie i odpowiedzi; narzędzia, reguły oraz etykiety mają rozwijane sekcje.
 
 Model i instrukcje oceniającego, generowania i ulepszania wybiera się w **Ustawieniach**. Zapisane modele mają kompaktowy selektor z wyszukiwaniem; **Dodaj model** otwiera formularz providera, modelu i klucza. Instrukcje korzystają z edytora Markdown. Pomocnicy są zdefiniowani w kodzie i nie wymagają tworzenia ani publikowania agenta. Zadanie w kolejce zachowuje konfigurację z chwili startu.
 
@@ -149,7 +149,7 @@ Zatrzymaj stare procesy API i workerów przed migracją `0374_case_from_conversa
 **Import** czyta plik `.csv` albo `.jsonl` i dodaje wszystkie przypadki z niego
 jako jedną nową wersję. Import jest typu „wszystko albo nic”: jeśli jeden
 wiersz jest błędny, nie zostaje dodany żaden, a odmowa wymienia każdy błędny
-wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 10 MB
+wiersz, żebyś mógł poprawić plik i spróbować ponownie. Plik ma najwyżej 100 MiB
 i 10 000 wierszy (`DATASET_IMPORT_MAX_BYTES`, `DATASET_IMPORT_MAX_ROWS`), a
 dataset mieści najwyżej 10 000 przypadków. Wartość zagnieżdżona zbyt głęboko,
 by ją odczytać, odrzuca swój wiersz. W konsoli **Import** najpierw
@@ -189,7 +189,10 @@ usuwa ten jeden `'`. Eksport jest zapisywany w [dzienniku audytu](governance.md#
 
 Są dwie drogi i obie tworzą taki sam przypadek:
 
-- **W czacie** oceń odpowiedź, a ocena zdecyduje, jako co zostanie zachowana.
+- **W czacie** oceń odpowiedź - **Czy to pomogło?** pod najnowszą odpowiedzią
+  albo **Oceń tę odpowiedź** w jej menu **⋯** - a ocena zdecyduje, jako co
+  zostanie zachowana. **Dodaj do datasetu** w tym samym menu pyta, jako co ją
+  zachować.
   Po łapce w górę potwierdzenie proponuje **Dodaj do datasetu**: wybierz
   dataset, a odpowiedź zostanie zachowana jako odpowiedź wzorcowa;
   potwierdzenie zostaje na ekranie dziesięć sekund, wystarczająco długo, żeby
@@ -229,7 +232,8 @@ W obu przypadkach przypadek powstaje z tej tury:
   które się udały i coś zmieniają, a nie nieudane ani te, które jej agent
   deklaruje jako tylko do odczytu - a odpowiedź bez tekstu zostaje zachowana
   jako same te wywołania;
-- najnowszy komentarz zostawiony z łapką w dół staje się notatką.
+- najnowszy komentarz zostawiony z łapką w dół staje się notatką; gdy go nie ma,
+  staje się nią najnowszy [wynik `bad`](authoring.md#outcomes) runu.
 
 Obie drogi widzą tylko członkowie, którzy mogą edytować jakiś dataset.
 Wiadomość musi należeć do twojej organizacji i musisz móc ją przeczytać: albo
@@ -520,7 +524,7 @@ Przypadek utworzony przez **Dodaj do datasetu** z odpowiedzi w trybie kodu
 oczekuje wywołań skryptu, a nie `run_code`.
 
 ### Sędzia { #judge }
-Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `connections:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
+Oceniający jest pomocnikiem ewaluacji zdefiniowanym w kodzie. Model, instrukcje, kryteria, skala i próg należą do zakładki **Ustawienia** tego datasetu. Model wybiera się tym samym selektorem providera, modelu i klucza oraz edytorem Markdown co w Agent Builderze. Edycja wymaga `datasets:edit`, a dodanie modelu `models:manage`. Nie trzeba tworzyć ani publikować osobnego agenta.
 
 Każda ocena zachowuje model, identyfikator opublikowanego pomocnika, hash kryteriów, wersję zadania i hash instrukcji. Model i instrukcje datasetu można zmieniać; ocen z różnych konfiguracji nie traktuje się jako bezpośrednio porównywalnych.
 
@@ -697,7 +701,7 @@ na jego stronie - obie zmiany dotyczą każdej odpowiedzi ocenianej później, w
 | Aby | Potrzebujesz |
 |---|---|
 | Zmienić sposób oceniania datasetu | `datasets:edit` na nim |
-| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:edit` |
+| Utworzyć dla niego sędziego | `datasets:edit` na nim oraz `agents:create` |
 | Ocenić run względem niego | `datasets:run` na nim oraz `runs:view` |
 | Ocenić odpowiedź ponownie | `datasets:run` na nim oraz `runs:view`; dla odpowiedzi runu ewaluacji także dostęp do agenta, który odpowiedział |
 | Czytać jego wyniki | `datasets:view` na nim |
@@ -716,18 +720,20 @@ oceniona za jednym razem, a wynik porównany z wcześniejszą wersją, uruchom
 Dataset jest współdzielonym zasobem z właścicielem, widocznością i
 grantami, tak jak [skill](skills.md) albo [plik kontekstowy](context.md). Nowy
 dataset widzi cała organizacja, chyba że twórca od początku ustawi go jako
-prywatny; później zmienia się to na stronie datasetu. Katalog ma trzy
+prywatny; później zmienia się to na stronie datasetu. Katalog ma cztery
 uprawnienia dla datasetów:
 
 | Uprawnienie | Pozwala członkowi | Poziom grantu, który je daje |
 |---|---|---|
 | `datasets:view` | Czytać przypadki i wersje datasetu oraz je eksportować | `read` |
-| `datasets:edit` | Tworzyć datasety, zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
+| `datasets:create` | Tworzyć datasety | żaden: grant dotyczy istniejącego datasetu |
+| `datasets:edit` | Zmieniać przypadki, importować, usuwać, udostępniać | `edit` |
 | `datasets:run` | Uruchamiać ewaluacje na datasecie, z `runs:view` | `use` (już nieoferowany, zobacz niżej) |
 
 | | Owner | Admin | Builder | Operator | Member | Viewer |
 |---|---|---|---|---|---|---|
 | `datasets:view` | all | all | all | all | shared | shared |
+| `datasets:create` | all | all | all | - | all | - |
 | `datasets:edit` | all | all | shared | - | own | - |
 | `datasets:run` | all | all | all | all | shared | - |
 

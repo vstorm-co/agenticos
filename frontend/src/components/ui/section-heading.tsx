@@ -25,7 +25,8 @@ export function SectionHeading({
   className,
 }: SectionHeadingProps) {
   return (
-    <div className={cn("flex items-start justify-between gap-3", className)}>
+    // On a phone the actions take their own line, so the title keeps the width.
+    <div className={cn("flex items-start justify-between gap-3 max-sm:flex-col", className)}>
       <div className="min-w-0">
         {eyebrow && (
           <p className="text-muted-foreground mb-1 font-mono text-xs font-medium tracking-[0.1em] uppercase">
@@ -37,7 +38,7 @@ export function SectionHeading({
           <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">{description}</p>
         )}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }

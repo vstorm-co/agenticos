@@ -232,7 +232,7 @@ export function ConversationEnvironments({
                   : t(workspace.activePanel === null ? "open" : "close")
               }
               data-tour="chat-workspace-open"
-              className="touch:size-11 size-8 shrink-0"
+              className="touch-hit size-8 shrink-0"
               disabled={conversationId === null || !hasMessages || opening}
               loading={opening}
               aria-busy={opening}
@@ -251,51 +251,49 @@ export function ConversationEnvironments({
         const active = visible && selected === kind;
         return (
           <ChatWorkspaceFrame key={kind} panel={kind} environment>
-            {() =>
-              failed || environments.error ? (
-                <div role="alert" className="space-y-3 p-4 text-sm">
-                  <p>{status("loadFailed")}</p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setFailed(false);
-                      void environments.refresh();
-                    }}
-                  >
-                    {common("retry")}
-                  </Button>
-                </div>
-              ) : environment && conversationId !== null ? (
-                <ConversationEnvironmentView
-                  conversationId={conversationId}
-                  environment={environment}
-                  visible={active}
-                  workspaceOpen={workspace.activePanel !== null}
-                  onState={environments.remember}
-                  onStart={async () => {
-                    return await environments.start({
-                      conversation: conversationId,
-                      agent: agentId,
-                      kind,
-                    });
+            {failed || environments.error ? (
+              <div role="alert" className="space-y-3 p-4 text-sm">
+                <p>{status("loadFailed")}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFailed(false);
+                    void environments.refresh();
                   }}
-                  onEnd={() =>
-                    environments.end({ conversation: conversationId, agent: agentId, kind })
-                  }
-                  onRefresh={async () => {
-                    const result = await environments.refresh();
-                    if (result?.error) throw result.error;
-                  }}
-                  isStarting={environments.isStarting}
-                  isEnding={environments.isEnding}
-                />
-              ) : (
-                <div role="status" className="text-muted-foreground p-4 text-sm">
-                  {status("loading")}
-                </div>
-              )
-            }
+                >
+                  {common("retry")}
+                </Button>
+              </div>
+            ) : environment && conversationId !== null ? (
+              <ConversationEnvironmentView
+                conversationId={conversationId}
+                environment={environment}
+                visible={active}
+                workspaceOpen={workspace.activePanel !== null}
+                onState={environments.remember}
+                onStart={async () => {
+                  return await environments.start({
+                    conversation: conversationId,
+                    agent: agentId,
+                    kind,
+                  });
+                }}
+                onEnd={() =>
+                  environments.end({ conversation: conversationId, agent: agentId, kind })
+                }
+                onRefresh={async () => {
+                  const result = await environments.refresh();
+                  if (result?.error) throw result.error;
+                }}
+                isStarting={environments.isStarting}
+                isEnding={environments.isEnding}
+              />
+            ) : (
+              <div role="status" className="text-muted-foreground p-4 text-sm">
+                {status("loading")}
+              </div>
+            )}
           </ChatWorkspaceFrame>
         );
       })}

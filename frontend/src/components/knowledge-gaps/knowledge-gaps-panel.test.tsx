@@ -72,25 +72,6 @@ describe("KnowledgeGapsPanel", () => {
     answer();
   });
 
-  it("expands in place and keeps its status filter when Escape closes full screen", async () => {
-    answer();
-    render(
-      <KnowledgeGapsPanel
-        scope={{ kind: "agent", id: "a1" }}
-        status="covered"
-        onStatusChange={vi.fn()}
-      />,
-    );
-    const filter = screen.getByRole("combobox", { name: "Show topics" });
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(screen.getByRole("dialog")).toContainElement(filter);
-    expect(filter).toHaveTextContent("Covered");
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("combobox", { name: "Show topics" })).toBe(filter);
-    expect(filter).toHaveTextContent("Covered");
-  });
-
   it("lists a collection's open topics, with how often and by which agents", () => {
     answer({ topics: [TOPIC], total: 1 });
     render(<KnowledgeGapsPanel scope={{ kind: "collection", id: "kb1" }} />);
@@ -103,9 +84,20 @@ describe("KnowledgeGapsPanel", () => {
     expect(screen.getByText("HR helper")).toBeInTheDocument();
     // On a collection's own tab, which knowledge base it is goes without saying.
     expect(screen.queryByText("Handbook")).toBeNull();
-    expect(
-      screen.getByText(/Nothing is added to a knowledge base automatically/),
-    ).toBeInTheDocument();
+    // What the panel is lives behind its info mark, not in a strip above the list.
+    expect(screen.queryByText(/Nothing is added to a knowledge base automatically/)).toBeNull();
+    expect(screen.getByRole("button", { name: "More information" })).toBeInTheDocument();
+  });
+
+  it("puts the page's own action in its toolbar", () => {
+    answer({ topics: [TOPIC], total: 1 });
+    render(
+      <KnowledgeGapsPanel
+        scope={{ kind: "agent", id: "a1" }}
+        action={<button type="button">Improve</button>}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Improve" })).toBeInTheDocument();
   });
 
   it("names the knowledge base on an agent's list, where topics come from several", () => {

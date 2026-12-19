@@ -8,7 +8,6 @@ import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import type {
   Invitation,
-  InvitationAccepted,
   InvitationCreated,
   NewInviteLink,
   InvitationList,
@@ -17,16 +16,13 @@ import type {
 
 export function useInvitations(orgId: string) {
   const queryClient = useQueryClient();
-  // Two namespaces because the toasts belong to two surfaces: inviting and
-  // revoking happen on the members page, accepting on the invitation page. Every
-  // message below was already in the catalog and read by nothing (#425).
+  // Every message below was already in the catalog and read by nothing (#425).
+  // Accepting is not here: the invitation card accepts through a staged handle.
   const t = useTranslations("members");
-  const tInvite = useTranslations("invitations");
 
   // React Query owns the list: cached per-org, deduped, no refetch storms.
   // Mutations patch the cache directly to keep the UI instant. The query stays
-  // disabled until an orgId is provided (some consumers mount with "" to only
-  // use acceptInvitation).
+  // disabled until an orgId is provided.
   const { data: invitations = [], isLoading } = useQuery({
     queryKey: qk.invitations.list(orgId),
     queryFn: async () => (await apiClient.get<InvitationList>(`/orgs/${orgId}/invitations`)).items,
@@ -93,26 +89,6 @@ export function useInvitations(orgId: string) {
     [orgId, writeCache, t],
   );
 
-  // POST /invitations/<token> *is* the accept - the proxy route maps it onto the
-  // backend's /accept. Posting to `/invitations/<token>/accept` from here hit no
-  // route at all and came back as the 404 page; because the failure was
-  // swallowed below, the accept screen then announced "You joined the
-  // organization!" to people who had joined nothing. The error is rethrown so
-  // that screen's error branch is reachable at all.
-  const acceptInvitation = useCallback(
-    async (token: string): Promise<string> => {
-      try {
-        const accepted = await apiClient.post<InvitationAccepted>(`/invitations/${token}`);
-        toast.success(tInvite("acceptSuccess"));
-        return accepted.organization_id;
-      } catch (error) {
-        toast.error(tInvite("failedTitle"));
-        throw error;
-      }
-    },
-    [tInvite],
-  );
-
   /**
    * Mint a shareable link, and hand the URL back once.
    *
@@ -146,6 +122,5 @@ export function useInvitations(orgId: string) {
     invite,
     createLink,
     revokeInvitation,
-    acceptInvitation,
   };
 }

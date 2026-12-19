@@ -39,7 +39,7 @@ export function DiscordGuildsField({
         autoComplete="off"
         spellCheck={false}
         rows={2}
-        className="min-h-11"
+        className="min-h-10"
       />
     </FormField>
   );

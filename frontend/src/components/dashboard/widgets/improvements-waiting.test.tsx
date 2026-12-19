@@ -55,6 +55,8 @@ const asked = vi.hoisted(() => ({
   enabled: undefined as boolean | undefined,
   skillsView: true,
   skillsEdit: true,
+  skillsCreate: false,
+  runsView: true,
 }));
 vi.mock("@/hooks/use-skill-merge", () => ({
   useBehindMain: (options: { enabled: boolean }) => {
@@ -69,7 +71,9 @@ vi.mock("@/hooks/use-permissions", () => ({
         ? asked.skillsView
         : permission === "skills:edit"
           ? asked.skillsEdit
-          : true,
+          : permission === "skills:create"
+            ? asked.skillsCreate
+            : permission !== "runs:view" || asked.runsView,
   }),
 }));
 
@@ -112,6 +116,8 @@ beforeEach(() => {
   behind.refetch = vi.fn();
   asked.skillsView = true;
   asked.skillsEdit = true;
+  asked.skillsCreate = false;
+  asked.runsView = true;
   checks.checks = [];
   checks.isLoading = false;
   checks.error = null;
@@ -345,12 +351,12 @@ describe("ImprovementsWaitingWidget", () => {
     skills.error = new Error("Unavailable");
     widget();
     expect(asked.enabled).toBe(false);
-    expect(proposals.enabled).toBe(false);
+    expect(proposals.enabled).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(skills.refetch).toHaveBeenCalled();
     expect(checks.refetch).toHaveBeenCalled();
     expect(behind.refetch).not.toHaveBeenCalled();
-    expect(proposals.refetch).not.toHaveBeenCalled();
+    expect(proposals.refetch).toHaveBeenCalled();
   });
 
   it("lists the checks a person started among the sessions, and the proposed changes after, a checked one once", async () => {
@@ -414,6 +420,7 @@ describe("ImprovementsWaitingWidget", () => {
     state.error = new Error("Unavailable");
     skills.error = new Error("Unavailable");
     checks.error = new Error("Unavailable");
+    proposals.error = new Error("Unavailable");
     widget();
 
     expect(screen.queryByRole("alert")).toBeNull();
@@ -458,3 +465,16 @@ function behindItem(overrides: Partial<BehindMain>): BehindMain {
     ...overrides,
   } as BehindMain;
 }
+
+it("does not fetch generated proposals for a skill editor without run access", () => {
+  asked.runsView = false;
+  widget();
+  expect(proposals.enabled).toBe(false);
+});
+
+it("includes new proposals for a skill creator without edit access", () => {
+  asked.skillsEdit = false;
+  asked.skillsCreate = true;
+  widget();
+  expect(proposals.enabled).toBe(true);
+});

@@ -354,10 +354,66 @@ button.addEventListener("click", function () {
   the console lost track of the run. `page_changed`: the page was replaced. A page that
   cannot ask at all (a public link, an embed, a preview) rejects with `unavailable`.
 - **Outputs are text.** Write `output_text` and `output_structured` with `textContent`,
-  never `innerHTML`. Files are never passed to the page.
+  never `innerHTML`. A run's files reach the page only as names and ids, in a task
+  (below); never their bytes.
 - **Say it is a workflow.** A page showing a button should still read sensibly where it
   cannot run (no actions for this viewer, or a shared link): hide or disable the
   button, and keep the numbers.
+
+## Tasks: files, answers and results that last
+
+A person works through an App in a **task**: they start one in the bar above the page
+and say where its files are kept - a Project folder its members see, or a personal task
+only they see. The task keeps the page's answers, the files the person gives it and what
+each run delivers, so they can close the page and come back. Use one whenever the work
+takes files or more than one sitting.
+
+- `AO.onTask(fn)` calls `fn` with the open task, or `null` with none (a public link, an
+  embed, no task chosen yet), and again on every change: `{id, title, status,
+  destination, state, state_version, can_continue, inputs, results}`. `inputs` are
+  `[{id, field, name, content_type, size, available}]`; `results` are the same with
+  `run_id`. Draw from it every time it is called. With `can_continue` false the person
+  may only read: disable what changes the task.
+- `AO.saveTask(state, {confirmed})` keeps the page's answers (an object, at most 64 KB)
+  with the task. Save on a change the person made, not on a timer. `conflict` means
+  someone saved a newer version: draw the task `onTask` gives you and let them redo it.
+- `AO.chooseFiles(field, {multiple})` asks the person for files for one of your actions'
+  `file` or `files` fields - from their computer or the task's Project - and resolves
+  with the files added. `AO.removeFile(id)` takes one out; `AO.openFile(id, {download})`
+  opens or downloads an input or a result in the console. The page never sees a path or
+  a byte.
+- A workflow's `file` field takes one input id (`files`: an array of 1-20) as its value
+  in `AO.run`: `AO.run("Review", {contract: task.inputs[0].id})`. The run gets the file
+  itself; the files it delivers are saved to the task (and its Project folder), and the
+  run's result carries them in `files` once `delivering` is false.
+- Each rejects with a code: `no_task` (no task open: ask the person to start one in the
+  bar above), `read_only`, `cancelled`, `busy`, `unknown_file`, `conflict`, `too_large`,
+  `invalid`, `failed`, and `unavailable` where the page cannot ask at all.
+
+```js
+var task = null;
+AO.onTask(function (open) {
+  task = open;
+  start.disabled = !task || !task.can_continue;
+  list.replaceChildren.apply(list, (task ? task.results : []).map(function (file) {
+    var item = document.createElement("button");
+    item.textContent = file.name;
+    item.addEventListener("click", function () { AO.openFile(file.id); });
+    return item;
+  }));
+});
+pick.addEventListener("click", function () {
+  AO.chooseFiles("contract").catch(function (error) {
+    if (error.message === "no_task") note.textContent = "Start a task above first.";
+  });
+});
+start.addEventListener("click", function () {
+  var given = task.inputs.filter(function (file) { return file.field === "contract"; });
+  AO.run("Review", { contract: given[0].id }).catch(function (error) {
+    note.textContent = error.message === "cancelled" ? "" : "Could not run it: " + error.message;
+  });
+});
+```
 
 ## Changing a page you published
 

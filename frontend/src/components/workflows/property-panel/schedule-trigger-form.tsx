@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui";
 import { CodeArea } from "@/components/ui/code-area";
+import { JsonFormatButton, JsonProblemMessage } from "@/components/ui/json-problem-message";
 import type { IntervalUnit } from "@/lib/trigger-format";
 import type { NodeInstance, Uuid } from "@/lib/workflows/types";
 
@@ -147,7 +148,10 @@ export function ScheduleTriggerForm({
       {body === null && <p className="text-destructive text-xs">{t("exposureCadenceInvalid")}</p>}
       <p className="text-muted-foreground text-xs">{t("exposureUtcNote")}</p>
       <div className="space-y-1.5">
-        <Label>{t("exposureInput")}</Label>
+        <div className="flex items-center justify-between gap-3">
+          <Label>{t("exposureInput")}</Label>
+          <JsonFormatButton text={text} onFormat={changeInput} disabled={disabled} />
+        </div>
         <CodeArea
           name="input.json"
           aria-label={t("exposureInput")}
@@ -156,8 +160,9 @@ export function ScheduleTriggerForm({
           readOnly={disabled}
           className="min-h-28"
         />
-        {typeof parsed === "string" && (
-          <p className="text-destructive text-xs">{t(`startRunInputInvalid.${parsed}`)}</p>
+        {parsed === "notJson" && <JsonProblemMessage text={text} />}
+        {parsed === "notObject" && (
+          <p className="text-destructive text-xs">{t("startRunInputInvalid.notObject")}</p>
         )}
       </div>
     </section>

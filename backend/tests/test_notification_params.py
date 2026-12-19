@@ -69,6 +69,18 @@ def test_an_approval_request_hands_over_only_the_agent_name():
     }
 
 
+def test_an_approval_parked_in_a_workflow_also_names_the_workflow():
+    context = {
+        "agent_name": "Memory probe",
+        "workflow_name": "Inbound leads",
+        "asked_by": "Asked in the workflow Inbound leads.",
+    }
+    assert _params(NotificationEventType.APPROVAL_REQUESTED, context) == {
+        "agent_name": "Memory probe",
+        "workflow_name": "Inbound leads",
+    }
+
+
 def test_a_department_warning_hands_over_its_share_as_text():
     context = {"group_name": "Sales", "share": 82, "limit": "100.00", "spent": "82.00"}
     assert _params(NotificationEventType.BUDGET_WARNING, context) == {
@@ -160,6 +172,19 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             {"wording": "routine_blocked", "routine_detail": "watch_auto_stopped", "failures": "3"},
         ),
         (
+            NotificationEventType.RUN_FAILED,
+            {
+                "wording": "routine_blocked",
+                "routine_detail": "run_partial",
+                "partial_reason": "request_limit",
+            },
+            {
+                "wording": "routine_blocked",
+                "routine_detail": "run_partial",
+                "partial_reason": "request_limit",
+            },
+        ),
+        (
             NotificationEventType.BUDGET_EXCEEDED,
             {
                 "wording": "routine_budget_paused",
@@ -199,9 +224,49 @@ def test_a_workflow_approval_hands_over_its_title_and_a_step_s_own_notice_nothin
             },
         ),
         (
+            NotificationEventType.SHARED_CHANGE_APPLIED,
+            {
+                "wording": "routine_access_expanded",
+                "sources": "Linear, Sales drive",
+                "routine_name": "Weekly digest",
+                "routine_origin_id": str(uuid4()),
+                "run_url": "https://console.example/routines",
+            },
+            {
+                "wording": "routine_access_expanded",
+                "sources": "Linear, Sales drive",
+                "routine_name": "Weekly digest",
+            },
+        ),
+        (
+            NotificationEventType.SHARED_CHANGE_APPLIED,
+            {"wording": "routine_access_expanded", "sources": "Linear"},
+            {"wording": "routine_access_expanded", "sources": "Linear"},
+        ),
+        (
             NotificationEventType.CONFIGURATION_CHANGED,
             {"wording": "configuration_changed", "action": "settings.update", "url": "/admin"},
             {"wording": "configuration_changed"},
+        ),
+        (
+            NotificationEventType.CONFIGURATION_CHANGED,
+            {
+                "wording": "configuration_changed",
+                "action": "deployment.settings_updated",
+                "actor_name": "Ada Admin",
+                "fields": "maintenance mode",
+                "url": "/admin",
+            },
+            {
+                "wording": "configuration_changed",
+                "actor_name": "Ada Admin",
+                "fields": "maintenance mode",
+            },
+        ),
+        (
+            NotificationEventType.FINDING,
+            {"wording": "morning", "findings": 0, "finished": 4, "learned": True, "url": "/x"},
+            {"wording": "morning", "findings": "0", "finished": "4"},
         ),
         (
             NotificationEventType.SECURITY_EVENT,

@@ -1,7 +1,8 @@
 """The SharePoint and OneDrive connector against a fake Microsoft 365 tenant (#985).
 
-`_Tenant` answers the Entra token endpoint, the Graph calls the connector makes
-and the SharePoint download host, from an in-memory library - below the HTTP
+`_Tenant` answers the Entra token endpoint and the Graph calls the connector
+makes - a file's `contentStream` included - from an in-memory library, and
+records any request to another host - below the HTTP
 client, so every header, host and retry is the connector's own. Throttling,
 refusals and outages are queued per path, which is how a test decides what
 Graph answers next.
@@ -18,7 +19,13 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.core.secret_kinds import ApiKeySecret, EntraAppSecret
-from app.services.rag.connectors import CONNECTOR_REGISTRY, RemoteFile, WithdrawnFile
+from app.services.rag.connectors import (
+    CONNECTOR_REGISTRY,
+    ConnectionCheck,
+    RemoteFile,
+    SourceCredentialRefused,
+    WithdrawnFile,
+)
 from app.services.rag.connectors.sharepoint import GRAPH, SharePointConfig, SharePointConnector
 
 pytestmark = pytest.mark.anyio
@@ -61,7 +68,6 @@ class _Tenant:
     cursor: int = 0
     changed_at: dict[str, int] = field(default_factory=dict)
     expired_links: set[int] = field(default_factory=set)
-    download_host: str = "contoso.sharepoint.com"
     token_expires_in: int = 3600
     tokens_issued: int = 0
 
@@ -111,12 +117,8 @@ class _Tenant:
                     "expires_in": self.token_expires_in,
                 },
             )
-        if request.url.host == self.download_host:
-            item_id = parse_qs(request.url.query.decode())["id"][0]
-            node = self.nodes.get(item_id)
-            return (
-                httpx.Response(404) if node is None else httpx.Response(200, content=node.content)
-            )
+        if request.url.host != "graph.microsoft.com":
+            return httpx.Response(404)
         return self._graph(request, path)
 
     def _graph(self, request: httpx.Request, path: str) -> httpx.Response:
@@ -147,12 +149,14 @@ class _Tenant:
                 if found is None
                 else httpx.Response(200, json=self._item(found))
             )
-        parts = route.split("/")  # items/{id} or items/{id}/children
+        parts = route.split("/")  # items/{id}, items/{id}/children or items/{id}/contentStream
         item_id = parts[1]
         if item_id not in self.nodes:
             return httpx.Response(404, json={"error": {"code": "itemNotFound"}})
         if len(parts) == 2:
             return httpx.Response(200, json=self._item(item_id))
+        if parts[2] == "contentStream":
+            return httpx.Response(200, content=self.nodes[item_id].content)
         children = [self._item(i) for i, n in self.nodes.items() if n.parent == item_id]
         start = int(query.get("skip", ["0"])[0])
         page: dict[str, object] = {"value": children[start : start + self.page_size]}
@@ -200,8 +204,9 @@ class _Tenant:
             assert node.content is not None
             body["size"] = node.size if node.size is not None else len(node.content)
             body["file"] = {"mimeType": "application/octet-stream"}
+            # Still handed out until April 2027, and never fetched: a tenant may already refuse it.
             body["@microsoft.graph.downloadUrl"] = (
-                f"https://{self.download_host}/_layouts/15/download.aspx?id={item_id}&tempauth=abc"
+                f"https://contoso.sharepoint.com/_layouts/15/download.aspx?id={item_id}&tempauth=abc"
             )
         return body
 
@@ -402,9 +407,8 @@ class TestTheCredential:
         assert form["client_secret"] == [SECRET]
         others = [r for r in tenant.requests if r not in sign_in]
         assert all(SECRET.encode() not in r.content and SECRET not in str(r.url) for r in others)
-        downloads = [r for r in tenant.requests if r.url.host == "contoso.sharepoint.com"]
-        assert downloads
-        assert all("authorization" not in r.headers for r in downloads)
+        assert all(r.url.host == "graph.microsoft.com" for r in others)
+        assert tenant.graph_requests(f"/v1.0/drives/{DRIVE}/items/i-welcome/contentStream")
 
     async def test_a_token_about_to_expire_is_renewed(self) -> None:
         tenant = _handbook()
@@ -428,9 +432,10 @@ class TestTheCredential:
             ),
         )
 
-        with pytest.raises(BadRequestError) as refused:
+        with pytest.raises(SourceCredentialRefused) as refused:
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
 
+        assert refused.value.details == {"code": "credential_refused"}
         assert code in refused.value.message
         assert "expired" in refused.value.message
         assert SECRET not in refused.value.message
@@ -623,6 +628,49 @@ class TestTheListing:
             await _connector(tenant).list_files({"site_url": SITE}, CREDENTIAL)
 
 
+class TestTheConnectionCheck:
+    async def test_a_reachable_folder_is_ok(self) -> None:
+        result = await _connector(_handbook()).check(
+            {"site_url": SITE, "folder_path": "HR"}, CREDENTIAL
+        )
+
+        assert result == ConnectionCheck(ok=True)
+
+    @pytest.mark.parametrize(
+        ("config", "says"),
+        [
+            ({"site_url": SITE, "folder_path": "Missing"}, "has no folder 'Missing'"),
+            ({"site_url": SITE, "library": "Wiki"}, "Its libraries are: Documents, Policies"),
+            ({"site_url": "https://contoso.sharepoint.com/sites/Other"}, "Sites.Selected"),
+        ],
+    )
+    async def test_each_refusal_is_a_finding(self, config: dict[str, object], says: str) -> None:
+        result = await _connector(_handbook()).check(config, CREDENTIAL)
+
+        assert result.ok is False
+        assert says in result.findings[0]
+
+    async def test_a_missing_credential_is_a_finding(self) -> None:
+        result = await _connector(_handbook()).check({"site_url": SITE}, None)
+
+        assert result.ok is False
+        assert "has no credential" in result.findings[0]
+
+    @pytest.mark.security
+    async def test_a_refused_sign_in_is_a_finding_without_the_secret(self) -> None:
+        tenant = _handbook()
+        tenant.queue(
+            "/contoso.onmicrosoft.com/oauth2/v2.0/token",
+            httpx.Response(401, json={"error": "invalid_client"}),
+        )
+
+        result = await _connector(tenant).check({"site_url": SITE}, CREDENTIAL)
+
+        assert result.ok is False
+        assert "invalid_client" in result.findings[0]
+        assert SECRET not in result.model_dump_json()
+
+
 class TestRetries:
     async def test_throttling_is_waited_out_as_graph_asks(
         self, monkeypatch: pytest.MonkeyPatch
@@ -632,7 +680,7 @@ class TestRetries:
         async def sleep(seconds: float) -> None:
             slept.append(seconds)
 
-        monkeypatch.setattr("app.services.rag.connectors.sharepoint.asyncio.sleep", sleep)
+        monkeypatch.setattr("app.services.rag.connectors._http.asyncio.sleep", sleep)
         tenant = _handbook()
         tenant.queue(
             f"/v1.0/drives/{DRIVE}/items/root/children",
@@ -723,7 +771,7 @@ class TestDownloads:
 
         with pytest.raises(BadRequestError, match="is 3 MB, and a synced file may be at most 1 MB"):
             await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
-        assert not [r for r in tenant.requests if r.url.host == "contoso.sharepoint.com"]
+        assert not tenant.graph_requests(f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream")
 
     async def test_a_body_larger_than_its_size_said_is_cut_off(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -737,73 +785,79 @@ class TestDownloads:
         with pytest.raises(BadRequestError, match="larger than the 1 MB"):
             await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
 
-    async def test_a_download_url_outside_sharepoint_is_not_fetched(self, tmp_path: Path) -> None:
+    async def test_the_pre_authenticated_url_is_never_fetched(self, tmp_path: Path) -> None:
+        """A tenant can already refuse `tempauth` URLs with a 401, before Microsoft retires them."""
         tenant = _handbook()
         connector, handbook = await self._file(tenant, "Handbook.pdf")
-        tenant.download_host = "attacker.test"
 
-        with pytest.raises(ExternalServiceError, match="outside SharePoint"):
+        path = await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
+
+        assert path.read_bytes() == b"%PDF-1.7 hr"
+        assert all(
+            r.url.host == "graph.microsoft.com"
+            for r in tenant.requests
+            if r.url.host != "login.microsoftonline.com"
+        )
+        stream = tenant.graph_requests(f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream")
+        assert len(stream) == 1
+        assert stream[0].headers["authorization"].startswith("Bearer graph-token-")
+
+    async def test_a_redirect_is_not_followed_with_the_token(self, tmp_path: Path) -> None:
+        tenant = _handbook()
+        connector, handbook = await self._file(tenant, "Handbook.pdf")
+        tenant.queue(
+            f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream",
+            httpx.Response(302, headers={"location": "https://attacker.test/x"}),
+        )
+
+        with pytest.raises(ExternalServiceError, match=r"HTTP 302 for Handbook\.pdf"):
             await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
         assert all(r.url.host != "attacker.test" for r in tenant.requests)
 
-    async def test_a_redirect_is_followed_only_within_sharepoint(self, tmp_path: Path) -> None:
-        tenant = _handbook()
-        connector, handbook = await self._file(tenant, "Handbook.pdf")
-        moved = "https://contoso.sharepoint.com/_layouts/15/download.aspx?id=i-hr&hop=2"
-        tenant.queue("/_layouts/15/download.aspx", httpx.Response(302, headers={"location": moved}))
-
-        path = await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
-        assert path.read_bytes() == b"%PDF-1.7 hr"
-
-        tenant.queue(
-            "/_layouts/15/download.aspx",
-            httpx.Response(302, headers={"location": "https://attacker.test/x"}),
-        )
-        with pytest.raises(ExternalServiceError, match="outside SharePoint"):
-            await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
-
-    async def test_a_relative_redirect_is_resolved_against_sharepoint(self, tmp_path: Path) -> None:
-        tenant = _handbook()
-        connector, handbook = await self._file(tenant, "Handbook.pdf")
-        tenant.queue(
-            "/_layouts/15/download.aspx",
-            httpx.Response(302, headers={"location": "/_layouts/15/download.aspx?id=i-hr&hop=2"}),
-        )
-
-        path = await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
-
-        assert path.read_bytes() == b"%PDF-1.7 hr"
-        assert str(tenant.requests[-1].url).startswith("https://contoso.sharepoint.com/_layouts/")
-
-    async def test_a_redirect_loop_ends(self, tmp_path: Path) -> None:
-        tenant = _handbook()
-        connector, handbook = await self._file(tenant, "Handbook.pdf")
-        loop = "https://contoso.sharepoint.com/_layouts/15/download.aspx?id=i-hr"
-        tenant.queue(
-            "/_layouts/15/download.aspx", *[httpx.Response(302, headers={"location": loop})] * 4
-        )
-
-        with pytest.raises(ExternalServiceError, match="too many times"):
-            await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
-
-    @pytest.mark.parametrize("answer", [httpx.Response(403), httpx.Response(302)])
-    async def test_a_download_refused_is_a_failed_file(
-        self, tmp_path: Path, answer: httpx.Response
+    async def test_a_file_deleted_before_its_bytes_are_read_is_withdrawn(
+        self, tmp_path: Path
     ) -> None:
         tenant = _handbook()
         connector, handbook = await self._file(tenant, "Handbook.pdf")
-        tenant.queue("/_layouts/15/download.aspx", answer)
+        tenant.queue(
+            f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream",
+            httpx.Response(404, json={"error": {"code": "itemNotFound"}}),
+        )
 
-        with pytest.raises(
-            ExternalServiceError, match=f"HTTP {answer.status_code} when Handbook.pdf"
-        ):
+        with pytest.raises(WithdrawnFile, match="deleted from the library"):
             await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
+
+    @pytest.mark.parametrize(
+        ("answer", "error", "says"),
+        [
+            (httpx.Response(401), BadRequestError, "did not accept the app's token"),
+            (
+                httpx.Response(403, json={"error": {"code": "accessDenied"}}),
+                BadRequestError,
+                r"denied the app access to Handbook.pdf \(accessDenied\)",
+            ),
+            (httpx.Response(400), ExternalServiceError, r"HTTP 400 for Handbook\.pdf"),
+        ],
+    )
+    async def test_a_download_refused_is_a_failed_file(
+        self, tmp_path: Path, answer: httpx.Response, error: type[Exception], says: str
+    ) -> None:
+        tenant = _handbook()
+        connector, handbook = await self._file(tenant, "Handbook.pdf")
+        tenant.queue(f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream", answer)
+
+        with pytest.raises(error, match=says):
+            await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)
+        assert len(tenant.graph_requests(f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream")) == 1, (
+            "a refusal is not retried"
+        )
 
     async def test_a_throttled_download_is_retried(self, tmp_path: Path) -> None:
         tenant = _handbook()
         connector, handbook = await self._file(tenant, "Handbook.pdf")
         tenant.queue(
-            "/_layouts/15/download.aspx", httpx.Response(503, headers={"retry-after": "0"})
+            f"/v1.0/drives/{DRIVE}/items/i-hr/contentStream",
+            httpx.Response(503, headers={"retry-after": "0"}),
         )
 
         path = await connector.download_file(handbook, tmp_path, credential=CREDENTIAL)

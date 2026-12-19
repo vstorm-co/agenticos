@@ -1,7 +1,10 @@
+import json
 import logging
 from abc import ABC, abstractmethod
-from typing import Annotated
+from contextlib import closing
+from typing import TYPE_CHECKING, Annotated
 
+from botocore.exceptions import BotoCoreError, ClientError
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -23,11 +26,21 @@ from app.agents.capabilities.budget import (
     record_ambient_usage,
     require_ambient_price,
 )
+from app.core.blocking import run_blocking_settled
 from app.core.exceptions import BadRequestError as BudgetPolicyError
 from app.core.exceptions import ConfigurationError, EmbeddingBudgetError, ExternalServiceError
+from app.core.secret_kinds import AwsCredentialsSecret
+from app.schemas.token_pricing import TokenPricing
+from app.services.rag import bedrock_embedding_models, embedding_providers
+from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
+from app.services.rag.activity import model_call
+from app.services.rag.bedrock_embedding_models import BedrockEmbeddingAnswer, BedrockEmbeddingFormat
 from app.services.rag.config import RAGSettings
 from app.services.rag.models import Document
 from app.services.rag.vector_limits import FLOAT32_MAX, HALFVEC_MAX_COMPONENT, HNSW_MAX_VECTOR_DIM
+
+if TYPE_CHECKING:
+    from botocore.client import BaseClient
 
 logger = logging.getLogger(__name__)
 
@@ -137,8 +150,31 @@ PROBE_TIMEOUT_SECONDS = 30.0
 """How long one test request may take."""
 
 
+def _book_usage(
+    model: str, prompt_tokens: int, pricing: TokenPricing | None, provider: str
+) -> None:
+    """Book one request's input tokens, at the connection's stated price when it has one.
+
+    The price rides on the usage the way a model profile's does, so the ledger
+    keeps the tokens and books the stated amount rather than looking one up.
+    """
+    usage = RequestUsage(input_tokens=prompt_tokens)
+    if pricing is not None:
+        usage.cost = pricing.usd_cost(usage)
+        setattr(usage, "profile_priced_requests", 1)  # noqa: B010 - SDK usage counter
+    record_ambient_usage(model, usage, provider=provider)
+
+
 async def embed_for_probe(
-    *, base_url: str, api_key: str, keyless: bool, model: str, text: str
+    *,
+    base_url: str,
+    api_key: str,
+    keyless: bool,
+    model: str,
+    text: str,
+    pricing: TokenPricing | None = None,
+    provider: str = "openai",
+    aws_credentials: AwsCredentialsSecret | None = None,
 ) -> list[float]:
     """Embed one text, once, for a test, and say in an outcome why it could not.
 
@@ -151,6 +187,16 @@ async def embed_for_probe(
             or any server fault; `key_refused` for a 401 or 403; `model_unknown` for
             a 400, 404 or 422, or for an answer with no vector in it.
     """
+    if provider == "bedrock":
+        if aws_credentials is None:
+            raise EmbeddingProbeError("key_refused")
+        try:
+            return await run_blocking_settled(_bedrock_probe, aws_credentials, model, text)
+        except EmbeddingProbeError:
+            raise
+        except ExternalServiceError:
+            raise EmbeddingProbeError("model_unknown") from None
+
     client = AsyncOpenAI(
         api_key=_KEYLESS_PLACEHOLDER if keyless else api_key or _KEYLESS_PLACEHOLDER,
         base_url=base_url,
@@ -169,8 +215,11 @@ async def embed_for_probe(
         if answer.usage is None:
             record_ambient_cost(model, None)
         else:
-            record_ambient_usage(
-                model, RequestUsage(input_tokens=answer.usage.prompt_tokens), provider="openai"
+            _book_usage(
+                model,
+                answer.usage.prompt_tokens,
+                pricing,
+                embedding_providers.pricing_provider(provider),
             )
         return _embedding_vectors(answer.data, expected=1)[0]
     except (AuthenticationError, PermissionDeniedError) as error:
@@ -197,12 +246,18 @@ def _probe_failure(outcome: str, error: Exception) -> EmbeddingProbeError:
 
 
 def _chunk_texts(document: Document) -> list[str]:
+    """What each chunk is embedded as: a markdown chunk without its link addresses."""
     return [
-        doc.chunk_content if doc.chunk_content else "" for doc in (document.chunked_pages or [])
+        embedding_text(doc.chunk_content, EMBEDDING_TEXT_VERSION)
+        if doc.dialect == "markdown"
+        else doc.chunk_content
+        for doc in (document.chunked_pages or [])
     ]
 
 
 class BaseEmbeddingProvider(ABC):
+    model: str
+
     @abstractmethod
     def embed_queries(self, texts: list[str]) -> list[list[float]]:
         pass
@@ -210,6 +265,9 @@ class BaseEmbeddingProvider(ABC):
     @abstractmethod
     def embed_document(self, document: Document) -> list[list[float]]:
         pass
+
+    def embed_query_and_chunks(self, query: str, chunks: list[str]) -> list[list[float]]:
+        return self.embed_queries([query, *chunks])
 
     @abstractmethod
     def warmup(self) -> None:
@@ -230,6 +288,9 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         key_origin: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        pricing: TokenPricing | None = None,
+        pricing_provider: str = "openai",
+        provider: str = "openai",
     ) -> None:
         """Initialize the OpenAI embedding provider.
 
@@ -245,6 +306,10 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
             keyless: The endpoint takes no credential - an Ollama server on the
                 deployment's own network. The SDK still insists on a non-empty
                 key, so a placeholder goes on the wire and the server ignores it.
+            require_usage: The paying organization has a dollar cap, so a batch
+                with no verifiable usage or price stops the job.
+            pricing: The price the endpoint's connection states, used in place
+                of a published one.
         """
         self.model = model
         self._api_key = api_key
@@ -252,6 +317,9 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         self._key_origin = key_origin
         self._keyless = keyless
         self._require_usage = require_usage
+        self._pricing = pricing
+        self._pricing_provider = pricing_provider
+        self._provider = provider
         self._client: OpenAI | None = None
 
     @property
@@ -323,76 +391,311 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
     def _embed_batch(self, texts: list[str]) -> list[list[float]]:
         """Embed one request's worth of `texts` and book its usage."""
         self._require_price()
-        try:
-            response = self.client.embeddings.with_raw_response.create(
-                model=self.model, input=texts, encoding_format="float"
-            )
-        except NotFoundError as error:
-            # A 404 from `/embeddings` is about the model or the address, never
-            # the key - OpenRouter's EU endpoint answers it for every model it
-            # has no regional host for. Stored on the document row, the SDK's
-            # class name alone sent people to check the credential.
-            raise ConfigurationError(
-                message=(
-                    f"The collection's embedding endpoint does not serve '{self.model}', or "
-                    "is not an embeddings API. Choose a model that endpoint lists for a new "
-                    "collection, or move this one to an endpoint that serves its model."
-                ),
-                details={"model": self.model},
-            ) from error
-        # Embedding tokens are spend like any other: booked to whichever run or
-        # ingestion job is metering, priced by the same lookup as chat models.
-        # This used to be dropped on the floor, which made every knowledge
-        # search and every document indexed invisible to the monthly budgets.
-        # The "openai" hint is what resolves the price - `genai-prices` cannot
-        # auto-detect embedding model names - and a model the hint does not
-        # match is retried without it rather than mispriced.
-        try:
-            answer = _embedding_answer(response.http_response.content)
-        except ExternalServiceError:
-            record_ambient_cost(self.model, None)
-            if self._require_usage:
-                raise EmbeddingBudgetError(
-                    message="The embedding endpoint returned usage that cannot be verified against the paying organization's dollar budget. Known spend is partial; fix reporting before retrying.",
-                    details={"model": self.model},
-                ) from None
-            self._require_price()
-            raise
-        usage = answer.usage
-        if usage is not None:
-            record_ambient_usage(
-                self.model,
-                RequestUsage(input_tokens=usage.prompt_tokens),
-                provider="openai",
-            )
-        else:
-            record_ambient_cost(self.model, None)
-            if self._require_usage:
-                raise EmbeddingBudgetError(
-                    message="The embedding endpoint omitted usage required by the paying organization's dollar budget. Known spend is partial; no further batch was sent. Fix usage reporting before retrying.",
-                    details={"model": self.model},
+        with model_call(
+            self.model,
+            self._provider,
+            {"input": texts, "encoding_format": "float"},
+            count=len(texts),
+        ) as call:
+            try:
+                response = self.client.embeddings.with_raw_response.create(
+                    model=self.model, input=texts, encoding_format="float"
                 )
-        self._require_price()
-        return _embedding_vectors(answer.data, expected=len(texts))
+            except NotFoundError as error:
+                # A 404 from `/embeddings` is about the model or the address, never
+                # the key - OpenRouter's EU endpoint answers it for every model it
+                # has no regional host for. Stored on the document row, the SDK's
+                # class name alone sent people to check the credential.
+                raise ConfigurationError(
+                    message=(
+                        f"The collection's embedding endpoint does not serve '{self.model}', or "
+                        "is not an embeddings API. Choose a model that endpoint lists for a new "
+                        "collection, or move this one to an endpoint that serves its model."
+                    ),
+                    details={"model": self.model},
+                ) from error
+            # Embedding tokens are spend like any other: booked to whichever run or
+            # ingestion job is metering, priced by the same lookup as chat models.
+            try:
+                answer = _embedding_answer(response.http_response.content)
+            except ExternalServiceError:
+                record_ambient_cost(self.model, None)
+                if self._require_usage:
+                    raise EmbeddingBudgetError(
+                        message="The embedding endpoint returned usage that cannot be verified against the paying organization's dollar budget. Known spend is partial; fix reporting before retrying.",
+                        details={"model": self.model},
+                    ) from None
+                self._require_price()
+                raise
+            usage = answer.usage
+            if usage is not None:
+                _book_usage(self.model, usage.prompt_tokens, self._pricing, self._pricing_provider)
+            else:
+                record_ambient_cost(self.model, None)
+                if self._require_usage:
+                    raise EmbeddingBudgetError(
+                        message="The embedding endpoint omitted usage required by the paying organization's dollar budget. Known spend is partial; no further batch was sent. Fix usage reporting before retrying.",
+                        details={"model": self.model},
+                    )
+            self._require_price()
+            vectors = _embedding_vectors(answer.data, expected=len(texts))
+            call.response = vectors
+            return vectors
 
     def _require_price(self) -> None:
         if self._keyless:
             return
         if (
             self._require_usage
-            and price_request(RequestUsage(input_tokens=1), self.model, "openai") is None
+            and price_request(
+                RequestUsage(input_tokens=1),
+                self.model,
+                self._pricing_provider,
+                custom_pricing=self._pricing,
+            )
+            is None
         ):
             raise EmbeddingBudgetError(
-                message="The custom embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Choose a priced model before indexing or searching.",
+                message="The embedding model has no reviewed price, so the paying organization's dollar budget cannot be enforced. Set the endpoint's price on its connection, or choose a priced model, before indexing or searching.",
                 details={"model": self.model},
             )
-        try:
-            require_ambient_price("openai", self.model)
-        except BudgetPolicyError as error:
-            raise EmbeddingBudgetError(message=error.message, details=error.details) from None
+        _require_embedding_price(self._pricing_provider, self.model, self._pricing)
 
     def embed_document(self, document: Document) -> list[list[float]]:
         return self.embed_queries(_chunk_texts(document))
+
+    def warmup(self) -> None:
+        pass
+
+
+def embedding_price_is_known(
+    provider: str, model: str, pricing: TokenPricing | None = None
+) -> bool:
+    """Whether a request to `model` can be priced, at `pricing` when the connection states one."""
+    if pricing is not None:
+        prices: TokenPricing | None = pricing
+    elif provider == "bedrock":
+        if bedrock_embedding_models.request_price(model) is not None:
+            return True
+        prices = bedrock_embedding_models.token_pricing(model)
+    else:
+        prices = None
+    return (
+        price_request(
+            RequestUsage(input_tokens=1),
+            model,
+            embedding_providers.pricing_provider(provider),
+            custom_pricing=prices,
+        )
+        is not None
+    )
+
+
+def _require_embedding_price(
+    provider: str, model: str, pricing: TokenPricing | None = None
+) -> None:
+    try:
+        if pricing is not None:
+            require_ambient_price(provider, model, custom_pricing=pricing)
+        elif provider == "bedrock":
+            require_ambient_price(
+                provider,
+                model,
+                custom_pricing=bedrock_embedding_models.token_pricing(model),
+                price_per_request=bedrock_embedding_models.request_price(model),
+            )
+        else:
+            require_ambient_price(provider, model)
+    except BudgetPolicyError as error:
+        raise EmbeddingBudgetError(message=error.message, details=error.details) from None
+
+
+def _bedrock_client(credentials: AwsCredentialsSecret) -> BaseClient:
+    from boto3.session import Session
+    from botocore.config import Config
+
+    token = credentials.aws_session_token
+    session = Session(
+        aws_access_key_id=credentials.aws_access_key_id,
+        aws_secret_access_key=credentials.aws_secret_access_key.get_secret_value(),
+        aws_session_token=token.get_secret_value() if token else None,
+        region_name=credentials.region_name,
+    )
+    return session.client(
+        "bedrock-runtime",
+        config=Config(
+            signature_version="v4",
+            ignore_configured_endpoint_urls=True,
+            connect_timeout=3,
+            read_timeout=PROBE_TIMEOUT_SECONDS - 3,
+            retries={"total_max_attempts": 1},
+        ),
+    )
+
+
+def _invoke_bedrock_embeddings(
+    client: BaseClient,
+    model: str,
+    form: BedrockEmbeddingFormat,
+    texts: list[str],
+    *,
+    index: bool,
+    require_usage: bool = False,
+) -> list[list[float]]:
+    price_per_request = bedrock_embedding_models.request_price(model)
+    try:
+        response = client.invoke_model(
+            modelId=model,
+            contentType="application/json",
+            accept="application/json",
+            body=json.dumps(
+                bedrock_embedding_models.request_body(form, texts, index=index)
+            ).encode(),
+        )
+    except ClientError as error:
+        code = error.response["Error"].get("Code")
+        if code in {
+            "AccessDeniedException",
+            "ExpiredTokenException",
+            "UnrecognizedClientException",
+        }:
+            raise _probe_failure("key_refused", error) from None
+        if code in {"ResourceNotFoundException", "ValidationException"}:
+            raise _probe_failure("model_unknown", error) from None
+        record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
+    except (BotoCoreError, OSError) as error:
+        record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
+    if price_per_request is not None:
+        record_ambient_cost(model, price_per_request)
+    try:
+        with closing(response["body"]) as body:
+            answer = BedrockEmbeddingAnswer.model_validate_json(body.read(), strict=True)
+    except (BotoCoreError, OSError) as error:
+        if price_per_request is None:
+            record_ambient_cost(model, None)
+        raise _probe_failure("unreachable", error) from None
+    except ValidationError:
+        if price_per_request is None:
+            record_ambient_cost(model, None)
+        raise ExternalServiceError(
+            message="Amazon Bedrock returned an invalid embedding or token count.", details={}
+        ) from None
+    if price_per_request is None:
+        token_header = (
+            response.get("ResponseMetadata", {})
+            .get("HTTPHeaders", {})
+            .get("x-amzn-bedrock-input-token-count")
+        )
+        tokens = bedrock_embedding_models.reported_input_tokens(answer, token_header)
+        if tokens is None:
+            record_ambient_cost(model, None)
+            if require_usage:
+                raise EmbeddingBudgetError(
+                    message="Amazon Bedrock omitted usage required by the organization's dollar budget.",
+                    details={"model": model},
+                )
+        else:
+            record_ambient_usage(
+                model,
+                RequestUsage(input_tokens=tokens),
+                provider="bedrock",
+                custom_pricing=bedrock_embedding_models.token_pricing(model),
+            )
+    try:
+        vectors = answer.vectors(form)
+    except ValidationError:
+        raise ExternalServiceError(
+            message="Amazon Bedrock returned an invalid embeddings response.", details={}
+        ) from None
+    return _embedding_vectors([{"embedding": vector} for vector in vectors], expected=len(texts))
+
+
+def _bedrock_probe(credentials: AwsCredentialsSecret, model: str, text: str) -> list[float]:
+    form = bedrock_embedding_models.embedding_format(model)
+    try:
+        with closing(_bedrock_client(credentials)) as client:
+            return _invoke_bedrock_embeddings(client, model, form, [text], index=True)[0]
+    except BotoCoreError as error:
+        raise _probe_failure("unreachable", error) from None
+
+
+class BedrockEmbeddingProvider(BaseEmbeddingProvider):
+    """Run the selected model's indexing or retrieval protocol on Bedrock Runtime."""
+
+    def __init__(
+        self,
+        model: str,
+        credentials: AwsCredentialsSecret | None,
+        key_origin: str | None,
+        require_usage: bool,
+    ) -> None:
+        self.model = model
+        self._credentials = credentials
+        self._key_origin = key_origin
+        self._require_usage = require_usage
+
+    def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts, index=False)
+
+    def embed_query_and_chunks(self, query: str, chunks: list[str]) -> list[list[float]]:
+        return self.embed_queries([query]) + self._embed(chunks, index=True)
+
+    def _embed(self, texts: list[str], *, index: bool) -> list[list[float]]:
+        if not texts:
+            return []
+        if self._credentials is None:
+            raise ConfigurationError(
+                message=(
+                    f"No AWS credentials are configured for {self._key_origin or 'this call'}. "
+                    "Choose Amazon Bedrock credentials from the organization's Vault."
+                ),
+                details={"model": self.model},
+            )
+        if self._require_usage and not embedding_price_is_known("bedrock", self.model):
+            raise EmbeddingBudgetError(
+                message="The Bedrock model has no reviewed price for the organization's dollar budget.",
+                details={"model": self.model},
+            )
+        form = bedrock_embedding_models.embedding_format(self.model)
+        vectors: list[list[float]] = []
+        try:
+            with closing(_bedrock_client(self._credentials)) as client:
+                for start in range(0, len(texts), form.batch_size):
+                    _require_embedding_price("bedrock", self.model)
+                    batch = texts[start : start + form.batch_size]
+                    with model_call(
+                        self.model,
+                        "bedrock",
+                        bedrock_embedding_models.request_body(form, batch, index=index),
+                        count=len(batch),
+                    ) as call:
+                        result = _invoke_bedrock_embeddings(
+                            client,
+                            self.model,
+                            form,
+                            batch,
+                            index=index,
+                            require_usage=self._require_usage,
+                        )
+                        call.response = result
+                        vectors.extend(result)
+                    _require_embedding_price("bedrock", self.model)
+        except BotoCoreError as error:
+            raise ConfigurationError(
+                message="Could not configure Amazon Bedrock. Check the region in the Vault credential.",
+                details={"model": self.model},
+            ) from error
+        except EmbeddingProbeError as error:
+            raise ExternalServiceError(
+                message=f"Amazon Bedrock could not embed '{self.model}'. {error.message}",
+                details={"model": self.model, "outcome": error.outcome},
+            ) from None
+        return vectors
+
+    def embed_document(self, document: Document) -> list[list[float]]:
+        return self._embed(_chunk_texts(document), index=True)
 
     def warmup(self) -> None:
         pass
@@ -408,6 +711,9 @@ class EmbeddingService:
         base_url: str | None = None,
         keyless: bool = False,
         require_usage: bool = False,
+        pricing: TokenPricing | None = None,
+        provider: str = "openai",
+        aws_credentials: AwsCredentialsSecret | None = None,
     ) -> None:
         """One model, one endpoint, one credential, one expected width.
 
@@ -430,6 +736,12 @@ class EmbeddingService:
         """
         config = settings.embeddings_config
         self.expected_dim = expected_dim if expected_dim is not None else config.dim
+        self.provider: BaseEmbeddingProvider
+        if provider == "bedrock":
+            self.provider = BedrockEmbeddingProvider(
+                config.model, aws_credentials, key_origin, require_usage
+            )
+            return
         self.provider = OpenAIEmbeddingProvider(
             model=config.model,
             api_key=api_key or "",
@@ -437,6 +749,9 @@ class EmbeddingService:
             key_origin=key_origin,
             keyless=keyless,
             require_usage=require_usage,
+            pricing=pricing,
+            pricing_provider=embedding_providers.pricing_provider(provider),
+            provider=provider,
         )
 
     def embed_query(self, query: str) -> list[float]:
@@ -449,16 +764,15 @@ class EmbeddingService:
         return result
 
     def embed_queries(self, queries: list[str]) -> list[list[float]]:
-        results = self.provider.embed_queries(queries)
-        if any(len(vector) != self.expected_dim for vector in results):
-            raise ValueError(
-                f"Embedding dimension mismatch: expected {self.expected_dim}, "
-                f"got {[len(vector) for vector in results]}. Check your embedding model configuration."
-            )
-        return results
+        return self._check_width(self.provider.embed_queries(queries))
 
     def embed_document(self, document: Document) -> list[list[float]]:
-        results = self.provider.embed_document(document)
+        return self._check_width(self.provider.embed_document(document))
+
+    def embed_query_and_chunks(self, query: str, chunks: list[str]) -> list[list[float]]:
+        return self._check_width(self.provider.embed_query_and_chunks(query, chunks))
+
+    def _check_width(self, results: list[list[float]]) -> list[list[float]]:
         if any(len(vector) != self.expected_dim for vector in results):
             raise ValueError(
                 f"Embedding dimension mismatch: expected {self.expected_dim}, "

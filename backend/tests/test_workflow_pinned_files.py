@@ -7,7 +7,13 @@ import pytest
 
 from app.core.config import settings
 from app.core.permissions import AuthContext
+from app.db.models.project import Project
+from app.db.models.workflow import Workflow
+from app.db.models.workflow_file import WorkflowFile
+from app.db.models.workflow_run import WorkflowRun
+from app.services import access
 from app.workflows.contracts.io import Binding, FileRef
+from app.workflows.graph import validate as graph_validation
 from app.workflows.graph.model import NodeInstance, NodePosition, WorkflowGraph
 from app.workflows.graph.validate import file_binding_problems, graph_file_refs
 
@@ -55,6 +61,50 @@ async def test_implicit_imports_cannot_exceed_the_binding_allowance_before_datab
         ("files", "A graph imports at most 1 unique files")
     ]
     db.execute.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("project_task", [False, True])
+async def test_graph_file_authorization_requires_app_task_access(
+    monkeypatch: pytest.MonkeyPatch, project_task: bool
+) -> None:
+    ref = _ref()
+    organization_id = uuid.uuid4()
+    principal = uuid.uuid4()
+    project = Project(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        owner_user_id=principal,
+        visibility="private",
+    )
+    run = WorkflowRun(
+        id=uuid.uuid4(),
+        organization_id=organization_id,
+        workflow_id=uuid.uuid4(),
+        for_app_task=True,
+        project_id=project.id if project_task else None,
+        execution_principal_user_id=principal,
+    )
+    file = WorkflowFile(id=ref.file_id, workflow_run_id=run.id)
+    workflow = Workflow(id=run.workflow_id, organization_id=organization_id)
+    monkeypatch.setattr(graph_validation.workflow_file_repo, "get", AsyncMock(return_value=file))
+    monkeypatch.setattr(graph_validation.workflow_run_repo, "get_run", AsyncMock(return_value=run))
+    monkeypatch.setattr(graph_validation.workflow_repo, "get", AsyncMock(return_value=workflow))
+    monkeypatch.setattr(graph_validation, "resolve_access", AsyncMock(return_value=True))
+    monkeypatch.setattr(access.project_repo, "get", AsyncMock(return_value=project))
+    monkeypatch.setattr(access.resource_grant_repo, "get_level", AsyncMock(return_value=None))
+
+    graph = _graph([ref])
+    db = AsyncMock()
+    reader = AuthContext(user_id=uuid.uuid4(), organization_id=organization_id, role="member")
+    owner = AuthContext(user_id=principal, organization_id=organization_id, role="member")
+    assert await file_binding_problems(db, reader, graph) == [
+        (
+            f"nodes.{graph.entry_node_id}.pinned_output",
+            "This file does not exist or is not accessible",
+        )
+    ]
+    assert await file_binding_problems(db, owner, graph) == []
 
 
 def test_switched_off_bindings_and_pins_import_no_files() -> None:

@@ -133,6 +133,7 @@ from app.services.agent_registry import (
     UnpublishedCandidate,
     delegation_binding,
 )
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dataset import DatasetService
 from app.services.eval_comparison import (
@@ -752,7 +753,7 @@ class EvalRunService:
                 nothing, an unpublished agent asked for a version, or a
                 baseline with no earlier version to be.
         """
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             # Checked before the grants: a run is paid for, and somebody who
             # could not read it or cancel it should not be able to start one.
             raise AuthorizationError(
@@ -1483,6 +1484,7 @@ class EvalRunService:
                         ctx,
                         plan,
                         evidence_run_ids=proposal_check.evidence_run_ids,
+                        evidence_input_hashes=proposal_check.evidence_input_hashes,
                         evidence_conversations=exclude_conversations,
                         holdout=proposal_check.attempt_holdout,
                     )
@@ -1568,10 +1570,13 @@ class EvalRunService:
         *,
         evidence_run_ids: Sequence[UUID],
         evidence_conversations: Sequence[UUID],
+        evidence_input_hashes: Collection[str] = (),
         holdout: Collection[UUID] | None = None,
     ) -> ImprovementMeasurement:
         """The questions a check learns from and is measured on, by the dataset's stored
-        partition or, given `holdout`, by an attempt's own draw."""
+        partition or, given `holdout`, by an attempt's own draw. A case whose input hashes
+        to one of `evidence_input_hashes` is a copy of a question learned from elsewhere,
+        and is not measured."""
         cases, sources = await self._identities(
             ctx,
             plan,
@@ -1583,6 +1588,7 @@ class EvalRunService:
             cases,
             evidence_inputs=sources.inputs,
             evidence_run_ids=sources.run_ids,
+            evidence_hashes=evidence_input_hashes,
             already_excluded=plan.excluded_case_ids,
         )
 
@@ -1944,6 +1950,7 @@ class EvalRunService:
                         ctx,
                         plan,
                         evidence_run_ids=proposal_check.evidence_run_ids,
+                        evidence_input_hashes=proposal_check.evidence_input_hashes,
                         evidence_conversations=exclude_conversations,
                         holdout=proposal_check.attempt_holdout,
                     )
@@ -2283,7 +2290,7 @@ class EvalRunService:
 
     @staticmethod
     def _require_runs_view(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Reading eval runs needs runs:view", details={"permission": "runs:view"}
             )
@@ -2364,7 +2371,7 @@ class EvalRunService:
 
     async def recent(self, ctx: AuthContext, *, skip: int = 0, limit: int = 10) -> EvalRunList:
         """The organization's latest runs the caller may read, a page at a time."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return EvalRunList(items=[], total=0)
         agent_ids, dataset_ids = await eval_run_repo.referenced_ids(
             self.db, organization_id=ctx.organization_id

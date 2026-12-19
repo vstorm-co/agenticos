@@ -1,7 +1,6 @@
 import { AuthHeading } from "@/components/auth/auth-heading";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Mail } from "lucide-react";
 
 import type { Locale } from "@/i18n";
 import { ROUTES } from "@/lib/constants";
@@ -33,49 +32,32 @@ interface PageProps {
 
 export default async function MagicLinkSentPage({ searchParams }: PageProps) {
   const t = await getTranslations("pages.auth");
+  const auth = await getTranslations("auth");
   const { email } = await searchParams;
 
   return (
-    <div className="space-y-8 text-center">
-      <div className="bg-muted text-muted-foreground mx-auto flex h-16 w-16 items-center justify-center rounded-2xl">
-        <Mail className="text-foreground h-7 w-7" />
-      </div>
-
-      <div className="space-y-2">
-        <span className="text-muted-foreground text-sm font-medium">{t("magicLink")}</span>
-        <AuthHeading>{t.rich("inboxIncoming", { em: (chunks) => <em>{chunks}</em> })}</AuthHeading>
-        <p className="text-muted-foreground text-sm wrap-anywhere">
-          {email
-            ? t.rich("magicLinkSentTo", {
-                email,
-                strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-              })
-            : t("magicLinkSent")}
-        </p>
-      </div>
-
-      <div className="border-foreground/10 bg-foreground/[0.03] rounded-2xl border px-5 py-4 text-left">
-        <p className="text-foreground/70 text-xs leading-relaxed">
-          {t.rich("checkSpamFolder", {
-            link: (chunks) => (
-              <Link
-                href={ROUTES.LOGIN}
-                className="text-foreground hover:text-foreground/80 font-medium underline-offset-4 hover:underline"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-      </div>
-
-      <Link
-        href={ROUTES.LOGIN}
-        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-2 text-sm font-medium"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("backSign")}
-      </Link>
+    <div className="space-y-1.5">
+      <AuthHeading>{auth("checkYourInbox")}</AuthHeading>
+      <p className="text-muted-foreground text-[13px] leading-5 wrap-anywhere">
+        {email
+          ? t.rich("magicLinkSentTo", {
+              email,
+              strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
+            })
+          : t("magicLinkSent")}
+      </p>
+      <p className="text-muted-foreground pt-3 text-xs leading-5">
+        {t.rich("checkSpamFolder", {
+          link: (chunks) => (
+            <Link
+              href={ROUTES.LOGIN}
+              className="text-foreground font-medium underline-offset-4 hover:underline"
+            >
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
     </div>
   );
 }

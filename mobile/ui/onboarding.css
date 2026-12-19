@@ -144,6 +144,18 @@ button {
   opacity: 0.45;
 }
 
+/* The way out for somebody with no server: present, but below the two that pair. */
+.plain {
+  height: 44px;
+  background: none;
+  color: var(--secondary);
+  font-size: 15px;
+}
+
+.plain:active {
+  opacity: 0.7;
+}
+
 .footnote {
   margin: 0.25rem 0.25rem 0;
   color: var(--secondary);
@@ -170,6 +182,9 @@ form .footnote {
 }
 
 .back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   background: none;
   color: var(--label);
   font-size: 17px;
@@ -181,11 +196,22 @@ form .footnote {
   font-size: 28px;
   line-height: 0;
   margin-inline-end: 0.3rem;
-  vertical-align: -3px;
 }
 
 .large-title {
   margin: 0.25rem 0 1.25rem;
+}
+
+.explainer {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.explainer p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
 }
 
 form {
@@ -218,6 +244,39 @@ input:focus {
   outline: none;
 }
 
+.server-field {
+  display: grid;
+}
+
+.server-field + .server-field {
+  border-top: 1px solid var(--fill);
+}
+
+.server-field > span {
+  padding: 0.75rem 1rem 0;
+  color: var(--label);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.server-field small {
+  color: var(--secondary);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.server-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--secondary);
+}
+
+.server-field:first-child {
+  border-radius: 12px 12px 0 0;
+}
+
+.server-field:last-child {
+  border-radius: 0 0 12px 12px;
+}
+
 .saved-servers {
   margin-bottom: 1.5rem;
 }
@@ -228,24 +287,66 @@ input:focus {
 .saved-servers > div:last-child {
   border-bottom: 0;
 }
+/* A saved server is the way back in, so it reads as a row you tap: an
+   initial, the name and address, and a chevron, with a pressed state. */
 .saved-server {
   flex: 1;
   min-width: 0;
-  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1rem;
   text-align: start;
   background: transparent;
   color: var(--label);
+  transition: background-color 120ms ease;
+}
+.saved-server:active {
+  background: var(--fill);
+}
+.saved-server .initial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #c8d6ff;
+  color: #1b1b22;
+  font-weight: 700;
+  font-size: 17px;
+}
+.saved-server .text {
+  flex: 1;
+  min-width: 0;
 }
 .saved-server strong,
-.saved-server span {
+.saved-server .text span {
   display: block;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
-.saved-server span {
+.saved-server .text span {
   color: var(--secondary);
   font-size: 13px;
-  margin-top: 0.25rem;
+  margin-top: 0.125rem;
+}
+.saved-server .chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--secondary);
+  border-right: 2px solid var(--secondary);
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+.saved-servers-label {
+  margin: 0 0 0.5rem 1rem;
+  color: var(--secondary);
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .remove-server {
   padding: 0.75rem;

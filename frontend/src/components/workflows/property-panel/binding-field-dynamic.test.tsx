@@ -73,6 +73,16 @@ describe("a binding through a value with no declared shape", () => {
     expect(screen.getByLabelText("Field inside it")).toHaveValue("record_id");
   });
 
+  it("names the type of the value itself, but not of a field typed past it", () => {
+    mount([bound(["item"])]);
+    expect(screen.getByText("object")).toBeInTheDocument();
+  });
+
+  it("leaves a field typed past a free-form value untyped", () => {
+    mount([bound(["item", "record_id"])]);
+    expect(screen.queryByText("object")).toBeNull();
+  });
+
   it("writes the typed path onto the binding, trimmed and split", () => {
     const onUpsert = mount([bound(["item"])]);
     const input = screen.getByLabelText("Field inside it");
@@ -143,12 +153,14 @@ describe("a free-form value typed as a literal", () => {
     const { onUpsert, onRemove, box } = mountObject();
     fireEvent.change(box, { target: { value: "{nope" } });
     fireEvent.blur(box);
-    expect(screen.getByText("This is not valid JSON, so it was not saved.")).toBeTruthy();
+    expect(screen.getByText("Line 1, column 2: put the field name in double quotes.")).toBeTruthy();
+    expect(screen.getByText(/Not saved/)).toBeTruthy();
     expect(onUpsert).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: "  " } });
     fireEvent.blur(box);
     expect(onRemove).toHaveBeenCalledWith("B", "values");
-    expect(screen.queryByText("This is not valid JSON, so it was not saved.")).toBeNull();
+    expect(screen.queryByText(/Not saved/)).toBeNull();
+    expect(screen.queryByText(/Line 1, column/)).toBeNull();
   });
 });
 

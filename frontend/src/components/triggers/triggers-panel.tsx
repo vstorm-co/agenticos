@@ -34,7 +34,7 @@ interface TriggersPanelProps {
 
 /**
  * When one agent runs itself - its schedules and event triggers, on the agent's
- * availability tab.
+ * Background tab.
  *
  * The empty state says what the absence means: an agent with no triggers is not
  * misconfigured, it simply answers only when someone messages it, which is the

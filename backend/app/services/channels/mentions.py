@@ -39,8 +39,8 @@ handle typed into a public channel is a name, not a key.
 import asyncio
 import logging
 import re
-from collections.abc import AsyncGenerator, Set
-from dataclasses import dataclass, field
+from collections.abc import AsyncGenerator, Iterable, Set
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from functools import partial
 from io import BytesIO
@@ -54,6 +54,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities.channel_tools import ChannelDirectory
 from app.agents.capabilities.charts._spec import parse_chart_spec
+from app.agents.capabilities.follow_ups._buttons import MessageButtons
 from app.agents.capabilities.image_generation._toolset import parse_generated_image
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
@@ -61,10 +62,11 @@ from app.db.models.agent_exposure import AgentExposure
 from app.db.models.agent_run import RunStatus, RunSurface
 from app.db.models.chat_file import ChatFile
 from app.db.models.organization import Organization
-from app.repositories import agent_exposure_repo, agent_repo, member_repo
+from app.repositories import agent_exposure_repo, agent_repo
 from app.services import generated_media, visual_render
-from app.services.access import publisher_context
 from app.services.agent_runner import AgentRunnerService, RunSegment, RunStream
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.channels.attachments import MAX_OUTBOUND_BYTES
 from app.services.channels.base import (
     ROOM_HANDLES,
@@ -78,10 +80,11 @@ from app.services.channels.formatting import (
     authored_prompt,
 )
 from app.services.channels.live_reply import with_preview_links
-from app.services.channels.next_steps import next_steps_of
+from app.services.channels.next_steps import buttons_of, next_steps_of
 from app.services.channels.reply_receipts import saved_rendering, segment_sink
 from app.services.channels.steering import current_steering, is_asked_aside
 from app.services.file_storage import get_file_storage
+from app.services.tool_visibility import shown_as
 from app.services.transcript import RecordedToolCall
 from app.services.usage_report import (
     UsageReportService,
@@ -110,9 +113,11 @@ _SURFACES: dict[str, RunSurface] = {
     "telegram": RunSurface.TELEGRAM,
     "mattermost": RunSurface.MATTERMOST,
     "teams": RunSurface.TEAMS,
+    "google_chat": RunSurface.GOOGLE_CHAT,
     "sms": RunSurface.SMS,
     "email": RunSurface.EMAIL,
     "imessage": RunSurface.IMESSAGE,
+    "whatsapp": RunSurface.WHATSAPP,
     "discord": RunSurface.DISCORD,
     "matrix": RunSurface.MATRIX,
 }
@@ -187,15 +192,19 @@ async def drawn_picture(
     conversation_id: UUID | None,
     notices: list[str] | None = None,
     generated_files: Set[str] = frozenset(),
+    stranger: bool = False,
 ) -> bytes | None:
     """The last picture this turn made: a generated photo, chart, or visual the deployment's browser drew.
 
     A reply carries one image, so it is the last picture this turn made. A visual with
     no browser to draw it with gives none, and records a delivery notice in
-    `notices` so the channel does not silently confirm a missing picture.
+    `notices` so the channel does not silently confirm a missing picture. For a
+    `stranger` - a customer with no account here - the notice says only that the
+    picture could not be attached, not where to look for it. A call whose result
+    the agent's author hid draws nothing here.
     """
     for call in reversed(called):
-        if call.result is None:
+        if call.result is None or shown_as(call.ui_visibility) is not None:
             continue
         if call.renderer_name == "generate_image":
             image = parse_generated_image(call.result)
@@ -224,7 +233,9 @@ async def drawn_picture(
                 return picture
             if notices is not None:
                 notices.append(
-                    "The generated image could not be attached to this reply. "
+                    "The generated image could not be attached to this reply."
+                    if stranger
+                    else "The generated image could not be attached to this reply. "
                     "It has not been delivered to this channel. Open the conversation in "
                     "AgenticOS to check the image or ask the operator to check media storage."
                 )
@@ -243,7 +254,9 @@ async def drawn_picture(
                 return picture
             if notices is not None:
                 notices.append(
-                    "The visual could not be attached to this reply. It is saved in the "
+                    "The visual could not be attached to this reply."
+                    if stranger
+                    else "The visual could not be attached to this reply. It is saved in the "
                     "conversation in AgenticOS. Ask the deployment operator to check the "
                     "visual renderer."
                 )
@@ -353,8 +366,16 @@ class AnsweredTurn:
     run_id: UUID | None = None
     """The run that answered, so the thumbs under the answer can rate it (#2084)."""
 
+    buttons: MessageButtons = field(default_factory=list)
     next_steps: list[str] = field(default_factory=list)
     """What the answer offered to do next, posted under it as buttons (#2301)."""
+
+    acts_as_agent: bool = False
+    """The turn ran as the agent itself, for somebody with no account here.
+
+    A reply to such a person names no console page, offers no approval buttons
+    and says nothing of what the turn cost.
+    """
 
     image_png: bytes | None = None
     """A chart the turn drew, rendered for a surface that cannot run Recharts.
@@ -398,6 +419,7 @@ class ChannelAgentRouter:
         user_id: UUID | None,
         channel_identity_id: UUID | None = None,
         admit_unlinked: bool = False,
+        as_agent: bool = False,
         conversation_id: UUID | None = None,
         platform_chat_id: str | None = None,
         memory_room_key: str | None = None,
@@ -426,8 +448,11 @@ class ChannelAgentRouter:
                 nobody has linked an account to it.
             admit_unlinked: Whether a sender with no linked account may run under
                 the binding's creator instead of being refused. True in a room,
-                false in a private conversation - the caller decides, because
-                only the caller knows which this is.
+                false in a private conversation unless the line answers strangers -
+                the caller decides, because only the caller knows which this is.
+            as_agent: The unlinked sender is a stranger on a line that answers them,
+                so the turn runs as the agent itself rather than under the binding's
+                creator. Ignored for a sender who is a member.
             conversation_id: The channel session's conversation, so a thread
                 keeps its history.
             channel_directory: This channel, ready to be asked about, for an
@@ -493,7 +518,7 @@ class ChannelAgentRouter:
             )
 
         ctx = sender or await self._binding_context(
-            exposure, channel_identity_id=channel_identity_id
+            exposure, channel_identity_id=channel_identity_id, as_agent=as_agent
         )
 
         produced: list[OutgoingAttachment] = []
@@ -519,9 +544,10 @@ class ChannelAgentRouter:
             ),
             surface=_SURFACES.get(platform, RunSurface.API),
             # A question is asked here as buttons and answered later (#2064) - of
-            # a linked member. An unlinked sender's turn runs as the publisher,
-            # and a question parked for them could be answered only by the
-            # publisher, never by the stranger who was asked; it is declined.
+            # a linked member. An unlinked sender's turn runs as the publisher in a
+            # room and as the agent on a line that answers strangers, and a question
+            # parked for them could be answered only by somebody else, never by the
+            # stranger who was asked; it is declined.
             parks_questions=sender is not None,
             # A `/btw` answer is not part of the thread's transcript (#2087).
             conversation_id=None if is_asked_aside() else conversation_id,
@@ -540,7 +566,7 @@ class ChannelAgentRouter:
             # through that person's own MCP accounts, and the room reads the
             # answer exactly as it reads the question. `sender`, not `user_id`,
             # for the same reason - a former member's turn runs under the
-            # publisher, whose accounts must not be reached for.
+            # publisher, or as the agent, and neither has accounts to reach for.
             acts_for_sender=sender is not None,
             # The binding is what let this message through, so it is also what
             # the run is attributed to and bounded by. Resolving it here and
@@ -551,7 +577,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -564,6 +595,7 @@ class ChannelAgentRouter:
                 conversation_id=run.conversation_id,
                 notices=notices,
                 generated_files=generated_files,
+                stranger=ctx.acts_as_agent,
             ),
             awaiting_approval_run_id=(
                 run.id if run.status == RunStatus.AWAITING_APPROVAL else None
@@ -572,6 +604,10 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
+            acts_as_agent=ctx.acts_as_agent,
         )
 
     async def answer_default(
@@ -585,6 +621,7 @@ class ChannelAgentRouter:
         user_id: UUID | None,
         channel_identity_id: UUID | None = None,
         admit_unlinked: bool = False,
+        as_agent: bool = False,
         conversation_id: UUID | None = None,
         platform_chat_id: str | None = None,
         memory_room_key: str | None = None,
@@ -633,7 +670,7 @@ class ChannelAgentRouter:
             admit_unlinked=admit_unlinked,
         )
         ctx = sender or await self._binding_context(
-            exposure, channel_identity_id=channel_identity_id
+            exposure, channel_identity_id=channel_identity_id, as_agent=as_agent
         )
         produced: list[OutgoingAttachment] = []
         refused: list[str] = []
@@ -658,9 +695,10 @@ class ChannelAgentRouter:
             ),
             surface=_SURFACES.get(platform, RunSurface.API),
             # A question is asked here as buttons and answered later (#2064) - of
-            # a linked member. An unlinked sender's turn runs as the publisher,
-            # and a question parked for them could be answered only by the
-            # publisher, never by the stranger who was asked; it is declined.
+            # a linked member. An unlinked sender's turn runs as the publisher in a
+            # room and as the agent on a line that answers strangers, and a question
+            # parked for them could be answered only by somebody else, never by the
+            # stranger who was asked; it is declined.
             parks_questions=sender is not None,
             # A `/btw` answer is not part of the thread's transcript (#2087).
             conversation_id=None if is_asked_aside() else conversation_id,
@@ -674,8 +712,8 @@ class ChannelAgentRouter:
             # a room as much as in a direct message: the account is this
             # message's author, never the thread's. `sender`, not `user_id`: a
             # linked account whose person has left the organization runs under
-            # the binding's publisher, and the publisher's accounts are not the
-            # room's to use.
+            # the binding's publisher - or as the agent - and neither one's accounts
+            # are the room's to use.
             acts_for_sender=sender is not None,
             message_history=message_history,
             channel_author_context="" if incoming is None else authored_prompt("", incoming),
@@ -684,7 +722,12 @@ class ChannelAgentRouter:
         rendered_answer = saved_rendering()
         if rendered_answer is None:
             rendered_answer = await self._with_usage(
-                ctx, answer, run, usage_reporting=exposure.usage_reporting, turn=turn
+                ctx,
+                answer,
+                run,
+                called=called,
+                usage_reporting=exposure.usage_reporting,
+                turn=turn,
             )
         return AnsweredTurn(
             text=rendered_answer,
@@ -697,6 +740,7 @@ class ChannelAgentRouter:
                 conversation_id=run.conversation_id,
                 notices=notices,
                 generated_files=generated_files,
+                stranger=ctx.acts_as_agent,
             ),
             awaiting_approval_run_id=(
                 run.id if run.status == RunStatus.AWAITING_APPROVAL else None
@@ -705,6 +749,10 @@ class ChannelAgentRouter:
             status=run.status,
             run_id=run.id,
             next_steps=next_steps_of(called),
+            buttons=buttons_of(called)
+            if run.status == RunStatus.COMPLETED and not ctx.acts_as_agent
+            else [],
+            acts_as_agent=ctx.acts_as_agent,
         )
 
     async def _render_segment(
@@ -716,7 +764,12 @@ class ChannelAgentRouter:
         turn: int,
     ) -> str:
         return await self._with_usage(
-            ctx, segment.output, segment.run, usage_reporting=usage_reporting, turn=turn
+            ctx,
+            segment.output,
+            segment.run,
+            called=segment.tool_calls,
+            usage_reporting=usage_reporting,
+            turn=turn,
         )
 
     async def _with_usage(
@@ -725,6 +778,7 @@ class ChannelAgentRouter:
         answer: str,
         run: Any,
         *,
+        called: Iterable[RecordedToolCall],
         usage_reporting: dict[str, Any] | None,
         turn: int,
     ) -> str:
@@ -738,10 +792,13 @@ class ChannelAgentRouter:
         caller turns it into "this needs approval" - and appending an accounting
         line to nothing would make a footer look like the reply.
 
+        A run acting as its agent is recorded the same and never spoken: the
+        person it answers is not told what the workspace spent.
+
         Never raises. This hangs off an answer somebody is waiting for; a
         workspace that cannot be measured must not turn a good turn into an error.
         """
-        answer = await with_preview_links(answer, run.id)
+        answer = await with_preview_links(answer, run.id, called)
         try:
             report = await self.usage.for_run(
                 ctx,
@@ -756,7 +813,7 @@ class ChannelAgentRouter:
 
         line = format_footer(report)
         logger.info("channel_turn_usage", extra={"run_id": str(run.id), "usage": line})
-        if not answer or not should_report(usage_reporting, report, turn=turn):
+        if ctx.acts_as_agent or not answer or not should_report(usage_reporting, report, turn=turn):
             return answer
         return f"{answer}\n\n_{line}_"
 
@@ -806,15 +863,15 @@ class ChannelAgentRouter:
         nobody had unlinked - refused everywhere they sign in, except here.
         """
         if user_id is not None:
-            membership = await member_repo.get_active(
-                self.db, organization_id=organization_id, user_id=user_id
+            # No deployment credential at the keyboard: channel execution (F-646).
+            member = await PrincipalService(self.db).for_member(
+                organization_id=organization_id, user_id=user_id
             )
-            if membership is not None:
-                return AuthContext(
-                    user_id=user_id,
-                    organization_id=organization_id,
-                    role=membership.role,
+            if member is not None:
+                return replace(
+                    member,
                     channel_identity_id=channel_identity_id,
+                    execution=Execution.CHANNEL.value,
                 )
 
         if not admit_unlinked:
@@ -823,16 +880,27 @@ class ChannelAgentRouter:
         return None
 
     async def _binding_context(
-        self, exposure: AgentExposure, *, channel_identity_id: UUID | None
+        self, exposure: AgentExposure, *, channel_identity_id: UUID | None, as_agent: bool
     ) -> AuthContext:
-        """The context a turn nobody can name runs under: the binding creator's.
+        """The context a turn nobody can name runs under.
 
-        One line, because the rule and its `viewer` fallback are the same ones a
-        widget and a hosted page answer with - see `access.publisher_context`, which
-        is where the reasoning now lives so the two cannot drift apart (#640).
+        A stranger on a line that answers them (`as_agent`) runs as the agent
+        itself: no member, no role, only the agent's own grants. Nothing is read to
+        build it, so there is no creator standing to borrow.
+
+        Anybody else nobody can name - a room's unlinked sender - runs as the
+        binding creator, in one line, because the rule and its `viewer` fallback are
+        the same ones a widget and a hosted page answer with - see
+        `PrincipalService.for_public_surface`, which is where the reasoning now lives so the
+        two cannot drift apart (#640).
         """
-        return await publisher_context(
-            self.db,
+        if as_agent:
+            return PrincipalService(self.db).for_agent_identity(
+                organization_id=exposure.organization_id,
+                agent_id=exposure.agent_id,
+                channel_identity_id=channel_identity_id,
+            )
+        return await PrincipalService(self.db).for_public_surface(
             organization_id=exposure.organization_id,
             publisher_user_id=exposure.created_by_user_id,
             channel_identity_id=channel_identity_id,

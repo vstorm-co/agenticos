@@ -19,9 +19,13 @@ interface SheetContentProps {
   side?: "left" | "right" | "bottom";
   /** Navigation opens on its container, without selecting a close control or opening a keyboard. */
   focusContent?: boolean;
+  /** A particular control to focus when this sheet opens. */
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** A replacement dialog owns focus while this sheet closes. */
   restoreFocus?: boolean;
   onEscapeKeyDown?: React.ComponentProps<typeof DialogPrimitive.Content>["onEscapeKeyDown"];
+  /** Follows the finger of `useEdgeSwipe` while it pulls this sheet out or pushes it back. */
+  edgeDrawer?: boolean;
 }
 
 export function Sheet({ open, onOpenChange, children }: SheetProps) {
@@ -37,16 +41,22 @@ export function SheetContent({
   className,
   side = "left",
   focusContent = false,
+  initialFocusRef,
   restoreFocus = true,
   onEscapeKeyDown,
+  edgeDrawer = false,
 }: SheetContentProps) {
   const opener = React.useRef<HTMLElement | null>(null);
   const content = React.useRef<HTMLDivElement>(null);
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40" />
+      <DialogPrimitive.Overlay
+        data-edge-drawer-overlay={edgeDrawer || undefined}
+        className="data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40"
+      />
       <DialogPrimitive.Content
         ref={content}
+        data-edge-drawer-panel={edgeDrawer || undefined}
         tabIndex={-1}
         aria-describedby={undefined}
         onEscapeKeyDown={(event) => {
@@ -64,9 +74,10 @@ export function SheetContent({
           // Most sheets are controlled by actions outside a Radix trigger.
           opener.current =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          if (focusContent) {
+          const target = initialFocusRef?.current ?? (focusContent ? content.current : null);
+          if (target) {
             event.preventDefault();
-            content.current?.focus({ preventScroll: true });
+            target.focus({ preventScroll: true });
           }
         }}
         onCloseAutoFocus={(event) => {
@@ -88,8 +99,11 @@ export function SheetContent({
           side === "bottom"
             ? "inset-x-0 bottom-[max(0px,calc(100dvh-var(--app-height,100dvh)))] max-h-[calc(var(--app-height,100dvh)-var(--shell-inset-top,0px)-1rem)] rounded-t-2xl pb-[var(--safe-bottom)]"
             : "top-0 h-[var(--app-height,100dvh)] w-72",
-          side === "left" && "left-0",
-          side === "right" && "right-0",
+          // A side panel slides in from its own edge, as the finger pulls it.
+          side === "left" &&
+            "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left left-0",
+          side === "right" &&
+            "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right right-0",
           className,
         )}
       >
@@ -136,7 +150,7 @@ export function SheetClose({ onClick, className }: { onClick: () => void; classN
       className={cn(
         "ring-offset-background rounded-sm opacity-70 transition-opacity",
         "focus-visible:ring-ring hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
-        "touch:min-h-11 touch:min-w-11 flex size-9 shrink-0 touch-manipulation items-center justify-center",
+        "touch-hit flex size-9 shrink-0 touch-manipulation items-center justify-center",
         className,
       )}
     >

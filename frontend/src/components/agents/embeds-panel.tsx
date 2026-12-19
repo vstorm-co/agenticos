@@ -1,7 +1,8 @@
 "use client";
 
+import { ContextHelp } from "@/components/ui/context-help";
 import { useState } from "react";
-import { Check, Code2, Copy, Pencil, Radio, Trash2 } from "lucide-react";
+import { Check, Code2, Copy, Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { EmbedForm } from "@/components/agents/embed-form";
@@ -16,7 +17,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
   ConfirmDialog,
@@ -62,11 +62,10 @@ export function EmbedsPanel({ agentId, canManage, personalModel = false }: Embed
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Radio className="h-4 w-4" />
-          {t("publicSurfaces")}
-        </CardTitle>
-        <CardDescription>{t("publicSurfacesDescription")}</CardDescription>
+        <div className="flex items-center gap-1">
+          <CardTitle>{t("publicSurfaces")}</CardTitle>
+          <ContextHelp>{t("publicSurfacesDescription")}</ContextHelp>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {isLoading ? (

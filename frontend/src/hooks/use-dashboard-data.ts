@@ -12,14 +12,21 @@ import type { AdminStats, SystemHealth } from "@/types/admin";
 import type { AdminRatingsSummary, Conversation } from "@/types/conversation";
 import type { AgentRunList } from "@/types/runs";
 
-/** Failed, out-of-budget or loop-stopped runs, newest first - the recent-failures card. */
+/**
+ * Failed, out-of-budget or loop-stopped runs, and completed ones whose answer was
+ * only partial, newest first - the recent-failures card and the attention list.
+ */
 export function useRecentFailures(limit = 5, options?: { enabled?: boolean }) {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.runs.failures(limit),
     queryFn: () =>
       readThrough(`failures:${limit}`, () =>
         apiClient.get<AgentRunList>("/runs", {
-          params: { status: "failed,budget_exceeded,loop_stopped", limit: String(limit) },
+          params: {
+            status: "failed,budget_exceeded,loop_stopped",
+            partial: "true",
+            limit: String(limit),
+          },
         }),
       ),
     enabled: options?.enabled ?? true,

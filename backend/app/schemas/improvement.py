@@ -222,8 +222,8 @@ class SearchVariantRead(BaseSchema):
     instructions: str
 
 
-class VariantSearchRead(BaseSchema):
-    """Where an attempt's search is, what it spent and the best variants it found."""
+class SearchProgressRead(BaseSchema):
+    """Where an attempt's search is and what it spent."""
 
     budget_usd: Decimal
     cost_usd: Decimal = Field(description="What the search itself has spent so far")
@@ -247,6 +247,11 @@ class VariantSearchRead(BaseSchema):
     chosen_variant_id: UUID | None = Field(
         description="The variant whose changes the attempt brought to Changes"
     )
+
+
+class VariantSearchRead(SearchProgressRead):
+    """Where an attempt's search is, what it spent and the best variants it found."""
+
     top: list[SearchVariantRead] = Field(
         default_factory=list,
         description="The best variants that beat the starting instructions, best first; a "

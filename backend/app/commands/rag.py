@@ -184,11 +184,11 @@ async def ingest_path_async(
             pbar.set_postfix_str(filepath.name[:30], refresh=True)
 
             source_path = str(filepath.resolve())
+            # One scan for both answers - see `existing_document` for why they are
+            # not two calls (#548, #566). Asked in `full` too: it is the only
+            # document the ingest below may replace.
+            existing = await ingestion.existing_document(collection, source_path)
             if sync_mode in ("new_only", "update_only"):
-                # One scan for both answers - see `existing_document` for why
-                # they are not two calls (#548, #566).
-                existing = await ingestion.existing_document(collection, source_path)
-
                 if sync_mode == "new_only":
                     if existing.document_id:
                         file_hash: str = hashlib.sha256(filepath.read_bytes()).hexdigest()
@@ -234,6 +234,9 @@ async def ingest_path_async(
                     rag_document_id=rag_doc.id,
                     collection_name=collection,
                     replace=replace,
+                    may_replace=ingestion.replaces_only_its_own(
+                        collection, source_path, existing.document_id
+                    ),
                     # So the stored document identifies itself the way this
                     # command's own `existing_document` call asks for it, and the
                     # row and the vector agree on which file this is.
@@ -253,6 +256,7 @@ async def ingest_path_async(
                             vector_document_id=result.document_id,
                             chunk_count=result.chunk_count,
                             replaced_document_id=result.replaced_document_id,
+                            warnings=result.warnings,
                             attempt=1,
                         )
                         if not recorded:

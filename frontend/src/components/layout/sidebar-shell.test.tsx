@@ -1,8 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SidebarShell } from "./sidebar-shell";
 import { version } from "../../../package.json";
+
+const auth = vi.hoisted(() => ({ user: { is_app_admin: false } }));
+vi.mock("@/stores/auth-store", () => ({
+  useAuthStore: (select: (store: typeof auth) => unknown) => select(auth),
+}));
+beforeEach(() => {
+  auth.user.is_app_admin = false;
+});
+
 vi.mock("@/components/settings/console-navigation-dialog", () => ({
   ConsoleNavigationDialog: () => <button type="button">Customize sidebar</button>,
 }));
@@ -14,7 +23,11 @@ vi.mock("@/components/settings/console-navigation-dialog", () => ({
  * full: a long nav that scrolls the organization out of reach, or pushes
  * signing out past the bottom of the screen.
  */
-vi.mock("./sidebar-promotions", () => ({ SidebarPromotions: () => null }));
+vi.mock("./sidebar-promotions", () => ({
+  SidebarPromotions: () => null,
+  SidebarDesktopOffer: () => null,
+}));
+vi.mock("@/hooks/use-sidebar-promotions", () => ({ useSidebarPromotions: () => ({}) }));
 vi.mock("@/hooks/use-release-update", () => ({
   useReleaseUpdate: () => ({ data: { latest: null } }),
 }));
@@ -47,9 +60,11 @@ vi.mock("@/components/language-switcher", () => ({
 }));
 vi.mock("@/components/theme", () => ({ ThemeToggle: () => <button>the theme toggle</button> }));
 
-function renderShell(props: { collapsed?: boolean; onNavigate?: () => void } = {}) {
+function renderShell(
+  props: { collapsed?: boolean; onNavigate?: () => void; drawer?: boolean } = {},
+) {
   return render(
-    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate}>
+    <SidebarShell collapsed={props.collapsed} onNavigate={props.onNavigate} drawer={props.drawer}>
       <nav aria-label="Primary">the destinations</nav>
     </SidebarShell>,
   );
@@ -131,6 +146,11 @@ describe("SidebarShell", () => {
     }
   });
 
+  it("leaves the bell to the phone's top bar in the drawer", () => {
+    renderShell({ drawer: true });
+    expect(screen.queryByRole("button", { name: "the bell" })).not.toBeInTheDocument();
+  });
+
   it("hands the account its compact shape on the rail", () => {
     renderShell({ collapsed: true });
 
@@ -162,9 +182,17 @@ describe("SidebarShell", () => {
   });
 });
 
-it.each([false, true])("shows the running console version with collapsed=%s", (collapsed) => {
-  renderShell({ collapsed });
-  expect(screen.getByLabelText(`Console version ${version}`)).toHaveTextContent(`v${version}`);
+it("keeps the running console version out of the column when nothing is newer", () => {
+  // Since round 3 the number is the account menu's last line; the column only
+  // shows an update waiting (console-version.test.tsx).
+  auth.user.is_app_admin = true;
+  renderShell();
+  expect(screen.queryByText(`v${version}`)).toBeNull();
+});
+
+it("leaves the running console version out of a member's column", () => {
+  renderShell();
+  expect(screen.queryByLabelText(`Console version ${version}`)).toBeNull();
 });
 
 it.each([false, true])(

@@ -15,6 +15,8 @@ export interface DayCount {
   date: string;
   runs: number;
   completed: number;
+  /** Of `completed`, the runs whose answer is only partial. */
+  partial?: number;
   /** A serialised Decimal. Display only - never arithmetic. */
   cost_usd: string;
 }
@@ -25,6 +27,8 @@ export interface TimeBucket {
   start: string;
   runs: number;
   completed: number;
+  /** Of `completed`, the runs whose answer is only partial. */
+  partial?: number;
   /** A serialised Decimal. Display only - never arithmetic. */
   cost_usd: string;
 }
@@ -105,6 +109,8 @@ export interface VersionUsageRow {
   version: number | null;
   runs: number;
   completed_runs: number;
+  /** Of `completed_runs`, those whose answer is only part of what was asked. */
+  partial_runs?: number;
   p95_ms: number | null;
   avg_cost_usd: string | null;
   like_count: number;
@@ -132,6 +138,12 @@ export interface UsageStats {
   by_surface: SurfaceCount[] | null;
   by_agent: AgentCount[] | null;
   by_status: StatusCount[] | null;
+  /**
+   * Of the runs counted `completed`, those whose answer is only part of what was
+   * asked. They stay in the `completed` count, so the statuses still sum to the
+   * total; a card showing clean completions subtracts them.
+   */
+  partial_runs?: number | null;
   by_model: ModelCount[] | null;
   latency_ms: LatencyMs | null;
   cost: CostBlock | null;

@@ -1,7 +1,9 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { toast } from "sonner";
 import { FileDropZone } from "@/components/rag/file-drop-zone";
 import { FileExplorer, WorkspaceExplorer, treeOf } from "./workspace-explorer";
 import type { WorkspaceFile, WorkspaceFiles } from "@/lib/sandbox-workspaces-api";
@@ -251,22 +253,6 @@ describe("the workspace explorer", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     // The tree is still there, which is the whole reason for the shape.
     expect(screen.getByRole("button", { name: "chart.png" })).toBeVisible();
-  });
-
-  it("keeps the selected file and source mode when expanding and returning to folders", async () => {
-    render(<WorkspaceExplorer workspaceId="w-1" />);
-    await userEvent.click(screen.getByRole("button", { name: "report.md" }));
-    await userEvent.click(screen.getByRole("button", { name: "Source" }));
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    expect(screen.getByRole("dialog", { name: "/report.md" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Exit full screen" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
-    expect(screen.getByRole("button", { name: "report.md" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Preview" })).not.toBeInTheDocument();
   });
 
   it("offers markdown as source, and offers nothing to toggle on an image", async () => {
@@ -609,6 +595,23 @@ describe("a set of files somebody may change", () => {
     render(<FileExplorer source={source} files={state.files} isLoading={false} error={null} />);
     expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
   });
+
+  it("downloads a project file from its phone actions menu", async () => {
+    onAPhone();
+    render(
+      <FileExplorer
+        source={source}
+        files={state.files}
+        isLoading={false}
+        error={null}
+        onMove={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Actions for report.md" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Download" }));
+    expect(state.downloaded).toEqual([[source.id, "/report.md"]]);
+  });
 });
 
 it("keeps both file explorer panes while the listing loads", () => {
@@ -626,6 +629,68 @@ it("keeps both file explorer panes while the listing loads", () => {
   rerender(<WorkspaceExplorer workspaceId="ws-1" />);
   expect(Array.from(grid?.children ?? [])).toEqual(panes);
   expect(screen.getByRole("textbox")).toBeEnabled();
+});
+
+it("moves a selection by drag, ignores duplicate drops and leaves a refused move checked", async () => {
+  const first = Promise.withResolvers<void>();
+  const move = vi
+    .fn()
+    .mockReturnValueOnce(first.promise)
+    .mockRejectedValueOnce(new Error("name conflict"))
+    .mockResolvedValue(undefined);
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={listing([file("notes", { is_dir: true }), file("a.md"), file("b.md"), file("c.md")])}
+      isLoading={false}
+      error={null}
+      onMove={move}
+    />,
+  );
+  const header = screen.getByRole("group", { name: "Project files" });
+  expect(header).toContainElement(screen.getByRole("button", { name: "Project files" }));
+  expect(header).toHaveTextContent("3");
+  expect(header).not.toHaveTextContent("Select all");
+  const selectAll = screen.getByRole("checkbox", { name: "Select all" });
+  expect(header).toContainElement(selectAll);
+  await userEvent.click(selectAll);
+  expect(header).toHaveTextContent("Selected (3)");
+  expect(header).toContainElement(screen.getByRole("button", { name: "Move to folder" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select c.md" }));
+  expect(screen.getByRole("checkbox", { name: "Select all" })).toBePartiallyChecked();
+  const target = screen.getByRole("button", { name: "notes" });
+  const dataTransfer = { types: ["application/x-agenticos-project-path"], getData: () => "a.md" };
+  fireEvent.drop(target, { dataTransfer });
+  fireEvent.drop(target, { dataTransfer });
+  expect(move.mock.calls).toEqual([
+    ["a.md", "notes/a.md"],
+    ["b.md", "notes/b.md"],
+  ]);
+  expect(screen.getByRole("checkbox", { name: "Select a.md" })).toBeDisabled();
+  await act(async () => first.resolve());
+  expect(screen.getByRole("checkbox", { name: "Select b.md" })).toBeChecked();
+  await userEvent.click(screen.getByRole("button", { name: "Move to folder" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "notes" }));
+  expect(move).toHaveBeenCalledTimes(3);
+  expect(screen.queryByRole("button", { name: "Move to folder" })).toBeNull();
+});
+
+it("selects search results and can move only those back to the root", async () => {
+  const move = vi.fn().mockResolvedValue(undefined);
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={listing([file("notes/a.md"), file("notes/b.md")])}
+      isLoading={false}
+      error={null}
+      onMove={move}
+    />,
+  );
+  await userEvent.type(screen.getByRole("textbox", { name: "Search files by name" }), "a.md");
+  await userEvent.click(screen.getByRole("checkbox", { name: "Select notes/a.md" }));
+  await userEvent.click(screen.getByRole("button", { name: "Move to folder" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Project files" }));
+  expect(move).toHaveBeenCalledExactlyOnceWith("notes/a.md", "a.md");
 });
 
 it("moves a file into a folder and back to the project root through drag and drop", async () => {
@@ -721,6 +786,46 @@ it("uploads into the hovered folder once and dismisses the outer drop hint", () 
   expect(upload).toHaveBeenCalledExactlyOnceWith([dragged], "notes");
   expect(rootUpload).not.toHaveBeenCalled();
   expect(screen.queryByTestId("project-file-drop-overlay")).not.toBeInTheDocument();
+});
+
+it("reports an unreadable folder without uploading anything to its target", async () => {
+  const error = vi.spyOn(toast, "error").mockReturnValue("failure");
+  onTestFinished(() => error.mockRestore());
+  const upload = vi.fn();
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={listing([file("notes", { is_dir: true })])}
+      isLoading={false}
+      error={null}
+      onUpload={upload}
+    />,
+  );
+  fireEvent.drop(screen.getByRole("button", { name: "notes" }), {
+    dataTransfer: {
+      types: ["Files"],
+      files: [],
+      items: [
+        {
+          kind: "file",
+          webkitGetAsEntry: () => ({
+            isDirectory: true,
+            name: "denied",
+            createReader: () => ({
+              readEntries: (_read: unknown, reject: (error: Error) => void) =>
+                reject(new Error("denied")),
+            }),
+          }),
+        },
+      ],
+    },
+  });
+  await waitFor(() =>
+    expect(error).toHaveBeenCalledWith(
+      "No files could be read from this folder. Try Upload folder.",
+    ),
+  );
+  expect(upload).not.toHaveBeenCalled();
 });
 
 it("opens a collapsed destination after hovering, and cancels a hover on leave", () => {
@@ -852,43 +957,8 @@ it("merges dot-prefixed directories while retaining each file's opening path", (
   expect(tree[0]?.children[0]?.file).toBe(original);
 });
 
-it("releases fullscreen when a refreshed listing no longer contains the selected file", async () => {
-  const props = {
-    source: { kind: "project" as const, id: "p-1" },
-    isLoading: false,
-    error: null,
-  };
-  const { rerender } = render(<FileExplorer {...props} files={listing([file("brief.md")])} />);
-  const treePane = screen.getByRole("tree").parentElement;
-  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(treePane?.inert).toBe(true);
-  expect(document.body.style.overflow).toBe("hidden");
-  rerender(<FileExplorer {...props} files={listing([])} />);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(document.body.style.overflow).not.toBe("hidden");
-  expect(treePane?.inert).toBe(false);
-});
-
-it("releases the shell when a listing fails while the file reader is expanded", async () => {
-  const props = {
-    source: { kind: "project" as const, id: "p-1" },
-    files: listing([file("brief.md")]),
-    isLoading: false,
-  };
-  const { rerender } = render(<FileExplorer {...props} error={null} />);
-  const treePane = screen.getByRole("tree").parentElement;
-  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-  await userEvent.click(screen.getByRole("button", { name: "Full screen" }));
-  expect(treePane?.inert).toBe(true);
-  rerender(<FileExplorer {...props} error="Listing unavailable" />);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByText("Listing unavailable")).toBeVisible();
-  expect(document.body.style.overflow).not.toBe("hidden");
-  expect(treePane?.inert).toBe(false);
-});
-
-it("opens a selected project file in the full-screen reader on a phone", async () => {
+/** A phone's viewport, where choosing a file opens its reader over the whole screen. */
+function onAPhone() {
   const media = vi.spyOn(window, "matchMedia").mockReturnValue({
     matches: true,
     media: "(max-width: 767px)",
@@ -899,23 +969,166 @@ it("opens a selected project file in the full-screen reader on a phone", async (
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(() => true),
   });
-  try {
-    render(
+  onTestFinished(() => media.mockRestore());
+}
+
+it("releases fullscreen when a refreshed listing no longer contains the selected file", async () => {
+  onAPhone();
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    isLoading: false,
+    error: null,
+  };
+  const { rerender } = render(<FileExplorer {...props} files={listing([file("brief.md")])} />);
+  const treePane = screen.getByRole("tree").parentElement;
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  expect(treePane?.inert).toBe(true);
+  expect(document.body.style.overflow).toBe("hidden");
+  rerender(<FileExplorer {...props} files={listing([])} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.body.style.overflow).not.toBe("hidden");
+  expect(treePane?.inert).toBe(false);
+});
+
+it("releases the shell when a listing fails while the file reader is expanded", async () => {
+  onAPhone();
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    files: listing([file("brief.md")]),
+    isLoading: false,
+  };
+  const { rerender } = render(<FileExplorer {...props} error={null} />);
+  const treePane = screen.getByRole("tree").parentElement;
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  expect(treePane?.inert).toBe(true);
+  rerender(<FileExplorer {...props} error="Listing unavailable" />);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Listing unavailable")).toBeVisible();
+  expect(document.body.style.overflow).not.toBe("hidden");
+  expect(treePane?.inert).toBe(false);
+});
+
+it("opens a selected project file in the full-screen reader on a phone", async () => {
+  onAPhone();
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={listing([file("brief.md")])}
+      isLoading={false}
+      error={null}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
+  const reader = screen.getByRole("dialog", { name: "brief.md" });
+  expect(reader.contains(document.activeElement)).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "Folders" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
+  expect(document.body.style.overflow).not.toBe("hidden");
+});
+
+it("falls back to the top of the files when the folder on screen is moved away", async () => {
+  const before = listing([
+    file("notes", { is_dir: true }),
+    file("notes/plan.md"),
+    file("brief.md"),
+  ]);
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    isLoading: false,
+    error: null,
+    onMove: vi.fn(),
+  };
+  const { rerender } = render(<FileExplorer {...props} files={before} />);
+  await userEvent.click(screen.getByRole("button", { name: "Project files" }));
+  await userEvent.click(screen.getByRole("button", { name: "notes 1 file" }));
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
+
+  rerender(<FileExplorer {...props} files={listing([file("brief.md")])} />);
+  expect(
+    screen.getByRole("button", { name: "Project files", current: "location" }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "notes", current: "location" })).toBeNull();
+});
+
+it("lists a folder beside the tree once the top of the project's files is clicked", async () => {
+  const files = listing([
+    file("notes", { is_dir: true }),
+    file("notes/plan.md"),
+    file("notes/drafts", { is_dir: true }),
+    file("notes/drafts/one.md"),
+    file("brief.md"),
+  ]);
+  render(
+    <FileExplorer
+      source={{ kind: "project", id: "p-1" }}
+      files={files}
+      isLoading={false}
+      error={null}
+      onMove={vi.fn()}
+    />,
+  );
+  // Nothing chosen yet: the pane waits for a file.
+  expect(screen.getByText("Pick a file to read it here.")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Project files" }));
+  expect(screen.queryByText("Pick a file to read it here.")).toBeNull();
+  // The tree's rows and the pane's tiles both name the folder now.
+  expect(screen.getAllByRole("button", { name: /^notes/ })).toHaveLength(2);
+  expect(screen.getByText("2 files")).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "notes 2 files" }));
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "drafts 1 file" })).toBeInTheDocument();
+  // One level deeper, the crumb of the folder above leads back to it.
+  await userEvent.click(screen.getByRole("button", { name: "drafts 1 file" }));
+  expect(screen.getByRole("button", { name: "drafts", current: "location" })).toBeInTheDocument();
+  const parent = screen
+    .getAllByRole("button", { name: "notes", current: false })
+    .find((button) => button.previousElementSibling?.tagName.toLowerCase() === "svg");
+  if (!parent) throw new Error("Missing parent crumb");
+  await userEvent.click(parent);
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeInTheDocument();
+
+  // The breadcrumb leads back up; the tree's own top row does the same.
+  const [, crumb] = screen.getAllByRole("button", { name: "Project files" });
+  if (!crumb) throw new Error("Missing breadcrumb");
+  await userEvent.click(crumb);
+  expect(
+    screen.getByRole("button", { name: "Project files", current: "location" }),
+  ).toBeInTheDocument();
+  const brief = screen.getAllByRole("button", { name: "brief.md" }).at(-1);
+  if (!brief) throw new Error("Missing file tile");
+  await userEvent.click(brief);
+  expect(screen.queryByRole("button", { name: "Project files", current: "location" })).toBeNull();
+});
+
+it("keeps project uploads closed by default and respects folder choices across tab switches", async () => {
+  function Project({ filesTab }: { filesTab: boolean }) {
+    const folders = useState<Set<string> | null>(null);
+    return filesTab ? (
       <FileExplorer
         source={{ kind: "project", id: "p-1" }}
-        files={listing([file("brief.md")])}
+        folders={folders}
+        files={listing([file("uploads/image.png"), file("docs/uploads/guide.md")])}
         isLoading={false}
         error={null}
-      />,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "brief.md" }));
-    const reader = screen.getByRole("dialog", { name: "brief.md" });
-    expect(reader.contains(document.activeElement)).toBe(true);
-    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
-    expect(document.body.style.overflow).not.toBe("hidden");
-  } finally {
-    media.mockRestore();
+      />
+    ) : null;
   }
+  const view = render(<Project filesTab />);
+  const switchTabs = () => {
+    view.rerender(<Project filesTab={false} />);
+    view.rerender(<Project filesTab />);
+  };
+  expect(screen.queryByText("image.png")).toBeNull();
+  expect(screen.getByText("guide.md")).toBeVisible();
+  await userEvent.click(screen.getAllByText("uploads").at(-1)!);
+  switchTabs();
+  expect(screen.getByText("image.png")).toBeVisible();
+  await userEvent.click(screen.getAllByText("uploads").at(-1)!);
+  await userEvent.click(screen.getByText("docs"));
+  switchTabs();
+  expect(screen.queryByText("image.png")).toBeNull();
+  expect(screen.queryByText("guide.md")).toBeNull();
 });

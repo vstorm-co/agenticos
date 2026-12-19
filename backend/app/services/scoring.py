@@ -99,6 +99,7 @@ from app.services.access import (
     visible_resource_ids,
 )
 from app.services.agent_runner import AgentRunnerService
+from app.services.authz import PrincipalService
 from app.services.collection_access import readable_kb
 from app.services.dataset import DatasetService
 from app.services.model_outputs import model_outputs
@@ -403,7 +404,7 @@ class ScoringService:
                 target_id=str(dataset.id),
                 details={"name": dataset.name, "sections": changed},
             )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def create_judge(
         self, ctx: AuthContext, dataset_id: UUID, data: JudgeCreate
@@ -429,7 +430,7 @@ class ScoringService:
             AlreadyExistsError: An agent of the organization holds the name.
         """
         dataset = await self.datasets.get(ctx, dataset_id, perm=Perm.DATASETS_EDIT)
-        if not ctx.has(Perm.AGENTS_EDIT):
+        if not PrincipalService.holds(ctx, Perm.AGENTS_CREATE):
             raise AuthorizationError(
                 message="Creating a judge creates an agent, which your role does not allow"
             )
@@ -466,7 +467,7 @@ class ScoringService:
             target_id=str(dataset.id),
             details={"name": dataset.name, "judge_agent_id": str(judge.id)},
         )
-        return await self.datasets.read(ctx, dataset_id)
+        return await self.datasets.describe(ctx, dataset)
 
     async def judge_template(self, ctx: AuthContext, dataset_id: UUID) -> JudgeTemplate:
         """The prompt a judge made for this dataset starts from. Needs `datasets:edit` on it.
@@ -1118,12 +1119,12 @@ class ScoringService:
         shared = await visible_resource_ids(
             self.db, ctx, resource_type=DATASET, perm=Perm.DATASETS_VIEW
         )
-        see_all, shared_ids = shared is None, [] if shared is None else shared
+        view_scope, shared_ids = PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW), shared or []
         items, total = await case_score_repo.list_pending(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
             skip=skip,
             limit=limit,
@@ -1132,7 +1133,7 @@ class ScoringService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=see_all,
+            view_scope=view_scope,
             shared_ids=shared_ids,
         )
         reads = await self._reads(ctx, [score for score, _ in items])
@@ -1165,7 +1166,7 @@ class ScoringService:
             organization_id=ctx.organization_id,
             judge_id=judge_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
         pairs = [
@@ -1271,10 +1272,10 @@ class ScoringService:
             }
         )
         return _AnswerAccess(
-            reads_runs=ctx.has(Perm.RUNS_VIEW),
+            reads_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW),
             agents=agents,
             hidden=hidden,
-            sees_every_agent=ctx.scope_for(Perm.AGENTS_VIEW) >= Scope.ALL,
+            sees_every_agent=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW) >= Scope.ALL,
         )
 
     async def _require_answer_access(self, ctx: AuthContext, scores: list[CaseScore]) -> None:

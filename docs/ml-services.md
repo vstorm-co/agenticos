@@ -78,8 +78,9 @@ and hash:
 office formats where LibreOffice is installed, and `pymupdf`, which reads PDFs
 and `.docx` and is faster. A `.docx` is read by the chosen engine, not by a
 separate built-in reader. `chunk_size`, `chunk_overlap` and `chunking_strategy` shape the
-prepared chunks; the strategies are `recursive`, `fixed` and `markdown`, and a
-fourth spelling is refused rather than quietly treated as `recursive`.
+prepared chunks; the strategies are `recursive`, `fixed`, `markdown` and
+`structured`, and any other spelling is refused rather than quietly treated as
+`recursive`.
 
 `chunk_overlap` has to be **smaller** than `chunk_size`. Equal is refused, and
 not for tidiness: the splitter accepts it and then advances by about one
@@ -424,7 +425,7 @@ organization's [Voice card](console.md#the-voice-card) shows it in one line.
 
 ## Limits
 
-A single call accepts up to `ML_MAX_UPLOAD_SIZE_MB` megabytes, 25 by default,
+A single call accepts up to `ML_MAX_UPLOAD_SIZE_MB` megabytes, 100 by default,
 and only that many bytes are read out of the body — an over-large submission is
 refused without having been copied into memory first. One scan reads at most
 200000 characters, and a scan that includes `phone` at most 10,000 digits: the

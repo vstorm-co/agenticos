@@ -30,8 +30,12 @@ class ProjectCreate(AudienceChoice):
         ),
     )
     backend: Literal["auto", "service", "state"] = Field(
-        default="state",
-        description="Shared stored files by default; explicitly choose automatic sandbox selection or a service container",
+        default="auto",
+        description=(
+            "Automatic pins the organization's default sandbox at creation, "
+            "falling back to stored files if none is configured. "
+            "Use state for files only or service to require a container."
+        ),
     )
     sandbox_connection_id: UUID | None = Field(
         default=None, description="The organization's sandbox connection; omitted uses its default"
@@ -115,6 +119,10 @@ class ProjectRead(BaseSchema):
     )
     shared_groups: list[str] = Field(default_factory=list)
     can_use: bool = Field(default=False, description="Whether the caller may chat and add files")
+    can_edit_task_board: bool | None = Field(
+        default=None,
+        description="Whether the caller has task board edit access through the role or a grant. Null in project lists.",
+    )
     can_edit: bool = Field(
         default=False, description="Whether the caller may change, share or delete it"
     )

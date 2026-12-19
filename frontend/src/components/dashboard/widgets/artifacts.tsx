@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { AppIcon as PanelsTopLeft } from "@/components/icons/product-icons";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -62,7 +62,7 @@ export function ArtifactsWidget({ title, hint, seeAll, options }: DashboardWidge
                   </span>
                 </span>
                 {artifact.live && <LiveBadge />}
-                <ArrowUpRight className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+                <ChevronRight className="text-muted-foreground size-4 shrink-0" aria-hidden />
               </Link>
             </li>
           ))}
