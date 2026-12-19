@@ -54,12 +54,17 @@ Two things are versioned separately from this file and worth knowing about:
   [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
 - Tell an agent which shared project files changed or were deleted since it
   read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
-  the run checks up to 20 project files it read or wrote. A changed file
-  is named until the agent reads it again. The setting is
-  off by default. (#3578)
+  the run checks up to 20 project files it read or wrote. Files deferred by
+  the 1 MiB read limit get priority on the next check.
+  The setting is off by default. (#3578)
+- Audit entries for publishing and removing a personal MCP template now
+  include its full key. Existing searches by template slug still work. (#4233)
 
 ### Fixed
 
+- Code Mode keeps sequential tools in order across approval checkpoints with
+  Pydantic AI Harness 0.81 and 0.82. The compatibility checks now run
+  when the checkpoint adapter, input guardrails or loop guard change. (#4262)
 - A run that falls back to Anthropic or Bedrock, or a parked run resumed on
   one of them, is no longer refused for a tool call id they do not accept. A
   reused id is renamed `call_0_r2` instead of `call_0~2`, and ids already stored
