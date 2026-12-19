@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "7bb2f4c10cf7"
+source_sha: "506b8b45e05d"
 ---
 
 # Projekty { #projects }
@@ -275,13 +275,22 @@ zmianach:
 
 - Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
   lub zapisał w wybranym projekcie. Sprawdza 20 ostatnich, łącznie do 1 MiB.
+  Działa to niezależnie od narzędzi, którymi run sięga do projektu: Sandbox albo
+  narzędzia projektu. Delegat, który współdzieli workspace, dostaje informację o
+  plikach, które sam odczytał.
 - Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
   ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
   zgłaszane.
-- Każda ścieżka jest podana tak, jak przyjmują ją narzędzia plikowe, z
-  uprawnieniem (authority) tego pliku.
-- Run, który stracił dostęp do projektu, nie zgłasza niczego i sprawdza ponownie
-  przy następnym żądaniu.
+- Powiadomienie wskazuje wybrany projekt przez jego id oraz narzędzie, które
+  odczytuje jego pliki. Każda ścieżka jest podana tak, jak przyjmują ją narzędzia
+  plikowe, z uprawnieniem (authority) tego pliku, nigdy wyższym niż `user`.
+- Sprawdzenie, którego nie da się dokończyć, nie zgłasza niczego i jest
+  powtarzane przy następnym żądaniu. Dzieje się tak, gdy run stracił dostęp do
+  projektu, gdy zawiedzie jego workspace albo sandbox, lub gdy sprawdzenie trwa
+  dłużej niż 2 sekundy, łącznie z czekaniem na blokady projektu. Usunięty plik
+  jest zapominany dopiero po sprawdzeniu, które się zakończyło.
+- Gdy run ponownie wybiera projekt po wymianie jego workspace'u, zaczyna nowy
+  zapis.
 
 Ograniczenia:
 

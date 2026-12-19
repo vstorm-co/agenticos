@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7bb2f4c10cf7"
+source_sha: "506b8b45e05d"
 ---
 
 # Projekte { #projects }
@@ -291,14 +291,24 @@ teilt dem Agenten diese Änderungen mit:
 
 - Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
   ausgewählten Projekt gelesen oder geschrieben hat. Er prüft die 20 zuletzt
-  verwendeten, insgesamt bis zu 1 MiB.
+  verwendeten, insgesamt bis zu 1 MiB. Das gilt unabhängig davon, mit welchen
+  Tools der Run das Projekt erreicht: Sandbox oder die Projekt-Tools. Ein
+  Delegat, der den Workspace teilt, erfährt von den Dateien, die er selbst
+  gelesen hat.
 - Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
   liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
   Agenten werden nicht gemeldet.
-- Jeder Pfad wird so genannt, wie die Datei-Tools ihn annehmen, mit der
-  Autorität (authority) dieser Datei.
-- Ein Run, der den Zugriff auf das Projekt verloren hat, meldet nichts und prüft
-  bei der nächsten Anfrage erneut.
+- Der Hinweis nennt das ausgewählte Projekt mit seiner ID und das Tool, das
+  seine Dateien liest. Jeder Pfad wird so genannt, wie die Datei-Tools ihn
+  annehmen, mit der Autorität (authority) dieser Datei, nie höher als `user`.
+- Eine Prüfung, die nicht abgeschlossen werden kann, meldet nichts und läuft bei
+  der nächsten Anfrage erneut. Das ist der Fall, wenn der Run den Zugriff auf das
+  Projekt verloren hat, wenn sein Workspace oder die Sandbox ausfällt oder wenn
+  die Prüfung länger als 2 Sekunden dauert, das Warten auf die Sperren des
+  Projekts eingeschlossen. Eine gelöschte Datei wird erst nach einer
+  abgeschlossenen Prüfung vergessen.
+- Wählt der Run das Projekt erneut aus, nachdem dessen Workspace ersetzt wurde,
+  beginnt er eine neue Aufzeichnung.
 
 Einschränkungen:
 

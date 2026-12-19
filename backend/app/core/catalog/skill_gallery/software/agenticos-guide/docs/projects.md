@@ -272,11 +272,20 @@ changes:
 
 - Before each model request, the run checks the project files it read or wrote
   in the selected project. It checks the 20 most recent, up to 1 MiB in total.
+  This works whichever tools reach the project: Sandbox or the project tools. A
+  delegate that shares the workspace is told about the files it read itself.
 - A changed file is named in a notice until the agent reads it again. A deleted
   file is named once. The agent's own writes are not reported.
-- Each path is named as the file tools take it, with the authority of that file.
-- A run that lost access to the project reports nothing, and checks again on the
-  next request.
+- The notice names the selected project by its id and the tool that reads its
+  files. Each path is named as the file tools take it, with the authority of
+  that file, never more than `user`.
+- A check that cannot finish reports nothing and runs again on the next request.
+  This is so when the run lost access to the project, when its workspace or
+  sandbox fails, or when the check takes more than 2 seconds, waiting for the
+  project's locks included. A deleted file is forgotten only after a check that
+  finished.
+- When the run selects the project again after its workspace was replaced, it
+  starts a new record.
 
 Limits:
 
