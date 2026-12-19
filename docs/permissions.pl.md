@@ -1,5 +1,5 @@
 ---
-source_sha: "5fa007749a49"
+source_sha: "b68d5f8c3e79"
 ---
 
 # Uprawnienia { #permissions }
@@ -527,6 +527,13 @@ Serwer ponownie sprawdza dostęp przy każdym zapisie.
 Bez `members:view` lista w sejfie nadal zawiera dostępne klucze. Identyfikatory
 i adresy e-mail właściciela i autora oraz awatar autora mają wtedy wartość
 `null`. Ta sama zasada dotyczy kluczy API z ograniczonym zakresem uprawnień.
+
+Historia wersji, wyjątki przy promocji, zestawy ewaluacyjne, obszary
+robocze i listy udostępnień wyświetlają adresy e-mail członków tylko
+z uprawnieniem `members:view`. Bez niego historia nadal zawiera powody
+promocji, a okno potwierdzenia udostępnienia pokazuje identyfikatory kont
+odbiorców. We wnioskach o udostępnienie pomijane są nazwy wnioskodawców
+i adresy odbiorców.
 
 Listowania agentów, skilli i kb przyjmują też `?shared_with_me=true`: tylko
 wiersze celowo udostępnione wywołującemu — widoczne dla organizacji albo jawnie

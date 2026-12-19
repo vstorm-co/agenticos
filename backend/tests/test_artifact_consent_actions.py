@@ -10,6 +10,7 @@ audience never opens a version that waits for consent.
 import uuid
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -23,7 +24,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
 from app.db.models.resource_grant import Visibility
 from app.schemas.artifact import (
@@ -520,6 +521,25 @@ class TestTheDisclosure:
         assert disclosure.roles == ["owner", "admin", "builder", "operator"]
         assert (disclosure.visibility, disclosure.problem) == ("org", None)
         assert (disclosure.people, disclosure.groups) == (["ann@example.com"], ["Sales"])
+
+    @pytest.mark.security
+    async def test_consent_preserves_the_audience_without_member_addresses(self) -> None:
+        owner = replace(
+            _ctx(),
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((Perm.ARTIFACTS_VIEW, Scope.OWN), (Perm.ARTIFACTS_EDIT, Scope.OWN)),
+        )
+        artifact = _artifact(owner)
+        latest = _version(artifact)
+        with (
+            _stubs(artifact, latest=latest, owner=owner),
+            patch("app.repositories.member.get_emails_for_users", new_callable=AsyncMock) as emails,
+        ):
+            disclosure = await _service().disclosure(owner, artifact.id, latest.id)
+        assert disclosure.people == sorted([str(GRANTEE), str(GONE)])
+        assert disclosure.groups == ["Sales"]
+        emails.assert_not_awaited()
 
     async def test_an_admin_sees_the_words_beside_why_the_owner_cannot_share_them(self) -> None:
         owner = _ctx()

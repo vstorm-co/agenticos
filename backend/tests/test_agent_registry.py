@@ -16,6 +16,8 @@ the run history keeps saying what was actually live at the time.
 
 import uuid
 from collections.abc import Iterator
+from dataclasses import replace
+from datetime import UTC, datetime
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 from uuid import uuid4
 
@@ -40,7 +42,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm, Scope
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.agent import AgentKind, AgentStatus
 from app.db.models.knowledge_base import KBScope, KnowledgeBase
 from app.db.models.resource_grant import GrantLevel, Visibility
@@ -108,7 +110,8 @@ def _no_guards(monkeypatch: pytest.MonkeyPatch) -> None:
         "app.services.agent_registry.promotion_gate_repo.guards_for", AsyncMock(return_value={})
     )
     monkeypatch.setattr(
-        "app.services.promotion_gate.PromotionGateService.overrides", AsyncMock(return_value={})
+        "app.services.promotion_gate.promotion_gate_repo.overrides_for_versions",
+        AsyncMock(return_value={}),
     )
 
 
@@ -359,8 +362,6 @@ class TestGet:
     @pytest.mark.security
     @pytest.mark.anyio
     async def test_configuration_only_key_keeps_full_publication_details(self) -> None:
-        from dataclasses import replace
-
         ctx = replace(
             _ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.AGENTS_CONFIGURATION})
         )
@@ -3977,12 +3978,37 @@ class TestGetVersion:
 
 class TestListVersions:
     @pytest.mark.anyio
-    async def test_versions_are_read_within_the_callers_organization(self):
+    @pytest.mark.security
+    @pytest.mark.parametrize("caller", ["owner", "custom", "limited_key", "directory_key"])
+    async def test_versions_are_read_within_the_callers_organization(self, caller: str) -> None:
         ctx = _ctx()
+        if caller == "custom":
+            ctx = replace(
+                ctx,
+                role=CUSTOM_ROLE,
+                custom_role_id=uuid.uuid4(),
+                role_perms=((Perm.AGENTS_CONFIGURATION, Scope.ALL),),
+            )
+        elif caller.endswith("_key"):
+            scopes = {Perm.AGENTS_CONFIGURATION}
+            if caller == "directory_key":
+                scopes.add(Perm.MEMBERS_VIEW)
+            ctx = replace(ctx, api_key_id=uuid.uuid4(), key_scopes=frozenset(scopes))
         agent = _agent(ctx)
         versions = [_version(agent.id, number=1), _version(agent.id, number=2)]
 
         publisher = versions[0].published_by_user_id
+        actor = uuid.uuid4()
+        override = MagicMock(
+            id=uuid.uuid4(),
+            user_id=actor,
+            environment_id=uuid.uuid4(),
+            environment_name="production",
+            reason="Reviewed",
+            gate=[],
+            created_at=datetime.now(UTC),
+        )
+        emails = AsyncMock(return_value={publisher: "builder@acme.test", actor: "admin@acme.test"})
 
         with (
             patch(f"{REGISTRY_PATH}.agent_repo.get", new=AsyncMock(return_value=agent)),
@@ -3992,9 +4018,10 @@ class TestListVersions:
             ) as list_versions,
             patch(f"{REGISTRY_PATH}.agent_repo.count_versions", new=AsyncMock(return_value=17)),
             patch(
-                f"{REGISTRY_PATH}.member_repo.get_emails_for_users",
-                new=AsyncMock(return_value={publisher: "builder@acme.test"}),
+                "app.services.promotion_gate.promotion_gate_repo.overrides_for_versions",
+                new=AsyncMock(return_value={versions[0].id: [override]}),
             ),
+            patch("app.repositories.member.get_emails_for_users", new=emails),
         ):
             listed, total = await AgentRegistryService(_db()).list_versions(ctx, agent.id)
 
@@ -4003,9 +4030,21 @@ class TestListVersions:
         # length is how ten versions became unreachable and nobody could tell.
         assert total == 17
         assert list_versions.call_args.kwargs["organization_id"] == ctx.organization_id
-        # "Who changed this" is the reason a history is read; a uuid answers it
-        # with another question.
-        assert listed[0].published_by_email == "builder@acme.test"
+        [promotion] = listed[0].overrides
+        assert listed[0].published_by_user_id == publisher
+        assert (promotion.user_id, promotion.reason) == (actor, "Reviewed")
+        if caller in {"owner", "directory_key"}:
+            assert listed[0].published_by_email == "builder@acme.test"
+            assert promotion.user_email == "admin@acme.test"
+            assert emails.await_count == 2
+            assert all(
+                call.kwargs["organization_id"] == ctx.organization_id
+                for call in emails.await_args_list
+            )
+        else:
+            assert listed[0].published_by_email is None
+            assert promotion.user_email is None
+            emails.assert_not_awaited()
 
 
 class TestGetRunnableSpec:

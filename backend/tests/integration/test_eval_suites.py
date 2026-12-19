@@ -815,9 +815,7 @@ async def test_suite_owner_email_requires_directory_access(
         agent_reader = replace(reader, role_perms=agent_grants)
         allowed = replace(agent_reader, role_perms=(*agent_grants, (Perm.MEMBERS_VIEW, Scope.ALL)))
 
-    with patch(
-        "app.services.eval_suite.member_repo.get_emails_for_users", new_callable=AsyncMock
-    ) as emails:
+    with patch("app.repositories.member.get_emails_for_users", new_callable=AsyncMock) as emails:
         [dashboard] = (await service.list_visible(reader)).items
         [listed] = (await service.list_for_agent(agent_reader, agent.id)).items
         detail = await service.get(agent_reader, agent.id, created.id)

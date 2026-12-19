@@ -509,6 +509,12 @@ The vault lists visible keys even when the caller lacks `members:view`.
 In that case the owner and creator IDs, email addresses and creator avatar
 are all `null`. The same rule applies to API keys with limited scopes.
 
+Version history, promotion overrides, evaluation suites, workspaces and
+sharing lists also require `members:view` to show member email addresses.
+Without it, the history keeps the reasons for promotions and the sharing
+confirmation lists recipients by account ID. Share requests omit requester
+names and recipient addresses.
+
 The agents, skills and kb listings also take `?shared_with_me=true`: only rows
 deliberately shared with the caller - org-visible or explicitly granted, and
 never their own. The narrowing applies whatever the role's scope, which needs

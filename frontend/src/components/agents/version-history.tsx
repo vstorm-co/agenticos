@@ -25,6 +25,8 @@ import {
   useMembers,
   VERSIONS_PAGE_SIZE,
 } from "@/hooks";
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { useOrgStore } from "@/stores";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
@@ -72,14 +74,8 @@ const TESTED = "__tested__";
  * environments, and the row must say which one is being repointed.
  */
 /**
- * Who published a version, drawn the way this application draws a person.
- *
- * It was the bare address - `admin@example.com`, repeated down every row of the
- * table - where the members list, the run table and the org pickers all show a
- * face and a name. `published_by_email` is what the version itself stores, and
- * it is the fallback rather than the answer: an account that has since left the
- * organization is not in the member list, and its address is then the only
- * thing left that identifies the publisher.
+ * A directory name can load after the history. Use the address returned with
+ * the version until then, and a neutral label when neither is available.
  */
 function Publisher({
   userId,
@@ -123,7 +119,14 @@ function Publisher({
  * A promotion made past eval suites that had not passed, on the version it put
  * in front of users - who did it and why, one hover away.
  */
-function OverrideBadge({ override }: { override: PromotionOverride }) {
+function OverrideBadge({
+  override,
+  canViewMembers,
+}: {
+  override: PromotionOverride;
+  canViewMembers: boolean;
+}) {
+  const tAgents = useTranslations("agents");
   const t = useTranslations("promotionGate");
   const locale = useLocale();
   const suites = new Intl.ListFormat(locale, { type: "conjunction" }).format(
@@ -134,7 +137,9 @@ function OverrideBadge({ override }: { override: PromotionOverride }) {
       variant="warning"
       className="shrink-0 gap-1"
       title={t("overrideDetail", {
-        who: override.user_email ?? t("someoneWhoLeft"),
+        who: canViewMembers
+          ? (override.user_email ?? t("someoneWhoLeft"))
+          : tAgents("unknownAuthor"),
         suites,
         reason: override.reason,
       })}
@@ -217,11 +222,10 @@ export function VersionHistory({
   // `timeAgo` reads its words from the shared `time` namespace, not this one.
   const tTime = useTranslations("time");
   const locale = useLocale();
-  // Faces and names for the publisher column. The member list is any member's
-  // to read - the same lookup `RunHistoryTab` builds for its own User column -
-  // and the row falls back to the stored address when it answers with nothing.
+  // A previous role may have cached both the member list and the timeline.
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
-  const { members } = useMembers(activeOrgId ?? "");
+  const canViewMembers = usePermissions().can(Perm.membersView);
+  const { members } = useMembers(canViewMembers ? (activeOrgId ?? "") : "");
   const membersById = useMemo(
     () => new Map(members.map((member) => [member.user_id, member])),
     [members],
@@ -338,8 +342,8 @@ export function VersionHistory({
                 {version.note ?? t("noNote")}
               </span>
               <Publisher
-                userId={version.published_by_user_id}
-                email={version.published_by_email}
+                userId={canViewMembers ? version.published_by_user_id : null}
+                email={canViewMembers ? version.published_by_email : null}
                 membersById={membersById}
               />
               {version.created_at && (
@@ -358,7 +362,11 @@ export function VersionHistory({
                 </Badge>
               ))}
               {version.overrides?.map((override) => (
-                <OverrideBadge key={override.id} override={override} />
+                <OverrideBadge
+                  key={override.id}
+                  override={override}
+                  canViewMembers={canViewMembers}
+                />
               ))}
               {live && <Badge className="shrink-0">{t("live")}</Badge>}
               <div className="flex shrink-0 items-center gap-1">

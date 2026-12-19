@@ -99,7 +99,6 @@ from app.repositories import agent as agent_repo
 from app.repositories import agent_workspace as workspace_repo
 from app.repositories import chat_file_repo, deployment_settings_repo, project_repo
 from app.repositories import conversation as conversation_repo
-from app.repositories import member as member_repo
 from app.repositories import pending_sandbox_destroy as pending_destroy_repo
 from app.repositories import project_filesystem_bindings as filesystem_binding_repo
 from app.schemas.project_context import ProjectExecutionTarget
@@ -114,6 +113,7 @@ from app.services.access import PROJECT, accessible_ids, resolve_access
 from app.services.authz import PrincipalService
 from app.services.device_hub import DeviceWorkspace, LocalTarget
 from app.services.file_limits import check_capacity
+from app.services.member_directory import visible_member_emails
 from app.services.sandbox_connection import ResolvedConnection, SandboxConnectionService
 from app.services.sandbox_runtimes import CATALOG, runtime_briefing, runtime_parses_documents
 from app.services.sandboxd_compat import explain_unavailable
@@ -2283,7 +2283,7 @@ class SandboxWorkspaceService:
         # Only for the scopes where more than one chat reaches one workspace. A
         # conversation-scoped workspace has exactly one by construction, and
         # counting it would be a query answering a question nobody asked.
-        owners = await self._owner_names(rows, organization_id=ctx.organization_id)
+        owners = await self._owner_names(ctx, rows)
         shared = {
             row.agent_id
             for row in rows
@@ -2334,9 +2334,7 @@ class SandboxWorkspaceService:
             )
         return overviews
 
-    async def _owner_names(
-        self, rows: list[AgentWorkspace], *, organization_id: UUID
-    ) -> dict[UUID, str]:
+    async def _owner_names(self, ctx: AuthContext, rows: list[AgentWorkspace]) -> dict[UUID, str]:
         """Whose each of these workspaces is, by workspace id.
 
         One grouped query, like the agent names beside it. Only the refs that are
@@ -2353,9 +2351,7 @@ class SandboxWorkspaceService:
         for workspace_id, ref in refs.items():
             with contextlib.suppress(ValueError):
                 accounts[workspace_id] = UUID(ref)
-        emails = await member_repo.get_emails_for_users(
-            self.db, organization_id=organization_id, user_ids=list(set(accounts.values()))
-        )
+        emails = await visible_member_emails(self.db, ctx, user_ids=list(set(accounts.values())))
         named: dict[UUID, str] = {}
         for workspace_id, ref in refs.items():
             account = accounts.get(workspace_id)

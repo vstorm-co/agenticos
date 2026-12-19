@@ -206,6 +206,7 @@ from app.services.artifact_requests import (
 from app.services.authz import PrincipalService
 from app.services.authz.policies import can_create_run_artifact
 from app.services.file_storage import delete_files_best_effort, get_file_storage
+from app.services.member_directory import visible_member_emails
 from app.services.notifications import NotificationService
 from app.services.project import ProjectService, project_path
 from app.services.resource_usage import groups_sharing, shared_with_group
@@ -3444,7 +3445,7 @@ class ArtifactService:
         bindings = _bindings_of(version)
         problem, sources = await self.tables_for_words(ctx, artifact, bindings)
         log_parts = await self.log_words(ctx, artifact, bindings)
-        people, groups = await self._grantees(artifact)
+        people, groups = await self._grantees(ctx, artifact)
         shown = {
             binding.name: binding
             for binding in bindings
@@ -3526,28 +3527,26 @@ class ArtifactService:
             sources = {**mine, **sources}
         return problem, sources
 
-    async def _grantees(self, artifact: Artifact) -> tuple[list[str], list[str]]:
-        """The addresses of the people and the names of the groups the page is shared with."""
+    async def _grantees(self, ctx: AuthContext, artifact: Artifact) -> tuple[list[str], list[str]]:
+        """List every grant for consent, using account IDs when the directory is private."""
         grants = await resource_grant_repo.list_for_resource(
             self.db,
             organization_id=artifact.organization_id,
             resource_type=ARTIFACT.key,
             resource_id=artifact.id,
         )
-        emails = await member_repo.get_emails_for_users(
-            self.db,
-            organization_id=artifact.organization_id,
-            user_ids=[grant.subject_user_id for grant in grants if grant.subject_user_id],
-        )
+        user_ids = [grant.subject_user_id for grant in grants if grant.subject_user_id]
+        if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            emails = await visible_member_emails(self.db, ctx, user_ids=user_ids)
+            people = sorted(email for email in emails.values() if email is not None)
+        else:
+            people = sorted(str(user_id) for user_id in user_ids)
         names = await group_repo.get_names(
             self.db,
             organization_id=artifact.organization_id,
             group_ids=[grant.subject_group_id for grant in grants if grant.subject_group_id],
         )
-        return (
-            sorted(email for email in emails.values() if email is not None),
-            sorted(names.values()),
-        )
+        return people, sorted(names.values())
 
     async def confirm_data(
         self,

@@ -115,7 +115,6 @@ from app.repositories import (
     external_agent_repo,
     knowledge_base_repo,
     mcp_connection_repo,
-    member_repo,
     organization_assistant_repo,
     organization_secret_repo,
     promotion_gate_repo,
@@ -193,6 +192,7 @@ from app.services.file_storage import (
 )
 from app.services.ingestion_config import IngestionConfigService
 from app.services.mcp_connection import presented_tool_names
+from app.services.member_directory import visible_member_emails
 from app.services.mirage_mounts import address_fields, default_address, hosts_of
 from app.services.model_outputs import model_outputs, not_chat_refusal
 from app.services.model_profile import (
@@ -5275,10 +5275,8 @@ class AgentRegistryService:
     ) -> tuple[list[AgentVersionRead], int]:
         """One page of the timeline, with who published each entry, and the total.
 
-        The author is resolved here rather than left as an id: "who changed
-        this" is the whole reason a history is read, and a column of uuids
-        answers it with another question. One lookup for the page, not one per
-        row.
+        A caller with directory access also gets publisher and override addresses.
+        The version and promotion history remain visible without that permission.
 
         The total is counted rather than taken from the page. It used to be the
         page's own length against a listing capped at fifty, so an agent
@@ -5293,9 +5291,9 @@ class AgentRegistryService:
         total = await agent_repo.count_versions(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
-        emails = await member_repo.get_emails_for_users(
+        emails = await visible_member_emails(
             self.db,
-            organization_id=ctx.organization_id,
+            ctx,
             user_ids=[v.published_by_user_id for v in versions if v.published_by_user_id],
         )
         from app.services.promotion_gate import PromotionGateService

@@ -1,5 +1,5 @@
 ---
-source_sha: "5fa007749a49"
+source_sha: "b68d5f8c3e79"
 ---
 
 # Berechtigungen { #permissions }
@@ -564,6 +564,13 @@ Auch ohne `members:view` zeigt der Tresor die zugänglichen Schlüssel an.
 Die IDs und E-Mail-Adressen von Eigentümer und Ersteller sowie der Avatar
 des Erstellers haben dann den Wert `null`. Das gilt auch für API-Schlüssel
 mit eingeschränkten Berechtigungen.
+
+Versionsverlauf, Ausnahmen bei der Freigabe, Evaluationssuiten,
+Arbeitsbereiche und Freigabelisten zeigen E-Mail-Adressen von Mitgliedern
+nur mit `members:view` an. Ohne diese Berechtigung bleiben die Gründe
+für die Freigabe im Verlauf sichtbar. Die Freigabebestätigung nennt die
+Konto-IDs der Empfänger. Freigabeanfragen enthalten weder die Namen der
+Antragsteller noch die Adressen der Empfänger.
 
 Die Auflistungen für Agents, Skills und die kb nehmen außerdem
 `?shared_with_me=true` entgegen: nur Zeilen, die bewusst mit dem Aufrufer geteilt

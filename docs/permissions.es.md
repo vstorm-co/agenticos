@@ -1,5 +1,5 @@
 ---
-source_sha: "5fa007749a49"
+source_sha: "b68d5f8c3e79"
 ---
 
 # Permisos { #permissions }
@@ -552,6 +552,13 @@ Sin `members:view`, la bóveda sigue mostrando las claves accesibles.
 Los identificadores y correos del propietario y del creador, así como el
 avatar del creador, tienen el valor `null`. La misma regla se aplica a
 las claves de API con permisos limitados.
+
+El historial de versiones, las excepciones de promoción, los conjuntos
+de evaluación, los espacios de trabajo y las listas de acceso solo muestran
+los correos de los miembros con `members:view`. Sin ese permiso, el historial
+conserva los motivos de las promociones y la confirmación de uso compartido
+muestra los identificadores de las cuentas de los destinatarios. Las solicitudes
+omiten los nombres de los solicitantes y los correos de los destinatarios.
 
 Los listados de agents, skills y kb aceptan además `?shared_with_me=true`: solo
 las filas compartidas deliberadamente con quien llama - visibles para la

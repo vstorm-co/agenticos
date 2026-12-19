@@ -20,6 +20,7 @@ from app.db.models.group import Group
 from app.db.models.resource_grant import GrantLevel, ResourceGrant, Visibility
 from app.repositories import group_repo, member_repo, resource_grant_repo
 from app.services.access import OwnedResource, ResourceType, resolve_access
+from app.services.member_directory import visible_member_emails
 from app.services.notifications import NotificationService
 
 
@@ -186,9 +187,9 @@ class SharingService:
             resource_type=resource_type.key,
             resource_id=resource.id,
         )
-        emails = await member_repo.get_emails_for_users(
+        emails = await visible_member_emails(
             self.db,
-            organization_id=ctx.organization_id,
+            ctx,
             user_ids=[grant.subject_user_id for grant in grants if grant.subject_user_id],
         )
         group_names = await group_repo.get_names(

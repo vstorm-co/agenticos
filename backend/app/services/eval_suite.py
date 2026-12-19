@@ -72,7 +72,6 @@ from app.repositories import (
     dataset_repo,
     eval_run_repo,
     eval_suite_repo,
-    member_repo,
     promotion_gate_repo,
 )
 from app.schemas.change_event import ChangeEvent
@@ -108,6 +107,7 @@ from app.services.dataset import DatasetService
 from app.services.eval_comparison import Attempt
 from app.services.eval_run import EvalRunService, scoring_hash
 from app.services.eval_suite_threshold import judge
+from app.services.member_directory import visible_member_emails
 from app.services.monetary import MonetaryService
 from app.worker.jobs import CHECK_EVAL_SUITES, Tick
 
@@ -491,13 +491,11 @@ class EvalSuiteService:
                 self.db, agent_id=agent_id, organization_id=org
             ):
                 environments[environment.id] = environment
-        owners: dict[UUID, str | None] = {}
-        if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
-            owners = await member_repo.get_emails_for_users(
-                self.db,
-                organization_id=org,
-                user_ids=sorted({suite.owner_user_id for suite in suites if suite.owner_user_id}),
-            )
+        owners = await visible_member_emails(
+            self.db,
+            ctx,
+            user_ids=sorted({suite.owner_user_id for suite in suites if suite.owner_user_id}),
+        )
         judge_ids = {
             config.judge.agent_id
             for suite in suites
