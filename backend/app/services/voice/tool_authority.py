@@ -24,7 +24,7 @@ from pydantic_ai.tools import ToolDefinition
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.capabilities import get as get_capability
-from app.agents.capabilities.approval import approval_required_tools
+from app.agents.capabilities.approval import tool_needs_approval
 from app.agents.mcp import (
     NEEDS_APPROVAL,
     PLATFORM_MCP_PREFIX,
@@ -89,7 +89,7 @@ class _Standing:
     """What a call starting now would be allowed, as far as it narrows this call."""
 
     capabilities: frozenset[str]
-    approval_required: frozenset[str]
+    approval_required: frozenset[tuple[str, str]]
     bindings: Mapping[UUID, OrgMcpServerRef]
     connections: frozenset[UUID]
     """The connected organization connections still bound and unchanged."""
@@ -216,7 +216,7 @@ class CallToolAuthority:
         self._personal: dict[str, PersonalMcpServerRef] = {}
         self._accounts: dict[UUID, McpSourceIdentity] = {}
         self._platform: PlatformMcpServerRef | None = None
-        self._capability_tools: dict[str, str] = {}
+        self._capability_tools: dict[str, tuple[str, str]] = {}
         self._announced: set[str] = set()
 
     async def attach(self, db: AsyncSession, prepared: PreparedRun) -> None:
@@ -229,7 +229,7 @@ class CallToolAuthority:
         self._personal = _personal_bindings(spec)
         self._platform = _platform_binding(spec)
         self._capability_tools = {
-            tool.name: binding.id
+            tool.name: (binding.id, tool.id)
             for binding in spec.capabilities
             if binding.enabled
             for tool in get_capability(binding.id).effective_tools(binding.tool_overrides)
@@ -298,7 +298,7 @@ class CallToolAuthority:
         else:
             found = {
                 name
-                for name, capability_id in self._capability_tools.items()
+                for name, (capability_id, _) in self._capability_tools.items()
                 if capability_id in self._capabilities
                 and capability_id not in standing.capabilities
             }
@@ -341,7 +341,13 @@ class CallToolAuthority:
                 _, spec, _ = await registry.get_runnable_spec(
                     ctx, agent_id, environment_id=self._prepared.run.environment_id
                 )
-            required = approval_required_tools(spec)
+            required = frozenset(
+                (binding.id, tool.id)
+                for binding in spec.capabilities
+                if binding.enabled
+                for tool in get_capability(binding.id).effective_tools(binding.tool_overrides)
+                if tool_needs_approval(tool=tool, binding=binding)
+            )
         except AppException:
             return None
         bindings = _org_bindings(spec)
@@ -413,7 +419,10 @@ class CallToolAuthority:
         if capability_id is not None:
             if capability_id in self._capabilities and capability_id not in standing.capabilities:
                 return "withdrawn"
-            if name in standing.approval_required and name not in self._approval_required:
+            # The live call and its approval gate still use the name at connect.
+            # A republished spec can give the same tool a different name.
+            identity = self._capability_tools.get(name)
+            if identity in standing.approval_required and name not in self._approval_required:
                 return "ask"
             return "allowed"
         source = tool_origin(tool_def)

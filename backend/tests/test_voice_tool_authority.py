@@ -10,7 +10,7 @@ import pytest
 from pydantic_ai.messages import ToolCallPart
 from pydantic_ai.tools import ToolDefinition
 
-from app.agents.capabilities import load_builtins
+from app.agents.capabilities import ToolOverride, load_builtins
 from app.agents.mcp import (
     MCP_ORIGIN,
     NEEDS_APPROVAL,
@@ -21,6 +21,7 @@ from app.agents.mcp import (
 )
 from app.agents.spec import (
     AgentSpec,
+    ApprovalMode,
     CapabilityBindingSpec,
     McpServerRef,
     OrgMcpServerRef,
@@ -51,7 +52,8 @@ def _builtins_loaded() -> None:
 def _spec(
     *,
     fetch: bool = True,
-    fetch_approval: str = "default",
+    fetch_approval: ApprovalMode = "default",
+    fetch_name: str | None = None,
     server: McpServerRef | None = None,
     servers: list[McpServerRef] | None = None,
 ) -> AgentSpec:
@@ -59,7 +61,10 @@ def _spec(
         name="a",
         capabilities=[
             CapabilityBindingSpec(
-                id="web_fetch", enabled=fetch, tool_approval={"web_fetch": fetch_approval}
+                id="web_fetch",
+                enabled=fetch,
+                tool_approval={"web_fetch": fetch_approval},
+                tool_overrides={"web_fetch": ToolOverride(name=fetch_name)} if fetch_name else {},
             )
         ],
         mcp_servers=servers if servers is not None else [server] if server is not None else [],
@@ -174,10 +179,10 @@ async def _authority(
     return authority
 
 
-def _fetch(call_id: str = "c1") -> tuple[ToolCallPart, ToolDefinition]:
+def _fetch(call_id: str = "c1", *, name: str = "web_fetch") -> tuple[ToolCallPart, ToolDefinition]:
     return (
-        ToolCallPart(tool_name="web_fetch", tool_call_id=call_id),
-        ToolDefinition(name="web_fetch", capability_id="web_fetch"),
+        ToolCallPart(tool_name=name, tool_call_id=call_id),
+        ToolDefinition(name=name, capability_id="web_fetch"),
     )
 
 
@@ -277,6 +282,27 @@ async def test_a_tool_gated_since_the_call_connected_asks_a_person(monkeypatch):
     authority = await _authority(world, connected=_spec())
 
     assert await authority.verdict(*_fetch()) == "ask"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        ("default", "required", "ask"),
+        ("required", "required", "allowed"),
+        ("default", "default", "allowed"),
+    ],
+)
+async def test_approval_follows_a_renamed_tool_during_a_call(
+    monkeypatch: pytest.MonkeyPatch, before: ApprovalMode, after: ApprovalMode, expected: str
+) -> None:
+    world = _World(monkeypatch, spec=_spec(fetch_name="open_url", fetch_approval=after))
+    authority = await _authority(
+        world,
+        connected=_spec(fetch_name="read_page", fetch_approval=before),
+        required=frozenset({"read_page"}) if before == "required" else frozenset(),
+    )
+
+    assert await authority.verdict(*_fetch(name="read_page")) == expected
 
 
 async def test_a_gate_already_there_at_connect_is_left_to_the_approval_gate(monkeypatch):
