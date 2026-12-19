@@ -676,13 +676,21 @@ describe.each([
     expect(offenders).toEqual([]);
   });
 
-  it("uses full-width punctuation and spaces Latin words from Chinese", () => {
+  it("separates Latin words and numbers from Chinese in message text", () => {
+    const missingSpace = (nodes: MessageFormatElement[]): boolean =>
+      nodes.some((node) => {
+        if (node.type === TYPE.tag) return missingSpace(node.children);
+        if (node.type === TYPE.select || node.type === TYPE.plural) {
+          return Object.values(node.options).some((option) => missingSpace(option.value));
+        }
+        if (node.type !== TYPE.literal) return false;
+        return node.value
+          .split(/`[^`]*`/)
+          .some((text) => /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(text));
+      });
     const offenders = entries(chinese)
       .filter(([key]) => !key.startsWith("legal."))
-      .filter(([, value]) => {
-        const prose = value.replace(/<[^>]*>|\{[^{}]*\}|`[^`]*`/g, "");
-        return /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(prose);
-      })
+      .filter(([, value]) => missingSpace(parse(value)))
       .map(([key]) => key);
     expect(offenders).toEqual([]);
   });
