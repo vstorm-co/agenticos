@@ -40,7 +40,6 @@ from app.agents.capabilities.sandbox._project import (
     ProjectWorkspacePort,
     project_tools,
 )
-from app.agents.capabilities.sandbox._stale import StaleFilesPort, StaleProjectFiles
 
 # What leaves the workspace as it was. A workspace can outlive the run, so a
 # write to it is a write an eval must not make.
@@ -100,7 +99,6 @@ def build_workspace(
     include_execute: bool,
     project_port: ProjectWorkspacePort | None = None,
     present_port: FilePresenterPort | None = None,
-    stale_port: StaleFilesPort | None = None,
 ) -> CombinedCapability[Any]:
     """The console tools this agent runs with, and where they work without a runner.
 
@@ -115,8 +113,6 @@ def build_workspace(
         include_execute: Whether the shell is offered at all. Off removes it
             rather than gating it, which is a different decision from "ask
             first" and belongs to whoever configured the agent.
-        stale_port: The run's project workspace, when changed project files
-            are to be named before each model request.
     """
     return CombinedCapability(
         [
@@ -124,7 +120,6 @@ def build_workspace(
             _console(include_execute=include_execute),
             Toolset(project_tools(project_port)),
             Toolset(present_tools(present_port)),
-            *([] if stale_port is None else [StaleProjectFiles(stale_port)]),
         ]
     )
 

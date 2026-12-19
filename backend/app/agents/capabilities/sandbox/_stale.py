@@ -4,11 +4,16 @@ The run's project workspace records each project file the run read or wrote
 (`StaleFilesPort`). Before each model request this capability asks it which of
 them now differ, and sends Pydantic AI Harness's own request-scoped notice,
 `StaleFilesPart`, so a history reads the same as under `ReportStaleFiles`.
+
+The runner adds it once per run that has a project workspace, whichever tools
+reach the project. A delegate that shares the workspace gets its own, which asks
+the pinned copy of the workspace the delegate runs in.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
+from uuid import UUID
 
 from pydantic_ai import Authority, RunContext
 from pydantic_ai.capabilities import AbstractCapability
@@ -26,6 +31,9 @@ STALE_CHECKED_BYTES = 1 << 20
 STALE_REPORTED_FILES = 20
 """How many paths one notice names; the rest are counted."""
 
+STALE_CHECK_SECONDS = 2.0
+"""How long one check may hold the project, its locks included; one that runs out reports nothing."""
+
 _RANK: dict[Authority, int] = {"none": 0, "user": 1, "operator": 2}
 
 
@@ -37,11 +45,16 @@ class StaleSharedFiles:
         changed: Paths whose content differs from what the run last read or wrote.
         deleted: Paths no longer in the project, or replaced by a directory.
         sources: Where each named path is, with the authority of that file.
+        project_id: The selected project the paths are in.
+        project_tools: Whether the run reads that project with the project file
+            tools, because its own workspace answers the generic file tools.
     """
 
     changed: tuple[str, ...]
     deleted: tuple[str, ...]
     sources: tuple[WorkspaceSource, ...]
+    project_id: UUID
+    project_tools: bool
 
 
 @runtime_checkable
@@ -57,11 +70,33 @@ def least_trusted(sources: Sequence[WorkspaceSource]) -> WorkspaceSource:
     return min(sources, key=lambda source: _RANK[source.authority])
 
 
+def where(stale: StaleSharedFiles) -> str:
+    """Which workspace the notice's paths are in, and the tools that read them."""
+    tools = (
+        "Read them again with `read_current_project_file`: your own workspace, "
+        "which the other file tools use, is a different place."
+        if stale.project_tools
+        else "The file tools read them there."
+    )
+    return f"These paths are in the selected shared project {stale.project_id}. {tools}"
+
+
 @dataclass
 class StaleProjectFiles(AbstractCapability[Any]):
-    """Name the shared project files that changed since the run read or wrote them."""
+    """Name the shared project files that changed since the run read or wrote them.
 
-    port: StaleFilesPort
+    Attributes:
+        port: The run's project workspace. A delegate's capability has none and
+            asks the workspace its run was given, its pinned copy of the parent's.
+    """
+
+    port: StaleFilesPort | None = None
+
+    def _port(self, ctx: RunContext[Any]) -> StaleFilesPort | None:
+        for candidate in (ctx.workspace, ctx.workspace.backend):
+            if isinstance(candidate, StaleFilesPort):
+                return candidate
+        return self.port
 
     async def before_model_request(
         self, ctx: RunContext[Any], request_context: ModelRequestContext
@@ -70,12 +105,14 @@ class StaleProjectFiles(AbstractCapability[Any]):
         messages = request_context.messages
         if not messages or not isinstance(messages[-1], ModelRequest):
             return request_context
-        stale = await self.port.stale_shared_files()
+        port = self._port(ctx)
+        stale = None if port is None else await port.stale_shared_files()
         if stale is not None:
             ctx.enqueue(
                 StaleFilesPart(
                     content=OperatorText(
-                        _render(stale.changed, stale.deleted, STALE_REPORTED_FILES)
+                        f"{where(stale)}\n\n"
+                        + _render(stale.changed, stale.deleted, STALE_REPORTED_FILES)
                     ),
                     source=least_trusted(stale.sources),
                     scope="request",

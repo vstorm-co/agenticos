@@ -7,17 +7,21 @@ call, and a revoked grant cannot survive in a cached workspace handle.
 
 import asyncio
 import json
+import logging
 import posixpath
 from collections import OrderedDict
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequence
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from typing import Literal
 from uuid import UUID
 
+import httpx
 from pydantic_ai.messages import WorkspaceRef, WorkspaceSource
 from pydantic_ai.workspaces import (
+    AuthorityWorkspace,
     CommandResult,
     FileEntry,
     SupportsCommands,
@@ -32,6 +36,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
 from app.agents.capabilities.sandbox._stale import (
+    STALE_CHECK_SECONDS,
     STALE_CHECKED_BYTES,
     STALE_TRACKED_FILES,
     StaleSharedFiles,
@@ -64,6 +69,16 @@ from app.services.sandbox_workspace import (
 from app.services.virtual_tables.imports import project_csv_metadata
 
 MAX_TRANSFER_BYTES = 100 * 1024 * 1024
+
+logger = logging.getLogger(__name__)
+
+_SharedRead = tuple[UUID, UUID | None, str]
+"""A tracked project file: the project, its workspace generation and the file's resolved path."""
+
+_observed: ContextVar[list[tuple[RunProjectWorkspace, _SharedRead, bytes]] | None] = ContextVar(
+    "project_file_observations", default=None
+)
+"""Files read or written inside an open project workspace, tracked once that operation succeeds."""
 
 
 @dataclass(frozen=True)
@@ -230,7 +245,7 @@ class RunProjectWorkspace(Workspace):
         self.project_generation: UUID | None = None
         self.project_id: UUID | None = None
         self._read_versions: dict[tuple[UUID, str], bytes] = {}
-        self._shared_reads: OrderedDict[tuple[UUID, str], bytes] = OrderedDict()
+        self._shared_reads: OrderedDict[_SharedRead, bytes] = OrderedDict()
         self._require_continuation_reads = False
         self.workspace = self
 
@@ -378,32 +393,41 @@ class RunProjectWorkspace(Workspace):
         await self._initialize_staging()
         # Direct file tools use the project's own workspace. Only a command in
         # the agent's executor needs the desktop mount prepared in run().
-        async with get_db_context() as db:
-            try:
-                ctx, project = await self._project(db, project_id)
-                self._require_open()
-                if self.project_generation != project.workspace_generation:
-                    raise ConcurrentChangeError(
-                        message="This project workspace changed. Select the project again before using its files or commands.",
-                        details={"project_id": project_id},
-                    )
-                service = SandboxWorkspaceService(db)
-                opened = await service.open_project(ctx, project)
-                if opened.row_id is not None:
-                    self.origins[opened.row_id] = {
-                        "kind": "project",
-                        "workspace_id": str(opened.row_id),
-                        "project_id": str(project.id),
-                    }
-            except AppException as error:
-                raise PermissionError(error.message) from error
-            try:
-                self._require_open()
-                yield opened.workspace
-            finally:
-                failure = await service.close(opened)
-                if failure is not None:
-                    raise WorkspaceUnavailableError(failure.error.message)
+        observed: list[tuple[RunProjectWorkspace, _SharedRead, bytes]] = []
+        token = _observed.set(observed)
+        try:
+            async with get_db_context() as db:
+                try:
+                    ctx, project = await self._project(db, project_id)
+                    self._require_open()
+                    if self.project_generation != project.workspace_generation:
+                        raise ConcurrentChangeError(
+                            message="This project workspace changed. Select the project again before using its files or commands.",
+                            details={"project_id": project_id},
+                        )
+                    service = SandboxWorkspaceService(db)
+                    opened = await service.open_project(ctx, project)
+                    if opened.row_id is not None:
+                        self.origins[opened.row_id] = {
+                            "kind": "project",
+                            "workspace_id": str(opened.row_id),
+                            "project_id": str(project.id),
+                        }
+                except AppException as error:
+                    raise PermissionError(error.message) from error
+                try:
+                    self._require_open()
+                    yield opened.workspace
+                finally:
+                    failure = await service.close(opened)
+                    if failure is not None:
+                        raise WorkspaceUnavailableError(failure.error.message)
+        finally:
+            _observed.reset(token)
+        # Only now has the workspace closed and the transaction committed: a read
+        # or write that failed either way never reached the model as it was seen.
+        for owner, key, digest in observed:
+            owner._track(key, digest)
 
     def _require_pinned_context(
         self, project_id: UUID | None, execution_target: Literal["agent", "project"]
@@ -1028,55 +1052,92 @@ class RunProjectWorkspace(Workspace):
             return await workspace.resolve(path)
 
     def _remember(self, project_id: UUID, version_path: str, data: bytes) -> None:
-        """Record the project file content this run last read or wrote."""
+        """Record the project file content this run last read or wrote.
+
+        The write guard learns it at once. The stale-file record learns it when the
+        open project workspace closes without error, so a failed reread does not
+        hide a revision the model never received.
+        """
         digest = sha256(data).digest()
         self._read_versions[(project_id, version_path)] = digest
-        self._shared_reads[(project_id, version_path)] = digest
-        self._shared_reads.move_to_end((project_id, version_path))
+        key = (project_id, self.project_generation, version_path)
+        observed = _observed.get()
+        if observed is None:
+            self._track(key, digest)
+        else:
+            observed.append((self, key, digest))
+
+    def _track(self, key: _SharedRead, digest: bytes) -> None:
+        self._shared_reads[key] = digest
+        self._shared_reads.move_to_end(key)
         while len(self._shared_reads) > STALE_TRACKED_FILES:
             self._shared_reads.popitem(last=False)
 
     async def stale_shared_files(self) -> StaleSharedFiles | None:
         """The selected project's tracked files that changed or were deleted since the run saw them.
 
-        Opens the project once, and not at all while it tracks none of its files.
-        A file it cannot read now - access lost, a workspace failure, too large
-        for what is left of the byte budget - is skipped and checked again on the
-        next request. A deleted file is reported once and then forgotten; a
+        Opens the project once, and not at all while it tracks none of its files
+        in its current workspace generation. A file it cannot read now - too large
+        for what is left of the byte budget, or a failure on that file - is
+        skipped and checked again on the next request. So is the whole check when
+        access is lost, the workspace or its service fails, or it runs past
+        `STALE_CHECK_SECONDS`, waiting for the project's locks included. A deleted
+        file is reported once, after a check that completed, and then forgotten; a
         changed one until the run reads or writes it again.
         """
-        project_id = self.project_id
+        project_id, generation = self.project_id, self.project_generation
         tracked = [
             (path, digest)
-            for (owner, path), digest in reversed(self._shared_reads.items())
-            if owner == project_id
+            for (owner, owner_generation, path), digest in reversed(self._shared_reads.items())
+            if owner == project_id and owner_generation == generation
         ]
         if project_id is None or not tracked:
             return None
+        try:
+            async with asyncio.timeout(STALE_CHECK_SECONDS):
+                stale, gone = await self._check_tracked(project_id, tracked)
+        except TimeoutError:
+            logger.warning("Stale project file check ran out of time; skipped")
+            return None
+        except (OSError, WorkspaceError, httpx.HTTPError, AppException) as error:
+            logger.warning("Stale project file check skipped: %s", type(error).__name__)
+            return None
+        for path in gone:
+            self._shared_reads.pop((project_id, generation, path), None)
+        return stale
+
+    async def _check_tracked(
+        self, project_id: UUID, tracked: Sequence[tuple[str, bytes]]
+    ) -> tuple[StaleSharedFiles | None, list[str]]:
+        """What changed among `tracked`, and which paths to forget once the workspace closed cleanly."""
         changed: list[str] = []
         deleted: list[str] = []
         sources: list[WorkspaceSource] = []
-        try:
-            async with self._open() as workspace:
-                working_dir = await workspace.working_dir()
-                budget = STALE_CHECKED_BYTES
-                for path, digest in tracked:
-                    state, read = await _stale_state(workspace, path, digest, budget)
-                    budget -= read
-                    if state in ("deleted", "dropped"):
-                        self._shared_reads.pop((project_id, path), None)
-                    if state not in ("changed", "deleted"):
-                        continue
-                    shown = _shown(path, working_dir)
-                    (changed if state == "changed" else deleted).append(shown)
-                    sources.append(
-                        await WorkspaceSource.from_workspace(workspace, path, label=shown)
-                    )
-        except OSError, WorkspaceError:
-            return None
+        gone: list[str] = []
+        async with self._open() as workspace:
+            # A member's file speaks for that member at most, as a project's files do everywhere.
+            capped = AuthorityWorkspace(workspace, authority="user")
+            working_dir = await workspace.working_dir()
+            budget = STALE_CHECKED_BYTES
+            for path, digest in tracked:
+                state, read = await _stale_state(workspace, path, digest, budget)
+                budget -= read
+                if state in ("deleted", "dropped"):
+                    gone.append(path)
+                if state not in ("changed", "deleted"):
+                    continue
+                shown = _shown(path, working_dir)
+                (changed if state == "changed" else deleted).append(shown)
+                sources.append(await WorkspaceSource.from_workspace(capped, path, label=shown))
         if not sources:
-            return None
-        return StaleSharedFiles(tuple(changed), tuple(deleted), tuple(sources))
+            return None, gone
+        return StaleSharedFiles(
+            tuple(changed),
+            tuple(deleted),
+            tuple(sources),
+            project_id=project_id,
+            project_tools=self.execution_target != "project",
+        ), gone
 
     async def _refuse_changed(self, workspace: Workspace, path: str) -> None:
         project_id = self._require_selection()
@@ -1130,7 +1191,9 @@ class RunProjectWorkspace(Workspace):
             await workspace.remove(path)
             if self.project_id is not None and self.execution_target == "project":
                 self._read_versions.pop((self.project_id, version_path), None)
-                self._shared_reads.pop((self.project_id, version_path), None)
+                self._shared_reads.pop(
+                    (self.project_id, self.project_generation, version_path), None
+                )
 
     async def exists(self, path: str) -> bool:
         async with self._open_files() as workspace:

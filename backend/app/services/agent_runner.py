@@ -217,6 +217,7 @@ from app.agents.capabilities.sandbox import (
 from app.agents.capabilities.sandbox._identity import SessionScope
 from app.agents.capabilities.sandbox._project import PROJECT_WORKSPACE_RESOURCE
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
+from app.agents.capabilities.sandbox._stale import StaleFilesPort, StaleProjectFiles
 from app.agents.capabilities.skills import (
     SKILL_BODIES_RESOURCE,
     SKILL_USE_LOG_RESOURCE,
@@ -4163,6 +4164,14 @@ def _delegate_builder(
             extra_capabilities=(
                 *guard_for(delegation.routine_check, agent_id=agent_id),
                 *(() if computer_on_use is None else (computer_on_use,)),
+                # Only a delegate sharing the project workspace; it runs in a pinned
+                # copy handed over at call time, which the capability finds there.
+                *(
+                    (StaleProjectFiles(),)
+                    if settings.PROJECT_STALE_FILE_NOTICES
+                    and isinstance(own_resources.get(WORKSPACE_RESOURCE), StaleFilesPort)
+                    else ()
+                ),
             ),
             routine_action_check=delegation.routine_action_check,
             # Its own reviewers, resolved with everything else: without their
@@ -7130,6 +7139,11 @@ class AgentRunnerService:
                 *(() if computer_on_use is None else (computer_on_use,)),
                 *guard_for(routine_check, agent_id=agent.id),
                 *(() if routine is None else routine.tools_off(spec)),
+                *(
+                    (StaleProjectFiles(project_workspace),)
+                    if settings.PROJECT_STALE_FILE_NOTICES and project_workspace is not None
+                    else ()
+                ),
             ),
             agent_period_spend=agent_period_spend,
             # The hourly breaker binds only work nobody is following (#3959).
