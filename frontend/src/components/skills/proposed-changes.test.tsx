@@ -52,7 +52,7 @@ vi.mock("@/hooks", () => ({
     discard: state.discard,
     isDeciding: false,
   }),
-  useSkillChangeScan: (_id: string, opened: boolean) => {
+  useSkillChangeScan: (_id: string, _revision: number, opened: boolean) => {
     state.scanOpened.push(opened);
     return opened ? state.scan : undefined;
   },

@@ -113,7 +113,7 @@ interface ChangeRowProps {
 function ChangeRow({ change, disabled, onApply, onDiscard }: ChangeRowProps) {
   const t = useTranslations("skills");
   const [open, setOpen] = useState(false);
-  const scan = useSkillChangeScan(change.id, open);
+  const scan = useSkillChangeScan(change.id, change.revision, open);
   const [checking, setChecking] = useState(false);
   const resources = Object.keys(change.resources);
   const current = useSkillProposalBaseline(open ? change.skill_id : null, change.fork_id);

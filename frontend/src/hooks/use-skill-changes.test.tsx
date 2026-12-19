@@ -200,7 +200,7 @@ describe("useSkillChangeScan", () => {
 
   it("reads nothing until the change is opened, then its warnings", async () => {
     vi.mocked(api.getSkillChange).mockResolvedValue(change({ scan }));
-    const { result, rerender } = renderHook(({ open }) => useSkillChangeScan("p-1", open), {
+    const { result, rerender } = renderHook(({ open }) => useSkillChangeScan("p-1", 1, open), {
       wrapper,
       initialProps: { open: false },
     });
@@ -211,5 +211,21 @@ describe("useSkillChangeScan", () => {
 
     await waitFor(() => expect(result.current).toEqual(scan));
     expect(api.getSkillChange).toHaveBeenCalledWith("p-1");
+  });
+
+  it("reads a rewritten change again rather than show the warnings of its older text", async () => {
+    vi.mocked(api.getSkillChange)
+      .mockResolvedValueOnce(change({ scan: { findings: [], complete: true } }))
+      .mockResolvedValueOnce(change({ revision: 2, scan }));
+    const { result, rerender } = renderHook(
+      ({ revision }) => useSkillChangeScan("p-1", revision, true),
+      { wrapper, initialProps: { revision: 1 } },
+    );
+    await waitFor(() => expect(result.current).toEqual({ findings: [], complete: true }));
+
+    rerender({ revision: 2 });
+
+    await waitFor(() => expect(result.current).toEqual(scan));
+    expect(api.getSkillChange).toHaveBeenCalledTimes(2);
   });
 });

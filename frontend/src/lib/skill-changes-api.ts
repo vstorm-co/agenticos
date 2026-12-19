@@ -26,8 +26,10 @@ export interface SkillChangeRecord {
   resources: Record<string, string>;
   /** The proposed text quotes a credential: shown redacted, and Apply and Check refuse it. */
   contains_credential?: boolean;
-  /** Attack-pattern findings in a pending change, for its reviewer; null once decided. */
-  /** Read with one change only: the list carries none. */
+  /**
+   * Attack-pattern findings in a pending change, for its reviewer; null once decided.
+   * Read with one change only: the list carries none.
+   */
   scan?: ArtifactScan | null;
   status: ProposalStatus;
   decided_by_user_id: string | null;

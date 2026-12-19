@@ -122,10 +122,14 @@ export function useSkillProposalsAwaiting({ enabled = true }: { enabled?: boolea
   };
 }
 
-/** The pattern warnings for one change, read once its reviewer opens it. */
-export function useSkillChangeScan(id: string, enabled: boolean): ArtifactScan | null | undefined {
+/** The pattern warnings for one revision of a change, read once its reviewer opens it. */
+export function useSkillChangeScan(
+  id: string,
+  revision: number,
+  enabled: boolean,
+): ArtifactScan | null | undefined {
   const query = useQuery({
-    queryKey: qk.skillChanges.detail(id),
+    queryKey: qk.skillChanges.detail(id, revision),
     queryFn: () => getSkillChange(id),
     enabled,
   });
