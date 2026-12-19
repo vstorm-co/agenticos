@@ -77,6 +77,19 @@ class TestTheFilePage:
             ("content", "html_comment")
         ]
 
+    @pytest.mark.parametrize(("file_format", "threats"), [("md", ["html_comment"]), ("txt", [])])
+    async def test_a_comment_counts_only_in_a_markdown_file(
+        self, monkeypatch, file_format, threats
+    ):
+        monkeypatch.setattr(context_module, "resolve_access", AsyncMock(return_value=True))
+        file = _file()
+        file.format = file_format
+
+        read = await ContextService(AsyncMock()).read(_ctx(), file)
+
+        assert read.scan is not None
+        assert [found.threat for found in read.scan.findings] == threats
+
     async def test_a_file_with_no_description_scans_its_content(self, monkeypatch):
         monkeypatch.setattr(context_module, "resolve_access", AsyncMock(return_value=True))
         file = _file()
@@ -105,7 +118,10 @@ def reviewing(monkeypatch: pytest.MonkeyPatch):
         proposal_module.context_repo, "get_many", AsyncMock(return_value={file.id: file})
     )
 
-    def setup(*, status: str = ProposalStatus.PENDING.value, may_edit: bool = True):
+    def setup(
+        *, status: str = ProposalStatus.PENDING.value, may_edit: bool = True, file_format="md"
+    ):
+        file.format = file_format
         proposal = _proposal(file, status)
         monkeypatch.setattr(
             proposal_module.context_proposal_repo, "get", AsyncMock(return_value=proposal)
@@ -139,6 +155,17 @@ class TestTheProposedChange:
             assert shown.content == FLAGGED
             assert shown.scan is not None
             assert [found.threat for found in shown.scan.findings] == ["html_comment"]
+
+    @pytest.mark.parametrize(("file_format", "threats"), [("md", ["html_comment"]), ("json", [])])
+    async def test_a_comment_counts_only_in_a_change_to_a_markdown_file(
+        self, reviewing, file_format, threats
+    ):
+        service, proposal = reviewing(file_format=file_format)
+
+        read = await service.read(_ctx(), proposal.id)
+
+        assert read.scan is not None
+        assert [found.threat for found in read.scan.findings] == threats
 
     async def test_a_reader_who_may_not_edit_the_file_reads_none(self, reviewing):
         service, proposal = reviewing(may_edit=False)

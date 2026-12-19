@@ -31,7 +31,7 @@ from app.schemas.context import (
     ContextModeLiteral,
 )
 from app.services.access import CONTEXT, accessible_ids, resolve_access, visible_resource_ids
-from app.services.artifact_scan import ScannedPart, scan_off_loop
+from app.services.artifact_scan import ScannedPart, is_markdown, scan_off_loop
 from app.services.authz import PrincipalService
 from app.services.resource_usage import agents_using, groups_sharing, shared_with_group
 from app.services.sharing import SharingService
@@ -83,7 +83,7 @@ class ContextService:
             return read
         parts = [
             ScannedPart("description", file.description or ""),
-            ScannedPart("content", file.content),
+            ScannedPart("content", file.content, markdown=is_markdown(file.format)),
         ]
         return read.model_copy(update={"scan": await scan_off_loop(parts)})
 
