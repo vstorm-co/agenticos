@@ -16415,6 +16415,14 @@
       "needs": "在 vault 中连接的账户，并具有所需的产品权限范围。",
       "never": "绝不会读取他人的账户；写入需要审批。"
     },
+    "http_files": {
+      "name": "HTTP 文件",
+      "does": "将文件下载到所选项目的沙箱，并将已获批准的结果发送到固定的 HTTPS 地址。",
+      "example1": "下载图纸以供审阅",
+      "example2": "发送审阅后的文件以供审批",
+      "needs": "选择带有沙箱的项目，并从凭据库选择 HTTP 凭据。",
+      "never": "每次上传都需要授权。凭据保留在沙箱外。"
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "通过已连接的账户使用 Google Drive。",
@@ -17360,6 +17368,20 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "下载文件夹",
+        "description": "以斜杠结尾的 HTTPS 文件夹地址。只能请求此文件夹中的文件。"
+      },
+      "upload_url": {
+        "title": "上传地址",
+        "description": "接收多部分文件的固定 HTTPS 地址。留空即可禁用上传。"
+      },
+      "scheme": {
+        "title": "授权方案",
+        "description": "存储在 HTTP 凭据中的令牌前缀。"
       }
     },
     "google_drive": {

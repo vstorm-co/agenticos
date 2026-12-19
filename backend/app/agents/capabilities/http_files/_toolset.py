@@ -92,6 +92,8 @@ async def _receive(
             offset += len(data)
         if not last or (expected_sha256 is not None and expected_sha256 != digest.hexdigest()):
             return "Incomplete download or checksum mismatch."
+        # Even a one-part download can leave staging behind if publication fails.
+        attempted = True
         await port.save_http_chunk(
             project_id, WorkspaceChunk(transfer, target, size, offset, last, http_slot=slot)
         )

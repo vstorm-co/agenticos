@@ -16415,6 +16415,14 @@
       "needs": "在 vault 中連線的帳戶，並具有所需的產品權限範圍。",
       "never": "絕不會讀取他人的帳戶；寫入需要核准。"
     },
+    "http_files": {
+      "name": "HTTP 檔案",
+      "does": "將檔案下載到所選專案的沙箱，並將已獲核准的結果傳送到固定的 HTTPS 位址。",
+      "example1": "下載圖面以供審閱",
+      "example2": "傳送審閱後的檔案以供核准",
+      "needs": "選取有沙箱的專案，並從保存庫選取 HTTP 認證。",
+      "never": "每次上傳都需要授權。認證保留在沙箱外。"
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "透過已連線的帳戶使用 Google Drive。",
@@ -17360,6 +17368,20 @@
       "connection_ids": {
         "title": "組織帳戶",
         "description": "此 capability 可使用的組織帳戶。有多個帳戶時，若請求不明確，agent 會詢問使用哪一個。"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "下載資料夾",
+        "description": "以斜線結尾的 HTTPS 資料夾位址。只能請求此資料夾中的檔案。"
+      },
+      "upload_url": {
+        "title": "上傳位址",
+        "description": "接收多部分檔案的固定 HTTPS 位址。留空即可停用上傳。"
+      },
+      "scheme": {
+        "title": "授權配置",
+        "description": "儲存在 HTTP 認證中的權杖前置詞。"
       }
     },
     "google_drive": {

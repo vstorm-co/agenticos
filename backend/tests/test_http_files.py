@@ -206,6 +206,23 @@ async def test_refuse_compressed_file_and_cleanup_interrupted_first_chunk(
     assert port.save_http_chunk.await_args_list[-1].args[1].cancel
 
 
+async def test_failed_single_part_cancels_its_own_staging_file(
+    service: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(_toolset, "PART_BYTES", len(DATA))
+    monkeypatch.setattr(workspace_upload, "PART_BYTES", len(DATA))
+    port = service.port
+    port.save_http_chunk.side_effect = [None, OSError("failed to publish"), None]
+    assert "failed" in await service.download(port.project_id, "sheet.pdf")
+    _, write, cancel = port.save_http_chunk.await_args_list
+    final = write.args[1]
+    staged = cancel.args[1]
+    assert final.final and final.offset == 0
+    assert staged.cancel and staged.upload_id == final.upload_id
+    assert staged.path == final.path and staged.http_slot == final.http_slot
+
+
 async def test_batch_limits_parallel_requests_and_only_retries_transient_errors(
     service: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -299,6 +316,7 @@ async def test_pinned_upload_streams_verified_bytes_once(
             with pytest.raises(httpx2.RequestNotRead):
                 _ = request.content
             total = 0
+            assert isinstance(request.stream, httpx2.AsyncByteStream)
             async for chunk in request.stream:
                 assert len(chunk) <= len(block)
                 total += len(chunk)
