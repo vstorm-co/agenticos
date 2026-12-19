@@ -370,6 +370,12 @@ it("names each language in its own words and the page's, and takes one by its nu
   ).toHaveAttribute("aria-pressed", "true");
   const languages = screen.getByRole("list", { name: "Languages" });
   const german = within(languages).getByRole("button", { name: /Deutsch/ });
+  expect(german).toHaveAttribute("aria-keyshortcuts", "3");
+  for (const name of [/简体中文/, /繁體中文/]) {
+    expect(within(languages).getByRole("button", { name })).not.toHaveAttribute(
+      "aria-keyshortcuts",
+    );
+  }
   expect(german).toHaveTextContent("German");
   // The page's own language is not named twice.
   expect(within(languages).getByRole("button", { name: /English/ })).not.toHaveTextContent(

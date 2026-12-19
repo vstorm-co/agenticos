@@ -406,7 +406,7 @@
     "modeSync": "同步",
     "model": "模型",
     "model2": "模型",
-    "modelIdOpenRouterHint": "按来源加命名空间，与 OpenRouter 的列法一致——openai/gpt-5、anthropic/claude-opus-5。",
+    "modelIdOpenRouterHint": "按来源加命名空间，与 OpenRouter 的写法一致——openai/gpt-5、anthropic/claude-opus-5。",
     "modelIdProviderHint": "按 provider 的命名填写。可自由输入，因为它们发布新模型的速度比这里的任何列表更新得都快。",
     "modelsCouldNotBeListed": "无法列出模型",
     "modelsCouldNotBeListedHint": "此面板为空，是因为获取此组织模型的请求没有响应，而不是因为没有模型。",

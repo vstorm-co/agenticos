@@ -14,6 +14,7 @@ import pt from "./pt.json";
 import uk from "./uk.json";
 import vi from "./vi.json";
 import zhHans from "./zh-hans.json";
+import zhHant from "./zh-hant.json";
 
 /**
  * That the catalog holds copy, and only copy.
@@ -170,6 +171,7 @@ describe.each([
   ["uk.json", uk],
   ["vi.json", vi],
   ["zh-hans.json", zhHans],
+  ["zh-hant.json", zhHant],
 ])("%s", (_name, catalog) => {
   const all = entries(catalog);
 
@@ -623,10 +625,13 @@ describe("Vietnamese catalogue", () => {
   });
 });
 
-describe("Simplified Chinese catalogue", () => {
+describe.each([
+  ["Simplified", zhHans],
+  ["Traditional", zhHant],
+] as const)("%s Chinese catalogue", (_script, chinese) => {
   it("covers the current English catalogue, except the legal documents, without removed keys", () => {
     const sourceKeys = new Set(entries(en).map(([key]) => key));
-    const translatedKeys = new Set(entries(zhHans).map(([key]) => key));
+    const translatedKeys = new Set(entries(chinese).map(([key]) => key));
     expect([...translatedKeys].filter((key) => !sourceKeys.has(key))).toEqual([]);
     // The legal documents stay in English, as in Ukrainian: only the cookie banner is
     // translated, because a contract translated without a lawyer is worse than none.
@@ -642,7 +647,7 @@ describe("Simplified Chinese catalogue", () => {
   });
 
   it("preserves every caller argument, rich-text tag, selector and exact count", () => {
-    const translated = new Map(entries(zhHans));
+    const translated = new Map(entries(chinese));
     const mismatches = entries(en).flatMap(([key, message]) => {
       const value = translated.get(key);
       if (value === undefined) return [];
@@ -665,12 +670,25 @@ describe("Simplified Chinese catalogue", () => {
             : [];
         return [...own, ...Object.values(node.options).flatMap((o) => foreignCategories(o.value))];
       });
-    const offenders = entries(zhHans)
+    const offenders = entries(chinese)
       .filter(([, value]) => foreignCategories(parse(value)).length > 0)
       .map(([key]) => key);
     expect(offenders).toEqual([]);
   });
 
+  it("uses full-width punctuation and spaces Latin words from Chinese", () => {
+    const offenders = entries(chinese)
+      .filter(([key]) => !key.startsWith("legal."))
+      .filter(([, value]) => {
+        const prose = value.replace(/<[^>]*>|\{[^{}]*\}|`[^`]*`/g, "");
+        return /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(prose);
+      })
+      .map(([key]) => key);
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe("Simplified Chinese catalogue", () => {
   it("translates readable labels while keeping the product's own nouns in English", () => {
     expect(zhHans.agents.signingSecret).toBe("签名密钥");
     expect(zhHans.pages.runs.systemPrompt).toBe("系统 prompt");
@@ -694,15 +712,32 @@ describe("Simplified Chinese catalogue", () => {
     expect(t("acceptAll")).toBe("全部接受");
     expect(t("savePreferences")).toBeTruthy();
   });
+});
 
-  it("uses full-width punctuation and spaces Latin words from Chinese", () => {
-    const offenders = entries(zhHans)
-      .filter(([key]) => !key.startsWith("legal."))
-      .filter(([, value]) => {
-        const prose = value.replace(/<[^>]*>|\{[^{}]*\}|`[^`]*`/g, "");
-        return /[\u4e00-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u4e00-\u9fff]/.test(prose);
-      })
+describe("Traditional Chinese catalogue", () => {
+  it("uses Taiwan wording and traditional characters, not converted Simplified wording", () => {
+    expect(zhHant.agents.signingSecret).toBe("簽名金鑰");
+    expect(zhHant.pages.runs.systemPrompt).toBe("系統 prompt");
+    expect(zhHant.tables.cells.true).toBe("是");
+    expect(zhHant.tables.cells.false).toBe("否");
+    expect(zhHant.artifacts.embedSnippet).toBe("embed 程式碼");
+    expect(zhHant.nav.inboxCount).toContain("項待處理");
+    expect(createTranslator({ locale: "zh-hant", messages: zhHant.legal })("acceptAll")).toBe(
+      "全部接受",
+    );
+  });
+
+  it("holds no Simplified-only character or mainland term", () => {
+    // Characters that exist only in Simplified, and the mainland words OpenCC leaves behind.
+    const simplified =
+      /[这个为们来时间书门东车见长风马鸟鱼龙网页]|賬|許可權|默認|訪問|構建|計算機|控制檯|信息/;
+    const offenders = entries(zhHant)
+      .filter(([, value]) => simplified.test(value))
       .map(([key]) => key);
     expect(offenders).toEqual([]);
+  });
+
+  it("agrees with the Simplified catalogue on which messages exist", () => {
+    expect(entries(zhHant).map(([key]) => key)).toEqual(entries(zhHans).map(([key]) => key));
   });
 });

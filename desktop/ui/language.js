@@ -10,14 +10,16 @@ export const LANGUAGES = [
   "uk",
   "vi",
   "zh-hans",
+  "zh-hant",
 ];
 /** Regions and scripts that write Chinese in traditional characters. */
 const TRADITIONAL = new Set(["hant", "tw", "hk", "mo"]);
 /** @param {string} value @returns {string} */
 export function languageOf(value) {
-  const [primary, ...subtags] = String(value).toLowerCase().split("-");
+  const [primary, scriptOrRegion] = String(value).toLowerCase().split("-");
   if (primary === "zh") {
-    return subtags.some((subtag) => TRADITIONAL.has(subtag)) ? "en" : "zh-hans";
+    // An explicit script wins over the region, including on a zh-Hans-HK system.
+    return TRADITIONAL.has(scriptOrRegion) ? "zh-hant" : "zh-hans";
   }
   return LANGUAGES.includes(primary) ? primary : "en";
 }

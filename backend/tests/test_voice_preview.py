@@ -125,6 +125,15 @@ async def test_chinese_console_previews_in_the_speech_language_calls_accept(worl
     assert settings.call_args.kwargs["language"] == "zh"
 
 
+async def test_traditional_chinese_console_hears_its_own_sentence(world, monkeypatch):
+    settings = MagicMock()
+    monkeypatch.setattr(f"{_M}.realtime_settings", settings)
+    service, _ = _service(world)
+    await service.preview(_ctx(), _block(language="zh"), locale="zh-hant")
+    assert world.said == [PREVIEW_LINES["zh-hant"]]
+    assert settings.call_args.kwargs["language"] == "zh"
+
+
 async def test_a_chinese_section_hears_the_chinese_sentence(world):
     service, _ = _service(world)
     await service.preview(_ctx(), _block(language="zh"), locale="en")
@@ -275,3 +284,8 @@ def test_every_console_language_has_a_voice_preview_line() -> None:
         == "zh-hans"
     )
     assert PREVIEW_LINES["zh-hans"].startswith("你好")
+    assert (
+        VoicePreviewRequest.model_validate({"voice": _block(), "locale": "zh-hant"}).locale
+        == "zh-hant"
+    )
+    assert PREVIEW_LINES["zh-hant"].startswith("你好")
