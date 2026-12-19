@@ -1,5 +1,5 @@
 ---
-source_sha: "18618d1fa871"
+source_sha: "64c8c88cc936"
 ---
 
 # Apps { #artifacts }
@@ -675,8 +675,11 @@ Informationen. Du musst die ursprüngliche App und den veröffentlichenden Agent
 am Ziel bearbeiten dürfen.
 
 Die neue App ist privat. Öffentliche Links, Freigaben, Datensätze und Einwilligungen
-bleiben am Ursprungsort. Bei Aktionen oder Abfragen öffnet sich die Kopie als statische
-Seite. Veröffentliche den zugeordneten Agenten und die Workflows, prüfe die Bindungen im
+bleiben am Ursprungsort. Bei Aktionen, Abfragen oder einem Formular öffnet sich die
+Kopie als statische Seite. Ordne dem Formular einen Workflow mit derselben Schritt-ID
+für den Form-Trigger zu. Wenn du diesen Workflow überspringst, entfällt die
+Formularbindung in der Kopie. Veröffentliche den zugeordneten Agenten und die
+Workflows, prüfe die Bindungen im
 **Verlauf** und stelle Version 1 wieder her, um sie zu verwenden. Dabei wird der Zugriff
 erneut geprüft. Abfragen können eine neue Einwilligung erfordern.
 

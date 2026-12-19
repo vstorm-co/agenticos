@@ -1,5 +1,5 @@
 ---
-source_sha: "18618d1fa871"
+source_sha: "64c8c88cc936"
 ---
 
 # Aplikacje { #artifacts }
@@ -606,8 +606,10 @@ Przed przekazaniem archiwum sprawdź, czy kod zawiera prywatne informacje. Potrz
 uprawnień do edycji aplikacji źródłowej i agenta publikującego w miejscu docelowym.
 
 Nowa aplikacja jest prywatna. Linki publiczne, uprawnienia, rekordy i zgody zostają
-w miejscu źródłowym. Jeśli aplikacja zawiera akcje lub zapytania, kopia otwiera się
-jako strona statyczna. Aby ich użyć, opublikuj przypisanego agenta i workflowy, sprawdź
+w miejscu źródłowym. Jeśli aplikacja zawiera akcje, zapytania lub formularz, kopia
+otwiera się jako strona statyczna. Przypisz formularz do workflow z takim samym ID
+kroku wyzwalacza Form. Pominięcie tego workflow usuwa powiązanie formularza z kopii.
+Aby użyć powiązań, opublikuj przypisanego agenta i workflowy, sprawdź
 powiązania w **Historii** i przywróć wersję 1. Przywracanie ponownie sprawdza dostęp.
 Zapytania mogą wymagać nowej zgody.
 

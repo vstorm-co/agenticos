@@ -585,8 +585,10 @@ as a separate file. Check the source for private text before sharing the archive
 You need permission to edit the source App and the destination publishing agent.
 
 The new App is private. Public links, sharing grants, live records and approvals
-stay behind. If the source declares actions or queries, the current copy opens
-as a static page. To use the declarations, publish the mapped agent and workflows,
+stay behind. If the source declares actions, queries or a form, the current copy
+opens as a static page. Map the form to a workflow with the same Form trigger
+step ID. Skipping that workflow removes the form binding from the copy.
+To use the declarations, publish the mapped agent and workflows,
 review the bindings in **History** and restore version 1. Restore checks access again.
 Queries may need new consent.
 

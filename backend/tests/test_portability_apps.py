@@ -64,14 +64,15 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
         title="Review",
         public_key="never-archive-this",
     )
-    workflow = uuid4()
-    step = uuid4()
+    workflow, step = uuid4(), uuid4()
+    form_flow, form_node = uuid4(), uuid4()
+    form = {"form_workflow_id": str(form_flow), "node_id": str(form_node)}
     source = table()
     version = ArtifactVersion(
         number=4,
         media_type="text/html",
         sha256=sha256(PAGE.encode()).hexdigest(),
-        actions=[{"workflow_id": str(workflow), "label": "Generate"}],
+        actions=[{"workflow_id": str(workflow), "label": "Generate"}, form],
         bindings=[
             query(source).model_dump(mode="json"),
             {
@@ -98,7 +99,10 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     read.assert_awaited_with(ctx, app.id, perm=Perm.ARTIFACTS_EDIT)
     assert isinstance(original.content, apps.AppContent)
     refs = references_for(original.content)
-    assert len(refs) == 4
+    assert len(refs) == 5
+    assert any(
+        ref.path == ("form", "form_workflow_id") and pin.source_id == form_flow for ref, pin in refs
+    )
     resource = resource.model_copy(
         update={
             "definition": original.definition,
@@ -123,11 +127,12 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     loaded = hydrate_text(zipped, paths).resources[0]
     target = table()
     table_source.return_value = target
-    author, flow = uuid4(), uuid4()
+    author, flow, mapped_form = uuid4(), uuid4(), uuid4()
     omitted = rebind_definition(
         loaded,
         {
             f"workflow/{workflow}": None,
+            f"workflow/{form_flow}": None,
             f"agent/{app.agent_id}": author,
             f"table/{source.id}": None,
         },
@@ -136,10 +141,13 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     skipped = apps.AppContent.model_validate(omitted.definition)
     assert skipped.actions == skipped.tables == skipped.logs == []
     assert skipped.agent_id == author
+    assert skipped.form is None
+    assert "form" not in skipped.model_dump(mode="json")
     mapped = rebind_definition(
         loaded,
         {
             f"workflow/{workflow}": flow,
+            f"workflow/{form_flow}": mapped_form,
             f"agent/{app.agent_id}": author,
             f"table/{source.id}": target.id,
         },
@@ -162,6 +170,7 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     assert storage.save_at.await_args_list[0].args[1] == PAGE.encode()
     old, current = [call.kwargs for call in write.await_args_list]
     assert old["actions"][0]["workflow_id"] == str(flow)
+    assert old["actions"][1] == {"form_workflow_id": str(mapped_form), "node_id": str(form_node)}
     bound, log = old["bindings"]
     assert log["workflow_id"] == str(flow)
     assert log["node_instance_id"] == str(step)
@@ -186,15 +195,24 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     placeholder = apps.AppContent.model_validate(zipped.resources[0].definition)
     with pytest.raises(BadRequestError):
         await apps.create_app(db, ctx, placeholder)
+    form_only = original.content.model_copy(update={"actions": [], "tables": [], "logs": []})
+    with pytest.raises(ValidationError, match="Only HTML"):
+        apps.AppContent.model_validate({**form_only.model_dump(), "media_type": "text/markdown"})
+    write.reset_mock()
+    await apps.create_app(db, ctx, form_only)
+    assert [call.kwargs["actions"] for call in write.await_args_list] == [[form], []]
     monkeypatch.setattr(apps.settings, "ARTIFACT_MAX_VERSIONS", 1)
     with pytest.raises(BadRequestError):
         await apps.create_app(db, ctx, original.content)
     write.reset_mock()
-    await apps.create_app(
-        db, ctx, original.content.model_copy(update={"actions": [], "tables": [], "logs": []})
-    )
+    await apps.create_app(db, ctx, skipped)
     write.assert_awaited_once()
+    version.actions = [form, form]
+    assert await apps.export_app(db, ctx, app) is None
+    version.actions = []
     table_source.return_value = source
+    legacy = await apps.export_app(db, ctx, app)
+    assert legacy is not None and "form" not in legacy.model_dump(mode="json")
     source.columns[0].archived = True
     stale = await service.read(ctx, resource)
     assert not stale.copyable and stale.definition is None

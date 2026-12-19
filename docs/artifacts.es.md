@@ -1,5 +1,5 @@
 ---
-source_sha: "18618d1fa871"
+source_sha: "64c8c88cc936"
 ---
 
 # Aplicaciones { #artifacts }
@@ -606,8 +606,10 @@ el archivo. Necesitas permiso para editar la aplicación de origen y el agente q
 publica en el destino.
 
 La nueva aplicación es privada. Los enlaces públicos, los permisos, los registros y
-los consentimientos se quedan en el origen. Si hay acciones o consultas, la copia
-se abre como página estática. Para usarlas, publica el agente y los workflows asignados,
+los consentimientos se quedan en el origen. Si hay acciones, consultas o un formulario,
+la copia se abre como página estática. Asigna el formulario a un workflow con el mismo
+ID de paso del disparador Form. Si omites ese workflow, la copia pierde el vínculo
+del formulario. Para usar los vínculos, publica el agente y los workflows asignados,
 revisa los vínculos en el **Historial** y restaura la versión 1. La restauración vuelve
 a comprobar el acceso. Las consultas pueden requerir otro consentimiento.
 
