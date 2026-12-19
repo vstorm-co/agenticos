@@ -79,7 +79,7 @@ With self-hosted AgenticOS, your team can build and share agents in the browser,
 
 ### Your team and your agents, in one live room
 
-A project gives everyone the same files, instructions and a computer for the agents. Invite colleagues and work the way a team works: see who is here, watch a teammate's agent answer as it is written, and bring in any agent, tool or document with an `@`.
+A project gives everyone the same files, instructions and a computer for the agents. [HTTP files](docs/reference/capabilities.md#http-files) can bring a file directly into a project sandbox and send a reviewed result back. Invite colleagues and work the way a team works: see who is here, watch a teammate's agent answer as it is written, and bring in any agent, tool or document with an `@`.
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="The Aster renewal project chat: the Sales Desk has written the email with Jon's approved price and waits for a person to approve sending it through Gmail." width="100%"></a>
 

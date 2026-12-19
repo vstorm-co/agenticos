@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- HTTP files can download individual files or batches into a selected project
+  sandbox, clear temporary downloads at run close and stream an approved
+  output to a fixed multipart endpoint using a Vault credential.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security

@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "52e0c34221bb"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -169,6 +169,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `ask_user` | Preguntar al usuario | utility | `ask_user_question` | — | — | en pantalla |
 | `drafts` | Borradores | utility | `write_draft` | — | — | no disponible |
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | no disponible |
+| `http_files` | Archivos HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
 el modelo, no qué puede alcanzar, `clock` pone la fecha en las instrucciones,
@@ -222,6 +223,10 @@ bot vinculado en _Where this agent is available_, y la publicación rechaza un s
 que intente llevarla — consulta
 [Consulta del canal de chat](#chat-channel-lookup).
 
+## Archivos HTTP { #http-files }
+
+Elige un proyecto sandboxd, una credencial HTTP de la bóveda y una carpeta HTTPS terminada en barra. Descarga lotes de hasta 32 archivos con Content-Length, cuatro a la vez y con dos reintentos ante fallos transitorios. Los miembros del proyecto pueden ver los archivos. Al cerrar o pausar la ejecución se eliminan las entradas temporales. Usa `temporary=false` para conservarlas en `uploads/`. Revisa la carpeta temporal tras una caída del servicio. Cada envío desde `outputs/` a la dirección HTTPS fija mediante el campo multipart `file` exige autorización y verificación SHA-256 de la copia temporal. Deja vacía la dirección de envío para desactivarlo.
+
 ## Qué ejecuta un eval { #what-an-eval-runs }
 
 Un eval ejecuta el agent de verdad, así que ejecuta una herramienta solo cuando
@@ -248,6 +253,7 @@ y que un eval retiene y registra:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |

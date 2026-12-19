@@ -16542,6 +16542,14 @@
       "needs": "An account connected in Vault with the required product scopes.",
       "never": "Never reads another person’s account; writes require approval."
     },
+    "http_files": {
+      "name": "HTTP files",
+      "does": "Download files to the selected project sandbox and send approved results to a fixed HTTPS endpoint.",
+      "example1": "Download a drawing for review",
+      "example2": "Send the reviewed file for approval",
+      "needs": "A selected project with a sandbox and an HTTP credential from the vault.",
+      "never": "Every upload requires approval. The credential stays outside the sandbox."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Uses Google Drive through a connected account.",
@@ -17487,6 +17495,20 @@
       "connection_ids": {
         "title": "Organization accounts",
         "description": "The organization accounts this capability may use. With several accounts, the agent asks which one to use when the request is ambiguous."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Download folder",
+        "description": "HTTPS folder URL ending in a slash. Only files in this folder can be requested."
+      },
+      "upload_url": {
+        "title": "Upload URL",
+        "description": "Fixed HTTPS endpoint accepting a multipart file. Leave blank to disable uploads."
+      },
+      "scheme": {
+        "title": "Authorization scheme",
+        "description": "Prefix for the token stored in the HTTP credential."
       }
     },
     "google_drive": {

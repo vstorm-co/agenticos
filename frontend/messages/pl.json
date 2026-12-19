@@ -13204,6 +13204,20 @@
         "description": "Konta organizacji dostępne dla tej capability. Przy wielu kontach agent dopyta, którego użyć, jeśli nie wynika to z prośby."
       }
     },
+    "http_files": {
+      "download_folder": {
+        "title": "Folder pobierania",
+        "description": "Adres HTTPS folderu zakończony ukośnikiem. Można pobierać tylko pliki z tego folderu."
+      },
+      "upload_url": {
+        "title": "Adres wysyłki",
+        "description": "Stały adres HTTPS przyjmujący plik w formacie multipart. Pozostaw pole puste, aby wyłączyć wysyłanie plików."
+      },
+      "scheme": {
+        "title": "Schemat autoryzacji",
+        "description": "Prefiks tokenu zapisanego w danych dostępowych HTTP."
+      }
+    },
     "google_drive": {
       "account": {
         "title": "Właściciel konta",
@@ -17362,6 +17376,14 @@
       "example2": "Przygotuj zmianę i poproś o zatwierdzenie",
       "needs": "Konto połączone w Vault z wymaganymi uprawnieniami produktu.",
       "never": "Nie odczytuje kont innych osób; zapis wymaga zatwierdzenia."
+    },
+    "http_files": {
+      "name": "Pliki HTTP",
+      "does": "Pobiera pliki do sandboxa wybranego projektu i wysyła zatwierdzone wyniki pod stały adres HTTPS.",
+      "example1": "Pobierz rysunek do sprawdzenia",
+      "example2": "Poproś o zatwierdzenie wysyłki sprawdzonego pliku",
+      "needs": "Wybrany projekt z sandboxem i dane dostępowe HTTP ze skarbca.",
+      "never": "Każda wysyłka wymaga zatwierdzenia. Dane dostępowe pozostają poza sandboxem."
     },
     "google_drive": {
       "name": "Google Drive",

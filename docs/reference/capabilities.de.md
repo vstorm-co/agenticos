@@ -1,5 +1,5 @@
 ---
-source_sha: "ee20b459e399"
+source_sha: "52e0c34221bb"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -169,6 +169,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `ask_user` | Rückfragen | utility | `ask_user_question` | — | — | auf dem Bildschirm |
 | `drafts` | Entwürfe | utility | `write_draft` | — | — | nicht verfügbar |
 | `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
+| `http_files` | HTTP-Dateien | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
 arbeitet, statt was es erreichen kann, `clock` schreibt das Datum in die
@@ -221,6 +222,10 @@ Bot unter _Where this agent is available_ gewählt, und die Veröffentlichung le
 einen Spec ab, der diese Capability zu führen versucht — siehe
 [Chat-Kanal-Abfrage](#chat-channel-lookup).
 
+## HTTP-Dateien { #http-files }
+
+Wählen Sie ein sandboxd-Projekt, HTTP-Zugangsdaten aus dem Tresor und einen HTTPS-Ordner mit abschließendem Schrägstrich. Bis zu 32 Dateien pro Gruppe mit Content-Length, vier gleichzeitig und zwei Wiederholungen bei vorübergehenden Fehlern. Projektmitglieder können die Dateien sehen. Beim Schließen oder Pausieren des Laufs werden temporäre Eingaben entfernt. Mit `temporary=false` bleiben sie in `uploads/`. Prüfen Sie den Speicher nach einem Absturz. Für jede Übertragung aus `outputs/` an die feste HTTPS-Zieladresse im Multipart-Feld `file` sind Genehmigung und SHA-256-Prüfung der temporären Kopie erforderlich. Eine leere Zieladresse deaktiviert den Versand.
+
 ## Was ein Eval ausführt { #what-an-eval-runs }
 
 Ein Eval führt den Agent wirklich aus, also führt es ein Tool nur aus, wenn das
@@ -247,6 +252,7 @@ ein Eval anhält und aufzeichnet:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |

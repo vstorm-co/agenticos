@@ -59,7 +59,7 @@ from app.agents.subagent_runtime import (
     ResolvedSubagent,
     SubagentRuntime,
 )
-from app.core.secret_kinds import ApiKeySecret, SecretKind
+from app.core.secret_kinds import ApiKeySecret, HttpCredentialSecret, SecretKind
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +136,10 @@ _DOCUMENTATION_STUB: dict[str, Any] = {
 # is exactly the one somebody reaching for this page needs described.
 _DOCUMENTATION_CONFIGS: dict[str, dict[str, Any]] = {
     "external_acp": {"agent_id": "documentation-probe"},
+    "http_files": {
+        "download_folder": "https://example.com/files/",
+        "upload_url": "https://example.com/upload",
+    },
     "phone_calls": {"endpoint_id": str(UUID(int=0))},
     "mirage": {"mounts": [{"path": "/scratch/", "backend": "ram"}]},
     "channel_tools": {"tools": sorted(get("channel_tools").tool_ids)},
@@ -148,7 +152,7 @@ _DOCUMENTATION_CONFIGS: dict[str, dict[str, Any]] = {
 
 def _documentation_secret(
     definition: CapabilityDef, config: BaseModel | None
-) -> ApiKeySecret | None:
+) -> ApiKeySecret | HttpCredentialSecret | None:
     """A stand-in credential for a capability that will not build without one.
 
     Read for its *shape* and never used: nothing here calls the service, so the
@@ -157,13 +161,14 @@ def _documentation_secret(
     falls back to the catalog's one-line summary - which once showed the
     Builder a sentence while the model was reading six (#1473).
 
-    Only `API_KEY`, because it is the only kind any capability requires
-    unconditionally; another kind arriving that way should show up as a missing
-    contract rather than be quietly stubbed with the wrong shape.
+    Keep each stand-in the same kind as the real binding so the probe lists
+    the tools an agent with that binding would receive.
     """
     requirement = definition.secret
     if requirement is None or not definition.needs_secret(config):
         return None
+    if requirement.kind is SecretKind.HTTP_CREDENTIAL:
+        return HttpCredentialSecret(token="documentation-probe", origins=("https://example.com",))
     if requirement.kind is not SecretKind.API_KEY:
         return None
     return ApiKeySecret(api_key="documentation-probe")

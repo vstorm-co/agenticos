@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: 8a09ea1e6e37 -->
 
 <div align="center">
 
@@ -81,7 +81,7 @@ W AgenticOS na własnych serwerach zespół może tworzyć i udostępniać agent
 
 ### Twój zespół i Twoi agenci w jednym pokoju na żywo
 
-Projekt daje wszystkim te same pliki, instrukcje i komputer dla agentów. Zaproś współpracowników i pracujcie jak zespół: widzisz, kto jest obecny, oglądasz odpowiedź agenta kolegi w trakcie pisania i wołasz dowolnego agenta, narzędzie albo dokument przez `@`.
+Projekt daje wszystkim te same pliki, instrukcje i komputer dla agentów. [Pliki HTTP](docs/reference/capabilities.pl.md#http-files) pozwalają pobrać plik bezpośrednio do piaskownicy projektu i odesłać sprawdzony wynik. Zaproś współpracowników i pracujcie jak zespół: widzisz, kto jest obecny, oglądasz odpowiedź agenta kolegi w trakcie pisania i wołasz dowolnego agenta, narzędzie albo dokument przez `@`.
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Czat projektu Aster renewal: Sales Desk napisał e-mail z ceną zatwierdzoną przez Jona i czeka, aż człowiek zatwierdzi wysyłkę przez Gmail." width="100%"></a>
 

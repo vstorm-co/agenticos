@@ -159,6 +159,7 @@ across the sandbox boundary.
 | `ask_user` | Ask the user | utility | `ask_user_question` | — | — | on screen |
 | `drafts` | Drafts | utility | `write_draft` | — | — | not available |
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | not available |
+| `http_files` | HTTP files | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Seven of those have no tools on purpose. `thinking` changes how the model runs
 rather than what it can reach, `clock` puts the date in the instructions,
@@ -204,6 +205,12 @@ The catalog API carries how each capability takes part as its `voice` field:
 bot under *Where this agent is available*, and publishing refuses a spec that
 tries to carry it — see [Chat channel lookup](#chat-channel-lookup).
 
+## HTTP files { #http-files }
+
+Select a sandboxd project and a Vault HTTP credential restricted to the service origin. Set the HTTPS download folder ending in a slash and choose Bearer or token. Request one file or up to 32 per batch. Downloads require Content-Length. Up to four run concurrently, with two retries for transient network or server errors. Project members can see downloaded files. Run close removes temporary inputs, even on failure or a pause for approval. Use `temporary=false` for a retained copy in `uploads/`. Check temporary storage after a worker crash.
+
+To send a file from `outputs/`, configure a fixed HTTPS endpoint accepting the multipart field `file`. Each upload requires approval. The server streams a temporary disk snapshot after checking its SHA-256. It never retries a POST automatically. Leave the upload URL empty to disable sending.
+
 ## What an eval runs
 
 An eval runs the agent for real, so it executes a tool only when the tool reads
@@ -230,6 +237,7 @@ and records:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |

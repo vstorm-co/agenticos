@@ -16442,6 +16442,14 @@
       "does": "Gebruikt Google Docs via een gekoppeld account.",
       "name": "Google Docs"
     },
+    "http_files": {
+      "name": "HTTP-bestanden",
+      "does": "Downloadt bestanden naar de sandbox van het geselecteerde project en stuurt goedgekeurde resultaten naar een vast HTTPS-eindpunt.",
+      "example1": "Download een tekening ter controle",
+      "example2": "Vraag toestemming om het gecontroleerde bestand te versturen",
+      "needs": "Een geselecteerd project met een sandbox en HTTP-inloggegevens uit de kluis.",
+      "never": "Elke upload vereist goedkeuring. De inloggegevens blijven buiten de sandbox."
+    },
     "google_drive": {
       "example1": "Informatie zoeken in het geselecteerde account",
       "example2": "Een wijziging voorbereiden en om goedkeuring vragen",
@@ -17423,6 +17431,20 @@
       "disabled_tools": {
         "description": "Vaste ID’s van tools die deze capability niet mag aanbieden.",
         "title": "Uitgeschakelde tools"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Downloadmap",
+        "description": "HTTPS-URL van de map, eindigend op een schuine streep. Alleen bestanden in deze map kunnen worden opgevraagd."
+      },
+      "upload_url": {
+        "title": "Upload-URL",
+        "description": "Vast HTTPS-eindpunt dat een bestand in multipart-formaat accepteert. Laat leeg om uploads uit te schakelen."
+      },
+      "scheme": {
+        "title": "Autorisatieschema",
+        "description": "Voorvoegsel van het token dat bij de HTTP-inloggegevens is opgeslagen."
       }
     },
     "google_drive": {

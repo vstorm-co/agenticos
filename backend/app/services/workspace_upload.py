@@ -15,23 +15,25 @@ from app.core.permissions import AuthContext
 from app.schemas.workspace import WorkspaceUploadProgress
 from app.services.file_limits import MIB
 
+HTTP_SLOTS = 4
 PART_BYTES = 8 * MIB
 DIRECT_BYTES = 100 * MIB
 
 
 @dataclass(frozen=True, slots=True)
-class WorkspacePart:
+class WorkspaceChunk:
     upload_id: UUID
     path: str
     size: int
     offset: int
     data: bytes
     cancel: bool = False
+    http_slot: int | None = None
 
     def __post_init__(self) -> None:
         expected = 0 if self.cancel else min(PART_BYTES, self.size - self.offset)
         if (
-            not DIRECT_BYTES < self.size < 2**53
+            not 0 < self.size < 2**53
             or not 0 <= self.offset < self.size
             or self.offset % PART_BYTES
             or len(self.data) != expected
@@ -48,12 +50,27 @@ class WorkspacePart:
         return not self.cancel and (self.offset == 0 or self.final)
 
 
+class WorkspacePart(WorkspaceChunk):
+    """The browser uses this route only for files above its direct upload limit."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.size <= DIRECT_BYTES:
+            raise BadRequestError(message="Invalid file size or upload part", details={})
+
+
 async def write_workspace_part(
-    workspace: Workspace, ctx: AuthContext, *, binding: str, target: str, part: WorkspacePart
+    workspace: Workspace, ctx: AuthContext, *, binding: str, target: str, part: WorkspaceChunk
 ) -> WorkspaceUploadProgress:
     """Bind the staging name to the actor, resource, destination and total size."""
     # Distinguish the member's web session from each API key by its public row UUID.
     principal = ctx.api_key_id.hex if ctx.api_key_id is not None else "web"
+    # Independent bounded slots let the HTTP tool interleave files. Ordinary
+    # browser uploads retain the original single in-flight transfer guard.
+    if part.http_slot is not None:
+        if isinstance(part, WorkspacePart) or not 0 <= part.http_slot < HTTP_SLOTS:
+            raise BadRequestError(message="Invalid HTTP transfer slot.", details={})
+        binding += f":http:{part.http_slot}"
     owner = hashlib.sha256(
         f"{ctx.organization_id}:{ctx.user_id}:{principal}:{binding}".encode()
     ).hexdigest()
