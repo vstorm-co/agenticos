@@ -23,6 +23,7 @@ import anyio
 from fastapi import WebSocketDisconnect
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai.exceptions import UsageLimitExceeded
+from pydantic_ai.messages import SystemPromptPart
 from pydantic_ai.realtime import RealtimeSession
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -79,6 +80,7 @@ from app.services.voice.relay import AudioRelay
 from app.services.voice.seed import seed_history, summariser
 from app.services.voice.settings import agent_takes_calls
 from app.services.voice.starter import StartedCall, VoiceCaller, VoiceCallStarter
+from app.services.voice.tool_authority import WITHDRAWN_NOTE
 from app.services.voice.transcript import SessionFactory
 from app.services.voice.transport import VoiceSocket, send_audio_frame, send_frame
 from app.services.ws_auth import authenticate_socket_token
@@ -468,6 +470,7 @@ class VoiceCallSession:
                     self._reason = VoiceEndReason.GUARDRAIL
                     self._message = str(exc)
                     raise
+                started.authority.watch(self._reauthorize or self._default_reauthorize(started))
                 realtime = started.prepared.realtime(
                     started.model,
                     settings=started.settings,
@@ -621,6 +624,13 @@ class VoiceCallSession:
                         # A reconnect on another worker ended this half-open connection (Task 17).
                         self.request_end(VoiceEndReason.DISCONNECTED)
                         return
+                    withdrawn = await started.authority.newly_withdrawn(db, now_ctx)
+            if withdrawn:
+                # Refused when called either way; told, so the model stops offering them.
+                await session.send(
+                    SystemPromptPart(content=WITHDRAWN_NOTE.format(names=", ".join(withdrawn))),
+                    respond=False,
+                )
             budget = started.prepared.built.budget
             # Other runs spend while a call lasts; re-read their spend each heartbeat
             # rather than trusting the figure read when the call began.

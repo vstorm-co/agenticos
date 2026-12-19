@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Security
+
+- A voice call now re-checks each tool when the agent calls it, not only when the
+  call connects. A capability switched off, an MCP server unbound or its
+  connection or the caller's own account on it disabled or changed, or the
+  caller's access withdrawn, refuses the tool for the rest of the call; a tool
+  that newly needs approval asks the person on the call. Changes only ever narrow
+  a call in progress. See
+  [When access changes during a call](docs/voice.md#when-access-changes-during-a-call). (#3581)
+
 ### Added
 
 - Choose Cheaper Inference in a model profile and list chat models with

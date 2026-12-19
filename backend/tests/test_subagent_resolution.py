@@ -24,6 +24,7 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -539,6 +540,22 @@ class TestTheRuntimeARunIsHanded:
 
         assert in_call.built("summariser")["answering_call"] is voice.options
         assert in_text.built("summariser")["answering_call"] is None
+
+    @pytest.mark.security
+    async def test_a_delegate_in_a_call_answers_to_the_callers_access_not_the_roots_spec(self):
+        """A delegate runs its own spec: the root's switched-off capability is not its."""
+        authority = SimpleNamespace(for_delegate=lambda: "the caller's access")
+        voice = VoiceRun(
+            options=VoiceOptions(on_deferred=AsyncMock(), tool_authority=authority),
+            model_label="GPT Realtime",
+            provider="openai",
+            secret_id=uuid.uuid4(),
+        )
+        prepared = await _prepare(_delegating(inline=[_specialist()]), voice=voice)
+
+        delegated = prepared.built("summariser")["answering_call"]
+        assert delegated.tool_authority == "the caller's access"
+        assert delegated.on_deferred is voice.options.on_deferred
 
     @pytest.mark.security
     async def test_a_delegate_reaches_the_approval_queue_the_parent_is_waiting_on(self):

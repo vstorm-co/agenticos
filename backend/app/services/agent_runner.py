@@ -4180,7 +4180,9 @@ def _delegate_builder(
             shared_budget=delegation.budget.guard,
             isolation=delegation.isolation,
             test_bindings=test_bindings,
-            answering_call=delegation.answering_call,
+            answering_call=None
+            if delegation.answering_call is None
+            else delegation.answering_call.for_delegate(),
             nobody_answers=_nobody_answers(delegation.approvals, delegation.isolation),
         )
         # Kept so `finish` counts its cache busts on the row of the agent that hit them.

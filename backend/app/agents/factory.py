@@ -125,8 +125,10 @@ from app.agents.tool_repair import CountedRepair, RepairTally
 from app.agents.unanswered import NobodyAnswers
 from app.agents.voice import (
     AnswerUnknownTools,
+    RefuseWithdrawnTools,
     VoiceOptions,
     WithoutApprovalTools,
+    asks_now,
     voice_configured,
     voice_instructions,
 )
@@ -509,6 +511,7 @@ def build_agent(
     approval_required = approval_required_tools(spec)
     # The call this agent answers to, as a realtime session or as text working for one.
     call = voice or answering_call
+    authority = None if call is None else call.tool_authority
 
     # Derived (or restored) by the caller, because only the runner knows whether
     # this is a fresh request or a resume - and a resume must not re-derive it from
@@ -608,6 +611,7 @@ def build_agent(
         describers=approval_describers(spec),
         tool_ids=approval_tool_ids(spec),
         asking_tool_names=asking,
+        escalated=None if authority is None else partial(asks_now, authority),
     )
     # Off unless the spec asks, and never under a session that asks before every
     # tool: nothing could be folded into a script there.
@@ -666,6 +670,7 @@ def build_agent(
             else (
                 HandleDeferredToolCalls(handler=call.on_deferred),
                 *((WithoutApprovalTools(names=approval_required),) if call.anonymous else ()),
+                *(() if authority is None else (RefuseWithdrawnTools(authority),)),
             )
         ),
         *(() if nobody_answers is None else (nobody_answers,)),
