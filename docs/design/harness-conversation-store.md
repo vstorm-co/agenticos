@@ -19,7 +19,7 @@ The two sides were measured differently, and every number below carries that cav
 The Harness stores ran on SQLite files on one laptop (Apple silicon, Python 3.15). The
 AgenticOS side is the checkpoint its own code would store for the same messages,
 serialized in memory, because the local integration Postgres was not running. Bytes on
-one side are a SQLite file after `VACUUM`; on the other, the JSON our code writes to a
+one side are a SQLite main file after `VACUUM` and a write-ahead log checkpoint; on the other, the JSON our code writes to a
 JSONB column. Latency is SQLite's and says nothing about Postgres for either side.
 
 ## What each side stores
@@ -30,7 +30,7 @@ JSONB column. Latency is SQLite's and says nothing about Postgres for either sid
 | Bound | None | 200 messages or 2 MiB, older messages cut with a notice to the model (`backend/app/services/message_history.py:32-33`, `:112-142`) |
 | Instructions | Kept on every `ModelRequest` | Dropped before storing (`backend/app/services/message_history.py:42-60`) |
 | Display transcript | Not its concern | `messages` and `tool_calls` rows, one per turn, kept in full |
-| Text-only replay | Not applicable | Project, edit-shared and channel chats, and any thread without a usable checkpoint, replay the transcript as text (`backend/app/services/conversation.py:586-601`) |
+| Text-only replay | Not applicable | Project chats, edit-shared chats, shared channel rooms and any thread without a usable checkpoint replay the transcript as text (`backend/app/services/conversation.py:586-601`, `:689-701`). A private channel DM with one author keeps its checkpoint and tool evidence (`backend/app/services/channels/router.py:3036-3040`) |
 | A parked run | Not its concern; `deferred_tool_requests` travel with the conversation | The full message list in `agent_runs.paused_state`, cleared when the run ends (`backend/app/db/models/agent_run.py:505-510`) |
 | Media | Parts of 64 KiB or more go to a content-addressed media table shared by every conversation | Kept inline, or offloaded by the `media` capability under the conversation's own prefix (`backend/app/agents/capabilities/media/_store.py:10-25`) |
 
@@ -50,11 +50,14 @@ scopes standing for two organizations, and some are forked at their midpoint. Th
 
 Two read-only cases are exercised:
 
-- **Branching.** `fork(at=…)` makes a new conversation from the midpoint. The source's
-  revision and messages are read again afterwards and compared.
-- **Recovery.** A run with `StepPersistence` is killed inside a side-effecting tool by
-  an exception nothing catches, standing for the process dying. The store is then
-  read with `inspect_recovery`, `list_unresolved_tool_effects`, `continue_run` and
+- **Branching.** `fork(at=…)` makes a new conversation from the midpoint. Each forked
+  source's revision and serialized messages are read again afterwards and compared.
+- **Recovery.** A run with `StepPersistence` stops inside a side-effecting tool in two
+  ways. In the first, the tool raises an exception nothing catches, and
+  `StepPersistence.on_run_error` saves the live history before the error leaves the
+  run. In the second, a child process runs the agent and exits inside the tool, so no
+  hook runs; the parent reads the database after the child has gone. Each store is
+  then read with `inspect_recovery`, `list_unresolved_tool_effects`, `continue_run` and
   `fork_run`, and no run is started from what they return.
 
 ## Measured results
@@ -67,24 +70,27 @@ Two read-only cases are exercised:
 
 | Dataset | Save p50 / p95 | Load p50 / p95 |
 |---|---|---|
-| 20 × 30 with images | 1.48 / 2.35 ms | 2.45 / 4.33 ms |
-| 20 × 30 without images | 1.52 / 1.96 ms | 1.88 / 3.22 ms |
-| 5 × 80 without images | 1.49 / 1.73 ms | 4.26 / 8.05 ms |
+| 20 × 30 with images | 1.60 / 2.58 ms | 2.58 / 4.60 ms |
+| 20 × 30 without images | 1.46 / 1.80 ms | 1.88 / 3.22 ms |
+| 5 × 80 without images | 1.48 / 4.59 ms | 4.38 / 8.44 ms |
 
 | Check | Result |
 |---|---|
-| A fork left the source's revision and messages unchanged | Yes |
+| Each fork left its source's revision and serialized messages unchanged | Yes |
 | A second save from the same revision | Refused with `ConversationConflict` |
 | A load naming the other scope | Returns nothing |
 | The same messages saved again under the other scope | 0 new message rows |
 | The source of a fork deleted | Message rows 2,400 → 2,340; the fork still loads its 60 messages |
 | Every conversation deleted | 0 records, entries and messages; the 1 media row stays |
-| Recovery, unbounded snapshots | 3 snapshots, 148 KiB; `charge` left `started`; `lookup` completed; 7 messages settled, 9 at the interrupted frontier |
-| Recovery, `max_snapshots_per_run=2` | 1 snapshot, 144 KiB; the same effects and histories |
+| Recovery after a tool exception, unbounded | 3 complete and 1 interrupted snapshot, 148 KiB; `charge` left `started`; `lookup` completed; 7 messages settled, 9 at the interrupted frontier |
+| Recovery after a tool exception, `max_snapshots_per_run=2` | 1 complete and 1 interrupted snapshot, 140 KiB; the same effects and histories |
+| Recovery after the process exits, unbounded | 3 complete snapshots, 140 KiB; `charge` left `started`; `lookup` completed; 7 messages settled and 7 at the frontier |
+| Recovery after the process exits, `max_snapshots_per_run=2` | 2 complete snapshots, 128 KiB; the same effects and histories |
 
-The bounded run kept one snapshot, not two. Pruning runs before the next snapshot is
-written, so a run that crashes inside a step keeps one fewer than its bound; a run that
-finishes keeps the full bound.
+A process that exits leaves no interrupted snapshot: the two messages after the last
+settled step exist only when `on_run_error` gets to save them. The bound counts every
+snapshot. The SQLite store writes the new snapshot and its message references, then
+prunes, so after a tool exception the interrupted snapshot takes one of the two slots.
 
 ## The comparison, axis by axis
 
@@ -113,7 +119,10 @@ from a text replay.
 
 **Media purge.** Harness never deletes externalized media: after every conversation
 was deleted, the image's row stayed. Ours ties media to the conversation's prefix and
-deletes it with the conversation (`backend/app/services/conversation.py:2546-2584`).
+deletes it with the conversation (`backend/app/services/conversation.py:2546-2584`),
+but only on a best-effort basis: the prefix is removed after the commit, and a storage
+failure is logged and not retried (`backend/app/services/file_storage.py:74-90`), so a
+deleted conversation's objects can remain.
 The retention sweep does not do the same; that is filed as
 [#4244](https://github.com/vstorm-co/agenticos/issues/4244).
 
@@ -133,8 +142,8 @@ organizations at the storage layer.
 | The run's status | A run record with events up to the crash | `running` until the reaper marks it `failed` after 120 s without a heartbeat (`backend/app/services/run_reaper.py:54-109`, `backend/app/core/config.py:532`) |
 | A tool call in flight | A `started` effect with no end: it may or may not have run | Nothing recorded; the call's row is written only at segment end |
 | A gated call | Not distinguished | The approval row holds the exact arguments replayed on approval (`backend/app/db/models/agent_run.py:681`) |
-| History to continue from | The newest complete snapshot, or the interrupted frontier on request | The last checkpoint from the previous finished turn, plus the prompt row written before the run |
-| Media written before the crash | Kept, never collected | Under the conversation's prefix, deleted with it |
+| History to continue from | The newest complete snapshot, or the interrupted frontier on request; a process that exits leaves no interrupted snapshot | The last checkpoint from the previous finished turn. Console chat also has the prompt row, written before the run (`backend/app/services/agent_session.py:2327-2330`); the synchronous API writes the prompt row in the run's `finally` (`backend/app/services/agent_runner.py:11216-11249`), so a process that exits inside a tool leaves no row for the current prompt |
+| Media written before the crash | Kept, never collected | Under the conversation's prefix, removed with it on a best-effort basis |
 
 Neither side deduplicates a replayed side effect. Harness says so outright: a tool
 with external effects needs its own idempotency key, recorded with
@@ -145,8 +154,12 @@ with external effects needs its own idempotency key, recorded with
 - **A mapping.** Our model history is one bounded checkpoint plus transcript rows, not
   a log. Conversations would start from the checkpoint and the rows after it, and lose
   whatever the 200-message bound already cut.
-- **Threads without a checkpoint.** Project, edit-shared and channel chats replay text
-  and have no model history to move.
+- **Threads without a checkpoint.** Project chats, edit-shared chats and shared channel
+  rooms replay text and have no model history to move. A private channel DM keeps a
+  checkpoint and moves like a console chat. A shared thread can still hold an older
+  checkpoint that it may no longer replay, so a backfill has to keep the audience and
+  provenance checks (`backend/app/services/conversation.py:667-701`) whether or not a
+  checkpoint exists.
 - **Tenancy.** Scope set to the organization, with `get_conversation` and `_may_read`
   kept in front, and cross-organization message sharing accepted or the store
   partitioned per organization.

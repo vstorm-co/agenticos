@@ -16,7 +16,11 @@ Run it from the repository root. It prints one JSON report.
 | `--conversations` | 20 | Conversations saved to the store, alternating between two scopes |
 | `--turns` | 30 | Turns per conversation: a prompt, a tool call, its result and an answer |
 | `--image-every` | 10 | Every n-th prompt carries a 200 KiB image; `0` for none |
-| `--forks` | 5 | Conversations forked at their midpoint |
+| `--forks` | 5 | Conversations forked at their midpoint, from 0 to `--conversations` |
+
+Values outside those ranges are refused before anything runs. The recovery case that
+exits a process starts this script again as a child, with an option the help does not
+list.
 
 What it does not touch: no model provider (every run is a `FunctionModel`), no AgenticOS
 database (the Harness stores write SQLite files in a temporary directory, deleted at the

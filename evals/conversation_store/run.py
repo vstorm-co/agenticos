@@ -10,7 +10,9 @@ import argparse
 import asyncio
 import contextlib
 import json
+import os
 import sqlite3
+import sys
 import tempfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -120,7 +122,7 @@ def checkpoint_bytes(messages: Sequence[ModelMessage]) -> int:
 
 
 def _rows(database: Path) -> dict[str, int]:
-    with sqlite3.connect(database) as connection:
+    with contextlib.closing(sqlite3.connect(database)) as connection:
         tables = [
             name
             for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")
@@ -133,8 +135,10 @@ def _rows(database: Path) -> dict[str, int]:
 
 
 def _size(database: Path) -> int:
-    with sqlite3.connect(database) as connection:
+    """The main file's bytes once vacuumed and with nothing left in its write-ahead log."""
+    with contextlib.closing(sqlite3.connect(database)) as connection:
         connection.execute("VACUUM")
+        connection.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     return database.stat().st_size
 
 
@@ -146,7 +150,19 @@ def _p(values: list[float], q: float) -> float:
 async def conversations(data: Dataset, directory: Path) -> Measured:
     """Save every turn to a ConversationStore and compute AgenticOS's checkpoint beside it."""
     database = directory / "conversations.db"
-    store = SqliteConversationStore(connection=sqlite3.connect(database, check_same_thread=False))
+    connection = sqlite3.connect(database, check_same_thread=False)
+    try:
+        return await _conversations(data, database, SqliteConversationStore(connection=connection))
+    finally:
+        connection.close()
+
+
+def _state(conversation: Conversation | None) -> tuple[Any, str]:
+    assert conversation is not None
+    return conversation.revision, json.dumps(dump_messages(conversation.messages), sort_keys=True)
+
+
+async def _conversations(data: Dataset, database: Path, store: SqliteConversationStore) -> Measured:
     measured = Measured()
     saves: list[float] = []
     loads: list[float] = []
@@ -181,9 +197,10 @@ async def conversations(data: Dataset, directory: Path) -> Measured:
         if c
     )
 
-    source = await store.load("conv-0", scope="org-0")
-    assert source is not None
-    revision, entries = source.revision, len(source.messages)
+    sources = {
+        index: _state(await store.load(f"conv-{index}", scope=f"org-{index % 2}"))
+        for index in range(data.forks)
+    }
     for index in range(data.forks):
         await store.fork(
             f"conv-{index}",
@@ -191,11 +208,11 @@ async def conversations(data: Dataset, directory: Path) -> Measured:
             scope=f"org-{index % 2}",
             new_conversation_id=f"fork-{index}",
         )
-    again = await store.load("conv-0", scope="org-0")
-    assert again is not None
-    measured.numbers["fork_left_source_unchanged"] = (
-        again.revision == revision and len(again.messages) == entries
-    )
+    after = {
+        index: _state(await store.load(f"conv-{index}", scope=f"org-{index % 2}"))
+        for index in sources
+    }
+    measured.numbers["forks_left_sources_unchanged"] = after == sources if data.forks else None
 
     first = await store.load("conv-0", scope="org-0")
     second = await store.load("conv-0", scope="org-0")
@@ -256,13 +273,10 @@ async def conversations(data: Dataset, directory: Path) -> Measured:
 
 
 class _Crash(BaseException):
-    """Stands for the process dying inside a tool: nothing below it catches a BaseException."""
+    """Raised inside a tool; nothing below the agent catches a BaseException."""
 
 
-async def recovery(directory: Path, *, max_snapshots: int | None) -> dict[str, Any]:
-    """A run killed inside a side-effecting tool, then read back without running anything."""
-    database = directory / f"steps-{max_snapshots}.db"
-    store = SqliteStepStore(database=str(database), max_snapshots_per_run=max_snapshots)
+def _recovery_agent(store: SqliteStepStore, charge: Callable[[int], str]) -> Agent[None, str]:
     calls = 0
 
     def respond(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
@@ -286,19 +300,56 @@ async def recovery(directory: Path, *, max_snapshots: int | None) -> dict[str, A
     def lookup(key: str) -> str:
         return f"{key}: " + "a recorded fact. " * 40
 
-    @agent.tool_plain
-    def charge(amount: int) -> str:
-        raise _Crash(amount)
+    agent.tool_plain(charge, name="charge")
+    return agent
 
-    with contextlib.suppress(_Crash):
-        await agent.run("Settle the account.")
+
+def _raise(amount: int) -> str:
+    raise _Crash(amount)
+
+
+def _exit(amount: int) -> str:
+    os._exit(1)
+
+
+def _store(database: Path, max_snapshots: int | None) -> SqliteStepStore:
+    return SqliteStepStore(database=str(database), max_snapshots_per_run=max_snapshots)
+
+
+async def recovery(
+    directory: Path, *, max_snapshots: int | None, process_exit: bool
+) -> dict[str, Any]:
+    """A run stopped inside a side-effecting tool, then read back without running anything.
+
+    With `process_exit` a child process runs the agent and exits inside the tool, so
+    no hook of the run gets to save anything; otherwise the tool raises, and
+    `StepPersistence.on_run_error` saves the live history before the error leaves.
+    """
+    case = "exit" if process_exit else "raise"
+    database = directory / f"steps-{case}-{max_snapshots}.db"
+    if process_exit:
+        child = [sys.executable, __file__, "--child-run", str(database)]
+        if max_snapshots is not None:
+            child += ["--child-max-snapshots", str(max_snapshots)]
+        process = await asyncio.create_subprocess_exec(*child)
+        exited = await process.wait()
+        assert exited == 1, exited
+    else:
+        with contextlib.suppress(_Crash):
+            await _recovery_agent(_store(database, max_snapshots), _raise).run(
+                "Settle the account."
+            )
+    store = _store(database, max_snapshots)
     inspection = await inspect_recovery(store=store, run_id="run-1")
     unresolved = await store.list_unresolved_tool_effects(run_id="run-1")
     settled = await continue_run(store, run_id="run-1")
     frontier = await fork_run(store, run_id="run-1", include_interrupted=True)
-    snapshots = await store.list_snapshots(run_id="run-1")
+    snapshots = await store.list_snapshots(run_id="run-1", include_interrupted=True)
     return {
-        "snapshots_kept": len(snapshots),
+        "snapshots_kept": {
+            state: sum(snapshot.state == state for snapshot in snapshots)
+            for state in ("complete", "interrupted")
+        },
         "unresolved_tools": [(record.tool_name, record.status) for record in unresolved],
         "completed_tools": sorted(inspection.completed_tools),
         "settled_history_messages": len(settled),
@@ -314,8 +365,13 @@ async def measure(data: Dataset) -> dict[str, Any]:
         return {
             "dataset": data.__dict__,
             "conversation_store": {"rows": measured.rows, **measured.numbers},
-            "recovery_unbounded": await recovery(directory, max_snapshots=None),
-            "recovery_bounded_2": await recovery(directory, max_snapshots=2),
+            **{
+                f"recovery_{case}_{label}": await recovery(
+                    directory, max_snapshots=limit, process_exit=case == "process_exit"
+                )
+                for case in ("tool_exception", "process_exit")
+                for label, limit in (("unbounded", None), ("bounded_2", 2))
+            },
         }
 
 
@@ -325,7 +381,19 @@ def main() -> None:
     parser.add_argument("--turns", type=int, default=30)
     parser.add_argument("--image-every", type=int, default=10)
     parser.add_argument("--forks", type=int, default=5)
+    parser.add_argument("--child-run", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--child-max-snapshots", type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.child_run:
+        agent = _recovery_agent(_store(args.child_run, args.child_max_snapshots), _exit)
+        asyncio.run(agent.run("Settle the account."))
+        return
+    if args.conversations < 1 or args.turns < 1:
+        parser.error("--conversations and --turns must be at least 1")
+    if args.image_every < 0:
+        parser.error("--image-every must be 0 or more")
+    if not 0 <= args.forks <= args.conversations:
+        parser.error("--forks must be between 0 and --conversations")
     data = Dataset(args.conversations, args.turns, args.image_every, args.forks)
     print(json.dumps(asyncio.run(measure(data)), indent=2, default=str))
 
