@@ -1,5 +1,5 @@
 ---
-source_sha: "e2be1966f638"
+source_sha: "f5a49d43b90e"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1353,6 +1353,28 @@ Bevor eine Nachricht hinausgeht, prüft die Konsole, wer den Chat öffnen kann. 
 
 Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Projekt geteilt, daher können Personen außerhalb des Projekts nur genannt werden. Schlägt das Teilen nach dem Senden fehl, nennt eine Warnung die Personen, die nicht benachrichtigt wurden.
 
+### Wer erreichbar ist { #presence }
+
+Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar ist. Grün heißt **Verfügbar**: Die Konsole ist geöffnet. Ein dunkler Punkt heißt **Fokus**, ein hohler grauer Ring **Abwesend**; beide setzt die Person selbst mit einer Endzeit, und sie bleiben bis dahin bestehen, auch wenn die Person offline ist. Kein Punkt heißt **Offline**: Seit fünf Minuten war ihre Konsole nicht zu sehen. Ein Screenreader liest den Zustand, seine Endzeit und die Textzeile der Person vor.
+
+Der Punkt erscheint an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht, im `@`-Menü, an den Chats eines Projekts, an einem Tabellendatensatz, den eine Person geschrieben hat, am Gesicht auf der Karte einer Person und an Ihrem eigenen Gesicht unten in der Seitenleiste. Im `@`-Menü stehen verfügbare Personen zuerst. Eine Ankunft oder eine Statusänderung zeigt sich sofort, das Offline-Gehen innerhalb einer Minute. Agents behalten den Punkt, der unter [Ihre Agents in der Seitenleiste](#agents-sidebar) beschrieben ist.
+
+Das Dashboard-Widget **Wer erreichbar ist**, für Mitglieder, die die Mitglieder der Organisation sehen dürfen, zählt, wer jetzt verfügbar ist, teilt alle anderen in Besprechung, Fokus, Abwesend und offline auf und zeigt die Gesichter der Verfügbaren. Sie selbst werden nicht mitgezählt.
+
+Ihren eigenen Status setzen Sie unter **Status** im Kontomenü unten in der Seitenleiste. **Fokus für eine Stunde** und **Abwesend bis morgen** neun Uhr früh brauchen einen Klick, nach Ihrer eigenen Uhr. **Eigener…** öffnet einen Dialog für Fokus oder Abwesend, eine Endzeit in Ihrer Zeitzone und eine Textzeile wie „Ab 15 Uhr zurück“.
+
+Fokus dauert höchstens 24 Stunden, Abwesend höchstens 30 Tage. Solange Ihr Fokus läuft, kommt eine Push-Benachrichtigung, dass Sie jemand erwähnt hat, weiterhin an, aber ohne Ton und Vibration; andere Push-Benachrichtigungen bleiben unverändert. **Status entfernen** beendet einen Status vorzeitig. Ein Status gilt für die Organisation, die Sie geöffnet haben, und der Menüeintrag zeigt den, den andere gerade sehen.
+
+Die Freigabe ist standardmäßig aus. Aktivieren Sie unter **Status** die Option **Besprechungen aus meinem Kalender zeigen**. Die Einstellung gilt für alle Ihre Organisationen. Belegtzeiten sieht jeweils nur die Organisation, in der Sie den Kalender verbunden haben.
+
+Ein roter Punkt heißt **In einer Besprechung**: Der Google- oder Microsoft-Kalender, den Sie als eigenes Konto unter **Integrationen** ([Integrationen](integrations.md)) verbunden haben, sagt, dass Sie beschäftigt sind, und andere sehen, bis wann. Titel, Ort und Eingeladene der Besprechung sehen sie nie. Die Konsole fragt diesen Kalender etwa alle fünf Minuten, sodass eine Besprechung spätestens fünf Minuten nach Beginn erscheint. Ein selbst gesetzter Status geht einer Besprechung vor, und eine Besprechung geht Verfügbar vor.
+
+Ein Klick auf das Gesicht einer Person öffnet ihre Karte: Name, ob sie erreichbar ist, ihre Rolle in der Organisation, ihre Position, die Uhrzeit dort, wo sie ist, und bis zu fünf Projekte, an denen Sie beide arbeiten, mit der Zahl der übrigen. Ein Projekt steht nur dort, wenn Sie es selbst öffnen können.
+
+Die Karte öffnet sich an den Gesichtern oben in einem geteilten Chat, am Gesicht des Autors einer Nachricht und an einem Tabellendatensatz, den eine Person geschrieben hat, für Mitglieder, die die Mitglieder der Organisation sehen dürfen. Position und Zeitzone sind die, die jede Person unter *What your agents know about you* in **Einstellungen → Profil** pflegt.
+
+Eine Tabelle und ein geöffneter Datensatz zeigen in einer Zeile über den Datensätzen die Gesichter der Kollegen, die sie geöffnet haben; ein als eigene Seite geöffneter Datensatz zeigt sie unter seinem Titel. Wer im Raster eine Zelle bearbeitet, wird zuerst genannt, mit der Spalte, zum Beispiel *Anna bearbeitet die Zelle Due at*. Das sehen nur Mitglieder, die die Tabelle öffnen dürfen; ein API-Schlüssel erscheint weder dort noch sieht er, wer da ist. Eine Person verschwindet, wenn sie die Tabelle verlässt, oder etwa 45 Sekunden, nachdem ihre Konsole nicht mehr meldet, dass sie noch dort ist.
+
 ### Status und das Chat-Board { #chat-board }
 
 Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledigt**. Sie setzen ihn über **Status** im Menü des Chats in der Liste oder in den Aktionen des geöffneten Gesprächs. Der Status gehört zum Chat, nicht zu Ihnen: Alle, die ihn öffnen können, sehen denselben. Ändern können ihn der Eigentümer und Personen, mit denen der Chat zum Bearbeiten geteilt wurde; wer ihn nur ansehen darf, sieht den Status, kann ihn aber nicht ändern. **Kein Status** entfernt ihn.
@@ -1360,6 +1382,30 @@ Ein Chat kann einen Status tragen: **Zu erledigen**, **In Arbeit** oder **Erledi
 Ein Statuszeichen steht vor dem Titel des Chats in der Liste. Erledigte Chats verlassen ihre Datumsgruppen und landen in einer eingeklappten Gruppe **Erledigt** am Ende der Liste, sodass abgeschlossene Arbeit auffindbar bleibt, ohne das Offene zu verdrängen. Ungelesene, favorisierte und Projekt-Chats behalten ihre eigenen Gruppen. Die flache Liste hat keine Gruppen, dort bleibt ein erledigter Chat an seinem Platz. Um nur einen Status zu sehen, wählen Sie ihn unter **Status** in **Filtern und sortieren**; **Kein Status** listet die Chats, denen niemand einen gegeben hat. Die Gruppe **Mit Ihnen geteilt** ist ausgeblendet, solange ein Statusfilter aktiv ist.
 
 Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalte je Status und eine für Chats ohne Status, jeweils mit Ihren eigenen und den mit Ihnen geteilten Chats, die neuesten zuerst. Ziehen Sie eine Karte in eine andere Spalte, um den Status zu ändern, oder nutzen Sie per Tastatur **Verschieben nach** im Menü der Karte. Ein nur zum Ansehen geteilter Chat lässt sich vom Board aus öffnen, aber nicht verschieben. Jede Spalte zeigt ihre 100 neuesten Chats und nennt, wie viele sie insgesamt enthält; archivierte Chats sind ausgenommen.
+
+### Räume { #rooms }
+
+Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** steht in der Chatliste unter Ihren Agents und listet die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum.
+
+- **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen, optional eine Beschreibung, und wählen Sie, wer ihn finden kann: **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
+- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn.
+- Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
+
+Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt oder sein Konto löscht, verlässt auch ihre Räume.
+
+Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
+
+Jede Nachricht steht links unter dem Namen ihres Verfassers und der Uhrzeit, auch Ihre, und der Name eines Agenten ist mit **Agent** markiert. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
+
+Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
+
+Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Sie können jeden Agenten nennen, den Sie verwenden dürfen, und alle im Raum lesen seine Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet. Alles, was er auf der Plattform ändern würde, wartet auf Ihre Freigabe, und sein Workspace besteht nur für diese eine Antwort.
+
+Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Wer darauf antworten darf, ändert sich nicht: Eine Änderung an der Plattform wartet auf die Person, die den Agenten gefragt hat, jeder andere Aufruf auf jemanden, der über Freigaben entscheiden darf. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
+
+**Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
+
+Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
 
 ## Aktivität { #activity }
 

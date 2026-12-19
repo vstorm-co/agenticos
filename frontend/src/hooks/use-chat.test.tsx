@@ -15,7 +15,7 @@ import { useVisualImagesStore, useVisualStreamStore } from "@/stores/visual-stre
 import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
 import type { ResumedRun } from "@/types/runs";
-import type { AskUserAnswer } from "@/types/chat";
+import type { AskUserAnswer, RoomThread } from "@/types/chat";
 import {
   useAgentSelectionStore,
   useAuthStore,
@@ -62,6 +62,7 @@ const { sent, socket, connect, disconnect, reopen } = vi.hoisted(() => ({
     onMessage: null as ((event: MessageEvent) => void) | null,
     onMessageBatch: null as ((events: readonly MessageEvent[]) => void) | null,
     onClose: null as (() => void) | null,
+    onOpen: null as (() => void) | null,
     url: "",
     protocols: undefined as string[] | undefined,
     // The getter itself, kept so a test can ask what the *next* handshake would
@@ -114,10 +115,12 @@ vi.mock("./use-websocket", () => ({
     onMessage?: (event: MessageEvent) => void;
     onMessageBatch?: (events: readonly MessageEvent[]) => void;
     onClose?: () => void;
+    onOpen?: () => void;
   }) => {
     socket.onMessage = options.onMessage ?? null;
     socket.onMessageBatch = options.onMessageBatch ?? null;
     socket.onClose = options.onClose ?? null;
+    socket.onOpen = options.onOpen ?? null;
     socket.url = options.url;
     // Called, because the real hook calls it when it opens a socket rather than
     // holding the value: that is what keeps a refreshed token from recycling a
@@ -9141,6 +9144,982 @@ it("does not replace live activity with an older legacy frame replayed after rec
     navigable: true,
   });
   expect(result.current.workspaceActivity).toBe(current);
+});
+
+describe("useChat - an agent's call waiting in a room (#3902)", () => {
+  const ada = { user_id: "u-1", name: "Ada", has_avatar: false, avatar_color: null };
+  const room = (permissions = wrapper) =>
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true }), {
+      wrapper: permissions,
+    });
+  const waiting = {
+    id: "ar-1",
+    tool_call_id: "tc-1",
+    tool_name: "agenticos_publish_agent",
+    tool_args: {},
+    always_asks: true,
+    platform_call: true,
+    may_decide: false,
+    may_approve: false,
+    waits_for: ada,
+  };
+
+  beforeEach(() => useConversationStore.getState().setCurrentConversationId("r-1"));
+
+  /** The agent's turn as everybody in the room follows it, up to the park. */
+  function parks(mayDecide: boolean): void {
+    receive("model_request_start", {});
+    receive("tool_call", { tool_name: "agenticos_publish_agent", args: {}, tool_call_id: "tc-1" });
+    receive("tool_approval_required", {
+      run_id: "run-1",
+      action_requests: [
+        {
+          id: "ar-1",
+          tool_call_id: "tc-1",
+          tool_name: "agenticos_publish_agent",
+          args: {},
+          may_decide: mayDecide,
+          may_approve: mayDecide,
+        },
+      ],
+      review_configs: [],
+    });
+    receive("complete", {});
+  }
+
+  it("reads what each person may do, not what the frame says the asker may", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+
+    parks(true);
+
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/runs/run-1/parked"));
+    await waitFor(() =>
+      expect(result.current.roomWaiting["run-1"]?.actionRequests[0]).toMatchObject({
+        id: "ar-1",
+        may_decide: false,
+        waits_for: ada,
+      }),
+    );
+  });
+
+  it("shows a member who may not decide what waits, as a card with no answer in it", async () => {
+    get.mockImplementation(async (url: string) =>
+      url.endsWith("/parked")
+        ? [{ ...waiting, tool_name: "send_email", always_asks: false, waits_for: null }]
+        : false,
+    );
+    useChatStore.getState().addMessage({
+      ...parkedTurn(),
+      conversationId: "r-1",
+      runId: "run-1",
+    });
+    const { result } = room();
+
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]?.runId).toBe("run-1"));
+    expect(result.current.roomWaiting["run-1"]?.actionRequests[0]?.may_decide).toBe(false);
+  });
+
+  it("puts the answer in front of everybody at once, under whoever gave it", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]?.runId).toBe("run-1"));
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.roomWaiting).toEqual({});
+    expect(result.current.roomDecisions).toEqual({
+      "run-1": { "ar-1": { status: "approved", decidedBy: ada } },
+    });
+    // Decided, so a later look at the transcript does not offer it again.
+    act(() => useChatStore.getState().addMessage({ ...parkedTurn(), id: "m-9", runId: "run-1" }));
+    await act(async () => {});
+    expect(get.mock.calls.filter(([url]) => url === "/runs/run-1/parked")).toHaveLength(1);
+  });
+
+  it("keeps a call waiting while others in its batch are still undecided", async () => {
+    get.mockImplementation(async (url: string) =>
+      url.endsWith("/parked") ? [waiting, { ...waiting, id: "ar-2", tool_call_id: "tc-2" }] : false,
+    );
+    const { result } = room();
+    parks(false);
+    await waitFor(() =>
+      expect(result.current.roomWaiting["run-1"]?.actionRequests).toHaveLength(2),
+    );
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "rejected",
+      decided_by: null,
+    });
+
+    expect(result.current.roomWaiting["run-1"]?.actionRequests.map((call) => call.id)).toEqual([
+      "ar-2",
+    ]);
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-2",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+    expect(result.current.roomWaiting).toEqual({});
+    expect(result.current.roomDecisions["run-1"]).toEqual({
+      "ar-1": { status: "rejected", decidedBy: null },
+      "ar-2": { status: "approved", decidedBy: ada },
+    });
+  });
+
+  it("leaves the call waiting when the decision is about another run", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]?.runId).toBe("run-1"));
+
+    receive("approval_decided", {
+      conversation_id: "r-1",
+      approval_id: "ar-9",
+      run_id: "run-9",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.roomWaiting["run-1"]?.actionRequests.map((call) => call.id)).toEqual([
+      "ar-1",
+    ]);
+    expect(result.current.roomDecisions["run-9"]?.["ar-9"]).toEqual({
+      status: "approved",
+      decidedBy: ada,
+    });
+  });
+
+  it("takes another's waiting call off the room once its run moves on", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    const { result } = room();
+    parks(false);
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]).toBeDefined());
+
+    // A frame about another run leaves it; its own run finishing removes it.
+    receive("message_saved", { message_id: "m-x", run_id: "run-9", run_status: "completed" });
+    expect(result.current.roomWaiting["run-1"]).toBeDefined();
+    receive("message_saved", { message_id: "m-1", run_id: "run-1", run_status: "completed" });
+
+    expect(result.current.roomWaiting).toEqual({});
+  });
+
+  it("offers this reader's own waiting call while another's is shown to them read-only", async () => {
+    // Grace's run parked first; Ada's parked after it and is read first.
+    get.mockImplementation(async (url: string) =>
+      url === "/runs/run-ada/parked"
+        ? [waiting]
+        : url === "/runs/run-grace/parked"
+          ? [{ ...waiting, id: "ar-g", tool_call_id: "tc-g", may_decide: true, may_approve: true }]
+          : false,
+    );
+    act(() => {
+      useChatStore.getState().addMessage({
+        ...parkedTurn(),
+        id: "m-grace",
+        conversationId: "r-1",
+        runId: "run-grace",
+        toolCalls: [{ id: "tc-g", name: "send_email", args: {}, status: "awaiting_approval" }],
+      });
+      useChatStore.getState().addMessage({
+        ...parkedTurn(),
+        id: "m-ada",
+        conversationId: "r-1",
+        runId: "run-ada",
+        toolCalls: [{ id: "tc-1", name: "send_email", args: {}, status: "awaiting_approval" }],
+      });
+    });
+    const { result } = room();
+
+    await waitFor(() => expect(result.current.pendingApproval?.runId).toBe("run-grace"));
+    expect(result.current.roomWaiting["run-ada"]?.actionRequests[0]?.id).toBe("ar-1");
+  });
+
+  it("restores every parked room run and sends the decision for the selected one", async () => {
+    get.mockImplementation(async (url: string) => {
+      const match = url.match(/^\/runs\/(run-\d)\/parked$/);
+      if (!match) return false;
+      const run = match[1];
+      return [
+        {
+          ...waiting,
+          id: "ar-" + run,
+          tool_call_id: "tc-" + run,
+          may_decide: run !== "run-1",
+          may_approve: run !== "run-1",
+        },
+      ];
+    });
+    post.mockResolvedValue({ continues_in_chat: true });
+    act(() => {
+      for (const runId of ["run-1", "run-2", "run-3"]) {
+        useChatStore.getState().addMessage({
+          ...parkedTurn(),
+          runId,
+          id: "m-" + runId,
+          conversationId: "r-1",
+          toolCalls: [
+            { id: "tc-" + runId, name: "send_email", args: {}, status: "awaiting_approval" },
+          ],
+        });
+      }
+    });
+    const { result } = room();
+    await waitFor(() => expect(Object.keys(result.current.roomWaiting)).toHaveLength(3));
+    expect(result.current.pendingApproval?.runId).toBe("run-3");
+    await act(async () =>
+      result.current.sendResumeDecisions([{ type: "approve" }], undefined, "run-2"),
+    );
+    expect(post).toHaveBeenCalledWith("/approvals/ar-run-2", { approved: true });
+    expect(result.current.roomWaiting["run-2"]).toBeUndefined();
+    expect(result.current.roomWaiting["run-1"]?.actionRequests[0]?.may_decide).toBe(false);
+    expect(result.current.pendingApproval?.runId).toBe("run-3");
+  });
+
+  it("does not take another room's decision for this one's", () => {
+    const { result } = room();
+
+    receive("approval_decided", {
+      conversation_id: "r-2",
+      approval_id: "ar-1",
+      run_id: "run-1",
+      status: "approved",
+      decided_by: ada,
+    });
+
+    expect(result.current.roomDecisions).toEqual({});
+  });
+});
+
+describe("useChat - people writing in a room (#3902)", () => {
+  const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+  const room = () =>
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true }), { wrapper });
+
+  /** What the server sends for a message somebody wrote in the room. */
+  function saved(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      id: "m-1",
+      conversation_id: "r-1",
+      role: "user",
+      content: "Friday?",
+      client_message_id: null,
+      created_at: "2026-12-14T10:00:00Z",
+      sender: anna,
+      ...overrides,
+    };
+  }
+
+  /** What the room's latest page holds when it is asked after a reconnect. */
+  function transcript(items: Record<string, unknown>[]): void {
+    get.mockImplementation((url: string) =>
+      Promise.resolve(url.includes("/messages") ? { items, total: items.length, cost: null } : []),
+    );
+  }
+
+  /** The room frames this tab sent; opening the chat sends others of its own. */
+  const roomFrames = () =>
+    sent.mock.calls
+      .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+      .filter((sentFrame) => sentFrame.type === "room_message");
+
+  beforeEach(() => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "ada@acme.test", full_name: "Ada" } as never,
+    });
+    useConversationStore.getState().setCurrentConversationId("r-1");
+  });
+
+  it("attaches to a loaded room even before its first message", () => {
+    room();
+    expect(sent).toHaveBeenCalledWith({ type: "attach", conversation_id: "r-1" });
+  });
+
+  it("sends a person's words to the room, with no agent, and no turn to wait for", () => {
+    const { result } = room();
+    useChatStore.getState().setReplyTo({ messageId: "m-0", role: "user", excerpt: "Launch?" });
+
+    act(() =>
+      result.current.sendMessage("Ship it on Friday?", undefined, undefined, [
+        { kind: "member", id: "u-2", name: "Anna", share: "view" },
+      ]),
+    );
+
+    const sentFrame = roomFrames()[0]!;
+    expect(sentFrame).toEqual({
+      type: "room_message",
+      conversation_id: "r-1",
+      message: "Ship it on Friday?",
+      client_message_id: expect.any(String),
+      reply_to: "m-0",
+      // A room is reached by joining it, so a mention never asks to share it.
+      mentions: [{ kind: "member", id: "u-2" }],
+    });
+    expect(result.current.isProcessing).toBe(false);
+    const drawn = useChatStore.getState().messages.at(-1);
+    expect(drawn).toMatchObject({
+      role: "user",
+      content: "Ship it on Friday?",
+      isTemporaryId: true,
+      clientMessageId: sentFrame.client_message_id,
+      sender: { user_id: "u-1", name: "Ada" },
+    });
+    expect(useChatStore.getState().replyTo).toBeNull();
+  });
+
+  it("settles its own message when the room says it is saved", () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        id: "m-7",
+        client_message_id: clientMessageId,
+        sender: { ...anna, user_id: "u-1", name: "Ada" },
+      }),
+    });
+
+    const messages = useChatStore.getState().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ id: "m-7", isTemporaryId: false, content: "Friday?" });
+  });
+
+  it("draws a teammate's message once, in the room it was written in", () => {
+    const onRoomMessageHeard = vi.fn();
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onRoomMessageHeard }), {
+      wrapper,
+    });
+
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+    receive("room_message", { conversation_id: "r-other", message: saved({ id: "m-2" }) });
+
+    const messages = useChatStore.getState().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ id: "m-1", content: "Friday?", sender: anna });
+    // Read once, as it landed in the open room; not for the repeat or the other room.
+    expect(onRoomMessageHeard).toHaveBeenCalledOnce();
+    expect(onRoomMessageHeard).toHaveBeenCalledWith("r-1");
+  });
+
+  it("stops saying a teammate types once their message lands in the room", () => {
+    const { result } = room();
+    const ola = { user_id: "u-3", name: "Ola", has_avatar: false, avatar_color: null };
+    receive("typing", { conversation_id: "r-1", person: anna });
+    receive("typing", { conversation_id: "r-1", person: ola });
+    expect(result.current.typing).toEqual([anna, ola]);
+
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+
+    expect(result.current.typing).toEqual([ola]);
+  });
+
+  it("puts a refused message back in the queue saying why, and leaves the turn state alone", () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Still here?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+
+    receive("error", {
+      message: "This room is archived",
+      code: "room_message_refused",
+      client_message_id: clientMessageId,
+    });
+
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Still here?", refused: "This room is archived" }),
+    ]);
+    expect(result.current.isProcessing).toBe(false);
+  });
+
+  it("ignores a refusal for a message this tab is not waiting on", () => {
+    const { result } = room();
+
+    receive("error", {
+      message: "This room is archived",
+      code: "room_message_refused",
+      client_message_id: "somebody-else",
+    });
+    receive("error", { message: "This room is archived", code: "room_message_refused" });
+
+    expect(result.current.queuedMessages).toEqual([]);
+    expect(useChatStore.getState().messages).toEqual([]);
+  });
+
+  it("asks an agent named with @ as a turn, with nothing the room cannot see", () => {
+    const { result } = room();
+    act(() => {
+      result.current.setModelProfile("profile-1");
+      result.current.setApprovalMode("ask_all");
+    });
+
+    act(() =>
+      result.current.sendMessage("What did we ship?", undefined, undefined, [
+        { kind: "participant", id: "agent-finance", name: "Finance" },
+        { kind: "member", id: "u-2", name: "Anna", share: "view" },
+      ]),
+    );
+
+    expect(roomFrames()).toEqual([]);
+    const turn = sent.mock.calls
+      .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+      .find((sentFrame) => sentFrame.message === "What did we ship?")!;
+    expect(turn.type).toBeUndefined();
+    expect(turn.agent_id).toBe("agent-finance");
+    expect(turn.conversation_id).toBe("r-1");
+    // Who to ask and who is named; a room is reached by joining, never shared.
+    expect(turn.mentions).toEqual([
+      { kind: "participant", id: "agent-finance" },
+      { kind: "member", id: "u-2" },
+    ]);
+    // The model and approval controls are not on screen in a room.
+    expect(turn).not.toHaveProperty("model_profile_id");
+    expect(turn).not.toHaveProperty("approval_mode");
+    expect(result.current.isProcessing).toBe(true);
+  });
+
+  it("sends a person's message at once while an agent answers in the room", () => {
+    const { result } = room();
+    receive("turn_attached", { conversation_id: "r-1" });
+    expect(result.current.isProcessing).toBe(true);
+
+    act(() => result.current.sendMessage("Meanwhile: lunch?"));
+
+    expect(roomFrames()).toEqual([
+      expect.objectContaining({ type: "room_message", message: "Meanwhile: lunch?" }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("reads the room once an agent's answer lands, followed or its own", () => {
+    const onRoomMessageHeard = vi.fn();
+    renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onRoomMessageHeard }), {
+      wrapper,
+    });
+
+    receive("turn_attached", { conversation_id: "r-1" });
+    receive("turn_followed_to_end", { conversation_id: "r-1", run_id: "run-1" });
+    expect(onRoomMessageHeard).toHaveBeenLastCalledWith("r-1");
+
+    onRoomMessageHeard.mockClear();
+    receive("complete", { conversation_id: "r-1", run_id: "run-2" });
+    expect(onRoomMessageHeard).toHaveBeenCalledWith("r-1");
+
+    // Not for a room this tab has left.
+    onRoomMessageHeard.mockClear();
+    receive("complete", { conversation_id: "r-other", run_id: "run-3" });
+    expect(onRoomMessageHeard).not.toHaveBeenCalled();
+  });
+
+  describe("threads", () => {
+    const scoutsThread: RoomThread = {
+      root: { messageId: "m-9", role: "assistant", excerpt: "Booked.", agentId: "agent-scout" },
+      agentId: "agent-scout",
+    };
+    const annasThread: RoomThread = {
+      root: { messageId: "m-3", role: "user", excerpt: "Friday?", sender: anna },
+    };
+    const turnFrame = (message: string) =>
+      sent.mock.calls
+        .map(([sentFrame]) => sentFrame as Record<string, unknown>)
+        .find((sentFrame) => sentFrame.message === message);
+
+    it("asks the agent whose thread a reply is in, unnamed, and answers there", () => {
+      const { result } = room();
+      useChatStore.getState().setReplyTo({ messageId: "m-0", role: "user", excerpt: "Old" });
+
+      act(() =>
+        result.current.sendMessage(
+          "And Monday?",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          scoutsThread,
+        ),
+      );
+      receive("model_request_start", {});
+      receive("text_delta", { index: 0, content: "Monday is free." });
+
+      expect(roomFrames()).toEqual([]);
+      expect(turnFrame("And Monday?")).toMatchObject({ agent_id: "agent-scout", reply_to: "m-9" });
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ role: "user", replyTo: { messageId: "m-9" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-9" } });
+    });
+
+    it("writes a reply in a person's thread to the room, in that thread", () => {
+      const { result } = room();
+
+      act(() =>
+        result.current.sendMessage(
+          "Works for me",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          annasThread,
+        ),
+      );
+
+      expect(roomFrames()).toEqual([
+        expect.objectContaining({ message: "Works for me", reply_to: "m-3" }),
+      ]);
+      expect(useChatStore.getState().messages.at(-1)).toMatchObject({
+        replyTo: { messageId: "m-3" },
+      });
+      expect(result.current.isProcessing).toBe(false);
+    });
+
+    it("draws a followed answer in the thread its question was asked in", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "m-5",
+        content: "@Scout and Monday?",
+        sender: anna,
+        reply_to: { message_id: "m-3", role: "user", excerpt: "Friday?" },
+        agent_id: "agent-scout",
+      });
+      receive("model_request_start", {});
+
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ id: "m-5", replyTo: { messageId: "m-3" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
+    });
+
+    it("draws a followed answer asked in the room's own line there", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "m-5",
+        content: "@Scout status?",
+        sender: anna,
+        agent_id: "agent-scout",
+      });
+      receive("model_request_start", {});
+
+      expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
+    });
+
+    it("keeps a question to a thread's agent in its thread while it waits", async () => {
+      vi.useFakeTimers();
+      try {
+        socket.isConnected = false;
+        const { result, rerender } = room();
+        act(() =>
+          result.current.sendMessage(
+            "And Monday?",
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            scoutsThread,
+          ),
+        );
+        expect(result.current.queuedMessages).toEqual([
+          expect.objectContaining({ content: "And Monday?", thread: scoutsThread }),
+        ]);
+
+        socket.isConnected = true;
+        rerender();
+        await act(async () => vi.advanceTimersByTimeAsync(200));
+
+        expect(turnFrame("And Monday?")).toMatchObject({
+          agent_id: "agent-scout",
+          reply_to: "m-9",
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  it("puts a message the closing socket did not take back at the head of the queue", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = room();
+      sent.mockReturnValueOnce(false);
+
+      act(() => result.current.sendMessage("Anyone?"));
+
+      // Nothing was sent, so nothing is drawn as sent and nothing waits for an echo.
+      expect(useChatStore.getState().messages).toEqual([]);
+      expect(result.current.queuedMessages).toEqual([
+        expect.objectContaining({ content: "Anyone?" }),
+      ]);
+      expect(result.current.queuedMessages[0]!.refused).toBeUndefined();
+
+      rerender();
+      await act(async () => vi.advanceTimersByTimeAsync(200));
+
+      expect(roomFrames().at(-1)!).toMatchObject({
+        message: "Anyone?",
+        client_message_id: roomFrames()[0]!.client_message_id,
+      });
+      expect(result.current.queuedMessages).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("settles a message the room saved before the connection dropped, once back", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    transcript([
+      saved({ id: "m-7", client_message_id: clientMessageId, sender: { ...anna, user_id: "u-1" } }),
+    ]);
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(get).toHaveBeenCalledWith("/conversations/r-1/messages?latest=true&limit=101");
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ id: "m-7", isTemporaryId: false, content: "Friday?" }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("queues again a message the room never saved, once back", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    transcript([saved({ id: "m-1" })]);
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Friday?" }),
+    ]);
+  });
+
+  /** A full page of other people's messages, all written after this tab's went out. */
+  const busyPage = (from: number) =>
+    Array.from({ length: 101 }, (_, n) =>
+      saved({ id: `m-${from + n}`, created_at: "2999-01-01T00:00:00Z" }),
+    );
+
+  it("reads back past a busy room before it calls a message unsent", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes("before=")
+          ? {
+              items: [
+                saved({
+                  id: "m-7",
+                  client_message_id: clientMessageId,
+                  sender: { ...anna, user_id: "u-1" },
+                }),
+              ],
+              total: 1,
+              cost: null,
+            }
+          : { items: busyPage(100), total: 101, cost: null },
+      ),
+    );
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    // The newest page ends at m-101; the one before it holds the message.
+    expect(get).toHaveBeenCalledWith(
+      "/conversations/r-1/messages?latest=true&limit=101&before=m-101",
+    );
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ id: "m-7", isTemporaryId: false }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("stops reading back once a full page reaches older than the message", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    // saved() is dated 2026-12-14, before anything this test sends.
+    const older = Array.from({ length: 101 }, (_, n) => saved({ id: `m-${n}` }));
+    get.mockImplementation(() => Promise.resolve({ items: older, total: 101, cost: null }));
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(1);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Friday?" }),
+    ]);
+  });
+
+  it("sends nothing again when the lookup never reads back as far as the message", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    get.mockImplementation(() => Promise.resolve({ items: busyPage(0), total: 101, cost: null }));
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(20);
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ content: "Friday?", isTemporaryId: true }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("keeps waiting for a message when the lookup after a reconnect fails", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    get.mockRejectedValue(new Error("offline"));
+
+    act(() => socket.onClose?.());
+    await act(async () => socket.onOpen?.());
+
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ content: "Friday?", isTemporaryId: true }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("leaves a message alone whose echo arrives while the lookup is out", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    let answer: (page: unknown) => void = () => undefined;
+    get.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+
+    act(() => socket.onClose?.());
+    act(() => void socket.onOpen?.());
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        id: "m-7",
+        client_message_id: clientMessageId,
+        sender: { ...anna, user_id: "u-1" },
+      }),
+    });
+    await act(async () => answer({ items: [], total: 0, cost: null }));
+
+    expect(useChatStore.getState().messages).toEqual([
+      expect.objectContaining({ id: "m-7", isTemporaryId: false }),
+    ]);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("asks nothing about a message still on its way over a connection that never dropped", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+
+    await act(async () => socket.onOpen?.());
+
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining("/messages"));
+  });
+
+  /** A room page that can move to another room, as opening one in the sidebar does. */
+  const movable = () =>
+    renderHook(({ id }) => useChat({ conversationId: id, inRoom: true }), {
+      wrapper,
+      initialProps: { id: "r-1" },
+    });
+  const open = (rerender: (props: { id: string }) => void, id: string) =>
+    act(() => {
+      useConversationStore.getState().setCurrentConversationId(id);
+      rerender({ id });
+    });
+
+  it("never sends a room's unsaved message into the room open when the connection is back", async () => {
+    const { result, rerender } = movable();
+    act(() => result.current.sendMessage("Only for r-1"));
+    transcript([]);
+    act(() => socket.onClose?.());
+    await open(rerender, "r-2");
+
+    await act(async () => socket.onOpen?.());
+
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining("/messages"));
+    expect(result.current.queuedMessages).toEqual([]);
+
+    // Back in its own room it is looked up there, and queued there.
+    await open(rerender, "r-1");
+    await act(async () => {});
+    expect(get).toHaveBeenCalledWith("/conversations/r-1/messages?latest=true&limit=101");
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Only for r-1" }),
+    ]);
+  });
+
+  it("queues nothing when another room was opened while the lookup was out", async () => {
+    const { result, rerender } = movable();
+    act(() => result.current.sendMessage("Only for r-1"));
+    let answer: (page: unknown) => void = () => undefined;
+    get.mockImplementation((url: string) =>
+      url.includes("/messages")
+        ? new Promise((resolve) => (answer = resolve))
+        : Promise.resolve([]),
+    );
+    act(() => socket.onClose?.());
+    act(() => void socket.onOpen?.());
+
+    await open(rerender, "r-2");
+    await act(async () => answer({ items: [], total: 0, cost: null }));
+
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("keeps a late refusal for its original room and never sends it in the new one", async () => {
+    const { result, rerender } = movable();
+    act(() => result.current.sendMessage("Only for r-1"));
+    const clientMessageId = roomFrames()[0]!.client_message_id;
+    await open(rerender, "r-2");
+
+    receive("error", {
+      message: "This room is archived",
+      code: "room_message_refused",
+      client_message_id: clientMessageId,
+    });
+
+    expect(result.current.queuedMessages).toEqual([]);
+    await open(rerender, "r-1");
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Only for r-1", refused: "This room is archived" }),
+    ]);
+  });
+
+  it("asks nothing on a reconnect when every message was answered", async () => {
+    room();
+    await act(async () => socket.onOpen?.());
+
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining("/messages"));
+  });
+
+  it("keeps a thread's queued reply out of another agent's running turn", () => {
+    const { result } = room();
+    // This reader asks agent A in its thread, and it starts working.
+    act(() =>
+      result.current.sendMessage("Draft it", undefined, undefined, undefined, undefined, {
+        root: { messageId: "m-1", role: "assistant", excerpt: "Report" },
+        agentId: "agent-a",
+      }),
+    );
+    receive("model_request_start", {});
+    // Meanwhile a reply in agent B's thread waits for that answer.
+    act(() =>
+      result.current.sendMessage("Totals?", undefined, undefined, undefined, undefined, {
+        root: { messageId: "m-2", role: "assistant", excerpt: "Stock" },
+        agentId: "agent-b",
+      }),
+    );
+    const queued = result.current.queuedMessages[0]!;
+    expect(queued.content).toBe("Totals?");
+    sent.mockClear();
+
+    act(() => result.current.sendQueuedNow(queued.id));
+
+    expect(sent).not.toHaveBeenCalledWith(expect.objectContaining({ type: "steer" }));
+    expect(result.current.queuedMessages).toEqual([expect.objectContaining({ id: queued.id })]);
+  });
+
+  /** A run parked under a thread's message, as a reloaded room holds it. */
+  function parkedInThread() {
+    act(() =>
+      useChatStore.getState().addMessage({
+        id: "a-1",
+        role: "assistant",
+        content: "",
+        timestamp: new Date(),
+        conversationId: "r-1",
+        runId: "r-9",
+        replyTo: { messageId: "m-root", role: "user", excerpt: "Stock?" },
+        toolCalls: [{ id: "c-1", name: "send_email", args: {}, status: "awaiting_approval" }],
+      }),
+    );
+  }
+
+  it("streams a resumed run's answer into the thread it was parked in", () => {
+    room();
+    parkedInThread();
+    receive("turn_attached", { conversation_id: "r-1" });
+    // The turn followed before it asked in another thread.
+    receive("turn_prompt", {
+      conversation_id: "r-1",
+      message_id: "m-5",
+      content: "And Monday?",
+      sender: anna,
+      reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },
+    });
+
+    receive("background_task_turn", {
+      conversation_id: "r-1",
+      agent_id: "agent-scout",
+      resumed_run_id: "r-9",
+    });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Sent." });
+
+    const answer = useChatStore.getState().messages.find((message) => message.isStreaming);
+    expect(answer).toMatchObject({ content: "Sent.", runId: "r-9" });
+    expect(answer?.replyTo?.messageId).toBe("m-root");
+  });
+
+  it("streams a resumed run asked in the room's own line into that line", () => {
+    room();
+    receive("turn_attached", { conversation_id: "r-1" });
+    receive("turn_prompt", {
+      conversation_id: "r-1",
+      message_id: "m-5",
+      content: "And Monday?",
+      sender: anna,
+      reply_to: { message_id: "m-other", role: "user", excerpt: "Monday" },
+    });
+
+    receive("background_task_turn", {
+      conversation_id: "r-1",
+      agent_id: "agent-scout",
+      resumed_run_id: "r-unthreaded",
+    });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Sent." });
+
+    const answer = useChatStore.getState().messages.find((message) => message.isStreaming);
+    expect(answer).toMatchObject({ content: "Sent." });
+    expect(answer?.replyTo).toBeUndefined();
+  });
+
+  it("holds a message written offline and sends it to the room once back", async () => {
+    vi.useFakeTimers();
+    try {
+      socket.isConnected = false;
+      const { result, rerender } = room();
+      act(() => result.current.sendMessage("Back soon"));
+      expect(roomFrames()).toEqual([]);
+      expect(result.current.queuedMessages).toHaveLength(1);
+
+      socket.isConnected = true;
+      rerender();
+      await act(async () => vi.advanceTimersByTimeAsync(200));
+
+      expect(roomFrames()[0]!).toMatchObject({ type: "room_message", message: "Back soon" });
+      expect(result.current.queuedMessages).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 it("rechecks the selected live turn without resending a prompt or interrupting a writer", () => {

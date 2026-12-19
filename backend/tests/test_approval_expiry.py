@@ -1103,6 +1103,7 @@ class TestARejectionsNote:
             ) as decided,
             patch.object(ApprovalService, "_record_decision", new=AsyncMock()) as audited,
             patch.object(ApprovalService, "_settle_outcomes", new=AsyncMock()),
+            patch.object(ApprovalService, "_tell_the_room", new=AsyncMock()),
         ):
             await ApprovalService(_db()).decide(
                 ctx, approval.id, approved=approved, note=f"no, use {_KEY}", via_call=True

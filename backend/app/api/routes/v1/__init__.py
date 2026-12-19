@@ -65,6 +65,7 @@ from app.api.routes.v1 import agent_test_sets, eval_runs, eval_suites
 from app.api.routes.v1 import knowledge_gaps
 from app.api.routes.v1 import authoring, improvements, skill_improvements
 from app.api.routes.v1 import virtual_tables, tasks
+from app.api.routes.v1 import rooms
 from app.api.routes.v1 import (
     workflow_approvals,
     workflow_evals,
@@ -90,7 +91,7 @@ from app.api.routes.v1 import teams_webhook
 from app.api.routes.v1 import whatsapp_webhook
 from app.api.routes.v1 import embed as embed_widget
 from app.api.routes.v1 import embed_generated_media
-from app.api.routes.v1 import members, organizations
+from app.api.routes.v1 import members, organizations, people
 from app.api.routes.v1 import groups, directory_mappings, directory_auth
 from app.api.routes.v1.invitations import (
     org_router as invitations_org_router,
@@ -99,6 +100,8 @@ from app.api.routes.v1.invitations import (
 from app.api.routes.v1 import knowledge_bases
 from app.api.routes.v1 import me_slash_commands
 from app.api.routes.v1 import me_dashboard_layout
+from app.api.routes.v1 import me_status
+from app.api.routes.v1 import presence
 from app.api.routes.v1 import me_personal_data
 from app.api.routes.v1 import admin_stats
 from app.api.routes.v1 import admin_deployment_settings
@@ -175,6 +178,7 @@ v1_router.include_router(skill_improvements.sessions, tags=["skill-improvements"
 v1_router.include_router(skill_improvements.merges, tags=["skill-improvements"])
 v1_router.include_router(virtual_tables.router, prefix="/tables", tags=["tables"])
 v1_router.include_router(tasks.router, prefix="/tasks", tags=["tasks"])
+v1_router.include_router(rooms.router, prefix="/rooms", tags=["rooms"])
 v1_router.include_router(workflows.router, prefix="/workflows", tags=["workflows"])
 v1_router.include_router(workflow_runs.router, prefix="/workflow-runs", tags=["workflow-runs"])
 v1_router.include_router(workflow_runs.logs_router, prefix="/workflows", tags=["workflows:logs"])
@@ -354,6 +358,7 @@ v1_router.include_router(google_chat_webhook.router, prefix="/google-chat", tags
 
 v1_router.include_router(organizations.router, prefix="/orgs", tags=["organizations"])
 v1_router.include_router(members.router, prefix="/orgs", tags=["members"])
+v1_router.include_router(people.router, prefix="/people", tags=["people"])
 v1_router.include_router(groups.router, prefix="/orgs", tags=["groups"])
 v1_router.include_router(directory_mappings.router, prefix="/orgs", tags=["directory"])
 v1_router.include_router(invitations_org_router, prefix="/orgs", tags=["invitations"])
@@ -367,6 +372,8 @@ v1_router.include_router(me_personal_data.router, prefix="/me/data", tags=["me:d
 v1_router.include_router(
     me_dashboard_layout.router, prefix="/me/dashboard-layout", tags=["me:dashboard-layout"]
 )
+v1_router.include_router(presence.router, prefix="/presence", tags=["presence"])
+v1_router.include_router(me_status.router, prefix="/me/status", tags=["presence"])
 v1_router.include_router(admin_stats.router, prefix="/admin", tags=["admin:stats"])
 v1_router.include_router(branding.router, prefix="/branding", tags=["branding"])
 v1_router.include_router(

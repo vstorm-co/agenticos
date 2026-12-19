@@ -684,6 +684,10 @@ class ConversationRead(ConversationBase, TimestampSchema):
         default=None,
         description="`api` for organization-key runs, `workflow` for private agent-step threads, `routine` for read-only shared routine histories; null otherwise",
     )
+    kind: Literal["chat", "room", "direct"] = Field(
+        default="chat",
+        description="`chat` for a person's conversation with agents, `room` for one people share by membership (`/rooms`), `direct` for a direct message",
+    )
     is_favourite: bool = Field(
         default=False,
         description=(

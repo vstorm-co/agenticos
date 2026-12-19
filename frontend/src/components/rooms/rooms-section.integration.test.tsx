@@ -1,0 +1,304 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { RoomsSection } from "./rooms-section";
+import { COLLEAGUES, ME, room, wrapper } from "@/test-utils/rooms";
+import { apiClient, ApiError } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
+import type { Room } from "@/types/room";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+let mayBrowsePeople = true;
+let mayCreate = true;
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({
+    can: (permission: string) => (permission === "members:view" ? mayBrowsePeople : mayCreate),
+    isLoading: false,
+  }),
+}));
+
+let rooms: Room[] = [];
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mayCreate = true;
+  mayBrowsePeople = true;
+  rooms = [
+    room({ id: "r-launch", name: "Launch", my_role: "owner" }),
+    room({ id: "r-board", name: "Board", visibility: "private", my_role: "member" }),
+    room({
+      id: "r-lunch",
+      name: "Lunch",
+      description: "Where we eat",
+      my_role: null,
+      member_count: 7,
+    }),
+  ];
+  useOrgStore.setState({ activeOrgId: "o-1" });
+  useAuthStore.setState({ user: { id: ME } as never });
+  vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) => {
+    if (endpoint === "/rooms") return { items: rooms, total: rooms.length };
+    if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
+    throw new Error(`unexpected GET ${endpoint}`);
+  });
+});
+
+function renderSection(onOpenRoom = vi.fn(), currentConversationId: string | null = null) {
+  render(<RoomsSection currentConversationId={currentConversationId} onOpenRoom={onOpenRoom} />, {
+    wrapper,
+  });
+  return onOpenRoom;
+}
+
+describe("the rooms section", () => {
+  it("allows creating a room without directory access or a directory request", async () => {
+    mayBrowsePeople = false;
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText("Name")).toBeEnabled();
+    expect(within(dialog).queryByText("Choose people")).toBeNull();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url.includes("/members"))).toBe(
+      false,
+    );
+  });
+
+  it("offers a retry instead of hiding a failed room list", async () => {
+    mayCreate = false;
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: /Retry/ }));
+    expect(await screen.findByText("Launch")).toBeVisible();
+  });
+
+  it("lists the rooms I am in, marks a private one, and opens the one I click", async () => {
+    const onOpenRoom = renderSection(vi.fn(), "r-board");
+
+    const list = await screen.findByRole("list", { name: "Rooms" });
+    // By name, as the server orders them, whatever my role in each.
+    const rows = await within(list).findAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual(["Launch", "Board"]);
+    // A room I could join is not one of mine until I join it.
+    expect(within(list).queryByText("Lunch")).toBeNull();
+    expect(within(list).getByRole("img", { name: "Private" })).toBeVisible();
+    // The lock is part of the row's name, so a screen reader says it before the room.
+    expect(within(list).getByRole("button", { name: /^Private\s*Board$/ })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await userEvent.click(within(list).getByRole("button", { name: "Launch" }));
+    expect(onOpenRoom).toHaveBeenCalledWith("r-launch");
+  });
+
+  it("counts what I have not read in a room, says when it mentions me, and not in the open one", async () => {
+    rooms = [
+      room({ id: "r-launch", name: "Launch", unread_count: 3, mentioned: true }),
+      room({ id: "r-board", name: "Board", unread_count: 1 }),
+      room({ id: "r-quiet", name: "Quiet", unread_count: 0 }),
+      room({ id: "r-open", name: "Open", unread_count: 5 }),
+    ];
+    renderSection(vi.fn(), "r-open");
+
+    const list = await screen.findByRole("list", { name: "Rooms" });
+    await within(list).findAllByRole("listitem");
+    const counts = within(list).getAllByRole("status");
+    expect(counts.map((count) => count.getAttribute("aria-label"))).toEqual([
+      "3 unread messages, one mentions you",
+      "1 unread message",
+    ]);
+    expect(counts.map((count) => count.textContent)).toEqual(["@3", "1"]);
+  });
+
+  it("offers a new room only to somebody who may create one", async () => {
+    renderSection();
+    expect(await screen.findByRole("button", { name: "New room" })).toBeVisible();
+  });
+
+  it("hides the new room button from a viewer, who still reaches their rooms", async () => {
+    mayCreate = false;
+    renderSection();
+
+    expect(await screen.findByRole("button", { name: "Launch" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "New room" })).toBeNull();
+  });
+
+  it("draws nothing for a viewer with no room and none to join", async () => {
+    mayCreate = false;
+    rooms = [];
+    renderSection();
+
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/rooms"));
+    expect(screen.queryByRole("region", { name: "Rooms" })).toBeNull();
+  });
+
+  it("finds an open room, joins it and opens it", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ ...rooms[2], my_role: "member" });
+    const onOpenRoom = renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
+    expect(within(dialog).getByText("Where we eat")).toBeVisible();
+    expect(within(dialog).getByText("7 people")).toBeVisible();
+    // Only the rooms I am not in are offered.
+    expect(within(dialog).queryByText("Launch")).toBeNull();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Join Lunch" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms/r-lunch/join");
+    await waitFor(() => expect(onOpenRoom).toHaveBeenCalledWith("r-lunch"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("keeps the list open and says why when joining fails", async () => {
+    vi.mocked(apiClient.post).mockRejectedValue(new ApiError(404, "Room not found"));
+    const onOpenRoom = renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Join Lunch" }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(dialog).toBeVisible();
+    expect(onOpenRoom).not.toHaveBeenCalled();
+  });
+
+  it("says when there is no open room left to join", async () => {
+    rooms = rooms.slice(0, 2);
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
+    expect(within(dialog).getByText("No open rooms to join")).toBeVisible();
+  });
+
+  it("creates a private room with the people chosen and opens it", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue(
+      room({ id: "r-new", name: "Design", my_role: "owner" }),
+    );
+    const onOpenRoom = renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog", { name: "New room" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "  Design  ");
+    await userEvent.type(within(dialog).getByLabelText("Description"), "Mockups and reviews");
+    await userEvent.click(within(dialog).getByRole("radio", { name: "Private" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Choose people" }));
+    // I am in it already, as its owner, so I am not offered.
+    expect(screen.queryByRole("option", { name: /Ada Lovelace/ })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("option", { name: "New room: Grace Hopper (grace@acme.test)" }),
+    );
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
+
+    expect(apiClient.post).toHaveBeenCalledWith("/rooms", {
+      name: "Design",
+      description: "Mockups and reviews",
+      visibility: "private",
+      member_ids: ["u-grace"],
+    });
+    await waitFor(() => expect(onOpenRoom).toHaveBeenCalledWith("r-new"));
+  });
+
+  it("lets a person chosen by mistake be dropped, and a new room be abandoned", async () => {
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog", { name: "New room" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Choose people" }));
+    const grace = screen.getByRole("option", { name: "New room: Grace Hopper (grace@acme.test)" });
+    await userEvent.click(grace);
+    await userEvent.click(grace);
+    await userEvent.keyboard("{Escape}");
+    expect(within(dialog).getByRole("button", { name: "Choose people" })).toBeVisible();
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("stays open while the room is being created, then closes on Escape", async () => {
+    const answer = Promise.withResolvers<Room>();
+    vi.mocked(apiClient.post).mockReturnValue(answer.promise);
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog", { name: "New room" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Design");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
+    await userEvent.keyboard("{Escape}");
+    expect(dialog).toBeVisible();
+
+    answer.reject(new ApiError(500, "Server error"));
+    await waitFor(() => expect(within(dialog).getByLabelText("Name")).toBeEnabled());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("says under the people when the server refuses one of them", async () => {
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(422, "Only people in this organization can be in its rooms", {
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Only people in this organization can be in its rooms",
+          details: {
+            fields: [
+              {
+                field: "member_ids",
+                message: "Only people in this organization can be in its rooms",
+              },
+            ],
+          },
+        },
+      }),
+    );
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog", { name: "New room" });
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Design");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Only people in this organization can be in its rooms",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("puts a taken name under the name, not in a toast", async () => {
+    vi.mocked(apiClient.post).mockRejectedValue(
+      new ApiError(409, "A room with this name already exists"),
+    );
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: "New room" }));
+    const dialog = await screen.findByRole("dialog", { name: "New room" });
+    expect(within(dialog).getByRole("button", { name: "Create room" })).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText("Name"), "Launch");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create room" }));
+
+    expect(await within(dialog).findByText("A room with this name already exists")).toBeVisible();
+    expect(within(dialog).getByLabelText("Name")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("folds, and says how many rooms are folded away", async () => {
+    renderSection();
+
+    await userEvent.click(await screen.findByRole("button", { name: /^Rooms/ }));
+    expect(screen.getByRole("button", { name: /^Rooms\s*2$/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+  });
+});

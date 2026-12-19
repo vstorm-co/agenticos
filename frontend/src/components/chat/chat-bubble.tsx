@@ -12,7 +12,12 @@ import { createContext, useContext } from "react";
  * wherever in the turn it is drawn. A surface that gives none - the hosted page -
  * keeps its own look: the answer on the page and the question on a grey panel.
  */
-export type BubbleVoice = { kind: "agent" } | { kind: "self" } | { kind: "person" };
+export type BubbleVoice =
+  | { kind: "agent" }
+  | { kind: "self" }
+  | { kind: "person" }
+  // A room's people write straight on the page too, as the agents there do (#3902).
+  | { kind: "room" };
 
 const BubbleContext = createContext<BubbleVoice | null>(null);
 

@@ -47,7 +47,14 @@ from app.schemas.pre_confirmation import (
     PreConfirmationKind,
     PreConfirmationList,
 )
-from app.schemas.user import UserAgentContext, UserLocale, UserPreferences, UserRead, UserUpdate
+from app.schemas.user import (
+    CurrentUserUpdate,
+    UserAgentContext,
+    UserLocale,
+    UserPreferences,
+    UserRead,
+    UserUpdate,
+)
 from app.services.email.service import get_email_service
 from app.services.impersonation import current_impersonation
 
@@ -81,7 +88,7 @@ async def delete_current_user(
 
 @router.patch("/me", response_model=UserRead)
 async def update_current_user(
-    user_in: UserUpdate,
+    user_in: CurrentUserUpdate,
     current_user: CurrentUser,
     user_service: UserSvc,
     current_session_id: CurrentSessionId,

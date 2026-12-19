@@ -45,10 +45,12 @@ export type WidgetId =
   | "mcp-health"
   | "knowledge-freshness"
   | "members"
+  | "reachable"
   | "org-ratings"
   | "department-quality"
   | "my-agents"
   | "conversations"
+  | "rooms"
   | "my-activity"
   | "my-summary"
   | "my-top-agents"
@@ -607,6 +609,15 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     options: { styles: ["meter", "bars"] },
     seeAll: ROUTES.ORGS,
   },
+  // `members:view`, what `GET /presence` asks: whoever may see a colleague's
+  // face may see whether they can be reached (#3902).
+  reachable: {
+    id: "reachable",
+    gate: holds(Perm.membersView),
+    defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "people",
+  },
   "org-ratings": {
     id: "org-ratings",
     gate: holds(Perm.runsView),
@@ -637,6 +648,16 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     id: "conversations",
     gate: holds(Perm.agentsRun),
     defaultSpan: "s6",
+    defaultRows: "r3",
+    category: "workspace",
+    seeAll: ROUTES.CHAT,
+  },
+  // The reader's rooms with what is new in them (#3902). `GET /rooms` asks for
+  // nothing beyond being in the organization, and a room is read by its members.
+  rooms: {
+    id: "rooms",
+    gate: everyone,
+    defaultSpan: "s4",
     defaultRows: "r3",
     category: "workspace",
     seeAll: ROUTES.CHAT,

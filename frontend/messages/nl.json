@@ -1893,7 +1893,8 @@
       "attachmentReadFailed": "Kon niet worden gelezen",
       "waitingForAttachments": "Wachten tot de bijlagen gelezen zijn",
       "shareLarge": "Grote bestanden opslaan in {project}? Iedereen met toegang tot dit project kan ze lezen.",
-      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container."
+      "containerDrop": "Bestanden boven 100 MiB gaan naar de sandboxd-container.",
+      "mention": "Iemand vermelden"
     },
     "knowledgeBase": "Kennisbank",
     "link": "Link",
@@ -2497,8 +2498,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is hier ook} other {# personen zijn hier met jou}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}"
+      "typing": "{count, plural, =1 {{name} typt} other {{name} typen}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} antwoordt} other {{name} antwoorden}}",
+      "placeholder": "{name, select, none {Bericht aan de ruimte} other {Bericht aan #{name}}}",
+      "waitsFor": "Wacht op het antwoord van {name}.",
+      "approved": "{named, select, no {Goedgekeurd} other {Goedgekeurd door {name}}}",
+      "rejected": "{named, select, no {Afgewezen} other {Afgewezen door {name}}}"
     },
     "rail": {
       "label": "Naar een bericht springen",
@@ -3285,6 +3291,15 @@
       "rate": "Beoordeel dit antwoord",
       "wasHelpful": "Was dit nuttig?",
       "title": "Berichtacties"
+    },
+    "sendNowNotInThread": "Een antwoord in een thread wacht op het antwoord",
+    "roomEmpty": "Hier staat nog niets. Schrijf het eerste bericht in de ruimte.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 antwoord} other {# antwoorden}}",
+      "lastReply": "laatste om {time}",
+      "close": "Thread sluiten",
+      "placeholder": "Reageer in de thread"
     }
   },
   "approvalFeedback": {
@@ -3527,6 +3542,23 @@
         "title": "Integraties",
         "unchecked": "nog niet gecontroleerd",
         "description": "Of gekoppelde MCP-servers nog antwoorden. Een server die stilletjes stopt, neemt zijn tools weg bij elke agent die hem gebruikt."
+      },
+      "reachable": {
+        "title": "Wie bereikbaar is",
+        "description": "Wie in de organisatie nu bereikbaar is, en waar de rest is.",
+        "unit": "{count, plural, one {persoon nu beschikbaar} other {personen nu beschikbaar}}",
+        "nobody": "Er is nu verder niemand beschikbaar.",
+        "empty": {
+          "title": "Alleen jij",
+          "description": "Nodig iemand uit om te zien wie bereikbaar is."
+        },
+        "states": {
+          "available": "Beschikbaar",
+          "meeting": "In een vergadering",
+          "focus": "Focus",
+          "away": "Afwezig",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4228,6 +4260,14 @@
         "empty": "Nog geen gebeurtenisbronnen",
         "active": "Actief",
         "paused": "Gepauzeerd"
+      },
+      "rooms": {
+        "title": "Ruimtes",
+        "description": "Je ruimtes, met bovenaan die waarin je genoemd wordt en die met de meeste ongelezen berichten.",
+        "empty": {
+          "title": "Nog geen ruimtes",
+          "description": "Maak een ruimte aan in de chat, of word daar lid van een open ruimte."
+        }
       }
     },
     "edit": {
@@ -6101,6 +6141,10 @@
         "title": "Nog geen gepubliceerde agent om mee te chatten",
         "body": "Chat praat met een gepubliceerde agent, en je hebt er nog geen. Wil je er eerst een bouwen? We begeleiden je erdoorheen en daarna kun je terugkomen om te chatten. Of sla het over om voorlopig rond te kijken in de chat."
       },
+      "flow-chat-room": {
+        "title": "Een ruimte maken",
+        "body": "Kies + bij de ruimtes, geef de ruimte een naam en kies wie mag deelnemen. Alleen uitgenodigde leden kunnen een privégesprek in deze ruimte lezen."
+      },
       "flow-chat-start": {
         "title": "Een gesprek starten",
         "body": "Kies Nieuw gesprek om een nieuwe thread te beginnen. Elk gesprek houdt zijn eigen geschiedenis en instellingen. Kies Volgende als je hebt rondgekeken."
@@ -7086,6 +7130,10 @@
         "title": "Kies je organisatie",
         "body": "De naam hier is de organisatie waarin je werkt. Open het menu om van organisatie te wisselen, ze te beheren of er nog een aan te maken. Agents, kennis en activiteit volgen je keuze."
       },
+      "my-status": {
+        "title": "Je status",
+        "body": "Open dit menu om Focus of Afwezig tot een tijdstip in te stellen, met een korte notitie als je wilt. Collega’s zien hem bij je avatar, Focus maakt meldingen van vermeldingen stil, en ‘Vergaderingen uit mijn agenda tonen’ bepaalt of ze zien dat je in een vergadering zit."
+      },
       "workflow-run-id": {
         "title": "Deze run identificeren",
         "body": "Kopieer de volledige run-ID om deze run in de logs terug te vinden of met je team te delen."
@@ -7282,6 +7330,10 @@
       "org-custom-roles-new": {
         "title": "Een rol definiëren",
         "body": "Geef hem een naam en kies zijn rechten, nooit ruimer dan je eigen. Voor het opslaan toont de editor hoeveel mensen de rol hebben en wat ze winnen of verliezen."
+      },
+      "chat-rooms": {
+        "title": "Ruimtes",
+        "body": "Gesprekken die je deelt met collega's. Open een ruimte, of bekijk de open ruimtes en word lid. Alleen wie in een ruimte zit, kan hem lezen."
       }
     },
     "chooseLanguage": "Taal",
@@ -9768,7 +9820,7 @@
       "prefArtifactShareRequestedTrigger": "Iemand vraagt een pagina waarvan jij eigenaar bent te openen of te delen, of wijzigt de gegevens die ze toont.",
       "agentContext": {
         "title": "Wat je agents over je weten",
-        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen.",
+        "description": "Elke agent leest dit aan het begin van een gesprek, zodat je het nooit in een chat hoeft te herhalen. Leden van je organisatie zien je rol en je lokale tijd ook op je kaart.",
         "role": "Je rol",
         "rolePlaceholder": "Hoofd verkoop",
         "about": "Waaraan je werkt",
@@ -15566,6 +15618,11 @@
       "empty": "Geen resultaten",
       "clear": "Selectie wissen",
       "unavailable": "Niet beschikbaar"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} bekijkt deze tabel} other {# mensen bekijken deze tabel}}",
+      "viewingRecord": "{count, plural, =1 {{name} bekijkt dit record} other {# mensen bekijken dit record}}",
+      "editing": "{name} bewerkt de cel {column}"
     },
     "directives": {
       "open": "Openen",
@@ -32423,5 +32480,102 @@
     "unexpectedEnd": "Regel {line}, kolom {column}: de JSON eindigt te vroeg. Een haakje, accolade of aanhalingsteken is niet gesloten.",
     "unexpectedCharacter": "Regel {line}, kolom {column}: onverwacht teken.",
     "format": "JSON opmaken"
+  },
+  "presence": {
+    "available": "Beschikbaar",
+    "focus": "Focus tot {until}",
+    "meeting": "In een vergadering tot {until}",
+    "away": "Afwezig tot {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Kaart van {name} tonen",
+    "failed": "Deze kaart kon niet worden geladen.",
+    "localTime": "{time} lokale tijd",
+    "sharedProjects": "Gedeelde projecten",
+    "noSharedProjects": "Geen projecten waar jullie allebei aan werken.",
+    "moreProjects": "{count, plural, one {en # meer} other {en # meer}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus voor een uur",
+    "awayTomorrow": "Afwezig tot morgen {time}",
+    "custom": "Aangepast…",
+    "clear": "Status wissen",
+    "failed": "Je status kon niet worden gewijzigd.",
+    "dialogTitle": "Status instellen",
+    "dialogDescription": "Collega’s zien hem bij je avatar tot hij afloopt, of je de console nu open hebt of niet.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Afwezig",
+    "focusMeans": "Meldingen van vermeldingen komen zonder geluid binnen op je apparaten.",
+    "awayMeans": "Collega's zien dat je weg bent en wanneer je terug bent.",
+    "until": "Tot",
+    "untilHint": "In je tijdzone, {zone}. Focus duurt hoogstens 24 uur, Afwezig hoogstens 30 dagen.",
+    "text": "Waar je mee bezig bent (optioneel)",
+    "textPlaceholder": "Om 15.00 uur terug",
+    "submit": "Status instellen",
+    "problems": {
+      "invalid": "Kies een datum en een tijd.",
+      "past": "Kies een tijdstip dat nog niet voorbij is.",
+      "focusTooLong": "Focus duurt hoogstens 24 uur.",
+      "awayTooLong": "Afwezig duurt hoogstens 30 dagen."
+    },
+    "calendarMeetings": "Vergaderingen uit mijn agenda tonen"
+  },
+  "rooms": {
+    "created": "Ruimte aangemaakt",
+    "saved": "Ruimte opgeslagen",
+    "membersAdded": "Personen toegevoegd",
+    "memberRemoved": "Uit de ruimte verwijderd",
+    "left": "Je hebt de ruimte verlaten",
+    "heading": "Ruimtes",
+    "browse": "Ruimtes bekijken",
+    "browseHint": "Open ruimtes in je organisatie. Word lid van een ruimte om erin te lezen en te schrijven.",
+    "noneToJoin": "Geen open ruimtes om lid van te worden",
+    "memberCount": "{count, plural, =1 {1 persoon} other {# personen}}",
+    "join": "Lid worden",
+    "joinRoom": "Lid worden van {name}",
+    "unread": "{count, plural, =1 {1 ongelezen bericht} other {# ongelezen berichten}}",
+    "unreadMentioned": "{count, plural, =1 {1 ongelezen bericht, het noemt jou} other {# ongelezen berichten, één noemt jou}}",
+    "newRoom": "Nieuwe ruimte",
+    "newRoomHint": "Een ruimte is een gesprek dat mensen delen. Alleen wie erin zit, kan het lezen.",
+    "create": "Ruimte aanmaken",
+    "name": "Naam",
+    "namePlaceholder": "bijv. Lancering",
+    "description": "Beschrijving",
+    "descriptionPlaceholder": "Waar de ruimte voor is",
+    "whoFindsIt": "Wie kan hem vinden",
+    "open": "Open",
+    "private": "Privé",
+    "openHint": "Iedereen in de organisatie kan deze ruimte vinden en lid worden. Alleen leden lezen hem.",
+    "privateHint": "Alleen de mensen die je toevoegt zitten in deze ruimte. Niemand anders kan hem vinden.",
+    "people": "Personen",
+    "choosePeople": "Personen kiezen",
+    "chosen": "{count, plural, =1 {1 gekozen} other {# gekozen}}",
+    "options": "Opties voor {name}",
+    "members": "Leden",
+    "membersOf": "Personen in {name}",
+    "membersHint": "Iedereen hier leest de ruimte. De eigenaar voegt mensen toe en verwijdert ze.",
+    "owner": "Eigenaar",
+    "add": "Toevoegen",
+    "remove": "Verwijderen",
+    "removePerson": "{name} uit de ruimte verwijderen",
+    "leave": "Ruimte verlaten",
+    "leaveTitle": "{name} verlaten?",
+    "leaveHint": "Je leest deze ruimte dan niet meer. Een eigenaar kan je opnieuw toevoegen, en van een open ruimte kun je opnieuw lid worden.",
+    "leaveOwnerHint": "Je leest deze ruimte dan niet meer. Wie na jou als eerste lid werd, wordt eigenaar. Zit er verder niemand in, dan wordt de ruimte gearchiveerd.",
+    "settings": "Instellingen",
+    "settingsOf": "Instellingen van {name}",
+    "settingsHint": "Wijzig de naam en beschrijving van de ruimte en wie hem kan vinden.",
+    "archive": "Ruimte archiveren",
+    "header": {
+      "counts": "{people, plural, =1 {1 persoon} other {# personen}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Agent toevoegen"
+    }
   }
 }

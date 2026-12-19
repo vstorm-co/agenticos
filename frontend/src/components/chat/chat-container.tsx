@@ -10,7 +10,8 @@ import { createPortal } from "react-dom";
 import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
-import type { ChatMessageFile, ChatPerson } from "@/types";
+import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
+import { answering, roomAgents, roomLine, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
 import {
   useAgents,
@@ -20,7 +21,7 @@ import {
   useWorkflowChat,
   useWorkflows,
 } from "@/hooks";
-import type { ChatTesting, SteerDraft } from "@/hooks/use-chat";
+import { askedAgent, type ChatTesting, type SteerDraft } from "@/hooks/use-chat";
 import { AgentPicker, isChattable, isRunnable } from "./agent-picker";
 import { ChatApprovalSelector } from "./chat-approval-selector";
 import {
@@ -50,6 +51,7 @@ import {
   type ComposerDraft,
   type IncomingFiles,
   type StopBrowserDictation,
+  type ThreadDraft,
 } from "./chat-input";
 import { ComposerStatus } from "./composer-status";
 import { OutcomeCards } from "./outcome-cards";
@@ -83,6 +85,11 @@ import { SourcesPanel } from "./sources-panel";
 import type { ComposerCall } from "./composer-sheet";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { MessageList, coalesceActivity } from "./message-list";
+import { RoomThreadPanel } from "./room-thread-panel";
+import { RoomHeader } from "@/components/rooms/room-header";
+import { useRooms } from "@/hooks/use-rooms";
+import { RoomApproval } from "./room-approval";
+import { RoomThreadsContext, roomThread, type RoomThreads } from "./room-threads";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
@@ -99,9 +106,10 @@ import { ConnectServicesCard } from "./connect-services-card";
 import { PendingMessages } from "./pending-messages";
 import { PlanStrip } from "./plan-strip";
 import { ToolApprovalDialog } from "./tool-approval-dialog";
-import { QuestionInteractionContext } from "./question-interaction";
+import { QuestionInteractionContext, type QuestionInteraction } from "./question-interaction";
 import type {
   PendingApproval,
+  RoomDecision,
   AskUserQuestion,
   ActionRequest,
   AskUserAnswer,
@@ -286,13 +294,17 @@ export function ChatContainer({
   } = useConversations();
   const linkedMessageId =
     requestedConversationId === currentConversationId ? requestedMessageId : null;
+  const linked = currentMessages.find((message) => message.id === linkedMessageId);
+  // A reply is shown in its thread, which opens only once the message it
+  // started from is read too - and that one may be pages further back.
+  const linkedRead =
+    linked !== undefined &&
+    (!linked.reply_to ||
+      currentMessages.some((message) => message.id === linked.reply_to?.message_id));
   useLinkedMessage(
     linkedMessageId,
     currentMessages[0]?.id,
-    linkedMessageId &&
-      hasEarlierMessages &&
-      !isLoadingEarlier &&
-      !currentMessages.some((message) => message.id === linkedMessageId)
+    linkedMessageId && hasEarlierMessages && !isLoadingEarlier && !linkedRead
       ? loadEarlierMessages
       : undefined,
   );
@@ -329,7 +341,32 @@ export function ChatContainer({
   const sharedConversation = useSharedConversation(currentConversationId);
   const isArchived = listed?.is_archived ?? access.archived;
   const viewOnly = access.viewOnly;
+  // A room's members write to each other, and no agent answers (#3902): its
+  // messages go out as room messages, past the agent, workflow and folder choices.
+  const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
   const readOnly = isArchived || viewOnly || !accessKnown;
+  // A page can consist entirely of replies. Load their roots so that each
+  // thread has a link. A failed page must not start a tight retry loop.
+  const lastRootPage = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inRoom || !hasEarlierMessages || isLoadingEarlier || isConversationLoading) return;
+    const cursor = currentMessages[0]?.id;
+    if (!cursor || lastRootPage.current === cursor) return;
+    const ids = new Set(currentMessages.map((message) => message.id));
+    if (
+      currentMessages.some((message) => message.reply_to && !ids.has(message.reply_to.message_id))
+    ) {
+      lastRootPage.current = cursor;
+      void loadEarlierMessages();
+    }
+  }, [
+    inRoom,
+    currentMessages,
+    hasEarlierMessages,
+    isLoadingEarlier,
+    isConversationLoading,
+    loadEarlierMessages,
+  ]);
 
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
@@ -555,6 +592,8 @@ export function ChatContainer({
     setModelProfile,
     setApprovalMode,
     pendingApproval,
+    roomDecisions,
+    roomWaiting,
     mayRememberApproval,
     sendResumeDecisions,
     pendingQuestions,
@@ -577,6 +616,10 @@ export function ChatContainer({
     testing,
     workspaceTarget: executionTarget,
     page,
+    inRoom,
+    // A room is in nobody's chat list, so no listing calls it unread: a
+    // teammate's message landing in the open room is read as it lands.
+    onRoomMessageHeard: markRead,
   });
   // Only installed clients have a sealed outbox. In a tab, reloading
   // otherwise loses follow-ups that are waiting for an answer.
@@ -587,6 +630,8 @@ export function ChatContainer({
   });
   // An agent that works on this computer is sent to with the folder this chat or
   // the agent was given; with none, it asks when it needs the files.
+  // A room's post to its people reaches no model; one asking an agent does.
+  const askInRoom = useAiConsentGuard(sendChatMessage);
   const sendMessage = useAiConsentGuard(
     useLocalAccessGate(sendChatMessage, selectedAgent, {
       selectedAgentId,
@@ -752,6 +797,7 @@ export function ChatContainer({
     conversationId: currentConversationId,
     messages,
     sentTurnId,
+    anchorSent: !inRoom,
     empty: messages.length === 0 && callPhase === "idle",
     scroller: scrollContainerRef,
     content: transcriptRef,
@@ -838,10 +884,21 @@ export function ChatContainer({
   // A ref, not state: releasing it is a send, not something to render.
   const held = useRef<Parameters<typeof sendMessage> | null>(null);
   const send = useCallback(
-    (content: string, fileIds?: string[], files?: ChatMessageFile[], mentions?: Mentionable[]) => {
+    (
+      content: string,
+      fileIds?: string[],
+      files?: ChatMessageFile[],
+      mentions?: Mentionable[],
+      thread?: RoomThread,
+    ) => {
       // Typing on after a call: its summary has said its piece, and would otherwise
       // sit under the new turn.
       dismissCall();
+      if (inRoom) {
+        const post = askedAgent(mentions, thread) === undefined ? sendChatMessage : askInRoom;
+        post(content, undefined, undefined, mentions, undefined, thread);
+        return;
+      }
       // An agent brought in with `@` answers this message and the ones after it,
       // as if picked: the frame is built from the picker when it goes out.
       const named = mentions?.find((mention) => mention.kind === "participant");
@@ -857,6 +914,9 @@ export function ChatContainer({
       else sendMessage(content, fileIds, files, mentions);
     },
     [
+      inRoom,
+      sendChatMessage,
+      askInRoom,
       sendMessage,
       holdSending,
       dismissCall,
@@ -1032,6 +1092,7 @@ export function ChatContainer({
         }
         isArchived={isArchived}
         ownConversation={ownsOpenConversation ? openConversation : null}
+        roomParticipants={openConversation?.agents}
         readOnly={readOnly}
         viewOnly={viewOnly}
         accessState={
@@ -1043,9 +1104,13 @@ export function ChatContainer({
                 ? "routine"
                 : undefined
         }
+        inRoom={inRoom}
+        linkedMessageId={linkedMessageId}
         onRetryAccess={access.retry}
         sendMessage={send}
+        // A room's message needs no agent: one sent without one is for its people.
         missingRecipient={
+          !inRoom &&
           !selectedWorkflow &&
           (!selectedAgentId || (!agentFixed && (!selectedAgent || !isRunnable(selectedAgent))))
         }
@@ -1060,7 +1125,7 @@ export function ChatContainer({
         // Only into the hook: nothing on screen is a share of it, unlike the
         // context gauge the model switch has to move.
         onApprovalModeChange={setApprovalMode}
-        onRegenerate={readOnly || otherMembersFile ? undefined : handleRegenerate}
+        onRegenerate={readOnly || inRoom || otherMembersFile ? undefined : handleRegenerate}
         onFork={canForkOpenConversation && accessKnown ? handleFork : undefined}
         forkingMessageId={forkingMessageId}
         forkedFrom={openConversation?.forked_from ?? null}
@@ -1082,6 +1147,8 @@ export function ChatContainer({
         onJumpToLatest={jumpToLatest}
         sentTurnSpacerRef={sentTurnSpacerRef}
         pendingApproval={pendingApproval}
+        roomDecisions={roomDecisions}
+        roomWaiting={roomWaiting}
         onResumeDecisions={sendResumeDecisions}
         mayRememberApproval={mayRememberApproval}
         pendingQuestions={pendingQuestions}
@@ -1192,9 +1259,14 @@ interface ChatUIProps {
   isArchived?: boolean;
   /** The open conversation when it is the reader's own: its actions are offered beside the chat. */
   ownConversation?: Conversation | null;
+  roomParticipants?: Conversation["agents"];
   viewOnly?: boolean;
   readOnly: boolean;
   accessState?: "checking" | "error" | "routine";
+  /** A room: people write to each other, so nothing about an agent is offered (#3902). */
+  inRoom?: boolean;
+  /** The message a link names (`?message=`); in a room, a reply opens its thread. */
+  linkedMessageId?: string | null;
   onRetryAccess: () => void;
   missingRecipient: boolean;
   sendMessage: (
@@ -1202,6 +1274,8 @@ interface ChatUIProps {
     fileIds?: string[],
     files?: import("@/types").ChatMessageFile[],
     mentions?: Mentionable[],
+    /** The room's thread it is written in, from the thread's own composer. */
+    thread?: RoomThread,
   ) => void;
   onModelProfileChange?: (profileId: string | null) => void;
   onApprovalModeChange?: (mode: import("./chat-controls").ApprovalMode) => void;
@@ -1234,7 +1308,15 @@ interface ChatUIProps {
   onJumpToLatest?: () => void;
   sentTurnSpacerRef: React.RefObject<HTMLDivElement | null>;
   pendingApproval?: PendingApproval | null;
-  onResumeDecisions?: (decisions: Decision[], requests?: ActionRequest[]) => void;
+  /** A room's answered calls by run, and who answered them. */
+  roomDecisions?: Record<string, Record<string, RoomDecision>>;
+  /** A room's calls waiting on somebody else, by run, shown with no answer in them. */
+  roomWaiting?: Record<string, PendingApproval>;
+  onResumeDecisions?: (
+    decisions: Decision[],
+    requests?: ActionRequest[],
+    roomRunId?: string,
+  ) => void;
   mayRememberApproval?: boolean;
   pendingQuestions?: AskUserQuestion[] | null;
   submittingQuestions?: boolean;
@@ -1307,9 +1389,12 @@ function ChatUIContent({
   isLoadingConversation,
   isArchived,
   ownConversation = null,
+  roomParticipants,
   viewOnly = false,
   readOnly,
   accessState,
+  inRoom = false,
+  linkedMessageId = null,
   onRetryAccess,
   missingRecipient,
   sendMessage,
@@ -1338,6 +1423,8 @@ function ChatUIContent({
   onJumpToLatest,
   sentTurnSpacerRef,
   pendingApproval,
+  roomDecisions,
+  roomWaiting,
   onResumeDecisions,
   mayRememberApproval,
   pendingQuestions,
@@ -1448,9 +1535,106 @@ function ChatUIContent({
   // Offered by `@` only while the chat can still choose its project, as the `+` is.
   const projectMentions = useProjectMentions(!agentFixed && conversationId === null);
   // Teammates, whom a message can be for (#3746); a Builder test is nobody's to read.
-  const peopleMentions = usePeopleMentions(conversationId, !testingDraft);
+  const [mainPalette, setMainPalette] = useState(false);
+  const [threadPalette, setThreadPalette] = useState(false);
+  const peopleMentions = usePeopleMentions(
+    conversationId,
+    !testingDraft && can(Perm.membersView) && (mainPalette || threadPalette),
+  );
   // Other agents `@` can bring into the chat: each answers as itself when named.
-  const participants = useChatParticipants(!agentFixed && !testingDraft);
+  const participants = useChatParticipants(!agentFixed && !testingDraft, inRoom);
+  // A room's replies are read in their thread, opened beside the room (#3902).
+  const { user: authUser } = useAuthStore();
+  const draftScope = [authUser?.id, activeOrgId, conversationId].join(":");
+  const [threadDrafts, setThreadDrafts] = useState<{
+    scope: string;
+    byRoot: Record<string, ThreadDraft>;
+  }>({ scope: draftScope, byRoot: {} });
+  const [openThread, setOpenThread] = useState<{
+    conversationId: string | null;
+    rootId: string;
+  } | null>(null);
+  if (threadDrafts.scope !== draftScope) {
+    setThreadDrafts({ scope: draftScope, byRoot: {} });
+    setOpenThread(null);
+  }
+  const presentIds = useMemo(() => new Set(present.map((person) => person.user_id)), [present]);
+  // In a room a decision is read under the agent's message that asked for it, by
+  // everybody there, rather than over the composer of whoever happens to look.
+  const roomApproval = useCallback(
+    (runId: string) =>
+      onResumeDecisions ? (
+        <RoomApproval
+          approval={
+            pendingApproval?.runId === runId ? pendingApproval : (roomWaiting?.[runId] ?? null)
+          }
+          decisions={roomDecisions?.[runId]}
+          onDecisions={(decisions, requests) => onResumeDecisions(decisions, requests, runId)}
+          mayRemember={mayRememberApproval}
+          disabled={readOnly || !isConnected || isStopping}
+        />
+      ) : null,
+    [
+      pendingApproval,
+      roomDecisions,
+      roomWaiting,
+      onResumeDecisions,
+      mayRememberApproval,
+      readOnly,
+      isConnected,
+      isStopping,
+    ],
+  );
+  const closeThread = useCallback(() => setOpenThread(null), []);
+  const questionInteraction: QuestionInteraction | null =
+    pendingQuestions?.length && onAnswerQuestions
+      ? {
+          id: questionTarget?.id ?? "question",
+          messageId:
+            questionTarget?.messageId ??
+            messages.findLast((message) => message.role === "assistant")?.id ??
+            null,
+          toolCallIds: questionTarget?.toolCallIds ?? [],
+          questions: pendingQuestions,
+          submitting: submittingQuestions,
+          disabled: readOnly || !isConnected || isStopping,
+          onAnswer: onAnswerQuestions,
+        }
+      : null;
+  const threads = useMemo(() => (inRoom ? threadsOf(messages) : null), [inRoom, messages]);
+  const threadRoots = useMemo(() => (threads ? new Set(threads.keys()) : undefined), [threads]);
+  const roomThreads = useMemo<RoomThreads | null>(() => {
+    if (!threads) return null;
+    return {
+      open: (rootId) => setOpenThread({ conversationId, rootId }),
+      replies: (messageId) => threads.get(messageId) ?? [],
+      present: presentIds,
+      approval: roomApproval,
+    };
+  }, [threads, conversationId, presentIds, roomApproval]);
+  const shownMessages = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
+  // A link to a reply - a mention's notice - names a message read in its
+  // thread, which has to be open before the link can go to it.
+  const linkedRoot = inRoom
+    ? messages.find((message) => message.id === linkedMessageId)?.replyTo?.messageId
+    : undefined;
+  const [linkedOpened, setLinkedOpened] = useState<string | undefined>(undefined);
+  if (linkedMessageId == null && linkedOpened !== undefined) setLinkedOpened(undefined);
+  if (linkedRoot !== undefined && linkedMessageId && linkedMessageId !== linkedOpened) {
+    // Once per link, during render as React adjusts state to a new prop:
+    // closing the thread afterwards keeps it closed.
+    setLinkedOpened(linkedMessageId);
+    setOpenThread({ conversationId, rootId: linkedRoot });
+  }
+  const threadRoot =
+    inRoom && openThread?.conversationId === conversationId
+      ? messages.find((message) => message.id === openThread.rootId)
+      : undefined;
+  // The room's own record - its name, what it is for, who may change it - and
+  // Add an agent's request for an `@` in the composer.
+  const { rooms } = useRooms({ enabled: inRoom });
+  const room = inRoom ? rooms.find((candidate) => candidate.id === conversationId) : undefined;
+  const [mentionRequest, setMentionRequest] = useState(0);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
   // files replace a comment the way a comment replaces them.
@@ -1559,7 +1743,7 @@ function ChatUIContent({
   const { agents: knownAgents } = useAgents({ includeArchived: true });
   // The agent this thread is addressed to, which is the one handing work out.
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
-  const { user: authUser } = useAuthStore();
+  const threadKey = draftScope + ":" + threadRoot?.id;
   const callAgent = knownAgents.find((agent) => agent.id === selectedAgentId);
   const router = useConsoleRouter();
   // A spoken turn's time until its saved message brings its own. Captions
@@ -1589,7 +1773,7 @@ function ChatUIContent({
   );
   const railEntries = useMemo(
     () =>
-      coalesceActivity(messages).map((message) => ({
+      coalesceActivity(shownMessages, threadRoots).map((message) => ({
         id: message.id,
         author:
           message.role === "user"
@@ -1613,7 +1797,7 @@ function ChatUIContent({
             ? (message.sender?.user_id ?? authUser?.id ?? message.id)
             : (message.agentId ?? message.id),
       })),
-    [messages, agentNames, authUser, t],
+    [shownMessages, threadRoots, agentNames, authUser, t],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.
@@ -1749,7 +1933,7 @@ function ChatUIContent({
             showDailyBriefing && "chat-home-timeline",
           )}
         >
-          {mainChat && !viewOnly && !accessState && (
+          {mainChat && !viewOnly && !accessState && !inRoom && (
             <div
               className="chat-floating-controls"
               data-chat-floating-controls
@@ -1763,10 +1947,19 @@ function ChatUIContent({
             barSlot &&
             !viewOnly &&
             !accessState &&
+            !inRoom &&
             createPortal(chatMenu(true), barSlot)}
           {conversationDialogs.dialogs}
           {!compact && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
+          {room && !compact && (
+            <RoomHeader
+              room={room}
+              present={present}
+              agents={roomAgents(messages, knownAgents, roomParticipants)}
+              onAddAgent={readOnly ? undefined : () => setMentionRequest((n) => n + 1)}
+            />
+          )}
           <div
             ref={bindScroller}
             data-chat-scroller
@@ -1796,7 +1989,8 @@ function ChatUIContent({
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
-              {conversationId && !compact && (
+              {/* A room's header says who is here instead. */}
+              {conversationId && !compact && !inRoom && (
                 <ChatRoomBar
                   present={present}
                   meId={authUser?.id}
@@ -1807,7 +2001,12 @@ function ChatUIContent({
                 <ConversationSkeleton />
               ) : messages.length === 0 && voice.call.phase === "idle" ? (
                 <div className={cn("flex h-full items-center", !emptyState && "chat-empty-state")}>
-                  {emptyState ? (
+                  {/* A room is people's: no greeting from an agent, and nothing to ask one. */}
+                  {inRoom ? (
+                    <p className="text-muted-foreground mx-auto text-center text-sm">
+                      {t("roomEmpty")}
+                    </p>
+                  ) : emptyState ? (
                     emptyState((picked) => sendMessage(picked))
                   ) : (
                     <ChatEmptyState
@@ -1844,32 +2043,18 @@ function ChatUIContent({
                     {forkedFrom && onOpenForkSource && (
                       <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
                     )}
-                    <QuestionInteractionContext
-                      value={
-                        pendingQuestions?.length && onAnswerQuestions
-                          ? {
-                              id: questionTarget?.id ?? "question",
-                              messageId:
-                                questionTarget?.messageId ??
-                                messages.findLast((message) => message.role === "assistant")?.id ??
-                                null,
-                              toolCallIds: questionTarget?.toolCallIds ?? [],
-                              questions: pendingQuestions,
-                              submitting: submittingQuestions,
-                              disabled: readOnly || !isConnected || isStopping,
-                              onAnswer: onAnswerQuestions,
-                            }
-                          : null
-                      }
-                    >
-                      <MessageList
-                        messages={messages}
-                        delegations={delegations}
-                        onRegenerate={onRegenerate}
-                        onFork={onFork}
-                        forkingMessageId={forkingMessageId}
-                        pins={pins}
-                      />
+                    <QuestionInteractionContext value={questionInteraction}>
+                      <RoomThreadsContext value={roomThreads}>
+                        <MessageList
+                          messages={shownMessages}
+                          threadRoots={threadRoots}
+                          delegations={delegations}
+                          onRegenerate={onRegenerate}
+                          onFork={onFork}
+                          forkingMessageId={forkingMessageId}
+                          pins={pins}
+                        />
+                      </RoomThreadsContext>
                     </QuestionInteractionContext>
                   </ConversationVisualsProvider>
                 </LiveBrowsesProvider>
@@ -1964,7 +2149,7 @@ function ChatUIContent({
             )}
           >
             {/* Floating decisions must not resize the measured dock or shift the transcript. */}
-            {pendingApproval && onResumeDecisions && (
+            {pendingApproval && onResumeDecisions && !inRoom && (
               <div
                 data-chat-approval-overlay
                 className="absolute inset-x-0 bottom-full mx-(--chat-scroll-gutter) pb-2"
@@ -1985,21 +2170,23 @@ function ChatUIContent({
             )}
             {/* Back to the newest message, floating over the transcript just
                 above the composer, round as the phone app's own chrome is. */}
-            {behindLatest && onJumpToLatest && !(pendingApproval && onResumeDecisions) && (
-              <button
-                type="button"
-                onClick={onJumpToLatest}
-                aria-label={t("jumpToLatest")}
-                title={t("jumpToLatest")}
-                data-chat-jump-latest
-                className={cn(
-                  ROUND_CHROME,
-                  "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
-                )}
-              >
-                <ArrowDown aria-hidden />
-              </button>
-            )}
+            {behindLatest &&
+              onJumpToLatest &&
+              !(pendingApproval && onResumeDecisions && !inRoom) && (
+                <button
+                  type="button"
+                  onClick={onJumpToLatest}
+                  aria-label={t("jumpToLatest")}
+                  title={t("jumpToLatest")}
+                  data-chat-jump-latest
+                  className={cn(
+                    ROUND_CHROME,
+                    "absolute bottom-full left-1/2 mb-2 size-9 -translate-x-1/2 [&_svg]:size-4",
+                  )}
+                >
+                  <ArrowDown aria-hidden />
+                </button>
+              )}
             <div data-chat-composer-region className="mx-(--chat-scroll-gutter)">
               {/* Findings sit beside the composer. */}
               {conversationId && !compact && (
@@ -2082,7 +2269,10 @@ function ChatUIContent({
                 )}
                 <PlanStrip plan={plan} live={isProcessing} />
                 {/* Right over the box the reply is written in, where a messenger says it. */}
-                <TypingIndicator people={typing} />
+                <TypingIndicator
+                  people={typing}
+                  answering={inRoom ? answering(messages, knownAgents) : undefined}
+                />
                 {/* `@container`, so the composer and the line under it change shape
                 on their own width rather than on the window's. They are not the
                 same question: at 900px with the conversation list open this box
@@ -2140,10 +2330,10 @@ function ChatUIContent({
                         }
                       />
                       <div>
-                        {!readOnly && !onCall && (
+                        {!readOnly && !onCall && !inRoom && (
                           <NextSteps steps={nextSteps} onPick={(step) => sendMessage(step)} />
                         )}
-                        {callAgent?.personal_model_key && (
+                        {callAgent?.personal_model_key && !inRoom && (
                           <PersonalModelConnection
                             key={selectedAgentId}
                             agentId={selectedAgentId}
@@ -2226,16 +2416,26 @@ function ChatUIContent({
                                 // Mentions address the agent the thread is talking to -
                                 // in a fixed window (the test panel, the Architect) the
                                 // scope's own selection holds it.
-                                agentId={delegatingAgentId}
+                                agentId={inRoom ? null : delegatingAgentId}
                                 mentionsFromDraft={testingDraft}
-                                agentName={callAgent?.name}
+                                agentName={inRoom ? undefined : callAgent?.name}
+                                placeholder={
+                                  inRoom
+                                    ? t("room.placeholder", { name: room?.name ?? "none" })
+                                    : undefined
+                                }
+                                mentionButton={inRoom}
+                                mentionRequest={mentionRequest}
+                                textOnly={inRoom}
                                 disabled={
                                   isStopping ||
                                   isLoadingConversation ||
                                   (!isConnected && !keepsOutbox) ||
                                   readOnly ||
                                   onCall ||
-                                  !!pendingApproval
+                                  // A room's call waits for whoever asked; the
+                                  // rest of the room keeps talking meanwhile.
+                                  (!!pendingApproval && !inRoom)
                                 }
                                 isProcessing={isProcessing}
                                 canStop={
@@ -2256,11 +2456,14 @@ function ChatUIContent({
                                 onTyping={onTyping}
                                 onDraftChange={setDrafting}
                                 offline={!isConnected}
-                                projects={projectMentions.items}
+                                // A room names its people and its agents: no project
+                                // and no share is reached from it (#3902).
+                                projects={inRoom ? undefined : projectMentions.items}
                                 onPickProject={projectMentions.pick}
                                 people={peopleMentions.items}
+                                onMentionOpenChange={setMainPalette}
                                 participants={participants}
-                                confirmMentions={peopleMentions.confirm}
+                                confirmMentions={inRoom ? undefined : peopleMentions.confirm}
                                 mic={mic}
                                 onListeningChange={onListeningChange}
                                 dictation={{
@@ -2273,16 +2476,18 @@ function ChatUIContent({
                                 // Who answers first and largest: it is the most
                                 // consequential choice in the composer.
                                 controlsSlot={
-                                  <>
-                                    {(mainChat || !agentFixed) && <AgentPicker />}
-                                    {!minimalComposer && (
-                                      <ChatApprovalSelector
-                                        askAllLocked={askAllLocked}
-                                        onChange={onApprovalModeChange}
-                                        disabled={isProcessing || readOnly}
-                                      />
-                                    )}
-                                  </>
+                                  inRoom ? undefined : (
+                                    <>
+                                      {(mainChat || !agentFixed) && <AgentPicker />}
+                                      {!minimalComposer && (
+                                        <ChatApprovalSelector
+                                          askAllLocked={askAllLocked}
+                                          onChange={onApprovalModeChange}
+                                          disabled={isProcessing || readOnly}
+                                        />
+                                      )}
+                                    </>
+                                  )
                                 }
                                 onProject={
                                   agentFixed || conversationId
@@ -2297,9 +2502,9 @@ function ChatUIContent({
                                 }
                                 // A phone's row keeps +, the agent, the microphone and
                                 // send; these move into its `+` sheet as rows.
-                                call={menuCall}
+                                call={inRoom ? undefined : menuCall}
                                 phoneRows={
-                                  minimalComposer ? undefined : (
+                                  minimalComposer || inRoom ? undefined : (
                                     <>
                                       {!agentFixed && !mainChat && (
                                         <ActionSheetRow icon={Bot} label={t("rail.agent")}>
@@ -2350,7 +2555,7 @@ function ChatUIContent({
                                   )
                                 }
                                 actionsSlot={
-                                  mainChat ? (
+                                  inRoom ? undefined : mainChat ? (
                                     <>
                                       {/* Always in sight, a phone's row included: how much
                                     the agent asks before it acts is the one setting a
@@ -2423,13 +2628,15 @@ function ChatUIContent({
                                   )
                                 }
                                 primaryRing={
-                                  mainChat ? <UsageRing readings={usageReadings} /> : undefined
+                                  mainChat && !inRoom ? (
+                                    <UsageRing readings={usageReadings} />
+                                  ) : undefined
                                 }
                                 // Not during a call: the box is closed then, Send with it.
                                 // Nor while readiness loads, when the button draws
                                 // nothing and the slot would leave no Send at all.
                                 idleSlot={
-                                  !onCall && (mainChat ? callReady : callShown)
+                                  !onCall && !inRoom && (mainChat ? callReady : callShown)
                                     ? callButton
                                     : undefined
                                 }
@@ -2485,6 +2692,48 @@ function ChatUIContent({
       </div>
       {/* Docked panels must be direct children of the chat row: both the percentage
           width and pointer resize measure that parent. Embedded Files stays contained. */}
+      {roomThreads && threadRoot && (
+        <QuestionInteractionContext value={questionInteraction}>
+          <RoomThreadPanel
+            key={threadKey}
+            root={threadRoot}
+            replies={roomThreads.replies(threadRoot.id)}
+            contained={compact}
+            present={presentIds}
+            approval={roomApproval}
+            onClose={closeThread}
+            composer={
+              <ChatInput
+                onSend={(content, _fileIds, _files, mentions) =>
+                  sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot))
+                }
+                textOnly
+                mentionButton
+                undoScope={threadKey}
+                threadDraft={threadDrafts.byRoot[threadRoot.id]}
+                onThreadClose={(draft) =>
+                  setThreadDrafts((saved) => {
+                    if (saved.scope !== draftScope || (!draft.text && !saved.byRoot[threadRoot.id]))
+                      return saved;
+                    const { [threadRoot.id]: _previous, ...rest } = saved.byRoot;
+                    return {
+                      scope: draftScope,
+                      byRoot: draft.text ? { ...rest, [threadRoot.id]: draft } : rest,
+                    };
+                  })
+                }
+                placeholder={t("thread.placeholder")}
+                disabled={isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly}
+                onTyping={onTyping}
+                offline={!isConnected}
+                people={peopleMentions.items}
+                onMentionOpenChange={setThreadPalette}
+                participants={participants}
+              />
+            }
+          />
+        </QuestionInteractionContext>
+      )}
       <SourcesPanel contained={compact} conversationId={conversationId} />
     </div>
   );

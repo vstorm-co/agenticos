@@ -59,6 +59,7 @@ from app.repositories import (
     agent_repo,
     agent_trigger_repo,
     chat_file_repo,
+    conversation_member_repo,
     conversation_repo,
     conversation_share_repo,
     message_rating_repo,
@@ -108,6 +109,7 @@ from app.services.message_history import (
     without_stored_standing_instructions,
 )
 from app.services.reaction_groups import reactions_by_message
+from app.services.room import thread_root
 from app.services.tool_visibility import view_tool_calls
 
 logger = logging.getLogger(__name__)
@@ -560,6 +562,7 @@ class ConversationService:
         public_transcript_only: bool = False,
         answering_agent_id: UUID | None = None,
         include_transcript_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
         """The thread as the model should read it, summary included.
 
@@ -579,6 +582,11 @@ class ConversationService:
         `answering_agent_id` is the agent about to answer. In a chat several
         agents take part in, what the others said reads as theirs, by name, rather
         than as this agent's own earlier answers - see `_voices`.
+
+        `thread_root_id` is the first message of the room's thread the turn is
+        asked in. A room is read one line at a time: its own messages, or a
+        thread and the room before it, never another thread (#3902). Ignored
+        outside a room.
         """
         conversation = await conversation_repo.get_conversation_by_id(
             self.db, conversation_id, include_summary=True, fresh=True
@@ -600,6 +608,7 @@ class ConversationService:
                 conversation,
                 answering_agent_id,
                 include_tools=include_transcript_tools and not public_transcript_only,
+                thread_root_id=thread_root_id,
             )
         try:
             checkpoint = HistoryCheckpoint.model_validate(summary)
@@ -689,6 +698,8 @@ class ConversationService:
 
     async def _has_shared_history(self, conversation: Conversation) -> bool:
         """A shared participant may replay visible turns, never another person's hidden tools."""
+        if getattr(conversation, "kind", "chat") == "room":
+            return True
         if conversation.project_id is not None or await conversation_share_repo.has_edit_share(
             self.db, conversation.id, organization_id=conversation.organization_id
         ):
@@ -734,9 +745,19 @@ class ConversationService:
         answering_agent_id: UUID | None = None,
         *,
         include_tools: bool = False,
+        thread_root_id: UUID | None = None,
     ) -> ModelHistory:
-        """The recent window, which is what every surface read before #49."""
-        rows = await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        """The recent window, which is what every surface read before #49.
+
+        In a room, the window of the line the turn is asked in - see `model_history`.
+        """
+        rows = (
+            await conversation_repo.get_recent_room_messages(
+                self.db, conversation_id, thread_root_id=thread_root_id, limit=limit
+            )
+            if getattr(conversation, "kind", "chat") == "room"
+            else await conversation_repo.get_recent_messages(self.db, conversation_id, limit=limit)
+        )
         spoken = await self._spoken(rows, conversation)
         voices = await self._voices(
             rows, conversation, answering_agent_id, include_tool_details=include_tools
@@ -934,8 +955,18 @@ class ConversationService:
         turn says who said it; and a turn that replies to an earlier message
         quotes it, so "yes, do that" reaches the model with what it says yes to.
         One query for the quoted messages outside the window, one for the names.
+
+        A room's reply is not quoted: it reads in its thread, which is the
+        window the model is given (`get_recent_room_messages`), so the quote
+        would repeat the thread's first message above every reply in it.
         """
         owner = conversation.user_id if conversation is not None else None
+        quotes = getattr(conversation, "kind", "chat") != "room"
+        answers = {
+            row.id: row.reply_to_message_id
+            for row in rows
+            if quotes and row.role == "user" and row.reply_to_message_id is not None
+        }
         label_authors = getattr(conversation, "project_id", None) is not None or any(
             row.role == "user" and row.author_user_id is not None and row.author_user_id != owner
             for row in rows
@@ -943,19 +974,14 @@ class ConversationService:
         turns = [
             row
             for row in rows
-            if row.role == "user"
-            and (row.reply_to_message_id is not None or (label_authors and row.author_user_id))
+            if row.role == "user" and (row.id in answers or (label_authors and row.author_user_id))
         ]
         if not turns:
             return {}
         quoted = {row.id: row for row in rows}
         quoted |= await conversation_repo.messages_by_id(
             self.db,
-            {
-                row.reply_to_message_id
-                for row in turns
-                if row.reply_to_message_id is not None and row.reply_to_message_id not in quoted
-            },
+            {target for target in answers.values() if target not in quoted},
         )
         people = await conversation_repo.users_by_id(
             self.db,
@@ -964,8 +990,8 @@ class ConversationService:
                 for row in turns
                 for author in (
                     row.author_user_id,
-                    getattr(quoted.get(row.reply_to_message_id), "author_user_id", None)
-                    if row.reply_to_message_id is not None
+                    getattr(quoted.get(answers[row.id]), "author_user_id", None)
+                    if row.id in answers
                     else None,
                 )
                 if author is not None
@@ -974,9 +1000,7 @@ class ConversationService:
         spoken: dict[UUID, str] = {}
         for row in turns:
             text = _said(row)
-            answered = (
-                quoted.get(row.reply_to_message_id) if row.reply_to_message_id is not None else None
-            )
+            answered = quoted.get(answers[row.id]) if row.id in answers else None
             if answered is not None:
                 text = (
                     f'(In reply to {_whose(answered, people)}: "{_excerpt(_said(answered))}")'
@@ -1259,9 +1283,18 @@ class ConversationService:
             if any(row.project_id is not None for row in rows)
             else set()
         )
+        rooms = await conversation_member_repo.roles_of(
+            self.db,
+            user_id=ctx.user_id,
+            conversation_ids=[row.id for row in rows if row.kind == "room"],
+        )
         visible: set[UUID] = set()
         remaining: list[Conversation] = []
         for row in rows:
+            if row.kind == "room":
+                if row.id in rooms:
+                    visible.add(row.id)
+                continue
             if row.origin == "workflow":
                 continue
             if row.project_id is not None:
@@ -1337,7 +1370,13 @@ class ConversationService:
         starter as much as anybody. Ownership answered first, so a member who
         lost the project kept reading the chats they had started in it, and
         through them its files; the project as it stands decides, for everyone.
+
+        **A room is read by its members alone** (#3902), open or private, and
+        before any other way in: it has no owner, share or project to consult,
+        and an open room is one anybody may join, not one anybody may read.
         """
+        if getattr(conversation, "kind", "chat") == "room":
+            return await self._in_room(conversation, user_id)
         if conversation.origin == "workflow":
             return False
         if getattr(conversation, "project_id", None) is not None:
@@ -1354,6 +1393,15 @@ class ConversationService:
         ):
             return True
         return await self._may_read_trigger_log(conversation, ctx)
+
+    async def _in_room(self, conversation: Conversation, user_id: UUID) -> bool:
+        """Whether this person is a member of this room."""
+        return (
+            await conversation_member_repo.get(
+                self.db, conversation_id=conversation.id, user_id=user_id
+            )
+            is not None
+        )
 
     async def _member_ctx(
         self, organization_id: UUID, user_id: UUID, *, live: bool = False
@@ -1550,6 +1598,14 @@ class ConversationService:
         """
         if conversation.origin in ("workflow", "routine"):
             return False
+        if getattr(conversation, "kind", "chat") == "room":
+            # A member asking an agent adds a turn, the one write a room's members
+            # share (#3902), while it is not archived. Everything else is nobody's
+            # through these routes: a room is renamed, archived and deleted through
+            # `RoomService`, which knows its owners and its name's uniqueness.
+            return (
+                turn and not conversation.is_archived and await self._in_room(conversation, user_id)
+            )
 
         owner = getattr(conversation, "user_id", None)
         if getattr(conversation, "project_id", None) is not None:
@@ -1628,15 +1684,19 @@ class ConversationService:
         A project chat's console turn naming nobody is one whose writer's
         account has since gone - every earlier one was given its owner by
         `0141_message_author_user.py` - and says so, rather than reading as the reader's own
-        "You" or as whoever started the thread.
+        "You" or as whoever started the thread. A room's turns are all
+        somebody's and none is an owner's (#3902), so the same holds there.
         """
-        in_project = getattr(conversation, "project_id", None) is not None
+        several_people = (
+            getattr(conversation, "project_id", None) is not None
+            or getattr(conversation, "kind", "chat") == "room"
+        )
         authored = []
         for msg in messages:
             author_id = getattr(msg, "author_user_id", None)
             if author_id is not None:
                 authored.append((msg, author_id))
-            elif in_project and _a_persons_turn(msg):
+            elif several_people and _a_persons_turn(msg):
                 msg.sender_gone = True  # ty: ignore[missing-attribute]
         if not authored:
             return
@@ -2802,6 +2862,7 @@ class ConversationService:
         organization_id: UUID,
         user_id: UUID | None = None,
         run_id: UUID | None = None,
+        agent_turn: bool = False,
     ) -> Message:
         """Append one message into a conversation in `organization_id`.
 
@@ -2846,6 +2907,17 @@ class ConversationService:
                 message="Conversation is archived",
                 details={"conversation_id": str(conversation_id)},
             )
+        if (
+            user_id is not None
+            and not agent_turn
+            and getattr(conversation, "kind", "chat") == "room"
+        ):
+            # Room messages need their own delivery, mention and reply checks.
+            # Only the agent runner persists its prompt through this path.
+            raise BadRequestError(
+                message="Post messages through the room",
+                details={"conversation_id": str(conversation_id)},
+            )
         if user_id is not None and data.role != "user" and conversation.project_id is not None:
             # A project's chat is read by the whole project, and the model reads
             # it back as its own words: an agent's turn written by a person would
@@ -2864,6 +2936,8 @@ class ConversationService:
                 raise refused_field(
                     "reply_to_message_id", "Reply to a message in this conversation"
                 )
+            if getattr(conversation, "kind", "chat") == "room":
+                data = data.model_copy(update={"reply_to_message_id": thread_root(answered)})
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=conversation_id,

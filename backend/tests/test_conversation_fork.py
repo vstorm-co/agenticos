@@ -34,6 +34,7 @@ def _conversation(
         organization_id=ORG_ID,
         project_id=project_id,
         title="Source",
+        kind="chat",
         origin=None,
         plan_items=None,
         forked_from_conversation_id=forked_from,

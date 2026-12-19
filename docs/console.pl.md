@@ -1,5 +1,5 @@
 ---
-source_sha: "e2be1966f638"
+source_sha: "f5a49d43b90e"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1272,6 +1272,28 @@ Zanim wiadomość wyjdzie, konsola sprawdza, kto może otworzyć czat. Jeśli kt
 
 Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się przez projekt, więc osoby spoza projektu można tylko wymienić. Jeśli udostępnienie nie powiedzie się po wysłaniu, ostrzeżenie wymienia osoby, które nie dostały powiadomienia.
 
+### Kto jest osiągalny { #presence }
+
+Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować. Zielona oznacza **Dostępność**: osoba ma otwartą konsolę. Ciemna kropka oznacza **Skupienie**, a pusty szary pierścień **Nieobecność**; oba ustawia sama osoba, z godziną końca, i trwają do tej godziny, także gdy osoba jest offline. Brak kropki oznacza **Offline**: nikt nie widział jej konsoli od pięciu minut. Czytnik ekranu odczytuje stan, godzinę jego końca i linijkę tekstu osoby.
+
+Kropka pojawia się przy twarzach na górze wspólnego czatu, na twarzy autora wiadomości, w menu `@`, przy czatach projektu, przy rekordzie tabeli zapisanym przez osobę, na twarzy w karcie osoby i na Twojej własnej twarzy u dołu paska bocznego. W menu `@` osoby dostępne są na początku. Przyjście albo zmiana statusu widać od razu; przejście w offline w ciągu minuty. Agenci zachowują kropkę opisaną w [Twoi agenci w pasku bocznym](#agents-sidebar).
+
+Widżet **Kto jest osiągalny** na dashboardzie, dla członków, którzy mogą widzieć członków organizacji, liczy, kto jest teraz dostępny, dzieli pozostałych na spotkanie, Skupienie, Nieobecność i offline oraz pokazuje twarze dostępnych osób. Ciebie nie liczy.
+
+Własny status ustawisz w **Status** w menu konta u dołu paska bocznego. **Skupienie na godzinę** i **Nieobecność do jutra** do dziewiątej rano ustawia jedno kliknięcie, według Twojego zegara. **Własny…** otwiera okno, w którym wybierasz Skupienie albo Nieobecność, godzinę końca w swojej strefie czasowej i linijkę tekstu, np. „Wracam o 15”.
+
+Skupienie trwa najwyżej 24 godziny, a Nieobecność najwyżej 30 dni. Gdy trwa Twoje Skupienie, powiadomienie push o tym, że ktoś Cię wspomniał, nadal przychodzi, ale bez dźwięku i wibracji; pozostałe powiadomienia push się nie zmieniają. **Wyczyść status** usuwa status przed jego końcem. Status należy do organizacji, którą masz otwartą, a pozycja w menu pokazuje ten, który teraz widzą inni.
+
+Udostępnianie jest domyślnie wyłączone. W menu **Status** włącz **Pokazuj spotkania z mojego kalendarza**. Ustawienie dotyczy wszystkich Twoich organizacji. Zajętość z danego kalendarza widzą tylko osoby w organizacji, w której go podłączono.
+
+Czerwona kropka oznacza **Na spotkaniu**: kalendarz Google lub Microsoft podłączony jako Twoje konto w **Integracje** ([Integracje](integrations.md)) mówi, że jesteś zajęty, a inni widzą, do kiedy. Nigdy nie widzą tytułu spotkania, miejsca ani zaproszonych osób. Konsola pyta ten kalendarz mniej więcej co pięć minut, więc spotkanie pojawia się najpóźniej pięć minut po rozpoczęciu. Status ustawiony ręcznie ma pierwszeństwo przed spotkaniem, a spotkanie przed Dostępnością.
+
+Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można się z nią skontaktować, rolę w organizacji, stanowisko, godzinę tam, gdzie jest, i do pięciu projektów, w których oboje pracujecie, z liczbą pozostałych. Projekt jest na liście tylko wtedy, gdy sam możesz go otworzyć.
+
+Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
+
+Tabela i otwarty rekord pokazują twarze współpracowników, którzy mają je otwarte, w jednej linii nad rekordami; rekord otwarty jako osobna strona pokazuje je pod swoim tytułem. Osoba edytująca komórkę w siatce jest podana pierwsza, razem z kolumną, na przykład *Anna edytuje komórkę Due at*. Widzą to tylko członkowie, którzy mogą otworzyć tabelę, a klucz API ani się nie pojawia, ani nie widzi, kto tam jest. Osoba znika, gdy opuści tabelę, albo około 45 sekund po tym, jak jej konsola przestanie zgłaszać, że nadal na niej jest.
+
 ### Status i tablica czatów { #chat-board }
 
 Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz go w **Status** w menu czatu na liście albo w akcjach otwartej rozmowy. Status należy do czatu, nie do ciebie: każdy, kto może go otworzyć, widzi ten sam. Zmienić go może właściciel i osoby, którym czat udostępniono do edycji; ktoś z dostępem tylko do podglądu widzi status, ale go nie zmieni. **Bez statusu** go czyści.
@@ -1279,6 +1301,30 @@ Czat może mieć status: **Do zrobienia**, **W toku** lub **Gotowe**. Ustawisz g
 Znak statusu stoi przed tytułem czatu na liście. Gotowe czaty opuszczają pasma dat i trafiają do zwiniętego pasma **Gotowe** na dole listy, więc skończona praca da się znaleźć, a nie zasłania tego, co otwarte. Nieprzeczytane, ulubione i projektowe czaty zostają w swoich pasmach. Płaska lista nie ma pasm, więc gotowy czat zostaje tam na swoim miejscu. Żeby zobaczyć jeden status, wybierz go w **Status** w **Filtruj i sortuj**; **Bez statusu** pokazuje czaty, którym nikt go nie nadał. Pasmo **Udostępnione Tobie** znika, gdy filtr statusu jest włączony.
 
 Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy status i jedną na czaty bez statusu, z twoimi czatami i tymi udostępnionymi tobie, od najnowszych. Przeciągnij kartę do innej kolumny, żeby zmienić status, albo użyj **Przenieś do** w menu karty z klawiatury. Czat udostępniony tobie do podglądu otworzysz z tablicy, ale go nie przeniesiesz. Każda kolumna pokazuje 100 najnowszych czatów i podaje, ile ma ich w sumie; zarchiwizowane czaty są pominięte.
+
+### Pokoje { #rooms }
+
+Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** stoi na liście czatów pod twoimi agentami i pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny.
+
+- **Nowy pokój** otwiera pokój. Nadaj mu nazwę, opcjonalny opis i wybierz, kto może go znaleźć: pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
+- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera.
+- Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
+
+Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację albo usuwa swoje konto, opuszcza też jej pokoje.
+
+Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
+
+Każda wiadomość stoi po lewej pod imieniem autora i godziną, twoja też, a imię agenta ma oznaczenie **agent**. Kropka przy twarzy, w nagłówku i przy wiadomościach, oznacza osobę, która ma teraz otwarty pokój. Nad polem wiadomości linia mówi, kto pisze i który agent odpowiada.
+
+Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich członków i odpowiada na nią agent tylko wtedy, gdy ktoś go wskaże. Wskazanie członka przez `@` powiadamia go przez [dzwonek](#the-bell). Osoba spoza pokoju zostaje tylko wymieniona: nie dostaje powiadomienia, a pokój nie jest jej udostępniany.
+
+Wskazanie agenta przez `@` zadaje mu pytanie. Możesz wskazać każdego agenta, z którego korzystasz, a wszyscy w pokoju czytają jego odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany. Każda zmiana, którą chciałby wprowadzić na platformie, czeka na twoje zatwierdzenie, a jego workspace istnieje tylko na czas tej jednej odpowiedzi.
+
+Gdy agent zapytany w pokoju czeka na [zatwierdzenie](governance.md#approvals), wywołanie, które chce wykonać, pojawia się pod jego wiadomością dla wszystkich w pokoju. Kto może na nie odpowiedzieć, się nie zmienia: zmiana na platformie czeka na osobę, która zapytała agenta, a każde inne wywołanie na kogoś, kto może rozstrzygać zatwierdzenia. Pozostali widzą wywołanie i to, na kogo czeka, bez przycisków. Gdy ktoś odpowie, wszyscy w pokoju od razu widzą, że wywołanie zatwierdzono albo odrzucono i kto to zrobił, a agent odpowiada dalej tam, gdzie go zapytano: w pokoju albo w wątku.
+
+**Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
+
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Wiadomość w pokoju to sam tekst, bez załączników. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
 
 ## Aktywność { #activity }
 

@@ -340,6 +340,7 @@ from app.core.exceptions import (
     RunFailedError,
 )
 from app.core.logfire_setup import tracing_person
+from app.core.memory_keys import room_owner_key
 from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import scrubbed
 from app.core.secret_kinds import ApiKeySecret, StorableSecret
@@ -361,7 +362,7 @@ from app.db.models.agent_run import (
     winning_partial_reason,
 )
 from app.db.models.chat_file import ChatFile
-from app.db.models.conversation import Message, ToolCall
+from app.db.models.conversation import Conversation, Message, ToolCall
 from app.db.models.credential import ModelProfile
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.knowledge_base import KnowledgeBase
@@ -396,7 +397,12 @@ from app.repositories.agent_run import AgentSpendRow, RunFilters
 from app.repositories.voice_call import VoiceChain
 from app.schemas.agent import ParkedCall, ParkedQuestion
 from app.schemas.agent_run import ChatAskerRead, RunOriginRead
-from app.schemas.conversation import HistoryCheckpointFrontier, HistoryProvenance, MessageRead
+from app.schemas.conversation import (
+    ChatPerson,
+    HistoryCheckpointFrontier,
+    HistoryProvenance,
+    MessageRead,
+)
 from app.schemas.organization import OrganizationTextToSpeech
 from app.schemas.project_context import ProjectExecutionTarget
 from app.schemas.run_manifest import ManifestRequest
@@ -412,16 +418,14 @@ from app.services.agent_registry import (
     models_a_run_reaches,
 )
 from app.services.api_key import ApiKeyService, mint_for_run
-from app.services.approvals import (
-    ApprovalService,
+from app.services.approval_policy import (
     answers_for,
     described_for,
     may_approve,
     may_decide,
-    run_redacts_question_secrets,
     runs_as_its_person,
-    withhold,
 )
+from app.services.approvals import ApprovalService, run_redacts_question_secrets, withhold
 from app.services.attachment_reading import turn_files
 from app.services.attachments import (
     UPLOAD_DIR,
@@ -507,6 +511,7 @@ from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
 from app.services.reaction_groups import reactions_by_message
+from app.services.room import RoomService
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
@@ -4490,6 +4495,15 @@ async def platform_name(db: AsyncSession) -> str:
     return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _is_room(conversation: Conversation | None, ctx: AuthContext) -> bool:
+    """Whether `conversation` is one of the caller's organization's rooms (#3902)."""
+    return (
+        conversation is not None
+        and conversation.organization_id == ctx.organization_id
+        and getattr(conversation, "kind", "chat") == "room"
+    )
+
+
 class AgentRunnerService:
     """Prepare, execute and account for agent runs."""
 
@@ -5414,6 +5428,16 @@ class AgentRunnerService:
         # surface - here, so a resumed run and every fresh surface are held to it.
         if surface != RunSurface.EVAL:
             refuse_system_agent(agent, action=f"a {surface.value} run")
+        # Everybody in a room reads the answer (#3902), so the run is the room's: it
+        # remembers the room rather than the person who asked, its input quotes
+        # other people - nothing of the asker's own is offered, and every platform
+        # write waits for them - and it works in a workspace of its own run, since a
+        # room keeps none for its members to share. Read on a resume too, from the
+        # conversation, so a parked run comes back as it was admitted.
+        in_room = await self._in_room(ctx, conversation_id)
+        if in_room:
+            memory_room_key = room_owner_key("web", str(conversation_id))
+            quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
         if system:
             spec = for_the_platform(spec)
@@ -5841,7 +5865,7 @@ class AgentRunnerService:
         )
         personal_mcp_user_id = (
             (owner_user_id or ctx.user_id)
-            if acts_for_sender and not subject_is_publisher_fallback
+            if acts_for_sender and not subject_is_publisher_fallback and not in_room
             else None
         )
         personal_mcp = None
@@ -5850,7 +5874,8 @@ class AgentRunnerService:
         if personal_mcp_key_id is not None:
             person = owner_user_id or ctx.user_id
             if (
-                surface is not RunSurface.API
+                in_room
+                or surface is not RunSurface.API
                 or person is None
                 or subject_is_publisher_fallback
                 or current_impersonator() is not None
@@ -6356,7 +6381,7 @@ class AgentRunnerService:
             # and must never share the agent's or caller's persistent files.
             scope_override=(
                 "run"
-                if isolation is not None
+                if isolation is not None or in_room
                 else "conversation"
                 if runs_as_agent
                 else "project"
@@ -8288,12 +8313,14 @@ class AgentRunnerService:
         return scope == "conversation" and await self._shared_for_editing(ctx, conversation_id)
 
     async def _read_by_others(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
-        """Whether people besides the person read the conversation: a chat in a
-        project, or one shared at all - a public link or a view share shows the
+        """Whether people besides the person read the conversation: a room, a chat
+        in a project, or one shared at all - a public link or a view share shows the
         next turns as surely as an edit share does."""
         if conversation_id is None:
             return False
         conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        if _is_room(conversation, ctx):
+            return True
         in_project = (
             conversation is not None
             and conversation.organization_id == ctx.organization_id
@@ -8302,6 +8329,13 @@ class AgentRunnerService:
         return in_project or await conversation_share_repo.has_reader_share(
             self.db, conversation_id, organization_id=ctx.organization_id
         )
+
+    async def _in_room(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
+        """Whether the run is asked in one of this organization's rooms (#3902)."""
+        if conversation_id is None:
+            return False
+        conversation = await conversation_repo.get_conversation_by_id(self.db, conversation_id)
+        return _is_room(conversation, ctx)
 
     async def _shared_for_editing(self, ctx: AuthContext, conversation_id: UUID | None) -> bool:
         """Whether somebody the conversation is shared with may write in it."""
@@ -9704,18 +9738,26 @@ class AgentRunnerService:
         was parked before that map was stored, which is a step a surface cannot mark
         rather than a call it cannot decide.
 
-        Each row says whether this caller may decide and approve it. Read
-        `for_decision` - the rows offered to be decided, apart from the run that
-        produced them - it needs `approvals:decide` or the run's own person signed
-        in as themselves.
+        Each row says whether this caller may decide and approve it, and whose
+        answer it waits for when only one person's will do. Read `for_decision` -
+        the rows offered to be decided, apart from the run that produced them - it
+        needs `approvals:decide`, the run's own person signed in as themselves, or a
+        member of the room the run answers in (#3902): everybody there reads the
+        agent's answer, so they read what it waits on, without the means to decide.
 
         Raises:
-            AuthorizationError: Read `for_decision` by a caller who is neither.
+            AuthorizationError: Read `for_decision` by a caller who is none of these.
         """
         if (
             for_decision
             and not PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
             and not answers_for(ctx, run.user_id)
+            and not (
+                run.conversation_id is not None
+                and await RoomService(self.db).has_member(
+                    ctx.organization_id, run.conversation_id, ctx.subject_id
+                )
+            )
         ):
             raise AuthorizationError(
                 message="Reading what a run waits on needs approvals:decide",
@@ -9729,6 +9771,8 @@ class AgentRunnerService:
         state = run.paused_state or {}
         by_approval = state.get("tool_call_ids", {}) if isinstance(state, dict) else {}
         reader = ApprovalService(self.db)
+        # Read once, and only when a call waits for the run's own person by name.
+        waits_for: ChatPerson | None = None
         parked: list[ParkedCall] = []
         for approval in approvals:
             if approval.status != ApprovalStatus.PENDING.value:
@@ -9741,6 +9785,12 @@ class AgentRunnerService:
             )
             if not described_for(ctx, run.user_id, platform_call=approval.platform_call):
                 context = None
+            only_theirs = run.user_id is not None and runs_as_its_person(
+                always_asks=approval.always_asks, platform_call=approval.platform_call
+            )
+            if only_theirs and waits_for is None and run.user_id is not None:
+                person = await user_repo.get_by_id(self.db, run.user_id)
+                waits_for = None if person is None else ChatPerson.of(person)
             parked.append(
                 ParkedCall(
                     id=approval.id,
@@ -9772,6 +9822,7 @@ class AgentRunnerService:
                         person_id=run.user_id,
                         content_hidden=bool(hidden),
                     ),
+                    waits_for=waits_for if only_theirs else None,
                 )
             )
         return parked
@@ -11571,6 +11622,9 @@ class AgentRunnerService:
         so a reviewer of the run must be able to read them, and `runs:view` is
         the wider lens that authorizes it - which is exactly why the whole-thread
         read lives on this route and not on the owner-scoped conversation one.
+        A room is the exception (#3902): people talk to each other there, and
+        only its members read that. A reviewer outside the room gets the run's
+        own turns, as though `whole_conversation` were not asked.
 
         Reading a run is the organization's right rather than its starter's: a
         colleague holding `runs:view` reads a run somebody else began, which is
@@ -11620,7 +11674,7 @@ class AgentRunnerService:
             )
         if run.conversation_id is None:
             return run, [], 0
-        if whole_conversation:
+        if whole_conversation and not await self._outside_room(ctx, run.conversation_id):
             messages = await conversation_repo.get_messages_by_conversation(
                 self.db,
                 run.conversation_id,
@@ -11656,7 +11710,8 @@ class AgentRunnerService:
         somebody else's transcript and every preview answered 404. This route
         replaces ownership with the turn, and grants exactly what the transcript
         already grants - the file has to hang on a message of the run's own
-        conversation.
+        conversation. In a room the caller is not in, that narrows to a
+        message of the run itself, as the transcript does.
 
         The refusals are ordered as they are wherever a run is read: existence is
         resolved against the caller's organization first, so a run in another
@@ -11680,16 +11735,29 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        file = (
-            None
-            if run.conversation_id is None
-            else await chat_file_repo.get_in_conversation(
+        if run.conversation_id is None:
+            file = None
+        elif await self._outside_room(ctx, run.conversation_id):
+            file = await chat_file_repo.get_in_run(self.db, file_id, run_id=run.id)
+        else:
+            file = await chat_file_repo.get_in_conversation(
                 self.db, file_id, conversation_id=run.conversation_id
             )
-        )
         if file is None:
             raise NotFoundError(message="File not found", details={"file_id": str(file_id)})
         return file
+
+    async def _outside_room(self, ctx: AuthContext, conversation_id: UUID) -> bool:
+        """Whether a run's conversation is a room the caller is not in.
+
+        `runs:view` reviews a run; it does not make its reader one of the room
+        the run happened in (#3902). Outside it, a read narrows to the run's own
+        turns and files, so what people said and shared there stays with them.
+        """
+        rooms = RoomService(self.db)
+        if not await rooms.is_room(ctx.organization_id, conversation_id):
+            return False
+        return not await rooms.has_member(ctx.organization_id, conversation_id, ctx.subject_id)
 
     async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:
         """Recorded model input, with configuration visible only to configuration readers.
@@ -11715,6 +11783,9 @@ class AgentRunnerService:
         reader without view access to every dataset gets their record without
         `messages`, `transcript`, `code_runs` and `reviews`, and a platform agent's
         without its prompt too.
+
+        A run in a room the reader is not in was sent the room's history, so that
+        reader gets its record without `messages` and `transcript` either.
 
         Raises:
             NotFoundError: The run is not in the caller's organization, or
@@ -11776,6 +11847,10 @@ class AgentRunnerService:
                 created_at=manifest.created_at,
             )
         hidden = await self._case_text(ctx, run)
+        # What the model read in a room is the room's history: outside it, the
+        # reader keeps the configuration and the timings, not the talk (#3902).
+        if run.conversation_id is not None and await self._outside_room(ctx, run.conversation_id):
+            hidden = {**hidden, "messages": [], "transcript": []}
         if not hidden:
             return manifest
         return RunManifest(

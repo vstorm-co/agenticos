@@ -1,0 +1,108 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { RoomHeader } from "./room-header";
+import { COLLEAGUES, ME, member, room, wrapper } from "@/test-utils/rooms";
+import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
+import { useOrgStore } from "@/stores/org-store";
+import type { Agent } from "@/types/agents";
+
+vi.mock("@/lib/api-client", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/api-client")>("@/lib/api-client");
+  return {
+    ...actual,
+    apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  };
+});
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+const scout = { id: "a-1", slug: "scout", name: "Scout", has_avatar: false } as Agent;
+const grace = { user_id: "u-grace", name: "Grace Hopper", has_avatar: false, avatar_color: null };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  useOrgStore.setState({ activeOrgId: "o-1" });
+  useAuthStore.setState({ user: { id: ME } as never });
+  vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) => {
+    if (endpoint === "/rooms/r-launch/members") {
+      const people = [
+        member(ME, "Ada Lovelace", "owner"),
+        member("u-grace", "Grace Hopper"),
+        member("u-linus", "Linus Torvalds"),
+      ];
+      return { items: people, total: people.length };
+    }
+    if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
+    throw new Error(`unexpected GET ${endpoint}`);
+  });
+});
+
+describe("a room's header (#3902)", () => {
+  it("names the room, says what it is for, and who is in it, people and agents", async () => {
+    render(
+      <RoomHeader
+        room={room({ description: "Friday's release", member_count: 3 })}
+        present={[grace]}
+        agents={[scout]}
+        onAddAgent={vi.fn()}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByRole("heading", { name: "Launch" })).toBeVisible();
+    expect(screen.getByText("Friday's release")).toBeVisible();
+    expect(screen.getByText("3 people, 1 agent")).toBeVisible();
+    const faces = screen.getByRole("button", { name: "People in Launch" });
+    await waitFor(() => expect(faces.querySelectorAll("[data-room-face]")).toHaveLength(4));
+    // Grace has the room open; the others are in it but not here.
+    expect(faces.querySelectorAll("[data-here]")).toHaveLength(1);
+
+    await userEvent.click(faces);
+    expect(await screen.findByRole("dialog", { name: "People in Launch" })).toBeVisible();
+  });
+
+  it("starts naming an agent from Add an agent, and offers none to a reader who cannot write", async () => {
+    const onAddAgent = vi.fn();
+    const { rerender } = render(
+      <RoomHeader room={room()} present={[]} agents={[]} onAddAgent={onAddAgent} />,
+      { wrapper },
+    );
+    expect(screen.getByText("2 people")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add an agent" }));
+    expect(onAddAgent).toHaveBeenCalledOnce();
+
+    rerender(<RoomHeader room={room()} present={[]} agents={[]} />);
+    expect(screen.queryByRole("button", { name: "Add an agent" })).toBeNull();
+  });
+
+  it("offers a room's settings to its owner alone", async () => {
+    const { unmount } = render(
+      <RoomHeader
+        room={room({ my_role: "owner", visibility: "private" })}
+        present={[]}
+        agents={[]}
+      />,
+      { wrapper },
+    );
+    expect(screen.getByRole("img", { name: "Private" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    expect(await screen.findByRole("menuitem", { name: "Settings" })).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Settings" }));
+    expect(await screen.findByRole("dialog", { name: "Launch settings" })).toBeVisible();
+    unmount();
+
+    render(<RoomHeader room={room()} present={[]} agents={[]} />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "Options for Launch" }));
+    expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+
+    // A member still reaches who is in the room, and closes it again.
+    await userEvent.click(screen.getByRole("menuitem", { name: "Members" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Grace Hopper");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

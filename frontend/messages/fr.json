@@ -1855,7 +1855,8 @@
       "attachmentReadFailed": "Lecture impossible",
       "waitingForAttachments": "En attente de la lecture des pièces jointes",
       "shareLarge": "Enregistrer les gros fichiers dans {project} ? Toute personne ayant accès au projet pourra les lire.",
-      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd."
+      "containerDrop": "Les fichiers de plus de 100 Mio vont dans le conteneur sandboxd.",
+      "mention": "Mentionner quelqu’un"
     },
     "knowledgeBase": "Base de connaissances",
     "link": "Lien",
@@ -2445,8 +2446,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} est là aussi} other {# personnes sont là avec vous}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}"
+      "typing": "{count, plural, =1 {{name} écrit} other {{name} écrivent}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} répond} other {{name} répondent}}",
+      "placeholder": "{name, select, none {Écrire dans le salon} other {Écrire dans #{name}}}",
+      "waitsFor": "En attente de la réponse de {name}.",
+      "approved": "{named, select, no {Approuvé} other {Approuvé par {name}}}",
+      "rejected": "{named, select, no {Refusé} other {Refusé par {name}}}"
     },
     "rail": {
       "label": "Aller à un message",
@@ -3213,6 +3219,15 @@
       "rate": "Évaluer cette réponse",
       "wasHelpful": "Cela vous a-t-il aidé ?",
       "title": "Actions du message"
+    },
+    "sendNowNotInThread": "Une réponse dans un fil attend la réponse",
+    "roomEmpty": "Rien ici pour l'instant. Écrivez le premier message du salon.",
+    "thread": {
+      "title": "Fil",
+      "replies": "{count, plural, =1 {1 réponse} other {# réponses}}",
+      "lastReply": "dernière à {time}",
+      "close": "Fermer le fil",
+      "placeholder": "Répondre dans le fil"
     }
   },
   "common": {
@@ -3443,6 +3458,23 @@
         "title": "Intégrations",
         "unchecked": "pas encore sondé",
         "description": "Si les serveurs MCP connectés répondent toujours. Un serveur qui s’arrête discrètement retire ses outils à chaque agent qui l’utilise."
+      },
+      "reachable": {
+        "title": "Qui est joignable",
+        "description": "Qui est joignable maintenant dans l'organisation, et où sont les autres.",
+        "unit": "{count, plural, one {personne disponible maintenant} other {personnes disponibles maintenant}}",
+        "nobody": "Personne d'autre n'est disponible pour le moment.",
+        "empty": {
+          "title": "Vous seul",
+          "description": "Invitez quelqu'un pour voir qui est joignable."
+        },
+        "states": {
+          "available": "Disponible",
+          "meeting": "En réunion",
+          "focus": "Concentration",
+          "away": "Absent",
+          "offline": "Hors ligne"
+        }
       },
       "members": {
         "empty": {
@@ -4119,6 +4151,14 @@
         "empty": "Aucune source d’événements pour le moment",
         "active": "Active",
         "paused": "En pause"
+      },
+      "rooms": {
+        "title": "Salons",
+        "description": "Vos salons, avec en tête ceux où l'on vous mentionne et ceux qui ont le plus de messages non lus.",
+        "empty": {
+          "title": "Aucun salon pour l'instant",
+          "description": "Créez un salon dans le chat, ou rejoignez-y un salon ouvert."
+        }
       }
     },
     "edit": {
@@ -5909,6 +5949,10 @@
         "title": "Pas encore d’agent publié avec qui discuter",
         "body": "Le chat parle à un agent publié, et vous n’en avez pas encore. Voulez-vous en construire un d’abord ? Nous vous guiderons et vous pourrez revenir au chat ensuite. Ou passez pour explorer le chat en attendant."
       },
+      "flow-chat-room": {
+        "title": "Créer un salon",
+        "body": "Cliquez sur + à côté des salons pour nommer le salon et choisir qui peut le rejoindre. Dans un salon privé, seuls les membres invités peuvent lire la conversation."
+      },
       "flow-chat-start": {
         "title": "Démarrez une conversation",
         "body": "Choisissez Nouvelle conversation pour commencer un nouveau fil. Chacun garde son propre historique et ses paramètres. Choisissez Suivant quand vous avez regardé."
@@ -6890,6 +6934,10 @@
         "title": "Choisir votre organisation",
         "body": "Le nom affiché ici est l’organisation dans laquelle vous travaillez. Ouvrez le menu pour changer d’organisation, les gérer ou en créer une autre. Les agents, les connaissances et l’activité suivent votre sélection."
       },
+      "my-status": {
+        "title": "Votre statut",
+        "body": "Ouvrez ce menu pour passer en Concentration ou Absent jusqu’à une heure donnée, avec une courte note si vous le souhaitez. Vos collègues le voient sur votre avatar, Concentration rend les notifications de mention silencieuses, et « Afficher les réunions de mon agenda » décide s’ils vous voient en réunion."
+      },
       "workflow-run-id": {
         "title": "Identifier ce run",
         "body": "Copiez l’ID complet du run pour le retrouver dans les logs ou le communiquer à votre équipe."
@@ -7054,6 +7102,10 @@
       "org-custom-roles-new": {
         "title": "Définir un rôle",
         "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
+      },
+      "chat-rooms": {
+        "title": "Salons",
+        "body": "Des conversations que vous partagez avec vos collègues. Ouvrez un salon, ou parcourez les salons ouverts et rejoignez-en un. Seules les personnes d'un salon le lisent."
       }
     },
     "chooseLanguage": "Langue",
@@ -9422,7 +9474,7 @@
       "prefArtifactShareRequestedTrigger": "Quelqu’un demande à ouvrir ou partager une page que vous possédez, ou modifie les données qu’elle affiche.",
       "agentContext": {
         "title": "Ce que vos agents savent de vous",
-        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat.",
+        "description": "Chaque agent lit ceci au début d’une conversation, vous n’avez donc jamais à le répéter dans un chat. Les membres de votre organisation voient aussi votre rôle et votre heure locale sur votre fiche.",
         "role": "Votre rôle",
         "rolePlaceholder": "Responsable des ventes",
         "about": "Sur quoi vous travaillez",
@@ -14971,6 +15023,11 @@
       "empty": "Aucun résultat",
       "clear": "Effacer la sélection",
       "unavailable": "Indisponible"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} consulte ce tableau} other {# personnes consultent ce tableau}}",
+      "viewingRecord": "{count, plural, =1 {{name} consulte cet enregistrement} other {# personnes consultent cet enregistrement}}",
+      "editing": "{name} modifie la cellule {column}"
     },
     "directives": {
       "open": "Ouvrir",
@@ -30578,5 +30635,102 @@
     "unexpectedEnd": "Ligne {line}, colonne {column} : le JSON se termine trop tôt. Un crochet, une accolade ou un guillemet n’est pas fermé.",
     "unexpectedCharacter": "Ligne {line}, colonne {column} : caractère inattendu.",
     "format": "Formater le JSON"
+  },
+  "presence": {
+    "available": "Disponible",
+    "focus": "Concentration jusqu’à {until}",
+    "meeting": "En réunion jusqu’à {until}",
+    "away": "Absent jusqu’à {until}",
+    "offline": "Hors ligne",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Afficher la fiche de {name}",
+    "failed": "Impossible de charger cette fiche.",
+    "localTime": "{time} heure locale",
+    "sharedProjects": "Projets en commun",
+    "noSharedProjects": "Aucun projet sur lequel vous travaillez tous les deux.",
+    "moreProjects": "{count, plural, one {et # autre} other {et # autres}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Statut",
+    "focusHour": "Concentration pendant une heure",
+    "awayTomorrow": "Absent jusqu’à demain {time}",
+    "custom": "Personnalisé…",
+    "clear": "Effacer le statut",
+    "failed": "Impossible de modifier votre statut.",
+    "dialogTitle": "Définir un statut",
+    "dialogDescription": "Vos collègues le voient sur votre avatar jusqu’à sa fin, que la console soit ouverte ou non.",
+    "state": "Statut",
+    "focus": "Concentration",
+    "away": "Absent",
+    "focusMeans": "Les notifications de mention arrivent sur vos appareils sans son.",
+    "awayMeans": "Vos collègues voient que vous êtes absent et quand vous revenez.",
+    "until": "Jusqu’à",
+    "untilHint": "Dans votre fuseau horaire, {zone}. La concentration dure 24 heures au plus, l’absence 30 jours au plus.",
+    "text": "Ce que vous faites (facultatif)",
+    "textPlaceholder": "De retour à 15 h",
+    "submit": "Définir le statut",
+    "problems": {
+      "invalid": "Choisissez une date et une heure.",
+      "past": "Choisissez une heure qui n’est pas encore passée.",
+      "focusTooLong": "La concentration dure 24 heures au plus.",
+      "awayTooLong": "L’absence dure 30 jours au plus."
+    },
+    "calendarMeetings": "Afficher les réunions de mon agenda"
+  },
+  "rooms": {
+    "created": "Salon créé",
+    "saved": "Salon enregistré",
+    "membersAdded": "Personnes ajoutées",
+    "memberRemoved": "Retiré du salon",
+    "left": "Vous avez quitté le salon",
+    "heading": "Salons",
+    "browse": "Parcourir les salons",
+    "browseHint": "Les salons ouverts de votre organisation. Rejoignez-en un pour y lire et y écrire.",
+    "noneToJoin": "Aucun salon ouvert à rejoindre",
+    "memberCount": "{count, plural, =1 {1 personne} other {# personnes}}",
+    "join": "Rejoindre",
+    "joinRoom": "Rejoindre {name}",
+    "unread": "{count, plural, =1 {1 message non lu} other {# messages non lus}}",
+    "unreadMentioned": "{count, plural, =1 {1 message non lu, il vous mentionne} other {# messages non lus, l'un d'eux vous mentionne}}",
+    "newRoom": "Nouveau salon",
+    "newRoomHint": "Un salon est une conversation que des personnes partagent. Seules les personnes qui en font partie le lisent.",
+    "create": "Créer le salon",
+    "name": "Nom",
+    "namePlaceholder": "p. ex. Lancement",
+    "description": "Description",
+    "descriptionPlaceholder": "À quoi sert ce salon",
+    "whoFindsIt": "Qui peut le trouver",
+    "open": "Ouvert",
+    "private": "Privé",
+    "openHint": "Tout le monde dans l'organisation peut trouver ce salon et le rejoindre. Seuls ses membres le lisent.",
+    "privateHint": "Seules les personnes que vous ajoutez sont dans ce salon. Personne d'autre ne peut le trouver.",
+    "people": "Personnes",
+    "choosePeople": "Choisir des personnes",
+    "chosen": "{count, plural, =1 {1 choisie} other {# choisies}}",
+    "options": "Options de {name}",
+    "members": "Membres",
+    "membersOf": "Personnes dans {name}",
+    "membersHint": "Tout le monde ici lit le salon. Son propriétaire ajoute et retire des personnes.",
+    "owner": "Propriétaire",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "removePerson": "Retirer {name} du salon",
+    "leave": "Quitter le salon",
+    "leaveTitle": "Quitter {name} ?",
+    "leaveHint": "Vous ne lirez plus ce salon. Un propriétaire peut vous rajouter, et vous pouvez rejoindre de nouveau un salon ouvert.",
+    "leaveOwnerHint": "Vous ne lirez plus ce salon. La personne arrivée la première après vous en devient propriétaire. S'il n'y a personne d'autre, le salon est archivé.",
+    "settings": "Paramètres",
+    "settingsOf": "Paramètres de {name}",
+    "settingsHint": "Modifiez le nom du salon, sa description et qui peut le trouver.",
+    "archive": "Archiver le salon",
+    "header": {
+      "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Ajouter un agent"
+    }
   }
 }

@@ -1893,7 +1893,8 @@
       "attachmentReadFailed": "Could not be read",
       "waitingForAttachments": "Waiting for attachments to be read",
       "shareLarge": "Save large files in {project}? Everyone with access to the project can read them.",
-      "containerDrop": "Files above 100 MiB go to the sandboxd container."
+      "containerDrop": "Files above 100 MiB go to the sandboxd container.",
+      "mention": "Mention someone"
     },
     "knowledgeBase": "Knowledge base",
     "link": "Link",
@@ -2497,8 +2498,13 @@
     },
     "room": {
       "here": "{count, plural, =1 {{name} is here too} other {# people are here with you}}",
-      "more": "+{count}",
-      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}"
+      "typing": "{count, plural, =1 {{name} is typing} other {{name} are typing}}",
+      "agent": "agent",
+      "answering": "{count, plural, =1 {{name} is answering} other {{name} are answering}}",
+      "placeholder": "{name, select, none {Message the room} other {Message #{name}}}",
+      "waitsFor": "Waiting for {name} to answer this.",
+      "approved": "{named, select, no {Approved} other {Approved by {name}}}",
+      "rejected": "{named, select, no {Rejected} other {Rejected by {name}}}"
     },
     "rail": {
       "label": "Jump to a message",
@@ -3285,6 +3291,15 @@
       "rate": "Rate this answer",
       "wasHelpful": "Was this helpful?",
       "title": "Message actions"
+    },
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
+    "roomEmpty": "Nothing here yet. Write the first message to the room.",
+    "thread": {
+      "title": "Thread",
+      "replies": "{count, plural, =1 {1 reply} other {# replies}}",
+      "lastReply": "last at {time}",
+      "close": "Close thread",
+      "placeholder": "Reply in the thread"
     }
   },
   "approvalFeedback": {
@@ -3527,6 +3542,23 @@
         "title": "Integrations",
         "unchecked": "not probed yet",
         "description": "Whether connected MCP servers are still answering. One that stops quietly takes its tools from every agent using it."
+      },
+      "reachable": {
+        "title": "Who can be reached",
+        "description": "Who in the organization can be reached now, and where everybody else is.",
+        "unit": "{count, plural, one {person available now} other {people available now}}",
+        "nobody": "Nobody else is available right now.",
+        "empty": {
+          "title": "Just you",
+          "description": "Invite somebody to see who can be reached."
+        },
+        "states": {
+          "available": "Available",
+          "meeting": "In a meeting",
+          "focus": "Focus",
+          "away": "Away",
+          "offline": "Offline"
+        }
       },
       "members": {
         "empty": {
@@ -4228,6 +4260,14 @@
       "background-tasks": {
         "title": "Background topics",
         "description": "Your delegated work and its results"
+      },
+      "rooms": {
+        "title": "Rooms",
+        "description": "Your rooms, with the ones that mention you and the most unread on top.",
+        "empty": {
+          "title": "No rooms yet",
+          "description": "Create a room in Chat, or join an open one there."
+        }
       }
     },
     "edit": {
@@ -6217,6 +6257,10 @@
         "title": "No published agent to chat with yet",
         "body": "Chat talks to a published agent, and you don't have one yet. Want to build one first? We'll guide you through it and you can come back to chat after. Or skip to look around chat for now."
       },
+      "flow-chat-room": {
+        "title": "Create a room",
+        "body": "Choose + beside Rooms to name a room and choose who can join. In a private room, only invited members can read the conversation."
+      },
       "flow-chat-start": {
         "title": "Start a conversation",
         "body": "Choose New conversation to begin a fresh thread. Each one keeps its own history and settings. Choose Next when you've had a look."
@@ -7222,6 +7266,10 @@
         "title": "Choose your organization",
         "body": "The name here is the organization you're working in. Open the menu to switch organizations, manage them or create another. Agents, knowledge and activity follow your selection."
       },
+      "my-status": {
+        "title": "Your status",
+        "body": "Open this menu to set Focus or Away until a time, with a line of text if you like. Colleagues see it on your face, Focus keeps mention notifications quiet, and “Show meetings from my calendar” decides whether they see you in a meeting."
+      },
       "workflow-run-id": {
         "title": "Identify this run",
         "body": "Copy the full run ID to look up this run in logs or share it with someone on your team."
@@ -7398,6 +7446,10 @@
       "org-custom-roles-new": {
         "title": "Define a role",
         "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
+      },
+      "chat-rooms": {
+        "title": "Rooms",
+        "body": "Conversations you share with colleagues. Open a room, or browse the open ones and join. Only the people in a room read it."
       }
     },
     "chooseLanguage": "Language",
@@ -9884,7 +9936,7 @@
       "prefArtifactShareRequestedTrigger": "Someone asks to open or share a page you own, or changes the data it shows.",
       "agentContext": {
         "title": "What your agents know about you",
-        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat.",
+        "description": "Every agent reads this at the start of a conversation, so you never have to repeat it in a chat. Members of your organization also see your role and your local time on your card.",
         "role": "Your role",
         "rolePlaceholder": "Head of sales",
         "about": "What you work on",
@@ -15682,6 +15734,11 @@
       "empty": "No matches",
       "clear": "Clear selection",
       "unavailable": "Unavailable"
+    },
+    "viewers": {
+      "viewingTable": "{count, plural, =1 {{name} is viewing this table} other {# people are viewing this table}}",
+      "viewingRecord": "{count, plural, =1 {{name} is viewing this record} other {# people are viewing this record}}",
+      "editing": "{name} is editing the cell {column}"
     },
     "directives": {
       "open": "Open",
@@ -32539,5 +32596,102 @@
     "unexpectedEnd": "Line {line}, column {column}: the JSON ends early. A bracket, brace or quote isn't closed.",
     "unexpectedCharacter": "Line {line}, column {column}: unexpected character.",
     "format": "Format JSON"
+  },
+  "presence": {
+    "available": "Available",
+    "focus": "Focus until {until}",
+    "meeting": "In a meeting until {until}",
+    "away": "Away until {until}",
+    "offline": "Offline",
+    "withText": "{status} · {text}"
+  },
+  "personCard": {
+    "show": "Show {name}'s card",
+    "failed": "Could not load this card.",
+    "localTime": "{time} local time",
+    "sharedProjects": "Projects you share",
+    "noSharedProjects": "No projects you both work in.",
+    "moreProjects": "{count, plural, other {and # more}}"
+  },
+  "people": {
+    "more": "+{count}"
+  },
+  "myStatus": {
+    "title": "Status",
+    "focusHour": "Focus for an hour",
+    "awayTomorrow": "Away until {time} tomorrow",
+    "custom": "Custom…",
+    "clear": "Clear status",
+    "failed": "Could not change your status.",
+    "dialogTitle": "Set a status",
+    "dialogDescription": "Colleagues see it on your face until it ends, whether or not you have the console open.",
+    "state": "Status",
+    "focus": "Focus",
+    "away": "Away",
+    "focusMeans": "Mention notifications reach your devices without a sound.",
+    "awayMeans": "Colleagues see that you are out and when you are back.",
+    "until": "Until",
+    "untilHint": "In your time zone, {zone}. Focus lasts up to 24 hours, Away up to 30 days.",
+    "text": "What you are doing (optional)",
+    "textPlaceholder": "Back at 3",
+    "submit": "Set status",
+    "problems": {
+      "invalid": "Choose a date and a time.",
+      "past": "Choose a time that has not passed yet.",
+      "focusTooLong": "Focus lasts at most 24 hours.",
+      "awayTooLong": "Away lasts at most 30 days."
+    },
+    "calendarMeetings": "Show meetings from my calendar"
+  },
+  "rooms": {
+    "created": "Room created",
+    "saved": "Room saved",
+    "membersAdded": "People added",
+    "memberRemoved": "Removed from the room",
+    "left": "You left the room",
+    "heading": "Rooms",
+    "browse": "Browse rooms",
+    "browseHint": "Open rooms in your organization. Join one to read and write in it.",
+    "noneToJoin": "No open rooms to join",
+    "memberCount": "{count, plural, =1 {1 person} other {# people}}",
+    "join": "Join",
+    "joinRoom": "Join {name}",
+    "unread": "{count, plural, =1 {1 unread message} other {# unread messages}}",
+    "unreadMentioned": "{count, plural, =1 {1 unread message, it mentions you} other {# unread messages, one mentions you}}",
+    "newRoom": "New room",
+    "newRoomHint": "A room is a conversation people share. Only the people in it read it.",
+    "create": "Create room",
+    "name": "Name",
+    "namePlaceholder": "e.g. Launch",
+    "description": "Description",
+    "descriptionPlaceholder": "What the room is for",
+    "whoFindsIt": "Who can find it",
+    "open": "Open",
+    "private": "Private",
+    "openHint": "Anyone in the organization can find this room and join it. Only members read it.",
+    "privateHint": "Only the people you add are in this room. Nobody else can find it.",
+    "people": "People",
+    "choosePeople": "Choose people",
+    "chosen": "{count, plural, =1 {1 chosen} other {# chosen}}",
+    "options": "Options for {name}",
+    "members": "Members",
+    "membersOf": "People in {name}",
+    "membersHint": "Everyone here reads the room. Its owner adds and removes people.",
+    "owner": "Owner",
+    "add": "Add",
+    "remove": "Remove",
+    "removePerson": "Remove {name} from the room",
+    "leave": "Leave room",
+    "leaveTitle": "Leave {name}?",
+    "leaveHint": "You stop reading this room. An owner can add you again, or you can join it again if it is open.",
+    "leaveOwnerHint": "You stop reading this room. The person who joined first after you becomes its owner. If nobody else is in it, the room is archived.",
+    "settings": "Settings",
+    "settingsOf": "{name} settings",
+    "settingsHint": "Change the room's name, description and who can find it.",
+    "archive": "Archive room",
+    "header": {
+      "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
+      "addAgent": "Add an agent"
+    }
   }
 }

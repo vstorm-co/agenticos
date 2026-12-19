@@ -19,6 +19,36 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Start an open or private room, invite colleagues and reply in threads.
+  Mention an agent to run it with your own access. Room members see its
+  response. Only members can read the conversation. (#4076)
+- See who is available, in a meeting, focused or away. Open a colleague's
+  card for their local time and shared projects, or add **Who can be reached**
+  to your dashboard. A Focus status silences push notifications for mentions.
+  Tables show who is viewing a record or editing a cell. (#3902)
+- Opt in under **Status** to show colleagues when your Google or Outlook
+  calendar says you are busy. A status you set yourself takes precedence.
+- Connect to battle.training from the MCP catalog to read arena rules and
+  match standings or manage bots with an account. (#4264)
+
+### Fixed
+
+- When Anthropic declines a reasoning block returned through OpenRouter,
+  the agent can now retry once without that block before streaming begins.
+  The original conversation stays intact. (#3563)
+
+### Upgrading
+
+- Apply `0498_user_statuses.py` and `0499_user_calendar_presence.py` in order.
+  Meeting status starts off for all accounts. The worker checks free/busy times
+  every five minutes for enabled personal calendars. It only stores the end
+  time of the current meeting.
+- Then apply `0500_rooms.py`. Existing conversations stay as chats.
+  Back up before rolling back this migration. Its downgrade deletes all
+  rooms, their messages and membership records.
+
 ## [1.129.0] - 2026-12-19
 
 ### Security

@@ -1,5 +1,5 @@
 ---
-source_sha: "e2be1966f638"
+source_sha: "f5a49d43b90e"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1319,6 +1319,28 @@ Antes de enviar un mensaje, la consola comprueba quién puede abrir el chat. Si 
 
 Solo el propietario puede compartir un chat. El chat de un proyecto se comparte a través del proyecto, así que a quien esté fuera del proyecto solo se le puede nombrar. Si el uso compartido falla después del envío, un aviso nombra a las personas que no recibieron la notificación.
 
+### Quién está disponible { #presence }
+
+La cara de una persona lleva un punto que indica si se le puede contactar ahora. Verde significa **Disponible**: tiene la consola abierta. Un punto oscuro significa **Concentración** y un anillo gris hueco, **Ausente**; ambos los fija la propia persona con una hora de fin y duran hasta entonces, incluso sin conexión. Sin punto significa **Desconectado**: nadie ha visto su consola en cinco minutos. Un lector de pantalla lee el estado, su hora de fin y la línea de texto de la persona.
+
+El punto aparece en las caras de la parte superior de un chat compartido, en la cara del autor de un mensaje, en el menú `@`, en los chats de un proyecto, en un registro de tabla escrito por una persona, en la cara de la ficha de una persona y en tu propia cara al pie de la barra lateral. En el menú `@`, las personas disponibles aparecen primero. Una llegada o un cambio de estado se ve al instante; la desconexión, en menos de un minuto. Los agents conservan el punto descrito en [Tus agents en la barra lateral](#agents-sidebar).
+
+El widget del dashboard **Who can be reached**, para los miembros que pueden ver a los miembros de la organización, cuenta quién está disponible ahora, reparte a los demás entre reunión, Concentración, Ausente y desconectados, y muestra las caras de quienes están disponibles. A ti no te cuenta.
+
+Tu propio estado se fija en **Estado**, en el menú de la cuenta al pie de la barra lateral. **Concentración durante una hora** y **Ausente hasta** mañana a las nueve se fijan con un clic, según tu propio reloj. **Personalizado…** abre un diálogo para elegir Concentración o Ausente, una hora de fin en tu zona horaria y una línea de texto como «Vuelvo a las 15».
+
+La concentración dura como máximo 24 horas y la ausencia, 30 días. Mientras dura tu concentración, una notificación push de que alguien te ha mencionado sigue llegando, pero sin sonido ni vibración; las demás notificaciones push no cambian. **Borrar estado** lo quita antes de que termine. Un estado pertenece a la organización que tienes abierta, y la opción del menú muestra el que ven ahora los demás.
+
+Esta opción está desactivada de forma predeterminada. Activa **Mostrar reuniones de mi calendario** en **Estado** para todas tus organizaciones. Solo los miembros de la organización en la que conectaste cada calendario pueden ver cuándo estás en una reunión según ese calendario.
+
+Un punto rojo significa **En una reunión**: el calendario de Google o Microsoft que conectaste como cuenta propia en **Integraciones** ([Integraciones](integrations.md)) dice que estás ocupado, y los demás ven hasta cuándo. Nunca ven el título de la reunión, el lugar ni quién está invitado. La consola consulta ese calendario cada cinco minutos aproximadamente, así que una reunión aparece como mucho cinco minutos después de empezar. Un estado que fijas tú tiene prioridad sobre una reunión, y una reunión sobre Disponible.
+
+Haz clic en la cara de una persona para abrir su ficha: su nombre, si se le puede contactar, su rol en la organización, su puesto, la hora donde está y hasta cinco proyectos en los que trabajáis los dos, con cuántos más hay. Un proyecto aparece solo si tú mismo puedes abrirlo.
+
+La ficha se abre desde las caras de la parte superior de un chat compartido, desde la cara del autor de un mensaje y desde un registro de tabla escrito por una persona, para los miembros que pueden ver a los miembros de la organización. El puesto y la zona horaria son los que cada persona guarda en *What your agents know about you*, en **Ajustes → Perfil**.
+
+Una tabla y un registro abierto muestran, en una línea sobre los registros, las caras de los compañeros que los tienen abiertos; un registro abierto como página propia las muestra bajo su título. Quien edita una celda en la cuadrícula aparece primero, con la columna, por ejemplo *Anna está editando la celda Due at*. Solo lo ven los miembros que pueden abrir la tabla, y una clave de API ni aparece ni ve quién está. Una persona desaparece cuando sale de la tabla o unos 45 segundos después de que su consola deje de indicar que sigue en ella.
+
 ### Estado y el tablero de chats { #chat-board }
 
 Un chat puede tener un estado: **To do**, **In progress** o **Done**. Se establece desde **Status** en el menú del chat en la lista, o desde las acciones de la conversación abierta. El estado pertenece al chat, no a ti: todas las personas que pueden abrirlo ven el mismo. Pueden cambiarlo su propietario y las personas con las que se compartió para editar; quien solo tiene acceso de lectura ve el estado pero no puede cambiarlo. **No status** lo borra.
@@ -1328,6 +1350,30 @@ Una marca de estado aparece delante del título del chat en la lista. Los chats 
 La lista plana no tiene grupos, así que allí un chat terminado se queda en su lugar. Para ver un solo estado, elígelo en **Status** dentro de **Filter and sort**; **No status** muestra los chats a los que nadie asignó uno. El grupo **Shared with you** se oculta mientras hay un filtro de estado activo.
 
 El botón del tablero, en la parte superior de la lista, abre el **Chat board**: una columna por estado y otra para los chats sin estado, cada una con tus chats y los compartidos contigo, primero los más recientes. Arrastra una tarjeta a otra columna para cambiar su estado, o usa **Move to** en el menú de la tarjeta desde el teclado. Un chat compartido contigo solo para leer se puede abrir desde el tablero, pero no mover. Cada columna muestra sus 100 chats más recientes e indica cuántos tiene en total; los chats archivados quedan fuera.
+
+### Salas { #rooms }
+
+Una sala es una conversación que las personas comparten por pertenencia. **Salas** aparece en la lista de chats bajo tus agentes y muestra las salas en las que estás. Un candado marca una sala privada.
+
+- **Nueva sala** abre una. Dale un nombre, una descripción opcional y elige quién puede encontrarla: las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
+- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre.
+- El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
+
+Solo las personas de una sala la leen, sea cual sea su rol, así que un administrador que no está en una sala privada no la ve. Cuando el propietario sale, pasa a serlo quien se unió primero después de él; cuando sale la última persona, la sala se archiva. Quien deja la organización, o borra su cuenta, deja también sus salas.
+
+Una sala abierta tiene una cabecera con su nombre, su propósito y cuántas personas y agentes hay en ella; los agentes son los que han respondido allí. Las caras abren **Miembros**, y **Añadir un agente** pone una `@` en el cuadro de mensaje, para que puedas nombrar al agente al que quieres preguntar.
+
+Cada mensaje aparece a la izquierda bajo el nombre de su autor y la hora, también los tuyos, y el nombre de un agente lleva la marca **agente**. Un punto en una cara, en la cabecera y junto a los mensajes, marca a alguien que tiene la sala abierta ahora. Sobre el cuadro de mensaje, una línea dice quién está escribiendo y qué agente está respondiendo.
+
+Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
+
+Nombrar a un agente con `@` le hace una pregunta. Puedes nombrar a cualquier agente que puedas usar, y todos en la sala leen su respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Todo lo que cambiaría en la plataforma espera a que lo apruebes, y su workspace dura solo esa respuesta.
+
+Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Quién puede responderla no cambia: un cambio en la plataforma espera a la persona que preguntó al agente, y cualquier otra llamada a alguien que pueda decidir aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
+
+**Responder** en un mensaje de una sala abre su hilo junto a la sala, y puedes seguir escribiendo en la sala mientras el hilo está abierto. El mensaje muestra cuántas respuestas tiene debajo, quién las escribió y cuándo llegó la última. Una respuesta a una respuesta se queda en el mismo hilo. En el hilo bajo la respuesta de un agente, cada respuesta vuelve a preguntar a ese agente, sin necesidad de nombrarlo. En un hilo que empezó una persona, las personas se escriben entre sí y nombran a un agente con `@` para preguntarle. Un agente que responde en un hilo lee ese hilo y la sala hasta el mensaje con el que empezó, nunca otro hilo.
+
+La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un mensaje de sala es solo texto, sin adjuntos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
 
 ## Activity { #activity }
 

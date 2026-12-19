@@ -1364,6 +1364,72 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert spec.capabilities[0].config["session_scope"] == scope
 
+    @pytest.mark.security
+    @pytest.mark.anyio
+    async def test_a_room_run_remembers_the_room_offers_nothing_personal_and_works_alone(
+        self,
+    ) -> None:
+        """Everybody in a room reads the answer (#3902), so the run is the room's.
+
+        It remembers the room rather than the person who asked, treats its input
+        as quoting other people - nothing of the asker's own is offered, and every
+        platform write waits for them - and works in a workspace of its own run,
+        since a room keeps no workspace for its members to share.
+        """
+        ctx = _ctx()
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(
+            name="Support",
+            capabilities=[
+                CapabilityBindingSpec(
+                    id="sandbox", config={"backend": "state", "session_scope": "conversation"}
+                )
+            ],
+        )
+        room_id = uuid.uuid4()
+        room = MagicMock(
+            id=room_id, kind="room", organization_id=ctx.organization_id, project_id=None
+        )
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(
+                service.models, "resolve", new=AsyncMock(return_value=_resolved_model("gpt-4.1"))
+            ),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
+            ),
+            patch(
+                "app.services.agent_runner.conversation_repo.get_conversation_by_id",
+                new=AsyncMock(return_value=room),
+            ),
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as toolsets,
+            patch("app.services.agent_runner.build_agent") as built,
+            patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)) as opened,
+        ):
+            await service.prepare(
+                ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id, acts_for_sender=True
+            )
+
+        assert toolsets.await_args.kwargs["sender_user_id"] is None
+        assert opened.await_args.kwargs["scope_override"] == "run"
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+        audience = built.call_args.kwargs["audience"]
+        assert audience.room_key == f"room:web:{room_id}"
+        assert not audience.private
+        assert audience.shared_transcript
+
     @pytest.mark.anyio
     @pytest.mark.security
     @pytest.mark.parametrize(
@@ -6390,6 +6456,30 @@ class TestResume:
         assert toolsets.await_args.kwargs["sender_user_id"] is None
 
     @pytest.mark.anyio
+    async def test_a_web_room_resume_never_reaches_a_personal_mcp_account(self) -> None:
+        conversation_id = uuid.uuid4()
+        with (
+            patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)) as room,
+            patch(
+                "app.services.agent_runner.build_toolsets_for_agent",
+                new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
+            ) as toolsets,
+        ):
+            await self._resumed(
+                paused_state={
+                    "messages": [],
+                    "tool_call_ids": {},
+                    "admitted_as": {"approval_mode": "follow_agent", "acts_for_sender": True},
+                },
+                surface=RunSurface.WEB,
+                conversation_id=conversation_id,
+            )
+
+        assert room.await_args.args[1] == conversation_id
+        assert toolsets.await_args.kwargs["sender_user_id"] is None
+        assert toolsets.await_args.kwargs["quotes_others"] is True
+
+    @pytest.mark.anyio
     async def test_a_parked_room_run_resumes_still_in_its_room(self):
         """The room is unrecoverable from the row - `agent_runs` records no chat
         type - so without it on the parked state a resumed channel run would read
@@ -6794,6 +6884,37 @@ class TestResume:
             parked = await service.parked_calls(_ctx(), run)
 
         assert parked[0].tool_call_id is None
+
+    @pytest.mark.anyio
+    async def test_a_call_waiting_for_a_person_no_longer_found_names_nobody(self):
+        """`waits_for` draws a person; with no row left to draw, the call names nobody."""
+        service = AgentRunnerService(_db())
+        pending = MagicMock(
+            id=uuid.uuid4(),
+            status="pending",
+            tool_id="agenticos_publish_agent",
+            tool_args={},
+            capability_tool_id=None,
+            context=None,
+            account=None,
+            subagent_name=None,
+            subagent_agent_id=None,
+            always_asks=True,
+            platform_call=True,
+        )
+        with (
+            patch(
+                "app.services.agent_runner.agent_run_repo.list_approvals_for_run",
+                new=AsyncMock(return_value=[pending]),
+            ),
+            patch(
+                "app.services.agent_runner.user_repo.get_by_id", new=AsyncMock(return_value=None)
+            ) as looked_up,
+        ):
+            [call] = await service.parked_calls(_ctx(), _parked_run())
+
+        looked_up.assert_awaited_once()
+        assert call.waits_for is None
 
     @pytest.mark.anyio
     async def test_a_run_that_is_not_parked_cannot_be_resumed(self):

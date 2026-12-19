@@ -1,0 +1,142 @@
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import { Bot, UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { useAuthStore } from "@/stores";
+import type { ChatMessage, RoomThread } from "@/types";
+import type { Agent } from "@/types/agents";
+
+import { PersonFace } from "./person-face";
+import { replyExcerpt } from "./reply-quote";
+import { YouFace } from "./you-face";
+
+/**
+ * A room's threads, for the messages drawn in it (#3902). Present only in a room:
+ * there a reply opens a thread rather than quoting the message above the composer,
+ * and a message heading a thread says how many replies wait under it.
+ */
+export interface RoomThreads {
+  /** Open the thread `rootId` heads. Absent inside a thread, which is already open. */
+  open?: (rootId: string) => void;
+  /** The replies of the thread under a message, oldest first. */
+  replies: (messageId: string) => ChatMessage[];
+  /** Who has the room open now, by user id: their faces carry a dot. */
+  present?: ReadonlySet<string>;
+  /**
+   * What an agent's run waits on, or how it was answered, drawn under the last of
+   * that run's messages: in a room a decision is read where the agent asked for it.
+   */
+  approval?: (runId: string) => ReactNode;
+}
+
+export const RoomThreadsContext = createContext<RoomThreads | null>(null);
+
+/** The room's threads, or `null` outside a room. */
+export function useRoomThreads(): RoomThreads | null {
+  return useContext(RoomThreadsContext);
+}
+
+/** The thread a reply under `root` is written in, and who answers it unnamed. */
+export function roomThread(root: ChatMessage): RoomThread {
+  const agentId = root.role === "assistant" ? root.agentId : undefined;
+  return {
+    root: {
+      messageId: root.id,
+      role: root.role,
+      excerpt: replyExcerpt(root.content),
+      sender: root.role === "user" ? root.sender : undefined,
+      agentId,
+    },
+    agentId,
+  };
+}
+
+/** Who wrote each reply, once each in the order they first answered: at most three. */
+function repliers(replies: ChatMessage[], me: string | undefined): ChatMessage[] {
+  const seen = new Map<string, ChatMessage>();
+  for (const reply of replies) {
+    const who =
+      reply.role === "assistant"
+        ? `agent:${reply.agentId}`
+        : reply.senderGone
+          ? "former"
+          : reply.sender && reply.sender.user_id !== me
+            ? `person:${reply.sender.user_id}`
+            : "you";
+    if (!seen.has(who)) seen.set(who, reply);
+  }
+  return [...seen.values()].slice(0, 3);
+}
+
+function ReplierFace({ reply, agent }: { reply: ChatMessage; agent: Agent | undefined }) {
+  if (reply.role === "assistant")
+    return agent ? (
+      <AgentAvatar
+        agentId={agent.id}
+        slug={agent.slug}
+        hasAvatar={agent.has_avatar}
+        colorSlot={agent.avatar_color}
+        size="sm"
+        className="h-full w-full border-0"
+      />
+    ) : (
+      <Bot className="text-muted-foreground size-3" />
+    );
+  if (reply.senderGone) return <UserRound className="text-muted-foreground size-3" aria-hidden />;
+  return reply.sender ? (
+    <PersonFace person={reply.sender} className="h-full w-full text-[9px]" />
+  ) : (
+    <YouFace />
+  );
+}
+
+/** "2 replies, last at 09:20" under a message heading a thread, with who wrote them. */
+export function ThreadLink({
+  message,
+  agents,
+}: {
+  message: ChatMessage;
+  agents: Map<string, Agent>;
+}) {
+  const threads = useRoomThreads();
+  const t = useTranslations("chat.thread");
+  const me = useAuthStore((state) => state.user?.id);
+  const replies = threads?.replies(message.id) ?? [];
+  const open = threads?.open;
+  const last = replies.at(-1)?.timestamp;
+  if (open === undefined || last === undefined) return null;
+  return (
+    // Under the message's words, beside its author's face, as a room sets it.
+    <div className="flex items-center gap-2 pb-3 pl-11 text-xs">
+      <button
+        type="button"
+        onClick={() => open(message.id)}
+        className="text-primary inline-flex items-center gap-1.5 rounded-sm font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <span className="flex -space-x-1" aria-hidden>
+          {repliers(replies, me).map((reply) => (
+            <span
+              key={reply.id}
+              data-thread-face
+              className="ring-background flex size-5 items-center justify-center overflow-hidden rounded-full ring-2"
+            >
+              <ReplierFace
+                reply={reply}
+                agent={reply.agentId ? agents.get(reply.agentId) : undefined}
+              />
+            </span>
+          ))}
+        </span>
+        {t("replies", { count: replies.length })}
+      </button>
+      <span className="text-muted-foreground tabular-nums">
+        {t("lastReply", {
+          time: last.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        })}
+      </span>
+    </div>
+  );
+}

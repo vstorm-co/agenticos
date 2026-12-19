@@ -329,6 +329,7 @@ describe("stepsForPage", () => {
     expect(stepsForPage(ROUTES.CHAT, () => true).map((step) => step.id)).toEqual([
       "chat-start",
       "chat-agent-picker",
+      "chat-rooms",
       "chat-composer",
       "chat-local-skills",
       "chat-coding-accounts",
@@ -788,6 +789,17 @@ describe("every step's copy", () => {
   it.each(ids)("%s has a title and a body in en.json", (id) => {
     expect(steps[id]?.title).toEqual(expect.any(String));
     expect(steps[id]?.body).toEqual(expect.any(String));
+  });
+});
+
+describe("the Status stop (#3902)", () => {
+  it("shows where a member sets Focus or Away, on the dashboard's help tour like the other sidebar controls", () => {
+    const step = TOUR_STEPS.find((s) => s.id === "my-status");
+
+    // Optional like the organization switcher: the phone's drawer may be closed.
+    expect(step).toMatchObject({ page: ROUTES.DASHBOARD, target: "my-status", optional: true });
+    expect(step?.permission).toBeUndefined();
+    expect(step?.inTour).toBeFalsy();
   });
 });
 

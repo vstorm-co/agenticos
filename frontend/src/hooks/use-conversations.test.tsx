@@ -176,6 +176,17 @@ describe("the conversation list", () => {
     await waitFor(() => expect(result.current.conversations[0]?.unread).toBe(false));
   });
 
+  it("asks the rooms again once one is read, so its unread count clears in the sidebar", async () => {
+    const invalidate = vi.spyOn(invalidation, "invalidateSoon");
+    serve({ items: [] });
+    const result = await hook();
+
+    await act(async () => result.current.markRead("r-launch"));
+
+    expect(invalidate).toHaveBeenCalledWith(expect.anything(), qk.rooms.list(null));
+    invalidate.mockRestore();
+  });
+
   it("counts what matches rather than what was fetched", async () => {
     // A page is thirty rows and the deployment holds more: `total` is the
     // server's count of the list, which is what the sidebar puts on screen.

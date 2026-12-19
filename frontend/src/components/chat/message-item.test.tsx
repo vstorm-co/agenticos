@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
 import { MainChatContext } from "./main-chat-context";
+import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
 import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-corrections-store";
 import * as motion from "@/lib/motion";
@@ -22,6 +23,11 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // a session - the fetch would need one, and a query client to run it in.
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
+// Anna (u-2) has the console open; nobody else is known.
+vi.mock("@/hooks/use-presence", () => ({
+  usePresence: (userId: string) =>
+    userId === "u-2" ? { user_id: userId, state: "available" } : null,
+}));
 vi.mock("@/components/artifacts/artifact-frame", () => ({
   ArtifactFrame: ({ title }: { title: string }) => <span>page of {title}</span>,
 }));
@@ -1079,6 +1085,32 @@ describe("what a person attached", () => {
     expect(screen.getByText("You")).toBeInTheDocument();
   });
 
+  it("opens a teammate's card from their face, and not the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    expect(screen.getByRole("button", { name: "Show Anna's card" })).toBeInTheDocument();
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(screen.queryByRole("button", { name: /card/ })).toBeNull();
+  });
+
+  it("says at a teammate's face whether they can be reached, and nothing at the reader's own", () => {
+    useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
+    const anna = { user_id: "u-2", name: "Anna", has_avatar: false, avatar_color: null };
+
+    const { unmount } = item({ role: "user", content: "picking this up", sender: anna });
+    const face = screen.getByRole("button", { name: "Show Anna's card" });
+    expect(face.querySelector("[data-presence-dot]")).not.toBeNull();
+    expect(face).toHaveAccessibleDescription("Available");
+    unmount();
+
+    item({ role: "user", content: "x" });
+    expect(document.querySelector("[data-presence]")).toBeNull();
+  });
+
   it("offers Reply on a stored message, and quotes what a reply answers", async () => {
     useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
     const { unmount } = item({
@@ -1107,6 +1139,33 @@ describe("what a person attached", () => {
     expect(screen.getByText("Plan: step one")).toBeInTheDocument();
     // Its own id is this tab's: nothing can be addressed to it yet.
     expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+  });
+
+  it("in a room opens a message's thread on Reply, and quotes nothing it answers", async () => {
+    const open = vi.fn();
+    const room = (threads: RoomThreads, overrides: Partial<ChatMessage>) =>
+      render(
+        <RoomThreadsContext value={threads}>
+          <MessageItem message={message({ conversationId: "c-1", ...overrides })} />
+        </RoomThreadsContext>,
+      );
+    const reply = { messageId: "m-2", role: "assistant" as const, excerpt: "Booked." };
+
+    const { unmount } = room(
+      { open, replies: () => [] },
+      { id: "m-4", role: "user", replyTo: reply },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Reply" }));
+    // A reply in a thread is written in that thread, not under itself.
+    expect(open).toHaveBeenCalledWith("m-2");
+    expect(useChatStore.getState().replyTo).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
+    unmount();
+
+    // Inside the open thread its composer is the reply.
+    room({ replies: () => [] }, { id: "m-5", role: "assistant", replyTo: reply });
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    expect(screen.queryByText("Booked.")).toBeNull();
   });
 
   it("keeps the quote on a file-only reply with no message text", () => {
@@ -2429,5 +2488,120 @@ describe("reporting and blocking", () => {
     expect(screen.getByText("A message from a member you blocked.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Show" }));
     expect(screen.getByText("rude words")).toBeInTheDocument();
+  });
+});
+
+describe("a message in a room (#3902)", () => {
+  const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };
+  const at = message().timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  function roomItem(
+    overrides: Partial<ChatMessage>,
+    props: { agent?: Agent } = {},
+    present: ReadonlySet<string> = new Set(),
+  ) {
+    return render(
+      <RoomThreadsContext value={{ open: vi.fn(), replies: () => [], present }}>
+        <MessageItem message={message(overrides)} {...props} />
+      </RoomThreadsContext>,
+    );
+  }
+
+  it("sets everybody's words flat on the left, under their name and the time", () => {
+    useAuthStore.setState({
+      user: { id: "u-1", email: "ada@example.com", full_name: "Ada Admin" } as never,
+    });
+    const own = roomItem({ role: "user", content: "Shipping Friday?" });
+    expect(screen.getByText("Ada Admin")).toBeVisible();
+    expect(screen.queryByText("You")).toBeNull();
+    expect(screen.getByText(at)).toBeVisible();
+    expect(own.container.querySelector(".chat-bubble")).toBeNull();
+    expect(own.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+    own.unmount();
+
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    expect(screen.getByText("Anna")).toBeVisible();
+    expect(screen.getByText("Friday works.")).toBeVisible();
+    expect(theirs.container.querySelector(".chat-bubble")).toBeNull();
+    expect(theirs.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+  });
+
+  it("sets a room message's words right under its name, the face beside both", () => {
+    const { container } = roomItem({ role: "user", content: "Friday works.", sender: anna });
+    // The face holds no line of its own: the name line is as tall as the name.
+    const name = screen.getByText("Anna").parentElement!;
+    expect(name).toHaveClass("pl-11");
+    expect(name.querySelector("[data-room-face]")).toHaveClass("absolute");
+    expect(container.querySelector("[data-message-id]")).toHaveClass("gap-0.5");
+  });
+
+  it("draws what its run waits on inside the answer, above the question whether it helped", () => {
+    const approval = vi.fn((runId: string) => <p>waits on {runId}</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message({ runId: "run-1" })} latest />
+      </RoomThreadsContext>,
+    );
+
+    const waits = screen.getByText("waits on run-1");
+    const asked = screen.getByText("Was this helpful?");
+    expect(waits.compareDocumentPosition(asked) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // In the answer's own column, so the gap under the words is the answer's.
+    expect(waits.closest("[data-message-id]")).not.toBeNull();
+    expect(approval).toHaveBeenCalledWith("run-1");
+  });
+
+  it.each([
+    ["a segment the turn goes on after", { runId: "run-1" }, false],
+    ["an answer no run wrote", {}, true],
+    ["a person's message", { role: "user" as const, runId: "run-1" }, true],
+  ])("asks nothing about %s", (_case, overrides, ends) => {
+    const approval = vi.fn(() => <p>waits</p>);
+    render(
+      <RoomThreadsContext value={{ replies: () => [], approval }}>
+        <MessageItem message={message(overrides)} endsTurn={ends} />
+      </RoomThreadsContext>,
+    );
+
+    expect(approval).not.toHaveBeenCalled();
+  });
+
+  it("marks an agent's answer as an agent's, beside its name", () => {
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent });
+    expect(screen.getByText("Support")).toBeVisible();
+    expect(screen.getByText("agent")).toBeVisible();
+    expect(screen.getByText(at)).toBeVisible();
+  });
+
+  it("marks the faces of the people who have the room open now", () => {
+    useAuthStore.setState({ user: { id: "u-1", full_name: "Ada Admin" } as never });
+    const here = new Set(["u-anna", "u-1"]);
+    const theirs = roomItem({ role: "user", content: "Friday works.", sender: anna }, {}, here);
+    expect(theirs.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    expect(theirs.container.querySelector("[data-presence-dot]")).toBeNull();
+    theirs.unmount();
+
+    const own = roomItem({ role: "user", content: "Shipping Friday?" }, {}, here);
+    expect(own.container.querySelectorAll("[data-here]")).toHaveLength(1);
+    own.unmount();
+
+    const away = roomItem(
+      { role: "user", content: "Back Monday.", sender: { ...anna, user_id: "u-ola", name: "Ola" } },
+      {},
+      here,
+    );
+    expect(away.container.querySelector("[data-here]")).toBeNull();
+    away.unmount();
+
+    // An agent is not somebody with the room open.
+    roomItem({}, { agent: { id: "a-1", slug: "support", name: "Support" } as Agent }, here);
+    expect(document.querySelector("[data-here]")).toBeNull();
+  });
+
+  it("keeps a chat's bubbles, sides and You outside a room", () => {
+    const { container } = item({ role: "user", content: "Hello" });
+    expect(container.querySelector(".chat-bubble")).not.toBeNull();
+    expect(container.querySelector("[data-message-id]")).toHaveClass("items-end");
+    expect(screen.queryByText("agent")).toBeNull();
   });
 });

@@ -1991,6 +1991,17 @@
     "icon": ""
   },
   {
+    "key": "battle-training",
+    "name": "battle.training",
+    "description": "Read arena rules and match standings. Register bots and submit strategies with a battle.training account.",
+    "category": "development",
+    "auth": "none",
+    "url": "https://api.battle.training/mcp",
+    "docs_url": "https://battle.training",
+    "token_hint": "",
+    "icon": ""
+  },
+  {
     "key": "custom",
     "name": "Custom server",
     "description": "Any MCP server reachable by URL. Its tools are introspected on connect.",

@@ -104,6 +104,23 @@ async def get_active(
     return result.scalar_one_or_none()
 
 
+async def get_active_with_user(
+    db: AsyncSession, *, organization_id: UUID, user_id: UUID
+) -> tuple[OrganizationMember, User] | None:
+    """`get_active`'s membership with the account behind it, in one query."""
+    result = await db.execute(
+        select(OrganizationMember, User)
+        .join(User, User.id == OrganizationMember.user_id)
+        .where(
+            OrganizationMember.organization_id == organization_id,
+            OrganizationMember.user_id == user_id,
+            User.is_active.is_(True),
+        )
+    )
+    row = result.one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
 class SweepCandidate(NamedTuple):
     """A person the nightly look may reach, with what decides when it does (#2301)."""
 
@@ -332,6 +349,7 @@ async def list_member_ids_for(
     *,
     organization_id: UUID,
     user_ids: list[UUID],
+    hold_membership: bool = False,
 ) -> set[UUID]:
     """Which of `user_ids` are active members of this organization.
 
@@ -350,7 +368,7 @@ async def list_member_ids_for(
     """
     if not user_ids:
         return set()
-    result = await db.execute(
+    query = (
         select(User.id)
         .join(OrganizationMember, OrganizationMember.user_id == User.id)
         .where(
@@ -359,6 +377,13 @@ async def list_member_ids_for(
             User.is_active.is_(True),
         )
     )
+    if hold_membership:
+        # Keep the membership until the admission commits. Departures take the
+        # corresponding write lock before enumerating this person's rooms.
+        query = query.order_by(OrganizationMember.user_id).with_for_update(
+            read=True, key_share=True, of=OrganizationMember
+        )
+    result = await db.execute(query)
     return {row[0] for row in result.all()}
 
 

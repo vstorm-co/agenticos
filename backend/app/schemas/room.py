@@ -1,0 +1,117 @@
+"""Rooms: conversations people share by membership (#3902)."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import Field
+
+from app.schemas.base import BaseSchema
+from app.schemas.conversation import ChatPerson
+
+RoomVisibility = Literal["open", "private"]
+RoomRole = Literal["owner", "member"]
+
+ROOM_NAME_MAX = 80
+ROOM_DESCRIPTION_MAX = 500
+ROOM_INVITE_MAX = 100
+# Every member's screen draws a room's message as it arrives, so one the size of
+# a document is refused rather than broadcast; a file is attached, not pasted.
+ROOM_MESSAGE_MAX = 20_000
+
+
+class RoomCreate(BaseSchema):
+    """A new room, and the people put in it beside its creator."""
+
+    name: str = Field(min_length=1, max_length=ROOM_NAME_MAX)
+    description: str | None = Field(default=None, max_length=ROOM_DESCRIPTION_MAX)
+    visibility: RoomVisibility = "open"
+    member_ids: list[UUID] = Field(default_factory=list, max_length=ROOM_INVITE_MAX)
+
+
+class RoomMessagePost(BaseSchema):
+    """A person's message in a room, as the composer sends it.
+
+    No role, agent or run: a room's message is its author's words, answered by
+    nobody, and those fields are not the sender's to claim.
+    """
+
+    content: str = Field(min_length=1, max_length=ROOM_MESSAGE_MAX)
+    client_message_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="Submitting tab correlation id, so the tab recognises its own message",
+    )
+    reply_to_message_id: UUID | None = Field(
+        default=None,
+        description=(
+            "The earlier message in this room the message answers. The message is"
+            " written in that message's thread; a reply under an agent's answer is"
+            " a question to the agent and is refused here"
+        ),
+    )
+
+
+class RoomUpdate(BaseSchema):
+    """What a room's owner changes. `is_archived` an administrator may change too."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=ROOM_NAME_MAX)
+    description: str | None = Field(default=None, max_length=ROOM_DESCRIPTION_MAX)
+    visibility: RoomVisibility | None = None
+    is_archived: bool | None = None
+
+
+class RoomMembersAdd(BaseSchema):
+    """People a room's owner puts in it. Each must be in the organization."""
+
+    user_ids: list[UUID] = Field(min_length=1, max_length=ROOM_INVITE_MAX)
+
+
+class RoomRead(BaseSchema):
+    """A room as a person sees it in a list, whether or not they are in it.
+
+    An open room is shown to everybody in the organization so they can find and
+    join it; what it says is for its members, so `GET /conversations/{id}`
+    refuses everyone else.
+    """
+
+    id: UUID
+    name: str
+    description: str | None = None
+    visibility: RoomVisibility
+    is_archived: bool
+    member_count: int
+    my_role: RoomRole | None = Field(
+        default=None, description="The reader's role in the room; null when they are not in it"
+    )
+    unread_count: int = Field(
+        default=0,
+        description=(
+            "Messages since the reader last opened the room, their own left out; "
+            "always 0 for a room they are not in"
+        ),
+    )
+    mentioned: bool = Field(
+        default=False, description="Whether one of those unread messages names the reader"
+    )
+    created_at: datetime
+    updated_at: datetime | None = None
+
+
+class RoomList(BaseSchema):
+    items: list[RoomRead]
+    total: int
+
+
+class RoomMemberRead(BaseSchema):
+    """One person in a room."""
+
+    person: ChatPerson
+    role: RoomRole
+    joined_at: datetime
+
+
+class RoomMemberList(BaseSchema):
+    items: list[RoomMemberRead]
+    total: int

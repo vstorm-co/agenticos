@@ -29,6 +29,7 @@ from app.agents.ask_user import (
     wire_questions,
 )
 from app.agents.browser_events import BrowserEvent
+from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.compaction_events import CompactionEvent
@@ -73,6 +74,7 @@ from app.schemas.conversation import (
     MessagePart,
 )
 from app.schemas.mention import Mentionable, MentionRequest
+from app.schemas.room import RoomMessagePost
 from app.services import chat_room, live_turn, redis_view
 from app.services.agent import (
     PersistedPrompt,
@@ -102,7 +104,12 @@ from app.services.agent_runner import (
     PersonalServiceGap,
     UnavailableSkillNotice,
 )
-from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
+from app.services.approvals import (
+    may_approve,
+    may_decide,
+    run_redacts_question_secrets,
+    withhold,
+)
 from app.services.attachments import load_turn_attachments
 from app.services.authz import PrincipalService
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
@@ -114,6 +121,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
+from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
 from app.services.tool_visibility import (
@@ -134,10 +142,8 @@ RECHECK_SECONDS = 30.0
 ROOM_READS_FOR_SECONDS = 5.0
 """How long a room's reader, once asked, is taken to still read it.
 
-Every piece of a room's news asks again - each keystroke announced, each
-arrival - and in a busy room that was a credential, membership and conversation
-query per reader per announcement. A reader removed is still cut off within
-this long."""
+Only presence and typing share this short interval. New messages, decisions,
+turns and departures recheck the reader even inside this interval."""
 
 ROOM_RETRY_SECONDS = 5.0
 """How long a socket whose room subscription failed waits before listening again."""
@@ -386,6 +392,29 @@ async def _runtime_label(runtime_name: str) -> str:
         return await DeploymentSettingsService(db).app_name_or(PRODUCT_NAME)
 
 
+def _undecidable(approval: dict[str, Any]) -> dict[str, Any]:
+    """A `tool_approval_required` frame for the rest of a room, which may not decide it.
+
+    It goes to every member at once, so it also leaves out what only some of them
+    may read: a platform call's description, written with the asker's own access,
+    and a call's private fields. Each member reads their own from the run's parked
+    calls.
+    """
+    return {
+        **approval,
+        "action_requests": [_followed(request) for request in approval["action_requests"]],
+    }
+
+
+def _followed(request: dict[str, Any]) -> dict[str, Any]:
+    args, context = withhold(
+        private_approval_fields(request["capability_tool_id"]),
+        tool_args=request["args"],
+        context=None if request["platform_call"] else request["context"],
+    )
+    return {**request, "args": args, "context": context, "may_decide": False, "may_approve": False}
+
+
 def _refusal(exc: AppException) -> dict[str, str]:
     """A refused turn's error frame, with the refusal's `code` when it names one."""
     code = (exc.details or {}).get("code")
@@ -439,6 +468,9 @@ class AgentSession:
         # Whether the agent answering this turn clears secrets from what the person
         # writes, so a typed answer is cleared before the timeline records it.
         self._turn_redacts = False
+        # Whether this turn was asked in a room (#3902), where everybody following
+        # it is somebody other than the person who asked.
+        self._turn_room = False
         self._question_detached = False
         # One question round on the wire at a time. The client renders a single
         # `ask_user` form and its `ask_user_response` carries no correlation, and
@@ -661,6 +693,15 @@ class AgentSession:
             if self._room is not None and now - self._typed_at >= TYPING_EVERY_SECONDS:
                 self._typed_at = now
                 await chat_room.typing(self._room, self.user.id)
+            return
+
+        if msg_type == "room_message":
+            # Its own path, not a turn's: a person's words for a room's members,
+            # answered by nobody, so it neither waits behind this socket's agent
+            # turn nor starts one (#3902).
+            if not await self._reauthorize():
+                return
+            await self._post_in_room(data)
             return
 
         if msg_type is not None:
@@ -1141,12 +1182,16 @@ class AgentSession:
         message_id: UUID,
         text: str,
         refs: list[MentionRequest],
+        *,
+        in_turn: bool = True,
     ) -> None:
         """Notify the teammates a written turn names, sharing the chat where asked (#3746).
 
         In a transaction of its own, after the turn's: the notice links to a
         message that has to exist. Whoever could not be told is said to the
-        author, whose message already went out.
+        author, whose message already went out - as part of the turn, for
+        whoever follows it, or, for a room's message (`in_turn=False`), to this
+        socket alone.
         """
         async with get_db_context() as db:
             mfa_verified = False
@@ -1167,7 +1212,122 @@ class AgentSession:
                 mfa_verified=mfa_verified,
             )
         if delivery.unreached:
-            await self._emit("mentions_unreached", {"names": delivery.unreached})
+            unreached = {"names": delivery.unreached}
+            if in_turn:
+                await self._emit("mentions_unreached", unreached)
+            else:
+                await send_event(self.websocket, "mentions_unreached", unreached)
+
+    async def _post_in_room(self, data: dict[str, Any]) -> None:
+        """Write a person's message into a room, then hand it to the room.
+
+        Committed before anybody is told, so whoever opens the room next finds
+        it in the transcript; the writing tab is shown it directly as well, so a
+        Redis that is away costs the others the live copy, never the writer
+        their confirmation. The teammates it names are told after that, and a
+        room is never shared on the way: it is reached by joining.
+        """
+        client_message_id = _wire_text(data.get("client_message_id"))
+
+        # Sent to this socket alone, never through `_emit`: a turn this socket is
+        # answering is followed by readers of another conversation.
+        async def refuse(message: str) -> None:
+            await send_event(
+                self.websocket,
+                "error",
+                {
+                    "message": message,
+                    "code": "room_message_refused",
+                    "client_message_id": client_message_id,
+                },
+            )
+
+        try:
+            room_id = UUID(str(_wire_text(data.get("conversation_id"))))
+            reply_to = _wire_text(data.get("reply_to"))
+            # Validated from the frame's raw values: what arrived may not be text.
+            post = RoomMessagePost.model_validate(
+                {
+                    "content": data.get("message"),
+                    "client_message_id": client_message_id,
+                    "reply_to_message_id": UUID(reply_to) if reply_to is not None else None,
+                }
+            )
+            refs = requested_mentions(data)
+        except ValueError:
+            # A pydantic refusal is one: blank, too long, or not text at all.
+            await refuse("This message cannot be sent")
+            return
+        except AppException as exc:
+            await refuse(exc.message)
+            return
+        if any(ref.kind != "member" for ref in refs):
+            # The console sends a question to an agent as a turn; this frame carries
+            # people's words only, and an agent named in one would go unanswered.
+            await refuse("A message naming an agent is a question to it; ask it again")
+            return
+        people_refs = [ref.model_copy(update={"share": None}) for ref in refs]
+        try:
+            async with get_db_context() as db:
+                ctx = await self._chat_context(db)
+                named = (
+                    await ConversationMentionService(db).people(self.organization_id, people_refs)
+                    if people_refs
+                    else []
+                )
+                posted, inserted = await RoomService(db).post_message(
+                    ctx, room_id, post, mentions=named
+                )
+        except AppException as exc:
+            await refuse(exc.message)
+            return
+        payload = posted.model_dump(mode="json")
+        await send_event(
+            self.websocket, "room_message", {"conversation_id": str(room_id), "message": payload}
+        )
+        if not inserted:
+            return
+        await chat_room.message(str(room_id), payload, socket=self._socket)
+        if people_refs:
+            await self._tell_mentioned(
+                room_id, posted.id, posted.content, people_refs, in_turn=False
+            )
+
+    async def _turn_in_room(self, data: dict[str, Any]) -> bool:
+        """Whether this turn is asked in a room: the conversation it names, or the socket's own.
+
+        `conversation_id: null` starts a chat, which is nobody's room. An id that is
+        not one is left to the write, which refuses it in its own words.
+        """
+        raw = data.get("conversation_id", self.current_conversation_id)
+        if raw is None:
+            return False
+        try:
+            conversation_id = UUID(str(raw))
+        except ValueError:
+            return False
+        async with get_db_context() as db:
+            return await RoomService(db).is_room(self.organization_id, conversation_id)
+
+    async def _thread_agent(self, data: dict[str, Any]) -> UUID | None:
+        """The agent whose room thread this turn replies in, if the thread is one's.
+
+        Read from the frame as `_turn_in_room` reads it. A frame replying to
+        nothing, or to something that is not an id, is in nobody's thread.
+        """
+        raw = data.get("conversation_id", self.current_conversation_id)
+        reply_to = _wire_text(data.get("reply_to"))
+        if raw is None or reply_to is None:
+            return None
+        try:
+            conversation_id = UUID(str(raw))
+            answered = UUID(reply_to)
+        except ValueError:
+            return None
+        async with get_db_context() as db:
+            return await RoomService(db).thread_agent(
+                self.organization_id, conversation_id, answered
+            )
 
     async def _refuse_without_an_agent(self, ctx: AuthContext | None) -> None:
         """Refuse a frame naming no agent, in words fitting what the person may do.
@@ -1228,6 +1388,16 @@ class AgentSession:
         if not user_message and not file_ids:
             await self._emit("error", {"message": "Empty message"})
             return
+        # In a room only an agent named with `@` answers (#3902). The test panel
+        # and the setup reply belong to a person's own chat, so neither runs here.
+        in_room = await self._turn_in_room(data)
+        self._turn_room = in_room
+        if in_room and file_ids:
+            await self._emit("error", {"message": "Rooms accept text messages only"})
+            return
+        if in_room and requested_testing(data).test:
+            await self._emit("error", {"message": "Test an agent in its own chat"})
+            return
         # Refused before the user turn is persisted: a message nothing will
         # answer does not belong in the transcript.
         try:
@@ -1240,7 +1410,11 @@ class AgentSession:
         setup_agent = None
         # Whether the setup reply may offer the person the connection choices.
         setup_connects = False
-        if data.get("allow_setup_reply") is True and not requested_testing(data).test:
+        if (
+            data.get("allow_setup_reply") is True
+            and not requested_testing(data).test
+            and not in_room
+        ):
             try:
                 async with get_db_context() as db:
                     ctx = await self._chat_context(db)
@@ -1283,6 +1457,16 @@ class AgentSession:
             mention_note: str | None = None
             also_named: list[Participant] = []
             participant_agent_ids: list[UUID] = []
+            if in_room and not named_ids:
+                # A reply under an agent's message asks that agent unnamed; any
+                # other turn in a room names who it asks.
+                thread_agent = await self._thread_agent(data)
+                if thread_agent is None:
+                    raise BadRequestError(
+                        message="Name an agent with @ to ask it in a room",
+                        details={"mentions": "participant"},
+                    )
+                agent_id = thread_agent
             if named_ids and (setup_agent is not None or requested_testing(data).test):
                 raise BadRequestError(
                     message="Other agents can be brought into a chat, not into a test run",
@@ -1414,6 +1598,9 @@ class AgentSession:
             )
             await self._reply_with_model_setup(agent_id, setup_agent.name, connects=setup_connects)
             return
+        # In a room the answer is read in the thread it was asked in, and the agent
+        # reads that thread (#3902); a chat's reply is a quote and changes neither.
+        thread = prompt.reply.message_id if in_room and prompt.reply is not None else None
         model_input = prompt.for_model or user_message
         if mention_note is not None:
             model_input = f"{model_input}\n\n{mention_note}"
@@ -1429,6 +1616,7 @@ class AgentSession:
             model_profile_id=model_profile_id,
             handover=None,
             handovers_left=MAX_HANDOVERS,
+            thread=thread,
         )
         # The other agents the message names answer after the first, in order,
         # and any of them may pass the turn on - a few times per message at most.
@@ -1458,6 +1646,7 @@ class AgentSession:
                 model_profile_id=model_profile_id,
                 handover=handover,
                 handovers_left=handovers_left,
+                thread=thread,
             )
 
     async def _answer(
@@ -1472,6 +1661,7 @@ class AgentSession:
         model_profile_id: UUID | None,
         handover: Handover | None,
         handovers_left: int,
+        thread: UUID | None = None,
     ) -> _Answered:
         """Run one agent's answer to the thread, streamed and written down.
 
@@ -1480,7 +1670,8 @@ class AgentSession:
         passed the turn to, or another the person named - which reads the thread
         as it stands and is announced with `turn_passed` instead of the prompt.
         `handovers_left` is how many more the message may still have; at none the
-        agent is not offered `pass_turn`.
+        agent is not offered `pass_turn`. `thread` is the room's thread the message
+        was asked in: what the agent reads, and where its answer is written.
         """
         collected_tool_calls: list[dict[str, Any]] = []
         # Everything the model produces, in the order it produces it - the text,
@@ -1594,7 +1785,10 @@ class AgentSession:
                 # A hand-over answers the thread as it stands, the person's
                 # message included: it is not the turn's prompt any more.
                 model_history = await self._history(
-                    db, prompt.message_id if handover is None else None, agent_id
+                    db,
+                    prompt.message_id if handover is None else None,
+                    agent_id,
+                    thread_root_id=thread,
                 )
                 # The files, not a prompt built from them. Where an attachment
                 # goes depends on whether the agent has a workspace, and only
@@ -1700,6 +1894,7 @@ class AgentSession:
                     question_tool_call_ids=turn.questions,
                     mcp_origins=turn.mcp_origins,
                     draft_tools=turn.draft_tools,
+                    reply_to_message_id=thread,
                 )
                 # The save was attempted, so `finally` must not retry an uncertain
                 # write. A failure is reported below, before the turn completes.
@@ -1729,56 +1924,61 @@ class AgentSession:
             if turn.parked:
                 async with get_db_context() as db:
                     decider = await self._chat_context(db)
+                approval = {
+                    "run_id": str(turn.run_id),
+                    "action_requests": [
+                        {
+                            "id": str(parked.approval_id),
+                            "tool_call_id": parked.tool_call_id,
+                            "tool_name": parked.tool_name,
+                            "subagent_name": parked.subagent,
+                            "subagent_agent_id": (
+                                None
+                                if parked.subagent_agent_id is None
+                                else str(parked.subagent_agent_id)
+                            ),
+                            "can_remember": turn.agent_version_id is not None
+                            and parked.subagent is None
+                            and not parked.always_asks,
+                            "args": parked.tool_args,
+                            "capability_tool_id": parked.capability_tool_id,
+                            "context": parked.context,
+                            "account": parked.account,
+                            "always_asks": parked.always_asks,
+                            "platform_call": parked.platform_call,
+                            "may_decide": may_decide(
+                                decider,
+                                always_asks=parked.always_asks,
+                                platform_call=parked.platform_call,
+                                person_id=self.user.id,
+                            ),
+                            "may_approve": may_approve(
+                                decider,
+                                tool_id=parked.tool_name,
+                                always_asks=parked.always_asks,
+                                platform_call=parked.platform_call,
+                                person_id=self.user.id,
+                                content_hidden=False,
+                            ),
+                        }
+                        for parked in turn.parked
+                    ],
+                    # Editing a parked call is not offered: the arguments were
+                    # already recorded on the row the approver is deciding
+                    # about, and letting the chat rewrite them would mean
+                    # approving something other than what was asked.
+                    "review_configs": [
+                        {"tool_name": parked.tool_name, "allow_edit": False}
+                        for parked in turn.parked
+                    ],
+                }
+                # `may_decide` and `may_approve` are the asker's. The rest of a room
+                # follows the same turn and reads its own from the run's parked
+                # calls, so it is handed the calls without them.
                 await self._emit(
                     "tool_approval_required",
-                    {
-                        "run_id": str(turn.run_id),
-                        "action_requests": [
-                            {
-                                "id": str(parked.approval_id),
-                                "tool_call_id": parked.tool_call_id,
-                                "tool_name": parked.tool_name,
-                                "subagent_name": parked.subagent,
-                                "subagent_agent_id": (
-                                    None
-                                    if parked.subagent_agent_id is None
-                                    else str(parked.subagent_agent_id)
-                                ),
-                                "can_remember": turn.agent_version_id is not None
-                                and parked.subagent is None
-                                and not parked.always_asks,
-                                "args": parked.tool_args,
-                                "capability_tool_id": parked.capability_tool_id,
-                                "context": parked.context,
-                                "account": parked.account,
-                                "always_asks": parked.always_asks,
-                                "platform_call": parked.platform_call,
-                                "may_decide": may_decide(
-                                    decider,
-                                    always_asks=parked.always_asks,
-                                    platform_call=parked.platform_call,
-                                    person_id=self.user.id,
-                                ),
-                                "may_approve": may_approve(
-                                    decider,
-                                    tool_id=parked.tool_name,
-                                    always_asks=parked.always_asks,
-                                    platform_call=parked.platform_call,
-                                    person_id=self.user.id,
-                                    content_hidden=False,
-                                ),
-                            }
-                            for parked in turn.parked
-                        ],
-                        # Editing a parked call is not offered: the arguments were
-                        # already recorded on the row the approver is deciding
-                        # about, and letting the chat rewrite them would mean
-                        # approving something other than what was asked.
-                        "review_configs": [
-                            {"tool_name": parked.tool_name, "allow_edit": False}
-                            for parked in turn.parked
-                        ],
-                    },
+                    approval,
+                    followed=_undecidable(approval) if self._turn_room else None,
                 )
 
             if turn.questions and not turn.parked and turn.run_id is not None:
@@ -1869,6 +2069,7 @@ class AgentSession:
                         tool_calls=collected_tool_calls,
                         thinking=timeline.thinking,
                         parts=timeline.stored(),
+                        thread=thread,
                     )
             finally:
                 stopped = self._cancelled_turn is not None and self._cancelled_turn[0]
@@ -1929,6 +2130,7 @@ class AgentSession:
         tool_calls: list[dict[str, Any]],
         thinking: str | None,
         parts: list[MessagePart] | None,
+        thread: UUID | None = None,
     ) -> None:
         """Keep what the agent produced on a turn that did not finish.
 
@@ -1972,6 +2174,7 @@ class AgentSession:
             run_id=run.run_id,
             mcp_origins=run.mcp_origins,
             draft_tools=run.draft_tools,
+            reply_to_message_id=thread,
         )
         if assistant_msg_id is None:
             await self._emit(
@@ -2307,7 +2510,12 @@ class AgentSession:
         )
 
     async def _history(
-        self, db: AsyncSession, prompt_message_id: UUID | None, agent_id: UUID | None = None
+        self,
+        db: AsyncSession,
+        prompt_message_id: UUID | None,
+        agent_id: UUID | None = None,
+        *,
+        thread_root_id: UUID | None = None,
     ) -> list[ModelMessage]:
         """What has already been said in this thread, without the turn being run.
 
@@ -2350,6 +2558,7 @@ class AgentSession:
             exclude_message_id=prompt_message_id,
             answering_agent_id=agent_id,
             include_transcript_tools=True,
+            thread_root_id=thread_root_id,
         )
 
     async def _attached_files(
@@ -2440,16 +2649,20 @@ class AgentSession:
             self.websocket, kind, accounting.data if visible else accounting.redacted()
         )
 
-    async def _emit(self, kind: str, payload: Any) -> bool:
+    async def _emit(self, kind: str, payload: Any, *, followed: Any = None) -> bool:
         """Send one frame to this socket, and keep it for whoever follows the turn.
 
         Kept even when the socket is gone, which is the point: a person who left
         and came back follows the rest of the turn from another socket. Answers
-        whether this socket took it, as `send_event` does.
+        whether this socket took it, as `send_event` does. `followed` is what the
+        followers are handed instead, where the frame says something true only
+        for this socket's person.
         """
         sent = await self._send_chat_frame(kind, payload)
         if self._live_turn is not None:
-            await live_turn.publish(self._live_turn, kind, payload)
+            await live_turn.publish(
+                self._live_turn, kind, payload if followed is None else followed
+            )
         return sent
 
     async def _attach(self, raw: object) -> None:
@@ -2599,11 +2812,23 @@ class AgentSession:
         """Pass on the room's news until it ends or this person may no longer read it."""
         await self._send_presence(conversation_id)
         async for event in chat_room.events(conversation_id):
-            if not await self._reads_lately(conversation_id):
+            departure = event["type"] == chat_room.MEMBER_LEFT
+            if departure and event["by"] != str(self.user.id):
+                continue
+            # Only typing and heartbeat notices can reuse a recent check.
+            # A departure also interrupts the active turn follower immediately.
+            check = (
+                self._reads_lately
+                if event["type"] in (chat_room.PRESENCE, chat_room.TYPING)
+                else self._still_reads
+            )
+            if not await check(conversation_id):
                 await self._stop_following()
                 self._room = self._room_task = None
                 await chat_room.leave(conversation_id, self.user.id, self._socket)
                 return
+            if departure:
+                continue
             if event["type"] == chat_room.PRESENCE:
                 await self._send_presence(conversation_id)
             elif event["type"] == chat_room.NEXT_STEPS:
@@ -2618,6 +2843,26 @@ class AgentSession:
                 )
             elif event["type"] == chat_room.TYPING:
                 await self._send_typing(conversation_id, event.get("by"))
+            elif event["type"] == chat_room.MESSAGE:
+                # The writing tab was shown its own message as it was saved.
+                if event.get("socket") != self._socket:
+                    await send_event(
+                        self.websocket,
+                        "room_message",
+                        {"conversation_id": conversation_id, "message": event.get("message")},
+                    )
+            elif event["type"] == chat_room.APPROVAL_DECIDED:
+                await send_event(
+                    self.websocket,
+                    "approval_decided",
+                    {
+                        "conversation_id": conversation_id,
+                        "approval_id": event.get("approval_id"),
+                        "run_id": event.get("run_id"),
+                        "status": event.get("status"),
+                        "decided_by": event.get("decided_by"),
+                    },
+                )
             else:
                 await self._follow_if_running(conversation_id)
 

@@ -5,8 +5,9 @@ A conversation is not had with one agent. The person brings another in with
 pass the turn to it. Each answers as itself - its own instructions, tools and
 memory - reading what the others said as theirs (`ConversationService._voices`).
 
-The organization caps how many agents take part in one chat. The cap counts the
-agents invited by committed prompts and those that already answered. Replies
+The organization caps how many agents take part in one chat, and in one room,
+whichever member asks them. The cap counts the agents invited by committed
+prompts and those that already answered. Replies
 can run concurrently once their agents have been admitted.
 """
 
@@ -91,11 +92,15 @@ class ChatParticipantService:
         organization = await organization_repo.get_by_id(self.db, organization_id)
         limit = 6 if organization is None else organization.max_agents_per_chat
         if len(taking_part) + len(joining) > limit:
+            # A room is not started again for a fresh set of agents, as a chat is.
+            advice = (
+                "Ask one of the agents already here."
+                if conversation.kind == "room"
+                else "Start a new chat to bring in another."
+            )
+            noun = "room" if conversation.kind == "room" else "chat"
             raise BadRequestError(
-                message=(
-                    f"This chat can have {limit} agents at most. Start a new chat to "
-                    "bring in another."
-                ),
+                message=f"This {noun} can have {limit} agents at most. {advice}",
                 details={"max_agents_per_chat": limit, "taking_part": len(taking_part)},
             )
         conversation.admitted_agent_ids = sorted(taking_part | joining)

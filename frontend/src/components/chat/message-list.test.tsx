@@ -620,6 +620,13 @@ it("visits tool calls linearly when joining many segments of a single run", () =
   expect(reads.mock.calls.length).toBeLessThan(1500);
 });
 
+it("keeps a thread root addressable when the same agent resumes under it", () => {
+  const root = message({ id: "m-1", runId: "run" });
+  const resumed = message({ id: "m-3", runId: "run" });
+  expect(coalesceActivity([root, resumed], new Set(["m-1"]))).toEqual([root, resumed]);
+  expect(coalesceActivity([root, resumed])).toHaveLength(1);
+});
+
 it("reads group identities linearly even for one long segmented turn", () => {
   const reads = vi.fn(() => "one-group");
   const messages = Array.from({ length: 1000 }, (_, index) => {

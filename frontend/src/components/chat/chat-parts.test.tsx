@@ -161,6 +161,28 @@ describe("the queue above the composer", () => {
     expect(within(rows[1]!).getByRole("button", { name: /Send now/ })).toBeDisabled();
   });
 
+  it("holds a reply written in a thread, which belongs to that thread's agent", () => {
+    render(
+      <PendingMessages
+        messages={
+          [
+            {
+              id: "q-4",
+              content: "And the totals?",
+              thread: { root: { messageId: "m-1", role: "assistant", excerpt: "Stock" } },
+            },
+          ] as Parameters<typeof PendingMessages>[0]["messages"]
+        }
+        onCancel={vi.fn()}
+        onSendNow={vi.fn()}
+      />,
+    );
+
+    const sendNow = screen.getByRole("button", { name: /Send now/ });
+    expect(sendNow).toBeDisabled();
+    expect(sendNow).toHaveAttribute("title", "A reply in a thread waits for the answer");
+  });
+
   it("holds a message that points at something, which a correction cannot carry", () => {
     render(
       <PendingMessages

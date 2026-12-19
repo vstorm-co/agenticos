@@ -384,6 +384,7 @@ async def persist_user_turn(
                 ),
                 organization_id=organization_id,
                 user_id=user.id,
+                agent_turn=True,
             )
             if participant_agent_ids:
                 await ChatParticipantService(db).reserve(
@@ -461,6 +462,7 @@ async def persist_assistant_turn(
     question_tool_call_ids: Collection[str] = (),
     mcp_origins: Mapping[str, UUID] | None = None,
     draft_tools: Collection[str] = (),
+    reply_to_message_id: UUID | None = None,
 ) -> str | None:
     """Persist the assistant message and any tool calls. Returns the saved message id.
 
@@ -509,6 +511,9 @@ async def persist_assistant_turn(
 
     `mcp_origins` stores each call to an organization MCP connection against it,
     as the transcript service does for every other surface (#2072).
+
+    `reply_to_message_id` is the room's thread the turn was asked in, so the
+    answer is read in that thread rather than in the room's own line (#3902).
     """
     try:
         async with get_db_context() as db:
@@ -538,6 +543,7 @@ async def persist_assistant_turn(
                     model_name=model_name,
                     agent_id=agent_id,
                     agent_version_id=agent_version_id,
+                    reply_to_message_id=reply_to_message_id,
                     # Stored, not only streamed. It used to live in the `complete`
                     # frame alone, so it existed for as long as the tab did and a
                     # reopened conversation showed no cost anywhere - which is

@@ -674,6 +674,7 @@ LISTED_COLUMNS = (
     Conversation.work_status,
     Conversation.project_id,
     Conversation.origin,
+    Conversation.kind,
     Conversation.created_at,
     Conversation.updated_at,
     Conversation.forked_from_conversation_id,
@@ -2332,6 +2333,26 @@ class Attributed(NamedTuple):
     cache_write_tokens: int = 0
 
 
+async def thread_of_run(db: AsyncSession, run_id: UUID) -> UUID | None:
+    """The room thread this run's messages were written in, if they were (#3902).
+
+    A run asked in a room's thread writes its first half there; a run that parks
+    and is resumed writes its continuation as another row, which belongs in the
+    same thread. `None` for a run whose rows are in the main line, or who wrote none.
+    """
+    result = await db.execute(
+        select(Message.reply_to_message_id)
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Conversation.kind == "room",
+            Message.run_id == run_id,
+            Message.reply_to_message_id.is_not(None),
+        )
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def attributed_to_run(db: AsyncSession, run_id: UUID) -> Attributed:
     """What this run's messages already claim of what the run spent.
 
@@ -2469,6 +2490,43 @@ async def get_recent_messages(
     return await get_messages_by_conversation(
         db, conversation_id, skip=max(0, total - limit), limit=limit, fresh=True
     )
+
+
+async def get_recent_room_messages(
+    db: AsyncSession, conversation_id: UUID, *, thread_root_id: UUID | None, limit: int
+) -> list[Message]:
+    """The last `limit` messages of one line of a room, still oldest first.
+
+    With no thread, the room's own line: every message outside a thread. With
+    one, the room as it stood when the thread began, its first message included,
+    then the thread's replies; later room messages and other threads are left out.
+    Loaded as `get_recent_messages` loads its window, for the same history.
+    """
+    query = select(Message).where(Message.conversation_id == conversation_id)
+    if thread_root_id is None:
+        query = query.where(Message.reply_to_message_id.is_(None))
+    else:
+        began = (
+            select(Message.ordinal)
+            .where(Message.id == thread_root_id, Message.conversation_id == conversation_id)
+            .scalar_subquery()
+        )
+        query = query.where(
+            or_(
+                and_(Message.reply_to_message_id.is_(None), Message.ordinal <= began),
+                Message.reply_to_message_id == thread_root_id,
+            )
+        )
+    query = (
+        query.options(
+            selectinload(Message.tool_calls),
+            selectinload(Message.files).load_only(*_MESSAGE_FILE_COLUMNS, raiseload=True),
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(limit)
+    )
+    result = await db.execute(query.execution_options(populate_existing=True))
+    return list(reversed(result.scalars().all()))
 
 
 async def get_messages_before(
