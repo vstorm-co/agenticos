@@ -411,6 +411,17 @@ describe("linkedValues", () => {
     ).toEqual({ offer: "review", campaign: "24doa" });
   });
 
+  it("distinguishes an absent query value from an explicitly empty field", () => {
+    const fields = [
+      field({ name: "offer", from_link: "prefill" }),
+      field({ name: "campaign", required: false, from_link: "hidden" }),
+      field({ name: "email", from_link: "prefill" }),
+    ];
+    expect(linkedValues(fields, { offer: undefined, campaign: undefined, email: "" })).toEqual({
+      email: "",
+    });
+  });
+
   it("types a switch and a list from the link", () => {
     const fields = [
       field({ name: "yes", type: "boolean", from_link: "prefill" }),

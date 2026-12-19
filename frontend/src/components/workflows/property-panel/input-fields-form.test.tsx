@@ -167,6 +167,26 @@ describe("InputFieldsForm", () => {
     expect(update).toHaveBeenLastCalledWith("n1", { fields: [{ ...EMAIL, type: "date" }] });
   });
 
+  it("ignores an empty native selection instead of changing a hidden field", () => {
+    const update = vi.fn();
+    const hidden = { ...EMAIL, required: false, from_link: "hidden" };
+    render(
+      <form>
+        <InputFieldsForm
+          node={node({ fields: [hidden] }, "trigger.form")}
+          updateNodeConfig={update}
+        />
+      </form>,
+    );
+    // The browser can clear the native control even though the menu has no empty option.
+    fireEvent.change(screen.getByDisplayValue("From the link, without a box"), {
+      target: { value: "" },
+    });
+
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByRole("checkbox", { name: "Required" })).toBeDisabled();
+  });
+
   it("asks a form's field whether it comes from the link, and a hidden one cannot be required", async () => {
     const update = vi.fn();
     const { rerender } = render(
