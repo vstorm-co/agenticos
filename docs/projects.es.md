@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "33d5b8ba292f"
+source_sha: "7bb2f4c10cf7"
 ---
 
 # Proyectos { #projects }
@@ -281,6 +281,36 @@ La consola de escritorio envía los archivos arrastrados a los mismos destinos q
 aplicación web. Al soltarlos sobre un archivo se usa su carpeta; el espacio vacío de
 cualquiera de los dos paneles usa la raíz del proyecto. Blobby y el Dock conservan su
 función de adjuntar al chat.
+
+### Cuando un archivo compartido cambia durante un run { #when-a-shared-file-changes-during-a-run }
+
+Otro miembro, una App u otro run puede cambiar un archivo del proyecto mientras
+un agente trabaja con él. Un despliegue que establece
+`PROJECT_STALE_FILE_NOTICES` ([configuración](configuration.md#agent-workspaces))
+informa al agente de estos cambios:
+
+- Antes de cada solicitud al modelo, el run comprueba los archivos del proyecto
+  que leyó o escribió en el proyecto seleccionado. Comprueba los 20 más
+  recientes, hasta 1 MiB en total.
+- Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
+  leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
+  agente no se notifican.
+- Cada ruta se nombra tal como la aceptan las herramientas de archivos, con la
+  autoridad (authority) de ese archivo.
+- Un run que perdió el acceso al proyecto no notifica nada y vuelve a comprobar
+  en la siguiente solicitud.
+
+Limitaciones:
+
+- El registro pertenece a un solo run. Un run reanudado más tarde, en cualquier
+  worker, empieza con un registro vacío, así que no notifica nada que cambiara
+  antes de reanudarse. Escribir un archivo cambiado sigue exigiendo volver a
+  leerlo.
+- Solo se registran las herramientas de archivos del proyecto y las operaciones
+  de archivos a través del proyecto seleccionado. Un archivo leído con un
+  comando de shell o a través de `PROJECT_DIR` no.
+- Cada comprobación abre el workspace del proyecto una vez, por eso el ajuste
+  está desactivado por defecto.
 
 ## Workflow runs { #workflow-runs }
 

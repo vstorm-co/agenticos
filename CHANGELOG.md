@@ -19,6 +19,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Tell an agent which shared project files changed or were deleted since it
+  read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
+  the run checks up to 20 project files it read or wrote, opening the project
+  once. A changed file is named until the agent reads it again. The setting is
+  off by default. (#3578)
+
 ## [1.128.0] - 2026-12-19
 
 ### Added

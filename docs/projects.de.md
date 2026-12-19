@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "33d5b8ba292f"
+source_sha: "7bb2f4c10cf7"
 ---
 
 # Projekte { #projects }
@@ -281,6 +281,36 @@ Die Desktop-Konsole leitet Datei-Drags an dieselben Ziele wie die Web-App weiter
 Drop auf eine Datei verwendet deren Ordner; freie Flächen beider Bereiche verwenden
 das Projektverzeichnis. Blobby und das Dock behalten ihre eigene Übergabe an den
 Chat.
+
+### Wenn sich eine gemeinsame Datei während eines Runs ändert { #when-a-shared-file-changes-during-a-run }
+
+Ein anderes Mitglied, eine App oder ein anderer Run kann eine Projektdatei
+ändern, während ein Agent mit ihr arbeitet. Ein Deployment, das
+`PROJECT_STALE_FILE_NOTICES` setzt ([Konfiguration](configuration.md#agent-workspaces)),
+teilt dem Agenten diese Änderungen mit:
+
+- Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
+  ausgewählten Projekt gelesen oder geschrieben hat. Er prüft die 20 zuletzt
+  verwendeten, insgesamt bis zu 1 MiB.
+- Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
+  liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
+  Agenten werden nicht gemeldet.
+- Jeder Pfad wird so genannt, wie die Datei-Tools ihn annehmen, mit der
+  Autorität (authority) dieser Datei.
+- Ein Run, der den Zugriff auf das Projekt verloren hat, meldet nichts und prüft
+  bei der nächsten Anfrage erneut.
+
+Einschränkungen:
+
+- Die Aufzeichnung gehört zu einem Run. Ein später fortgesetzter Run, auf
+  beliebigem Worker, beginnt mit einer leeren Aufzeichnung und meldet daher
+  nichts, was sich vor der Fortsetzung geändert hat. Das Schreiben einer
+  geänderten Datei erfordert weiterhin ein erneutes Lesen.
+- Aufgezeichnet werden nur die Projekt-Datei-Tools und Dateioperationen über
+  das ausgewählte Projekt. Eine mit einem Shell-Befehl oder über `PROJECT_DIR`
+  gelesene Datei nicht.
+- Jede Prüfung öffnet den Workspace des Projekts einmal, daher ist die
+  Einstellung standardmäßig aus.
 
 ## Workflow runs { #workflow-runs }
 

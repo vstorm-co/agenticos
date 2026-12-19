@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "33d5b8ba292f"
+source_sha: "7bb2f4c10cf7"
 ---
 
 # Projekty { #projects }
@@ -265,6 +265,34 @@ Desktop przekazuje przeciągane pliki do tych samych celów co aplikacja webowa.
 Upuszczenie na plik wybiera folder, w którym się on znajduje, a upuszczenie na pusty
 obszar dowolnego panelu wybiera główny katalog projektu. Blobby i Dock zachowują
 osobne dodawanie plików do czatu.
+
+### Gdy wspólny plik zmienia się w trakcie runu { #when-a-shared-file-changes-during-a-run }
+
+Inny członek, App albo inny run może zmienić plik projektu, gdy agent z nim
+pracuje. Wdrożenie, które ustawia `PROJECT_STALE_FILE_NOTICES`
+([konfiguracja](configuration.md#agent-workspaces)), informuje agenta o tych
+zmianach:
+
+- Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
+  lub zapisał w wybranym projekcie. Sprawdza 20 ostatnich, łącznie do 1 MiB.
+- Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
+  ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
+  zgłaszane.
+- Każda ścieżka jest podana tak, jak przyjmują ją narzędzia plikowe, z
+  uprawnieniem (authority) tego pliku.
+- Run, który stracił dostęp do projektu, nie zgłasza niczego i sprawdza ponownie
+  przy następnym żądaniu.
+
+Ograniczenia:
+
+- Zapis należy do jednego runu. Run wznowiony później, na dowolnym workerze,
+  zaczyna z pustym zapisem, więc nie zgłasza niczego, co zmieniło się przed
+  wznowieniem. Zapis zmienionego pliku nadal wymaga jego ponownego odczytu.
+- Rejestrowane są tylko narzędzia plikowe projektu i operacje na plikach przez
+  wybrany projekt. Plik odczytany poleceniem powłoki albo przez `PROJECT_DIR`
+  nie jest.
+- Każde sprawdzenie raz otwiera workspace projektu, dlatego ustawienie jest
+  domyślnie wyłączone.
 
 ## Workflow runs { #workflow-runs }
 
