@@ -207,12 +207,13 @@ async def test_selected_app_stages_raw_content_and_imports_only_a_private_static
     write.reset_mock()
     await apps.create_app(db, ctx, skipped)
     write.assert_awaited_once()
+    table_source.return_value = source
+    version.actions = []
+    legacy = await apps.export_app(db, ctx, app)
+    assert legacy is not None and "form" not in legacy.model_dump(mode="json")
     version.actions = [form, form]
     assert await apps.export_app(db, ctx, app) is None
     version.actions = []
-    table_source.return_value = source
-    legacy = await apps.export_app(db, ctx, app)
-    assert legacy is not None and "form" not in legacy.model_dump(mode="json")
     source.columns[0].archived = True
     stale = await service.read(ctx, resource)
     assert not stale.copyable and stale.definition is None
