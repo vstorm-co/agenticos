@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A page that imports three.js now draws in `preview_artifact`, thumbnails and
+  PDF export: the renderer serves the library set with the same
+  `Access-Control-Allow-Origin: *` as the real route, so module scripts are no
+  longer refused from the page's opaque origin.
+
 ## [1.127.0] - 2026-12-18
 
 ### Security
