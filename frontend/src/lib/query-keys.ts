@@ -1059,6 +1059,8 @@ export const qk = {
     // Keyed by filter: the reviewer's list is the pending ones, and a page
     // showing every decided proposal must not overwrite it in the cache.
     list: (status: string) => ["skill-changes", "list", status] as const,
+    // A run rewrites a waiting change in place, so one change is read per revision.
+    detail: (id: string, revision: number) => ["skill-changes", "detail", id, revision] as const,
   },
   serviceConnections: {
     all: () => ["service-connections"] as const,

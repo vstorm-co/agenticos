@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "4a66414289df"
 ---
 
 # Skille { #skills }
@@ -65,6 +65,11 @@ Pakiet może zawierać skrypty, dokumenty, obrazy i szablony binarne. Import wy�
 `name`, `description` i instrukcje trafiają do pól skilla. Pozostały frontmatter to wersjonowane, nieaktywne metadane JSON. `SKILL.md` renderujemy jako bezpieczny kanoniczny YAML bez zachowywania komentarzy i formatowania. Niebezpieczne tagi, aliasy, duplikaty, nietekstowe klucze, wartości spoza JSON i nadmierna głębokość powodują odmowę. `allowed-tools` nie przyznaje narzędzi ani wyjątków od Approval.
 
 Zasoby binarne zachowują dokładne bajty i ich hashe w wersjach, pinach, przywracaniu i pakietach przenośnych. Otwórz zasób, aby pobrać plik; base64 nigdy nie jest edytorem tekstowym. Pobieranie wersji odczytuje wskazaną, autoryzowaną wersję. Workspace otrzymuje bajty zasobów wybranej wersji obok `SKILL.md`; brak wymaganego zasobu przerywa przygotowanie. Późniejsze uruchomienie skryptu wymaga osobno włączonego wykonywania i zwykłych uprawnień. Propozycje tekstowe zachowują zasoby binarne; zmienia się je jawnym uploadem.
+
+Podgląd pokazuje też tekst pasujący do znanego wzorca ataku, na przykład polecenie
+zignorowania instrukcji agenta albo komentarz HTML w `SKILL.md`. Edytorzy skilla widzą
+to samo ostrzeżenie na jego stronie, a recenzenci przy oczekującej zmianie. Nie blokuje
+ono ani importu, ani zmiany. Zobacz [ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 Forki i Check zachowują frontmatter. Catch-up łączy rozłączne zmiany metadanych, ale odmawia zgadywania przy konflikcie tego samego klucza. Rozwiąż taki konflikt jawnie przed ponowieniem. Downgrade odmawia usunięcia danych binarnych lub frontmatter.
 

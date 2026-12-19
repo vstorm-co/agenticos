@@ -11695,6 +11695,19 @@
     },
     "savingReachesEveryAgent": "Saving reaches every agent bound to this skill on its next run. There is no draft and no publish step."
   },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {One passage matches an attack pattern} other {# passages match attack patterns}}",
+    "intro": "Agents will read this text. A pattern match is not a verdict: check that each passage is meant to be here. Nothing is blocked.",
+    "incomplete": "Only part of the text was checked, or not every match is listed.",
+    "threat": {
+      "injection": "Tells the model to ignore its instructions",
+      "role_override": "Gives the model a new role",
+      "exfiltration": "Sends a credential elsewhere",
+      "html_comment": "HTML comment hidden when rendered",
+      "invisible_unicode": "Invisible characters",
+      "custom": "Custom pattern"
+    }
+  },
   "states": {
     "loading": "Loading"
   },

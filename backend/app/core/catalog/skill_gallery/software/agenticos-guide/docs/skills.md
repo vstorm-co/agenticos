@@ -60,6 +60,12 @@ The package may contain scripts, reference documents, images and binary template
 
 Binary assets retain their exact bytes and raw-byte digests through versions, pins, restore and portable bundles. Open a binary resource to download it; it is never shown as editable base64. Version downloads always read the selected authorized immutable version. With a workspace, the selected version's assets are written as bytes beside `SKILL.md`; unavailable required assets fail preparation. Running a stored script later requires the agent's separately configured execution capability and its usual permissions. Text proposals preserve binary resources; binary changes use an explicit upload, not a generated text proposal.
 
+The preview also shows the text that matches a known attack pattern, such as an
+instruction to ignore the agent's instructions or an HTML comment in `SKILL.md`. A
+skill's editors see the same warning on its page, and its reviewers on a waiting
+change. It never blocks the import or the change. See
+[pattern warnings](https://vstorm-co.github.io/agenticos/security/#pattern-warnings).
+
 Fork and Check snapshots retain frontmatter. Catch-up merges unchanged or disjoint top-level metadata changes, and refuses conflicting edits to the same key rather than guessing which license or other metadata to keep. Resolve that metadata explicitly before retrying. A downgrade refuses binary files or preserved frontmatter instead of discarding them.
 
 ## Finding a skill in the library { #finding-a-skill }

@@ -49,6 +49,7 @@ from app.schemas.skill import SkillUpdate
 from app.schemas.skill_proposal import SkillProposalRead
 from app.services import proposal_reach
 from app.services.access import SKILL, accessible_ids, resolve_access
+from app.services.artifact_scan import scan_off_loop, skill_parts
 from app.services.authz import PrincipalService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -190,20 +191,29 @@ class SkillProposalService:
     async def list_read(
         self, ctx: AuthContext, *, status: str | None = None
     ) -> list[SkillProposalRead]:
-        """Every proposal as a reviewer reads it - see :meth:`read`."""
+        """Every proposal as a reviewer reads it - see :meth:`read` - without its `scan`.
+
+        Waiting changes are listed wherever a count is shown, so the pattern scan is
+        read with one change, when the reviewer opens it.
+        """
         proposals = await self.list_proposals(ctx, status=status)
         reaches = await self._reaches(ctx, proposals)
-        return [await self._readable(ctx, proposal, reaches) for proposal in proposals]
+        return [
+            await self._readable(ctx, proposal, reaches, scanned=False) for proposal in proposals
+        ]
 
     async def read(self, ctx: AuthContext, proposal_id: UUID) -> SkillProposalRead:
         """One proposal as a reviewer reads it.
 
         The proposed text can repeat conversations, so reading it requires
         `runs:view` even when explicit evidence quotes are absent. A waiting change
-        to a skill says which agents applying it goes live for, and where.
+        to a skill says which agents applying it goes live for, and where, and a
+        waiting one carries the text in it that matches an attack pattern.
         """
         proposal = await self.get(ctx, proposal_id)
-        return await self._readable(ctx, proposal, await self._reaches(ctx, [proposal]))
+        return await self._readable(
+            ctx, proposal, await self._reaches(ctx, [proposal]), scanned=True
+        )
 
     async def _reaches(
         self, ctx: AuthContext, proposals: list[SkillProposal]
@@ -236,6 +246,8 @@ class SkillProposalService:
         ctx: AuthContext,
         proposal: SkillProposal,
         reaches: dict[UUID, list[proposal_reach.Reach]],
+        *,
+        scanned: bool,
     ) -> SkillProposalRead:
         read = SkillProposalRead.model_validate(proposal)
         read = read.model_copy(
@@ -252,6 +264,13 @@ class SkillProposalService:
         )
         skill_id = proposal.skill_id
         pending = proposal.status == ProposalStatus.PENDING.value
+        if pending and scanned:
+            parts = skill_parts(
+                description=read.description,
+                content=read.content,
+                files=((name, body, "utf8") for name, body in read.resources.items()),
+            )
+            read = read.model_copy(update={"scan": await scan_off_loop(parts)})
         if skill_id is not None and pending:
             reached, hidden_agents = await proposal_reach.reached(
                 self.db, ctx, reaches[proposal.id]

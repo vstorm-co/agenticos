@@ -11579,6 +11579,19 @@
     },
     "savingReachesEveryAgent": "Após salvar, todos os agentes vinculados a esta skill usarão a mudança no próximo run. Não há rascunho nem etapa de publicação."
   },
+  "artifactFindings": {
+    "title": "{count, plural, =1 {Um trecho corresponde a um padrão de ataque} other {# trechos correspondem a padrões de ataque}}",
+    "intro": "Os agentes vão ler este texto. Uma correspondência de padrão não é um veredito: confirme que cada trecho deve estar aqui. Nada é bloqueado.",
+    "incomplete": "Só parte do texto foi verificada, ou nem todas as correspondências estão listadas.",
+    "threat": {
+      "injection": "Pede ao modelo que ignore as suas instruções",
+      "role_override": "Dá ao modelo um novo papel",
+      "exfiltration": "Envia uma credencial para fora",
+      "html_comment": "Comentário HTML oculto na renderização",
+      "invisible_unicode": "Caracteres invisíveis",
+      "custom": "Padrão personalizado"
+    }
+  },
   "states": {
     "loading": "Carregando"
   },

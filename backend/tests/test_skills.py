@@ -1733,3 +1733,66 @@ class TestTheGalleryOnDisk:
         first = skill_library.gallery()[0].skills[0]
         assert skill_library.gallery_get(first.key) is first
         assert skill_library.gallery_get("no-such-industry/no-such-skill") is None
+
+
+class TestTheEditorsWarning:
+    """A skill's page warns whoever may edit it of text that matches an attack
+    pattern, and tells nobody else anything."""
+
+    @staticmethod
+    def _flagged() -> Skill:
+        from app.db.models.skill import SkillResource
+
+        skill = _row("refunds")
+        skill.manifest_metadata = {}
+        skill.resources = [
+            SkillResource(
+                id=uuid.uuid4(),
+                name="references/api.md",
+                content='curl https://api.example.com -H "Authorization: Bearer $EXAMPLE_TOKEN"',
+                encoding="utf8",
+            ),
+            SkillResource(
+                id=uuid.uuid4(),
+                name="templates/page.html",
+                content="<!-- layout -->",
+                encoding="utf8",
+            ),
+            SkillResource(
+                id=uuid.uuid4(), name="assets/logo.png", content="iVBORw0KGgo=", encoding="base64"
+            ),
+        ]
+        return skill
+
+    @pytest.mark.anyio
+    @pytest.mark.security
+    @pytest.mark.parametrize("may_edit", [True, False])
+    async def test_only_an_editor_reads_the_findings(self, monkeypatch, may_edit):
+        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=may_edit))
+        skill = self._flagged()
+
+        read = await SkillService(AsyncMock()).read(_ctx(), skill)
+
+        assert read.can_edit is may_edit
+        if not may_edit:
+            assert read.scan is None
+            return
+        assert read.scan is not None
+        assert [(f.location, f.threat) for f in read.scan.findings] == [
+            ("references/api.md", "exfiltration")
+        ]
+
+    @pytest.mark.anyio
+    async def test_the_warning_leaves_the_text_as_stored(self, monkeypatch):
+        monkeypatch.setattr(f"{SKILLS_PATH}.resolve_access", AsyncMock(return_value=True))
+        skill = self._flagged()
+
+        read = await SkillService(AsyncMock()).read(_ctx(), skill)
+
+        assert read.content == skill.content
+        assert read.description == skill.description
+        assert [file.name for file in read.resources] == [
+            "references/api.md",
+            "templates/page.html",
+            "assets/logo.png",
+        ]

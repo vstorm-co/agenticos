@@ -1,5 +1,5 @@
 ---
-source_sha: "76f52dcbed8d"
+source_sha: "1df1236bec81"
 ---
 
 # Archivos de contexto { #context-files }
@@ -139,6 +139,10 @@ deciden [las mismas tres capas](permissions.md) que en todo lo demás.
 Lo que sea de verdad secreto no va en uno — un archivo de contexto es texto que un
 agent lee en voz alta cuando se le hace la pregunta adecuada. Las credenciales van
 en [el vault](secrets.md).
+
+Los editores de un archivo ven el texto que coincide con un patrón de ataque conocido,
+en el editor del archivo y en un cambio pendiente. El aviso no bloquea nada. Consulta
+[avisos de patrones](security.md#pattern-warnings).
 
 ## Resumen { #recap }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "0b36dc41b1da"
+source_sha: "4a66414289df"
 ---
 
 # Skills { #skills }
@@ -66,6 +66,12 @@ Los scripts, documentos, imágenes y plantillas binarias solo se almacenan. Impo
 `name`, `description` e instrucciones pasan a campos propios; el resto del frontmatter son metadatos JSON inertes y versionados. La representación YAML segura y canónica no conserva comentarios ni formato original. Se rechazan etiquetas inseguras, alias, claves duplicadas/no textuales, valores ajenos a JSON y profundidad excesiva. `allowed-tools` no concede herramientas ni exenciones de aprobación.
 
 Los recursos binarios conservan bytes y hashes exactos en versiones, pins, restauraciones y paquetes portables. Ábrelos para descargarlos; base64 nunca aparece como texto editable. Cada descarga comprueba acceso a la versión inmutable seleccionada. El workspace recibe sus recursos como bytes junto a `SKILL.md`; la ausencia de un recurso obligatorio hace fallar la preparación. Ejecutar un script después requiere herramientas y permisos configurados por separado. Las propuestas de texto conservan binarios; se modifican mediante una carga explícita.
+
+La vista previa también muestra el texto que coincide con un patrón de ataque conocido,
+como una orden de ignorar las instrucciones del agent o un comentario HTML en
+`SKILL.md`. Los editores de un skill ven el mismo aviso en su página, y sus revisores en
+un cambio pendiente. Nunca bloquea la importación ni el cambio. Consulta
+[avisos de patrones](security.md#pattern-warnings).
 
 Forks y Checks conservan frontmatter. Catch-up combina cambios separados, pero rechaza conflictos sobre la misma clave en lugar de adivinar. Resuélvelos explícitamente antes de reintentar. El downgrade rechaza descartar archivos binarios o metadatos conservados.
 

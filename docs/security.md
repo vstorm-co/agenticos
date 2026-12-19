@@ -356,6 +356,34 @@ Limits:
 - MCP tool descriptions stay in the tool definitions
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
 
+### Pattern warnings { #pattern-warnings }
+
+Instruction authority limits what the text in a skill or a context file can do. It
+does not show a person what that text says. So the platform also matches skills and
+context files against known attack patterns, with the `ArtifactScanner` from
+`pydantic-ai-harness`:
+
+- text that tells the model to ignore its instructions
+- text that gives the model a new role
+- a command that sends a credential to an address
+- an HTML comment, which a rendered page hides (in Markdown only)
+- invisible Unicode characters
+
+Only a person who may change the source sees the findings: on the import preview,
+on a skill's page and in a context file's editor for their editors, and on a waiting
+change for a person who may apply it. Each finding names the field or file, the kind
+of pattern and the matched text, at most 80 characters.
+
+A finding is a warning, never a refusal. Nothing is blocked, the text is stored and
+sent to the model unchanged, and no finding is stored. The scan reads the first
+256 KiB of a source and lists at most 50 findings. Past either limit, the warning
+says that it did not read or list everything.
+
+A match is not a verdict. On the bundled skills, the gallery and this documentation,
+the patterns also match API how-tos that send a key from an environment variable,
+and prose that quotes an attack to explain it. No finding does not make text safe.
+Memory and project files are not scanned.
+
 ## Controls matrix
 
 One row per control, the mechanism that satisfies it, and the test that holds it

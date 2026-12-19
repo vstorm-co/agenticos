@@ -19,6 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- See the text in a skill or a context file that matches a known attack
+  pattern - an instruction to ignore the agent's instructions, a new role, a
+  credential sent to an address, a hidden HTML comment or invisible characters.
+  The import preview, a skill's page, a context file's editor and a waiting
+  change show the findings to the people who may change the source. They are
+  warnings only: nothing is blocked and nothing is stored (#3574).
+
 ## [1.128.0] - 2026-12-19
 
 ### Added

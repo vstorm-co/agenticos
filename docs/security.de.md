@@ -1,5 +1,5 @@
 ---
-source_sha: "e2b0e403eb1e"
+source_sha: "764ec18a4227"
 ---
 
 # Sicherheit { #security }
@@ -400,6 +400,35 @@ Grenzen:
   ([Sprachgespräche](voice.md#what-a-call-can-use)).
 - MCP-Toolbeschreibungen bleiben in den Tooldefinitionen
   ([pydantic/pydantic-ai#13117](https://github.com/pydantic/pydantic-ai/issues/13117)).
+
+### Musterwarnungen { #pattern-warnings }
+
+Die Anweisungsebene begrenzt, was der Text eines Skills oder einer Context-Datei tun
+kann. Sie zeigt einer Person aber nicht, was dieser Text sagt. Deshalb gleicht die
+Plattform Skills und Context-Dateien auch mit bekannten Angriffsmustern ab, mit dem
+`ArtifactScanner` aus `pydantic-ai-harness`:
+
+- Text, der das Modell anweist, seine Anweisungen zu ignorieren
+- Text, der dem Modell eine neue Rolle gibt
+- ein Befehl, der Zugangsdaten an eine Adresse sendet
+- ein HTML-Kommentar, den eine gerenderte Seite verbirgt (nur in Markdown)
+- unsichtbare Unicode-Zeichen
+
+Die Funde sieht nur, wer die Quelle ändern darf: in der Importvorschau, auf der Seite
+eines Skills und im Editor einer Context-Datei ihre Bearbeiter, und bei einer
+wartenden Änderung, wer sie anwenden darf. Jeder Fund nennt das Feld oder die Datei,
+die Art des Musters und den gefundenen Text, höchstens 80 Zeichen.
+
+Ein Fund ist eine Warnung, nie eine Ablehnung. Nichts wird blockiert, der Text wird
+unverändert gespeichert und an das Modell gesendet, und kein Fund wird gespeichert.
+Der Scan liest die ersten 256 KiB einer Quelle und listet höchstens 50 Funde. Jenseits
+einer der Grenzen sagt die Warnung, dass sie nicht alles gelesen oder aufgeführt hat.
+
+Ein Treffer ist kein Urteil. In den mitgelieferten Skills, der Galerie und dieser
+Dokumentation treffen die Muster auch API-Anleitungen, die einen Schlüssel aus einer
+Umgebungsvariablen senden, und Text, der einen Angriff zitiert, um ihn zu erklären.
+Kein Fund heißt nicht, dass der Text sicher ist. Memory und Projektdateien werden nicht
+gescannt.
 
 ## Kontrollmatrix { #controls-matrix }
 

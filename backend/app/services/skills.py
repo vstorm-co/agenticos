@@ -89,6 +89,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.artifact_scan import scan_off_loop, skill_parts
 from app.services.authz import PrincipalService
 from app.services.console_catalogs import ConsoleCatalogService
 from app.services.resource_usage import (
@@ -1943,12 +1944,22 @@ class SkillService:
         forks = await skill_version_repo.count_active_forks(
             self.db, organization_id=ctx.organization_id, skill_ids=[skill.id]
         )
+        can_edit = await resolve_access(self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
         return SkillRead.model_validate(skill).model_copy(
             update={
-                "can_edit": await resolve_access(
-                    self.db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL
-                ),
+                "can_edit": can_edit,
                 "forks": forks[skill.id],
+                "scan": await scan_off_loop(
+                    skill_parts(
+                        description=skill.description,
+                        content=skill.content,
+                        files=(
+                            (file.name, file.content, file.encoding) for file in skill.resources
+                        ),
+                    )
+                )
+                if can_edit
+                else None,
             }
         )
 
