@@ -1,7 +1,7 @@
 meta:
   kind: rules
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: "One authorization rule outside the default max(scope, grant) of resolve_access"
 # Read README.md before adding an entry.
 entries:
@@ -475,7 +475,7 @@ entries:
     name: SandboxWorkspaceService._sees_every_workspace
     location:
       file: backend/app/services/sandbox_workspace.py
-      line: 2371
+      line: 2367
       symbol: SandboxWorkspaceService._sees_every_workspace
       anchor: "def _sees_every_workspace(ctx: AuthContext) -> bool:"
     area: sandbox
@@ -504,11 +504,11 @@ entries:
     evidence:
       - ref: "backend/app/services/sandbox_workspace.py:2249"
         shows: "The listing passes see_all from this check to list_for_reader."
-      - ref: "backend/app/services/sandbox_workspace.py:2629"
+      - ref: "backend/app/services/sandbox_workspace.py:2625"
         shows: "origins() uses the same check for its see_all."
-      - ref: "backend/app/services/sandbox_workspace.py:2840"
+      - ref: "backend/app/services/sandbox_workspace.py:2836"
         shows: "In _may_read a conversation-scoped workspace is decided by ConversationService before this check is reached."
-      - ref: "backend/app/services/sandbox_workspace.py:2855"
+      - ref: "backend/app/services/sandbox_workspace.py:2851"
         shows: "For the remaining scopes the check alone lets the caller read by id."
   - id: R-011
     name: settings_for (personal browser authentication)
@@ -2385,7 +2385,7 @@ entries:
         shows: "Scope ALL reaches every row."
       - ref: "backend/app/repositories/artifact.py:228"
         shows: "list_visible passes _editable as the listing's archived_reach."
-      - ref: "backend/app/services/artifact.py:2781"
+      - ref: "backend/app/services/artifact.py:2782"
         shows: "edit_scope is the caller's artifacts:edit scope."
   - id: R-058
     name: "artifact_repo.list_for_agent (a run's reader)"
@@ -2420,7 +2420,7 @@ entries:
         shows: "A room lists organization-wide pages only, even at ALL scope."
       - ref: "backend/app/repositories/artifact.py:297"
         shows: "Outside rooms visible_to_caller uses the reader’s scope and explicit grants."
-      - ref: "backend/app/services/artifact.py:1827"
+      - ref: "backend/app/services/artifact.py:1828"
         shows: "PrincipalService resolves current membership before the service looks up scope and grants outside a room."
   - id: R-059
     name: "conversation_repo._own_routine_log"
@@ -3263,7 +3263,7 @@ entries:
     name: AgentRegistryService.ceiling
     location:
       file: backend/app/services/agent_registry.py
-      line: 5495
+      line: 5493
       symbol: AgentRegistryService.ceiling
       anchor: "async def ceiling(self, ctx: AuthContext) -> AgentCeiling:"
     area: agents
@@ -3284,9 +3284,9 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/agent_registry.py:5492"
+      - ref: "backend/app/services/agent_registry.py:5490"
         shows: "sees_every_agent is agents:view at Scope.ALL."
-      - ref: "backend/app/services/agent_registry.py:5494"
+      - ref: "backend/app/services/agent_registry.py:5492"
         shows: "held is None unless sees_every_agent."
   - id: R-082
     name: AgentRegistryService.withdraw_creator_consent
@@ -5311,7 +5311,7 @@ entries:
     name: EvalSuiteService._require_runs_view
     location:
       file: backend/app/services/eval_suite.py
-      line: 605
+      line: 603
       symbol: EvalSuiteService._require_runs_view
       anchor: "def _require_runs_view(ctx: AuthContext) -> None:"
     area: agents
@@ -5334,19 +5334,21 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:606"
+      - ref: "backend/app/services/eval_suite.py:604"
         shows: "Without runs:view the call raises AuthorizationError."
       - ref: "backend/app/services/eval_suite.py:395"
         shows: "A suite read calls it."
-      - ref: "backend/app/services/eval_suite.py:495"
-        shows: "All suite responses skip the directory lookup without members:view."
+      - ref: "backend/app/services/eval_suite.py:494"
+        shows: "Suite owner addresses use the same directory lookup as agent history."
+      - ref: "backend/app/services/member_directory.py:16"
+        shows: "The service skips the lookup without members:view."
       - ref: "backend/app/api/routes/v1/eval_suites.py:33"
         shows: "The organization-wide listing route repeats the gate."
   - id: R-110
     name: EvalSuiteService._editable
     location:
       file: backend/app/services/eval_suite.py
-      line: 620
+      line: 618
       symbol: EvalSuiteService._editable
       anchor: "if ctx.user_id is None or ctx.api_key_id is not None or current_impersonator() is not None:"
     area: agents
@@ -5370,16 +5372,16 @@ entries:
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:620"
+      - ref: "backend/app/services/eval_suite.py:618"
         shows: "A key, an impersonated request or no user is refused."
-      - ref: "backend/app/services/eval_suite.py:628"
+      - ref: "backend/app/services/eval_suite.py:626"
         shows: "runs:view is required."
-      - ref: "backend/app/services/eval_suite.py:630"
+      - ref: "backend/app/services/eval_suite.py:628"
         shows: "A system agent is refused."
     disagreements:
       - by: agent:coordinator
         field: monotonic
-        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/eval_suite.py:620."
+        note: "true -> false. Rechecked under the maintainer's 2026-12-04 definition (a condition that refuses even an owner or an app admin, including a key, impersonation, missing subject or non-member refused whatever the role); the refusing line is backend/app/services/eval_suite.py:618."
         resolved: true
   - id: R-111
     name: runtime_tool_approvals._decider
@@ -6655,7 +6657,7 @@ entries:
     name: PromotionGateService.may_override
     location:
       file: backend/app/services/promotion_gate.py
-      line: 688
+      line: 686
       symbol: PromotionGateService.may_override
       anchor: "and current_impersonator() is None"
     area: other
@@ -6679,9 +6681,9 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/promotion_gate.py:686"
+      - ref: "backend/app/services/promotion_gate.py:684"
         shows: "A context with an API key is refused (the line above refuses one without a user)."
-      - ref: "backend/app/services/promotion_gate.py:687"
+      - ref: "backend/app/services/promotion_gate.py:685"
         shows: "An impersonated request is refused."
       - ref: "backend/app/services/promotion_gate.py:293"
         shows: "Changing guards raises AuthorizationError when may_override is false."
@@ -6691,7 +6693,7 @@ entries:
         note: >-
           My value: true (and so no forbid_condition). README defines false as more
           authority (a higher role, a grant, app admin) giving less access. Here added
-          authority never refuses: backend/app/services/promotion_gate.py:688
+          authority never refuses: backend/app/services/promotion_gate.py:686
           (`and ctx.has(Perm.PROMOTIONS_OVERRIDE)`) is the only authority input, and
           lines 685-687 refuse a subject-less context, any API key and any
           impersonation for every caller alike, whatever their role - a credential
@@ -7308,7 +7310,7 @@ entries:
     name: artifact auto-consent toggle
     location:
       file: backend/app/services/artifact.py
-      line: 3697
+      line: 3696
       symbol: ArtifactService.set_auto_consent
       anchor: "async def set_auto_consent("
     area: knowledge
@@ -7330,17 +7332,17 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3715"
+      - ref: "backend/app/services/artifact.py:3714"
         shows: "Turning on needs owner and as_themselves."
-      - ref: "backend/app/services/artifact.py:3720"
+      - ref: "backend/app/services/artifact.py:3719"
         shows: "Turning off needs owner or artifacts:edit at scope ALL."
-      - ref: "backend/app/services/artifact.py:2691"
+      - ref: "backend/app/services/artifact.py:2692"
         shows: "The consent read reports may_disable_auto_consent with the same test."
   - id: R-229
     name: artifact _may (a run's reach)
     location:
       file: backend/app/services/artifact.py
-      line: 2157
+      line: 2158
       symbol: _may
       anchor: "if artifact.owner_user_id == user_id:"
     area: knowledge
@@ -7366,13 +7368,13 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2153"
+      - ref: "backend/app/services/artifact.py:2154"
         shows: "Every person, owner included, is re-read with member_context first."
-      - ref: "backend/app/services/artifact.py:2156"
-        shows: "No active membership: no reach, the owner's own pages included."
       - ref: "backend/app/services/artifact.py:2157"
+        shows: "No active membership: no reach, the owner's own pages included."
+      - ref: "backend/app/services/artifact.py:2158"
         shows: "The owner passes only after the membership read."
-      - ref: "backend/app/services/artifact.py:1879"
+      - ref: "backend/app/services/artifact.py:1880"
         shows: "The run's listing sets may_edit by the same owner rule, for an active editor, or an edit reach."
   - id: R-230
     name: knowledge gaps need runs:view at scope ALL

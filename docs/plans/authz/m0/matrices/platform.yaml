@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: "Organization administration and other platform rules: members, groups, organization settings, model profiles, onboarding, notifications, usage stats, memory and sandbox"
   prefix: PLT
   not_pinned:
@@ -1242,7 +1242,7 @@ entries:
     status: verified
     verified_by: agent:platform-matrix-verifier
     evidence:
-      - ref: backend/app/services/sandbox_workspace.py:2800
+      - ref: backend/app/services/sandbox_workspace.py:2796
         shows: A conversation-scoped workspace goes to ConversationService before the connections:manage check.
   - id: M-PLT-072
     principal: P-APP-ADMIN-MEMBER

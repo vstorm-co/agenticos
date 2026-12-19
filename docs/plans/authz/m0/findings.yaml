@@ -1,7 +1,7 @@
 meta:
   kind: findings
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: "One suspicious behaviour, to be filed as a GitHub issue and fixed in a separate PR"
 # Read README.md before adding an entry.
 entries:
@@ -129,11 +129,11 @@ entries:
         shows: "The listing always excludes project workspaces."
       - ref: "backend/app/services/sandbox_workspace.py:2249"
         shows: "The listing uses see_all=connections:manage, which includes every conversation workspace in the organization."
-      - ref: "backend/app/services/sandbox_workspace.py:2840"
+      - ref: "backend/app/services/sandbox_workspace.py:2836"
         shows: "A conversation-scoped workspace is decided by ConversationService.get_conversation and returns before the see-all check at line 2805."
       - ref: "backend/app/services/conversation.py:1317"
         shows: "Conversation read access has no branch for connections:manage (owner, share, channel participant or trigger log only)."
-      - ref: "backend/app/services/sandbox_workspace.py:2802"
+      - ref: "backend/app/services/sandbox_workspace.py:2798"
         shows: "The docstring says that _may_read applies the same three predicates as the listing."
   - id: F-101
     summary: >-
@@ -459,7 +459,7 @@ entries:
           into work with no person acting, without saying that it is also called on
           live request paths, e.g. ApprovalService._may_remember for a person
           deciding an approval (backend/app/services/approvals.py:675) and artifact
-          readers (backend/app/services/artifact.py:1528). "Stop carrying the flag
+          readers (backend/app/services/artifact.py:1529). "Stop carrying the flag
           on these paths" at CS-003 itself would also drop it from those live
           callers, against the first maintainer rule; the summary should say the
           fix is per deferred caller (as it does for CS-021 "on its worker path"
@@ -984,7 +984,7 @@ entries:
         shows: "served requires reads_every_workflow for a log-reading page."
       - ref: "backend/app/services/artifact_consent.py:261"
         shows: "served_many gives the latest version on reads_every_table alone."
-      - ref: "backend/app/services/artifact.py:2792"
+      - ref: "backend/app/services/artifact.py:2793"
         shows: "The console listing uses served_many for each page's current version."
   - id: F-240
     summary: >-
@@ -1024,15 +1024,15 @@ entries:
           data through open_for_run (:1406). Both added.
         resolved: true
     evidence:
-      - ref: "backend/app/services/artifact.py:2157"
+      - ref: "backend/app/services/artifact.py:2158"
         shows: "owner_user_id == user_id returned True before any membership read; it now follows the read at line 2048."
-      - ref: "backend/app/services/artifact.py:2146"
+      - ref: "backend/app/services/artifact.py:2147"
         shows: "The docstring promises a departed or deactivated member's run keeps no reach."
-      - ref: "backend/app/services/artifact.py:1557"
+      - ref: "backend/app/services/artifact.py:1558"
         shows: "Followers are filtered by _may, so a departed owner still passes."
-      - ref: "backend/app/services/artifact.py:1532"
+      - ref: "backend/app/services/artifact.py:1533"
         shows: "_served_to served the page's owner the latest version with data=True before any membership read; the membership is now read first, at line 1444."
-      - ref: "backend/app/services/artifact.py:2039"
+      - ref: "backend/app/services/artifact.py:2040"
         shows: "A comment beside request_share_with's membership read called the owner shortcut in _may deliberate, member or not; the membership is now read first, before any page is shown."
       - ref: "backend/tests/test_artifact_pages.py:395"
         shows: "The departed-member test uses a stranger, not the owner."
@@ -1141,7 +1141,7 @@ entries:
         shows: "job_context's session branch builds the context without is_app_admin."
       - ref: "backend/app/services/agent_runner.py:4708"
         shows: "Resuming a run as its owner builds the context without is_app_admin."
-      - ref: "backend/app/services/eval_suite.py:2076"
+      - ref: "backend/app/services/eval_suite.py:2074"
         shows: "A scheduled eval check builds the suite owner's context without is_app_admin."
       - ref: "backend/app/services/channels/mentions.py:869"
         shows: "A linked chat sender's context is built without is_app_admin."

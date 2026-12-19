@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: "API keys: key scopes intersected with the current role, issuing keys, internal run keys"
   prefix: KEY
 # Read README.md before adding a case.

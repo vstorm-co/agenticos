@@ -2,7 +2,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: 'Evals and improvement: datasets, eval suites and runs, scoring, authoring requests, improvement and skill-improvement runs, knowledge gaps, promotion gates'
   prefix: EVL
   not_pinned:
@@ -94,7 +94,7 @@ entries:
     evidence:
       - ref: backend/app/services/eval_suite.py:395
         shows: list_for_agent calls _require_runs_view first.
-      - ref: backend/app/services/eval_suite.py:606
+      - ref: backend/app/services/eval_suite.py:604
         shows: Without runs:view the call raises AuthorizationError.
   - id: M-EVL-006
     principal: P-BUILDER
@@ -110,7 +110,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:606
+      - ref: backend/app/services/eval_suite.py:604
         shows: Builder holds runs:view and agents:configuration at ALL, so the listing is answered.
   - id: M-EVL-007
     principal: P-MEMBER
@@ -296,9 +296,9 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:620
+      - ref: backend/app/services/eval_suite.py:618
         shows: A signed-in person with no key and no impersonation passes the first condition.
-      - ref: backend/app/services/eval_suite.py:628
+      - ref: backend/app/services/eval_suite.py:626
         shows: Builder holds runs:view and edit and run access to their own agent.
   - id: M-EVL-018
     principal: P-KEY-INTERNAL
@@ -315,7 +315,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:620
+      - ref: backend/app/services/eval_suite.py:618
         shows: A request authenticated by an API key is refused whatever its issuer holds.
   - id: M-EVL-019
     principal: P-IMPERSONATED
@@ -332,7 +332,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/eval_suite.py:620
+      - ref: backend/app/services/eval_suite.py:618
         shows: current_impersonator() is not None refuses the save.
   - id: M-EVL-020
     principal: P-ADMIN
@@ -348,7 +348,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/promotion_gate.py:686
+      - ref: backend/app/services/promotion_gate.py:684
         shows: A signed-in person holding promotions:override passes may_override.
       - ref: backend/app/services/promotion_gate.py:293
         shows: set_guards raises only when may_override is false.
@@ -366,7 +366,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/promotion_gate.py:688
+      - ref: backend/app/services/promotion_gate.py:686
         shows: Builder does not hold promotions:override, so may_override is false.
   - id: M-EVL-022
     principal: P-KEY-INTERNAL
@@ -383,7 +383,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/promotion_gate.py:686
+      - ref: backend/app/services/promotion_gate.py:684
         shows: A context with an API key is refused even when the key carries promotions:override.
   - id: M-EVL-023
     principal: P-IMPERSONATED
@@ -400,7 +400,7 @@ entries:
     status: verified
     verified_by: agent:evals-matrix-verifier
     evidence:
-      - ref: backend/app/services/promotion_gate.py:687
+      - ref: backend/app/services/promotion_gate.py:685
         shows: An impersonated request is refused even though the target holds promotions:override.
   - id: M-EVL-024
     principal: P-MEMBER

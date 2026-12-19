@@ -1,7 +1,7 @@
 meta:
   kind: rule_hits
   schema_version: 1
-  commit: fc21ebf3d4
+  commit: d60600045e
   scope: "One line that matches S-10 to S-15, with its disposition"
 # Read README.md before adding an entry.
 entries:
@@ -135,7 +135,7 @@ entries:
         shows: "The same archive_owner scope read feeds R-056 for the agent listing."
   - search: S-11
     file: backend/app/services/agent_registry.py
-    line: 5514
+    line: 5512
     disposition: rule
     rule_id: R-239
     filled_by: agent:agents-filler
@@ -194,18 +194,18 @@ entries:
         shows: "Below runs:view ALL every agent's private approval fields stay hidden."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 1837
+    line: 1838
     disposition: rule
     rule_id: R-058
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1837"
+      - ref: "backend/app/services/artifact.py:1838"
         shows: "Outside a room the agent's page list uses the current reader's artifacts:view scope."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2692
+    line: 2693
     disposition: rule
     rule_id: R-228
     note:
@@ -213,22 +213,22 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2691"
+      - ref: "backend/app/services/artifact.py:2692"
         shows: "The read model reports who may turn auto-consent off."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2728
+    line: 2729
     disposition: rule
     rule_id: R-054
     filled_by: agent:knowledge-filler
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2728"
+      - ref: "backend/app/services/artifact.py:2729"
         shows: "The artifact listing pairs artifacts:view scope with explicitly shared page IDs."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 2782
+    line: 2783
     disposition: rule
     rule_id: R-057
     note: >-
@@ -242,7 +242,7 @@ entries:
         shows: "list_visible turns edit_scope into the archived reach."
   - search: S-11
     file: backend/app/services/artifact.py
-    line: 3722
+    line: 3721
     disposition: rule
     rule_id: R-228
     note:
@@ -250,7 +250,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:3720"
+      - ref: "backend/app/services/artifact.py:3719"
         shows: "Turning off needs owner or artifacts:edit ALL."
   - search: S-11
     file: backend/app/services/artifact_consent.py
@@ -2622,7 +2622,7 @@ entries:
     verified_by: agent:request-verifier
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1297
+    line: 1298
     disposition: not_a_check
     note: >-
       _owner picks the context whose access reads a bound page's data - the caller's
@@ -2633,11 +2633,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1301"
+      - ref: "backend/app/services/artifact.py:1302"
         shows: "A non-caller owner is rebuilt with member_context, which refuses a departed owner."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 1879
+    line: 1880
     disposition: rule
     rule_id: R-229
     note:
@@ -2645,11 +2645,11 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:1879"
+      - ref: "backend/app/services/artifact.py:1880"
         shows: "may_edit in a run's listing uses the owner rule, for an active editor, or an edit reach."
   - search: S-13
     file: backend/app/services/artifact.py
-    line: 2157
+    line: 2158
     disposition: rule
     rule_id: R-229
     note:
@@ -2657,7 +2657,7 @@ entries:
     status: verified
     verified_by: agent:knowledge-verifier
     evidence:
-      - ref: "backend/app/services/artifact.py:2157"
+      - ref: "backend/app/services/artifact.py:2158"
         shows: "The owner passes only after the active membership is read."
   - search: S-13
     file: backend/app/services/artifact_consent.py
@@ -2705,13 +2705,13 @@ entries:
         shows: "allows_kb admits a personal base by owns."
   - search: S-13
     file: backend/app/services/eval_suite.py
-    line: 2047
+    line: 2045
     disposition: rule
     filled_by: agent:agents-filler
     status: verified
     verified_by: agent:agents-verifier
     evidence:
-      - ref: "backend/app/services/eval_suite.py:2041"
+      - ref: "backend/app/services/eval_suite.py:2039"
         shows: "The docstring says a run somebody else started by hand says nothing about the owner."
     rule_id: R-109
   - search: S-13
@@ -2983,7 +2983,7 @@ entries:
         shows: Impersonation excludes even a member allowed to manage roles.
   - search: S-14
     file: backend/app/services/eval_suite.py
-    line: 620
+    line: 618
     disposition: rule
     rule_id: R-110
     note:
@@ -3181,7 +3181,7 @@ entries:
         shows: "An impersonated request may not set up tracking."
   - search: S-14
     file: backend/app/services/promotion_gate.py
-    line: 688
+    line: 686
     disposition: rule
     rule_id: R-418
     note:
@@ -3189,7 +3189,7 @@ entries:
     status: verified
     verified_by: agent:other-verifier
     evidence:
-      - ref: "backend/app/services/promotion_gate.py:687"
+      - ref: "backend/app/services/promotion_gate.py:685"
         shows: "An impersonated request may not override a promotion gate."
   - search: S-14
     file: backend/app/services/routine_access.py
