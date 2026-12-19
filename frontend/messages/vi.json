@@ -2521,6 +2521,7 @@
     "sendNowHint": "Gửi ngay vào tác vụ đang chạy, thay vì sau khi có câu trả lời",
     "sendNowNotWithFiles": "Tin nhắn có tệp sẽ chờ câu trả lời",
     "sendNowNotWithMentions": "Tin nhắn có chỉ đến một mục sẽ chờ câu trả lời",
+    "sendNowNotInThread": "Câu trả lời trong chuỗi sẽ chờ câu trả lời",
     "queuedCount": "{count, plural, =1 {1 tin nhắn đang chờ} other {# tin nhắn đang chờ}}",
     "sentIntoTask": "đã gửi vào tác vụ",
     "moveUp": "Di chuyển lên",

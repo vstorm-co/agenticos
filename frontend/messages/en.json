@@ -2548,6 +2548,7 @@
     "sendNowHint": "Send it into the running task now, instead of after the answer",
     "sendNowNotWithFiles": "A message with files waits for the answer",
     "sendNowNotWithMentions": "A message pointing at something waits for the answer",
+    "sendNowNotInThread": "A reply in a thread waits for the answer",
     "queuedCount": "{count, plural, =1 {1 message queued} other {# messages queued}}",
     "sentIntoTask": "sent into the task",
     "moveUp": "Move up",

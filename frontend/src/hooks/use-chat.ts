@@ -2987,7 +2987,9 @@ export function useChat(options: UseChatOptions = {}) {
         !isConnected ||
         queued.retryOf ||
         queued.fileIds?.length ||
-        queued.mentions?.length
+        queued.mentions?.length ||
+        // A thread's reply is for that thread's agent, which may not be the one working.
+        queued.thread
       )
         return;
       setQueue(messageQueueRef.current.filter((q) => q.id !== id));

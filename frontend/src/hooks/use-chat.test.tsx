@@ -9933,6 +9933,33 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(get).not.toHaveBeenCalledWith(expect.stringContaining("/messages"));
   });
 
+  it("keeps a thread's queued reply out of another agent's running turn", () => {
+    const { result } = room();
+    // This reader asks agent A in its thread, and it starts working.
+    act(() =>
+      result.current.sendMessage("Draft it", undefined, undefined, undefined, undefined, {
+        root: { messageId: "m-1", role: "assistant", excerpt: "Report" },
+        agentId: "agent-a",
+      }),
+    );
+    receive("model_request_start", {});
+    // Meanwhile a reply in agent B's thread waits for that answer.
+    act(() =>
+      result.current.sendMessage("Totals?", undefined, undefined, undefined, undefined, {
+        root: { messageId: "m-2", role: "assistant", excerpt: "Stock" },
+        agentId: "agent-b",
+      }),
+    );
+    const queued = result.current.queuedMessages[0]!;
+    expect(queued.content).toBe("Totals?");
+    sent.mockClear();
+
+    act(() => result.current.sendQueuedNow(queued.id));
+
+    expect(sent).not.toHaveBeenCalledWith(expect.objectContaining({ type: "steer" }));
+    expect(result.current.queuedMessages).toEqual([expect.objectContaining({ id: queued.id })]);
+  });
+
   /** A run parked under a thread's message, as a reloaded room holds it. */
   function parkedInThread() {
     act(() =>

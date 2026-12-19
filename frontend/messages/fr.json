@@ -2496,6 +2496,7 @@
     "sendNowHint": "L’envoyer dans la tâche en cours maintenant, plutôt qu’après la réponse",
     "sendNowNotWithFiles": "Un message avec des fichiers attend la réponse",
     "sendNowNotWithMentions": "Un message qui désigne quelque chose attend la réponse",
+    "sendNowNotInThread": "Une réponse dans un fil attend la réponse",
     "queuedCount": "{count, plural, =1 {1 message en file} other {# messages en file}}",
     "sentIntoTask": "envoyé dans la tâche",
     "moveUp": "Monter",

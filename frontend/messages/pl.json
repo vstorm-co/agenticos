@@ -1493,6 +1493,7 @@
     "sendNowHint": "Wyślij do bieżącego zadania teraz, zamiast po odpowiedzi",
     "sendNowNotWithFiles": "Wiadomość z plikami czeka na odpowiedź",
     "sendNowNotWithMentions": "Wiadomość ze wskazaniami czeka na odpowiedź",
+    "sendNowNotInThread": "Wiadomość w wątku czeka na odpowiedź",
     "queuedCount": "{count, plural, one {1 wiadomość w kolejce} few {# wiadomości w kolejce} many {# wiadomości w kolejce} other {# wiadomości w kolejce}}",
     "sentIntoTask": "wysłane do zadania",
     "moveUp": "Przesuń wyżej",

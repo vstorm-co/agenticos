@@ -2548,6 +2548,7 @@
     "sendNowHint": "Stuur het nu naar de lopende taak, in plaats van na het antwoord",
     "sendNowNotWithFiles": "Een bericht met bestanden wacht op het antwoord",
     "sendNowNotWithMentions": "Een bericht dat naar iets verwijst, wacht op het antwoord",
+    "sendNowNotInThread": "Een antwoord in een thread wacht op het antwoord",
     "queuedCount": "{count, plural, =1 {1 bericht in de wachtrij} other {# berichten in de wachtrij}}",
     "sentIntoTask": "in de taak gestuurd",
     "moveUp": "Omhoog",

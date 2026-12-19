@@ -2548,6 +2548,7 @@
     "sendNowHint": "Envia para a tarefa em execução agora, em vez de depois da resposta",
     "sendNowNotWithFiles": "Uma mensagem com arquivos aguarda a resposta",
     "sendNowNotWithMentions": "Uma mensagem que aponta para algo aguarda a resposta",
+    "sendNowNotInThread": "Uma resposta numa thread aguarda a resposta",
     "queuedCount": "{count, plural, =1 {1 mensagem na fila} other {# mensagens na fila}}",
     "sentIntoTask": "enviado para a tarefa",
     "moveUp": "Mover para cima",
