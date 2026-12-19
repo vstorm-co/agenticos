@@ -3,6 +3,7 @@
 from uuid import uuid4
 
 import pytest
+from pydantic_ai_backends import StateBackend
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,10 +14,55 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.project import Project
 from app.db.models.resource_grant import ResourceGrant
 from app.db.models.user import User
+from app.repositories import agent_workspace
 from app.services.run_project_workspace import RunProjectWorkspace
+from tests.integration.test_agent_publish_concurrency import _setup
 from tests.workspaces import document_workspace
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+
+async def test_stored_probe_budgets_utf8_lines_empty_and_binary_files(db: AsyncSession) -> None:
+    owner, _ = await _setup(db)
+    project = Project(
+        organization_id=owner.organization_id,
+        owner_user_id=owner.user_id,
+        name="Stored probes",
+        visibility="private",
+        backend="state",
+    )
+    db.add(project)
+    await db.flush()
+    state = StateBackend()
+    state.write_bytes("/text", "ż\na\n".encode())
+    state.write_bytes("/binary", b"\xff\xfe")
+    state.write_bytes("/empty", b"")
+    state.write_bytes("/large", b"x" * 8)
+    await agent_workspace.create(
+        db,
+        organization_id=owner.organization_id,
+        agent_id=None,
+        project_id=project.id,
+        scope="project",
+        scope_key=f"dp-{project.id.hex}",
+        backend="state",
+        files=dict(state.files),
+    )
+    for budget, expected in [
+        (7, ["/text", "/binary", "/empty"]),
+        (6, ["/text", "/empty"]),
+        (4, ["/binary", "/empty"]),
+        (1, ["/empty"]),
+    ]:
+        files, deferred = await agent_workspace.tracked_project_files(
+            db,
+            organization_id=owner.organization_id,
+            project_id=project.id,
+            paths=["/missing", "/large", "/text", "/binary", "/empty"],
+            budget=budget,
+        )
+        assert files == {key: state.files[key] for key in expected}
+        assert deferred == state.files.keys() - files.keys()
 
 
 async def test_selected_files_persist_and_revoked_membership_blocks_the_next_operation(

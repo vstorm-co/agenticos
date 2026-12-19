@@ -387,7 +387,7 @@ async def test_stored_probe_fetches_only_selected_paths_and_never_flushes(
     await setup.selector.write_file("a", "initial")
     contents = StateBackend()
     contents.write_bytes("/a", b"new")
-    projection = AsyncMock(return_value=contents.files)
+    projection = AsyncMock(return_value=(contents.files, frozenset()))
     monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
     setup.service.close.reset_mock()
     stale, opens, _ = await _check(setup)
@@ -397,22 +397,94 @@ async def test_stored_probe_fetches_only_selected_paths_and_never_flushes(
         "organization_id": setup.ctx.organization_id,
         "project_id": project_id,
         "paths": ["/a"],
+        "budget": module.STALE_CHECKED_BYTES,
     }
     setup.service.close.assert_not_awaited()
+
+
+async def test_stored_probes_rotate_deferred_files_and_never_report_them_as_deleted(
+    setup: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(module, "STALE_CHECKED_BYTES", 3)
+    setup.guard.return_value.backend = "state"
+    await setup.selector.select(uuid4())
+    await setup.selector.write_file("a", "initial")
+    await setup.selector.write_file("b", "initial")
+    first, second = StateBackend(), StateBackend()
+    first.write_bytes("/b", b"new")
+    second.write_bytes("/a", b"new")
+    projection = AsyncMock(
+        side_effect=[
+            (first.files, frozenset({"/a"})),
+            (second.files, frozenset({"/b"})),
+            ({}, frozenset({"/a"})),
+        ]
+    )
+    monkeypatch.setattr(module.workspace_repo, "tracked_project_files", projection)
+    for name in ("b", "a"):
+        stale, _, _ = await _check(setup)
+        assert stale is not None and stale.changed == (name,) and not stale.deleted
+    assert [call.kwargs["paths"] for call in projection.await_args_list] == [
+        ["/b", "/a"],
+        ["/a", "/b"],
+    ]
+    stale, _, _ = await _check(setup)
+    assert stale is not None and stale.deleted == ("b",)
 
 
 async def test_stored_probe_query_is_scoped_and_excludes_absent_files() -> None:
     db = AsyncMock()
     result = MagicMock()
     db.execute.return_value = result
-    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
+    args = {
+        "organization_id": uuid4(),
+        "project_id": uuid4(),
+        "paths": ["/a", "/missing"],
+        "budget": 5,
+    }
     result.first.return_value = None
-    assert await module.workspace_repo.tracked_project_files(db, **args) == {}
-    result.first.return_value = ({"content": ["hello"]}, None)
+    assert await module.workspace_repo.tracked_project_files(db, **args) == ({}, frozenset())
+    identity = uuid4()
+    measured = (identity, 7, 5, None)
+    result.first.side_effect = [measured, ({"content": ["hello"]},)]
     projected = await module.workspace_repo.tracked_project_files(db, **args)
-    assert projected == {"/a": {"content": ["hello"]}}
-    query = str(db.execute.await_args.args[0])
-    assert "workspace_generation" in query and "organization_id" in query
+    assert projected == ({"/a": {"content": ["hello"]}}, frozenset())
+    for call in db.execute.await_args_list:
+        query = str(call.args[0])
+        assert "workspace_generation" in query and "organization_id" in query
+    fetch = db.execute.await_args.args[0].compile()
+    assert {identity, 7, "/a"} <= set(fetch.params.values())
+    assert "/missing" not in fetch.params.values()
+    # A concurrent write invalidated the measurement. Retry the whole set later.
+    result.first.side_effect = [measured, None]
+    assert await module.workspace_repo.tracked_project_files(db, **args) == (
+        {},
+        frozenset(args["paths"]),
+    )
+
+
+async def test_stored_probe_only_fetches_files_that_fit_the_aggregate_budget() -> None:
+    db = AsyncMock()
+    result = MagicMock()
+    db.execute.return_value = result
+    budget = 1 << 20
+    paths = ["/oversized", *(f"/f{i}" for i in range(19))]
+    measured = (uuid4(), 1, budget + 1, *([256_000] * 19))
+    result.first.side_effect = [measured, ({"content": ["data"]},) * 4]
+    args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": paths}
+    files, deferred = await module.workspace_repo.tracked_project_files(db, budget=budget, **args)
+    assert list(files) == paths[1:5] and deferred == set(paths) - files.keys()
+    measure, fetch = [call.args[0] for call in db.execute.await_args_list]
+    assert "octet_length" in str(measure)
+    assert len(fetch.selected_columns) == 4
+    assert set(paths).intersection(fetch.compile().params.values()) == files.keys()
+    db.execute.reset_mock()
+    result.first.side_effect = [measured]
+    assert await module.workspace_repo.tracked_project_files(db, budget=0, **args) == (
+        {},
+        frozenset(paths),
+    )
+    db.execute.assert_awaited_once()
 
 
 async def test_native_read_stops_streaming_when_the_file_grows() -> None:

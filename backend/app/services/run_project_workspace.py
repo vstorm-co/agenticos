@@ -83,6 +83,12 @@ class _SharedRead:
     last_probe: int
 
 
+@dataclass
+class _FileProbe:
+    paths: list[str]
+    deferred: frozenset[str] = frozenset()
+
+
 @dataclass(frozen=True)
 class ProjectRunAuthority:
     """Revalidate admitted project access for model tools and mounted filesystem RPC."""
@@ -391,7 +397,7 @@ class RunProjectWorkspace(Workspace):
                     self._require_open()
 
     @asynccontextmanager
-    async def _open(self, *, probe: Sequence[str] = ()) -> AsyncGenerator[Workspace]:
+    async def _open(self, *, probe: _FileProbe | None = None) -> AsyncGenerator[Workspace]:
         self._require_open()
         project_id = self._require_selection()
         await self._initialize_staging()
@@ -408,11 +414,15 @@ class RunProjectWorkspace(Workspace):
                     )
             except AppException as error:
                 raise PermissionError(error.message) from error
-            if probe and project.backend == "state":
+            if probe is not None and project.backend == "state":
                 # Never attach or flush a partial document. Authorization and
                 # generation checks above still precede the projection.
-                files = await workspace_repo.tracked_project_files(
-                    db, organization_id=ctx.organization_id, project_id=project_id, paths=probe
+                files, probe.deferred = await workspace_repo.tracked_project_files(
+                    db,
+                    organization_id=ctx.organization_id,
+                    project_id=project_id,
+                    paths=probe.paths,
+                    budget=STALE_CHECKED_BYTES,
                 )
                 document = StateBackend(_TRACKED_FILES.validate_python(files))
                 key = str(project_id)
@@ -1099,20 +1109,24 @@ class RunProjectWorkspace(Workspace):
         }
         if project_id is None or not tracked:
             return None
+        # Give files skipped for lack of budget first use of the next budget.
+        # Keep eviction and notices in the run's read order.
+        probe = _FileProbe(sorted(tracked, key=lambda path: tracked[path].last_probe))
         states: dict[str, _StaleState] = {}
         notices: dict[str, WorkspaceSource] = {}
         try:
             async with (
                 asyncio.timeout(2),
-                self._open(probe=list(tracked)) as workspace,
+                self._open(probe=probe) as workspace,
             ):
                 labels = AuthorityWorkspace(workspace, authority="user")
                 working_dir = await workspace.working_dir()
                 budget = STALE_CHECKED_BYTES
-                # Give files skipped for lack of budget first use of the next
-                # budget. Keep eviction and notices in the run's read order.
-                for path, record in sorted(tracked.items(), key=lambda item: item[1].last_probe):
-                    state, read = await _stale_state(workspace, path, record.digest, budget)
+                for path in probe.paths:
+                    if path in probe.deferred:
+                        states[path] = "unknown"
+                        continue
+                    state, read = await _stale_state(workspace, path, tracked[path].digest, budget)
                     budget -= read
                     states[path] = state
                     if state in ("changed", "deleted"):
