@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Connect to battle.training from the MCP catalog to read arena rules and
+  match standings or manage bots with an account. (#4264)
+
 ## [1.129.0] - 2026-12-19
 
 ### Security
