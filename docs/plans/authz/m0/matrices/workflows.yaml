@@ -1,7 +1,7 @@
 meta:
   kind: matrix
   schema_version: 1
-  commit: d60600045e
+  commit: 5c3a52294a
   scope: "Workflows: edit, run and cancel; the starter is checked again at every node (PrincipalRevokedError)"
   prefix: WF
 # Read README.md before adding a case.
