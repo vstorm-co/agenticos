@@ -171,7 +171,8 @@ def binding_omissions(resource: BundleResource) -> dict[BundlePath, BundlePath]:
         return {
             ref.path: ref.path[:-1]
             for ref in resource.references
-            if len(ref.path) == 3 and ref.path[0] in ("tables", "actions", "logs")
+            if (len(ref.path) == 3 and ref.path[0] in ("tables", "actions", "logs"))
+            or ref.path == ("form", "form_workflow_id")
         }
     if resource.kind == BundleResourceKind.WORKFLOW:
         return workflow_omissions(WorkflowContent.model_validate(resource.definition))

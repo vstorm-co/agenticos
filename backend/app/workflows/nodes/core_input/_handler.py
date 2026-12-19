@@ -2,7 +2,9 @@
 
 It has no input of its own. The invoking surface - an API call, the Run
 dialog, a WebSocket - supplied a payload when it admitted the run, and this node
-hands it to the graph as `payload`, with `triggered_by` naming the surface.
+hands it to the graph as `payload`, with `triggered_by` naming the surface and
+`source` the page that started the run, when a page did - read from the run's own
+columns, never from the payload.
 
 With neither `fields` nor `input_schema` configured the payload is any JSON object: nodes downstream
 bind to fields of it by path (`payload.question`), and a path the payload does
@@ -42,7 +44,7 @@ from app.workflows.contracts.input_schema import (
     check_input_schema,
     schema_input_problems,
 )
-from app.workflows.contracts.io import FileRef, WorkflowInputPayload
+from app.workflows.contracts.io import FileRef, RunSource, WorkflowInputPayload
 from app.workflows.contracts.results import Completed, NodeResult
 
 MAX_FIELDS = 50
@@ -160,6 +162,7 @@ def ports_for(config: BaseModel | None) -> tuple[Port, ...]:
         __config__=ConfigDict(frozen=True, extra="forbid"),
         payload=(payload_model(config.fields), ...),
         triggered_by=(str, ...),
+        source=(RunSource | None, None),
     )
     return (Port(id="out", label="Out", kind="output", schema=typed),)
 
@@ -267,8 +270,10 @@ def input_problems(config: TriggerInputConfig, run_input: dict[str, Any]) -> lis
 
 
 async def handle(config: BaseModel | None, node_input: BaseModel | None) -> NodeResult:
-    """Hand the graph the run's frozen input."""
+    """Hand the graph the run's frozen input, and the page that started it, if one did."""
     current = context.current()
     return Completed[WorkflowInputPayload](
-        output=WorkflowInputPayload(payload=current.run_input, triggered_by=current.triggered_by)
+        output=WorkflowInputPayload(
+            payload=current.run_input, triggered_by=current.triggered_by, source=current.source
+        )
     )

@@ -1,5 +1,5 @@
 ---
-source_sha: "490cc0b39ce0"
+source_sha: "3d7844df4547"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -2984,6 +2984,16 @@ caro, mejor en trabajo que exige tener varios pasos en la cabeza a la vez.
 Sin poner significa el esfuerzo por defecto del propio provider. Un nivel que un
 provider no tenga se asigna al más cercano que tenga, de modo que un spec sigue
 siendo portable al cambiar de modelo.
+
+**Qué ve una persona del razonamiento.** En Anthropic, y en Claude a través de
+Bedrock, un agente con razonamiento pide resúmenes legibles del razonamiento del
+modelo. Llegan al panel de razonamiento a medida que se generan, antes de la
+respuesta, a las personas que ya ven el razonamiento: los miembros en la consola, y
+un embed solo cuando su página muestra el razonamiento. El razonamiento que el
+provider devuelve cifrado nunca se muestra ni se guarda como texto. Se conserva en el
+historial del run solo para que la siguiente petición pueda reenviarlo. Con un
+guardrail de salida configurado, cada fragmento de razonamiento aparece solo cuando
+está completo, porque el guardrail lo lee entero primero.
 
 ## Recordatorio de instrucciones { #system-reminders }
 

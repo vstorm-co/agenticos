@@ -1169,6 +1169,8 @@
     "observationScoreHint": "LLM trả về điểm có cấu trúc từ 0 đến 100. Đây là đánh giá của nó, không phải xác suất đã hiệu chuẩn.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Tạo sinh tiêu chuẩn",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Mặc định là tạo sinh tiêu chuẩn. Với Interactions API, mỗi yêu cầu gửi toàn bộ cuộc trò chuyện kèm tham số store=false. API này bỏ qua top_k và các thiết lập phạt, đồng thời không hỗ trợ điều khiển máy tính.",
     "observationTitle": "Tự động tham gia hội thoại",
     "observationSummary": "Một mô hình riêng quyết định khi nào một đóng góp sẽ hữu ích.",
     "observationOn": "Bật",
@@ -13904,7 +13906,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Chọn trường đơn giản hoặc hợp đồng JSON Schema. Mỗi định dạng đã lưu được giữ trong khi trình kích hoạt này còn mở; chỉ định dạng được chọn mới được lưu vào quy trình.",
       "schemaHint": "Dùng JSON Schema Draft 2020-12 cho đối tượng lồng nhau, mảng và tham chiếu. Đầu vào được kiểm tra trước khi run bắt đầu.",
-      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu."
+      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu.",
+      "fromLink": "Giá trị từ liên kết biểu mẫu",
+      "fromLinkOptions": {
+        "never": "Bỏ qua liên kết",
+        "prefill": "Điền sẵn từ liên kết",
+        "hidden": "Gửi từ liên kết và ẩn trường"
+      },
+      "fromLinkHint": "Thêm ?{name}=… vào địa chỉ biểu mẫu để điền trường này."
     },
     "pickerHostLabel": "Máy chủ sandbox",
     "pickerHostDefault": "Máy chủ mặc định của tổ chức",
@@ -14653,6 +14662,10 @@
     "openLinkTitle": "Mở liên kết này?",
     "openLinkWhy": "App muốn mở một trang web khác trong tab mới. Hãy kiểm tra địa chỉ trước khi tiếp tục.",
     "openLink": "Mở liên kết",
+    "formSending": "Đang gửi đến biểu mẫu: {values}",
+    "formSent": "Đã gửi đến biểu mẫu: {values}",
+    "formNotSent": "Chưa gửi: {values}",
+    "formClose": "Đóng",
     "linkExpiry": "Ngừng mở sau",
     "linkExpiryWhy": "Để trống để giữ liên kết hoạt động cho đến khi bạn tắt.",
     "linkVersion": "Hiển thị",
@@ -24066,6 +24079,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -24332,6 +24349,22 @@
           "body": {
             "title": "Nội dung",
             "description": "Văn bản thuần."
+          },
+          "attachments": {
+            "title": "Tệp đính kèm",
+            "description": "Tối đa năm tệp từ lần chạy này, tổng cộng không quá 10 MB. Mỗi người nhận đều nhận được cùng các tệp đính kèm."
+          },
+          "attachments__items__kind": {
+            "title": "Loại"
+          },
+          "attachments__items__file_id": {
+            "title": "ID tệp"
+          },
+          "attachments__items__content_type": {
+            "title": "Kiểu nội dung"
+          },
+          "attachments__items__byte_size": {
+            "title": "Kích thước byte"
           }
         }
       },
@@ -26058,6 +26091,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26134,6 +26171,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26258,6 +26299,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },

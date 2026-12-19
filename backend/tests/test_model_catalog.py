@@ -1009,7 +1009,9 @@ async def test_a_defect_while_listing_embedding_models_is_not_read_as_unconfirme
 
 @pytest.mark.anyio
 @pytest.mark.security
-@pytest.mark.parametrize("provider", ["stav", "otari", "zai", "straitly", "bf16"])
+@pytest.mark.parametrize(
+    "provider", ["stav", "otari", "zai", "straitly", "bf16", "cheaper_inference"]
+)
 async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) -> None:
     received: list[str] = []
 
@@ -1017,7 +1019,8 @@ async def test_custom_catalogs_do_not_leak_between_credentials(provider: str) ->
         auth = request.headers["Authorization"]
         received.append(auth)
         model = "account/a" if auth == "Bearer token-a" else "account/b"
-        return httpx.Response(200, json={"data": [{"id": model}]})
+        row = {"id": model, "supported_endpoints": ["/v1/chat/completions"]}
+        return httpx.Response(200, json={"data": [row]})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
         with patch(f"{MODULE}._client", return_value=client):
@@ -1213,6 +1216,39 @@ async def test_zai_coding_plan_catalog_does_not_substitute_the_general_api_on_fa
     assert (models, source) == ([], "unlisted")
     assert len(requests) == 1
     assert requests[0].url.path == "/api/coding/paas/v4/models"
+
+
+@pytest.mark.anyio
+async def test_cheaper_inference_only_lists_chat_models_for_the_selected_key() -> None:
+    received: list[httpx.Request] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        received.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "gpt-5.4-mini",
+                        "context_length": 400000,
+                        "supported_endpoints": ["/v1/responses", "/v1/chat/completions"],
+                    },
+                    {"id": "responses-only", "supported_endpoints": ["/v1/responses"]},
+                    {"id": "unknown"},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        with patch(f"{MODULE}._client", return_value=client):
+            assert await models_for("cheaper_inference") == ([], "unlisted")
+            models, source = await models_for("cheaper_inference", api_key="test-key")
+    assert source == "live"
+    assert [m.id for m in models] == ["gpt-5.4-mini"]
+    assert models[0].context_length == 400000
+    assert len(received) == 1
+    assert str(received[0].url) == "https://api.cheaperinference.com/v1/models?type=text"
+    assert received[0].headers["Authorization"] == "Bearer test-key"
 
 
 @pytest.mark.anyio

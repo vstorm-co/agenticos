@@ -16,7 +16,9 @@ from app.services.email.providers.base import SendResult
 from app.services.email.service import EmailKey, EmailService
 from app.services.email.templates import render_email
 from app.services.workflow_execution import context
+from app.workflows.contracts.io import FileRef
 from app.workflows.contracts.results import Completed, Failed
+from app.workflows.files import StoredFile
 from app.workflows.nodes.email_send import _handler as node
 
 pytestmark = pytest.mark.anyio
@@ -275,3 +277,66 @@ async def test_smtp_account_is_checked_at_publish(monkeypatch):
         )
         == []
     )
+
+
+def _ref(size: int = 9) -> FileRef:
+    return FileRef(file_id=uuid.uuid4(), content_type="application/pdf", byte_size=size)
+
+
+async def test_attachments_go_with_every_copy_named_as_the_run_stored_them(provider, monkeypatch):
+    pdf, notes = _ref(), _ref()
+    stored = {
+        pdf.file_id: StoredFile(data=b"%PDF-1.7", content_type="application/pdf", filename="a.pdf"),
+        notes.file_id: StoredFile(data=b"note", content_type="text/plain", filename=None),
+    }
+    budgets: list[int] = []
+
+    async def load(ref: FileRef, *, max_bytes: int):
+        budgets.append(max_bytes)
+        return stored[ref.file_id]
+
+    monkeypatch.setattr(node.files, "load", load)
+    result = await _run(
+        None,
+        to=["ada@example.com", "bob@example.com"],
+        subject="s",
+        body="b",
+        attachments=[pdf, notes],
+    )
+
+    assert isinstance(result, Completed)
+    assert budgets == [node.MAX_ATTACHMENT_BYTES, node.MAX_ATTACHMENT_BYTES - len(b"%PDF-1.7")]
+    for message in provider.sent:
+        assert [(a.filename, a.content, a.mime_type) for a in message.attachments] == [
+            ("a.pdf", b"%PDF-1.7", "application/pdf"),
+            ("attachment-2", b"note", "text/plain"),
+        ]
+
+
+async def test_a_mail_without_attachments_carries_none(provider):
+    result = await _run(None, to=["ada@example.com"], subject="s", body="b")
+
+    assert isinstance(result, Completed) and provider.sent[0].attachments == []
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("code", [node.files.FILE_NOT_FOUND, node.files.FILE_TOO_LARGE])
+async def test_an_unreadable_attachment_fails_before_anything_is_reserved_or_sent(
+    provider, allowance_client, monkeypatch, code
+):
+    async def load(ref: FileRef, *, max_bytes: int):
+        return node.files.failed(code, "no")
+
+    monkeypatch.setattr(node.files, "load", load)
+    result = await _run(None, to=["ada@example.com"], subject="s", body="b", attachments=[_ref()])
+
+    assert isinstance(result, Failed) and result.error.code == code
+    assert provider.sent == []
+    allowance_client.connect.assert_not_awaited()
+
+
+def test_more_than_five_attachments_are_refused():
+    with pytest.raises(ValidationError):
+        node.EmailSendInput(
+            to=["ada@example.com"], subject="s", body="b", attachments=[_ref() for _ in range(6)]
+        )

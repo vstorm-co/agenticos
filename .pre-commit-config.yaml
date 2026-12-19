@@ -62,7 +62,7 @@ repos:
         args: [--maxkb=1024]
         # The registry mirror, animated banner and complete locale catalogs do
         # not fit in a megabyte. Catalog structure and ICU contracts have tests.
-        exclude: ^(backend/app/core/catalog/mcp_registry\.json|docs/assets/readme-banner\.webp|frontend/messages/(en|pl|de|tr|fr|nl|pt|uk|vi)\.json)$
+        exclude: ^(backend/app/core/catalog/mcp_registry\.json|docs/assets/readme-banner\.webp|frontend/messages/(en|pl|de|tr|fr|nl|pt|uk|vi|zh-hans|zh-hant)\.json)$
       # A vault is not much use if a key reaches the repository beside it.
       - id: detect-private-key
 
@@ -95,7 +95,7 @@ repos:
         # publishers' names.
         exclude: |
           (?x)^(
-            frontend/messages/(pl|de|tr|fr|nl|pt|uk|vi)\.json|
+            frontend/messages/(pl|de|tr|fr|nl|pt|uk|vi|zh-hans|zh-hant)\.json|
             backend/app/core/catalog/mcp_registry\.json|
             backend/app/core/catalog/mcp_checks\.json|
             docs/howto/translate\.md

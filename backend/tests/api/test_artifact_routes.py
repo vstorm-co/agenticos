@@ -497,6 +497,129 @@ class TestStrangers:
         assert response.status_code == 429
 
 
+class TestStrangersSendingAForm:
+    """A public page's `submit`, as its parent posts it: the link, then the form decides."""
+
+    _URL = f"{settings.API_V1_STR}/public/apps/{'k' * 32}/form"
+
+    def _page(self, *, form: bool = True, password: str | None = None):
+        row = _artifact(public_key="k" * 32)
+        if password is not None:
+            from app.core.security import get_password_hash
+
+            row.public_password_hash = get_password_hash(password)
+        version = _version(row, number=3)
+        workflow_id, node_id = uuid.uuid4(), uuid.uuid4()
+        if form:
+            version.actions = [
+                {"workflow_id": str(uuid.uuid4()), "label": "Approve"},
+                {"form_workflow_id": str(workflow_id), "node_id": str(node_id)},
+            ]
+        return row, version, workflow_id, node_id
+
+    def _patched(self, row: Artifact, version: ArtifactVersion, sent: AsyncMock):
+        from contextlib import ExitStack
+
+        stack = ExitStack()
+        stack.enter_context(
+            patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=row))
+        )
+        stack.enter_context(
+            patch(f"{PATH}.artifact_repo.latest_served", new=AsyncMock(return_value=version))
+        )
+        stack.enter_context(
+            patch(
+                "app.services.artifact_actions.WorkflowExposureService.submit_from_page", new=sent
+            )
+        )
+        return stack
+
+    async def test_values_go_to_the_declared_form_with_the_page_named(
+        self, client: OpenClient
+    ) -> None:
+        from app.schemas.workflow_exposure import WorkflowFormSubmitted
+
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, workflow_id, node_id = self._page()
+        sent = AsyncMock(return_value=WorkflowFormSubmitted(message="Thanks"))
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL, json={"version": 3, "values": {"name": "Ada"}}
+                )
+        assert response.status_code == 201
+        assert response.json() == {"message": "Thanks"}
+        assert sent.await_args is not None
+        kwargs = sent.await_args.kwargs
+        assert (kwargs["workflow_id"], kwargs["node_id"]) == (workflow_id, node_id)
+        assert (kwargs["page_id"], kwargs["page_version"]) == (row.id, 3)
+        assert kwargs["organization_id"] == row.organization_id
+        assert kwargs["submission"].values == {"name": "Ada"}
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("case", ["no-form", "other-version"])
+    async def test_a_page_with_no_form_or_another_version_sends_nothing(
+        self, client: OpenClient, case: str
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, _workflow_id, _node_id = self._page(form=case != "no-form")
+        sent = AsyncMock()
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL,
+                    json={"version": 2 if case == "other-version" else 3, "values": {}},
+                )
+        assert response.status_code == 404
+        sent.assert_not_awaited()
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("given", [None, "wrong-one"])
+    async def test_a_link_behind_a_password_sends_only_with_it(
+        self, client: OpenClient, given: str | None
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        row, version, _workflow_id, _node_id = self._page(password="right-one")
+        sent = AsyncMock()
+        with self._patched(row, version, sent):
+            async with client() as http:
+                response = await http.post(
+                    self._URL, json={"version": 3, "values": {}, "password": given}
+                )
+        assert response.status_code == 403
+        assert "Weekly report" not in response.text
+        sent.assert_not_awaited()
+
+    @pytest.mark.security
+    async def test_a_revoked_link_sends_nothing(self, client: OpenClient) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        with patch(f"{PATH}.artifact_repo.get_by_public_key", new=AsyncMock(return_value=None)):
+            async with client() as http:
+                response = await http.post(self._URL, json={"version": 1, "values": {}})
+        assert response.status_code == 404
+
+    @pytest.mark.security
+    async def test_sending_counts_against_the_link_s_limit(self, client: OpenClient) -> None:
+        refused = rate_limit.Decision(allowed=False, retry_after_seconds=30)
+        with patch.object(
+            rate_limit, "public_artifact_allowed", new=AsyncMock(return_value=refused)
+        ):
+            async with client() as http:
+                response = await http.post(self._URL, json={"version": 1, "values": {}})
+        assert response.status_code == 429
+
+    @pytest.mark.parametrize(
+        "body", [{"values": {}}, {"version": 1, "values": "nope"}, {"version": 0}]
+    )
+    async def test_a_malformed_body_is_refused_at_the_edge(
+        self, client: OpenClient, body: dict[str, object]
+    ) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
+        async with client() as http:
+            response = await http.post(self._URL, json=body)
+        assert response.status_code == 422
+
+
 class TestTheContentRoute:
     @pytest.mark.security
     async def test_the_page_is_served_in_a_sandbox_with_no_network(

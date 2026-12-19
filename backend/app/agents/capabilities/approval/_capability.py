@@ -25,7 +25,7 @@ happen instead of the run dying with a stack trace.
 
 import asyncio
 import logging
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import Any
@@ -126,6 +126,9 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
     # Effective tool name to the stable id its capability declares it under, from
     # `approval_tool_ids`, so the request names the tool the way a surface words it.
     tool_ids: Mapping[str, str] = field(default_factory=dict)
+    # Asked per call whether a tool the spec left ungated needs a person now, for a
+    # voice call that re-reads the published version it answers for while it lasts.
+    escalated: Callable[[ToolCallPart, ToolDefinition], Awaitable[bool]] | None = None
 
     async def wrap_run(
         self, ctx: RunContext[AgentDeps], *, handler: WrapRunHandler
@@ -298,7 +301,12 @@ class ApprovalGate(AbstractCapability[AgentDeps]):
         continuation = active_code.get() == call.tool_call_id and (
             ctx.deps.code_continuations.requires_approval(call.tool_call_id)
         )
-        gated = always_asks or self.gates(tool_def) or continuation
+        gated = (
+            always_asks
+            or self.gates(tool_def)
+            or continuation
+            or (self.escalated is not None and await self.escalated(call, tool_def))
+        )
         try:
             routine = (
                 RoutineToolDecision()

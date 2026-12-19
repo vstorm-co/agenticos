@@ -142,6 +142,20 @@ spec. The checks and the version column are `app/services/artifact_actions.py`; 
 a run, as the person viewing the page and after they confirm it, is the console's and
 the start route's, not this package's. See `docs/artifacts.md#actions`.
 
+## Answering a form from a public page
+
+Use `publish_artifact(form=...)` to let a visitor submit the page's values
+without signing in. The workflow must be bound to the agent, runnable by the
+member and have a single open Form trigger. The page version stores both IDs.
+Omit `form` to keep that choice, or pass an empty string to remove it.
+
+The link or embed handles `AO.submit(values)`. It checks the public link and
+the served version again. The form's field checks, rate limit and publisher
+apply to this submission just as they do on the form's own page. A workflow
+can use `source.page_id` and `source.version` for attribution. The server
+supplies them independently of the visitor's answers. See
+`docs/artifacts.md#public-form`.
+
 ## Preview, and where the browser is
 
 `preview_artifact` renders the current version through
@@ -221,8 +235,8 @@ approve each republish of an already-shared page sets `tool_approval` on
   per-file limits for a benefit an inlined page already delivers.
 - **Listing beyond the reader's reach.** The list is what the person listening may
   open in the console, never what the agent or its publisher could.
-- **A tool that starts a workflow from a page.** The page asks, a person confirms; the
-  agent declares what may be asked and starts nothing.
+- **A tool that starts a workflow from a page.** The agent declares the workflow.
+  A member confirms an action or a visitor submits a public form.
 - **A browser in the API image.** The renderer is an operator's service on a network
   with no egress, never a process beside the vault.
 

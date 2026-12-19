@@ -1,5 +1,5 @@
 ---
-source_sha: "c48c56393183"
+source_sha: "f4436d9115c8"
 ---
 
 # Workflows { #workflows }
@@ -1410,6 +1410,21 @@ verstecktes Feld fängt Skripte ab, und jedes Formular nimmt höchstens
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` Antworten pro Minute an. Siehe
 [trigger.form](reference/workflow-nodes.md#trigger-form).
 
+Beim Form-Trigger liest **Aus dem Link des Formulars** den gleichnamigen
+Parameter der Adresse. Mit **Aus dem Link vorausgefüllt** kann der Besucher
+den Wert ändern. **Aus dem Link, ohne Feld** sendet ihn ohne sichtbares Feld.
+Ein ausgeblendetes Feld muss optional sein. Ungültige Werte solcher Felder
+lässt das Formular weg.
+
+Der Link `/f/<link>?offer=review&utm_source=newsletter` übergibt zum Beispiel
+ein Angebot und eine Kampagnenkennung. Jeder kann den Link bearbeiten.
+Behandeln Sie die Werte wie alle anderen Antworten eines Besuchers.
+
+Eine [veröffentlichte Seite](artifacts.md#public-form) kann das Formular deklarieren und
+von ihrem öffentlichen Link oder einem Embed aus daran senden. Ihre Werte durchlaufen
+dieselben Prüfungen und zählen gegen dasselbe Kontingent, der Run startet als dasselbe
+Mitglied, und seine `source` nennt die Seite.
+
 ### Von GitHub { #from-github }
 
 Ein Trigger **GitHub** startet den Workflow, wenn in einem Repository etwas geschieht:
@@ -1625,6 +1640,14 @@ Die Run-Seite nennt einen solchen Run gestartet von **A page**, und **Started by
 danach; über die API ist sein `triggered_by` `app`. Der Run hält auch die Seite und die
 Version fest, die das Mitglied ansah, und ein Retry behält sie. Die Seite liest nur den
 Status des Runs, seine Antwort und die erste Zeile eines Fehlers zurück.
+
+Die Schritte lesen diese Seite als `source`, neben `payload` in der Ausgabe des Triggers:
+`{"kind": "page", "page_id": "...", "version": 3}`, sodass ein Schritt sie als
+`{{Manual.source.page_id}}` nennt. Der Server schreibt sie aus dem, was der Run festgehalten
+hat, nie aus der Eingabe der Seite, sodass sich eine Seite nicht als eine andere ausgeben
+kann. Ein Run, den keine Seite gestartet hat, hat keine `source` (`null`). Ein Run, den eine
+[öffentliche Seite an ihr Formular gesendet hat](artifacts.md#public-form), hält seine Seite
+genauso fest.
 
 ### Wenn ein anderer Workflow fehlschlägt { #when-another-workflow-fails }
 

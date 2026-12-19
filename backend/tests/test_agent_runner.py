@@ -7900,6 +7900,27 @@ class TestTheWorkspaceReachesTheAgent:
         assert prepared.workspace is None
         assert WORKSPACE_RESOURCE not in built.kwargs["resources"]
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("enabled", [True, False], ids=["notices-on", "notices-off"])
+    async def test_the_stale_file_check_is_added_once_for_the_project_workspace(
+        self, enabled: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The runner adds one check even when project tools are available through multiple paths."""
+        from app.agents.capabilities.sandbox._stale import StaleProjectFiles
+        from app.core.config import settings
+
+        monkeypatch.setattr(settings, "PROJECT_STALE_FILE_NOTICES", enabled)
+        spec = AgentSpec(name="Analyst", capabilities=[{"id": "sandbox", "config": {}}])
+
+        prepared, built = await self._prepare(spec)
+
+        checks = [
+            capability
+            for capability in built.kwargs["extra_capabilities"]
+            if isinstance(capability, StaleProjectFiles)
+        ]
+        assert [check.port for check in checks] == ([prepared.project_workspace] if enabled else [])
+
 
 class TestWhetherOthersWorkInTheWorkspace:
     @pytest.mark.anyio

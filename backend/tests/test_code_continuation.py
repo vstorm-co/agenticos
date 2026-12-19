@@ -2,10 +2,11 @@
 
 import json
 import uuid
+from collections.abc import Container
 from pathlib import Path
 
 import pytest
-from pydantic_ai import Agent, AgentRunResult, RunContext
+from pydantic_ai import Agent, AgentRunResult, RunContext, ToolDefinition
 from pydantic_ai.messages import (
     ModelMessage,
     ModelMessagesTypeAdapter,
@@ -29,6 +30,7 @@ from app.agents.capabilities.approval._capability import ApprovalGate
 from app.agents.code_checkpoint import CodeCheckpoint
 from app.agents.code_mode import CodeCallArguments, CodeCalls, code_mode
 from app.agents.deps import AgentDeps
+from app.agents.durable_code import DurableCodeToolset, _type_stubs
 from app.agents.manifest import RunRecorder, as_payload
 from app.agents.mcp import NEEDS_APPROVAL
 from app.agents.tool_errors import ToolErrors
@@ -501,6 +503,31 @@ def test_a_resumed_manifest_replaces_the_partial_script_without_losing_other_scr
     ]
 
 
+async def test_sequential_calls_stay_inline_in_both_harness_catalogs() -> None:
+    from pydantic_ai.models.test import TestModel
+    from pydantic_ai.usage import RunUsage
+
+    ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage())
+    toolset = DurableCodeToolset(wrapped=FunctionToolset[AgentDeps]())
+    assert await toolset._renders_sequential_async(ctx) is False
+    tools = {
+        "read": ToolDefinition(name="read"),
+        "write": ToolDefinition(name="write", sequential=True),
+    }
+
+    def legacy(definitions: dict[str, ToolDefinition]) -> str:
+        assert definitions == tools
+        return "legacy"
+
+    def current(definitions: dict[str, ToolDefinition], inline_names: Container[str]) -> str:
+        assert definitions == tools
+        assert "write" in inline_names and "read" not in inline_names
+        return "current"
+
+    assert _type_stubs(legacy, tools) == "legacy"
+    assert _type_stubs(current, tools) == "current"
+
+
 async def test_a_sequential_tool_continues_at_the_saved_function_call() -> None:
     script = _Script(
         'print("before")\nfirst = write(i=1)\nsecond = write(i=2)\nprint("after")\n[first, second]',
@@ -943,8 +970,6 @@ async def test_a_script_without_an_approval_channel_refuses_the_gated_handler(
 
 
 async def test_routine_authorization_refusals_remain_script_errors() -> None:
-    from pydantic_ai.tools import ToolDefinition
-
     from app.agents.routine_actions import RoutineToolDecision
     from app.core.exceptions import AuthorizationError
 

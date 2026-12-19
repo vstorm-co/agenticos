@@ -27,6 +27,7 @@ from pydantic_ai.models import ModelRequestParameters
 from pydantic_ai.providers.openrouter import OpenRouterProvider
 
 from app.agents.model_resolver import ResolvedCredential, build_model
+from app.agents.openrouter_cost import OpenRouterCostModel
 from app.agents.openrouter_model import (
     ReasoningResendOpenRouterModel,
     without_latest_reasoning,
@@ -219,7 +220,10 @@ def test_openrouter_profiles_build_the_resending_model():
         provider="openrouter", secret=ApiKeySecret(api_key="sk-or-test")
     )
 
-    assert isinstance(build_model(credential, MODEL), ReasoningResendOpenRouterModel)
+    built = build_model(credential, MODEL)
+
+    assert isinstance(built, OpenRouterCostModel)
+    assert isinstance(built.wrapped, ReasoningResendOpenRouterModel)
 
 
 async def test_a_retry_sends_the_reasoning_back_as_it_arrived():
