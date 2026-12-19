@@ -1,5 +1,5 @@
 ---
-source_sha: "42673610637c"
+source_sha: "f4436d9115c8"
 ---
 
 # Workflows { #workflows }
@@ -1347,6 +1347,11 @@ Por ejemplo, `/f/<link>?offer=review&utm_source=newsletter` pasa una oferta
 y una etiqueta de campaña. Cualquiera puede editar el enlace. Trata estos
 valores como las demás respuestas del visitante.
 
+Una [página publicada](artifacts.md#public-form) puede declarar el formulario y enviarle
+valores desde su enlace público o un embed. Sus valores pasan las mismas comprobaciones y
+cuentan contra la misma cuota, el run empieza como el mismo miembro y su `source` nombra
+la página.
+
 ### Desde GitHub { #from-github }
 
 Un trigger **GitHub** inicia el workflow cuando ocurre algo en un repositorio: un
@@ -1561,6 +1566,14 @@ La página de runs dice que un run así lo inició **A page**, y **Started by** 
 API su `triggered_by` es `app`. El run también registra la página y la versión que miraba el
 miembro, y un reintento las conserva. La página lee de vuelta solo el estado del run, su respuesta
 y la primera línea de un error.
+
+Los pasos leen esa página como `source`, junto a `payload` en la salida del trigger:
+`{"kind": "page", "page_id": "...", "version": 3}`, así que un paso la nombra como
+`{{Manual.source.page_id}}`. El servidor la escribe a partir de lo que registró el run,
+nunca de la entrada de la página, así que una página no puede hacerse pasar por otra. Un run
+que no inició ninguna página no tiene `source` (`null`). Un run que una
+[página pública envió a su formulario](artifacts.md#public-form) registra su página del
+mismo modo.
 
 ### Cuando otro workflow falla { #when-another-workflow-fails }
 

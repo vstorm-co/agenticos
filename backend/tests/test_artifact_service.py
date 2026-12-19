@@ -1359,6 +1359,34 @@ class TestThePolicy:
         assert directives["frame-ancestors"] == ["'none'"]
 
     @pytest.mark.security
+    def test_an_embed_with_a_form_may_post_to_its_own_origin_alone(self) -> None:
+        policy = artifacts.embed_security_policy(nonce="n0nce", embed_origins=[], form=True)
+        directives = {part.split()[0]: part.split()[1:] for part in policy.split("; ")}
+        assert directives["connect-src"] == ["'self'"]
+        assert directives["form-action"] == ["'none'"]
+
+    @pytest.mark.security
+    def test_an_embed_with_a_form_sends_only_its_page_s_values_to_the_link_s_route(
+        self,
+    ) -> None:
+        document = artifacts._embed_document(
+            nonce="n0nce",
+            title="T",
+            frame_url="https://x/c/t",
+            public_url="https://x/a/k",
+            form=artifacts.EmbedForm(
+                page_nonce="</script>", version=4, url="/api/v1/public/apps/k/form"
+            ),
+        ).decode()
+        assert "agenticos:submit" in document
+        assert '"version": 4' in document
+        assert '"url": "/api/v1/public/apps/k/form"' in document
+        # The page's nonce is written in as data, never as markup.
+        assert document.count("</script>") == 1
+        assert '"n": "\\u003c/script\\u003e"' in document
+        assert 'role="status"' in document
+
+    @pytest.mark.security
     def test_the_embed_document_relays_a_link_and_never_a_request_for_data(self) -> None:
         document = artifacts._embed_document(
             nonce="n0nce", title="T", frame_url="https://x/c/t", public_url="https://x/a/k"

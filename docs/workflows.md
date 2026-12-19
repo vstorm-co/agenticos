@@ -1268,6 +1268,10 @@ For example, `/f/<link>?offer=review&utm_source=newsletter` passes an offer
 and a campaign tag. Anyone can edit a link. Treat these values like any other
 answer from a visitor.
 
+A [published page](artifacts.md#public-form) can declare the form and send to it from its
+public link or an embed. Its values pass the same checks and count against the same
+allowance, the run starts as the same member, and its `source` names the page.
+
 ### From GitHub { #from-github }
 
 A **GitHub** trigger starts the workflow when something happens in one repository:
@@ -1470,6 +1474,13 @@ The runs page says such a run was started by **A page**, and **Started by** filt
 on it; over the API its `triggered_by` is `app`. The run also records the page and the
 version the member was looking at, and a retry keeps them. The page reads back only the
 run's status, its answer and the first line of an error.
+
+The steps read that page as `source`, beside `payload` in the trigger's output:
+`{"kind": "page", "page_id": "...", "version": 3}`, so a step names it as
+`{{Manual.source.page_id}}`. The server writes it from what the run recorded, never from
+the page's input, so a page cannot pass for another one. A run that no page started has
+no `source` (`null`). A run a [public page sent to its form](artifacts.md#public-form)
+records its page the same way.
 
 ### When another workflow fails { #when-another-workflow-fails }
 

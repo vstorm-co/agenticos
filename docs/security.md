@@ -292,6 +292,45 @@ can do is bounded by controls the page cannot change:
   references and the first line of an error, at most 200 characters, only for a run
   that page started for that person.
 
+### A public page and its form { #a-public-page-and-its-form }
+
+On a public link or in an embed nobody can confirm a run, so a page there gets no actions.
+It may still send values to one [Form trigger](artifacts.md#public-form). A form is
+already open to anyone holding its link, so the aim is that a page adds no reach to it,
+cannot be turned into a way to send elsewhere, and cannot spend more than the form allows:
+
+- **Declared, not chosen.** The form is named at publish, by a run acting for a member,
+  from the workflows bound in the agent's Workflows capability, and stored with the
+  version as that workflow and its Form trigger's step. The send request names no form.
+  The server finds the one the served version declares, so a page cannot reach a form it
+  did not declare, and a stale page whose version is no longer served reaches none.
+- **No network for the page.** The page's policy keeps `connect-src 'none'` and
+  `form-action 'none'`. It posts the values to its parent, which takes them only from its
+  own frame under that load's nonce and sends them only to the link's own form route. The
+  embed document may then connect to its own origin and nowhere else.
+- **No credential leaks.** The route is addressed by the page's public key, which the
+  visitor already holds. The form's link token never reaches the page, the public page or
+  the embed. A link behind a password must be sent with the password, checked like an
+  unlock and counted against the link.
+- **No more than the form allows.** Each send spends the form's own
+  `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` allowance, shared with the form's page, and
+  the link's per-key allowance as well. The form's hidden trap field, its field checks and
+  the organization's admission quota apply unchanged, and one send is in flight per open
+  page at a time. A script calling the route directly is held to the same limits as one
+  calling the form's own route.
+- **The visitor sees it.** Nothing asks the visitor first, but the public page and the
+  embed show every value sent, as text, and whether it went. A page may send values the
+  visitor did not type, such as the records written into it. Those go only to the
+  organization's own workflow, so its steps treat `payload` as they treat any form answer:
+  as untrusted input.
+- **The run is the form's.** It runs as the member who published the form, checked afresh
+  on every send. It is refused when that member left or can no longer run the workflow,
+  and records the page and version as `source`. Pausing the form or turning the link off
+  ends it at once. Like any form answer, a send is not in the audit trail. The run is.
+- **The page learns a code.** `sent`, `invalid_input` with the fields the form named,
+  `rate_limited`, `unavailable`, `busy` or `failed`. It never learns the form's address,
+  its title, the run or why a send was refused.
+
 ## A routine that acts unattended { #unattended-routines }
 
 A routine runs with its creator's authority, but its agent can be published by somebody
@@ -371,6 +410,7 @@ true. Framed against HIPAA §164.312 technical safeguards and SOC 2 CC6–CC8.
 | Per-resource routes authorize in the service, not on the route | A route acting on one agent, skill or collection carries no `require()` gate — a role gate would refuse a grant-holder before the grant applied — and calls `resolve_access` instead (`app/services/access.py`) | `test_platform_routes.py::TestEveryPlatformRouteIsGuarded` (every route is gated or service-decided) |
 | A grant widens access without promoting the member | Per-resource `resolve_access` takes `max(role scope, grant)` (`app/services/access.py`) | `test_resource_access.py::TestGrantsWidenAccess`, `::TestPermissionsGrantsCannotWiden` |
 | A page starts a workflow only as the person who confirms it | The publish allowlist (`app/services/artifact_actions.py`), the viewer's own list, the console's origin and nonce checks and confirmation dialog (`frontend/src/hooks/use-artifact-actions.ts`), the `acts` claim that only the viewer's address carries (`app/core/security.py`), and a start route that runs the workflow as the caller and refuses another version or an impersonated session. See [a page that starts workflows](#a-page-that-starts-workflows) | `tests/integration/test_artifact_actions.py`, `tests/integration/test_artifact_action_runs.py`, `src/components/artifacts/artifact-actions.test.tsx` |
+| A public page sends only to the form it declared | The form stored with the version at publish (`app/services/artifact_actions.py`), a route keyed by the link that checks the served version and the password (`ArtifactService.submit_public_form`), the form's own checks and per-form allowance (`WorkflowExposureService.submit_from_page`), the `form` flag served only to a public address, and the parent's frame and nonce checks (`frontend/src/hooks/use-public-form.ts`, the embed document). See [a public page and its form](#a-public-page-and-its-form) | `tests/integration/test_artifact_forms.py`, `tests/api/test_artifact_routes.py`, `src/hooks/use-public-form.test.tsx` |
 | A public-line stranger runs as the agent, with only its published grants | The context carries the agent's grants and no role; publishing a page and the platform MCP server are refused, and the ceiling is checked on opening, binding, environment change, resume, reactivation, publish and at run time (`app/services/channels/public_line.py`) | `test_public_line.py` |
 | A channel mention runs as the sender, not the bot | A linked, active sender's own `AuthContext` is used (`app/services/channels/mentions.py`) | `test_channel_mentions.py::TestAnswer::test_the_run_carries_the_senders_own_role` |
 

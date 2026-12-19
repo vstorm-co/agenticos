@@ -1,5 +1,5 @@
 ---
-source_sha: "42673610637c"
+source_sha: "f4436d9115c8"
 ---
 
 # Workflows { #workflows }
@@ -1306,6 +1306,11 @@ Przykładowy link `/f/<link>?offer=review&utm_source=newsletter` przekazuje
 ofertę i oznaczenie kampanii. Każdy może zmienić link, więc traktuj te dane
 jak inne odpowiedzi odwiedzającego.
 
+[Opublikowana strona](artifacts.md#public-form) może zadeklarować formularz i wysyłać do
+niego wartości ze swojego publicznego linku albo z embedu. Jej wartości przechodzą te same
+kontrole i liczą się do tego samego limitu, run startuje jako ten sam członek, a jego
+`source` wskazuje stronę.
+
 ### Z GitHuba { #from-github }
 
 Wyzwalacz **GitHub** uruchamia workflow, gdy coś dzieje się w jednym repozytorium:
@@ -1509,6 +1514,13 @@ Strona runów podaje, że taki run uruchomiła **A page**, a filtr **Started by*
 po tym filtrować; w API jego `triggered_by` to `app`. Run zapisuje też stronę i wersję,
 na którą członek patrzył, a ponowienie je zachowuje. Strona odczytuje tylko status runa,
 jego odpowiedź i pierwszy wiersz błędu.
+
+Kroki czytają tę stronę jako `source`, obok `payload` w wyjściu wyzwalacza:
+`{"kind": "page", "page_id": "...", "version": 3}`, więc krok odwołuje się do niej przez
+`{{Manual.source.page_id}}`. Serwer zapisuje ją z tego, co zapisał run, nigdy z wejścia
+strony, więc strona nie może podać się za inną. Run, którego nie uruchomiła żadna strona,
+nie ma `source` (`null`). Run, który [strona publiczna wysłała do swojego
+formularza](artifacts.md#public-form), zapisuje swoją stronę tak samo.
 
 ### Gdy inny workflow zawiedzie { #when-another-workflow-fails }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "bac2850d06a6"
+source_sha: "18618d1fa871"
 ---
 
 # Aplicaciones { #artifacts }
@@ -704,7 +704,8 @@ Una página no recibe acciones, y su llamada `run` se rechaza de inmediato, cuan
 - a un miembro que no puede ejecutar ninguno de sus workflows, o a una sesión suplantada.
 
 La ruta de inicio rechaza todo lo mismo, así que una página que se saltara la consola no
-ganaría nada.
+ganaría nada. Una página en un enlace público o en un embed aún puede enviar valores al
+único [formulario](#public-form) que declara.
 
 ### Ejecutar una desde la página { #running-one-from-the-page }
 
@@ -918,6 +919,67 @@ Pasado un límite, la persona ve un mensaje y la página recibe `rate_limited`. 
 audita como `artifact.action_started` con la página, la versión, el workflow o el agent y el run - nunca la
 entrada, que es de la persona y está en el propio run. Consulta [gobernanza](governance.md#audit) y
 [la página de seguridad](security.md#a-page-that-starts-workflows).
+
+### Un formulario en el enlace público { #public-form }
+
+Un enlace público y un embed no ejecutan acciones: allí nadie es un miembro que pueda
+confirmar un run. Aun así, una página así puede enviar lo que un visitante escribió, a
+través del [trigger **Form**](workflows.md#from-a-form) de un workflow. El agent declara
+un formulario al publicar, con el argumento `form` de `publish_artifact`: el id o el nombre
+exacto de un workflow.
+
+```json
+{"form": "Contact request"}
+```
+
+El workflow debe estar vinculado en la capability Workflows del agent y la persona detrás
+del run que publica debe poder ejecutarlo, y debe empezar con exactamente un trigger **Form**
+cuya página esté publicada y no en pausa. Omitir `form` conserva el formulario
+de la versión actual, y `""` lo elimina. Como las acciones, el formulario se guarda con la
+versión, solo un run que actúa por un miembro lo declara, lo cambia o lo elimina, y una
+restauración lo vuelve a comprobar.
+
+En el enlace público y en sus embeds, y en ningún otro sitio, la página llama a
+`agenticos.submit(values)` - `AO.submit` en el kit de página - con exactamente los campos
+del formulario:
+
+```js
+AO.submit({ name: "Ada", email: "ada@example.com" }).then(
+  () => show("Thank you"),
+  (error) => show("not sent", error.message, error.problems),
+);
+```
+
+La página sigue sin poder llegar a la red. Publica los valores a la página que rodea su
+frame, la página pública o el documento del embed, que los envía a la ruta de formulario
+del enlace, `POST /api/v1/public/apps/<key>/form`, con la versión que se mostró al
+visitante y, para un enlace con contraseña, la contraseña.
+
+El servidor comprueba que el enlace abre la página y sigue sirviendo esa versión, encuentra
+el formulario que declara esa versión y le entrega los valores como lo haría la propia
+página del formulario: los mismos campos, el mismo campo trampa oculto y el mismo
+`RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. El run empieza como el miembro que publicó el
+formulario, con el trigger **Form** (`form`), y registra la página y su versión, que
+los pasos leen como [`source`](workflows.md#from-an-app).
+
+No se pregunta a nadie antes, porque el formulario es tan público como su propio enlace. El
+visitante ve cada valor que envió la página, como texto, en una barra bajo la página, y si
+llegó. La página recibe un código, nunca la dirección del formulario, su título ni su
+respuesta:
+
+| Código | Cuándo |
+|---|---|
+| `sent` | El formulario aceptó los valores; la promesa se resuelve con `{status: "sent"}` |
+| `invalid_input` | Falta un valor, es desconocido o tiene un tipo incorrecto; `error.problems` lista `{field, kind}` cuando el formulario los nombró |
+| `rate_limited` | El formulario o el enlace aceptó demasiadas peticiones este minuto, o hay demasiado trabajo de la organización en curso |
+| `unavailable` | La versión no declara ningún formulario; el formulario está en pausa o quien lo publicó ya no puede ejecutarlo; el enlace está desactivado, caducado o ahora sirve otra versión; o la página está abierta en la consola, donde ejecuta acciones en su lugar |
+| `busy` | El envío anterior de la página aún no tiene respuesta |
+| `not_ready` | La página preguntó antes de que su frame terminara de cargar |
+| `failed` | La petición no llegó al servidor, o el servidor falló |
+
+Pausar el formulario, desactivar el enlace de la página o publicar una versión sin
+formulario lo detiene al instante. Sustituir el enlace propio del formulario no cambia nada
+aquí: la página nunca lo conoció.
 
 ## Un nombre, un enlace { #one-name-one-link }
 
@@ -1491,6 +1553,12 @@ consola ni a la persona que la mira:
   este lector y la versión servida, y le pregunta a la persona en un diálogo antes de que empiece
   nada. El run es entonces suyo, así que una página manipulada por prompt injection puede hacer que
   la persona lea una pregunta, nunca responderla por ella.
+- En un enlace público y en un embed, una página que declara un
+  [formulario](#public-form) puede pedir a la página que rodea su frame que envíe valores
+  a ese formulario, de nuevo con `postMessage` y bajo el nonce de su carga. La política de
+  la propia página no cambia. La página pública envía solo a la ruta de formulario del
+  enlace, y lo mismo el documento del embed, cuya política permite entonces
+  `connect-src 'self'` y nada más. La dirección del formulario nunca llega a la página.
 - Una dirección firmada carga su página unas pocas veces por minuto como mucho,
   contadas por dirección antes de leer nada. La consola y la página pública
   emiten una dirección nueva cada vez que dibujan el frame, y emitirla a través
