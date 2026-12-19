@@ -532,14 +532,14 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.AGENTS,
     target: "agents-templates",
     activate: "page-secondary-actions",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   {
     id: "agents-new",
     page: ROUTES.AGENTS,
     target: "agents-new",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
     inTour: true,
   },
   { id: "agents-filters", page: ROUTES.AGENTS, target: "agents-filters" },
@@ -827,7 +827,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skills-new",
     page: ROUTES.SKILLS,
     target: "skills-new",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   {
@@ -835,7 +835,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-import",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
   },
   // The gallery is where a first skill actually comes from - an empty
   // organization has three, and writing one from scratch is the harder path.
@@ -844,7 +844,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     page: ROUTES.SKILLS,
     target: "skills-gallery",
     activate: "page-secondary-actions",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     inTour: true,
   },
   { id: "skills-list", page: ROUTES.SKILLS, target: "skills-list", permission: Perm.skillsView },
@@ -919,7 +919,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "skill-new-fork",
     page: SKILL_DETAIL,
     target: "skill-new-fork",
-    permission: Perm.skillsEdit,
+    permission: Perm.skillsCreate,
     optional: true,
   },
   {
@@ -1008,7 +1008,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "context-new",
     page: ROUTES.CONTEXT,
     target: "context-new",
-    permission: Perm.contextEdit,
+    permission: Perm.contextCreate,
     inTour: true,
   },
   {
@@ -1048,7 +1048,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "datasets-new",
     page: ROUTES.DATASETS,
     target: "datasets-new",
-    permission: Perm.datasetsEdit,
+    permission: Perm.datasetsCreate,
     inTour: true,
   },
   {
@@ -1303,7 +1303,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "knowledge-new",
     page: ROUTES.RAG,
     target: "knowledge-new",
-    permission: Perm.collectionsEdit,
+    permission: Perm.collectionsCreate,
     inTour: true,
   },
   {
@@ -1515,7 +1515,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     target: "org-proactivity-model",
     activate: ["org-tab-assistant", "org-proactivity-expand"],
     permission: Perm.budgetsManage,
-    anyPermission: [Perm.connectionsManage],
+    anyPermission: [Perm.modelsManage],
     optional: true,
   },
   {
@@ -1569,6 +1569,16 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
   { id: "org-members", page: ORG_MEMBERS, target: "org-members", activate: "org-tab-members" },
   { id: "org-roles", page: ORG_ROLES, target: "org-roles" },
+  // The organization's own roles: the list is everybody's to read, defining one
+  // is Owner's and Admin's (`roles:manage`), and the button renders only for them.
+  { id: "org-custom-roles", page: ORG_ROLES, target: "org-custom-roles" },
+  {
+    id: "org-custom-roles-new",
+    page: ORG_ROLES,
+    target: "org-custom-roles-new",
+    permission: Perm.rolesManage,
+    optional: true,
+  },
   {
     id: "org-retention",
     page: ORG_RETENTION,
@@ -1607,7 +1617,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "vault-new",
     page: ROUTES.VAULT,
     target: "vault-new",
-    permission: Perm.secretsEdit,
+    permission: Perm.secretsCreate,
     inTour: true,
   },
   {
@@ -1746,13 +1756,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "projects-new",
     page: ROUTES.PROJECTS,
     target: "projects-new",
-    permission: Perm.projectsEdit,
+    permission: Perm.projectsCreate,
   },
   {
     id: "projects-import",
     page: ROUTES.PROJECTS,
     target: "projects-import",
-    permission: Perm.projectsEdit,
+    permission: Perm.projectsCreate,
   },
   {
     id: "projects-list",
@@ -1784,7 +1794,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "remote-agents-register",
     page: ROUTES.REMOTE_AGENTS,
     target: "remote-agents-register",
-    permission: Perm.agentsEdit,
+    permission: Perm.agentsCreate,
   },
 
   {
@@ -1797,7 +1807,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: "event-sources-create",
     page: ROUTES.EVENT_SOURCES,
     target: "event-sources-create",
-    permission: Perm.eventSourcesEdit,
+    permission: Perm.eventSourcesCreate,
   },
   {
     id: "event-sources-deliveries",

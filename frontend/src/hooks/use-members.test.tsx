@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { qk } from "@/lib/query-keys";
 import { useMembers } from "./use-members";
 import { apiClient } from "@/lib/api-client";
 import type { OrganizationMember } from "@/types";
@@ -139,4 +140,31 @@ describe("useMembers", () => {
 
     expect(apiClient.get).not.toHaveBeenCalled();
   });
+});
+
+it("refreshes holder counts on assignment and removal while the catalog is still fresh", async () => {
+  const client = new QueryClient();
+  const key = qk.organizations.roleCatalog("org-1");
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  vi.mocked(apiClient.get).mockResolvedValue({ items: [member(1)], total: 1 });
+  vi.mocked(apiClient.patch).mockResolvedValue({
+    ...member(1),
+    role: "custom",
+    custom_role_id: "auditor",
+  });
+  vi.mocked(apiClient.delete).mockResolvedValue(undefined);
+  const { result } = renderHook(() => useMembers("org-1"), { wrapper });
+  await waitFor(() => expect(result.current.members).toHaveLength(1));
+  client.setQueryData(key, { roles: [{ holder_count: 0 }] });
+  await act(async () => {
+    await result.current.changeRole("u-1", "custom:auditor");
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  client.setQueryData(key, { roles: [{ holder_count: 1 }] });
+  await act(async () => {
+    await result.current.removeMember("u-1");
+  });
+  expect(client.getQueryState(key)?.isInvalidated).toBe(true);
 });

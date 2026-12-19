@@ -348,7 +348,15 @@ async def test_unavailable_person_or_disabled_role_never_calls_a_model(
 @pytest.mark.security
 @pytest.mark.parametrize(
     "change",
-    ["opt_out", "membership", "source_edit", "disabled", "profile", "conversation_revoked"],
+    [
+        "opt_out",
+        "membership",
+        "lost_authority",
+        "source_edit",
+        "disabled",
+        "profile",
+        "conversation_revoked",
+    ],
 )
 async def test_final_delivery_rechecks_person_source_and_current_state(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch, change: str
@@ -381,6 +389,14 @@ async def test_final_delivery_rechecks_person_source_and_current_state(
             member.role = "viewer"
         elif change == "profile":
             user.job_title = "A changed role"
+        elif change == "lost_authority":
+            from unittest.mock import AsyncMock
+
+            from app.services.authz import PrincipalService
+
+            monkeypatch.setattr(
+                PrincipalService, "for_deferred_member", AsyncMock(return_value=None)
+            )
         elif change == "conversation_revoked":
             conversation.user_id = None
         else:

@@ -1,5 +1,5 @@
 ---
-source_sha: "b2bc06eb3cd7"
+source_sha: "3ff259f55dd7"
 ---
 
 # La API HTTP { #the-http-api }
@@ -388,7 +388,7 @@ aproximadamente una hora desde la última decisión, o se termina.
 Un run planteado en el chat web de la consola también lo continúa el servidor cuando
 una persona decide su última aprobación pendiente, y su progreso llega al chat como un
 turno en directo. Una vez guardada la decisión, el worker sigue aunque se
-agote el tiempo de espera del proxy. Quien inició el run puede detenerlo mientras sigue la continuación. Las demás personas pueden cerrar su vista en directo. Una llamada que pidió una app MCP sigue quedando para la app.
+agote el tiempo de espera del proxy. Quien inició el run puede detenerlo mientras sigue la continuación. Las demás personas pueden cerrar su vista en directo. Una llamada que pidió una app MCP sigue quedando para la app. La decisión de una clave sobre ese run tampoco continúa nada; si la persona no lo reanuda, el run se termina 15 minutos después de esa decisión.
 
 `continues_in_chat` lo indica: está en `ApprovalRead`, en `AgentRunRead` (lectura individual) y en el
 resultado de una reanudación y de una respuesta. En `POST /agents/{id}/run` es
@@ -821,7 +821,8 @@ de la API en `$BASE`. Crea la clave en **Settings → API** con los permisos que
 nombra el ejemplo; la consola la muestra una vez.
 
 **Sube un documento a una base de conocimiento y búscalo** — una clave con
-`collections:view` y `collections:edit` (la plantilla _Knowledge ingest_). La
+`collections:view`, `collections:edit` y `collections:create` (la plantilla
+_Knowledge ingest_). La
 ingesta corre en segundo plano, así que una búsqueda justo después de subirlo puede
 no encontrarlo todavía; `GET /api/v1/kb/$KB_ID/documents` muestra su estado, y
 `GET /api/v1/kb/$KB_ID/ingestion` responde `complete` cuando ya no se procesa ninguno.

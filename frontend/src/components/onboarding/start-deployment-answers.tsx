@@ -14,10 +14,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Switch, Textarea, Button } from "@/components/ui";
-import type {
-  DefaultOrganizationRole,
-  DeploymentSettingsPatch,
-} from "@/hooks/use-deployment-settings";
+import type { DefaultRoleSetting, DeploymentSettingsPatch } from "@/hooks/use-deployment-settings";
 import type { NoticeLevel, SignupMode } from "@/lib/branding";
 import type { Organization } from "@/types";
 import styles from "./guided-start.module.css";
@@ -80,7 +77,7 @@ export function DeploymentDestination({
 }: {
   org: Organization;
   defaultOrg: string | null;
-  role: DefaultOrganizationRole;
+  role: DefaultRoleSetting;
   personal: boolean;
   pending: boolean;
   onChange: (

@@ -61,10 +61,10 @@ from app.repositories import (
     chat_file_repo,
     conversation_repo,
     conversation_share_repo,
-    member_repo,
     message_rating_repo,
     personal_data_repo,
     project_repo,
+    user_repo,
 )
 from app.schemas.conversation import (
     ChatPerson,
@@ -92,6 +92,7 @@ from app.schemas.conversation import (
 from app.schemas.conversation_share import AdminConversationList, AdminConversationRead
 from app.services import chat_room, live_turn
 from app.services.access import AGENT, PROJECT, accessible_ids, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
 from app.services.channels import membership as channel_membership
 from app.services.file_limits import check_chat_files
 from app.services.file_storage import delete_files_best_effort, delete_prefix_best_effort
@@ -1114,7 +1115,7 @@ class ConversationService:
         exists has nobody left to authorize it, and is not readable.
         """
         wanted = set(conversation_ids)
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return wanted
         if ctx.user_id is None:
             return set()
@@ -1354,14 +1355,27 @@ class ConversationService:
             return True
         return await self._may_read_trigger_log(conversation, ctx)
 
-    async def _member_ctx(self, organization_id: UUID, user_id: UUID) -> AuthContext | None:
-        """The context a member acts with in an organization; `None` for a non-member."""
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
-        )
-        if membership is None:
-            return None
-        return AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
+    async def _member_ctx(
+        self, organization_id: UUID, user_id: UUID, *, live: bool = False
+    ) -> AuthContext | None:
+        """The context a member acts with in an organization; `None` for a non-member.
+
+        A deactivated account keeps its membership row, so the read checks the account
+        too: a run acting for someone deactivated mid-conversation reads no one else's
+        project chats.
+
+        `live` is for signed-in surfaces (the chat socket): account-admin fact and
+        `execution=socket` so `app_admin_bypass` stays eligible. Agent tools such
+        as `conversation_search` pass `live=False` (Q7): no person is acting, so
+        :meth:`PrincipalService.for_tool_member` forces the admin fact off.
+        """
+        principals = PrincipalService(self.db)
+        if live:
+            user = await user_repo.get_by_id(self.db, user_id)
+            if user is None:
+                return None
+            return await principals.for_socket_member(organization_id=organization_id, user=user)
+        return await principals.for_tool_member(organization_id=organization_id, user_id=user_id)
 
     async def visible_project_ids(
         self, user_id: UUID, organization_id: UUID, *, reader: AuthContext | None = None
@@ -1388,7 +1402,7 @@ class ConversationService:
             self.db,
             organization_id=organization_id,
             user_id=user_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
             shared_ids=[] if shared is None else shared,
         )
 
@@ -1442,7 +1456,8 @@ class ConversationService:
         ctx: AuthContext | None,
         perm: Perm,
     ) -> bool:
-        ctx = ctx or await self._member_ctx(organization_id, user_id)
+        # The chat socket calls with no ctx; live surfaces carry is_app_admin.
+        ctx = ctx or await self._member_ctx(organization_id, user_id, live=True)
         if ctx is None:
             return False
         project = await project_repo.get(self.db, project_id, organization_id=organization_id)
@@ -1470,7 +1485,7 @@ class ConversationService:
         tenant-scoped to the conversation's own organization, so a run-log never
         resolves against an agent in another tenant.
         """
-        if ctx is None or not ctx.has(Perm.RUNS_VIEW):
+        if ctx is None or not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return False
         trigger = await agent_trigger_repo.get_by_conversation_id(self.db, conversation.id)
         if trigger is None:
@@ -1830,13 +1845,13 @@ class ConversationService:
             if (
                 ctx.user_id == user_id
                 and ctx.organization_id == organization_id
-                and ctx.has(Perm.RUNS_VIEW)
+                and PrincipalService.holds(ctx, Perm.RUNS_VIEW)
             ):
                 grants = await visible_resource_ids(
                     self.db, ctx, resource_type=AGENT, perm=Perm.AGENTS_VIEW
                 )
                 routine_access = conversation_repo.RoutineLogAccess(
-                    scope=ctx.scope_for(Perm.AGENTS_VIEW),
+                    scope=PrincipalService.scope_for(ctx, Perm.AGENTS_VIEW),
                     shared_agent_ids=frozenset(grants or ()),
                 )
         items = await conversation_repo.get_conversations_by_user(

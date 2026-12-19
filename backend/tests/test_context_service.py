@@ -13,7 +13,7 @@ from uuid import UUID
 import pytest
 
 from app.core.exceptions import AlreadyExistsError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.resource_grant import Visibility
 from app.schemas.context import ContextFileUpdate
 from app.services.context import ContextService, _summary
@@ -181,7 +181,7 @@ class TestListing:
             result = await service.list_readable(_ctx())
         assert result.total == 1
         assert [item.name for item in result.items] == ["mine"]
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
         grants.assert_not_called()
 
     async def test_a_scoped_role_lists_its_own_and_what_was_shared(self):
@@ -198,7 +198,7 @@ class TestListing:
             ) as list_visible,
         ):
             await service.list_readable(_ctx(role=OrgRoleName.MEMBER))
-        assert list_visible.call_args.kwargs["see_all"] is False
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_visible.call_args.kwargs["shared_ids"] == [shared_id]
 
     async def test_shared_with_me_asks_for_grants_even_when_the_role_reaches_all(self):

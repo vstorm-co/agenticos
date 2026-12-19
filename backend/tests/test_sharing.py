@@ -6,12 +6,13 @@ access" answerable after the fact.
 """
 
 import uuid
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.services import access, sharing
 from app.services.access import COLLECTION
@@ -76,7 +77,11 @@ class TestGetSharing:
         assert listed.await_count == 0
 
     @pytest.mark.anyio
-    async def test_the_share_list_resolves_emails_only_inside_the_organization(self):
+    @pytest.mark.security
+    @pytest.mark.parametrize("directory", [True, False])
+    async def test_the_share_list_resolves_emails_only_inside_the_organization(
+        self, directory: bool
+    ) -> None:
         """A grant stores a user id; the list shows an address, and the gap between
         them must not become a directory lookup. Resolving the id org-wide would
         let anyone who can see one shared resource read the email of a user who
@@ -84,6 +89,10 @@ class TestGetSharing:
         """
         ctx = _ctx(OrgRoleName.OWNER)
         resource = _resource(ctx.organization_id, owner_user_id=ctx.user_id)
+        if not directory:
+            ctx = replace(
+                ctx, api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.COLLECTIONS_VIEW})
+            )
         subject = uuid.uuid4()
         grant = MagicMock(subject_user_id=subject, subject_group_id=None)
 
@@ -101,10 +110,14 @@ class TestGetSharing:
             state = await SharingService(_db()).get_sharing(ctx, resource, resource_type=COLLECTION)
 
         assert state.grants == [grant]
-        assert state.emails == {subject: "colleague@example.com"}
         assert listed.call_args.kwargs["organization_id"] == ctx.organization_id
         assert listed.call_args.kwargs["resource_type"] == COLLECTION.key
         assert listed.call_args.kwargs["resource_id"] == resource.id
+        if not directory:
+            assert state.emails == {}
+            emails.assert_not_awaited()
+            return
+        assert state.emails == {subject: "colleague@example.com"}
         assert emails.call_args.kwargs["organization_id"] == ctx.organization_id
         assert emails.call_args.kwargs["user_ids"] == [subject]
 
@@ -139,6 +152,29 @@ class TestGetSharing:
         }
         # A group grant has no person to look an address up for.
         assert emails.call_args.kwargs["user_ids"] == []
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("reason", ["tenant", "owner", "visibility", "grant"])
+async def test_initial_audience_only_allows_non_edit_grants_on_the_creators_private_row(
+    reason: str,
+) -> None:
+    ctx = _ctx(OrgRoleName.OWNER)
+    resource = _resource(
+        uuid.uuid4() if reason == "tenant" else ctx.organization_id,
+        uuid.uuid4() if reason == "owner" else ctx.user_id,
+        Visibility.ORG if reason == "visibility" else Visibility.PRIVATE,
+    )
+    with pytest.raises(AuthorizationError, match="initial audience"):
+        await SharingService(_db()).restrict_to(
+            ctx,
+            resource,
+            resource_type=COLLECTION,
+            group_ids=[uuid.uuid4()],
+            user_ids=[],
+            level=GrantLevel.EDIT if reason == "grant" else GrantLevel.USE,
+        )
 
 
 class TestShare:

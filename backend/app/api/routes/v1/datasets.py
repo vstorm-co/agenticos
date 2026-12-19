@@ -149,7 +149,7 @@ async def list_review_queue(
     "",
     response_model=DatasetRead,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[ASSISTANT, Depends(require(Perm.DATASETS_EDIT))],
+    dependencies=[ASSISTANT, Depends(require(Perm.DATASETS_CREATE))],
 )
 async def create_dataset(data: DatasetCreate, service: DatasetSvc, ctx: Auth) -> Any:
     """An empty dataset, visible to the organization unless it asks to start private.

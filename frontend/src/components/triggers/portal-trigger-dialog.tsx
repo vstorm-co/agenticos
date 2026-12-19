@@ -27,6 +27,7 @@ import {
 import { EventOptions, eventOptionsValid } from "./event-options";
 import { RoutinePromptField } from "./routine-prompt-field";
 import { usePermissions } from "@/hooks/use-permissions";
+import { coversOrganization, Perm } from "@/types/permissions";
 import { useAgentEnvironments, useAgents } from "@/hooks";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { DEFAULT_ENV, EnvironmentField } from "@/components/triggers/environment-field";
@@ -127,7 +128,8 @@ export function PortalTriggerDialog({
   const impersonating = useAuthStore((state) => Boolean(state.user?.impersonation));
 
   const { agents } = useAgents();
-  const { can } = usePermissions();
+  const { scopeOf } = usePermissions();
+  const canManagePortals = coversOrganization(scopeOf(Perm.mcpManage));
   const defaultAgentId = useAgentSelectionStore((state) => state.defaultAgentId);
   // Only agents the caller may actually run: a published version to run, and a
   // `can_run` resolving the caller's role scope plus any run grant. Seeding the
@@ -419,7 +421,7 @@ export function PortalTriggerDialog({
             )}
 
             {filterKeys.map((key, index) => {
-              if (key === "site_url" && !can("mcp:manage")) return null;
+              if (key === "site_url" && !canManagePortals) return null;
               const copy = FILTER_COPY[key]!;
               const value = index === 0 ? filterA : filterB;
               const onChange = index === 0 ? setFilterA : setFilterB;
@@ -453,7 +455,7 @@ export function PortalTriggerDialog({
               source={eventSource}
               config={extraConfig}
               onChange={setExtraConfig}
-              canManageConnections={can("mcp:manage")}
+              canManageConnections={canManagePortals}
             />
             {namedEnvironments.length > 0 && (
               <EnvironmentField

@@ -1,5 +1,5 @@
 ---
-source_sha: "70d0740a6acd"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Secretos y el vault { #secrets-and-the-vault }
@@ -216,7 +216,7 @@ muestra la redirect URI que hay que registrar en la app. **Authorize with Dropbo
 lleva el navegador a Dropbox, que pide a la cuenta que permita a la app leer los
 metadatos de los archivos, su contenido y la información de la cuenta
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Añadir una
-necesita `secrets:edit`. La app tiene que existir antes: [Configurar
+necesita `secrets:create`. La app tiene que existir antes: [Configurar
 Dropbox](howto/configure-sync-sources.md#dropbox-setup) explica cómo crearla.
 
 Cuando Dropbox devuelve el navegador, todavía no se ha guardado nada. El diálogo
@@ -456,9 +456,11 @@ el vault o en una conexión.
 | Permiso | Concede |
 |---|---|
 | `secrets:view` | Ver que un secreto existe, su kind, su etiqueta |
-| `secrets:edit` | Crear, rotar, borrar |
+| `secrets:create` | Guardar un secreto nuevo |
+| `secrets:edit` | Rotar, borrar |
 | `mcp:manage` | Las conexiones MCP de la organización y sus credenciales |
-| `connections:manage` | Credenciales de toda la organización: conexiones a providers de modelos e integraciones de fuentes de sincronización |
+| `connections:manage` | Credenciales de toda la organización: integraciones de fuentes de sincronización y hosts de sandbox |
+| `models:manage` | Perfiles de modelo: su provider, endpoint y clave |
 
 Los scopes difieren según el rol — un Owner edita cualquier secreto de la
 organización, un Member solo los suyos. Un secreto también se puede compartir con

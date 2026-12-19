@@ -439,6 +439,7 @@ class TestPublish:
         kwargs = publish.await_args.kwargs
         assert kwargs["agent_id"] == agent
         assert kwargs["owner_user_id"] == ctx.user_id
+        assert kwargs["publisher"] is ctx
         # The run that drew it: `publish_with` reads its environment off that run,
         # so a drawing made in staging never updates the default app.
         assert kwargs["run_id"] == drawn_in

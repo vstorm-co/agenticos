@@ -34,7 +34,7 @@ from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
 from app.db.base import Base
 from app.db.locks import LockScope, hold_name, hold_name_within
-from app.db.models.knowledge_base import KBScope, KnowledgeBase
+from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.rag_document import RAGDocument
 from app.db.models.sync_log import SyncLog
 from app.db.models.sync_source import SyncSource
@@ -50,7 +50,9 @@ from app.repositories import (
 )
 from app.repositories.rag_document import CollectionScope
 from app.repositories.sync_log import SyncLogScope
-from app.services.access import COLLECTION, resolve_access, visible_resource_ids
+from app.services.authz import PrincipalService
+from app.services.authz.engine import AuthorizationService
+from app.services.collection_policy import personal_owner_is_member as personal_owner_is_member
 
 # How long a claim waits for its name, holding a pooled connection (#2747). An unfiled
 # write holds the name through its commit, about 2ms a chunk, so this outlasts a
@@ -64,41 +66,19 @@ _CLAIM_WAIT_MS = 1000
 async def readable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> bool:
     """Whether this caller may read the collection behind a knowledge base.
 
-    Three ways in, and no fourth: an app-scoped base is deployment-wide by
-    design, a personal one belongs to its owner, and an org one is decided the
-    way every other shareable resource is - the caller's `collections:view`
-    scope against the row's owner and visibility, widened by any explicit
-    grant (:func:`app.services.access.resolve_access`). The query form of this
-    predicate is :func:`app.repositories.knowledge_base.get_accessible`; the
-    two must keep agreeing, because a name a listing shows and a per-resource
-    route refuses is as much a bug as the reverse.
+    Thin adapter over :meth:`AuthorizationService.allows_kb` (`collections:view`).
+    The query form is :func:`app.repositories.knowledge_base.get_accessible`;
+    the two must keep agreeing.
     """
-    if kb.scope == KBScope.APP.value:
-        return True
-    if kb.scope == KBScope.PERSONAL.value:
-        # The owner's, and through a key only one issued to read collections.
-        return _owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_VIEW)
-    return await resolve_access(db, ctx, kb, Perm.COLLECTIONS_VIEW, resource_type=COLLECTION)
+    return await AuthorizationService(db).allows_kb(ctx, kb, edit=False)
 
 
 async def writable_kb(db: AsyncSession, ctx: AuthContext, kb: KnowledgeBase) -> bool:
     """Whether this caller may ingest into, or destroy, that collection.
 
-    An app-scoped base is shared by every tenant in the deployment, so only a
-    platform admin may write to one; a personal base belongs to its owner. An
-    org base takes `collections:edit` reaching the row - the role's scope, or
-    an explicit `edit` grant lifting a single base into reach without a
-    promotion.
+    Thin adapter over :meth:`AuthorizationService.allows_kb` (`collections:edit`).
     """
-    if kb.scope == KBScope.APP.value:
-        return ctx.is_app_admin
-    if kb.scope == KBScope.PERSONAL.value:
-        return _owns(ctx, kb) and ctx.key_allows(Perm.COLLECTIONS_EDIT)
-    return await resolve_access(db, ctx, kb, Perm.COLLECTIONS_EDIT, resource_type=COLLECTION)
-
-
-def _owns(ctx: AuthContext, kb: KnowledgeBase) -> bool:
-    return ctx.user_id is not None and kb.owner_user_id == ctx.user_id
+    return await AuthorizationService(db).allows_kb(ctx, kb, edit=True)
 
 
 def _as_uuid(value: str) -> UUID | None:
@@ -136,7 +116,9 @@ def _reaches_source(ctx: AuthContext, source: SyncSource) -> bool:
     organization's, so a source is the caller organization's or, for a
     platform admin, anyone's (#2745).
     """
-    return ctx.is_app_admin or source.organization_id == ctx.organization_id
+    return (
+        PrincipalService.app_admin_bypass_for(ctx) or source.organization_id == ctx.organization_id
+    )
 
 
 def _taken(name: str) -> AlreadyExistsError:
@@ -216,15 +198,14 @@ class CollectionAccessService:
         return list(dict.fromkeys(kb.collection_name for kb in await self._readable_kbs(ctx)))
 
     async def _readable_kbs(self, ctx: AuthContext) -> list[KnowledgeBase]:
-        shared = await visible_resource_ids(
-            self.db, ctx, resource_type=COLLECTION, perm=Perm.COLLECTIONS_VIEW
-        )
+        org_scope, shared_org_ids = await AuthorizationService(self.db).listing_view_reach(ctx)
         return await knowledge_base_repo.get_accessible(
             self.db,
             user_id=ctx.subject_id,
             organization_id=ctx.organization_id,
-            see_all_org=shared is None,
-            shared_org_ids=shared or [],
+            org_scope=org_scope,
+            shared_org_ids=shared_org_ids,
+            include_personal=PrincipalService.key_allows(ctx, Perm.COLLECTIONS_VIEW),
         )
 
     async def readable_scopes_for(
@@ -269,7 +250,7 @@ class CollectionAccessService:
             organization_id=ctx.organization_id,
             knowledge_base_ids=tuple(kb.id for kb in visible),
             sync_source_ids=[source.id for source in sources if _reaches_source(ctx, source)],
-            all_organizations=ctx.is_app_admin,
+            all_organizations=PrincipalService.app_admin_bypass_for(ctx),
         )
 
     async def readable_sync_sources(self, ctx: AuthContext, name: str | None) -> list[SyncSource]:
@@ -287,7 +268,7 @@ class CollectionAccessService:
         sources = await sync_source_repo.get_all(
             self.db, organization_id=ctx.organization_id, collection_name=name
         )
-        if ctx.has(Perm.CONNECTIONS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             return sources
         kbs = await self._readable_kbs_for(ctx, name)
         return [source for source in sources if any(_feeds(source, kb) for kb in kbs)]
@@ -391,7 +372,7 @@ class CollectionAccessService:
         # A caller who may write every holder may already delete or clear them all,
         # so a held name has nothing more to refuse: the teardown spares what is not
         # theirs.
-        if ctx.is_app_admin or holders:
+        if PrincipalService.app_admin_bypass_for(ctx) or holders:
             return
         if await rag_document_repo.holds_unfiled_outside(
             self.db, collection_name=name, tenant=ctx.organization_id
@@ -655,7 +636,7 @@ class CollectionAccessService:
         if source is None:
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
         if source.collection_name is None:
-            if not ctx.has(Perm.CONNECTIONS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
                 raise NotFoundError(
                     message="Sync source not found", details={"source_id": source_id}
                 )
@@ -665,7 +646,7 @@ class CollectionAccessService:
             if source.knowledge_base_id is None
             else await knowledge_base_repo.get_by_id(self.db, source.knowledge_base_id)
         )
-        if target is None and not ctx.has(Perm.CONNECTIONS_MANAGE):
+        if target is None and not PrincipalService.holds(ctx, Perm.CONNECTIONS_MANAGE):
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
         if target is not None and not await writable_kb(self.db, ctx, target):
             raise NotFoundError(message="Sync source not found", details={"source_id": source_id})
@@ -699,10 +680,13 @@ class CollectionAccessService:
             else await sync_source_repo.get_by_id(self.db, log.sync_source_id)
         )
         if log.knowledge_base_id is not None:
-            if log.organization_id is None and not ctx.is_app_admin:
+            if log.organization_id is None and not PrincipalService.app_admin_bypass_for(ctx):
                 if source is None or not _reaches_source(ctx, source):
                     return False
-            elif log.organization_id != ctx.organization_id and not ctx.is_app_admin:
+            elif (
+                log.organization_id != ctx.organization_id
+                and not PrincipalService.app_admin_bypass_for(ctx)
+            ):
                 return False
             kb = await knowledge_base_repo.get_by_id(self.db, log.knowledge_base_id)
             return (

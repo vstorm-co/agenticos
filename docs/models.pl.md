@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "436c60de5e4e"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -179,7 +179,7 @@ następnego runu. Nikt nie musi niczego ponownie publikować.
 W Builderze pole **Klucz** pokazuje dostępne dla Ciebie klucze z Vaulta dla wybranego dostawcy. Otwarcie listy odświeża ją. Jeśli zapisany klucz jest niedostępny, wybierz nowy. Kliknij **Zaktualizuj model**, aby potwierdzić zmianę dla wszystkich agentów korzystających z profilu. Aby zachować dotychczasowy profil, otwórz **Ustawienia profilu**, wypełnij pole **Nazwa** i kliknij **Dodaj model**.
 
 Edycja podlega tym samym regułom co tworzenie i wymaga tego samego uprawnienia
-`connections:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
+`models:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
 ciebie widoczny i musi być zapisany dla providera profilu. Nowy endpoint sprawdza
 zapisany klucz w ten sam sposób, bo to do endpointu klucz jest wysyłany.
 Provider, który wymaga klucza, nie może go stracić. Provider bez klucza
@@ -191,10 +191,11 @@ Log audytu zapisuje `model_profile.updated` z nazwami zmienionych pól, nie z ic
 wartościami. Nie możesz zmienić providera ani id modelu. Inny model to inny
 profil.
 
-`connections:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
+`models:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
 danym modelu, także agentów, których nie możesz edytować: nowy endpoint dostaje
-ich zapytania od następnego runu. Nadaj je osobom, które zarządzają modelami
-organizacji.
+ich zapytania od następnego runu. Mają je Owner, Admin i Builder.
+[Rola własna](permissions.md#custom-roles) może je dać osobom, które zarządzają
+modelami organizacji.
 
 ### Profil bez klucza { #a-profile-without-a-key }
 
@@ -376,7 +377,7 @@ Wybierz **Otari** przy dodawaniu modelu, zapisz klucz API Otari w vaulcie i wybi
 
 Po wybraniu endpointu i klucza kliknij **Pobierz modele**. Zmiana któregokolwiek z nich wymaga ponownego potwierdzenia; samo wpisywanie adresu nie wysyła klucza.
 
-Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `connections:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
+Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `models:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
 
 Integracja używa wbudowanego w Pydantic AI `OtariProvider` z jego modelem Chat Completions. Selektor `provider:model`, np. `anthropic:claude-sonnet-4-6`, dostaje profil rodziny modelu tego dostawcy. Alias routingu lub selektor, który wskazuje hosta obsługującego wielu dostawców bez określenia rodziny modelu, używa domyślnych ustawień Chat Completions. Brama nadal otrzymuje ten sam identyfikator modelu. Po aktualizacji takiego profilu sprawdź opcje zaawansowane, np. intensywność rozumowania.
 
@@ -520,7 +521,7 @@ Katalog czatu pokazuje wszystkie pozycje obsługujące czat, zamiast bez informa
 
 W rozmowie konfiguracyjnej administrator aplikacji może odpowiedzieć na pytanie o AI opcją **Moja subskrypcja** (My subscription) i zalogować się do planu Claude lub ChatGPT, za który już płaci. Ten krok jest opcjonalny, znika, gdy wdrożenie nie ma bramy subskrypcji, a konto pozostaje prywatne: nie konfiguruje wspólnego modelu startowego organizacji. Start członka nie ma kroku subskrypcji; członkowie podłączają własne konta w **Ustawienia → Subskrypcje**.
 
-Z uprawnieniem `connections:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca połączeniami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
+Z uprawnieniem `models:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca modelami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
 
 Przy kilku podłączonych kontach osobistych otwórz zakładkę **Konto** i wybierz konto, tak jak zapisany klucz API. Modele subskrypcyjne korzystają z tej samej przeszukiwalnej listy co dostawcy API; kliknięcie modelu od razu go wybiera. Zatwierdzenie modelu przypisuje go do tego konta przez niejawny identyfikator trasy; nie przełącza automatycznie na inne konto. Profil przypisany do konta wymaga, aby osoba uruchamiająca miała to konto podłączone. Selektor po ponownym otwarciu odtwarza konto i model, a identyfikatorów tras nie pokazuje w nazwach modeli.
 

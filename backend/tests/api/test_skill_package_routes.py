@@ -1,6 +1,7 @@
 """Multipart package inputs and authenticated lossless binary downloads."""
 
 from collections.abc import AsyncIterator
+from dataclasses import replace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -9,11 +10,12 @@ from httpx import ASGITransport, AsyncClient
 
 from app.api import deps
 from app.core.exceptions import BadRequestError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.main import app
-from app.schemas.skill import SkillResourceRead
+from app.schemas.skill import SkillRead, SkillResourceRead
 from app.schemas.skill_package import SkillPackageApplied, SkillPackagePreview
 from app.schemas.skill_version import VersionResourceRead
+from app.services.skills import SkillUpload
 
 pytestmark = pytest.mark.anyio
 SKILL, VERSION, RESOURCE = uuid4(), uuid4(), uuid4()
@@ -72,6 +74,56 @@ async def package_client(
             yield client, package, skills, versions, ctx
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.security
+async def test_create_only_role_can_include_files_in_the_first_version(package_client) -> None:
+    client, _, skills, _, ctx = package_client
+    creator = replace(
+        ctx,
+        role=CUSTOM_ROLE,
+        role_perms=((Perm.SKILLS_CREATE, Scope.ALL), (Perm.SKILLS_VIEW, Scope.OWN)),
+    )
+    app.dependency_overrides[deps.get_auth_context] = lambda: creator
+    skills.create = AsyncMock()
+    skills.read = AsyncMock(
+        return_value=SkillRead(
+            id=SKILL,
+            name="refunds",
+            description="How refunds work",
+            content="Use assets.",
+            version=1,
+            visibility="private",
+        )
+    )
+    response = await client.post(
+        "/api/v1/skills/with-files",
+        data={
+            "skill": '{"name":"refunds","description":"How refunds work","content":"Use assets.","visibility":"private"}'
+        },
+        files=[("files", ("folder/a.md", b"terms")), ("files", ("folder/assets/a.pdf", b"\0\xff"))],
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["version"] == 1
+    skills.create.assert_awaited_once()
+    assert skills.create.await_args.args == (creator,)
+    assert skills.create.await_args.kwargs["initial_files"] == [
+        SkillUpload("folder/a.md", b"terms"),
+        SkillUpload("folder/assets/a.pdf", b"\0\xff"),
+    ]
+    assert skills.create.await_args.kwargs["visibility"] == "private"
+    skills.put_resources.assert_not_called()
+
+
+async def test_invalid_initial_skill_is_refused_before_any_file_is_written(package_client) -> None:
+    client, _, skills, _, _ = package_client
+    response = await client.post(
+        "/api/v1/skills/with-files",
+        data={"skill": '{"name":"INVALID NAME","description":"Help"}'},
+        files=[("files", ("a.md", b"terms"))],
+    )
+    assert response.status_code == 422, response.text
+    skills.create.assert_not_called()
 
 
 async def test_preview_then_apply_preserves_relative_binary_payload(package_client) -> None:

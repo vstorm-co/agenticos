@@ -18,6 +18,7 @@ from app.core.exceptions import AuthorizationError
 from app.core.permissions import AuthContext
 from app.services import runtime_tool_approvals as approvals
 from app.services.agent_runner import ApprovalChannel
+from app.services.authz import PrincipalService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -45,7 +46,12 @@ def live(
     service = AsyncMock()
     service.hidden_fields.return_value = frozenset()
     monkeypatch.setattr(approvals, "get_db_context", sessions)
-    monkeypatch.setattr(approvals, "member_context", member)
+    monkeypatch.setattr(PrincipalService, "for_member", member)
+    monkeypatch.setattr(
+        approvals.agent_run_repo,
+        "get_run",
+        AsyncMock(return_value=MagicMock(user_id=member.return_value.user_id)),
+    )
     monkeypatch.setattr(approvals, "ApprovalService", MagicMock(return_value=service))
     return channel, member, service, events
 

@@ -168,7 +168,9 @@ export function SkillDetails({ id }: { id: string }) {
           />
           <SkillTestQuestions
             skillId={id}
-            canCreate={skill.can_edit === true && can(Perm.datasetsEdit)}
+            canCreate={
+              skill.can_edit === true && can(Perm.datasetsCreate) && can(Perm.datasetsEdit)
+            }
           />
           {can(Perm.runsView) && <SkillUsageCard skillId={id} />}
         </TabsContent>

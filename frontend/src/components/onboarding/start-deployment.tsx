@@ -2,6 +2,7 @@
 
 import { useId, useState, useEffect } from "react";
 import { ShieldCheck } from "lucide-react";
+import { effectiveDefaultRole } from "@/lib/default-organization-role";
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -153,7 +154,11 @@ export function StartDeployment({
         <DeploymentDestination
           org={org}
           defaultOrg={draft.default_organization_id}
-          role={draft.default_organization_role}
+          role={effectiveDefaultRole(
+            settings.default_organization_id,
+            org.id,
+            draft.default_organization_role,
+          )}
           personal={draft.personal_organizations}
           pending={save.isPending}
           onChange={set}

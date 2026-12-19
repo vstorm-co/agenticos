@@ -1,5 +1,5 @@
 ---
-source_sha: "35041987d0af"
+source_sha: "744de5f597a3"
 ---
 
 # Der Berechtigungskatalog { #the-permission-catalog }
@@ -13,6 +13,8 @@ bleibt deshalb englisch — sie wird zur Build-Zeit aus den Docstrings der Quell
 gelesen.
 
 ::: app.core.permissions
+    options:
+      signature_crossrefs: false
 
 ## Zugriff auf eine einzelne Zeile auflösen { #resolving-access-to-one-row }
 
