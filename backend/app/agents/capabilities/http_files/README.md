@@ -24,8 +24,10 @@ or a lost grant can prevent cleanup. Check temporary/ after such incidents.
 ## Return
 
 Configure a fixed HTTPS endpoint accepting the multipart field file.
-Leave it empty to disable sending. Every upload requires approval for a
-filename under outputs/ and its SHA-256. The server checks the digest on a
+Leave it empty to disable sending. By default, each upload asks for approval
+of the filename under outputs/ and its SHA-256. In web chat, an authorised
+user's **Approve everything** consent can cover uploads in that chat without
+a separate click for each file. The server still checks the digest on a
 temporary disk snapshot before sending those exact bytes in one streaming
 multipart POST. Allow space for that snapshot. Destination limits still
 apply. The tool never automatically retries a POST. Check the remote receipt

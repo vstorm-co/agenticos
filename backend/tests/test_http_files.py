@@ -248,3 +248,71 @@ async def test_interrupted_response_cancels_unpublished_parts(service: SimpleNam
     first, last = service.port.save_http_chunk.await_args_list
     assert not first.args[1].final and last.args[1].cancel
     assert first.args[1].http_slot == last.args[1].http_slot == 3
+
+
+async def test_filename_preserves_internal_spaces_and_rejects_trailing_space(
+    service: SimpleNamespace,
+) -> None:
+    pid = service.port.project_id
+    assert "Check" in await service.download(pid, "sheet 1.pdf ")
+    assert "Check" in await service.upload(pid, "sheet 1.pdf ", DIGEST)
+    assert not service.sent
+    service.port.save_http_chunk.assert_not_awaited()
+    assert "sheet 1.pdf" in await service.download(pid, "sheet 1.pdf")
+
+
+@pytest.mark.parametrize("interrupt", [False, True])
+async def test_pinned_upload_streams_verified_bytes_once(
+    service: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, interrupt: bool
+) -> None:
+    block = b"x" * (64 * 1024)
+    expected = sha256()
+    for _ in range(17 * 16):
+        expected.update(block)
+
+    def snapshot(_id, _name, target):
+        for _ in range(17 * 16):
+            target.write(block)
+        target.seek(0)
+        return expected.hexdigest()
+
+    attempts = []
+    received = sha256()
+
+    class Receiver(httpx2.AsyncBaseTransport):
+        async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
+            attempts.append(request.url.host)
+            assert request.headers["host"] == "files.example"
+            assert request.extensions["sni_hostname"] == "files.example"
+            with pytest.raises(httpx2.RequestNotRead):
+                _ = request.content
+            total = 0
+            async for chunk in request.stream:
+                assert len(chunk) <= len(block)
+                total += len(chunk)
+                if chunk.startswith(b"x"):
+                    received.update(chunk)
+                    if interrupt:
+                        raise httpx2.ConnectError("connection dropped after the first block")
+            assert total == int(request.headers["content-length"])
+            return httpx2.Response(201)
+
+    service.port.http_output.side_effect = snapshot
+    monkeypatch.setattr(
+        "app.core.sanitize.socket.getaddrinfo",
+        lambda host, port, **kw: [
+            (2, 1, 6, "", (ip, port)) for ip in ("93.184.216.34", "93.184.216.35")
+        ],
+    )
+    monkeypatch.setattr(
+        _toolset, "PinnedAsyncClient", partial(PinnedAsyncClient, transport=Receiver())
+    )
+    result = await service.upload(service.port.project_id, "sheet.pdf", expected.hexdigest())
+    assert len(attempts) == 1
+    assert attempts[0] in ("93.184.216.34", "93.184.216.35")
+    if interrupt:
+        assert "not confirmed" in result
+        assert received.digest() == sha256(block).digest()
+    else:
+        assert "201" in result
+        assert received.digest() == expected.digest()

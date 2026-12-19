@@ -209,7 +209,7 @@ tries to carry it — see [Chat channel lookup](#chat-channel-lookup).
 
 Select a sandboxd project and a Vault HTTP credential restricted to the service origin. Set the HTTPS download folder ending in a slash and choose Bearer or token. Request one file or up to 32 per batch. Downloads require Content-Length. Up to four run concurrently, with two retries for transient network or server errors. Project members can see downloaded files. Run close removes temporary inputs, even on failure or a pause for approval. Use `temporary=false` for a retained copy in `uploads/`. Check temporary storage after a worker crash.
 
-To send a file from `outputs/`, configure a fixed HTTPS endpoint accepting the multipart field `file`. Each upload requires approval. The server streams a temporary disk snapshot after checking its SHA-256. It never retries a POST automatically. Leave the upload URL empty to disable sending.
+To send a file from `outputs/`, configure a fixed HTTPS endpoint accepting the multipart field `file`. By default, each upload asks you to approve the filename and SHA-256. In web chat, an authorised user's **Approve everything** consent can cover uploads in that chat without a separate click for each file. The server streams a temporary disk snapshot after checking its SHA-256. It never retries a POST automatically. Leave the upload URL empty to disable sending.
 
 ## What an eval runs
 

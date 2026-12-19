@@ -36,7 +36,8 @@ FAILURES = (
 
 def _allowed_name(name: str) -> bool:
     return (
-        bool(name.strip())
+        bool(name)
+        and name == name.rstrip()
         and len(name.encode()) <= 200
         and not name.startswith(".")
         and not any(c in name for c in "/\\%?#")
@@ -237,7 +238,10 @@ def build_tools(
                 async with (
                     await client_for(config.upload_url) as client,
                     client.stream(
-                        "POST", config.upload_url, files={"file": (filename, snapshot)}
+                        "POST",
+                        config.upload_url,
+                        files={"file": (filename, snapshot)},
+                        extensions={"stream_once": True},
                     ) as response,
                 ):
                     if response.is_success:

@@ -9,6 +9,7 @@ the runner's, through :meth:`ProjectService.for_run`.
 import hashlib
 import logging
 import posixpath
+from collections.abc import Awaitable, Callable
 from uuid import UUID
 
 from pydantic_ai.workspaces import Workspace
@@ -691,7 +692,12 @@ class ProjectService:
         return target
 
     async def add_file_part(
-        self, ctx: AuthContext, project_id: UUID, part: WorkspaceChunk
+        self,
+        ctx: AuthContext,
+        project_id: UUID,
+        part: WorkspaceChunk,
+        *,
+        before_publish: Callable[[Workspace, str], Awaitable[None]] | None = None,
     ) -> WorkspaceUploadProgress:
         """Publish an original in the current project generation after its final slice."""
         project = await self.get(ctx, project_id, perm=Perm.PROJECTS_USE)
@@ -712,6 +718,8 @@ class ProjectService:
                     part.size,
                     container_upload=part.size > DIRECT_BYTES,
                 )
+            if part.final and before_publish is not None:
+                await before_publish(opened.workspace, target)
             progress = await write_workspace_part(
                 opened.workspace,
                 ctx,

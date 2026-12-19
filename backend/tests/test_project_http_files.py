@@ -8,12 +8,14 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
-from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace
+from pydantic_ai.workspaces import LocalWorkspaceBackend, Workspace, WorkspaceUnavailableError
 from pydantic_ai_backends.workspaces import SandboxdWorkspace
 
 from app.core.exceptions import AuthorizationError, BadRequestError
 from app.repositories import deployment_settings_repo
 from app.services import project
+from app.services.agent_runner import AgentRunnerService
+from app.services.channels.attachments import workspace_snapshot
 from app.services.file_limits import MIB
 from app.services.workspace_upload import WorkspaceChunk
 from tests.test_run_project_workspace import setup as setup
@@ -122,12 +124,30 @@ async def test_cleanup_only_removes_this_runs_downloads(
     (tmp_path / "temporary").mkdir()
     other = tmp_path / "temporary" / "other"
     other.write_bytes(b"retained")
+    workspace = selected.service.open_project.return_value.workspace
+    before = await workspace_snapshot(workspace)
+    assert before is not None
     scratch = "temporary/first.pdf"
     kept = "uploads/second.pdf"
     for name in (scratch, kept):
         await port.save_http_chunk(
             current.id, WorkspaceChunk(uuid4(), name, 3, 0, b"abc", http_slot=1)
         )
+    (tmp_path / "report.txt").write_text("generated report")
+    prepared = SimpleNamespace(
+        automatic_outbound=True,
+        project_workspace=port,
+        workspace=SimpleNamespace(workspace=workspace, scope="project"),
+        workspace_at_start=before,
+        outbound=[],
+        outbound_refused=[],
+    )
+    await AgentRunnerService._collect_outbound(prepared)
+    assert [attachment.filename for attachment in prepared.outbound] == ["report.txt"]
+    assert not prepared.outbound_refused
+    assert {scratch, "./" + scratch, await workspace.resolve(scratch)} <= port.imported_paths[
+        "project"
+    ]
     assert (tmp_path / scratch).exists()
     await port.close_agent(keep_spills=paused)
     assert not (tmp_path / scratch).exists()
@@ -211,3 +231,59 @@ async def test_cleanup_refuses_replaced_directory(
     with pytest.raises(BadRequestError, match="clean up"):
         await remove_downloads(workspace, {"temporary/test"})
     assert keep.read_bytes() == b"project"
+
+
+async def test_independent_downloads_share_capacity_and_release_cancelled_parts(
+    selected: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import workspace_upload
+
+    monkeypatch.setattr(workspace_upload, "PART_BYTES", 4)
+    workspace = selected.service.open_project.return_value.workspace
+    ids = [uuid4() for _ in range(5)]
+
+    async def part(index: int, offset: int = 0, *, cancel: bool = False) -> None:
+        # Independent runs all start with worker zero.
+        chunk = WorkspaceChunk(
+            ids[index],
+            f"temporary/{index}.pdf",
+            8,
+            offset,
+            b"" if cancel else b"abcd",
+            cancel=cancel,
+            http_slot=0,
+        )
+        await workspace_upload.write_workspace_part(
+            workspace, selected.ctx, binding="project", target=chunk.path, part=chunk
+        )
+
+    for index in range(4):
+        await part(index)
+    with pytest.raises(BadRequestError, match="Could not save"):
+        await part(4)
+    await part(1, cancel=True)
+    await part(4)
+    for index in (4, 0, 3, 2):
+        await part(index, 4)
+        assert (tmp_path / "temporary" / f"{index}.pdf").read_bytes() == b"abcdabcd"
+    assert not (tmp_path / "temporary/1.pdf").exists()
+    assert not list((tmp_path / ".agenticos/uploads").iterdir())
+
+
+async def test_cleanup_reports_lost_access_after_cleaning_the_next_project(
+    selected: SimpleNamespace, tmp_path: Path
+) -> None:
+    port = selected.selector
+    current = selected.guard.return_value
+    lost = (uuid4(), uuid4())
+    port._http_scratch[lost] = {"temporary/unreachable.pdf"}
+    port._http_scratch[(current.id, current.workspace_generation)] = {"temporary/second.pdf"}
+    second = tmp_path / "temporary/second.pdf"
+    second.parent.mkdir()
+    second.write_bytes(b"pdf")
+    selected.guard.side_effect = [AuthorizationError(message="Access revoked", details={}), current]
+    with pytest.raises(WorkspaceUnavailableError, match="1 project") as failure:
+        await port.close_agent(keep_spills=False)
+    assert isinstance(failure.value.__cause__, AuthorizationError)
+    assert not second.exists()
+    assert list(port._http_scratch) == [lost]

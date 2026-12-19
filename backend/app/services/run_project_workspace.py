@@ -23,6 +23,7 @@ from pydantic_ai.workspaces import (
     Workspace,
     WorkspaceBackend,
     WorkspaceCommand,
+    WorkspaceError,
     WorkspaceUnavailableError,
 )
 from pydantic_ai_backends import FileInfo
@@ -907,7 +908,15 @@ class RunProjectWorkspace(Workspace):
                 if chunk.final and chunk.path.startswith("temporary/"):
                     key = (project_id, project.workspace_generation)
                     self._lifecycle_owner._http_scratch.setdefault(key, set()).add(chunk.path)
-                await ProjectService(db).add_file_part(actor, project_id, chunk)
+                await ProjectService(db).add_file_part(
+                    actor, project_id, chunk, before_publish=self._record_http_input
+                )
+
+    async def _record_http_input(self, workspace: Workspace, path: str) -> None:
+        # Automatic delivery scans the workspace before run cleanup, including
+        # when the last write succeeded but closing the workspace failed.
+        imported = await self._imported_path_spellings(workspace, path)
+        self._lifecycle_owner.imported_paths["project"].update(imported)
 
     async def http_output(self, project_id: UUID, name: str, target: BinaryIO) -> str:
         """Copy exactly one output to a private, seekable upload snapshot."""
@@ -920,22 +929,37 @@ class RunProjectWorkspace(Workspace):
 
     async def _clear_http_scratch(self) -> None:
         """Recheck live access and generation, even if the agent switched projects."""
+        failures: list[Exception] = []
+        for key, names in list(self._http_scratch.items()):
+            project_id, generation = key
+            try:
+                await self._clear_project_downloads(project_id, generation, names)
+            except (AppException, WorkspaceError, OSError) as exc:
+                failures.append(exc)
+            else:
+                del self._http_scratch[key]
+        if failures:
+            raise WorkspaceUnavailableError(
+                f"Temporary downloads could not be cleaned up in {len(failures)} project(s)."
+            ) from failures[0]
+
+    async def _clear_project_downloads(
+        self, project_id: UUID, generation: UUID | None, names: set[str]
+    ) -> None:
         from app.services.workspace_http import remove_downloads
 
-        for (project_id, generation), names in self._http_scratch.items():
-            async with get_db_context() as db:
-                actor, project = await self._project(db, project_id)
-                if generation != project.workspace_generation or project.backend != "service":
-                    continue
-                service = SandboxWorkspaceService(db)
-                opened = await service.open_project(actor, project)
-                try:
-                    await remove_downloads(opened.workspace, names)
-                finally:
-                    result = await service.close(opened)
-                    if isinstance(result, WorkspaceFlushFailure):
-                        raise result.error
-        self._http_scratch.clear()
+        async with get_db_context() as db:
+            actor, project = await self._project(db, project_id)
+            if generation != project.workspace_generation or project.backend != "service":
+                return
+            service = SandboxWorkspaceService(db)
+            opened = await service.open_project(actor, project)
+            try:
+                await remove_downloads(opened.workspace, names)
+            finally:
+                result = await service.close(opened)
+                if isinstance(result, WorkspaceFlushFailure):
+                    raise result.error
 
     async def transfer_file(
         self,
