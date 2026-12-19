@@ -1209,7 +1209,7 @@
     "modelApiDecisions": "Decisions-API",
     "modelApiNative": "Standaardgeneratie",
     "modelApiInteractions": "Interactions-API",
-    "modelApiHintGoogle": "Standaardgeneratie is de standaard. De Interactions-API is stateless: elk verzoek stuurt het hele gesprek en Google slaat niets op. Ze negeert top_k en de penalty-instellingen en ondersteunt geen computergebruik.",
+    "modelApiHintGoogle": "Het profiel gebruikt standaard de gewone generatiemodus. Met de Interactions-API bevat elk verzoek het hele gesprek en de parameter store=false. Deze API negeert top_k en de penalty-instellingen en ondersteunt geen computergebruik.",
     "observationTitle": "Automatisch deelnemen aan gesprekken",
     "observationSummary": "Een apart model beslist wanneer een bijdrage zou helpen.",
     "observationOn": "Aan",

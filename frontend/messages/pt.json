@@ -1209,7 +1209,7 @@
     "modelApiDecisions": "API de decisões",
     "modelApiNative": "Geração padrão",
     "modelApiInteractions": "API Interactions",
-    "modelApiHintGoogle": "A geração padrão é a predefinição. A API Interactions não guarda estado: cada pedido envia a conversa inteira e a Google não armazena nada. Ignora top_k e as penalizações e não suporta uso do computador.",
+    "modelApiHintGoogle": "O perfil usa a geração padrão por predefinição. Com a API Interactions, cada pedido envia a conversa completa com store=false. Esta API ignora top_k e as penalizações e não suporta o uso do computador.",
     "observationTitle": "Participar de conversas automaticamente",
     "observationSummary": "Um modelo separado decide quando uma contribuição ajudaria.",
     "observationOn": "Ativado",

@@ -1,5 +1,5 @@
 ---
-source_sha: "71380897225d"
+source_sha: "0255e77c8244"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -387,15 +387,15 @@ Generierung, sofern es nicht unter **Agents → add a model → API**
 Schlüssel. Es ist optional: Ein bestehendes Profile und ein neues, das nichts wählt,
 bleiben auf `chat`.
 
-Die Interactions API wird hier zustandslos verwendet. Jeder Request sendet die ganze
-Unterhaltung, einschließlich des signierten Nachdenkens des Modells, mit
-`store: false`, sodass Google keine Kopie behält und nichts über eine
-Interaction-ID fortgesetzt wird. Eine Unterhaltung kann zwischen den beiden APIs
-wechseln, ohne ihren Verlauf zu verlieren.
+Bei jeder Anfrage an die Interactions API sendet AgenticOS den gesamten
+Gesprächsverlauf einschließlich der signierten Gedankengänge des Modells
+mit `store: false`. Beim Wechsel der API verwendet es für den Verlauf
+keine vorherige Interaktions-ID. Der Parameter beschreibt die Anfrage.
+Die Aufbewahrungsfristen finden Sie in den Richtlinien des Anbieters.
 
 | | Standardgenerierung (`chat`) | Interactions (`interactions`) |
 |---|---|---|
-| Bei Google gespeichert | Nein | Nein (`store: false`) |
+| Parameter zum Speichern der Interaktion | Nicht anwendbar | `store: false` |
 | Fortsetzung | Der ganze Verlauf bei jedem Request | Der ganze Verlauf bei jedem Request, mit signiertem Nachdenken |
 | Native Tools | Websuche, Web-Abruf, Codeausführung, Dateisuche, Bildgenerierung, Computer Use | Dieselben ohne Computer Use, dazu entfernte MCP-Server |
 | Ignorierte Einstellungen, mit Warnung | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |

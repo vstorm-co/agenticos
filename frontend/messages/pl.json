@@ -12459,7 +12459,7 @@
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardowe generowanie",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "Domyślne jest standardowe generowanie. Interactions API jest bezstanowe: każde żądanie wysyła całą rozmowę, a Google niczego nie przechowuje. Ignoruje top_k i ustawienia kar oraz nie obsługuje computer use.",
+    "modelApiHintGoogle": "Domyślnie profil używa standardowego generowania. W trybie Interactions API każde żądanie zawiera całą rozmowę i parametr store=false. Ten tryb pomija top_k i ustawienia kar oraz nie obsługuje sterowania komputerem.",
     "observationTitle": "Dołączaj automatycznie do rozmów",
     "observationSummary": "Osobny model ocenia, kiedy warto się odezwać.",
     "observationOn": "Włączone",

@@ -1212,7 +1212,7 @@
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardgenerierung",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "Standardgenerierung ist die Voreinstellung. Die Interactions API ist zustandslos: Jede Anfrage sendet die ganze Unterhaltung, und Google speichert nichts. Sie ignoriert top_k und die Penalty-Einstellungen und unterstützt kein Computer Use.",
+    "modelApiHintGoogle": "Standardmäßig verwendet das Profil die Standardgenerierung. Mit der Interactions API sendet jede Anfrage den gesamten Gesprächsverlauf mit store=false. Diese API ignoriert top_k und die Penalty-Einstellungen und unterstützt kein Computer Use.",
     "observationTitle": "Automatisch an Gesprächen teilnehmen",
     "observationSummary": "Ein separates Modell entscheidet, wann ein Beitrag hilfreich ist.",
     "observationOn": "Ein",

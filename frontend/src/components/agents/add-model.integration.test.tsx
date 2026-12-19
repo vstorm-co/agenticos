@@ -1296,7 +1296,7 @@ describe("choosing which of OpenAI's APIs a model's requests go to", () => {
     await userEvent.click(screen.getByRole("option", { name: /Gemini 3 Flash/ }));
 
     expect(screen.getByLabelText("API")).toHaveTextContent("Standard generation");
-    expect(screen.getByText(/Google stores nothing/)).toBeInTheDocument();
+    expect(screen.getByText(/full conversation with store=false/)).toBeInTheDocument();
     await pickApi("Interactions API");
 
     await userEvent.click(screen.getByRole("button", { name: "Add model" }));

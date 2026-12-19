@@ -1170,7 +1170,7 @@
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Tạo sinh tiêu chuẩn",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "Mặc định là tạo sinh tiêu chuẩn. Interactions API không lưu trạng thái: mỗi yêu cầu gửi toàn bộ cuộc trò chuyện và Google không lưu gì. API này bỏ qua top_k và các thiết lập phạt, và không hỗ trợ điều khiển máy tính.",
+    "modelApiHintGoogle": "Mặc định là tạo sinh tiêu chuẩn. Với Interactions API, mỗi yêu cầu gửi toàn bộ cuộc trò chuyện kèm tham số store=false. API này bỏ qua top_k và các thiết lập phạt, đồng thời không hỗ trợ điều khiển máy tính.",
     "observationTitle": "Tự động tham gia hội thoại",
     "observationSummary": "Một mô hình riêng quyết định khi nào một đóng góp sẽ hữu ích.",
     "observationOn": "Bật",

@@ -343,14 +343,14 @@ chooses `interactions` under **Agents → add a model → API**. That builds Pyd
 AI's `GoogleInteractionsModel` on the same key. It is opt-in: an existing profile
 and a new one that chooses nothing stay on `chat`.
 
-The Interactions API is used stateless here. Each request sends the whole
-conversation, including the model's signed thinking, with `store: false`, so Google
-keeps no copy and nothing continues by an interaction id. A conversation moves
-between the two APIs without losing its history.
+AgenticOS sends the full conversation, including signed thinking, with
+`store: false` on each Interactions request. It replays the history when
+you switch APIs and does not rely on a previous interaction ID. This setting
+describes the request. Check the provider's data policy for retention terms.
 
 | | Standard generation (`chat`) | Interactions (`interactions`) |
 |---|---|---|
-| Stored with Google | No | No (`store: false`) |
+| Interaction storage parameter | Not applicable | `store: false` |
 | Continuation | The whole history each request | The whole history each request, signed thinking included |
 | Native tools | Web search, web fetch, code execution, file search, image generation, computer use | The same without computer use, plus remote MCP servers |
 | Settings it ignores, with a warning | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |

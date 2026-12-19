@@ -1,5 +1,5 @@
 ---
-source_sha: "71380897225d"
+source_sha: "0255e77c8244"
 ---
 
 # Modelos y providers { #models-and-providers }
@@ -367,14 +367,15 @@ salvo que elija `interactions` en **Agents → add a model → API**. Eso
 construye el `GoogleInteractionsModel` de Pydantic AI con la misma clave. Es
 opcional: un perfil existente y uno nuevo que no elige nada se quedan en `chat`.
 
-Aquí la Interactions API se usa sin estado. Cada petición envía la conversación
-entera, incluido el razonamiento firmado del modelo, con `store: false`, así que
-Google no guarda ninguna copia y nada continúa por un identificador de interacción.
-Una conversación puede pasar de una API a otra sin perder su historial.
+AgenticOS envía toda la conversación, incluido el razonamiento firmado del
+modelo, con `store: false` en cada petición a la API Interactions. Al cambiar de
+API, reproduce el historial sin recurrir al identificador de la interacción
+anterior. El parámetro describe la petición. Consulta la política del proveedor
+para conocer sus plazos de conservación de datos.
 
 | | Generación estándar (`chat`) | Interactions (`interactions`) |
 |---|---|---|
-| Guardado en Google | No | No (`store: false`) |
+| Parámetro de almacenamiento de la interacción | No se aplica | `store: false` |
 | Continuación | Todo el historial en cada petición | Todo el historial en cada petición, con el razonamiento firmado |
 | Herramientas nativas | Búsqueda web, lectura de páginas, ejecución de código, búsqueda en archivos, generación de imágenes, computer use | Las mismas sin computer use, más servidores MCP remotos |
 | Ajustes que ignora, con un aviso | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |

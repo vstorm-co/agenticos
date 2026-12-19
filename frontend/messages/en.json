@@ -1213,7 +1213,7 @@
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standard generation",
     "modelApiInteractions": "Interactions API",
-    "modelApiHintGoogle": "Standard generation is the default. The Interactions API is stateless: each request sends the whole conversation and Google stores nothing. It ignores top_k and the penalty settings and has no computer use.",
+    "modelApiHintGoogle": "Standard generation is the default. With the Interactions API, each request sends the full conversation with store=false. This API ignores top_k and penalty settings and does not support computer use.",
     "observationTitle": "Join conversations automatically",
     "observationSummary": "A separate model decides when a contribution would help.",
     "observationOn": "On",
