@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { roleChoice } from "@/lib/assignable-roles";
 import { apiClient } from "@/lib/api-client";
-import { getErrorMessage } from "@/lib/api-error";
+import { ApiError, getErrorMessage } from "@/lib/api-error";
 import { isNetworkFailure, permissionsInvalidator } from "@/lib/offline/device-cache";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore } from "@/stores";
@@ -137,8 +137,10 @@ export function useMembers(orgId: string) {
       try {
         await apiClient.post(`/orgs/${orgId}/transfer-ownership`, { new_owner_user_id: userId });
       } catch (error) {
-        // A lost response can mean a committed transfer.
-        if (isNetworkFailure(error)) await resetPermissions();
+        // A proxy can return a server error after the transfer has committed.
+        if (isNetworkFailure(error) || (error instanceof ApiError && error.status >= 500)) {
+          await resetPermissions();
+        }
         toast.error(getErrorMessage(error, tErrors));
         return false;
       }

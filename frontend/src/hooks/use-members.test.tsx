@@ -147,9 +147,16 @@ describe("useMembers", () => {
     expect(toast.success).toHaveBeenCalledWith("Ownership transferred");
   });
 
-  it.for(["during", "after"])(
-    "cannot restore cached Owner permissions if the network drops %s a transfer",
-    async (when, { onTestFinished }) => {
+  it.for([
+    { outcome: "success", error: null, keepOwner: false },
+    { outcome: "network failure", error: new TypeError("Failed to fetch"), keepOwner: false },
+    { outcome: "bad gateway", error: new ApiError(502, "Bad gateway"), keepOwner: false },
+    { outcome: "gateway timeout", error: new ApiError(504, "Gateway timeout"), keepOwner: false },
+    { outcome: "bad request", error: new ApiError(400, "Bad request"), keepOwner: true },
+    { outcome: "forbidden", error: new ApiError(403, "Forbidden"), keepOwner: true },
+  ])(
+    "keeps Owner permissions only for a definitive refusal: $outcome",
+    async ({ error, keepOwner }, { onTestFinished }) => {
       vi.stubGlobal("indexedDB", new IDBFactory());
       vi.stubGlobal("crypto", webcrypto);
       vi.stubGlobal("__AGENTICOS_SHELL__", {
@@ -165,18 +172,29 @@ describe("useMembers", () => {
         useAuthStore.setState({ user: null });
       });
       const offline = () => Promise.reject(new TypeError("Failed to fetch"));
-      await readThrough("permissions", async () => permissionsOf("owner"));
+      const owner = permissionsOf("owner");
+      await readThrough("permissions", async () => owner);
       await vi.waitFor(async () =>
         expect((await readThrough("permissions", offline)).role).toBe("owner"),
       );
       vi.mocked(apiClient.get).mockResolvedValue({ items: [member(0)], total: 1 });
-      if (when === "during") vi.mocked(apiClient.post).mockImplementationOnce(offline);
+      if (error) vi.mocked(apiClient.post).mockRejectedValueOnce(error);
       else vi.mocked(apiClient.post).mockResolvedValueOnce(undefined);
-      const { result } = renderHook(() => useMembers("org-1"), { wrapper });
-      await act(async () => {
-        expect(await result.current.transferOwnership("u-0")).toBe(when === "after");
+      const client = new QueryClient();
+      const keys = ["org-1", "current"].map(qk.organizations.permissions);
+      for (const key of keys) client.setQueryData(key, owner);
+      const { result } = renderHook(() => useMembers("org-1"), {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
       });
-      await expect(readThrough("permissions", offline)).rejects.toBeInstanceOf(TypeError);
+      await act(async () => {
+        expect(await result.current.transferOwnership("u-0")).toBe(error === null);
+      });
+      for (const key of keys)
+        expect(client.getQueryData(key)).toEqual(keepOwner ? owner : undefined);
+      if (keepOwner) await expect(readThrough("permissions", offline)).resolves.toEqual(owner);
+      else await expect(readThrough("permissions", offline)).rejects.toBeInstanceOf(TypeError);
     },
   );
 
