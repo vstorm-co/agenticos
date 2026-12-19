@@ -367,7 +367,14 @@ fn folder_instructions(root: &Path, relative: &Path) -> std::io::Result<Option<S
 }
 
 /// Folders whose files come with something the person installed, not something they wrote.
-const DEPENDENCY_FOLDERS: [&str; 6] = ["node_modules", "vendor", "third_party", ".venv", "venv", "site-packages"];
+const DEPENDENCY_FOLDERS: [&str; 6] = [
+    "node_modules",
+    "vendor",
+    "third_party",
+    ".venv",
+    "venv",
+    "site-packages",
+];
 
 /// Whether `root` is a dependency or a git submodule, whose instruction files are
 /// another project's even inside a folder the person owns. A linked git worktree
