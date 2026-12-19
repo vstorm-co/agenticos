@@ -75,8 +75,8 @@ logger = logging.getLogger(__name__)
 _SharedRead = tuple[UUID, UUID | None, str]
 """A tracked project file: the project, its workspace generation and the file's resolved path."""
 
-_observed: ContextVar[list[tuple[RunProjectWorkspace, _SharedRead, bytes]] | None] = ContextVar(
-    "project_file_observations", default=None
+_observed: ContextVar[list[tuple[RunProjectWorkspace, _SharedRead, bytes]]] = ContextVar(
+    "project_file_observations"
 )
 """Files read or written inside an open project workspace, tracked once that operation succeeds."""
 
@@ -1060,12 +1060,7 @@ class RunProjectWorkspace(Workspace):
         """
         digest = sha256(data).digest()
         self._read_versions[(project_id, version_path)] = digest
-        key = (project_id, self.project_generation, version_path)
-        observed = _observed.get()
-        if observed is None:
-            self._track(key, digest)
-        else:
-            observed.append((self, key, digest))
+        _observed.get().append((self, (project_id, self.project_generation, version_path), digest))
 
     def _track(self, key: _SharedRead, digest: bytes) -> None:
         self._shared_reads[key] = digest
