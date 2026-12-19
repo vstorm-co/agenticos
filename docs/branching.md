@@ -299,7 +299,10 @@ both, because a Monty move has to account for paused Code Mode checkpoints.
 
 It runs weekly and by hand, as `dependency-freshness.yml` does, and also on a pull request
 or a push to `main` that changes `backend/pyproject.toml` or `backend/uv.lock`, a
-Dependabot framework bump included. The job summary names the tested tuple beside
+Dependabot framework bump included. Changes to the Code Mode checkpoint adapter,
+input guardrails or loop guard also run both checks.
+
+The job summary names the tested tuple beside
 the newest release, and a failure names it in its annotation. When the newest
 release does not resolve, the `next` leg warns and the summary carries the
 resolver's reason. To reproduce that leg, run `uv lock --upgrade-package` for the

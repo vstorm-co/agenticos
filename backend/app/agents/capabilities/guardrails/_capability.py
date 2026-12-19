@@ -790,7 +790,13 @@ class ScreenedPrompt(InputGuardrail[object]):
         for target, content in zip(targets, screened, strict=True):
             if content is None:
                 continue
-            target.content = content
+            # A parent message carries text only. Multimodal replacements
+            # belong to user prompts, even when both occur in one request.
+            if isinstance(content, str):
+                target.content = content
+            else:
+                assert isinstance(target, UserPromptPart)
+                target.content = content
             if content not in traced:
                 traced.append(content)
                 # The text alone: a picture's bytes are no redaction to record.

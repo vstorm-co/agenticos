@@ -1,5 +1,5 @@
 ---
-source_sha: "6cac3491065a"
+source_sha: "25ba8e1da2d4"
 ---
 
 # Branches und was sie schützt { #branches-and-what-protects-them }
@@ -334,8 +334,11 @@ berücksichtigen muss.
 
 Sie läuft wöchentlich und von Hand, wie `dependency-freshness.yml`, und außerdem bei
 einem Pull Request oder einem Push auf `main`, der `backend/pyproject.toml` oder
-`backend/uv.lock` ändert, ein Framework-Update von Dependabot eingeschlossen. Die
-Job-Zusammenfassung nennt das getestete Tupel neben dem neuesten Release, und ein
+`backend/uv.lock` ändert, ein Framework-Update von Dependabot eingeschlossen.
+Beide Prüfungen laufen auch bei Änderungen an den Checkpoints von Code Mode,
+den Eingabefiltern oder der Schleifenerkennung.
+
+Die Job-Zusammenfassung nennt das getestete Tupel neben dem neuesten Release, und ein
 Fehlschlag nennt es in seiner Annotation. Lässt sich das neueste Release nicht
 auflösen, warnt die Variante `next`, und die Zusammenfassung enthält die
 Begründung des Resolvers. Um diese Variante nachzustellen, führe in `backend/`
