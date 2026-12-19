@@ -350,6 +350,7 @@ class TestProviderCatalog:
             ("atlara", "https://api.atlara.ai/v1/"),
             ("straitly", "https://api.straitly.ai/v1/"),
             ("bf16", "https://api.bf16.ai/v1/"),
+            ("cheaper_inference", "https://api.cheaperinference.com/v1/"),
             ("chutes", "https://llm.chutes.ai/v1/"),
             ("synthetic", "https://api.synthetic.new/openai/v1/"),
         ],
@@ -365,7 +366,7 @@ class TestProviderCatalog:
         model = build_model(
             ResolvedCredential(provider=provider, secret=ApiKeySecret(api_key="plan-key")), "m"
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
             assert isinstance(model, PriceRequiredModel)
             model = model.wrapped
         assert isinstance(model, OpenAIChatModel)
@@ -379,7 +380,7 @@ class TestProviderCatalog:
             ),
             "m",
         )
-        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16"}:
+        if provider in {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}:
             assert isinstance(regional, PriceRequiredModel)
             regional = regional.wrapped
         assert isinstance(regional, OpenAIChatModel)

@@ -21,6 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Choose Cheaper Inference in a model profile and list chat models with
+  a vault key. Set the profile's token prices to use a dollar budget.
 - Send a Google Gemini profile's requests through Google's Interactions API.
   Choose **Interactions API** under the profile's API. It is stateless: each
   request sends the conversation with `store=false`. Standard
