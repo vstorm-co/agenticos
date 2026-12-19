@@ -7,10 +7,10 @@ import click
 
 from app.commands import command
 from app.core.exceptions import NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
 from app.db.session import get_db_context
 from app.repositories import member_repo, organization_repo
 from app.services.assistant import AssistantService
+from app.services.authz import PrincipalService
 
 
 @command("refresh-assistant", help="Refresh installed Architect instructions and guide")
@@ -70,7 +70,9 @@ async def _run(
                 raise NotFoundError(
                     message="Organization has no owner", details={"organization_id": str(target_id)}
                 )
-            ctx = AuthContext(user_id=owner_id, organization_id=target_id, role=OrgRoleName.OWNER)
+            ctx = PrincipalService(db).for_provisioning_owner(
+                organization_id=target_id, owner_id=owner_id
+            )
             result = await service.refresh(
                 ctx,
                 dry_run=dry_run,

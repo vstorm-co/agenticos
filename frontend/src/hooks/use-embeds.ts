@@ -25,6 +25,8 @@ export function useEmbeds(agentId: string | null) {
   const { data, isLoading } = useQuery({
     queryKey: qk.embeds.list(agentId ?? ""),
     queryFn: () => apiClient.get<EmbedList>(`/agents/${agentId}/embeds`),
+    // The Builder edits configured rows only. Discovery summaries carry no id.
+    select: (list) => list.items.filter((row): row is Embed => "id" in row),
     enabled: !!agentId,
   });
 
@@ -72,5 +74,5 @@ export function useEmbeds(agentId: string | null) {
     onError: (error) => toast.error(getErrorMessage(error, tErrors)),
   });
 
-  return { uploadLogo, embeds: data?.items ?? [], isLoading, create, update, remove };
+  return { uploadLogo, embeds: data ?? [], isLoading, create, update, remove };
 }

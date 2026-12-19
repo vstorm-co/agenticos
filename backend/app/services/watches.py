@@ -11,7 +11,6 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.spec import AgentSpec
-from app.core.audit import current_impersonator
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -204,7 +203,9 @@ class WatchService:
         The person may: signed in, through a key or MCP token they issued, or in
         their own private chat.
         """
-        if not ctx.acts_in_person or current_impersonator() is not None:
+        from app.services.personal_policy import consenting_for
+
+        if not consenting_for(ctx):
             raise AuthorizationError(
                 message="Creating or changing a watch requires the person's own consent in a private conversation, signed-in session or their own API key."
             )

@@ -20,6 +20,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.permissions import Scope
 from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, ToolApproval
 from app.db.models.organization import Organization
@@ -1676,7 +1677,7 @@ class TestWaitingOnPeople:
 
         assert (
             await workflow_run_repo.count_waiting_on_people(
-                db, organization_id=org.id, user_id=user.id, see_all=True, shared_ids=[]
+                db, organization_id=org.id, user_id=user.id, view_scope=Scope.ALL, shared_ids=[]
             )
             == 1
         )

@@ -37,7 +37,6 @@ from app.repositories import (
     dataset_repo,
     eval_run_repo,
     eval_suite_repo,
-    member_repo,
     promotion_gate_repo,
 )
 from app.schemas.change_event import ChangeEvent
@@ -52,6 +51,8 @@ from app.schemas.promotion_gate import (
     PromotionOverrideRead,
 )
 from app.services import change_feed
+from app.services.authz import PrincipalService
+from app.services.member_directory import visible_member_emails
 
 if TYPE_CHECKING:
     from app.db.models.promotion_gate import PromotionOverride
@@ -590,9 +591,7 @@ class PromotionGateService:
             self.db, version_ids, organization_id=ctx.organization_id
         )
         users = sorted({o.user_id for found in rows.values() for o in found if o.user_id})
-        emails = await member_repo.get_emails_for_users(
-            self.db, organization_id=ctx.organization_id, user_ids=users
-        )
+        emails = await visible_member_emails(self.db, ctx, user_ids=users)
         return {
             version_id: [self._override_read(o, emails) for o in found]
             for version_id, found in rows.items()
@@ -685,7 +684,7 @@ class PromotionGateService:
             ctx.user_id is not None
             and ctx.api_key_id is None
             and current_impersonator() is None
-            and ctx.has(Perm.PROMOTIONS_OVERRIDE)
+            and PrincipalService.holds(ctx, Perm.PROMOTIONS_OVERRIDE)
         )
 
     async def _environment(

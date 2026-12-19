@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.core.permissions import Scope
 from app.db.models.context import ContextFile
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
@@ -198,23 +199,27 @@ async def test_list_visible_scopes_a_private_file_to_its_owner(db) -> None:
     )
 
     owner_items, owner_total = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, see_all=False, shared_ids=[]
+        db, organization_id=org.id, user_id=owner.id, view_scope=Scope.SHARED, shared_ids=[]
     )
     assert {file.name for file in owner_items} == {"private", "shared"}
     assert owner_total == 2
 
     other_items, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=other.id, see_all=False, shared_ids=[]
+        db, organization_id=org.id, user_id=other.id, view_scope=Scope.SHARED, shared_ids=[]
     )
     assert {file.name for file in other_items} == {"shared"}
 
     granted_items, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=other.id, see_all=False, shared_ids=[private.id]
+        db,
+        organization_id=org.id,
+        user_id=other.id,
+        view_scope=Scope.SHARED,
+        shared_ids=[private.id],
     )
     assert {file.name for file in granted_items} == {"private", "shared"}
 
     all_items, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=other.id, see_all=True, shared_ids=[]
+        db, organization_id=org.id, user_id=other.id, view_scope=Scope.ALL, shared_ids=[]
     )
     assert {file.name for file in all_items} == {"private", "shared"}
 
@@ -239,7 +244,7 @@ async def test_list_visible_shared_with_me_excludes_the_callers_own(db) -> None:
         db,
         organization_id=org.id,
         user_id=owner.id,
-        see_all=True,
+        view_scope=Scope.ALL,
         shared_ids=[],
         shared_with_me=True,
     )
@@ -263,13 +268,23 @@ async def test_list_visible_searches_name_and_description_and_sorts_by_update(db
             visibility=Visibility.ORG.value,
         )
     hits, total = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[], search="alpha"
+        db,
+        organization_id=org.id,
+        user_id=owner.id,
+        view_scope=Scope.ALL,
+        shared_ids=[],
+        search="alpha",
     )
     assert {file.name for file in hits} == {"alpha", "beta"}
     assert total == 2
 
     by_update, _ = await context_repo.list_visible(
-        db, organization_id=org.id, user_id=owner.id, see_all=True, shared_ids=[], sort="updated"
+        db,
+        organization_id=org.id,
+        user_id=owner.id,
+        view_scope=Scope.ALL,
+        shared_ids=[],
+        sort="updated",
     )
     assert {file.name for file in by_update} == {"alpha", "beta"}
 

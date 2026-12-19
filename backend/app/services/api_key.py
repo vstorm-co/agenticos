@@ -12,7 +12,7 @@ logged, audited or returned again; refusals name the key by its prefix at most.
 
 import hashlib
 import secrets
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -46,7 +46,15 @@ from app.schemas.api_key import (
     ApiKeyStatus,
 )
 from app.schemas.change_event import ChangeSurface
+from app.services.authz import (
+    Action,
+    ApiKeyIssuanceTarget,
+    AuthorizationService,
+    PrincipalService,
+)
+from app.services.authz.types import Reason
 from app.services.email_confirmation import require_confirmed_address
+from app.services.personal_policy import delegates_personal_mcp_for
 from app.services.security_notice import queue_security_notice
 
 KEY_PREFIX = "aos_"
@@ -63,9 +71,6 @@ _RUN_CREDENTIAL_LIFETIME = timedelta(hours=2)
 longer than this asks the platform again for a fresh one when it resumes."""
 _REFUSED = "Invalid, expired or revoked API key"
 
-# Keys never manage keys: a leaked one must not be able to mint its successors.
-_NOT_GRANTABLE = frozenset({Perm.API_KEYS_CREATE, Perm.API_KEYS_MANAGE})
-
 _READ_ONLY = frozenset(
     {
         Perm.AGENTS_VIEW,
@@ -79,7 +84,9 @@ _READ_ONLY = frozenset(
         Perm.MEMBERS_VIEW,
     }
 )
-_KNOWLEDGE_INGEST = frozenset({Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT})
+_KNOWLEDGE_INGEST = frozenset(
+    {Perm.COLLECTIONS_VIEW, Perm.COLLECTIONS_EDIT, Perm.COLLECTIONS_CREATE}
+)
 
 
 def api_key_prefix(raw: str) -> str:
@@ -140,9 +147,62 @@ class ApiKeyService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    def _refuse_api_key_decision(
+        self,
+        ctx: AuthContext,
+        action: Action,
+        *,
+        requested_scopes: frozenset[Perm] = frozenset(),
+    ) -> None:
+        decision = AuthorizationService(self.db).decide(
+            PrincipalService.context_facts(ctx),
+            action,
+            ApiKeyIssuanceTarget(
+                organization_id=ctx.organization_id,
+                requested_scopes=requested_scopes,
+            ),
+        )
+        if decision.allowed:
+            return
+        match decision.reason:
+            case Reason.SCOPE_NOT_HELD:
+                from app.services.api_key_policy import refused_scopes
+
+                refused = refused_scopes(
+                    role=ctx.role,
+                    role_perms=ctx.role_perms,
+                    requested=requested_scopes,
+                    key_scopes=ctx.key_scopes,
+                )
+                raise refused_field(
+                    "scopes", f"You cannot grant what you do not hold: {', '.join(refused)}"
+                )
+            case Reason.IMPERSONATION:
+                raise AuthorizationError(
+                    message="Personal MCP delegation requires your own session"
+                )
+            case Reason.MISSING_PERMISSION | Reason.NOT_ADMITTED | Reason.NO_ACTIVE_MEMBER:
+                raise AuthorizationError(
+                    message="Insufficient permissions",
+                    details={
+                        "reason": decision.reason.value,
+                        "org_id": str(ctx.organization_id),
+                    },
+                )
+            case _:
+                raise AuthorizationError(
+                    message="Insufficient permissions",
+                    details={"reason": decision.reason.value},
+                )
+
     @staticmethod
     def _grantable(ctx: AuthContext) -> list[Perm]:
-        return sorted(perm for perm in ctx.permissions if perm not in _NOT_GRANTABLE)
+        """Scopes grantable on a key — member role only, never app-admin bypass (F-901)."""
+        from app.services.api_key_policy import grantable_scopes
+
+        return sorted(
+            grantable_scopes(role=ctx.role, role_perms=ctx.role_perms, key_scopes=ctx.key_scopes)
+        )
 
     def scope_catalog(self, ctx: AuthContext) -> ApiKeyScopeCatalog:
         """The permissions the caller may put on a key, and the presets over them.
@@ -151,7 +211,9 @@ class ApiKeyService:
         Member's full access is a Member's. "Knowledge ingest" is a task rather than
         a ceiling - read a collection and add to it - so it is offered only to a
         caller who can do both; half of it would be a key that cannot ingest.
+        An app admin's catalog follows their **member role**, not the bypass (F-901).
         """
+        self._refuse_api_key_decision(ctx, Action.API_KEY_SCOPE_CATALOG)
         held = self._grantable(ctx)
         presets: list[ApiKeyPreset] = []
         read_only = [perm.value for perm in held if perm in _READ_ONLY]
@@ -177,14 +239,11 @@ class ApiKeyService:
             BadRequestError: A scope the caller does not hold, or cannot grant, or an
                 expiry already in the past - named on the field.
         """
-        held = set(self._grantable(ctx))
-        refused = sorted(perm.value for perm in data.scopes if perm not in held)
-        if refused:
-            raise refused_field(
-                "scopes", f"You cannot grant what you do not hold: {', '.join(refused)}"
-            )
-        if Perm.MCP_PERSONAL_USE in data.scopes and current_impersonator() is not None:
-            raise AuthorizationError(message="Personal MCP delegation requires your own session")
+        self._refuse_api_key_decision(
+            ctx,
+            Action.API_KEY_ISSUE,
+            requested_scopes=frozenset(data.scopes),
+        )
         now = datetime.now(UTC)
         if data.expires_at is not None and data.expires_at <= now:
             raise refused_field("expires_at", "The expiry has to be in the future")
@@ -341,8 +400,16 @@ class ApiKeyService:
         return key
 
     async def list_keys(self, ctx: AuthContext) -> ApiKeyList:
-        """Every key in the organization for `api_keys:manage`, otherwise the caller's own."""
-        mine_only = None if ctx.has(Perm.API_KEYS_MANAGE) else ctx.subject_id
+        """Every key in the organization for `api_keys:view`, otherwise the caller's own."""
+        from app.services.api_key_policy import may_list_all_org_keys
+
+        mine_only = (
+            None
+            if may_list_all_org_keys(
+                holds_api_keys_view=PrincipalService.holds(ctx, Perm.API_KEYS_VIEW)
+            )
+            else ctx.subject_id
+        )
         rows = await api_key_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id, user_id=mine_only
         )
@@ -355,11 +422,17 @@ class ApiKeyService:
 
         Raises:
             NotFoundError: Not this organization's key, or somebody else's for a
-                caller without `api_keys:manage` - the same answer, so an id cannot
+                caller without `api_keys:revoke` - the same answer, so an id cannot
                 be used to learn which keys exist.
         """
+        from app.services.api_key_policy import may_revoke_key
+
         key = await api_key_repo.get(self.db, key_id, organization_id=ctx.organization_id)
-        if key is None or (key.user_id != ctx.subject_id and not ctx.has(Perm.API_KEYS_MANAGE)):
+        if key is None or not may_revoke_key(
+            holds_api_keys_revoke=PrincipalService.holds(ctx, Perm.API_KEYS_REVOKE),
+            caller_user_id=ctx.subject_id,
+            key_user_id=key.user_id,
+        ):
             raise NotFoundError(message="API key not found", details={"api_key_id": key_id})
         now = datetime.now(UTC)
         if key.revoked_at is None:
@@ -447,7 +520,7 @@ class ApiKeyService:
         if key is None:
             raise AuthenticationError(message=_REFUSED)
         ctx = (await self._caller(key, datetime.now(UTC))).context
-        if ctx.user_id != user_id or not ctx.may_delegate_personal_mcp:
+        if ctx.user_id != user_id or not delegates_personal_mcp_for(ctx):
             raise AuthorizationError(message="Personal MCP delegation is no longer authorized")
         return ctx
 
@@ -471,6 +544,9 @@ class ApiKeyService:
             and not key.internal
             and DEPLOYMENT_ADMIN_SCOPE in key.scopes
         )
+        # Deferred rebuilds (queued runs, workflow steps, jobs) carry the issuer's
+        # role and key scopes, never the deployment-admin bypass (F-108).
+        effective_deployment_admin = deployment_admin_granted and not started_earlier
         return KeyCaller(
             user=issuer,
             organization=organization,
@@ -479,70 +555,17 @@ class ApiKeyService:
             name=key.name,
             surface="mcp" if key.oauth_grant_id else "assistant" if key.internal else "api_key",
             deployment_admin_granted=deployment_admin_granted,
-            context=AuthContext(
-                user_id=key.user_id,
-                organization_id=key.organization_id,
-                role=membership.role,
-                is_app_admin=bool(issuer.is_app_admin and deployment_admin_granted),
-                api_key_id=key.id,
-                key_scopes=frozenset(Perm(scope) for scope in key.scopes if scope in Perm),
-                key_internal=key.internal,
-                source_run_id=key.source_run_id if key.internal else None,
-                source_conversation_id=key.source_conversation_id if key.internal else None,
+            context=PrincipalService(self.db).for_api_key(
+                key,
+                issuer=issuer,
+                membership=membership,
+                deployment_admin_granted=effective_deployment_admin,
             ),
         )
 
 
 #: What a job's row says when the API key it was started with no longer stands.
 KEY_GONE = "The API key that started this was revoked or no longer exists, so it was stopped."
-
-
-async def job_context(
-    db: AsyncSession,
-    *,
-    organization_id: UUID,
-    user_id: UUID | None,
-    api_key_id: UUID | None,
-) -> AuthContext | None:
-    """The authority background work runs with, rebuilt when the work starts.
-
-    Work queued by a request runs later, under a context it rebuilds rather
-    than the request's: whoever started it may have lost their role, and a key
-    it was started with may have been narrowed or revoked. So it is the
-    starter's role as it is now, narrowed to the key's scopes as they are now
-    - a job does no more than the request that started it could do today. A
-    job is not the starter talking, so it reads and writes none of their
-    personal memory.
-
-    Returns:
-        The context, or `None` when the starter is no longer an active member.
-
-    Raises:
-        AuthenticationError: Started with a key that is now revoked, gone or in
-            another organization, with :data:`KEY_GONE` as the message the job's
-            row shows. A key that has only expired still stands for the job.
-    """
-    if api_key_id is not None:
-        try:
-            ctx = await ApiKeyService(db).context_for_key(
-                api_key_id, organization_id=organization_id
-            )
-        except AuthenticationError:
-            raise AuthenticationError(message=KEY_GONE) from None
-        return replace(ctx, subject_is_publisher_fallback=True)
-    membership = (
-        None
-        if user_id is None
-        else await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-    )
-    if user_id is None or membership is None:
-        return None
-    return AuthContext(
-        user_id=user_id,
-        organization_id=organization_id,
-        role=membership.role,
-        subject_is_publisher_fallback=True,
-    )
 
 
 async def mint_for_run(

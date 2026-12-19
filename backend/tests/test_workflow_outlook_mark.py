@@ -15,6 +15,7 @@ import json
 import logging
 import uuid
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -22,7 +23,7 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.services import mcp_connection as mcp_connection_module
 from app.services.mcp_connection import McpConnectionService
 from app.services.portals import PortalWriteNotGranted
@@ -356,6 +357,18 @@ class TestTheMailbox:
 
 
 class TestTheGrant:
+    @pytest.mark.security
+    async def test_own_scope_cannot_write_through_the_organization_grant(
+        self, graph: _Graph, grant: MagicMock
+    ) -> None:
+        run = _dispatch(role=CUSTOM_ROLE)
+        restricted = replace(run.auth, role_perms=((Perm.MCP_MANAGE, Scope.OWN),))
+        with context.dispatching_as(replace(run, auth=restricted)):
+            result = await handle(None, OutlookMessageMarkInput(message_id=MESSAGE))
+        assert _code(result) == "OUTLOOK_MARK_NOT_ALLOWED"
+        grant.get_portal_grant.assert_not_awaited()
+        assert graph.requests == []
+
     async def test_a_read_only_grant_names_the_reconnect(self, graph: _Graph, grant: MagicMock):
         """Not a 403 from Graph: the step refuses before calling it, and says what fixes it."""
         grant.get_portal_grant.return_value = _grant(scopes=READ_SCOPES)

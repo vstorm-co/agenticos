@@ -27,7 +27,7 @@ import logging
 import time
 from collections import deque
 from collections.abc import AsyncGenerator, AsyncIterable, Awaitable, Callable, Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -47,6 +47,8 @@ from app.db.session import get_db_context
 from app.repositories import agent as agent_repo
 from app.repositories import member as member_repo
 from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
+from app.services.authz.types import Execution
 from app.services.ws_auth import authenticate_socket_key, authenticate_socket_token
 
 logger = logging.getLogger(__name__)
@@ -397,7 +399,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
                 if (
                     meta.personal
                     or key.organization_id != meta.organization_id
-                    or not key.has(Perm.RUNS_VIEW)
+                    or not PrincipalService.holds(key, Perm.RUNS_VIEW)
                 ):
                     return None
                 return _Access(
@@ -416,11 +418,11 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
         )
         if membership is None:
             return None
-        ctx = AuthContext(
-            user_id=user.id,
-            organization_id=meta.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
+        ctx = replace(
+            PrincipalService(db).from_request(
+                user=user, membership=membership, organization_id=meta.organization_id
+            ),
+            execution=Execution.SOCKET.value,
         )
         # In person: an administrator impersonating the browse's person is not
         # them, and must not keep a sign-in for them or watch their own accounts.
@@ -439,7 +441,7 @@ async def access_for(meta: BrowseMeta, auth_token: str, *, recheck: bool = False
         )
     if meta.personal and not own:
         return None
-    if not (own or edits or ctx.has(Perm.RUNS_VIEW)):
+    if not (own or edits or PrincipalService.holds(ctx, Perm.RUNS_VIEW)):
         return None
     return _Access(
         control=own or edits, own=own, name=user.full_name or user.email, user_id=str(user.id)

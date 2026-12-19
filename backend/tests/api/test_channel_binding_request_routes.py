@@ -172,7 +172,7 @@ async def test_a_created_binding_answers_201() -> None:
     )
     exposures = AsyncMock()
     exposures.create.return_value = MagicMock()
-    exposures.list_for_agent.return_value = [read]
+    exposures.read_binding.return_value = read
     app.dependency_overrides[deps.get_agent_exposure_service] = lambda: exposures
     app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext(
         user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role=OrgRoleName.OWNER

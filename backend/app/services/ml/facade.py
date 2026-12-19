@@ -47,6 +47,7 @@ from app.repositories import ml_service_call_repo
 from app.repositories import organization as organization_repo
 from app.repositories.ml_service_call import CallFilters, UsageSummary
 from app.services import speech_to_text, transcription, transcription_usage
+from app.services.authz import PrincipalService
 from app.services.deployment_settings import DeploymentSettingsService
 from app.services.ml import audio_duration, parsing, pcm_wav, pii
 from app.services.ml.catalog import SERVICE_CATALOG, MLServiceEntry
@@ -699,7 +700,7 @@ class MLService:
         of which agents and bots transcribe, and is answered to the people who
         may read runs. Without it a call record comes back as it did before.
         """
-        return ctx.has(Perm.RUNS_VIEW)
+        return PrincipalService.holds(ctx, Perm.RUNS_VIEW)
 
     async def usage_summary(self, ctx: AuthContext, *, service: str, days: int) -> UsageSummary:
         """This organization's successful `service` calls over the last `days`, added up.

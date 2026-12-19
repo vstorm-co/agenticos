@@ -21,9 +21,9 @@ from app.repositories import agent_embed_repo, agent_run_repo, voice_call_repo
 from app.repositories import telephony as repo
 from app.schemas.telephony import PhoneChoice
 from app.schemas.voice import ReadyFrame
-from app.services.access import acting_member, publisher_context
 from app.services.agent_embed import Admission
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.conversation import ConversationService
 from app.services.telephony.calls import PhoneCallService
 from app.services.telephony.policy import PhonePolicyService, contact_fingerprint
@@ -60,7 +60,7 @@ async def live_contact(db: AsyncSession, row: PhoneCall) -> AuthContext:
     number = await policy.available_contact(contact, mode=row.mode, reserved_call_id=row.id)
     if number != row.destination:
         raise AuthorizationError(message="The verified phone number changed")
-    ctx = await acting_member(db, row.organization_id, str(row.user_id))
+    ctx = await PrincipalService(db).for_agent_tool(row.organization_id, str(row.user_id))
     if ctx is None:
         raise AuthorizationError(message="The call's member is no longer active")
     if row.mode == "conversation" and row.agent_id is None:
@@ -714,8 +714,8 @@ async def _claim_stream(
             )
             if embed is None:
                 raise WebSocketDisconnect(1008)
-            ctx = await publisher_context(
-                db, organization_id=row.organization_id, publisher_user_id=embed.owner_user_id
+            ctx = await PrincipalService(db).for_public_surface(
+                organization_id=row.organization_id, publisher_user_id=embed.owner_user_id
             )
             await PhonePolicyService(db).public_embed(ctx, embed.id)
             caller = replace(

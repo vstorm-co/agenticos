@@ -189,6 +189,17 @@ describe("the detail page's metadata editor gate", () => {
     expect(screen.queryByRole("textbox", { name: "Add a category" })).toBeNull();
   });
 
+  it.each([true, false])(
+    "requires creation authority to duplicate a readable configuration, create=%s",
+    async (create) => {
+      allowed = new Set([create ? Perm.agentsCreate : Perm.agentsEdit]);
+      shown = { ...AGENT, can_edit: !create, can_view_configuration: true };
+      await mount();
+      await userEvent.click(await screen.findByRole("button", { name: "More actions" }));
+      expect(Boolean(screen.queryByText(/^Duplicate/))).toBe(create);
+    },
+  );
+
   it("shows the editor to a caller who may edit the agent, by a grant alone", async () => {
     allowed = new Set();
     await mount();

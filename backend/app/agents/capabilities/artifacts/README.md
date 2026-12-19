@@ -155,7 +155,7 @@ dialogs, then the publish lint - and the picture as an image part beside it
 (`ToolReturn`), so the transcript and the chat step keep the text and not a
 megabyte of base64.
 
-The data is what `member_context(audience.user_id)` would be served: each page
+The data is what `PrincipalService.for_member(audience.user_id)` would be served: each page
 query read with the page owner's access, for a viewer the page serves data at all.
 In a group chat only a page the list would show there - an organization-wide one -
 is opened at all (`room_may_see`), and it is drawn without data, since a picture of

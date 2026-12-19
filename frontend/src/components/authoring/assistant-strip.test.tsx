@@ -31,7 +31,8 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/use-permissions", () => ({
   usePermissions: () => ({
-    can: (perm: string) => (perm === "skills:edit" ? state.skillsEdit : state.runsView),
+    can: (perm: string) =>
+      perm === "skills:edit" || perm === "skills:create" ? state.skillsEdit : state.runsView,
   }),
 }));
 vi.mock("@/hooks/use-eval-suites", () => ({ useAgentEvalSuites: () => ({ suites: [] }) }));

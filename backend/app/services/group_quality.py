@@ -21,6 +21,7 @@ from app.schemas.group import (
     GroupQualityRead,
     as_group_icon,
 )
+from app.services.authz import PrincipalService
 from app.services.group_spend import leads_group
 from app.services.stats import resolve_window
 
@@ -88,7 +89,9 @@ class GroupQualityService:
         )
         if group is None:
             raise NotFoundError(message="Group not found", details={"group_id": group_id})
-        if not ctx.has(Perm.RUNS_VIEW) and not await leads_group(self.db, ctx, group_id):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and not await leads_group(
+            self.db, ctx, group_id
+        ):
             raise AuthorizationError(
                 message="Only someone who can view runs, or the group's lead, can see its answer quality"
             )

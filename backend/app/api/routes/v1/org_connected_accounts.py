@@ -35,10 +35,12 @@ router = APIRouter()
 async def list_org_accounts(service: McpConnectionSvc, ctx: Auth, provider: str = "google") -> Any:
     """The organization's connected accounts, oldest first."""
     accounts = await service.list_accounts(ctx, for_organization=True, provider=provider)
+    manageable = await service.manageable_connection_ids(ctx, accounts)
     return ConnectedAccountList(
         items=[
             ConnectedAccountRead.from_model(
                 account,
+                can_manage=account.id in manageable,
                 credentials_source=service.account_credentials_source(account),
                 needs_reconnect=await service.account_needs_reconnect(
                     account, organization_id=ctx.organization_id

@@ -12,6 +12,7 @@ from app.schemas.resource_bundle import (
 )
 from app.services.agent_registry import AgentRegistryService
 from app.services.artifact import ArtifactService
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.mcp_connection import McpConnectionService
@@ -196,5 +197,5 @@ class BundleDestinations:
 
     @staticmethod
     def _require(ctx: AuthContext, permission: Perm) -> None:
-        if not ctx.has(permission):
+        if not PrincipalService.holds(ctx, permission):
             raise AuthorizationError(message="You may not list these destination resources")

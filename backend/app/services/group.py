@@ -24,7 +24,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, Perm, assignable_roles, role_has
+from app.core.permissions import AuthContext, Perm
 from app.db.models.group import Group, GroupMember
 from app.db.models.organization import MembershipSource, OrganizationMember
 from app.repositories import (
@@ -51,6 +51,8 @@ from app.services.access import (
     SKILL,
     accessible_ids,
 )
+from app.services.authz import PrincipalService
+from app.services.custom_role import choice_of, ctx_role_perms, may_assign
 from app.services.monetary import MonetaryService
 
 
@@ -76,29 +78,15 @@ class GroupService:
             )
         return membership
 
-    async def _require_manage(
-        self,
-        organization_id: UUID,
-        requester_id: UUID,
-        *,
-        budget: bool = False,
-        key_scopes: frozenset[Perm] | None = None,
-    ) -> None:
+    async def _require_manage(self, ctx: AuthContext, *, budget: bool = False) -> None:
         """`members:manage` to shape a group, and `budgets:manage` to set its cap.
 
-        `key_scopes` are those of the API key the request came with, `None` for a
-        session: each permission must be one the key was issued for as well as
-        one the role holds, or a key narrowed to membership work would reach the
-        department's spending cap through its issuer's whole role.
+        Decided from the request context (F-208), so a path-org app admin and the
+        route gate agree. Engine `holds` applies an API key's scopes.
         """
-        membership = await self._membership(organization_id, requester_id)
-
-        def holds(perm: Perm) -> bool:
-            return role_has(membership.role, perm) and (key_scopes is None or perm in key_scopes)
-
-        if not holds(Perm.MEMBERS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             raise AuthorizationError(message="You cannot manage groups in this organization")
-        if budget and not holds(Perm.BUDGETS_MANAGE):
+        if budget and not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
             raise AuthorizationError(
                 message="Setting a department's spending cap requires 'budgets:manage'"
             )
@@ -113,9 +101,9 @@ class GroupService:
         is a person's standing, not a permission a key can carry: a key needs
         `members:manage`.
         """
-        await self._membership(organization_id, ctx.subject_id)
-        if ctx.has(Perm.MEMBERS_MANAGE):
+        if PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             return
+        await self._membership(organization_id, ctx.subject_id)
         if ctx.api_key_id is not None:
             raise AuthorizationError(
                 message="An API key needs members:manage to change who is in a group"
@@ -136,21 +124,18 @@ class GroupService:
             raise NotFoundError(message="Group not found", details={"group_id": str(group_id)})
         return group
 
-    async def list_groups(
-        self, organization_id: UUID, requester_id: UUID
-    ) -> list[tuple[Group, int]]:
+    async def list_groups(self, ctx: AuthContext) -> list[tuple[Group, int]]:
         """Every group in the organization with its member count. Any member may call this."""
-        await self._membership(organization_id, requester_id)
+        organization_id = ctx.organization_id
+        # Path-org app admins hold `members:view` via bypass without a membership
+        # row (F-208); refuse everyone else the same way a missing org reads.
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            raise NotFoundError(
+                message="Organization not found", details={"org_id": str(organization_id)}
+            )
         return await group_repo.list_for_org(self.db, organization_id)
 
-    async def create(
-        self,
-        organization_id: UUID,
-        requester_id: UUID,
-        data: GroupCreate,
-        *,
-        key_scopes: frozenset[Perm] | None = None,
-    ) -> Group:
+    async def create(self, ctx: AuthContext, data: GroupCreate) -> Group:
         """Create a group.
 
         Raises:
@@ -159,12 +144,8 @@ class GroupService:
                 `uq_group_org_name` for the race, inside a savepoint so the loser
                 gets this 409 rather than an `IntegrityError` as a 500.
         """
-        await self._require_manage(
-            organization_id,
-            requester_id,
-            budget=data.monthly_budget_usd is not None,
-            key_scopes=key_scopes,
-        )
+        await self._require_manage(ctx, budget=data.monthly_budget_usd is not None)
+        organization_id, requester_id = ctx.organization_id, ctx.subject_id
         await self._refuse_taken_name(organization_id, data.name)
         terms = await MonetaryService(self.db).terms(
             organization_id,
@@ -201,21 +182,11 @@ class GroupService:
         return group
 
     async def update(
-        self,
-        organization_id: UUID,
-        group_id: UUID,
-        requester_id: UUID,
-        data: GroupUpdate,
-        *,
-        key_scopes: frozenset[Perm] | None = None,
+        self, ctx: AuthContext, group_id: UUID, data: GroupUpdate
     ) -> tuple[Group, int]:
         """Rename a group or change its description; returns it with its member count."""
-        await self._require_manage(
-            organization_id,
-            requester_id,
-            budget="monthly_budget_usd" in data.model_fields_set,
-            key_scopes=key_scopes,
-        )
+        await self._require_manage(ctx, budget="monthly_budget_usd" in data.model_fields_set)
+        organization_id, requester_id = ctx.organization_id, ctx.subject_id
         group = await self._group(organization_id, group_id)
         terms = await MonetaryService(self.db).terms(
             organization_id,
@@ -273,21 +244,26 @@ class GroupService:
                 mapping cascades with the group, and deleting it demotes
                 everybody it placed - which `DirectoryMappingService.delete` and
                 `DiscordRoleMappingService.delete` refuse this requester, so
-                deleting the group must not do it by the back door. A Discord
-                mapping that names a role also takes `roles:manage` in the
-                caller's effective permissions, as deleting it directly does,
-                so an API key scoped below that is refused too.
+                deleting the group must not do it by the back door. Removing a
+                role mapping requires role management. Discord mappings also
+                require channel management, including group-only mappings.
         """
+        await self._require_manage(ctx)
         organization_id, requester_id = ctx.organization_id, ctx.subject_id
-        membership = await self._membership(organization_id, requester_id)
-        if not role_has(membership.role, Perm.MEMBERS_MANAGE):
-            raise AuthorizationError(message="You cannot manage groups in this organization")
         # Locked before its mappings are read: they cascade with the group, and
         # one committed between this check and the delete would go unchecked.
         group = await self._group(organization_id, group_id, for_update=True)
-        ceiling = assignable_roles(membership.role)
+        # A key must authorize the removal. The membership determines which
+        # mapped roles the caller outranks, just as on direct mapping deletion.
+        held = ctx_role_perms(ctx)
+        manages_roles = PrincipalService.holds(ctx, Perm.ROLES_MANAGE)
         for mapping in await directory_mapping_repo.list_for_group(self.db, group_id=group.id):
-            if mapping.role not in ceiling:
+            if not manages_roles:
+                raise AuthorizationError(
+                    message="Removing a directory mapping requires role management permission",
+                    details={"group_id": str(group_id)},
+                )
+            if not may_assign(held, choice_of(mapping.role, mapping.custom_role)):
                 raise AuthorizationError(
                     message=(
                         "A directory mapping to a role your own does not outrank places people "
@@ -298,13 +274,16 @@ class GroupService:
         for discord_mapping in await discord_role_mapping_repo.list_for_group(
             self.db, group_id=group.id
         ):
-            if not ctx.has(Perm.CHANNELS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
                 raise AuthorizationError(
                     message="Remove this group's Discord mappings with channel management permission first",
                     details={"group_id": str(group_id)},
                 )
             if discord_mapping.role is not None and (
-                not ctx.has(Perm.ROLES_MANAGE) or discord_mapping.role not in ceiling
+                not manages_roles
+                or not may_assign(
+                    held, choice_of(discord_mapping.role, discord_mapping.custom_role)
+                )
             ):
                 raise AuthorizationError(
                     message=(
@@ -329,10 +308,14 @@ class GroupService:
         )
 
     async def list_members(
-        self, organization_id: UUID, group_id: UUID, requester_id: UUID
+        self, ctx: AuthContext, group_id: UUID
     ) -> list[tuple[GroupMember, str, str | None]]:
         """Who is in one group. Any member of the organization may call this."""
-        await self._membership(organization_id, requester_id)
+        organization_id = ctx.organization_id
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            raise NotFoundError(
+                message="Organization not found", details={"org_id": str(organization_id)}
+            )
         group = await self._group(organization_id, group_id)
         return await group_repo.list_members(self.db, group.id)
 
@@ -343,7 +326,11 @@ class GroupService:
         by the caller's own view permission, so a department's page never names
         an agent or a collection its reader could not open.
         """
-        await self._membership(ctx.organization_id, ctx.subject_id)
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            raise NotFoundError(
+                message="Organization not found",
+                details={"org_id": str(ctx.organization_id)},
+            )
         group = await self._group(ctx.organization_id, group_id)
         grants = await resource_grant_repo.list_for_group(
             self.db, organization_id=ctx.organization_id, group_id=group.id
@@ -476,7 +463,7 @@ class GroupService:
             raise NotFoundError(
                 message="Not a member of this group", details={"user_id": str(user_id)}
             )
-        if member.is_lead and not ctx.has(Perm.MEMBERS_MANAGE):
+        if member.is_lead and not PrincipalService.holds(ctx, Perm.MEMBERS_MANAGE):
             # Removing a lead takes their lead with the row, and naming or
             # removing a lead is `members:manage`'s - a lead may not unseat another.
             raise AuthorizationError(message="Only someone who manages members can remove a lead")
@@ -493,16 +480,16 @@ class GroupService:
 
     async def set_lead(
         self,
-        organization_id: UUID,
+        ctx: AuthContext,
         group_id: UUID,
         user_id: UUID,
-        requester_id: UUID,
         *,
         is_lead: bool,
     ) -> tuple[GroupMember, str, str | None]:
         """Make a member the group's lead, or not. Administrators only: a lead can
         add members, so naming one is handing out part of `members:manage`."""
-        await self._require_manage(organization_id, requester_id)
+        await self._require_manage(ctx)
+        organization_id, requester_id = ctx.organization_id, ctx.subject_id
         group = await self._group(organization_id, group_id)
         member = await group_repo.get_member(self.db, group_id=group.id, user_id=user_id)
         if member is None:

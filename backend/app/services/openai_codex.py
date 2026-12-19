@@ -56,7 +56,7 @@ from app.core.vault import VaultScope
 from app.db.models.organization_secret import OrganizationSecret
 from app.db.models.resource_grant import Visibility
 from app.db.session import get_db_context
-from app.repositories import member_repo, organization_secret_repo
+from app.repositories import organization_secret_repo
 from app.services.access import SECRET, resolve_access
 from app.services.organization_secret import OrganizationSecretService
 
@@ -166,14 +166,13 @@ class VaultCodexCredentials(OpenAICodexCredentialSource):
         runner could not have chosen.
         """
         async with get_db_context() as db:
-            membership = await member_repo.get(
-                db, organization_id=self.organization_id, user_id=user_id
+            from app.services.authz import PrincipalService
+
+            ctx = await PrincipalService(db).for_member(
+                organization_id=self.organization_id, user_id=user_id
             )
-            if membership is None:
+            if ctx is None:
                 return False
-            ctx = AuthContext(
-                user_id=user_id, organization_id=self.organization_id, role=membership.role
-            )
             secret = await organization_secret_repo.get(
                 db, self.secret_id, organization_id=self.organization_id
             )

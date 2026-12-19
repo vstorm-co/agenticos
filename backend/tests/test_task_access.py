@@ -25,6 +25,10 @@ async def test_machine_publishers_and_read_scoped_keys_cannot_edit_managed_tasks
     )
     key = replace(owner, key_scopes=frozenset({Perm.TABLES_VIEW}))
     assert not await access.scope_allows(db, key, "private", owner.user_id, edit=True)
+    assert not await access.may_edit_board_table(db, key, "project", uuid4())
+    assert not await access.may_edit_board_table(
+        db, replace(owner, user_id=None), "project", uuid4()
+    )
     assert await access.scope_allows(db, key, "private", owner.user_id, edit=False)
     assert not await access.scope_allows(
         db, owner, "unsupported", owner.organization_id, edit=False
@@ -40,13 +44,13 @@ async def test_grant_only_editors_still_need_a_live_board_and_edit_level(
     grants = AsyncMock(return_value=None)
     monkeypatch.setattr(access.task_repo, "for_scope", boards)
     monkeypatch.setattr(access.resource_grant_repo, "get_level", grants)
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     boards.return_value = TaskBoard(table_id=uuid4())
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "read"
-    assert not await access._may_edit_table(db, ctx, "project", uuid4())
+    assert not await access.may_edit_board_table(db, ctx, "project", uuid4())
     grants.return_value = "edit"
-    assert await access._may_edit_table(db, ctx, "project", uuid4())
+    assert await access.may_edit_board_table(db, ctx, "project", uuid4())
 
 
 async def test_orphaned_or_deleted_task_cannot_be_executed(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -17,7 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from app.agents.capabilities.skills import SAFE_SKILL_TOOLS, SkillBody, Skills
 from app.agents.spec import SkillBindingSpec
 from app.core.exceptions import AlreadyExistsError, BadRequestError, InUseError, NotFoundError
-from app.core.permissions import AuthContext, OrgRoleName
+from app.core.permissions import AuthContext, OrgRoleName, Scope
 from app.db.models.resource_grant import GrantLevel, Visibility
 from app.db.models.skill import Skill
 from app.db.models.skill_version import SkillVersionSource
@@ -519,7 +519,7 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx)
 
         assert shared_ids.await_count == 0
-        assert list_visible.call_args.kwargs["see_all"] is True
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.ALL
         assert list_visible.call_args.kwargs["shared_ids"] == []
 
     @pytest.mark.anyio
@@ -546,20 +546,20 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx)
 
         assert shared_ids.call_args.kwargs["minimum_level"] is GrantLevel.READ
-        assert list_visible.call_args.kwargs["see_all"] is False
+        assert list_visible.call_args.kwargs["view_scope"] is Scope.SHARED
         assert list_visible.call_args.kwargs["shared_ids"] == [shared]
         assert list_visible.call_args.kwargs["user_id"] == ctx.user_id
 
     @pytest.mark.anyio
     @pytest.mark.parametrize(
-        ("role", "see_all"),
+        ("role", "view_scope"),
         [
-            pytest.param(OrgRoleName.OWNER, True, id="owner"),
-            pytest.param(OrgRoleName.MEMBER, False, id="member"),
+            pytest.param(OrgRoleName.OWNER, Scope.ALL, id="owner"),
+            pytest.param(OrgRoleName.MEMBER, Scope.SHARED, id="member"),
         ],
     )
     async def test_shared_with_me_looks_up_grants_exactly_once(
-        self, role: str, see_all: bool
+        self, role: str, view_scope: Scope
     ) -> None:
         """Owners need an explicit lookup and members can reuse the scope lookup."""
         ctx = _ctx(role)
@@ -578,7 +578,7 @@ class TestSkillManagement:
             await SkillService(_db()).list_skills(ctx, shared_with_me=True)
 
         assert shared_ids.await_count == 1
-        assert list_visible.call_args.kwargs["see_all"] is see_all
+        assert list_visible.call_args.kwargs["view_scope"] is view_scope
         assert list_visible.call_args.kwargs["shared_with_me"] is True
         assert list_visible.call_args.kwargs["shared_ids"] == [granted]
 

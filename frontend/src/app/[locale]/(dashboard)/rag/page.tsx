@@ -43,7 +43,7 @@ export default function RAGPage() {
   // holds `collections:view` only, and offering them a create button is
   // telling them to try something that cannot work.
   const { can } = usePermissions();
-  const mayEdit = can(Perm.collectionsEdit);
+  const mayEdit = can(Perm.collectionsCreate);
 
   // The tab belongs in the URL, so a section is a link somebody can send - and
   // through `useUrlState` rather than reading `window` in a `useState`

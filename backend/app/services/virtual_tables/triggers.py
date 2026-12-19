@@ -46,8 +46,8 @@ from app.db.models.virtual_table_trigger import (
 )
 from app.db.models.workflow import Workflow, WorkflowStatus, WorkflowVersion
 from app.db.models.workflow_run import WorkflowRun, WorkflowRunTrigger
-from app.repositories import member_repo, virtual_table_repo
 from app.repositories import user as user_repo
+from app.repositories import virtual_table_repo
 from app.repositories import virtual_table_trigger as trigger_repo
 from app.repositories import workflow as workflow_repo
 from app.repositories import workflow_run as workflow_run_repo
@@ -61,6 +61,7 @@ from app.schemas.virtual_table_trigger import (
     TableTriggerUpdate,
 )
 from app.services.access import TABLE, WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.presentation import readable
 from app.services.virtual_tables.types import COLUMN_TYPES, CellProblem, validate_filter
@@ -712,22 +713,16 @@ class TableTriggerConsumer:
         that member can no longer read the table or run the workflow."""
         if trigger.execution_principal_user_id is None:
             return None
-        membership = await member_repo.get_active(
-            self.db,
-            organization_id=trigger.organization_id,
-            user_id=trigger.execution_principal_user_id,
-        )
-        if membership is None:
-            return None
         user = await user_repo.get_by_id(self.db, trigger.execution_principal_user_id)
         if user is None or not user.is_active:
             return None
-        ctx = AuthContext(
-            user_id=trigger.execution_principal_user_id,
+        # Deferred fire: for_deferred_member never carries app-admin bypass (F-107).
+        ctx = await PrincipalService(self.db).for_deferred_member(
             organization_id=trigger.organization_id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
+            user_id=trigger.execution_principal_user_id,
         )
+        if ctx is None:
+            return None
         workflow = await workflow_repo.get(
             self.db, trigger.workflow_id, organization_id=trigger.organization_id
         )

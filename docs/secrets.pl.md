@@ -1,5 +1,5 @@
 ---
-source_sha: "70d0740a6acd"
+source_sha: "6bd3a80cd21a"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -215,7 +215,7 @@ oraz pokazuje redirect URI, który trzeba zarejestrować w aplikacji. **Autoryzu
 Dropbox** (Authorize with Dropbox) przenosi przeglądarkę do Dropboxa, który prosi
 konto o zgodę na odczyt metadanych plików, treści plików i informacji o koncie
 (`files.metadata.read`, `files.content.read`, `account_info.read`). Dodanie
-poświadczenia wymaga `secrets:edit`. Aplikacja musi istnieć wcześniej: jak ją
+poświadczenia wymaga `secrets:create`. Aplikacja musi istnieć wcześniej: jak ją
 utworzyć, opisuje [Konfiguracja Dropboxa](howto/configure-sync-sources.md#dropbox-setup).
 
 Gdy Dropbox odsyła przeglądarkę z powrotem, nic nie jest jeszcze zapisane. Okno
@@ -450,9 +450,11 @@ uwierzytelniające potrzebne agentowi należą do vaulta albo połączenia.
 | Uprawnienie | Daje |
 |---|---|
 | `secrets:view` | Zobaczenie, że sekret istnieje, jego rodzaju i etykiety |
-| `secrets:edit` | Tworzenie, rotowanie, usuwanie |
+| `secrets:create` | Zapisanie nowego sekretu |
+| `secrets:edit` | Rotowanie, usuwanie |
 | `mcp:manage` | Połączenia MCP organizacji i ich poświadczenia |
-| `connections:manage` | Poświadczenia całej organizacji: połączenia do providerów modeli i integracje źródeł synchronizacji |
+| `connections:manage` | Poświadczenia całej organizacji: integracje źródeł synchronizacji i hosty sandboxów |
+| `models:manage` | Profile modeli: ich provider, endpoint i klucz |
 
 Zakresy różnią się w zależności od roli — Owner edytuje dowolny sekret
 w organizacji, Member edytuje tylko własne. Sekret można też udostępnić

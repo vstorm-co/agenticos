@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.agents.capabilities.budget import BudgetExceeded, SpendLedger, metered_by
 from app.core.config import settings
-from app.core.exceptions import EmbeddingBudgetError, NotFoundError
+from app.core.exceptions import AuthorizationError, EmbeddingBudgetError, NotFoundError
 from app.core.secret_kinds import SecretKind, StorableSecret, unseal_secret
 from app.core.vault import VaultScope
 from app.db.locks import LockScope, hold_name, try_hold_subject_on_connection
@@ -1258,15 +1258,23 @@ async def _refreshable_source_account(
     organization_id: UUID,
     connection_id: UUID,
     provider: Literal["google", "microsoft", "slack", "odoo"],
+    person_id: UUID | None,
+    legacy_binding: bool = False,
 ) -> AccountToken:
     from pydantic import SecretStr
 
     from app.services.integrations import IntegrationService
 
+    if person_id is None and not legacy_binding:
+        raise AuthorizationError(message="The account binding has no active creator")
+
     async def grant() -> AccountToken:
         async with get_worker_db_context() as token_db:
             return await IntegrationService(token_db).source_token(
-                organization_id=organization_id, connection_id=connection_id, provider=provider
+                organization_id=organization_id,
+                connection_id=connection_id,
+                provider=provider,
+                person_id=person_id,
             )
 
     async def renew() -> SecretStr:
@@ -1904,16 +1912,34 @@ async def _sync_source(source_id: str, sync_log_id: str | None) -> dict[str, Any
             "slack",
             "odoo",
         }:
-            credential = await _refreshable_source_account(
-                organization_id=organization_id,
-                connection_id=UUID(str(config["connection_id"])),
-                provider={
-                    "gdrive": "google",
-                    "sharepoint": "microsoft",
-                    "slack": "slack",
-                    "odoo": "odoo",
-                }[source.connector_type],
-            )
+            try:
+                credential = await _refreshable_source_account(
+                    organization_id=organization_id,
+                    connection_id=UUID(str(config["connection_id"])),
+                    provider={
+                        "gdrive": "google",
+                        "sharepoint": "microsoft",
+                        "slack": "slack",
+                        "odoo": "odoo",
+                    }[source.connector_type],
+                    person_id=source.created_by_user_id,
+                    legacy_binding=source.legacy_account_binding,
+                )
+            except AuthorizationError:
+                message = (
+                    "Access to the connected account was lost. Rebind the account before syncing."
+                )
+                await _notify_sync_start_failure(
+                    db,
+                    source=source,
+                    sync_log_id=sync_log_id,
+                    started_at=attempt_started_at,
+                    message=message,
+                )
+                await source_svc.update_after_sync(
+                    source_id, "error", message, expected_knowledge_base_id=status_target_id
+                )
+                return {"status": "error", "message": message}
         else:
             # Read the credential and its generation from the same row.
             credential, generation = await _connector_credential(db, secret_id, organization_id)

@@ -9,6 +9,7 @@ import pytest
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.resource_bundle import BundleDestinationQuery, BundleResourceKind
+from app.services.authz import PrincipalService
 from app.services.portability.destinations import BundleDestinations
 from app.services.portability.facade import PortabilityService
 
@@ -149,7 +150,7 @@ async def test_unavailable_name_filter_is_not_silently_ignored(
 async def test_catalog_permission_refusal_precedes_the_lookup(
     mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    monkeypatch.setattr(AuthContext, "has", lambda self, permission: False)
+    monkeypatch.setattr(PrincipalService, "holds", staticmethod(lambda ctx, perm, **kwargs: False))
     with pytest.raises(AuthorizationError):
         await BundleDestinations(mock_db_session).list(
             actor(), BundleDestinationQuery(kind=BundleResourceKind(kind))

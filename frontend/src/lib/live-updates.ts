@@ -36,6 +36,7 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
   workflow: () => [qk.workflows.all(), qk.sharing.all()],
   member: (orgId) => [
     qk.organizations.members(orgId),
+    qk.organizations.roleCatalog(orgId),
     qk.organizations.groups(orgId),
     // A role changed may be the reader's own.
     qk.organizations.permissions(orgId),
@@ -54,6 +55,7 @@ const STALE: Record<ChangeResource, (orgId: string) => QueryKey[]> = {
   // The organization's settings, the AI Architect's among them.
   organization: (orgId) => [
     qk.organizations.all(),
+    qk.channelBots.discordRoleMappings(),
     qk.assistant(orgId),
     // Access changes also arrive as anonymous organization hints after a
     // directory permission or a source's last share has been revoked.

@@ -209,7 +209,7 @@ def test_nested_skill_document_is_an_inert_resource_when_root_is_explicit() -> N
 
 
 @pytest.mark.anyio
-async def test_package_service_refuses_creation_without_edit_permission() -> None:
+async def test_package_service_refuses_creation_without_create_permission() -> None:
     from uuid import uuid4
 
     from app.core.exceptions import AuthorizationError

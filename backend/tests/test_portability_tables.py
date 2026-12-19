@@ -117,11 +117,8 @@ async def test_project_tables_default_to_schema_only(
     write = AsyncMock(return_value=SimpleNamespace(created=1))
     monkeypatch.setattr(VirtualTableService, "create_table", created)
     monkeypatch.setattr(VirtualTableService, "create_records", write)
-    monkeypatch.setattr(
-        ProjectService, "create", AsyncMock(return_value=SimpleNamespace(id=uuid4()))
-    )
-    add = AsyncMock()
-    monkeypatch.setattr(ProjectResourceService, "add", add)
+    create_project = AsyncMock(return_value=SimpleNamespace(id=uuid4()))
+    monkeypatch.setattr(ProjectResourceService, "create_with_resources", create_project)
     receipts(monkeypatch)
     await service.import_project(ctx, request_for(bundle))
     assert created.await_args is not None
@@ -133,8 +130,9 @@ async def test_project_tables_default_to_schema_only(
         str(target.columns[0].id): str(target.columns[0].options[0].id),
         str(target.columns[1].id): "original",
     }
-    assert add.await_args is not None
-    assert add.await_args.args[2][0].resource_id == target.id
+    assert create_project.await_args is not None
+    [link] = create_project.await_args.kwargs["resources"]
+    assert link.resource_id == target.id
 
     from app.services.portability.transfers import PortableTransferService
 

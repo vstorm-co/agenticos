@@ -7,6 +7,8 @@ See [Permissions](../permissions.md) for the explanation and for how the four
 layers combine; this page is the generated reference.
 
 ::: app.core.permissions
+    options:
+      signature_crossrefs: false
 
 ## Resolving access to one row
 

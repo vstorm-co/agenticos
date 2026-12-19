@@ -123,7 +123,7 @@ export default function SkillsPage() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const tGallery = useTranslations("skills.gallery");
 
-  const canCreate = can(Perm.skillsEdit);
+  const canCreate = can(Perm.skillsCreate);
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const isSearching = search.trim() !== "";
   const isFiltering = isSearching || selectedCategories.length > 0 || groupId !== null;
@@ -316,7 +316,7 @@ export default function SkillsPage() {
 
       {/* Above the list, because it is a decision somebody has to make and the
           list is a thing to browse. Absent entirely when nothing is waiting. */}
-      <ProposedChanges canEdit={canCreate} />
+      <ProposedChanges />
 
       <ListCard
         layout="grid"

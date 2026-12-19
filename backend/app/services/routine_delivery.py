@@ -20,6 +20,7 @@ from app.schemas.routine_notifications import (
     RoutineFindingPublish,
     RoutineFindingReceipt,
 )
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.change_feed import announce_conversation
 from app.services.notifications import NotificationService
@@ -247,11 +248,12 @@ class RoutineFindingService:
             "routine_kind": origin_kind,
         }
         from app.core.permissions import Perm
-        from app.services.access import member_context
         from app.services.tasks import TaskService
 
-        owner = await member_context(self.db, organization_id=run.organization_id, user_id=user_id)
-        if owner is not None and owner.has(Perm.TABLES_CREATE):
+        owner = await PrincipalService(self.db).for_member(
+            organization_id=run.organization_id, user_id=user_id
+        )
+        if owner is not None and PrincipalService.holds(owner, Perm.TABLES_CREATE):
             from app.services.virtual_tables.exceptions import QuotaExceededError
 
             try:

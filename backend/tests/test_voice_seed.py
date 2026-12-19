@@ -37,6 +37,7 @@ def _rows(n: int, size: int = 20):
             content=f"turn {i} " + "x" * size,
             context_used_tokens=None,
             guardrail_refused=False,
+            role_perms=None,
         )
         for i in range(n)
     ]
@@ -79,10 +80,18 @@ async def test_a_turn_the_guardrail_refused_is_not_seeded():
     verbatim would reach the realtime model the input edge kept it from."""
     rows = [
         SimpleNamespace(
-            role="user", content="SECRETWORD", context_used_tokens=None, guardrail_refused=True
+            role="user",
+            content="SECRETWORD",
+            context_used_tokens=None,
+            guardrail_refused=True,
+            role_perms=None,
         ),
         SimpleNamespace(
-            role="user", content="hello", context_used_tokens=None, guardrail_refused=False
+            role="user",
+            content="hello",
+            context_used_tokens=None,
+            guardrail_refused=False,
+            role_perms=None,
         ),
     ]
     with (

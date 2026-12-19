@@ -5,11 +5,12 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, false, func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy import delete as delete_rows
 from sqlalchemy import update as update_rows
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.permissions import Scope
 from app.db.models.agent_run import AgentRun, RunStatus
 from app.db.models.background_job import BackgroundJob
 from app.db.models.conversation import Conversation, Message
@@ -17,6 +18,7 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.project import Project
 from app.db.models.resource_grant import Visibility
 from app.repositories._search import contains_ci
+from app.repositories._visibility import visible_to_caller
 
 
 async def get(
@@ -50,7 +52,7 @@ async def list_visible(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     search: str | None = None,
     only_ids: Sequence[UUID] | None = None,
@@ -59,19 +61,19 @@ async def list_visible(
 ) -> tuple[list[Project], int]:
     """The projects one member may see, most recently changed first, with the total.
 
-    The rule `resolve_access` applies one row at a time: everything for a role
-    that reaches the organization, otherwise their own, the organization's and
-    those shared with them.
+    Apply the role scope and explicit grants before counting and paging.
     """
     where = [Project.organization_id == organization_id]
-    if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
+    where.append(
+        visible_to_caller(
+            Project.owner_user_id,
+            Project.visibility,
+            Project.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
         )
+    )
     if search:
         where.append(
             or_(contains_ci(Project.name, search), contains_ci(Project.description, search))
@@ -110,19 +112,21 @@ async def visible_ids(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
 ) -> list[UUID]:
     """Every project one member may see, by id - `list_visible`'s rule, unpaged."""
     where = [Project.organization_id == organization_id]
-    if not see_all:
-        where.append(
-            or_(
-                Project.owner_user_id == user_id,
-                Project.visibility == Visibility.ORG.value,
-                Project.id.in_(shared_ids) if shared_ids else false(),
-            )
+    where.append(
+        visible_to_caller(
+            Project.owner_user_id,
+            Project.visibility,
+            Project.id,
+            user_id=user_id,
+            scope=view_scope,
+            shared_ids=shared_ids,
         )
+    )
     result = await db.execute(select(Project.id).where(*where))
     return list(result.scalars().all())
 

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useAgents } from "@/hooks/use-agents";
 import { useProjectTrackingReview } from "@/hooks/use-project-tracking";
 import type { ProjectTrackingCreate } from "@/lib/project-tracking-api";
+import { canBaseTrackerOn } from "@/lib/project-tracking-eligibility";
 import { getErrorMessage } from "@/lib/api-error";
 import { DIALOG_FORM, DIALOG_COLUMN, DIALOG_BODY } from "@/lib/dialog-sizes";
 import type { Project } from "@/types/projects";
@@ -53,14 +54,8 @@ export function ProjectTrackingDialog({
   );
   const [interval, setInterval] = useState("86400");
   const [confirmedReview, setConfirmedReview] = useState<string | null>(null);
-  const selected = agents.find(
-    (agent) =>
-      agent.id === selectedId &&
-      agent.can_run &&
-      agent.current_version_id !== null &&
-      agent.status === "published" &&
-      !agent.workflow_id,
-  );
+  const eligible = agents.filter(canBaseTrackerOn);
+  const selected = eligible.find((agent) => agent.id === selectedId);
   const review = useProjectTrackingReview(
     project.id,
     selected?.id ?? null,
@@ -100,33 +95,25 @@ export function ProjectTrackingDialog({
             />
           ) : (
             <FormField label={t("baseAgent")} htmlFor="tracking-base">
-              <Select value={selectedId ?? ""} onValueChange={setSelectedId} disabled={pending}>
+              <Select value={selected?.id ?? ""} onValueChange={setSelectedId} disabled={pending}>
                 <SelectTrigger id="tracking-base">
                   <SelectValue placeholder={t("chooseAgent")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {agents
-                    .filter(
-                      (agent) =>
-                        agent.can_run &&
-                        agent.current_version_id !== null &&
-                        agent.status === "published" &&
-                        !agent.workflow_id,
-                    )
-                    .map((agent) => (
-                      <SelectItem key={agent.id} value={agent.id} textValue={agent.name}>
-                        <span className="flex min-w-0 items-center gap-2">
-                          <AgentAvatar
-                            agentId={agent.id}
-                            slug={agent.slug}
-                            hasAvatar={agent.has_avatar}
-                            colorSlot={agent.avatar_color}
-                            size="sm"
-                          />
-                          <span className="truncate">{agent.name}</span>
-                        </span>
-                      </SelectItem>
-                    ))}
+                  {eligible.map((agent) => (
+                    <SelectItem key={agent.id} value={agent.id} textValue={agent.name}>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <AgentAvatar
+                          agentId={agent.id}
+                          slug={agent.slug}
+                          hasAvatar={agent.has_avatar}
+                          colorSlot={agent.avatar_color}
+                          size="sm"
+                        />
+                        <span className="truncate">{agent.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </FormField>
