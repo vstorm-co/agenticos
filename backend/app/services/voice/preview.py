@@ -50,6 +50,9 @@ PREVIEW_LINES: dict[PreviewLocale, str] = {
     "zh-hans": "你好，这是我的声音。你可以问我任何问题，我会用语音回答。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
+SPEECH_LANGUAGES: dict[PreviewLocale, str] = {"zh-hans": "zh"}
+"""Console locales whose speech-language code (`speech_to_text.LANGUAGES`) is not the locale itself."""
+
 CACHE_SECONDS = 7 * 24 * 3600
 """A voice does not change from one day to the next; a week keeps the cache small."""
 
@@ -123,8 +126,10 @@ class VoicePreviewService:
                 message="Choose a provider, a model and a key before listening to a voice.",
                 details={"reason": "incomplete"},
             )
-        language = resolved.language or locale
-        said: PreviewLocale = _preview_locale(language) or locale
+        language = resolved.language or _speech_language(locale)
+        said: PreviewLocale = (
+            locale if _speech_language(locale) == language else _preview_locale(language) or locale
+        )
         if language not in speech_to_text.LANGUAGES:
             raise refused_field("language", f"'{language}' is not a language calls accept")
         problem = await provider_keys.key_problem(
@@ -194,9 +199,13 @@ class VoicePreviewService:
         return audio
 
 
+def _speech_language(locale: PreviewLocale) -> str:
+    return SPEECH_LANGUAGES.get(locale, locale)
+
+
 def _preview_locale(language: str) -> PreviewLocale | None:
     for locale in PREVIEW_LINES:
-        if locale == language:
+        if _speech_language(locale) == language:
             return locale
     return None
 
