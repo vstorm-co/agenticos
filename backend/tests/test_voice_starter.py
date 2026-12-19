@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.permissions import AuthContext
 from app.schemas.voice import AnswerFrame, StartFrame
 from app.services.session import hash_token
 from app.services.voice.exceptions import VoiceRefused
@@ -38,9 +39,7 @@ class _World:
 
     def caller(self, **overrides) -> VoiceCaller:
         values = {
-            "ctx": SimpleNamespace(
-                organization_id=self.org.id, user_id=self.user_id, has=lambda p: True
-            ),
+            "ctx": AuthContext(organization_id=self.org.id, user_id=self.user_id, role="owner"),
             "user_id": self.user_id,
             "user_name": "Ann",
             "surface": "web",

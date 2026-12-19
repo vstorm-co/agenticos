@@ -31,7 +31,7 @@ from app.core.exceptions import (
     NotFoundError,
     RateLimitError,
 )
-from app.core.permissions import ROLE_PERMS, AuthContext, Perm
+from app.core.permissions import AuthContext, Perm
 from app.db.models.channel_binding_request import (
     BindingRequestKind,
     BindingRequestStatus,
@@ -52,18 +52,14 @@ from app.schemas.agent_exposure import ExposureCreate, ExposureUpdate
 from app.schemas.channel_binding_request import ChannelBindingRequestRead
 from app.services import rate_limit
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.notifications import NotificationService
-
-CHANNELS_MANAGE_ROLES: tuple[str, ...] = tuple(
-    role for role, perms in ROLE_PERMS.items() if perms.get(Perm.CHANNELS_MANAGE) is not None
-)
-"""The roles that manage channels: who decides a request, and is told of it."""
 
 
 async def deciders(db: AsyncSession, organization_id: UUID) -> list[UUID]:
     """Who decides the organization's binding requests, and is told of them."""
-    return await member_repo.list_member_ids_by_role(
-        db, organization_id=organization_id, roles=list(CHANNELS_MANAGE_ROLES)
+    return await member_repo.list_member_ids_holding(
+        db, organization_id=organization_id, perm=Perm.CHANNELS_MANAGE
     )
 
 
@@ -253,7 +249,7 @@ class ChannelBindingRequestService:
 
     @staticmethod
     def _require_manager(ctx: AuthContext) -> None:
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             raise AuthorizationError(
                 message="Only someone who manages channels can decide this request.",
                 details={"permission": Perm.CHANNELS_MANAGE.value},
@@ -313,7 +309,9 @@ class ChannelBindingRequestService:
             self.db,
             organization_id=ctx.organization_id,
             agent_id=agent.id,
-            requester_user_id=None if ctx.has(Perm.CHANNELS_MANAGE) else ctx.user_id,
+            requester_user_id=None
+            if PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+            else ctx.user_id,
         )
         return await self._reads(pending)
 

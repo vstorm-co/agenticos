@@ -47,6 +47,7 @@ from app.repositories import agent_environment_repo, agent_exposure_repo, channe
 from app.schemas.agent_exposure import (
     ExposureCreate,
     ExposureRead,
+    ExposureSummary,
     ExposureTarget,
     ExposureTool,
     ExposureUpdate,
@@ -56,6 +57,7 @@ from app.schemas.channel_binding_request import BindingDeferred
 from app.schemas.channel_bot import UsageReporting
 from app.schemas.channel_observer import ChannelObservationConfig
 from app.services.agent_registry import AgentRegistryService
+from app.services.authz import PrincipalService
 from app.services.capability_contracts import ToolContract, tool_contracts
 from app.services.channel_binding_requests import (
     file_request,
@@ -231,19 +233,26 @@ class AgentExposureService:
         self.db = db
         self.agents = AgentRegistryService(db)
 
-    async def list_for_agent(self, ctx: AuthContext, agent_id: UUID) -> list[ExposureRead]:
-        """Every place this agent is available, named the way a person reads it.
-
-        Requires only `agents:view`: seeing where an agent answers is part of
-        understanding what it is, and hiding it from someone who can already read
-        the agent would only make the Builder lie by omission.
-        """
-        agent = await self.agents.get(ctx, agent_id)
+    async def list_for_agent(
+        self, ctx: AuthContext, agent_id: UUID
+    ) -> list[ExposureRead | ExposureSummary]:
+        """List publication surfaces, including bot and binding details only for configuration readers."""
+        agent, configured = await self.agents.publication_access(ctx, agent_id)
         exposures = await agent_exposure_repo.list_for_agent(
             self.db, agent_id=agent.id, organization_id=ctx.organization_id
         )
+        if not configured:
+            return [
+                ExposureSummary(surface=ExposureSurface(row.surface), is_active=row.is_active)
+                for row in exposures
+            ]
         bots = await self._bots(ctx)
         return [await self._read(exposure, bots) for exposure in exposures]
+
+    async def read_binding(self, ctx: AuthContext, exposure: AgentExposure) -> ExposureRead:
+        """Return the configuration of a freshly created or updated binding."""
+        await self.agents.get(ctx, exposure.agent_id, perm=Perm.AGENTS_CONFIGURATION)
+        return await self._read(exposure, await self._bots(ctx))
 
     @staticmethod
     async def _read(exposure: AgentExposure, bots: dict[UUID, ChannelBot]) -> ExposureRead:
@@ -397,7 +406,7 @@ class AgentExposureService:
                 ),
                 channel_bot_id=bot.id,
             )
-            if not ctx.has(Perm.CHANNELS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
                 return await self._defer(
                     ctx,
                     bot,
@@ -528,7 +537,11 @@ class AgentExposureService:
                 changes["tools"], ExposureSurface(exposure.surface)
             )
         served = await self._refuse_unbounded_line(ctx, exposure, bot, changes)
-        if served is not None and bot is not None and not ctx.has(Perm.CHANNELS_MANAGE):
+        if (
+            served is not None
+            and bot is not None
+            and not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE)
+        ):
             return await self._defer(
                 ctx,
                 bot,
@@ -589,7 +602,7 @@ class AgentExposureService:
             ),
             channel_bot_id=bot.id,
         )
-        if not ctx.has(Perm.CHANNELS_MANAGE):
+        if not PrincipalService.holds(ctx, Perm.CHANNELS_MANAGE):
             if moves and resumes:
                 raise BadRequestError(
                     message="Change the environment and resume the binding as two requests.",

@@ -275,6 +275,72 @@ class TestServedToAListing:
         accessible.assert_not_awaited()
         served.assert_not_awaited()
 
+    @pytest.mark.security
+    async def test_tables_view_without_workflows_view_lists_consented_for_log_pages(
+        self,
+    ) -> None:
+        """F-239: listing matches served — a log page needs workflows:view ALL."""
+        plain, logged = _artifact(), _artifact()
+        plain_latest = _version(plain, number=2, bound=False, state=ConsentState.NOT_NEEDED)
+        log_latest = _version(
+            logged,
+            number=2,
+            bindings=[{"kind": "workflow_log", "name": "runs"}],
+        )
+        log_served = _version(logged, number=1, state=ConsentState.CONSENTED, bound=False)
+        key = replace(
+            _ctx(OrgRoleName.OPERATOR),
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW}),
+        )
+        with (
+            patch(f"{PATH}.accessible_ids", new=AsyncMock(return_value=set())) as accessible,
+            patch(
+                f"{PATH}.artifact_repo.latest_versions",
+                new=AsyncMock(return_value={plain.id: plain_latest, logged.id: log_latest}),
+            ),
+            patch(
+                f"{PATH}.artifact_repo.latest_served_versions",
+                new=AsyncMock(return_value={logged.id: log_served}),
+            ) as consented,
+        ):
+            found = await consent.served_many(MagicMock(), key, [plain, logged])
+        # Edit-grant probe only for the demoted log page (owner/editor keep latest).
+        accessible.assert_awaited_once()
+        assert [a.id for a in accessible.await_args.args[2]] == [logged.id]
+        assert consented.await_args.args[1] == [logged.id]
+        assert {aid: version.number for aid, version in found.items()} == {
+            plain.id: 2,
+            logged.id: 1,
+        }
+
+    @pytest.mark.parametrize("reads_log", [False, True])
+    async def test_a_table_reader_keeps_their_own_latest_page_without_a_grant_query(
+        self, reads_log: bool
+    ) -> None:
+        key = replace(
+            _ctx(OrgRoleName.OPERATOR),
+            api_key_id=uuid.uuid4(),
+            key_scopes=frozenset({Perm.TABLES_VIEW, Perm.ARTIFACTS_VIEW}),
+        )
+        mine = _artifact(owner=key.user_id)
+        version = _version(
+            mine,
+            number=2,
+            bindings=[{"kind": "workflow_log", "name": "runs"}] if reads_log else [],
+        )
+        with (
+            patch(f"{PATH}.accessible_ids", new=AsyncMock()) as grants,
+            patch(
+                f"{PATH}.artifact_repo.latest_versions",
+                new=AsyncMock(return_value={mine.id: version}),
+            ),
+            patch(f"{PATH}.artifact_repo.latest_served_versions", new=AsyncMock()) as older,
+        ):
+            assert await consent.served_many(MagicMock(), key, [mine]) == {mine.id: version}
+        grants.assert_not_awaited()
+        older.assert_not_awaited()
+
     async def test_a_room_lists_what_the_audience_is_served(self) -> None:
         pages = [_artifact()]
         with (

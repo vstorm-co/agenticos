@@ -78,7 +78,7 @@ from app.schemas.virtual_table import (
     RecordList,
     RecordRead,
 )
-from app.services.access import member_context
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.virtual_tables import quotas
 from app.services.virtual_tables._base import Operations
@@ -376,7 +376,9 @@ async def runner_context(
 ) -> AuthContext | None:
     """The runner as they stand now, through their key's scopes; `None` once gone."""
     if runner.api_key_id is None:
-        return await member_context(db, organization_id=organization_id, user_id=runner.user_id)
+        return await PrincipalService(db).for_deferred_member(
+            organization_id=organization_id, user_id=runner.user_id
+        )
     from app.services.api_key import ApiKeyService
 
     try:

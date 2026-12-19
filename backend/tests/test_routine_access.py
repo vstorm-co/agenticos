@@ -420,7 +420,14 @@ async def test_allowing_an_effect_needs_approvals_decide_and_the_organizations_c
 async def test_a_creators_allow_holds_at_call_time_only_while_they_still_may(
     monkeypatch: pytest.MonkeyPatch, member: object, holds: bool
 ) -> None:
-    monkeypatch.setattr(routine_access.member_repo, "get_active", AsyncMock(return_value=member))
+    from app.services.authz import principals
+
+    monkeypatch.setattr(principals.member_repo, "get_active", AsyncMock(return_value=member))
+    monkeypatch.setattr(
+        principals.user_repo,
+        "get_by_id",
+        AsyncMock(return_value=SimpleNamespace(is_active=True, is_app_admin=False)),
+    )
     monkeypatch.setattr(
         routine_access.organization_repo,
         "get_by_id",

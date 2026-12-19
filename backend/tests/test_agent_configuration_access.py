@@ -95,6 +95,10 @@ async def test_public_card_does_not_serialize_configuration(
     ctx = _caller()
     agent = _agent(ctx, Visibility.ORG)
     agent.current_version_id = uuid4()
+    monkeypatch.setattr(
+        "app.services.agent_registry.organization_assistant_repo.for_agent",
+        AsyncMock(return_value=None),
+    )
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(
         agent_repo,
@@ -151,6 +155,10 @@ async def test_unpublished_public_card_has_no_published_version(
     agent = _agent(ctx, Visibility.ORG)
     agent.status = AgentStatus.DRAFT
     agent.current_version_id = None
+    monkeypatch.setattr(
+        "app.services.agent_registry.organization_assistant_repo.for_agent",
+        AsyncMock(return_value=None),
+    )
     monkeypatch.setattr(agent_repo, "get", AsyncMock(return_value=agent))
     monkeypatch.setattr(agent_repo, "published_starters", AsyncMock(return_value={}))
     monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))

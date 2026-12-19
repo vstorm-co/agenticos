@@ -1,5 +1,5 @@
 ---
-source_sha: "f87eb55e7ad9"
+source_sha: "1379d88b4376"
 title: "Eval runs"
 description: "Un eval run responde a cada caso de un dataset con una versión de un agent o su borrador, puntúa cada respuesta y compara el resultado con un baseline."
 ---
@@ -689,6 +689,10 @@ los runs en la pestaña Evals de un agent: el dataset de cada suite, cuándo se
 ejecuta, su umbral y cómo le fue la última vez. Al abrir una se listan todos sus
 resultados, por qué no pasaron, los casos que se rompieron y un enlace al eval
 run detrás; la página de ese run nombra la suite que lo inició.
+
+La lista y los detalles de las suites muestran el correo del propietario
+solo a quienes tienen `members:view`. Los demás lectores siguen viendo las
+suites a las que tienen acceso, con el valor `null` en `owner_email`.
 
 ### Cuándo se ejecuta una suite { #when-a-suite-runs }
 

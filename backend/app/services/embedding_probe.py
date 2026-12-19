@@ -45,6 +45,7 @@ from app.schemas.embedding_probe import (
     NewEmbeddingProbeRequest,
 )
 from app.schemas.knowledge_base import KnowledgeBaseUpdate
+from app.services.authz import PrincipalService
 from app.services.embedding_probe_call import AuthorizeProbe, run_probe_call
 from app.services.embedding_probe_token import ProbeBinding, ProbePurpose, mint_probe_token
 from app.services.embedding_resolution import (
@@ -182,7 +183,7 @@ class EmbeddingProbeService:
             BadRequestError: If the connection is not one this base may name, or
                 is not an OpenAI-compatible one.
         """
-        if data.scope == KBScope.APP.value and not ctx.is_app_admin:
+        if data.scope == KBScope.APP.value and not PrincipalService.app_admin_bypass_for(ctx):
             raise AuthorizationError(
                 message="App admin required to create app-scoped knowledge base"
             )
@@ -202,8 +203,9 @@ class EmbeddingProbeService:
         target = await self._usable(identity, key_field="embedding_endpoint_id", kb=True)
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not current.has(Perm.COLLECTIONS_EDIT) or (
-                data.scope == KBScope.APP.value and not current.is_app_admin
+            if not PrincipalService.holds(current, Perm.COLLECTIONS_CREATE) or (
+                data.scope == KBScope.APP.value
+                and not PrincipalService.app_admin_bypass_for(current)
             ):
                 raise AuthorizationError(
                     message="You may no longer create this knowledge base", details={}
@@ -255,8 +257,8 @@ class EmbeddingProbeService:
         identity = await identify_target(
             self.db, target_settings, organization_id=kb.organization_id
         )
-        if identity.key_source is EmbeddingKeySource.CONNECTION and not ctx.has(
-            Perm.CONNECTIONS_VIEW
+        if identity.key_source is EmbeddingKeySource.CONNECTION and not PrincipalService.holds(
+            ctx, Perm.CONNECTIONS_VIEW
         ):
             # Even an unchanged Test spends the retained connection's key;
             # identifying the target has not unsealed that credential yet.
@@ -282,8 +284,8 @@ class EmbeddingProbeService:
                 raise refused_field(
                     "probe_token", "The embedding settings changed during the Test. Test again."
                 )
-            if found.key_source is EmbeddingKeySource.CONNECTION and not current.has(
-                Perm.CONNECTIONS_VIEW
+            if found.key_source is EmbeddingKeySource.CONNECTION and not PrincipalService.holds(
+                current, Perm.CONNECTIONS_VIEW
             ):
                 raise AuthorizationError(
                     message="You may no longer test this keyed connection", details={}
@@ -353,7 +355,7 @@ class EmbeddingProbeService:
         active = row.is_active
 
         async def authorize(db: AsyncSession, current: AuthContext) -> None:
-            if not current.has(Perm.CONNECTIONS_MANAGE):
+            if not PrincipalService.holds(current, Perm.CONNECTIONS_MANAGE):
                 raise AuthorizationError(
                     message="You may no longer test this connection", details={}
                 )

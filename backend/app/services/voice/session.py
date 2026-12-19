@@ -41,6 +41,7 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     member_repo,
+    user_repo,
     voice_call_repo,
 )
 from app.schemas.voice import (
@@ -64,7 +65,8 @@ from app.schemas.voice import (
     ToolFrame,
     TurnSavedFrame,
 )
-from app.services.access import AGENT, publisher_context, resolve_access
+from app.services.access import AGENT, resolve_access
+from app.services.authz import PrincipalService
 from app.services.conversation import check_history_snapshot
 from app.services.embed_session import visible_frames
 from app.services.message_history import ModelHistory
@@ -150,35 +152,40 @@ async def still_allowed(
     the call can stop taking approvals from somebody who lost `approvals:decide`.
     A visitor's call from an embed also needs that embed still active with its
     voice switch on, and still on this agent - pausing the page, switching calls
-    off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`publisher_context`).
+    off or pointing it at another agent ends calls on it - and runs under the publisher's role as it stands now (`PrincipalService.for_public_surface`).
     """
-    # Read again with the session: an app administrator revoked mid-call loses
-    # every permission the flag granted at the next heartbeat, not at hang-up.
-    is_app_admin = caller.ctx.is_app_admin
-    if caller.auth_token is not None:
-        try:
-            user = await authenticate_socket_token(
-                db,
-                caller.auth_token,
-                allow_expired=True,
-                organization_id=caller.ctx.organization_id,
-            )
-        except AuthenticationError:
-            return None
-        is_app_admin = user.is_app_admin
+    from dataclasses import replace
+
+    from app.services.authz.types import Execution
+
+    # Re-read membership and account admin so a revoked flag drops mid-call.
     organization_id = caller.ctx.organization_id
     ctx = caller.ctx
     if caller.user_id is not None and not caller.anonymous:
+        if caller.auth_token is not None:
+            try:
+                user = await authenticate_socket_token(
+                    db,
+                    caller.auth_token,
+                    allow_expired=True,
+                    organization_id=organization_id,
+                )
+            except AuthenticationError:
+                return None
+        else:
+            user = await user_repo.get_by_id(db, caller.user_id)
+            if user is None or not user.is_active:
+                return None
         membership = await member_repo.get(
             db, organization_id=organization_id, user_id=caller.user_id
         )
         if membership is None:
             return None
-        ctx = AuthContext(
-            user_id=caller.user_id,
-            organization_id=organization_id,
-            role=membership.role,
-            is_app_admin=is_app_admin,
+        ctx = replace(
+            PrincipalService(db).from_request(
+                user=user, membership=membership, organization_id=organization_id
+            ),
+            execution=Execution.SOCKET.value,
         )
     if caller.embed_id is not None:
         embed = await agent_embed_repo.get(db, caller.embed_id, organization_id=organization_id)
@@ -192,8 +199,8 @@ async def still_allowed(
             return None
         # Re-derived as a text turn derives it, so a publisher deactivated or
         # demoted mid-call stops lending the call their role.
-        ctx = await publisher_context(
-            db, organization_id=organization_id, publisher_user_id=embed.owner_user_id
+        ctx = await PrincipalService(db).for_public_surface(
+            organization_id=organization_id, publisher_user_id=embed.owner_user_id
         )
     agent = await agent_repo.get(db, agent_id, organization_id=organization_id)
     if agent is None or not agent_takes_calls(agent):
@@ -214,16 +221,14 @@ async def socket_caller(
     """
     async with get_db_context() as db:
         membership = await member_repo.get(db, organization_id=organization.id, user_id=user.id)
-    if membership is None:
-        return None
-    return VoiceCaller(
+        if membership is None:
+            return None
         # The same context `deps.get_auth_context` builds, app-admin flag included.
-        ctx=AuthContext(
-            user_id=user.id,
-            organization_id=organization.id,
-            role=membership.role,
-            is_app_admin=user.is_app_admin,
-        ),
+        ctx = PrincipalService(db).from_request(
+            user=user, membership=membership, organization_id=organization.id
+        )
+    return VoiceCaller(
+        ctx=ctx,
         user_id=user.id,
         user_name=user.full_name,
         surface="web",
@@ -608,7 +613,8 @@ class VoiceCallSession:
                         return
                     started.bridge.refresh_decider(
                         now_ctx
-                        if not self._caller.anonymous and now_ctx.has(Perm.APPROVALS_DECIDE)
+                        if not self._caller.anonymous
+                        and PrincipalService.holds(now_ctx, Perm.APPROVALS_DECIDE)
                         else None
                     )
                     own_row = await voice_call_repo.get(

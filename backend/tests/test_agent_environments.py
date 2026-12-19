@@ -348,7 +348,7 @@ class TestPromoteAndRename:
             ctx = replace(ctx, api_key_id=uuid.uuid4(), key_internal=True)
         agent = _agent()
         with patch(
-            "app.services.agent_registry.current_impersonator",
+            "app.services.personal_policy.current_impersonator",
             return_value=uuid.uuid4() if delegated == "impersonation" else None,
         ):
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
@@ -370,7 +370,7 @@ class TestPromoteAndRename:
             _ctx(), api_key_id=uuid.uuid4(), key_scopes=frozenset({Perm.PERSONAL_CONSENT})
         )
         agent = _agent()
-        with patch("app.services.agent_registry.current_impersonator", return_value=None):
+        with patch("app.services.personal_policy.current_impersonator", return_value=None):
             await AgentRegistryService(MagicMock()).withdraw_creator_consent(
                 ctx, agent, environment_ids={uuid.uuid4()}
             )

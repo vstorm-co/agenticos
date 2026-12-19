@@ -359,6 +359,7 @@ async def list_runs(
     organization_id: UUID,
     workflow_id: UUID | None = None,
     visible_to_user_id: UUID | None = None,
+    view_scope: Scope = Scope.SHARED,
     shared_workflow_ids: list[UUID] | None = None,
     filters: WorkflowRunFilters | None = None,
     public_only: bool = False,
@@ -403,7 +404,9 @@ async def list_runs(
         visible = select(Workflow.id).where(
             Workflow.organization_id == organization_id,
             workflow_repo.visible_to(
-                user_id=visible_to_user_id, shared_ids=shared_workflow_ids or []
+                user_id=visible_to_user_id,
+                view_scope=view_scope,
+                shared_ids=shared_workflow_ids or [],
             ),
         )
         where.append(WorkflowRun.workflow_id.in_(visible))
@@ -742,12 +745,12 @@ async def step_figures(
 
 
 def _visible_workflows(
-    *, organization_id: UUID, user_id: UUID, see_all: bool, shared_ids: list[UUID]
+    *, organization_id: UUID, user_id: UUID, view_scope: Scope, shared_ids: list[UUID]
 ) -> Select[UUID]:
     query = select(Workflow.id).where(Workflow.organization_id == organization_id)
-    if not see_all:
-        query = query.where(workflow_repo.visible_to(user_id=user_id, shared_ids=shared_ids))
-    return query
+    return query.where(
+        workflow_repo.visible_to(user_id=user_id, view_scope=view_scope, shared_ids=shared_ids)
+    )
 
 
 class WorkflowRunSummary(NamedTuple):
@@ -763,14 +766,17 @@ async def runs_by_workflow(
     *,
     organization_id: UUID,
     user_id: UUID,
-    see_all: bool,
+    view_scope: Scope,
     shared_ids: list[UUID],
     since: datetime,
     until: datetime,
 ) -> list[WorkflowRunSummary]:
     """Every visible workflow's real runs in `[since, until)`, grouped in SQL."""
     visible = _visible_workflows(
-        organization_id=organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids
+        organization_id=organization_id,
+        user_id=user_id,
+        view_scope=view_scope,
+        shared_ids=shared_ids,
     )
     result = await db.execute(
         select(
@@ -797,7 +803,12 @@ async def runs_by_workflow(
 
 
 async def count_waiting_on_people(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, see_all: bool, shared_ids: list[UUID]
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    view_scope: Scope,
+    shared_ids: list[UUID],
 ) -> int:
     """All visible workflows' real runs currently waiting for a person.
 
@@ -805,7 +816,10 @@ async def count_waiting_on_people(
     wait beside a branch that is still running is one run waiting for approval.
     """
     visible = _visible_workflows(
-        organization_id=organization_id, user_id=user_id, see_all=see_all, shared_ids=shared_ids
+        organization_id=organization_id,
+        user_id=user_id,
+        view_scope=view_scope,
+        shared_ids=shared_ids,
     )
     count = await db.scalar(
         select(func.count()).where(

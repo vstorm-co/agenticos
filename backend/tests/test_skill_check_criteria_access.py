@@ -7,14 +7,40 @@ from uuid import uuid4
 
 import pytest
 
-from app.core.permissions import AuthContext, Perm
+from app.core.exceptions import AuthorizationError
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.db.models.agent import Agent
 from app.db.models.dataset import Dataset
 from app.db.models.skill_check import SkillCheckAgent
+from app.schemas.skill_check import SkillTestSetStart
 from app.services import skill_check
 from app.services.skill_check import SkillCheckService, Stage
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
+
+
+@pytest.mark.parametrize("from_evidence", [False, True])
+async def test_scoring_authority_is_checked_before_creating_a_skill_test_set(
+    monkeypatch: pytest.MonkeyPatch, from_evidence: bool
+) -> None:
+    service = SkillCheckService(AsyncMock())
+    ctx = AuthContext(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+        role=CUSTOM_ROLE,
+        role_perms=(
+            (Perm.SKILLS_EDIT, Scope.OWN),
+            (Perm.DATASETS_CREATE, Scope.ALL),
+            (Perm.DATASETS_VIEW, Scope.OWN),
+        ),
+    )
+    create = AsyncMock()
+    monkeypatch.setattr(service.versions, "skill_for", AsyncMock())
+    monkeypatch.setattr(service.datasets, "create", create)
+    with pytest.raises(AuthorizationError) as refused:
+        await service.create_test_set(ctx, uuid4(), SkillTestSetStart(from_evidence=from_evidence))
+    assert refused.value.details["permission"] == Perm.DATASETS_EDIT.value
+    create.assert_not_awaited()
 
 
 @pytest.mark.parametrize(

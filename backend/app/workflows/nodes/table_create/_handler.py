@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.permissions import AuthContext, Perm
 from app.schemas.virtual_table import ColumnInput, TableCreate, VisibilityName
+from app.services.authz import PrincipalService
 from app.services.virtual_tables.facade import VirtualTableService
 from app.workflows.contracts.io import TableIORef
 from app.workflows.contracts.results import Completed, NodeResult
@@ -50,7 +51,9 @@ class TableCreatedOutput(BaseModel):
 async def check_resources(
     db: AsyncSession, ctx: AuthContext, config: BaseModel
 ) -> list[tuple[str, str]]:
-    if isinstance(config, TableCreateConfig) and not ctx.has(Perm.TABLES_CREATE):
+    if isinstance(config, TableCreateConfig) and not PrincipalService.holds(
+        ctx, Perm.TABLES_CREATE
+    ):
         return [("name", "You cannot create tables")]
     return []
 

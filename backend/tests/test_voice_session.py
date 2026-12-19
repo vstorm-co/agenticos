@@ -26,6 +26,7 @@ from app.core.secret_kinds import ApiKeySecret
 from app.db.models.agent_run import RunStatus
 from app.db.models.voice_call import VoiceEndReason
 from app.schemas.voice import ApprovalUnavailableFrame
+from app.services.authz import PrincipalService
 from app.services.voice.session import NOTICES, VoiceCallSession
 from app.services.voice.starter import VoiceCaller
 from app.services.voice.tool_authority import WITHDRAWN_NOTE
@@ -183,8 +184,8 @@ _DECIDER_CTX = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner
 
 def _caller():
     return VoiceCaller(
-        ctx=AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner"),
-        user_id=uuid4(),
+        ctx=AuthContext(user_id=_MEMBER_CTX.user_id, organization_id=uuid4(), role="owner"),
+        user_id=_MEMBER_CTX.user_id,
         user_name="Ann",
         surface="web",
         anonymous=False,
@@ -410,14 +411,16 @@ def _allowed_world(monkeypatch, broken: str | None):
     from app.core.exceptions import AuthenticationError
 
     agent = SimpleNamespace(current_version_id=uuid4(), status="published")
-    member = SimpleNamespace(role="member")
+    member = SimpleNamespace(role="member", role_perms=None)
     embed = SimpleNamespace(
         agent_id=_EMBED_AGENT,
         is_active=True,
         config={"kind": "page", "voice_conversation": True},
         owner_user_id=uuid4(),
     )
-    auth = AsyncMock(return_value=SimpleNamespace(is_app_admin=False))
+    auth = AsyncMock(
+        return_value=SimpleNamespace(id=_MEMBER_CTX.user_id, is_active=True, is_app_admin=False)
+    )
     access = AsyncMock(return_value=broken != "grant")
     if broken == "token":
         auth.side_effect = AuthenticationError(message="Session revoked")
@@ -436,7 +439,7 @@ def _allowed_world(monkeypatch, broken: str | None):
     if broken == "embed_repointed":
         embed.agent_id = uuid4()
     monkeypatch.setattr(f"{_M}.agent_embed_repo.get", AsyncMock(return_value=embed))
-    monkeypatch.setattr(f"{_M}.publisher_context", AsyncMock(return_value=_PUBLISHER))
+    monkeypatch.setattr(PrincipalService, "for_public_surface", AsyncMock(return_value=_PUBLISHER))
     monkeypatch.setattr(f"{_M}.authenticate_socket_token", auth)
     monkeypatch.setattr(f"{_M}.member_repo.get", AsyncMock(return_value=member))
     monkeypatch.setattr(f"{_M}.agent_repo.get", AsyncMock(return_value=agent))
@@ -480,6 +483,32 @@ async def test_an_app_admin_revoked_mid_call_loses_the_flag_at_the_next_heartbea
     ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
 
     assert ctx is not None and ctx.is_app_admin is False
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("still_admin", [True, False])
+async def test_a_telephone_caller_s_flag_is_read_off_the_account_at_each_heartbeat(
+    monkeypatch, still_admin: bool
+):
+    """A telephone call carries no session token to re-read the flag from (F-631)."""
+    from dataclasses import replace
+
+    from app.services.voice.session import still_allowed
+
+    _allowed_world(monkeypatch, None)
+    account = AsyncMock(
+        return_value=SimpleNamespace(
+            id=_MEMBER_CTX.user_id, is_active=True, is_app_admin=still_admin
+        )
+    )
+    monkeypatch.setattr(f"{_M}.user_repo.get_by_id", account)
+    caller = _caller()
+    caller = replace(caller, auth_token=None, ctx=replace(caller.ctx, is_app_admin=True))
+
+    ctx = await still_allowed(MagicMock(), caller, agent_id=uuid4())
+
+    assert ctx is not None and ctx.is_app_admin is still_admin
+    account.assert_awaited_once()
 
 
 async def test_reaching_the_time_cap_speaks_a_notice_and_ends():
@@ -1761,3 +1790,21 @@ async def test_a_current_voice_snapshot_opens_the_provider():
         await _run(FakeSocket([_START]), started, seed=AsyncMock(return_value=history))
     assert check.await_args.args[1:] == (started.conversation_id, history)
     assert started.prepared.realtime.call_args.kwargs["message_history"] is history
+
+
+@pytest.mark.parametrize("account_present", [True, False])
+async def test_a_member_call_without_a_socket_token_stops_on_account_loss(
+    account_present: bool,
+) -> None:
+    from dataclasses import replace
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from app.services.voice.session import still_allowed
+
+    caller = replace(_caller(), auth_token=None)
+    account = SimpleNamespace(is_active=False) if account_present else None
+    with patch(
+        "app.services.voice.session.user_repo.get_by_id", new=AsyncMock(return_value=account)
+    ):
+        assert await still_allowed(MagicMock(), caller, agent_id=uuid4()) is None

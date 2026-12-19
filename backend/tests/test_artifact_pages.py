@@ -25,7 +25,7 @@ from app.core.exceptions import (
     ConcurrentChangeError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.core.security import create_artifact_view_token, get_password_hash
 from app.db.models.agent_environment import AgentEnvironment
 from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion, ConsentState
@@ -36,6 +36,7 @@ from app.services.artifact import ArtifactService
 from app.services.artifact_bindings import Refused
 from app.services.artifact_consent import Served, VersionConsent
 from app.services.artifact_lint import KIT_CLASSES, lint_page
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -214,6 +215,7 @@ class TestPublishingWithAnEnvironmentAndATitle:
         title: str | None,
         expected_version: int | None = None,
         data: bytes = b"<p>new</p>",
+        publisher: AuthContext | None = None,
     ) -> tuple[Any, AsyncMock, AsyncMock]:
         storage = MagicMock()
         storage.save_at = AsyncMock()
@@ -247,8 +249,31 @@ class TestPublishingWithAnEnvironmentAndATitle:
                 media_type=ArtifactMediaType.HTML,
                 data=data,
                 expected_version=expected_version,
+                publisher=publisher,
             )
         return result, environment, locked
+
+    @pytest.mark.security
+    async def test_saving_a_visual_to_an_existing_app_checks_edit_on_the_locked_row(self) -> None:
+        from dataclasses import replace
+
+        editor = replace(_ctx(CUSTOM_ROLE), role_perms=((Perm.ARTIFACTS_EDIT, Scope.OWN),))
+        artifact = _artifact(editor)
+        latest = _version(artifact)
+        result, _, _ = await self._publish(
+            artifact, created=False, latest=latest, title=None, publisher=editor
+        )
+        assert result.version_number == 2
+
+        creator = replace(
+            editor,
+            role_perms=((Perm.ARTIFACTS_CREATE, Scope.ALL),),
+            key_scopes=frozenset({Perm.ARTIFACTS_CREATE}),
+        )
+        with pytest.raises(AuthorizationError):
+            await self._publish(
+                artifact, created=False, latest=latest, title=None, publisher=creator
+            )
 
     async def test_a_new_page_without_a_title_is_titled_with_its_name(self) -> None:
         artifact = _artifact(_ctx())
@@ -360,7 +385,22 @@ class TestLoadingForSharing:
 class TestMay:
     async def test_the_owner_may(self) -> None:
         ctx = _ctx()
-        assert await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_VIEW)
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=ctx)):
+            assert await artifacts._may(
+                MagicMock(), _artifact(ctx), ctx.user_id, Perm.ARTIFACTS_EDIT
+            )
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("perm", [Perm.ARTIFACTS_VIEW, Perm.ARTIFACTS_EDIT])
+    async def test_an_owner_who_left_or_was_deactivated_may_not(self, perm: Perm) -> None:
+        """`for_member` answers `None` for both; ownership lends nothing then (F-240)."""
+        ctx = _ctx()
+        with patch.object(PrincipalService, "for_member", new=AsyncMock(return_value=None)):
+            assert not await artifacts._may(MagicMock(), _artifact(ctx), ctx.user_id, perm)
+
+    async def test_a_run_for_nobody_reaches_a_page_nobody_owns(self) -> None:
+        page = _artifact(_ctx(), owner_user_id=None)
+        assert await artifacts._may(MagicMock(), page, None, Perm.ARTIFACTS_EDIT)
 
     @pytest.mark.security
     async def test_nobody_reaches_somebody_s_page(self) -> None:
@@ -376,8 +416,9 @@ class TestMay:
     @pytest.mark.security
     async def test_a_member_is_decided_by_resolve_access_with_the_permission_asked(self) -> None:
         with (
-            patch(
-                f"{PATH}.member_context",
+            patch.object(
+                PrincipalService,
+                "for_member",
                 new=AsyncMock(return_value=_ctx(OrgRoleName.MEMBER)),
             ),
             patch(f"{PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
@@ -393,15 +434,15 @@ class TestMay:
         self, app_admin: bool
     ) -> None:
         """A deployment administrator who is only a Viewer here is served and may as ALL
-        everywhere else in the service (`member_context`); this answer must not differ."""
+        everywhere else in the service (`for_member`); this answer must not differ."""
         page = _artifact(_ctx())
         with (
             patch(
-                "app.services.access.member_repo.get_active",
+                "app.repositories.member.get_active",
                 new=AsyncMock(return_value=MagicMock(role=OrgRoleName.VIEWER)),
             ),
             patch(
-                "app.services.access.user_repo.get_by_id",
+                "app.repositories.user.get_by_id",
                 new=AsyncMock(return_value=MagicMock(is_app_admin=app_admin)),
             ),
             patch(
@@ -583,7 +624,9 @@ class TestRestoringBindings:
                 f"{PATH}.artifact_repo.latest_version",
                 new=AsyncMock(return_value=_version(artifact, number=8)),
             ),
-            patch(f"{PATH}.member_context", new=AsyncMock(return_value=owner)) as members,
+            patch.object(
+                PrincipalService, "for_member", new=AsyncMock(return_value=owner)
+            ) as members,
             patch(f"{PATH}.reresolve", new=reresolve),
             patch(f"{PATH}.artifact_repo.environment_names", new=AsyncMock(return_value={})),
             patch(f"{PATH}.consent_for", new=AsyncMock(return_value=_UNBOUND)),
@@ -1362,7 +1405,7 @@ class TestAgentFilter:
             (item.id, item.name, item.slug, item.has_avatar, item.avatar_color)
             for item in result.items
         ] == [(agent_id, "Reporter", "reporter", True, 3)]
-        assert agents.await_args.kwargs["see_all"] is False
+        assert agents.await_args.kwargs["view_scope"] is Scope.SHARED
         assert agents.await_args.kwargs["shared_ids"] == shared
 
     async def test_the_listing_passes_the_agent_and_names_each_environment(self) -> None:

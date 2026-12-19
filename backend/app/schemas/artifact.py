@@ -1012,7 +1012,7 @@ class ArtifactDisclosure(BaseSchema):
     tables: list[str] = Field(description="Every table the queries read, linked ones included")
     visibility: str
     people: list[str] = Field(
-        default_factory=list, description="The addresses of the people the page is shared with"
+        default_factory=list, description="Recipient addresses, or account IDs without members:view"
     )
     groups: list[str] = Field(
         default_factory=list, description="The names of the groups the page is shared with"

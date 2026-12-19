@@ -17,9 +17,10 @@ from app.agents.capabilities.budget import (
     record_ambient_usage,
 )
 from app.core.exceptions import AuthorizationError, BadRequestError
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.schemas.token_pricing import TokenPricing
 from app.services import embedding_probe_call as calls
+from app.services.authz import PrincipalService
 from app.services.embedding_resolution import EmbeddingKeySource, TargetIdentity
 from app.services.rag.embeddings import EmbeddingProbeError
 
@@ -213,6 +214,29 @@ async def test_receipt_failure_is_visible_no_automatic_http_replay(actor, identi
     request.assert_awaited_once()
 
 
+@pytest.mark.parametrize("with_key", [False, True])
+async def test_a_probe_rechecks_the_current_custom_role_before_each_call(
+    monkeypatch, actor, with_key
+):
+    admitted = replace(
+        actor,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=((Perm.CONNECTIONS_MANAGE, Scope.ALL),),
+        api_key_id=uuid4() if with_key else None,
+        key_scopes=frozenset({Perm.CONNECTIONS_MANAGE}) if with_key else None,
+    )
+    current = replace(admitted, custom_role_id=uuid4(), role_perms=())
+    if with_key:
+        monkeypatch.setattr(calls.ApiKeyService, "context_for_key", AsyncMock(return_value=current))
+    else:
+        monkeypatch.setattr(PrincipalService, "for_member", AsyncMock(return_value=current))
+    result = await calls.current_probe_context(MagicMock(), admitted)
+    assert result.custom_role_id == current.custom_role_id
+    assert not PrincipalService.holds(result, Perm.CONNECTIONS_MANAGE)
+    assert result.api_key_id == admitted.api_key_id
+
+
 async def test_refreshed_context_does_not_expand_api_key_ceiling(monkeypatch, actor):
     admitted = replace(
         actor, api_key_id=uuid4(), key_scopes=frozenset({Perm.COLLECTIONS_EDIT}), key_internal=False
@@ -267,7 +291,7 @@ async def test_current_membership_rechecked(monkeypatch, actor, app_admin, remov
     admitted = replace(actor, is_app_admin=app_admin)
     current = replace(actor, role=OrgRoleName.MEMBER.value, is_app_admin=False)
     refreshed = AsyncMock(return_value=None if removed else current)
-    monkeypatch.setattr(calls, "decider_context" if app_admin else "member_context", refreshed)
+    monkeypatch.setattr(PrincipalService, "for_member", refreshed)
     if removed:
         with pytest.raises(AuthorizationError):
             await calls.current_probe_context(MagicMock(), admitted)

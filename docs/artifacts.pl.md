@@ -1,5 +1,5 @@
 ---
-source_sha: "80e70fccf83a"
+source_sha: "bac2850d06a6"
 ---
 
 # Aplikacje { #artifacts }
@@ -327,6 +327,11 @@ Gdy właściciel opuszcza organizację, jego zgody wygasają wraz z jego członk
 Właściciel usunięty i zaproszony ponownie zaczyna od zera. Właściciel dezaktywowany
 i reaktywowany przywraca swoje zgody: reaktywacja jest aktem dotyczącym całego
 konta, w każdej organizacji, do której konto należy.
+
+Własność strony nie daje niczego, gdy członkostwo się kończy. Run działający
+w imieniu właściciela, który odszedł lub został dezaktywowany, nie wyświetla już jego
+stron na liście, nie otwiera ich ani nie zmienia, a on przestaje otrzymywać
+powiadomienia o stronie.
 
 #### Ponowna publikacja { #republishing }
 

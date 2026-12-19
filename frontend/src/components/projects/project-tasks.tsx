@@ -13,7 +13,7 @@ import type { Project } from "@/types/projects";
 /**
  * The project's task board, shown in place: the same table `/tables/<id>`
  * opens, without its own header. A project with no board yet offers to start
- * one to whoever may create tables and use the project.
+ * one to project users who may create tables and edit tasks.
  */
 export function ProjectTasks({
   project,
@@ -41,7 +41,7 @@ export function ProjectTasks({
     );
   // A project's board is a Kanban one: lanes stand in for it while boards load.
   if (boards.isLoading) return <LoadingState variant="skeleton-board" />;
-  const canStart = project.can_use && can(Perm.tablesCreate);
+  const canStart = project.can_use && can(Perm.tablesCreate) && can(Perm.tablesEdit);
   return (
     <ListCard namedByPage fill title={t("tasks")} empty={!boards.error}>
       {boards.error ? (

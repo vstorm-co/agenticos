@@ -33,6 +33,7 @@ from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_mcp_app_view_token
 from app.db.models.agent import AgentStatus
 from app.services import mcp_app as module
+from app.services.authz import PrincipalService
 from app.services.mcp_app import McpAppService
 
 pytestmark = pytest.mark.anyio
@@ -171,7 +172,7 @@ def world(monkeypatch):
 
     action_authorizer = AsyncMock(side_effect=authorize)
     monkeypatch.setattr(module, "authorize_app_action", action_authorizer)
-    monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=ctx))
     monkeypatch.setattr(module.agent_run_repo, "get_run", AsyncMock(return_value=source_run))
     monkeypatch.setattr(module.agent_repo, "get", AsyncMock(return_value=source_agent))
     source_access = AsyncMock(return_value=True)
@@ -357,7 +358,7 @@ class TestPage:
         self, world, monkeypatch
     ):
         token = self._token(world)
-        monkeypatch.setattr(module, "decider_context", AsyncMock(return_value=None))
+        monkeypatch.setattr(PrincipalService, "for_continuation", AsyncMock(return_value=None))
 
         with pytest.raises(NotFoundError):
             await world.service.page(token)

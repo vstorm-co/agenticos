@@ -39,7 +39,7 @@ from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.exceptions import AuthorizationError
 from app.core.field_errors import refused_field
-from app.core.permissions import AuthContext, Perm, role_has
+from app.core.permissions import AuthContext, Perm
 from app.core.retention import (
     AUDIT,
     DEFAULT_AUDIT_FLOOR_DAYS,
@@ -59,6 +59,7 @@ from app.repositories import (
 from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_model_call as rag_call_repo
 from app.schemas.retention import RetentionRead, RetentionUpdate
+from app.services.authz import PrincipalService
 from app.services.sandbox_workspace import SandboxWorkspaceService
 
 if TYPE_CHECKING:
@@ -187,7 +188,13 @@ class RetentionService:
         self.db = db
         self.remove_vectors = remove_vectors
 
-    async def read(self, organization_id: UUID, *, requester_id: UUID) -> RetentionRead:
+    async def read(
+        self,
+        organization_id: UUID,
+        *,
+        requester_id: UUID,
+        authority: AuthContext | None = None,
+    ) -> RetentionRead:
         """The requested, effective and allowed periods for one organization.
 
         Gated on `org:settings` like the rest of the organization's settings, and
@@ -195,11 +202,18 @@ class RetentionService:
         what its people said is a statement about the tenant, not a fact every
         member needs.
         """
-        organization = await self._settings_access(organization_id, requester_id)
+        organization = await self._settings_access(
+            organization_id, requester_id, authority=authority
+        )
         return await self._read_for(organization)
 
     async def update(
-        self, organization_id: UUID, data: RetentionUpdate, *, actor_user_id: UUID
+        self,
+        organization_id: UUID,
+        data: RetentionUpdate,
+        *,
+        actor_user_id: UUID,
+        authority: AuthContext | None = None,
     ) -> RetentionRead:
         """Set what this organization asks to keep, within what the deployment allows.
 
@@ -212,7 +226,9 @@ class RetentionService:
                 can shorten is not a trail - and silently keeping entries longer
                 than the number on the screen is its own kind of wrong.
         """
-        organization = await self._settings_access(organization_id, actor_user_id)
+        organization = await self._settings_access(
+            organization_id, actor_user_id, authority=authority
+        )
         floor = await self._audit_floor()
         asked = data.retention_days.get(AUDIT)
         if asked is not None and asked < floor:
@@ -439,7 +455,7 @@ class RetentionService:
                 self.db, organization_id=organization_id, storage_paths=paths
             )
             workspaces = SandboxWorkspaceService(self.db)
-            ctx = AuthContext(user_id=None, organization_id=organization_id, role="")
+            ctx = AuthContext.anonymous(organization_id)
             for conversation_id in expiring:
                 await workspaces.purge_for_conversation(ctx, conversation_id=conversation_id)
             return await retention_repo.delete_conversations(
@@ -462,7 +478,7 @@ class RetentionService:
             coding = await retention_repo.lock_expiring_coding_workspaces(self.db, **scope)
             if coding:
                 workspaces = SandboxWorkspaceService(self.db)
-                ctx = AuthContext(user_id=None, organization_id=organization_id, role="")
+                ctx = AuthContext.anonymous(organization_id)
                 for row in coding:
                     await workspaces.discard_personal_coding(ctx, row)
             return len(coding) + await retention_repo.delete_workspaces(
@@ -579,18 +595,43 @@ class RetentionService:
         floor = getattr(settings_row, "audit_retention_floor_days", None)
         return floor if floor is not None else DEFAULT_AUDIT_FLOOR_DAYS
 
-    async def _settings_access(self, organization_id: UUID, requester_id: UUID) -> Organization:
+    async def _settings_access(
+        self,
+        organization_id: UUID,
+        requester_id: UUID,
+        *,
+        authority: AuthContext | None = None,
+    ) -> Organization:
         """The organization, if this member may see and set its settings.
 
         `get_for_user` answers membership and non-existence together, which is
         what keeps a non-member from learning that an organization exists by the
-        shape of the refusal.
+        shape of the refusal. Gate via `PrincipalService.holds` so route
+        admission and nested checks share app-admin bypass.
         """
+        from dataclasses import replace
+
         from app.services.organization import OrganizationService
 
         organization, membership = await OrganizationService(self.db).get_for_user(
             organization_id, requester_id
         )
-        if not role_has(membership.role, Perm.ORG_SETTINGS):
+        if authority is not None:
+            bag = replace(
+                authority,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+                organization_id=organization_id,
+            )
+        else:
+            bag = PrincipalService(self.db).for_membership_role(
+                user_id=requester_id,
+                organization_id=organization_id,
+                role=membership.role,
+                role_perms=membership.role_perms,
+                custom_role_id=membership.custom_role_id,
+            )
+        if not PrincipalService.holds(bag, Perm.ORG_SETTINGS):
             raise AuthorizationError(message="Only Owner or Admin can read or change retention")
         return organization

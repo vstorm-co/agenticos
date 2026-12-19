@@ -57,6 +57,7 @@ from app.schemas.stats import (
     VersionUsageRow,
 )
 from app.services.access import AGENT, accessible_ids
+from app.services.authz import PrincipalService
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -185,7 +186,7 @@ class StatsService:
             if ctx.user_id is None:
                 raise AuthorizationError(message="scope=own needs a signed-in caller")
             return ctx.user_id
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "scope": "org"},

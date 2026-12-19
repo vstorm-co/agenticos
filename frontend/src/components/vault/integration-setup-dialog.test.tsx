@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IntegrationSetupDialog } from "./integration-setup-dialog";
 
+const permissions = vi.hoisted(() => new Set<string>());
 const { setup, connect, connectToken, connectApplication, secrets } = vi.hoisted(() => ({
   setup: vi.fn(),
   connect: vi.fn(),
@@ -20,7 +21,9 @@ vi.mock("@/hooks/use-connected-accounts", () => ({
   }),
 }));
 vi.mock("@/hooks/use-secrets", () => ({ useSecrets: secrets }));
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => false }) }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: (key: string) => permissions.has(key) }),
+}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/en/vault" }));
 
 const info = {
@@ -46,6 +49,7 @@ const info = {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  permissions.clear();
   setup.mockReturnValue({ data: info, error: null });
   secrets.mockReturnValue({ secrets: [], kinds: [], create: { isPending: false } });
 });
@@ -169,7 +173,7 @@ it("blocks personal consent until an administrator registers the organization cl
     screen.getByText("Ask an administrator to configure it in Vault → Integrations."),
   ).toBeInTheDocument();
   expect(screen.queryByText(info.redirect_uri)).not.toBeInTheDocument();
-  expect(secrets).toHaveBeenCalledWith({ enabled: false });
+  expect(secrets).toHaveBeenCalledWith({ enabled: false, kindsEnabled: false });
 });
 
 it("connects through AgenticOS without asking for an organization OAuth app", async () => {
@@ -254,4 +258,54 @@ it("keeps managed reconnects on their original source when the bridge is unavail
   expect(screen.getByRole("radio", { name: /Continue with AgenticOS/ })).toBeChecked();
   expect(screen.getByRole("radio", { name: /Use your own credentials/ })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Continue to account consent" })).toBeDisabled();
+});
+
+it.each(["secrets:create", "secrets:edit"])(
+  "gates new credentials for a role with only %s",
+  async (permission) => {
+    permissions.add(permission);
+    const canCreate = permission === "secrets:create";
+    setup.mockReturnValue({
+      data: { ...info, provider: "microsoft", oauth_client_status: "missing" },
+      error: null,
+    });
+    render(<IntegrationSetupDialog provider="microsoft" owner="organization" onClose={vi.fn()} />);
+    expect(Boolean(screen.queryByRole("button", { name: "Configure Microsoft" }))).toBe(canCreate);
+    await userEvent.click(screen.getByRole("button", { name: "Application access" }));
+    expect(Boolean(screen.queryByRole("button", { name: "Save credential in Vault" }))).toBe(
+      canCreate,
+    );
+    expect(secrets).toHaveBeenCalledWith({ enabled: false, kindsEnabled: canCreate });
+  },
+);
+
+it("only offers application identities the caller can edit and hides cached rows without view access", async () => {
+  permissions.add("secrets:view");
+  secrets.mockReturnValue({
+    secrets: [
+      { id: "1", name: "Editable", kind: "entra_app", can_edit: true },
+      { id: "2", name: "Read only", kind: "entra_app", can_edit: false },
+    ],
+    kinds: [],
+    create: { isPending: false },
+  });
+  const dialog = () => (
+    <IntegrationSetupDialog
+      provider="microsoft"
+      owner="organization"
+      initialProducts={["gmail"]}
+      onClose={vi.fn()}
+    />
+  );
+  const { rerender } = render(dialog());
+  await userEvent.click(screen.getByRole("button", { name: "Application access" }));
+  expect(secrets).toHaveBeenCalledWith({ enabled: true, kindsEnabled: false });
+  await userEvent.click(screen.getByRole("combobox"));
+  expect(screen.queryByRole("option", { name: "Read only" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("option", { name: "Editable" }));
+  expect(screen.getByRole("button", { name: "Continue to account consent" })).toBeEnabled();
+  permissions.clear();
+  rerender(dialog());
+  expect(screen.getByRole("button", { name: "Continue to account consent" })).toBeDisabled();
+  expect(screen.queryByText("Editable")).not.toBeInTheDocument();
 });

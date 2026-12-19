@@ -1,5 +1,5 @@
 ---
-source_sha: "ea21de120c7c"
+source_sha: "ed01f69ba957"
 ---
 
 # Governance { #governance }
@@ -690,7 +690,7 @@ nicht wiederherstellen; zu große Aufzeichnungen sagen ausdrücklich, dass sie
 gekürzt wurden.
 
 Das Modellfeld verwendet dieselbe Auswahl für Anbieter, Modell und Vault-Schlüssel
-wie der Agent Builder. Mit `connections:manage` kann ein Mitglied dort ein
+wie der Agent Builder. Mit `models:manage` kann ein Mitglied dort ein
 Modellprofil erstellen; ohne diese Berechtigung wählt es ein vorhandenes Profil.
 Ein neues Profil wird sofort gespeichert. **Speichern** übernimmt die Auswahl
 für die nächtlichen Vorschläge. Das Briefing listet vorhandene Funde ohne Modellaufruf. Beobachtungen durch ausgewählte
@@ -1959,7 +1959,10 @@ Fünf Eigenschaften, die man kennen sollte:
   seiner letzten Entscheidung noch wartet, nachdem dieser Job beendet ist und ihn
   geparkt gelassen hat, wird beendet, und die Unterhaltung erhält
   "A decision was recorded, but the run could not continue." als Antwort des Runs.
-  Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
+  Ein Run, den eine Person gestartet hat und dessen letzten Aufruf ein Schlüssel
+  entschieden hat, hat keinen Job und keinen Schlüssel, der ihn fortsetzen darf; er
+  wird daher ebenso 15 Minuten nach dieser Entscheidung beendet, es sei denn, die
+  Person setzt ihn vorher fort. Endet ein fortgesetzter Run, erfährt es die Person, die gefragt hat, in ihrem
   Posteingang und auf den Kanälen, die sie für abgeschlossene und fehlgeschlagene
   Runs eingeschaltet hat, denn der Tab, in dem sie entschieden hat, ist dann oft
   geschlossen.
