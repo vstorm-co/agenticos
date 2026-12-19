@@ -29,6 +29,7 @@ from app.agents.ask_user import (
     wire_questions,
 )
 from app.agents.browser_events import BrowserEvent
+from app.agents.capabilities.approval import private_approval_fields
 from app.agents.capabilities.budget import BudgetExceeded
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.compaction_events import CompactionEvent
@@ -103,7 +104,12 @@ from app.services.agent_runner import (
     PersonalServiceGap,
     UnavailableSkillNotice,
 )
-from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
+from app.services.approvals import (
+    may_approve,
+    may_decide,
+    run_redacts_question_secrets,
+    withhold,
+)
 from app.services.attachments import load_turn_attachments
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_participants import ChatParticipantService
@@ -384,14 +390,26 @@ async def _runtime_label(runtime_name: str) -> str:
 
 
 def _undecidable(approval: dict[str, Any]) -> dict[str, Any]:
-    """A `tool_approval_required` frame with nothing in it that lets its reader decide."""
+    """A `tool_approval_required` frame for the rest of a room, which may not decide it.
+
+    It goes to every member at once, so it also leaves out what only some of them
+    may read: a platform call's description, written with the asker's own access,
+    and a call's private fields. Each member reads their own from the run's parked
+    calls.
+    """
     return {
         **approval,
-        "action_requests": [
-            {**request, "may_decide": False, "may_approve": False}
-            for request in approval["action_requests"]
-        ],
+        "action_requests": [_followed(request) for request in approval["action_requests"]],
     }
+
+
+def _followed(request: dict[str, Any]) -> dict[str, Any]:
+    args, context = withhold(
+        private_approval_fields(request["capability_tool_id"]),
+        tool_args=request["args"],
+        context=None if request["platform_call"] else request["context"],
+    )
+    return {**request, "args": args, "context": context, "may_decide": False, "may_approve": False}
 
 
 def _refusal(exc: AppException) -> dict[str, str]:

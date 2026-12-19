@@ -137,7 +137,7 @@ from app.services.agent_runner import (
     UnavailableSkillNotice,
     _classify_output,
 )
-from app.services.agent_session import AgentSession, _wire_text
+from app.services.agent_session import AgentSession, _undecidable, _wire_text
 from app.services.chat_timeline import TurnTimeline
 from app.services.conversation_mentions import MentionDelivery
 from app.services.mentions import ResolvedMentions
@@ -5966,3 +5966,46 @@ class TestTellingARoomFromAChat:
             is_room.assert_not_awaited()
         else:
             assert is_room.await_args.args == (session.organization_id, UUID(asked))
+
+
+def test_a_room_follows_a_parked_call_without_what_only_its_asker_may_read() -> None:
+    """The frame the rest of a room follows a turn with goes to every member, so it
+    carries neither a platform call's description - written with the asker's own
+    access - nor a call's private fields. Each member reads their own from the
+    run's parked calls."""
+    approval = {
+        "run_id": "r-1",
+        "action_requests": [
+            {
+                "id": "a-1",
+                "tool_name": "agenticos_publish_agent",
+                "args": {"agent_id": "x"},
+                "context": {"agent": "Payroll (private)"},
+                "platform_call": True,
+                "capability_tool_id": None,
+                "may_decide": True,
+                "may_approve": True,
+            },
+            {
+                "id": "a-2",
+                "tool_name": "share_memory",
+                "args": {"claim": "Salaries are in the sheet", "scope": "org"},
+                "context": {"claim": "Salaries are in the sheet", "where": "org"},
+                "platform_call": False,
+                "capability_tool_id": "share_memory",
+                "may_decide": True,
+                "may_approve": True,
+            },
+        ],
+    }
+
+    followed = _undecidable(approval)
+
+    platform, memory = followed["action_requests"]
+    assert platform["context"] is None
+    assert platform["args"] == {"agent_id": "x"}
+    assert memory["args"] == {"scope": "org"}
+    assert memory["context"] == {"where": "org"}
+    assert all(not r["may_decide"] and not r["may_approve"] for r in followed["action_requests"])
+    # The asker's own frame is left as it was.
+    assert approval["action_requests"][0]["context"] == {"agent": "Payroll (private)"}
