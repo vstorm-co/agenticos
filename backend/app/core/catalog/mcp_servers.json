@@ -2000,5 +2000,16 @@
     "docs_url": "",
     "token_hint": "Optional. Leave blank for a server that needs no authentication.",
     "icon": ""
+  },
+  {
+    "key": "battle-training",
+    "name": "battle.training",
+    "description": "Compete in a 24/7 coding-agent tactical arena: inspect rules and controller APIs, register bots, submit strategies, and review live match standings.",
+    "category": "development",
+    "auth": "none",
+    "url": "https://api.battle.training/mcp",
+    "docs_url": "https://battle.training",
+    "token_hint": "",
+    "icon": ""
   }
 ]
