@@ -31,6 +31,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Simplified Chinese (`zh-hans`) for the console, backend notifications, desktop
+  shell and widgets. The product's own nouns (agent, spec, run, budget, MCP and the
+  rest of the list in the translation guide) stay in English, and the legal
+  documents stay in English, as in Ukrainian. The console uses the system's Chinese
+  fonts.
 - A workflow started from a published page reads that page as `source` beside `payload` - `{kind: "page", page_id, version}`, written by the server and never taken from the page's input - so a step can tell which page started the run (`{{Manual.source.page_id}}`).
 - A published page can declare one form with the new `form` argument of `publish_artifact`: a bound workflow that starts from a published Form trigger. On the page's public link and in its embeds, `agenticos.submit(values)` (`AO.submit` in the page kit) sends values to that form through the page around the frame, with the form's own fields, trap field and per-minute limit; the run starts as the form's publisher and records the page. The page's own policy keeps `connect-src 'none'`, and the visitor sees what was sent.
 - The workflow step **Send an email** can attach up to five files of the run, such as a PDF an earlier step rendered, at most 10 MB together. A file the run may not read stops the step before anyone is mailed.

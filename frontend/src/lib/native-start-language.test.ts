@@ -13,6 +13,10 @@ it("recognizes supported languages without accepting a URL as a locale", () => {
   expect(languageOf("nl-BE")).toBe("nl");
   expect(languageOf("uk-UA")).toBe("uk");
   expect(languageOf("VI-vn")).toBe("vi");
+  expect(languageOf("zh-CN")).toBe("zh-hans");
+  expect(languageOf("zh-Hans-SG")).toBe("zh-hans");
+  expect(languageOf("zh")).toBe("zh-hans");
+  expect(languageOf("zh-hans")).toBe("zh-hans");
   expect(languageOf("https://example.com")).toBe("en");
   expect(translated("Get started", "pl")).toBe("Zacznij");
   expect(translated(" Get started ", "pl")).toBe(" Zacznij ");
@@ -48,7 +52,7 @@ it("uses Ukrainian system preferences in the native start", async () => {
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "uk" });
 });
 
-it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi"] as const)(
+it.each(["pl", "de", "tr", "pt", "nl", "uk", "vi", "zh-hans"] as const)(
   "translates the complete native catalog in %s",
   (locale) => {
     for (const [source, translations] of Object.entries(TRANSLATIONS)) {
@@ -69,4 +73,23 @@ it("keeps Vietnamese native copy and connection language together", async () => 
   expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "vi" });
   expect(translated("Continue setup", "vi")).toBe("Tiếp tục thiết lập");
   expect(translated("Your workspace could not start", "vi")).toBe("Không khởi động được workspace");
+});
+
+it("keeps Simplified Chinese native copy and connection language together", async () => {
+  vi.spyOn(window.navigator, "language", "get").mockReturnValue("zh-CN");
+  document.body.innerHTML =
+    '<select id="language"><option value="en">English</option><option value="zh-hans">简体中文</option></select><h1>Get started</h1>';
+  const invoke = vi.fn().mockResolvedValue(undefined);
+  await startLanguage(invoke);
+  expect(document.documentElement.lang).toBe("zh-hans");
+  expect(document.querySelector("h1")?.textContent).toBe("开始使用");
+  expect(invoke).toHaveBeenCalledWith("set_onboarding_language", { language: "zh-hans" });
+  expect(translated("Continue setup", "zh-hans")).toBe("继续设置");
+  expect(translated("Preparing AgenticOS… 50%", "zh-hans")).toBe("正在准备 AgenticOS… 50%");
+});
+
+it("leaves a traditional-character system to English until a Traditional catalogue ships", () => {
+  expect(languageOf("zh-TW")).toBe("en");
+  expect(languageOf("zh-Hant")).toBe("en");
+  expect(languageOf("zh-HK")).toBe("en");
 });

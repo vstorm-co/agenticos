@@ -58,6 +58,7 @@ HEADING = {
     "pt": "{count} novas descobertas dos seus monitoramentos:",
     "uk": "Нові результати ваших спостережень ({count}):",
     "vi": "{count} phát hiện mới từ các mục theo dõi của bạn:",
+    "zh-hans": "你的监视有 {count} 条新发现：",  # noqa: RUF001 - Chinese full-width punctuation
 }
 MORE = {
     "en": "…and {count} more.",
@@ -69,6 +70,7 @@ MORE = {
     "pt": "…e mais {count}.",
     "uk": "…і ще {count}.",  # noqa: RUF001 - Ukrainian Cyrillic
     "vi": "…và {count} mục nữa.",
+    "zh-hans": "…还有 {count} 条。",
 }
 OPEN = {
     "en": "All of it in your inbox: {url}",
@@ -80,6 +82,7 @@ OPEN = {
     "pt": "Tudo na sua inbox: {url}",
     "uk": "Усі результати у вхідних: {url}",  # noqa: RUF001 - Ukrainian Cyrillic
     "vi": "Xem tất cả trong hộp thư của bạn: {url}",
+    "zh-hans": "在收件箱中查看全部：{url}",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
 
@@ -93,6 +96,7 @@ NEEDS_MODEL = {
     "pt": "As sugestões estão ativas, mas nenhum modelo foi escolhido. Escolha um: {url}",
     "uk": "Пропозиції увімкнено, але модель ще не вибрано. Виберіть її: {url}",
     "vi": "Gợi ý đã bật nhưng chưa chọn mô hình. Chọn một mô hình: {url}",
+    "zh-hans": "建议功能已开启，但尚未选择模型。请选择一个：{url}",  # noqa: RUF001 - Chinese full-width punctuation
 }
 """Said to whoever may choose the suggestions' model, while there is none."""
 
@@ -208,6 +212,17 @@ LABELS = {
         "câu hỏi",
         "đã bỏ qua một bước cần bạn",
         "Mới trong bộ nhớ của bạn: {count}. Xem lại hoặc hoàn tác: {url}",
+    ),
+    "zh-hans": _Labels(
+        "夜间",
+        "已完成",
+        "失败",
+        "因预算上限而停止",
+        "等你处理",
+        "审批",
+        "问题",
+        "跳过了需要你处理的一步",
+        "记忆中的新内容：{count}。查看或撤销：{url}",  # noqa: RUF001 - Chinese full-width punctuation
     ),
 }
 """The day's sections, as `label: count` pairs so no language needs plurals."""

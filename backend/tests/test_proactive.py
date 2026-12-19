@@ -2101,6 +2101,7 @@ class TestMemoryMaintenanceAllowance:
     [
         ("tr", "Watch'larınızdan 7 yeni bulgu:", "…ve 2 bulgu daha."),
         ("uk", "Нові результати ваших спостережень (7):", "…і ще 2."),  # noqa: RUF001 - Ukrainian Cyrillic
+        ("zh-hans", "你的监视有 7 条新发现：", "…还有 2 条。"),  # noqa: RUF001 - Chinese full-width punctuation
     ],
 )
 def test_localized_briefing_keeps_the_count_and_console_link(

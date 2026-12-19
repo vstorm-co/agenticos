@@ -1,10 +1,25 @@
 import { TRANSLATIONS } from "./translations.js";
 
-export const LANGUAGES = ["en", "pl", "de", "tr", "nl", "pt", "uk", "vi"];
+export const LANGUAGES = [
+  "en",
+  "pl",
+  "de",
+  "tr",
+  "nl",
+  "pt",
+  "uk",
+  "vi",
+  "zh-hans",
+];
+/** Regions and scripts that write Chinese in traditional characters. */
+const TRADITIONAL = new Set(["hant", "tw", "hk", "mo"]);
 /** @param {string} value @returns {string} */
 export function languageOf(value) {
-  const candidate = String(value).split("-")[0].toLowerCase();
-  return LANGUAGES.includes(candidate) ? candidate : "en";
+  const [primary, ...subtags] = String(value).toLowerCase().split("-");
+  if (primary === "zh") {
+    return subtags.some((subtag) => TRADITIONAL.has(subtag)) ? "en" : "zh-hans";
+  }
+  return LANGUAGES.includes(primary) ? primary : "en";
 }
 /** @param {string} text @param {string} language @returns {string} */
 export function translated(text, language) {

@@ -5422,6 +5422,7 @@ class TestStarterSetupReply:
             ("pt", "Olá"),
             ("uk", "Вітаю!"),
             ("vi", "Chào bạn"),
+            ("zh-hans", "你好"),
             ("es", "Hi"),
         ],
     )
