@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "cfa682c70c9f"
+source_sha: "33d5b8ba292f"
 ---
 
 # Proyectos { #projects }
@@ -471,6 +471,8 @@ Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue 
 ## Copiar un proyecto { #copy-a-project }
 
 Para previsualizar e importar un paquete de proyecto, necesita el permiso `projects:create`. Durante la importación, el sistema comprueba por separado los permisos de cada recurso vinculado que decida crear o reutilizar.
+
+Puede vincular recursos que pueda ver y elegir uno de los flujos de trabajo vinculados como punto de entrada. Después de la importación, necesita `projects:edit` para cambiar los vínculos o el punto de entrada. Para restaurar archivos y carpetas de un ZIP, necesita `projects:use` en el proyecto nuevo.
 
 Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Elija ZIP y seleccione hasta 500 archivos y carpetas. Seleccione una carpeta como `reports/` para conservarla aunque esté vacía. Seleccione sus archivos por separado. La API acepta las mismas rutas en `project_paths`. Revise primero el contenido porque puede incluir información privada.
 

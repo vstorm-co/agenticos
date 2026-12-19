@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "cfa682c70c9f"
+source_sha: "33d5b8ba292f"
 ---
 
 # Projekty { #projects }
@@ -447,6 +447,8 @@ Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę 
 ## Kopiowanie projektu { #copy-a-project }
 
 Podgląd i import pakietu projektu wymagają uprawnienia `projects:create`. Przy imporcie system osobno sprawdza uprawnienia do każdego powiązanego zasobu, który chcesz utworzyć lub wykorzystać ponownie.
+
+Możesz dołączyć powiązania z zasobami, które widzisz, i wybrać jeden z powiązanych przepływów jako punkt startowy. Po imporcie zmiana powiązań lub punktu startowego wymaga `projects:edit`. Przywracanie plików i folderów z archiwum ZIP wymaga `projects:use` w nowym projekcie.
 
 Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZIP i zaznacz do 500 plików i folderów. Zaznacz folder, np. `reports/`, aby zachować go nawet wtedy, gdy jest pusty. Pliki w nim zaznacz osobno. API przyjmuje te same ścieżki w polu `project_paths`. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
 
