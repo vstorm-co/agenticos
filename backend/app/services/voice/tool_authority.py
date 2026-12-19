@@ -49,7 +49,9 @@ from app.core.platform_tool_policy import DEFAULT_APPROVAL_FREE, UNGATED
 from app.repositories import mcp_connection_repo
 from app.services import mcp_policy
 from app.services.agent_registry import AgentRegistryService
+from app.services.integrations import PRODUCTS, AccountSelection
 from app.services.mcp_catalog import binding_name
+from app.services.text_to_speech_settings import TextToSpeechSettingsService
 from app.services.voice.transcript import SessionFactory
 
 if TYPE_CHECKING:
@@ -85,10 +87,19 @@ class _LiveAccount:
 
 
 @dataclass(frozen=True)
+class _CapabilityAccess:
+    secret_id: UUID | None
+    native: AccountSelection | None
+
+    def offers(self, tool_id: str) -> bool:
+        return self.native is None or tool_id not in self.native.disabled_tools
+
+
+@dataclass(frozen=True)
 class _Standing:
     """What a call starting now would be allowed, as far as it narrows this call."""
 
-    capabilities: frozenset[str]
+    capabilities: Mapping[str, _CapabilityAccess]
     approval_required: frozenset[tuple[str, str]]
     bindings: Mapping[UUID, OrgMcpServerRef]
     connections: frozenset[UUID]
@@ -103,8 +114,33 @@ class _Standing:
 _Ref = OrgMcpServerRef | PersonalMcpServerRef | PlatformMcpServerRef
 
 
-def _enabled(spec: AgentSpec) -> frozenset[str]:
-    return frozenset(binding.id for binding in spec.capabilities if binding.enabled)
+def _capability_access(spec: AgentSpec) -> dict[str, _CapabilityAccess]:
+    access: dict[str, _CapabilityAccess] = {}
+    for binding in spec.capabilities:
+        if not binding.enabled:
+            continue
+        native = None
+        if binding.id in PRODUCTS:
+            native = get_capability(binding.id).validate_config(binding.config)
+            assert isinstance(native, AccountSelection)
+        access[binding.id] = _CapabilityAccess(binding.secret_id, native)
+    return access
+
+
+def _organization_accounts(selection: AccountSelection) -> frozenset[UUID]:
+    ids = set(selection.connection_ids)
+    if selection.connection_id is not None:
+        ids.add(selection.connection_id)
+    return frozenset(ids)
+
+
+def _keeps_accounts(before: AccountSelection, now: AccountSelection) -> bool:
+    """The live tool still holds the old selection, including every account it could name."""
+    if before.account != now.account:
+        return False
+    if before.account == "personal":
+        return not now.account_name or before.account_name == now.account_name
+    return _organization_accounts(before) <= _organization_accounts(now)
 
 
 def _org_bindings(spec: AgentSpec) -> dict[UUID, OrgMcpServerRef]:
@@ -209,7 +245,7 @@ class CallToolAuthority:
         self._pinned_version_id = pinned_version_id
         self._prepared: PreparedRun | None = None
         self._reauthorize: Reauthorize | None = None
-        self._capabilities: frozenset[str] = frozenset()
+        self._capabilities: dict[str, _CapabilityAccess] = {}
         self._approval_required: frozenset[str] = frozenset()
         self._bindings: dict[UUID, OrgMcpServerRef] = {}
         self._connections: dict[UUID, _ConnectionState] = {}
@@ -223,7 +259,7 @@ class CallToolAuthority:
         """Record what the call connected with: the prepared run's spec and its connections as they are."""
         self._prepared = prepared
         spec = prepared.spec
-        self._capabilities = _enabled(spec)
+        self._capabilities = _capability_access(spec)
         self._approval_required = prepared.built.approval_required_tools
         self._bindings = _org_bindings(spec)
         self._personal = _personal_bindings(spec)
@@ -233,6 +269,7 @@ class CallToolAuthority:
             for binding in spec.capabilities
             if binding.enabled
             for tool in get_capability(binding.id).effective_tools(binding.tool_overrides)
+            if self._capabilities[binding.id].offers(tool.id)
         }
         for connection_id in self._bindings:
             connection = await mcp_connection_repo.get_by_id(db, connection_id)
@@ -299,8 +336,7 @@ class CallToolAuthority:
             found = {
                 name
                 for name, (capability_id, _) in self._capability_tools.items()
-                if capability_id in self._capabilities
-                and capability_id not in standing.capabilities
+                if self._withdrawn(standing, capability_id, name)
             }
             found.update(
                 name
@@ -341,6 +377,9 @@ class CallToolAuthority:
                 _, spec, _ = await registry.get_runnable_spec(
                     ctx, agent_id, environment_id=self._prepared.run.environment_id
                 )
+            # PreparedRun has already resolved inherited speech credentials.
+            spec, _ = await TextToSpeechSettingsService(db).resolve_spec(self.organization_id, spec)
+            capabilities = _capability_access(spec)
             required = frozenset(
                 (binding.id, tool.id)
                 for binding in spec.capabilities
@@ -371,7 +410,7 @@ class CallToolAuthority:
             if await mcp_policy.allowed(db, self.organization_id, key=key)
         }
         return _Standing(
-            capabilities=_enabled(spec),
+            capabilities=capabilities,
             approval_required=required,
             bindings=bindings,
             connections=frozenset(connections),
@@ -412,12 +451,31 @@ class CallToolAuthority:
             )
         return live
 
+    def _withdrawn(self, standing: _Standing, capability_id: str, name: str) -> bool:
+        before = self._capabilities.get(capability_id)
+        if before is None:
+            # Framework tools can have no binding. Native integrations require one.
+            return capability_id in PRODUCTS
+        now = standing.capabilities.get(capability_id)
+        if now is None or now.secret_id != before.secret_id:
+            return True
+        if before.native is None:
+            return False
+        identity = self._capability_tools.get(name)
+        return (
+            identity is None
+            or identity[0] != capability_id
+            or not now.offers(identity[1])
+            or now.native is None
+            or not _keeps_accounts(before.native, now.native)
+        )
+
     def _judge(self, standing: _Standing | None, tool_def: ToolDefinition) -> ToolVerdict:
         if standing is None:
             return "withdrawn"
         name, capability_id = tool_def.name, tool_def.capability_id
         if capability_id is not None:
-            if capability_id in self._capabilities and capability_id not in standing.capabilities:
+            if self._withdrawn(standing, capability_id, name):
                 return "withdrawn"
             # The live call and its approval gate still use the name at connect.
             # A republished spec can give the same tool a different name.

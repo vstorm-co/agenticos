@@ -1,5 +1,5 @@
 ---
-source_sha: "ed25b187a751"
+source_sha: "72fd73331dd8"
 title: "Conversaciones de voz"
 seo_title: "Conversaciones de voz: habla con un agent publicado"
 description: "Llama a un agent publicado y habla con él: modelos realtime, aprobaciones en la llamada, límites de tiempo y budgets, redes de seguridad y transcripciones."
@@ -288,6 +288,9 @@ Un cambio solo reduce la llamada:
 |---|---|
 | Quien llama perdió el acceso al agent | Se rechaza cualquier herramienta; el siguiente heartbeat termina la llamada |
 | Se desactivó una capability en la versión publicada | Sus herramientas se rechazan |
+| Quien publicó el agent desactivó una herramienta de una integración nativa | La llamada rechaza esa herramienta aunque también le hayan cambiado el nombre |
+| Se eliminó una cuenta de la integración, se cambió el tipo de cuenta o se eligió otro nombre de cuenta personal | La llamada rechaza las herramientas de esa integración. La nueva selección se aplica en la siguiente llamada |
+| Una capability usa ahora otro secreto, incluida una clave heredada de síntesis de voz | La llamada rechaza las herramientas que usaban el secreto anterior |
 | Se desvinculó un servidor MCP, o su conexión o la cuenta propia de quien llama en él se desactivó, borró, movió, volvió a autorizar o restringió | Sus herramientas se rechazan |
 | Una herramienta necesita ahora una aprobación | Pregunta a la persona en la llamada, como en [Aprobaciones en una llamada](#approvals-in-a-call); la llamada de un visitante la rechaza |
 | Se añadió una capability o una herramienta, o se quitó una aprobación | Nada cambia hasta la siguiente llamada |

@@ -21,12 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Security
 
-- A voice call now re-checks each tool when the agent calls it, not only when the
-  call connects. A capability switched off, an MCP server unbound or its
-  connection or the caller's own account on it disabled or changed, or the
-  caller's access withdrawn, refuses the tool for the rest of the call; a tool
-  that newly needs approval asks the person on the call. Changes only ever narrow
-  a call in progress. See
+- A voice call now checks access each time the agent calls a tool. Disabling a
+  capability or an integration tool, removing an account, replacing a bound
+  secret or withdrawing access to an MCP server stops the call from using the
+  affected tools. A tool that now needs approval asks the person on the call.
+  Changes can only narrow access during a call. See
   [When access changes during a call](docs/voice.md#when-access-changes-during-a-call). (#3581)
 
 ### Added

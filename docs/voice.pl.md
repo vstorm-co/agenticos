@@ -1,5 +1,5 @@
 ---
-source_sha: "ed25b187a751"
+source_sha: "72fd73331dd8"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -283,6 +283,9 @@ Zmiana może rozmowę tylko zawęzić:
 |---|---|
 | Rozmówca utracił dostęp do agenta | Każde narzędzie jest odrzucane; następny heartbeat kończy rozmowę |
 | W opublikowanej wersji wyłączono capability | Jej narzędzia są odrzucane |
+| Wydawca wyłączył narzędzie wbudowanej integracji | Rozmowa odrzuca to narzędzie, nawet jeśli wydawca zmienił też jego nazwę |
+| Z integracji usunięto konto, zmieniono typ konta lub wskazano inną nazwę konta osobistego | Rozmowa odrzuca narzędzia tej integracji. Nowy wybór kont działa od następnej rozmowy |
+| Capability korzysta teraz z innego sekretu, w tym z odziedziczonego klucza syntezy mowy | Rozmowa odrzuca narzędzia korzystające z poprzedniego sekretu |
 | Odpięto serwer MCP albo jego połączenie lub własne konto rozmówcy na nim wyłączono, usunięto, przeniesiono, ponownie autoryzowano lub zawężono | Jego narzędzia są odrzucane |
 | Narzędzie wymaga teraz zatwierdzenia | Pyta osobę w rozmowie, jak w [Zatwierdzenia w rozmowie](#approvals-in-a-call); rozmowa odwiedzającego je odrzuca |
 | Dodano capability lub narzędzie albo zdjęto wymóg zatwierdzenia | Nic się nie zmienia do następnej rozmowy |

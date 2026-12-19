@@ -41,6 +41,12 @@ _SERVER = uuid4()
 _GENERATION = uuid4()
 _MCP_TOOL = "crm_delete_contact"
 _ACCOUNT = uuid4()
+_OTHER = uuid4()
+_SHARED: dict[str, object] = {"account": "organization", "connection_id": str(_ACCOUNT)}
+_MULTIPLE: dict[str, object] = {
+    "account": "organization",
+    "connection_ids": [str(_OTHER), str(_ACCOUNT)],
+}
 _NOTION_URL = "https://mcp.notion.com/mcp"
 
 
@@ -234,6 +240,134 @@ def _platform_tool(call_id: str = "p1", *, tool: str = "list_projects", read_onl
         ToolCallPart(tool_name=name, tool_call_id=call_id),
         ToolDefinition(name=name, metadata={PLATFORM_TOOL: True, **_marked(read_only=read_only)}),
     )
+
+
+def _gmail(config: dict[str, object], *, name: str = "inbox") -> AgentSpec:
+    return AgentSpec(
+        name="Mail",
+        capabilities=[
+            CapabilityBindingSpec(
+                id="gmail",
+                config=config,
+                tool_overrides={"gmail_search_threads": ToolOverride(name=name)},
+            )
+        ],
+    )
+
+
+def _mail_tool(name: str) -> tuple[ToolCallPart, ToolDefinition]:
+    return ToolCallPart(tool_name=name, tool_call_id="mail"), ToolDefinition(
+        name=name, capability_id="gmail"
+    )
+
+
+async def test_native_tool_withdrawal_follows_its_id_across_renames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = _World(monkeypatch, spec=_gmail(_SHARED))
+    authority = await _authority(world, connected=world.spec)
+    assert await authority.verdict(*_mail_tool("inbox")) == "allowed"
+    world.spec = _gmail(_SHARED, name="find_mail")
+    assert await authority.verdict(*_mail_tool("inbox")) == "allowed"
+    world.spec = _gmail({**_SHARED, "disabled_tools": ["gmail_search_threads"]}, name="find_mail")
+    assert await authority.verdict(*_mail_tool("inbox")) == "withdrawn"
+    assert await authority.verdict(*_mail_tool("gmail_list_labels")) == "allowed"
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["inbox"]
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == []
+
+
+@pytest.mark.parametrize(
+    ("connected", "live", "expected"),
+    [
+        (_SHARED, {"account": "organization", "connection_id": str(_OTHER)}, "withdrawn"),
+        (_SHARED, {}, "withdrawn"),
+        ({}, _SHARED, "withdrawn"),
+        (_MULTIPLE, _SHARED, "withdrawn"),
+        (_SHARED, _MULTIPLE, "allowed"),
+        (_MULTIPLE, {**_SHARED, "connection_ids": [str(_OTHER)]}, "allowed"),
+        ({}, {"account_name": "work"}, "withdrawn"),
+        ({"account_name": "work"}, {"account_name": "home"}, "withdrawn"),
+        ({"account_name": "work"}, {"account_name": "work"}, "allowed"),
+        ({"account_name": "work"}, {}, "allowed"),
+    ],
+)
+async def test_native_tools_keep_only_the_connected_account_scope(
+    monkeypatch: pytest.MonkeyPatch,
+    connected: dict[str, object],
+    live: dict[str, object],
+    expected: str,
+) -> None:
+    world = _World(monkeypatch, spec=_gmail(live))
+    authority = await _authority(world, connected=_gmail(connected))
+    assert await authority.verdict(*_mail_tool("inbox")) == expected
+    assert ("inbox" in await authority.newly_withdrawn(MagicMock(), _CTX)) == (
+        expected == "withdrawn"
+    )
+
+
+async def test_a_native_tool_missing_at_connect_is_never_added_to_the_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = _World(monkeypatch, spec=_gmail({}))
+    authority = await _authority(
+        world, connected=_gmail({"disabled_tools": ["gmail_search_threads"]})
+    )
+    assert await authority.verdict(*_mail_tool("inbox")) == "withdrawn"
+    assert await authority.verdict(*_mail_tool("unrecognized")) == "withdrawn"
+    world.spec = _spec()
+    assert "inbox" not in await authority.newly_withdrawn(MagicMock(), _CTX)
+    world.spec = _gmail(_SHARED)
+    without_integration = await _authority(world, connected=_spec())
+    assert await without_integration.verdict(*_mail_tool("inbox")) == "withdrawn"
+
+
+async def test_invalid_native_settings_do_not_authorize_an_existing_tool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    world = _World(monkeypatch, spec=_gmail({"disabled_tools": ["unknown"]}))
+    authority = await _authority(world, connected=_gmail(_SHARED))
+    assert await authority.verdict(*_mail_tool("inbox")) == "withdrawn"
+
+
+async def test_an_inherited_speech_key_is_compared_to_the_current_resolved_default(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    defaults = {
+        "provider": "openai",
+        "model": "gpt-4o-mini-tts",
+        "voice": "coral",
+        "secret_id": str(_SERVER),
+    }
+    settings = "app.services.text_to_speech_settings"
+    monkeypatch.setattr(
+        f"{settings}.organization_repo.get_by_id",
+        AsyncMock(return_value=SimpleNamespace(text_to_speech=defaults)),
+    )
+    monkeypatch.setattr(f"{settings}.provider_keys.key_problem", AsyncMock(return_value=None))
+    world = _World(
+        monkeypatch,
+        spec=AgentSpec(
+            name="Voice",
+            capabilities=[
+                CapabilityBindingSpec(
+                    id="text_to_speech", config={"use_organization_defaults": True}
+                )
+            ],
+        ),
+    )
+    connected = AgentSpec(
+        name="Voice",
+        capabilities=[
+            CapabilityBindingSpec(id="text_to_speech", secret_id=_SERVER),
+        ],
+    )
+    authority = await _authority(world, connected=connected)
+    call = ToolCallPart(tool_name="generate_speech", tool_call_id="speech")
+    tool = ToolDefinition(name="generate_speech", capability_id="text_to_speech")
+    assert await authority.verdict(call, tool) == "allowed"
+    defaults["secret_id"] = str(uuid4())
+    assert await authority.verdict(call, tool) == "withdrawn"
+    assert await authority.newly_withdrawn(MagicMock(), _CTX) == ["generate_speech"]
 
 
 async def test_an_unchanged_call_keeps_every_tool(monkeypatch):

@@ -266,6 +266,9 @@ A change only narrows the call:
 |---|---|
 | The caller lost access to the agent | Every tool is refused; the next heartbeat ends the call |
 | A capability was switched off in the published version | Its tools are refused |
+| The publisher disabled a native integration tool | The call refuses that tool even if the publisher also renamed it |
+| An integration lost an account, switched account type or changed to a different personal account name | The call refuses the integration's tools. A new call uses the updated selection |
+| A capability now uses a different secret, including an inherited speech key | The call refuses the tools that used the previous secret |
 | An MCP server was unbound, or its connection or the caller's own account on it disabled, deleted, moved, re-authorized or narrowed | Its tools are refused |
 | A tool now needs an approval | It asks the person on the call, as in [Approvals in a call](#approvals-in-a-call); a visitor's call refuses it |
 | A capability or a tool was added, or an approval removed | Nothing changes until the next call |
