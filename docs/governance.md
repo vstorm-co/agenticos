@@ -1017,7 +1017,7 @@ held accountable for — not the private property of whoever pressed go.
 So the decision lives in the service rather than in a route gate: it resolves the
 run against the caller's organization first, then checks `runs:view`.
 
-Three consequences:
+Four consequences:
 
 - A run in **another tenant reads as absent** — the same 404 an id that never
   existed answers with, down to its body — so the response cannot be used to
@@ -1028,6 +1028,9 @@ Three consequences:
 - None of this widens `GET /conversations/{id}/messages`, which stays **scoped to
   the owner**. A run's transcript being readable by a colleague must not make the
   private thread it sits in readable too.
+- A run in a **room the reader is not in** shows only its own turns and files, even
+  when the whole conversation is asked for. `runs:view` reviews the agent's work
+  there; what people said and shared in the room stays with its members.
 
 **Each turn the transcript serves carries the ratings people left on it** — the
 reading caller's own thumb, the organization's likes and dislikes, and the most

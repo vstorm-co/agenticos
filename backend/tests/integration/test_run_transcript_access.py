@@ -23,7 +23,9 @@ from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
+from app.db.models.chat_file import ChatFile
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.services.agent_runner import AgentRunnerService
@@ -372,3 +374,103 @@ async def test_run_asker_is_the_channel_account_not_publisher_and_is_tenant_scop
     await db.flush()
     assert await AgentRunnerService(db).run_chat_askers(context, [run.id]) == {}
     assert await AgentRunnerService(db).run_chat_askers(context, []) == {}
+
+
+async def _private_room(db, organization: Organization, member: User) -> Conversation:
+    """A private room `member` is in, and nobody else."""
+    room = Conversation(
+        id=uuid.uuid4(),
+        organization_id=organization.id,
+        kind="room",
+        title="Payroll",
+        visibility="private",
+    )
+    db.add(room)
+    await db.flush()
+    db.add(
+        ConversationMember(
+            organization_id=organization.id,
+            conversation_id=room.id,
+            user_id=member.id,
+            role="owner",
+        )
+    )
+    await db.flush()
+    return room
+
+
+async def _said(db, room: Conversation, person: User, content: str) -> Message:
+    """What a person wrote in a room to the others, with no run behind it."""
+    message = Message(
+        id=uuid.uuid4(),
+        conversation_id=room.id,
+        role="user",
+        content=content,
+        author_user_id=person.id,
+        created_at=_START,
+    )
+    db.add(message)
+    await db.flush()
+    return message
+
+
+async def _attached(db, person: User, message: Message) -> ChatFile:
+    chat_file = ChatFile(
+        id=uuid.uuid4(),
+        user_id=person.id,
+        message_id=message.id,
+        filename="salaries.xlsx",
+        mime_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        size=64,
+        storage_path=f"uploads/{uuid.uuid4().hex}.xlsx",
+        file_type="spreadsheet",
+    )
+    db.add(chat_file)
+    await db.flush()
+    return chat_file
+
+
+@pytest.mark.security
+async def test_a_run_in_a_private_room_is_read_in_context_only_by_its_members(db) -> None:
+    """`runs:view` reviews a run in a room; it does not make its reader one of
+    the room. Outside it, the in-context read narrows to the run's own turns, so
+    what people said to each other there stays with them."""
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    await _said(db, room, member, "Salaries are in the sheet")
+    await _turn(db, room, run, role="assistant", content="Summarised.", at=_START + timedelta(1))
+    service = AgentRunnerService(db)
+
+    _, outside, outside_total = await service.get_run_transcript(
+        _operator(organization, outsider.id), run.id, whole_conversation=True
+    )
+    _, inside, inside_total = await service.get_run_transcript(
+        _operator(organization, member.id), run.id, whole_conversation=True
+    )
+
+    assert ([turn.content for turn in outside], outside_total) == (["Summarised."], 1)
+    assert [turn.content for turn in inside] == ["Salaries are in the sheet", "Summarised."]
+    assert inside_total == 2
+
+
+@pytest.mark.security
+async def test_a_file_shared_in_a_private_room_is_not_reached_through_a_run_in_it(db) -> None:
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    run = await _run(db, organization, agent, conversation=room)
+    shared = await _attached(db, member, await _said(db, room, member, "The sheet"))
+    answer = await _turn(db, room, run, role="assistant", content="Chart.", at=_START)
+    produced = await _attached(db, member, answer)
+    service = AgentRunnerService(db)
+    outside = _operator(organization, outsider.id)
+
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(outside, run.id, shared.id)
+    assert (await service.get_run_attachment(outside, run.id, produced.id)).id == produced.id
+    inside = await service.get_run_attachment(_operator(organization, member.id), run.id, shared.id)
+    assert inside.id == shared.id
