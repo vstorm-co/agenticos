@@ -496,6 +496,21 @@ export const TOOL_CATALOG: Record<string, ToolEntry> = {
     verbs: { now: "writing", done: "wrote" },
   },
 
+  download_project_file: {
+    kind: "read",
+    render: "generic",
+    verbs: { now: "reading", done: "read" },
+  },
+  download_project_files: {
+    kind: "read",
+    render: "generic",
+    verbs: { now: "reading", done: "read" },
+  },
+  upload_project_file: {
+    kind: "write",
+    render: "generic",
+    verbs: { now: "writing", done: "wrote" },
+  },
   google_drive_read_file: {
     kind: "read",
     render: "generic",

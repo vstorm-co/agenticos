@@ -648,6 +648,7 @@ class TestNothingThatReachesOutIsAdded:
             "google_drive",
             "google_sheets",
             "google_slides",
+            "http_files",
             "imap_mail",
             "microsoft_files",
             "mirage",

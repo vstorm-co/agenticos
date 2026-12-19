@@ -1,5 +1,5 @@
 ---
-source_sha: "6bd3a80cd21a"
+source_sha: "f6dcb96adc49"
 ---
 
 # Sekrety i vault { #secrets-and-the-vault }
@@ -111,7 +111,7 @@ kończy z poświadczeniem, które zawodzi przy pierwszym runie. Sekret ma więc
 | `git_token` | Token dostępu do git przez HTTPS i jedyny host, do którego wolno go wysłać |
 | `entra_app` | Tenant id, client id i client secret rejestracji aplikacji Microsoft Entra |
 | `dropbox_app` | Klucz i sekret aplikacji Dropbox oraz refresh token, który przyznało jej jedno konto Dropbox |
-| `http_credential` | Token wysyłany przez krok HTTP workflowu, opcjonalna nazwa użytkownika i originy, do których wolno go wysłać |
+| `http_credential` | Token do kroków i plików HTTP, opcjonalna nazwa użytkownika i dozwolone źródła |
 | `webhook_credentials` | Nazwa użytkownika i hasło tylko do zapisu dla Basic Auth przychodzących webhooków, bez podpowiedzi wartości; nie służy do wychodzących żądań HTTP |
 | `smtp_account` | Serwer SMTP, port, TLS, nadawca i dane logowania zapieczętowane razem dla poczty workflow |
 | `microsoft_oauth_app` | Te same trzy pola, dla rejestracji aplikacji, przez którą ludzie się logują |

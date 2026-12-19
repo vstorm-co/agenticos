@@ -71,12 +71,13 @@ _NO_REUSE = httpx2.Limits(max_keepalive_connections=0)
 _UNREACHED = (httpx2.ConnectError, httpx2.ConnectTimeout)
 
 
-def _dial(request: httpx2.Request, pinned: PinnedAddress, ip: str, body: bytes) -> httpx2.Request:
+def _dial(
+    request: httpx2.Request, pinned: PinnedAddress, ip: str, body: bytes | None
+) -> httpx2.Request:
     """Copy *request* addressed at a validated IP rather than at the hostname.
 
-    The body is passed as bytes rather than as the original stream so that a
-    second address can be tried after a refused connection; a stream would be
-    consumed by the first attempt.
+    Buffered requests can try a second address after a refused connection.
+    A single-use upload passes its original stream through exactly once.
     """
     headers = httpx2.Headers(request.headers)
     headers["Host"] = request.url.netloc.decode("ascii")
@@ -88,6 +89,7 @@ def _dial(request: httpx2.Request, pinned: PinnedAddress, ip: str, body: bytes) 
         request.url.copy_with(host=ip, port=pinned.port),
         headers=headers,
         content=body,
+        stream=request.stream if body is None else None,
         extensions=extensions,
     )
 
@@ -120,6 +122,12 @@ class PinnedTransport(httpx2.AsyncBaseTransport):
         pinned = await asyncio.to_thread(
             partial(resolve_pinned_url, str(request.url), private_allowlist=self._private_allowlist)
         )
+        if request.extensions.get("stream_once"):
+            # Preserve multipart framing and Content-Length. Once handed to the
+            # transport, an upload must never be replayed at another address.
+            return await self._inner.handle_async_request(
+                _dial(request, pinned, pinned.ips[0], None)
+            )
         body = await request.aread()
         *rest, final = pinned.ips
         for ip in rest:

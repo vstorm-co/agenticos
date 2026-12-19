@@ -896,6 +896,7 @@ def load_builtins() -> None:
         google_sheets,
         google_slides,
         guardrails,
+        http_files,
         image_generation,
         imap_mail,
         knowledge,

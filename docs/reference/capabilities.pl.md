@@ -1,5 +1,5 @@
 ---
-source_sha: "3d7844df4547"
+source_sha: "c7ae6c01e00c"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -166,6 +166,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `ask_user` | Pytania do użytkownika | narzędzia | `ask_user_question` | — | — | na ekranie |
 | `drafts` | Wersje robocze | narzędzia | `write_draft` | — | — | niedostępna |
 | `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
+| `http_files` | Pliki HTTP | integrations | `download_project_file`, `download_project_files`, `upload_project_file` | `projects:read`, `projects:write`, `sandbox:execute`, `web:fetch` | HTTP | hand_off |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
 pracuje, a nie to, do czego sięga, `clock` wstawia datę do instrukcji,
@@ -216,6 +217,12 @@ osobno dla każdego powiązanego bota, w sekcji _Where this agent is available_,
 publikacja odrzuca spec, który próbuje ją nieść — zobacz
 [Podgląd kanału czatu](#chat-channel-lookup).
 
+## Pliki HTTP { #http-files }
+
+Wybierz projekt sandboxd, dane dostępowe HTTP ze skarbca i folder HTTPS z ukośnikiem na końcu. Pobieraj do 32 plików z Content-Length w partii, po cztery jednocześnie, z dwiema ponownymi próbami przy błędach przejściowych. Członkowie projektu widzą pliki. Zamknięcie lub wstrzymanie zadania usuwa pliki tymczasowe. Ustaw `temporary=false`, aby zachować plik w `uploads/`. Po awarii sprawdź katalog tymczasowy.
+
+Każda wysyłka z `outputs/` na stały adres HTTPS przez pole multipart `file` wymaga zgody i weryfikacji SHA-256 kopii tymczasowej. Domyślnie każdy plik wymaga osobnego potwierdzenia. W czacie internetowym uprawniona osoba może wcześniej zatwierdzić wysyłkę plików w tej rozmowie opcją **Approve everything**. Pusty adres wyłącza wysyłanie.
+
 ## Co uruchamia eval { #what-an-eval-runs }
 
 Eval uruchamia agenta naprawdę, więc wykonuje narzędzie tylko wtedy, gdy czyta
@@ -242,6 +249,7 @@ wstrzymuje i zapisuje:
 | `google_calendar` | `google_calendar_create_event`, `google_calendar_update_event` |
 | `google_docs` | `google_docs_batch_update`, `google_docs_create` |
 | `google_drive` | `google_drive_copy_file`, `google_drive_upload_file` |
+| `http_files` | `download_project_file`, `download_project_files`, `upload_project_file` |
 | `google_sheets` | `google_sheets_append_rows`, `google_sheets_batch_update`, `google_sheets_create`, `google_sheets_update_cells` |
 | `google_slides` | `google_slides_batch_update`, `google_slides_create` |
 | `image_generation` | `generate_image` |

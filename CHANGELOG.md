@@ -32,6 +32,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- HTTP files can download individual files or batches into a selected project
+  sandbox, clear temporary downloads at run close and stream an approved
+  output to a fixed multipart endpoint using a Vault credential.
 - Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
   Taiwan wording) for the console, notifications, desktop app and widgets.
   The desktop app uses the system script or region to pick the initial

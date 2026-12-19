@@ -55,7 +55,7 @@ from app.agents.subagent_runtime import (
     SubagentRuntime,
 )
 from app.core.exceptions import BadRequestError
-from app.core.secret_kinds import ApiKeySecret, SecretKind, StorableSecret
+from app.core.secret_kinds import ApiKeySecret, HttpCredentialSecret, SecretKind, StorableSecret
 from app.services.agent_registry import DEFAULT_GRANTED_SCOPES
 from app.services.capability_contracts import probe_context, real_tool_definition
 
@@ -281,6 +281,10 @@ class TestToolDeclarations:
 
     CONFIGS: dict[str, dict[str, Any]] = {
         "external_acp": {"agent_id": "test-agent"},
+        "http_files": {
+            "download_folder": "https://example.com/files/",
+            "upload_url": "https://example.com/upload",
+        },
         "phone_calls": {"endpoint_id": "00000000-0000-4000-8000-000000000001"},
         # The only capability whose *tools* are configuration rather than a fixed
         # list: a binding names which lookups it allows, so the widest
@@ -345,15 +349,16 @@ class TestToolDeclarations:
 
         The parallel of `RESOURCES`: a capability that cannot build without a
         credential is given one here, so the drift check goes through `build()`
-        for it too rather than skipping it. Only `API_KEY` is handled because it
-        is the only kind any capability requires unconditionally; another kind
-        arriving unconditionally should fail here loudly rather than be skipped.
+        for it too. A new required kind needs its own stand-in.
         """
         requirement = definition.secret
         if requirement is None or not definition.needs_secret(definition.validate_config(config)):
             return None, {}
-        assert requirement.kind is SecretKind.API_KEY, definition.id
         secret_id = uuid4()
+        if requirement.kind is SecretKind.HTTP_CREDENTIAL:
+            secret = HttpCredentialSecret(token="test-key", origins=("https://example.com",))
+            return secret_id, {secret_id: secret}
+        assert requirement.kind is SecretKind.API_KEY, definition.id
         return secret_id, {secret_id: ApiKeySecret(api_key="test-key")}
 
     def test_no_capability_escapes_the_drift_check(self):
@@ -582,6 +587,9 @@ class TestReadOnlyDeclarations:
             ("google_calendar", "google_calendar_update_event"),
             ("google_drive", "google_drive_copy_file"),
             ("google_drive", "google_drive_upload_file"),
+            ("http_files", "download_project_file"),
+            ("http_files", "download_project_files"),
+            ("http_files", "upload_project_file"),
             ("google_docs", "google_docs_create"),
             ("google_docs", "google_docs_batch_update"),
             ("google_sheets", "google_sheets_create"),
@@ -1333,6 +1341,7 @@ def test_exactly_the_capabilities_a_call_cannot_run_live_say_so():
     assert by_support == {
         "hand_off": {
             "sandbox",
+            "http_files",
             "browser_use",
             "mirage",
             "computer_use",

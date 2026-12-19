@@ -14,7 +14,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping, Sequen
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from typing import Literal
+from typing import BinaryIO, Literal
 from uuid import UUID
 
 import httpx
@@ -70,6 +70,7 @@ from app.services.sandbox_workspace import (
     project_probe_budget,
 )
 from app.services.virtual_tables.imports import project_csv_metadata
+from app.services.workspace_upload import WorkspaceChunk
 
 logger = logging.getLogger(__name__)
 
@@ -217,6 +218,7 @@ class RunProjectWorkspace(Workspace):
         self.project_context_observed = False
         self.delegation_context_pinned = False
         self._closed = False
+        self._http_scratch: dict[tuple[UUID, UUID | None], set[str]] = {}
         self._pinned_view = False
         self._lifecycle_owner: RunProjectWorkspace = self
         self.admitted_actor = admitted_actor
@@ -954,6 +956,78 @@ class RunProjectWorkspace(Workspace):
             )
         return data
 
+    async def save_http_chunk(self, project_id: UUID, chunk: WorkspaceChunk | None) -> None:
+        """Check the selected project before the GET and again on each part."""
+        from app.services.project import ProjectService
+
+        self._require_open()
+        if project_id != self.project_id or "projects:write" not in self.granted_scopes:
+            raise AuthorizationError(message="Select a writable project first.", details={})
+        await self._initialize_staging()
+        async with get_db_context() as db:
+            actor, project = await self._project(db, project_id)
+            if (
+                project.workspace_generation != self.project_generation
+                or project.backend != "service"
+            ):
+                raise BadRequestError(message="Select the current project sandbox.", details={})
+            if chunk is not None:
+                if chunk.final and chunk.path.startswith("temporary/"):
+                    key = (project_id, project.workspace_generation)
+                    self._lifecycle_owner._http_scratch.setdefault(key, set()).add(chunk.path)
+                await ProjectService(db).add_file_part(
+                    actor, project_id, chunk, before_publish=self._record_http_input
+                )
+
+    async def _record_http_input(self, workspace: Workspace, path: str) -> None:
+        # Automatic delivery scans the workspace before run cleanup, including
+        # when the last write succeeded but closing the workspace failed.
+        imported = await self._imported_path_spellings(workspace, path)
+        self._lifecycle_owner.imported_paths["project"].update(imported)
+
+    async def http_output(self, project_id: UUID, name: str, target: BinaryIO) -> str:
+        """Copy exactly one output to a private, seekable upload snapshot."""
+        from app.services.workspace_http import snapshot_output
+
+        if self._require_selection() != project_id:
+            raise AuthorizationError(message="The selected project changed.", details={})
+        async with self._open() as workspace:
+            return await snapshot_output(workspace, name, target)
+
+    async def _clear_http_scratch(self) -> None:
+        """Recheck live access and generation, even if the agent switched projects."""
+        failures: list[Exception] = []
+        for key, names in list(self._http_scratch.items()):
+            project_id, generation = key
+            try:
+                await self._clear_project_downloads(project_id, generation, names)
+            except (AppException, WorkspaceError, OSError) as exc:
+                failures.append(exc)
+            else:
+                del self._http_scratch[key]
+        if failures:
+            raise WorkspaceUnavailableError(
+                f"Temporary downloads could not be cleaned up in {len(failures)} project(s)."
+            ) from failures[0]
+
+    async def _clear_project_downloads(
+        self, project_id: UUID, generation: UUID | None, names: set[str]
+    ) -> None:
+        from app.services.workspace_http import remove_downloads
+
+        async with get_db_context() as db:
+            actor, project = await self._project(db, project_id)
+            if generation != project.workspace_generation or project.backend != "service":
+                return
+            service = SandboxWorkspaceService(db)
+            opened = await service.open_project(actor, project)
+            try:
+                await remove_downloads(opened.workspace, names)
+            finally:
+                result = await service.close(opened)
+                if isinstance(result, WorkspaceFlushFailure):
+                    raise result.error
+
     async def transfer_file(
         self,
         direction: Literal["to_agent", "from_agent"],
@@ -1332,6 +1406,8 @@ class RunProjectWorkspace(Workspace):
         try:
             if self._project_mount is not None:
                 await self._project_mount.close()
+            if self._http_scratch:
+                await self._clear_http_scratch()
         finally:
             try:
                 if self.finish_environment_project_directory is not None:

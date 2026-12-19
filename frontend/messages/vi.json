@@ -16608,6 +16608,14 @@
       "needs": "Một tài khoản kết nối trong Cổng với các phạm vi sản phẩm cần thiết.",
       "never": "Đừng bao giờ đọc lời tường thuật của người khác; viết thư đòi hỏi phải được chấp nhận."
     },
+    "http_files": {
+      "name": "Tệp HTTP",
+      "does": "Tải tệp xuống môi trường cô lập của dự án đã chọn và gửi kết quả đã duyệt đến một địa chỉ HTTPS cố định.",
+      "example1": "Tải bản vẽ xuống để kiểm tra",
+      "example2": "Yêu cầu phê duyệt việc gửi tệp đã kiểm tra",
+      "needs": "Một dự án đã chọn có môi trường cô lập và thông tin xác thực HTTP trong kho bảo mật.",
+      "never": "Mỗi lần tải lên đều cần phê duyệt. Thông tin xác thực được giữ bên ngoài môi trường cô lập."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Sử dụng Google Drive thông qua một tài khoản kết nối.",
@@ -17553,6 +17561,20 @@
       "connection_ids": {
         "title": "Tài khoản tổ chức",
         "description": "Tổ chức có thể dùng khả năng này. Với nhiều tài khoản, tác nhân hỏi khi nào yêu cầu được mơ hồ."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Thư mục tải xuống",
+        "description": "URL HTTPS của thư mục, kết thúc bằng dấu gạch chéo. Chỉ có thể yêu cầu tệp trong thư mục này."
+      },
+      "upload_url": {
+        "title": "URL tải lên",
+        "description": "Địa chỉ HTTPS cố định nhận tệp ở định dạng multipart. Để trống để tắt tính năng tải lên."
+      },
+      "scheme": {
+        "title": "Kiểu ủy quyền",
+        "description": "Tiền tố của mã thông báo đã lưu trong thông tin xác thực HTTP."
       }
     },
     "google_drive": {

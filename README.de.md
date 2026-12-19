@@ -1,4 +1,4 @@
-<!-- source_sha: bc50e24ba45e -->
+<!-- source_sha: 8a09ea1e6e37 -->
 
 <div align="center">
 
@@ -81,7 +81,7 @@ Mit AgenticOS auf deinen eigenen Servern kann dein Team Agenten im Browser erste
 
 ### Dein Team und deine Agents in einem Live-Raum
 
-Ein Projekt gibt allen dieselben Dateien, Anweisungen und einen Computer für die Agents. Lade Kollegen ein und arbeitet wie ein Team: Du siehst, wer da ist, verfolgst die Antwort eines Agents live, während sie entsteht, und holst jeden Agent, jedes Werkzeug oder Dokument mit einem `@` dazu.
+Ein Projekt gibt allen dieselben Dateien, Anweisungen und einen Computer für die Agents. Mit [HTTP-Dateien](docs/reference/capabilities.de.md#http-files) laden Sie eine Datei direkt in die Projekt-Sandbox und senden ein geprüftes Ergebnis zurück. Lade Kollegen ein und arbeitet wie ein Team: Du siehst, wer da ist, verfolgst die Antwort eines Agents live, während sie entsteht, und holst jeden Agent, jedes Werkzeug oder Dokument mit einem `@` dazu.
 
 <a href="docs/assets/readme/highlight-projects.webp"><img src="docs/assets/readme/highlight-projects.webp" alt="Der Projektchat Aster renewal: Der Sales Desk hat die E-Mail mit Jons freigegebenem Preis geschrieben und wartet, bis eine Person den Versand über Gmail freigibt." width="100%"></a>
 

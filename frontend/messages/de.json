@@ -16241,6 +16241,14 @@
       "needs": "Ein in Vault verbundenes Konto mit den erforderlichen Produktberechtigungen.",
       "never": "Liest niemals das Konto einer anderen Person; Schreibzugriffe erfordern eine Genehmigung."
     },
+    "http_files": {
+      "name": "HTTP-Dateien",
+      "does": "Lädt Dateien in die Sandbox des ausgewählten Projekts und sendet genehmigte Ergebnisse an einen festen HTTPS-Endpunkt.",
+      "example1": "Eine Zeichnung zur Prüfung herunterladen",
+      "example2": "Die geprüfte Datei zur Genehmigung vorlegen",
+      "needs": "Ein ausgewähltes Projekt mit Sandbox und HTTP-Zugangsdaten aus dem Tresor.",
+      "never": "Jeder Upload erfordert eine Genehmigung. Die Zugangsdaten bleiben außerhalb der Sandbox."
+    },
     "google_drive": {
       "name": "Google Drive",
       "does": "Verwendet Google Drive über ein verbundenes Konto.",
@@ -17186,6 +17194,20 @@
       "connection_ids": {
         "title": "Organisationskonten",
         "description": "Die Organisationskonten, die diese Capability verwenden darf. Bei mehreren Konten fragt der Agent nach, wenn die Anfrage kein eindeutiges Konto nennt."
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Downloadordner",
+        "description": "HTTPS-URL des Ordners mit abschließendem Schrägstrich. Nur Dateien in diesem Ordner können angefordert werden."
+      },
+      "upload_url": {
+        "title": "Upload-URL",
+        "description": "Fester HTTPS-Endpunkt für den Upload einer Datei im Multipart-Format. Leer lassen, um Uploads zu deaktivieren."
+      },
+      "scheme": {
+        "title": "Autorisierungsschema",
+        "description": "Präfix für das Token in den HTTP-Zugangsdaten."
       }
     },
     "google_drive": {

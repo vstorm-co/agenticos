@@ -1,8 +1,8 @@
-import { Mail } from "lucide-react";
+import { FileUp, Mail } from "lucide-react";
 
 import { BrandIcon, type BrandName } from "@/components/icons/brand-icon";
 
-type IntegrationIllustration = BrandName | "mail";
+type IntegrationIllustration = BrandName | "mail" | "file";
 
 const PRODUCT_MARKS: Readonly<Record<string, IntegrationIllustration>> = {
   gmail: "gmail",
@@ -18,7 +18,7 @@ const PRODUCT_MARKS: Readonly<Record<string, IntegrationIllustration>> = {
   word: "word",
   teams: "microsoftteams",
   slack: "slack",
-  // IMAP is a protocol, so it has no product logo.
+  http_files: "file",
   imap_mail: "mail",
   odoo_contacts: "odoo",
   odoo_crm: "odoo",
@@ -43,6 +43,8 @@ export function IntegrationArt({ illustration }: { illustration: IntegrationIllu
       <rect x="68" y="19" width="57" height="63" rx="4" fill="#fff" />
       {illustration === "mail" ? (
         <Mail x="75" y="29" width="43" height="43" color="#475569" />
+      ) : illustration === "file" ? (
+        <FileUp x="75" y="29" width="43" height="43" color="#475569" />
       ) : (
         <BrandIcon name={illustration} x="75" y="29" width="43" height="43" />
       )}

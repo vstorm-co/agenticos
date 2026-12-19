@@ -16547,6 +16547,14 @@
       "does": "Acessa o Google Docs por meio de uma conta conectada.",
       "name": "Google Docs"
     },
+    "http_files": {
+      "name": "Arquivos HTTP",
+      "does": "Baixa arquivos para a sandbox do projeto selecionado e envia resultados aprovados para um endereço HTTPS fixo.",
+      "example1": "Baixe um desenho para revisão",
+      "example2": "Solicite aprovação para enviar o arquivo revisado",
+      "needs": "Um projeto selecionado com sandbox e uma credencial HTTP do cofre.",
+      "never": "Cada envio exige aprovação. A credencial fica fora da sandbox."
+    },
     "google_drive": {
       "example1": "Pesquisar informações na conta selecionada",
       "example2": "Preparar uma alteração e solicitar aprovação",
@@ -17528,6 +17536,20 @@
       "disabled_tools": {
         "description": "IDs estáveis das ferramentas que esta capability não deve oferecer.",
         "title": "Ferramentas desativadas"
+      }
+    },
+    "http_files": {
+      "download_folder": {
+        "title": "Pasta de download",
+        "description": "URL HTTPS da pasta com uma barra no final. Só é possível solicitar arquivos dessa pasta."
+      },
+      "upload_url": {
+        "title": "URL de envio",
+        "description": "Endereço HTTPS fixo que aceita um arquivo em formato multipart. Deixe em branco para desativar os envios."
+      },
+      "scheme": {
+        "title": "Esquema de autorização",
+        "description": "Prefixo do token armazenado na credencial HTTP."
       }
     },
     "google_drive": {
