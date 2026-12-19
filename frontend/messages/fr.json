@@ -13222,7 +13222,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Choisissez des champs simples ou un contrat JSON Schema. Chaque format enregistré est conservé tant que ce déclencheur reste ouvert ; seul le format sélectionné est enregistré dans le workflow.",
       "schemaHint": "Utilisez JSON Schema Draft 2020-12 pour les objets imbriqués, les tableaux et les références. Les entrées sont vérifiées avant le début d’un run.",
-      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée."
+      "schemaInvalid": "Saisissez un objet JSON. Cette modification n’a pas été enregistrée.",
+      "fromLink": "Valeur du lien du formulaire",
+      "fromLinkOptions": {
+        "never": "Ignorer le lien",
+        "prefill": "Préremplir à partir du lien",
+        "hidden": "Envoyer sans afficher le champ"
+      },
+      "fromLinkHint": "Ajoutez ?{name}=… à l’adresse du formulaire pour remplir ce champ."
     },
     "pickerHostLabel": "Hôte sandbox",
     "pickerHostDefault": "L’hôte par défaut de l’organisation",
@@ -22234,6 +22241,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24226,6 +24237,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24302,6 +24317,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },
@@ -24426,6 +24445,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "Ce que propose un choix"
+          },
+          "fields__items__from_link": {
+            "title": "Depuis le lien",
+            "description": "Remplir le champ à partir du paramètre du même nom dans le lien du formulaire"
           }
         }
       },

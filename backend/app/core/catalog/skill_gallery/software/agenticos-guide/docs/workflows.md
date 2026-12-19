@@ -1259,6 +1259,15 @@ and start nothing, a hidden box catches scripts, and each form takes at most
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` answers a minute. See
 [trigger.form](https://vstorm-co.github.io/agenticos/reference/workflow-nodes/#trigger-form).
 
+On a Form trigger, use **From the form's link** to read the query parameter with
+the field's name. **Filled in from the link** lets the visitor edit the value.
+**From the link, without a box** submits it without showing the field. A hidden
+field must be optional. The form omits invalid hidden values.
+
+For example, `/f/<link>?offer=review&utm_source=newsletter` passes an offer
+and a campaign tag. Anyone can edit a link. Treat these values like any other
+answer from a visitor.
+
 ### From GitHub { #from-github }
 
 A **GitHub** trigger starts the workflow when something happens in one repository:

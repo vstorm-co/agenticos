@@ -14754,7 +14754,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Wybierz proste pola lub kontrakt JSON Schema. Oba zapisane formaty są zachowane, dopóki ten wyzwalacz pozostaje otwarty; tylko wybrany format jest zapisywany w workflow.",
       "schemaHint": "Użyj JSON Schema 2020-12 dla zagnieżdżonych obiektów, tablic i referencji. Dane są sprawdzane przed rozpoczęciem runu.",
-      "schemaInvalid": "Wpisz obiekt JSON. Ta zmiana nie została zapisana."
+      "schemaInvalid": "Wpisz obiekt JSON. Ta zmiana nie została zapisana.",
+      "fromLink": "Wartość z linku do formularza",
+      "fromLinkOptions": {
+        "never": "Nie pobieraj z linku",
+        "prefill": "Wypełnij pole z linku",
+        "hidden": "Prześlij z linku bez pokazywania pola"
+      },
+      "fromLinkHint": "Aby wypełnić pole, dodaj ?{name}=… do adresu formularza."
     },
     "pickerHostLabel": "Host sandboxa",
     "pickerHostDefault": "Domyślny host organizacji",
@@ -23925,6 +23932,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -25917,6 +25928,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -25993,6 +26008,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },
@@ -26129,6 +26148,10 @@
           "fields__items__options": {
             "title": "Opcje",
             "description": "Co oferuje pole wyboru"
+          },
+          "fields__items__from_link": {
+            "title": "Z linku",
+            "description": "Czy wypełnić pole z parametru o tej samej nazwie w linku do formularza"
           }
         }
       },

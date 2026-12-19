@@ -13817,7 +13817,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Kies eenvoudige velden of een contract in JSON Schema. Elk opgeslagen formaat blijft bewaard zolang deze trigger open blijft; alleen het gekozen formaat wordt in de workflow opgeslagen.",
       "schemaHint": "Gebruik JSON Schema Draft 2020-12 voor geneste objecten, arrays en verwijzingen. Invoer wordt gecontroleerd voordat een run start.",
-      "schemaInvalid": "Vul een JSON-object in. Deze bewerking is niet opgeslagen."
+      "schemaInvalid": "Vul een JSON-object in. Deze bewerking is niet opgeslagen.",
+      "fromLink": "Waarde uit de formulierlink",
+      "fromLinkOptions": {
+        "never": "Link negeren",
+        "prefill": "Vooraf invullen via de link",
+        "hidden": "Via de link zonder zichtbaar veld"
+      },
+      "fromLinkHint": "Voeg ?{name}=… toe aan het formulieradres om dit veld in te vullen."
     },
     "pickerHostLabel": "Sandboxhost",
     "pickerHostDefault": "De standaardhost van de organisatie",
@@ -24019,6 +24026,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -26011,6 +26022,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -26087,6 +26102,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },
@@ -26211,6 +26230,10 @@
           "fields__items__options": {
             "title": "Opties",
             "description": "Wat een keuze aanbiedt"
+          },
+          "fields__items__from_link": {
+            "title": "Uit de link",
+            "description": "Of de parameter met dezelfde naam in de formulierlink dit veld invult"
           }
         }
       },

@@ -13893,7 +13893,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Chọn trường đơn giản hoặc hợp đồng JSON Schema. Mỗi định dạng đã lưu được giữ trong khi trình kích hoạt này còn mở; chỉ định dạng được chọn mới được lưu vào quy trình.",
       "schemaHint": "Dùng JSON Schema Draft 2020-12 cho đối tượng lồng nhau, mảng và tham chiếu. Đầu vào được kiểm tra trước khi run bắt đầu.",
-      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu."
+      "schemaInvalid": "Hãy nhập một đối tượng JSON. Chỉnh sửa này chưa được lưu.",
+      "fromLink": "Giá trị từ liên kết biểu mẫu",
+      "fromLinkOptions": {
+        "never": "Bỏ qua liên kết",
+        "prefill": "Điền sẵn từ liên kết",
+        "hidden": "Gửi từ liên kết và ẩn trường"
+      },
+      "fromLinkHint": "Thêm ?{name}=… vào địa chỉ biểu mẫu để điền trường này."
     },
     "pickerHostLabel": "Máy chủ sandbox",
     "pickerHostDefault": "Máy chủ mặc định của tổ chức",
@@ -24055,6 +24062,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26047,6 +26058,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26123,6 +26138,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },
@@ -26247,6 +26266,10 @@
           "fields__items__options": {
             "title": "Tuỳ chọn",
             "description": "Những gì một lựa chọn cung cấp"
+          },
+          "fields__items__from_link": {
+            "title": "Từ liên kết",
+            "description": "Có điền trường từ tham số cùng tên trong liên kết biểu mẫu hay không"
           }
         }
       },

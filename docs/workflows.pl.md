@@ -1,5 +1,5 @@
 ---
-source_sha: "c48c56393183"
+source_sha: "42673610637c"
 ---
 
 # Workflows { #workflows }
@@ -1296,6 +1296,15 @@ było; wstrzymanie wyzwalacza zamyka stronę. Odpowiedzi, które nie pasują, s�
 wskazane na stronie i niczego nie uruchamiają, ukryte pole łapie skrypty, a każdy
 formularz przyjmuje najwyżej `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` odpowiedzi na
 minutę. Zobacz [trigger.form](reference/workflow-nodes.md#trigger-form).
+
+W wyzwalaczu formularza opcja **Wartość z linku do formularza** odczytuje
+parametr adresu o nazwie pola. **Wypełnij pole z linku** pozwala odwiedzającemu
+zmienić wartość. **Prześlij z linku bez pokazywania pola** wysyła ją w tle.
+Ukryte pole musi być opcjonalne. Formularz pomija błędne wartości ukrytych pól.
+
+Przykładowy link `/f/<link>?offer=review&utm_source=newsletter` przekazuje
+ofertę i oznaczenie kampanii. Każdy może zmienić link, więc traktuj te dane
+jak inne odpowiedzi odwiedzającego.
 
 ### Z GitHuba { #from-github }
 

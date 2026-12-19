@@ -1,5 +1,5 @@
 ---
-source_sha: "c48c56393183"
+source_sha: "42673610637c"
 ---
 
 # Workflows { #workflows }
@@ -1336,6 +1336,16 @@ hubiera formulario; pausar el trigger cierra la página. Las respuestas que no e
 se señalan en la página y no inician nada, un campo oculto atrapa los scripts, y cada
 formulario admite como mucho `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` respuestas por
 minuto. Ver [trigger.form](reference/workflow-nodes.md#trigger-form).
+
+En el trigger Form, **From the form's link** lee el parámetro de la URL que
+tiene el nombre del campo. **Filled in from the link** permite que el visitante
+edite el valor. **From the link, without a box** lo envía sin mostrar el campo.
+Un campo oculto debe ser opcional. El formulario omite los valores ocultos
+que no son válidos.
+
+Por ejemplo, `/f/<link>?offer=review&utm_source=newsletter` pasa una oferta
+y una etiqueta de campaña. Cualquiera puede editar el enlace. Trata estos
+valores como las demás respuestas del visitante.
 
 ### Desde GitHub { #from-github }
 

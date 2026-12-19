@@ -1,5 +1,5 @@
 ---
-source_sha: "c48c56393183"
+source_sha: "42673610637c"
 ---
 
 # Workflows { #workflows }
@@ -1409,6 +1409,16 @@ Antworten, die nicht passen, werden auf der Seite benannt und starten nichts, ei
 verstecktes Feld fängt Skripte ab, und jedes Formular nimmt höchstens
 `RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE` Antworten pro Minute an. Siehe
 [trigger.form](reference/workflow-nodes.md#trigger-form).
+
+Beim Form-Trigger liest **Aus dem Link des Formulars** den gleichnamigen
+Parameter der Adresse. Mit **Aus dem Link vorausgefüllt** kann der Besucher
+den Wert ändern. **Aus dem Link, ohne Feld** sendet ihn ohne sichtbares Feld.
+Ein ausgeblendetes Feld muss optional sein. Ungültige Werte solcher Felder
+lässt das Formular weg.
+
+Der Link `/f/<link>?offer=review&utm_source=newsletter` übergibt zum Beispiel
+ein Angebot und eine Kampagnenkennung. Jeder kann den Link bearbeiten.
+Behandeln Sie die Werte wie alle anderen Antworten eines Besuchers.
 
 ### Von GitHub { #from-github }
 
