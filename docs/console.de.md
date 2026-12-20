@@ -1,5 +1,5 @@
 ---
-source_sha: "27734ec467ec"
+source_sha: "351c3b33ccdb"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1405,9 +1405,11 @@ Jede Nachricht steht links unter dem Namen ihres Verfassers und der Uhrzeit, auc
 
 Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
 
-Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet. Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
+Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet.
 
-Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Nur die Person, die den Agenten gefragt hat, kann den Aufruf eines Plattformwerkzeugs freigeben. Andere MCP-Aufrufe erfordern eine Person mit Freigaberecht. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
+Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Das gilt auch jedes Mal, wenn der Agent oder ein Unteragent eine angebundene Sammlung durchsucht oder ein Bild aus einem Dokument öffnet. Eine pauschale Freigabe reicht dafür nicht aus. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
+
+Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Nur die Person, die den Agenten gefragt hat, kann den Aufruf eines Plattformwerkzeugs freigeben. Für andere MCP-Aufrufe und Lesezugriffe auf Sammlungen ist ein Mitglied des Raums mit Freigaberecht erforderlich. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
 
 Nur aktuelle Raummitglieder sehen den Aufruf und können darüber entscheiden. Das gilt auch für die Freigabeliste und ihren CSV-Export. Wer Freigaben erteilen darf, dem Raum aber nicht angehört, kann den Aufruf nicht freigeben.
 

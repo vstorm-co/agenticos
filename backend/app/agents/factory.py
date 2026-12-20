@@ -282,6 +282,7 @@ def build_agent(
     group_limits: Sequence[SpendLimit] = (),
     request_approval: ApprovalCallback | None = None,
     gate_every_tool: bool = False,
+    in_room: bool = False,
     may_see_hidden_calls: bool = True,
     routine_action_check: RoutineToolCheck | None = None,
     shared_budget: BudgetGuard | None = None,
@@ -318,6 +319,8 @@ def build_agent(
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         conversation_project_id: The project of the admitted chat, for project-scoped tasks.
+        in_room: Everyone in the room can read the reply. Ask before each search
+            or picture read from a bound collection, including on delegated runs.
         gate_every_tool: Ask about every tool the agent can reach, not only the
             ones the spec gated - `ApprovalMode.ASK_ALL` on a chat session
             (#925). It needs no permission unless it would put a private tool
@@ -508,7 +511,16 @@ def build_agent(
     # Which tools a human must approve before they act. Computed here, while the
     # registry metadata and the spec's overrides are both in hand, so a surface
     # never has to re-derive it from two sources.
-    approval_required = approval_required_tools(spec)
+    # A member without access to the agent can still influence its next
+    # question in a room. Resolve renames here so scripts and direct calls
+    # both require a fresh decision before reading a collection.
+    room_reads = frozenset(
+        tool.name
+        for binding in spec.capabilities
+        if in_room and binding.enabled and binding.id == "knowledge"
+        for tool in capability_def(binding.id).effective_tools(binding.tool_overrides)
+    )
+    approval_required = approval_required_tools(spec) | room_reads
     # The call this agent answers to, as a realtime session or as text working for one.
     call = voice or answering_call
     authority = None if call is None else call.tool_authority
@@ -605,7 +617,7 @@ def build_agent(
     gate = ApprovalGate(
         routine_policy=routine_policy,
         required_tool_names=approval_required,
-        always_asking_tool_names=always_asking_tools(spec),
+        always_asking_tool_names=always_asking_tools(spec) | room_reads,
         always_asking_checks=always_asking_checks(spec),
         gate_every_tool=gate_every_tool,
         describers=approval_describers(spec),

@@ -58,6 +58,7 @@ def upgrade() -> None:
         "spec_proposal_batches",
         "skill_proposals",
         "context_proposals",
+        "improvement_search_variants",
     ):
         op.add_column(
             table,
@@ -136,6 +137,7 @@ def downgrade() -> None:
     op.drop_column("agent_runs", "room_prompt_id")
     op.drop_column("dataset_cases", "from_room")
     op.drop_column("dataset_cases", "generated_room_ids")
+    op.drop_column("improvement_search_variants", "source_room_ids")
     op.drop_column("context_proposals", "source_room_ids")
     op.drop_column("skill_proposals", "source_room_ids")
     op.drop_column("spec_proposal_batches", "source_room_ids")

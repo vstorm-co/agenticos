@@ -60,6 +60,7 @@ from app.agents.ask_user import park_the_question
 from app.agents.audience import RunAudience, for_no_person, run_impersonated
 from app.agents.capabilities.approval import (
     ApprovalGranted,
+    ApprovalMode,
     ApprovalRejected,
 )
 from app.agents.capabilities.browser_use import BROWSER_STEP_MODEL_RESOURCE
@@ -1396,6 +1397,10 @@ class TestPrepare:
         )
         with (
             patch.object(ConversationService, "get_conversation", new=AsyncMock()) as access,
+            patch(
+                "app.services.agent_runner.organization_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(chat_may_waive_approvals=True)),
+            ),
             patch.object(
                 service.registry,
                 "get_runnable_spec",
@@ -1460,6 +1465,7 @@ class TestPrepare:
                 surface=RunSurface.WEB,
                 conversation_id=room_id,
                 acts_for_sender=True,
+                approval_mode=ApprovalMode.APPROVE_EVERYTHING,
                 request_computer_access=AsyncMock(),
             )
             assert access.await_count == 2
@@ -1471,6 +1477,8 @@ class TestPrepare:
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert toolsets.await_args.kwargs["quotes_others"] is True
         assert toolsets.await_args.kwargs["in_room"] is True
+        assert built.call_args.kwargs["in_room"] is True
+        assert built.call_args.kwargs["request_approval"].full_chat_consent is None
         audience = built.call_args.kwargs["audience"]
         assert audience.room_key == f"room:web:{room_id}"
         assert not audience.private
@@ -6537,7 +6545,7 @@ class TestResume:
                 new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
             ) as toolsets,
         ):
-            await self._resumed(
+            build = await self._resumed(
                 paused_state={
                     "messages": [],
                     "tool_call_ids": {},
@@ -6550,6 +6558,7 @@ class TestResume:
         assert access.await_args.args == (conversation_id,)
         assert access.await_args.kwargs["user_id"] == self.resumed_run.user_id
         assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
+        assert build.call_args.kwargs["in_room"] is True
         assert room.await_args.args[1] == conversation_id
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert toolsets.await_args.kwargs["quotes_others"] is True

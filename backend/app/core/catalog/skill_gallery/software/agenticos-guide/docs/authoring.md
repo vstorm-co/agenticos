@@ -33,6 +33,8 @@ In Agent Builder, **Build** contains the configuration and **Test** opens the in
 
 An assistant can draw on several [rooms](https://vstorm-co.github.io/agenticos/console/#rooms) in one request. To read a stored report or decide on a suggestion, you need to belong to every room it used, including rooms the suggestion does not quote. This also applies to skills and context files. Leaving a room removes access to these results.
 
+If a search uses training examples from a room, the same rule covers the variants it generates, their explanations and any edits you select. People outside the room can still see scores and progress.
+
 What the assistant reads is gathered for it, from the last 30
 days of the agent's runs:
 

@@ -36,6 +36,7 @@ from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import HunkKind, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRun
@@ -58,6 +59,7 @@ from app.schemas.improvement import (
     SearchChoice,
     SearchOptions,
 )
+from app.schemas.room import RoomCreate
 from app.schemas.skill import SkillUpdate
 from app.schemas.skill_improvement import (
     SkillContinuationConsent,
@@ -72,6 +74,7 @@ from app.services.dataset import DatasetService
 from app.services.eval_run import EvalRunService
 from app.services.improvement_data import input_hash
 from app.services.improvement_search import MAX_PROPOSAL_ATTEMPTS, ImprovementSearchService
+from app.services.room import RoomService
 from app.services.scoring import ScoringService
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_check import SkillCheckService
@@ -849,6 +852,39 @@ class TestChoosingAVariant:
             await service.choose_variant(
                 line.ctx, line.skill.id, run.id, SearchChoice(variant_id=uuid.uuid4())
             )
+
+    async def test_room_membership_is_required_for_skill_variants_and_adopted_edits(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        line, run = await self._at_changes(db, monkeypatch)
+        service = SkillImprovementService(db)
+        ctx, skill_id = line.ctx, line.skill.id
+        found = (await service.read(ctx, skill_id, run.id)).iterations[0].variant_search
+        assert found is not None and found.top
+        variant = await db.get(ImprovementSearchVariant, found.top[1].id)
+        assert variant is not None
+        room = await RoomService(db).create(ctx, RoomCreate(name="Cases", visibility="private"))
+        variant.source_room_ids = [room.id]
+        await db.flush()
+        await service.choose_variant(ctx, skill_id, run.id, SearchChoice(variant_id=variant.id))
+        await service.advance(run.id, ctx.organization_id)
+        batch = await db.get(SpecProposalBatch, (await _attempt(db, run)).batch_id)
+        assert batch is not None and batch.source_room_ids == [room.id]
+        assert await service.changes(ctx, skill_id, run.id)
+
+        membership = await db.get(ConversationMember, (room.id, ctx.user_id))
+        assert membership is not None
+        await db.delete(membership)
+        await db.flush()
+        hidden = await service.read(ctx, skill_id, run.id)
+        attempt = hidden.iterations[0]
+        assert hidden.text_hidden and attempt.text_hidden
+        assert attempt.variant_search is not None and attempt.variant_search.top == []
+        with pytest.raises(NotFoundError):
+            await service.choose_variant(ctx, skill_id, run.id, SearchChoice(variant_id=variant.id))
+
+        with pytest.raises(AuthorizationError):
+            await service.changes(ctx, skill_id, run.id)
 
     async def test_who_may_choose_and_read_the_variants(self, db, monkeypatch):
         line, run = await self._at_changes(db, monkeypatch)

@@ -115,7 +115,7 @@ def _seeing_model(seen: list[ToolDefinition]) -> FunctionModel:
     return FunctionModel(respond)
 
 
-def _calling_model(tool_name: str) -> FunctionModel:
+def _calling_model(tool_name: str, args: dict[str, str] | None = None) -> FunctionModel:
     """A model that calls one named tool once, then answers.
 
     It has to be able to finish: if the gate were to let the call through, an
@@ -128,7 +128,7 @@ def _calling_model(tool_name: str) -> FunctionModel:
         if answered:
             return ModelResponse(parts=[TextPart("done")])
         return ModelResponse(
-            parts=[ToolCallPart(tool_name=tool_name, args={}, tool_call_id="call-1")]
+            parts=[ToolCallPart(tool_name=tool_name, args=args or {}, tool_call_id="call-1")]
         )
 
     return FunctionModel(respond)
@@ -258,6 +258,51 @@ class TestWhatTheModelSees:
         assert (
             ToolOverrides(wrapped=_NoTools(id="no_tools"), names={"a": "b"}).get_toolset() is None
         )
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("tool_id", "args"),
+    [("search_documents", {"query": "Refund policy"}), ("view_picture", {"picture_id": "p1"})],
+)
+async def test_room_knowledge_reads_park_even_when_renamed_and_preapproved(
+    tool_id: str, args: dict[str, str]
+) -> None:
+    name = "read_policy"
+    spec = AgentSpec(
+        name="Refunds",
+        capabilities=[{"id": "knowledge", "tool_overrides": {tool_id: {"name": name}}}],
+    )
+    channel = ApprovalChannel(
+        organization_id=uuid.uuid4(),
+        agent_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        standing_consent_by=uuid.uuid4(),
+    )
+    resources = {"kb_collection_names": ["kb_1"]}
+    built = build_agent(
+        spec,
+        _model_spec(),
+        organization_id=channel.organization_id,
+        run_id=channel.run_id,
+        request_approval=channel,
+        resources=resources,
+        in_room=True,
+    )
+    assert name in built.approval_required_tools
+    with built.agent.override(model=_calling_model(name, args)):
+        result = await built.agent.run("go", deps=built.deps)
+    assert isinstance(result.output, DeferredToolRequests)
+    [pending] = channel.requested
+    assert pending.capability_tool_id == tool_id and pending.tool_name == name
+    assert pending.always_asks and not pending.standing
+    assert channel.parked
+
+    private = build_agent(
+        spec, _model_spec(), organization_id=channel.organization_id, resources=resources
+    )
+    assert name not in private.approval_required_tools
 
 
 class TestARenamedToolIsStillGated:

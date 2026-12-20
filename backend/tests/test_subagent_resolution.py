@@ -1041,7 +1041,7 @@ class TestAPublishedDelegate:
             f"{RUNNER}.build_toolsets_for_agent",
             new=AsyncMock(return_value=ResolvedMcpToolsets([], [])),
         ) as toolsets:
-            await _prepare(
+            prepared = await _prepare(
                 spec,
                 versions={pinned.id: pinned},
                 surface=RunSurface.WEB,
@@ -1050,6 +1050,7 @@ class TestAPublishedDelegate:
                 was_in_room=shared and quotes_others,
             )
 
+        assert prepared.built("linear-bot")["in_room"] is (shared and quotes_others)
         parent, delegate = toolsets.await_args_list
         terms = ("with_the_person", "read_alone", "quotes_others")
         assert {k: delegate.kwargs[k] for k in terms} == {k: parent.kwargs[k] for k in terms}

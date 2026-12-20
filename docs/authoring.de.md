@@ -1,5 +1,5 @@
 ---
-source_sha: "bcc33d74477a"
+source_sha: "1554b77360ee"
 title: "Authoring-Assistent"
 description: "Der Authoring-Assistent liest, was Leute negativ bewertet haben und wie Runs endeten, und schlägt Änderungen an Anweisungen, Tools, Konfiguration, Skills und Context-Dateien eines Agents vor. Über jede entscheidet ein Mensch."
 ---
@@ -33,6 +33,8 @@ Im Agent Builder enthält **Bauen** die Konfiguration und **Test** öffnet das i
 ## Was er liest { #what-it-reads }
 
 Der Assistent kann für eine Anfrage mehrere [Räume](console.md#rooms) nutzen. Um einen gespeicherten Bericht zu lesen oder über einen Vorschlag zu entscheiden, musst du weiterhin allen verwendeten Räumen angehören, auch denen, aus denen der Vorschlag nichts zitiert. Das gilt auch für Skills und Kontextdateien. Wenn du einen Raum verlässt, verlierst du den Zugriff auf diese Ergebnisse.
+
+Wenn eine Suche Trainingsbeispiele aus einem Raum verwendet, gilt dieselbe Regel für die erzeugten Varianten, ihre Begründungen und die ausgewählten Änderungen. Personen außerhalb des Raums sehen weiterhin die Bewertungen und den Fortschritt.
 
 Was der Assistent liest, wird für ihn zusammengestellt, aus
 den Runs des Agents der letzten 30 Tage:

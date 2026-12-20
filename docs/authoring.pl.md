@@ -1,5 +1,5 @@
 ---
-source_sha: "bcc33d74477a"
+source_sha: "1554b77360ee"
 title: "Asystent tworzenia"
 description: "Asystent tworzenia czyta, co ludzie ocenili negatywnie i jak kończyły się runy, i sugeruje zmiany w instrukcjach agenta, jego narzędziach, konfiguracji, skillach i plikach kontekstowych. O każdej decyduje człowiek."
 ---
@@ -33,6 +33,8 @@ W Agent Builderze **Budowa** zawiera konfigurację, a **Test** otwiera interakty
 ## Co czyta { #what-it-reads }
 
 Asystent może w jednym żądaniu korzystać z kilku [pokoi](console.md#rooms). Żeby przeczytać zapisany raport lub zdecydować o sugestii, musisz należeć do wszystkich pokoi, z których korzystał, także tych, których nie cytuje. Dotyczy to również umiejętności i plików kontekstu. Po wyjściu z pokoju tracisz dostęp do tych wyników.
+
+Jeśli wyszukiwanie wykorzystuje przykłady treningowe z pokoju, ta sama zasada obejmuje wygenerowane warianty, ich uzasadnienia i wybrane zmiany. Osoby spoza pokoju nadal widzą oceny i postęp wyszukiwania.
 
 To, co asystent czyta, jest dla niego zebrane z runów agenta z
 ostatnich 30 dni:

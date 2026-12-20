@@ -106,6 +106,7 @@ from app.services.improvement_states import SEARCH_CHOICES
 from app.services.message_history import HistoryMessage, build_message_history
 from app.services.model_outputs import model_outputs
 from app.services.model_profile import ModelProfileService
+from app.services.room import hidden_room_sources
 from app.services.scorers import CaseView, ScoredAnswer, every_call_kept, scored_calls
 from app.services.scoring import ScoringService, case_view
 from app.services.system_agent_runner import SystemAgentRunner
@@ -292,6 +293,14 @@ def search_cost(progress: SearchProgress, *, spent: Decimal) -> Decimal:
     return max(Decimal(0), spent - Decimal(progress["spent_before_usd"]))
 
 
+async def may_read_variants(
+    db: AsyncSession, ctx: AuthContext, variants: Sequence[ImprovementSearchVariant]
+) -> bool:
+    """Check all prompt sources against current membership before showing a search's text."""
+    rooms = {room for variant in variants for room in variant.source_room_ids or ()}
+    return not await hidden_room_sources(db, ctx, rooms or None)
+
+
 def winner(
     variants: Sequence[ImprovementSearchVariant], seed_score: float | None
 ) -> list[ImprovementSearchVariant]:
@@ -333,6 +342,7 @@ class _Score:
     agent_id: UUID
     iteration_id: UUID
     variant_id: UUID
+    source_room_ids: tuple[UUID | None, ...]
     candidate: Candidate
     session_ref: UUID | None
     questions: list[_Question]
@@ -497,6 +507,7 @@ class ImprovementSearchService:
                 "current instructions. Not yet checked on the held-out questions."
             ),
             evidence_conversation_ids=[],
+            source_room_ids=variant.source_room_ids,
             improvement_run_id=run.id,
         )
         await authoring_repo.add_hunks(
@@ -522,7 +533,12 @@ class ImprovementSearchService:
         return batch.id
 
     async def read(
-        self, run: ImprovementRun, iteration: ImprovementIteration, *, variants_text: bool
+        self,
+        ctx: AuthContext,
+        run: ImprovementRun,
+        iteration: ImprovementIteration,
+        *,
+        variants_text: bool,
     ) -> VariantSearchRead:
         """The search's progress; its best variants only with `variants_text`.
 
@@ -536,13 +552,11 @@ class ImprovementSearchService:
             self.db, organization_id=run.organization_id, iteration_id=iteration.id
         )
         spent = await improvement_repo.spent(self.db, run.id, organization_id=run.organization_id)
+        offered = winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
         return VariantSearchRead(
             **progress_read(progress, variants, spent=spent).model_dump(),
-            top=[
-                SearchVariantRead.model_validate(v)
-                for v in winner(variants, progress.get("seed_score"))[:SEARCH_CHOICES]
-            ]
-            if variants_text
+            top=[SearchVariantRead.model_validate(v) for v in offered]
+            if variants_text and await may_read_variants(self.db, ctx, offered)
             else [],
         )
 
@@ -817,6 +831,7 @@ class SearchSubject[
         *,
         generation: int,
         variants: Sequence[tuple[UUID | None, str, str, str]],
+        source_room_ids: tuple[UUID | None, ...],
     ) -> None:
         iteration_id, skill_iteration_id = self.owner(attempt)
         await improvement_repo.add_variants(
@@ -826,6 +841,7 @@ class SearchSubject[
             skill_iteration_id=skill_iteration_id,
             generation=generation,
             variants=variants,
+            source_room_ids=source_room_ids,
         )
 
 
@@ -1066,6 +1082,7 @@ class SearchLoop[
             agent_id=answerer.agent_id,
             iteration_id=attempt.id,
             variant_id=variant.id,
+            source_room_ids=tuple(variant.source_room_ids or ()),
             candidate=candidate,
             session_ref=self.subject.session_ref(run),
             questions=questions,
@@ -1241,7 +1258,9 @@ class SearchLoop[
                     message_history=build_message_history(question.history),
                     isolation=RunIsolation(
                         improvement_run_id=unit.session_ref,
-                        source_room_ids=question.view.source_room_ids,
+                        source_room_ids=tuple(
+                            dict.fromkeys((*unit.source_room_ids, *question.view.source_room_ids))
+                        ),
                     ),
                     candidate=unit.candidate,
                     tool_calls=calls,
@@ -1481,6 +1500,7 @@ class SearchLoop[
                 db,
                 attempt,
                 generation=unit.generation,
+                source_room_ids=unit.source_room_ids,
                 variants=[
                     (parent, v.instructions, variant_hash(v.instructions), v.rationale)
                     for v in kept
@@ -1676,6 +1696,8 @@ async def improver_prompt(
     blocks = []
     source_rooms: list[UUID | None] = []
     for number, parent in enumerate(parents, start=1):
+        # Every parent is in the prompt, even when no new failure is shown for it.
+        source_rooms.extend(parent.source_room_ids or ())
         shown = [
             (cases[UUID(failure["case_id"])], failure["failed"])
             for failure in parent.failures

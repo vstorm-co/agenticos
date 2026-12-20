@@ -161,10 +161,12 @@ from app.services.improvement_search import (
     MAX_VARIANT_CHARS,
     MIN_TRAIN_QUESTIONS,
     check_grading_model,
+    may_read_variants,
     search_settings,
 )
 from app.services.improvement_skills import SkillSeed
 from app.services.monetary import MonetaryService
+from app.services.room import hidden_room_sources
 from app.services.skill_agents import SkillAgentService
 from app.services.skill_catch_up import MergeSides, SkillCatchUpService
 from app.services.skill_check import SkillCheckService, result_hash
@@ -2186,7 +2188,11 @@ class SkillImprovementService:
             )
         offered = (await self.search.winners(run, iteration))[: rules.SEARCH_CHOICES]
         variant = next((item for item in offered if item.id == data.variant_id), None)
-        if variant is None or variant.status != SearchVariantStatus.SCORED:
+        if (
+            variant is None
+            or variant.status != SearchVariantStatus.SCORED
+            or not await may_read_variants(self.db, ctx, offered)
+        ):
             raise NotFoundError(
                 message="That variant is not one of the search's best",
                 details={"variant_id": data.variant_id},
@@ -2331,6 +2337,13 @@ class SkillImprovementService:
                 "dataset you may not run, so you may not see, check or apply it",
                 details={"permissions": [Perm.AGENTS_RUN.value, Perm.DATASETS_RUN.value]},
             )
+
+        if iteration.batch_id is not None:
+            batch = await authoring_repo.get_batch(
+                self.db, iteration.batch_id, organization_id=ctx.organization_id
+            )
+            if batch is None or await hidden_room_sources(self.db, ctx, batch.source_room_ids):
+                raise AuthorizationError(message="This attempt requires access to its source rooms")
 
     async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
         conversations = await self._evidence_conversations(iteration)
@@ -2968,12 +2981,16 @@ class SkillImprovementService:
             if row.search is not None
         ]
         for attempt, row in searched:
-            readable = await may_read_text(self.db, ctx, line.skill, source_of(row.search))
+            attempt.variant_search, readable = await self.search.read(
+                ctx,
+                run,
+                row,
+                variants_text=await may_read_text(self.db, ctx, line.skill, source_of(row.search)),
+            )
             attempt.text_hidden = not readable
             # What a person may do next acts on the current attempt alone.
             if row.number == run.iteration:
                 result.text_hidden = not readable
-            attempt.variant_search = await self.search.read(ctx, run, row, variants_text=readable)
         result.spent_usd = await skill_improvement_repo.spent(
             self.db, run.id, organization_id=ctx.organization_id
         )

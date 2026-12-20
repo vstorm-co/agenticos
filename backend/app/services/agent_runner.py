@@ -4193,6 +4193,7 @@ def _delegate_builder(
             # ask, so the gate reaches the same queue rather than refusing
             # because a delegation has no channel of its own.
             request_approval=delegation.approvals,
+            in_room=delegation.run.was_in_room is True,
             # The run's guard, so this delegate checks and records against the
             # one ledger the parent's caps are measured on. Without it a
             # delegate meters nothing the parent can see, and the parent's cap
@@ -6739,7 +6740,11 @@ class AgentRunnerService:
                 and run.conversation_id is not None
                 else None
             ),
-            full_chat_consent=ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING else None,
+            # A blanket waiver in a private chat cannot authorize reads
+            # whose results the agent will share with other room members.
+            full_chat_consent=(
+                ctx if approval_mode is ApprovalMode.APPROVE_EVERYTHING and not in_room else None
+            ),
             # Only ever set by a checked `APPROVE_ALL` - `_allowed_approval_mode`
             # has already refused a caller who may not waive, an organization that
             # does not allow it, and every surface but the web chat.
@@ -7004,6 +7009,7 @@ class AgentRunnerService:
                     extra_toolsets=[*(extra_toolsets or []), *spec_toolsets],
                     request_approval=channel,
                     gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+                    in_room=in_room,
                     may_see_hidden_calls=may_see_hidden_calls,
                     shared_budget=run_budget.guard,
                     answering_call=call,
@@ -7216,6 +7222,7 @@ class AgentRunnerService:
             request_approval=None if organization_mcp_only else channel,
             routine_action_check=None if routine is None else routine.action_policy,
             gate_every_tool=approval_mode is ApprovalMode.ASK_ALL,
+            in_room=in_room,
             may_see_hidden_calls=may_see_hidden_calls,
             # Both from one read of the conversation (see
             # `_recorded_conversation_state`): the request overhead, without which

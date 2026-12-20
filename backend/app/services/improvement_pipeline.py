@@ -174,6 +174,7 @@ from app.services.improvement_search import (
     MIN_TRAIN_QUESTIONS,
     ImprovementSearchService,
     check_grading_model,
+    may_read_variants,
     search_settings,
 )
 from app.services.improvement_skills import ImprovementSkillService, SkillSeed
@@ -1313,7 +1314,9 @@ class ImprovementPipelineService:
             search = ImprovementSearchService(self.db)
             variants_text = await self._may_see_variants(ctx, run)
             for attempt, row in searched:
-                attempt.variant_search = await search.read(run, row, variants_text=variants_text)
+                attempt.variant_search = await search.read(
+                    ctx, run, row, variants_text=variants_text
+                )
         await self._redact_criteria(ctx, run, result.iterations)
         for attempt in result.iterations:
             detail = attempt.verdict_detail or {}
@@ -3262,7 +3265,11 @@ class ImprovementPipelineService:
         search = ImprovementSearchService(self.db)
         offered = (await search.winners(run, iteration))[: rules.SEARCH_CHOICES]
         variant = next((item for item in offered if item.id == data.variant_id), None)
-        if variant is None or variant.status != SearchVariantStatus.SCORED:
+        if (
+            variant is None
+            or variant.status != SearchVariantStatus.SCORED
+            or not await may_read_variants(self.db, ctx, offered)
+        ):
             raise NotFoundError(
                 message="That variant is not one of the search's best",
                 details={"variant_id": data.variant_id},
