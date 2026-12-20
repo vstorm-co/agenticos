@@ -98,6 +98,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Give members and public links separate attachment download limits of
+  512 MiB per organization per minute. A stopped download releases the
+  unused part of its reservation.
 - Keep attachments when using a published App as a template or saving a
   private copy after an edit conflict. The new App stores its own files.
 - Stream App attachments in chunks so seeking in a video reads only the

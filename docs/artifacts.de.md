@@ -1,5 +1,5 @@
 ---
-source_sha: "ff8e99531196"
+source_sha: "cd572ea784d0"
 ---
 
 # Apps { #artifacts }
@@ -121,9 +121,12 @@ Für alle Apps einer Organisation zusammen gelten höchstens 5 GiB und 10.000 Da
 Pro Minute sind sechs Upload-Anfragen pro Mitglied und dreißig pro Organisation möglich.
 PDF-Vorschaubilder zählen zum belegten Speicherplatz.
 
-Der Server sendet Anhänge in Blöcken. Jede Organisation kann bis zu 1 GiB
-pro Minute herunterladen. Bei einem Teilabruf zählt nur der angeforderte
-Bereich, auch bei vorzeitigem Abbruch. Jeder API-Prozess bedient bis zu 16
+Für Anhänge gelten je Organisation zwei getrennte Downloadlimits pro Minute.
+Mitglieder können 512 MiB herunterladen. Für öffentliche Links stehen weitere
+512 MiB bereit. Der Server reserviert zunächst den angeforderten Bereich.
+Bei einem Abbruch gibt er den ungenutzten Anteil für dieselbe Gruppe und
+dieselbe Minute wieder frei.
+Jeder API-Prozess bedient bis zu 16
 Downloads gleichzeitig. Eine Organisation kann zehn Plätze belegen, ein
 Entwurfsbearbeiter oder ein signiertes Zugriffstoken sechs. Für öffentliche
 Links gelten höchstens zehn Plätze pro Prozess und acht pro Organisation.

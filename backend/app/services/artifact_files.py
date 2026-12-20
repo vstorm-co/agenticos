@@ -2,6 +2,7 @@
 
 import re
 from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -176,12 +177,20 @@ class Download:
     size: int
     public: bool
 
-    async def open_range(self, start: int, end: int) -> AsyncIterator[bytes]:
-        """Reserve the inclusive span before the response headers are sent."""
-        await rate_limit.reserve_artifact_bytes(self.key.organization_id, end - start + 1)
-        return self._chunks(start, end)
+    async def open_range(
+        self, start: int, end: int, *, scope: AsyncExitStack
+    ) -> AsyncIterator[bytes]:
+        """Reserve the span for the request, even if the body iterator never starts."""
+        transfer = await scope.enter_async_context(
+            rate_limit.artifact_transfer(
+                self.key.organization_id, end - start + 1, public=self.public
+            )
+        )
+        return self._chunks(start, end, transfer)
 
-    async def _chunks(self, start: int, end: int) -> AsyncIterator[bytes]:
+    async def _chunks(
+        self, start: int, end: int, transfer: rate_limit.ArtifactTransfer
+    ) -> AsyncIterator[bytes]:
         for offset in range(start, end + 1, CHUNK_BYTES):
             length = min(CHUNK_BYTES, end - offset + 1)
             # Do not keep a transaction or pooled connection while waiting on a reader.
@@ -190,6 +199,8 @@ class Download:
             if chunk is None or len(chunk) != length:
                 raise NotFoundError(message="App file no longer available", details={})
             yield chunk
+            # StreamingResponse resumes the iterator after ASGI send succeeds.
+            transfer.sent += len(chunk)
 
 
 async def read(

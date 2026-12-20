@@ -98,9 +98,11 @@ Across all Apps, one organization can store up to 5 GiB and 10,000 files.
 Upload requests are limited to six per member and thirty per organization per minute.
 PDF previews count toward the byte limits.
 
-App attachments stream in chunks. Each organization can download up to 1 GiB
-a minute. A range request counts only the requested bytes, even if the transfer
-stops early. Each API worker serves up to 16 simultaneous downloads. A single
+Each organization has two separate attachment download limits per minute.
+Members can download 512 MiB and public links can serve another 512 MiB.
+The server reserves the requested range up front. If a download stops early,
+it returns the unused part to the same limit for that minute.
+Each API worker serves up to 16 simultaneous downloads. A single
 organization can use 10 slots. A draft editor or a signed viewing token can
 use six. Public links share 10 slots across the worker and eight per organization.
 The API returns 429 with `Retry-After` when a limit is reached.

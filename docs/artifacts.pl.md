@@ -1,5 +1,5 @@
 ---
-source_sha: "ff8e99531196"
+source_sha: "cd572ea784d0"
 ---
 
 # Aplikacje { #artifacts }
@@ -115,9 +115,11 @@ mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z minia
 W ciągu minuty każdy użytkownik może wysłać do sześciu żądań przesłania pliku, a cała organizacja do trzydziestu.
 Miniatury PDF wliczają się do limitów miejsca.
 
-Serwer przesyła załączniki w częściach. Organizacja może pobrać do 1 GiB na
-minutę. Przy pobieraniu fragmentu pliku do limitu wlicza się cały żądany
-fragment, nawet po przerwaniu pobierania. Każdy proces API obsługuje do 16 pobrań
+Każda organizacja ma dwa osobne limity pobierania załączników na minutę.
+Członkowie mogą pobrać 512 MiB, a osoby korzystające z linków publicznych
+kolejne 512 MiB. Serwer rezerwuje żądany zakres danych. Po przerwaniu
+pobierania zwraca niewykorzystaną część do tej samej puli w tej samej minucie.
+Każdy proces API obsługuje do 16 pobrań
 jednocześnie. Jedna organizacja może zająć do 10 miejsc, a edytor szkicu lub
 użytkownicy jednego podpisanego tokenu do sześciu. Linki publiczne mogą zająć
 łącznie do 10 miejsc w procesie i do ośmiu w jednej organizacji. Po osiągnięciu

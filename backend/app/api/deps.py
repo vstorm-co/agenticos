@@ -14,7 +14,7 @@ is why every write in this API used to be acknowledged before it was durable
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import ExitStack
+from contextlib import AsyncExitStack
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -2293,13 +2293,13 @@ async def limit_artifact_content(token: str) -> None:
     )
 
 
-async def artifact_stream_scope() -> AsyncGenerator[ExitStack]:
-    """Release the authorized download slot after the final send or disconnect."""
-    with ExitStack() as scope:
+async def artifact_stream_scope() -> AsyncGenerator[AsyncExitStack]:
+    """Settle the download and release its slot after the final send or disconnect."""
+    async with AsyncExitStack() as scope:
         yield scope
 
 
-ArtifactStreamScope = Annotated[ExitStack, Depends(artifact_stream_scope, scope="request")]
+ArtifactStreamScope = Annotated[AsyncExitStack, Depends(artifact_stream_scope, scope="request")]
 
 
 async def limit_artifact_file(token: str) -> None:

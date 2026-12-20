@@ -1,5 +1,5 @@
 ---
-source_sha: "ff8e99531196"
+source_sha: "cd572ea784d0"
 ---
 
 # Aplicaciones { #artifacts }
@@ -116,9 +116,11 @@ En conjunto, las aplicaciones de una organización admiten hasta 5 GiB y 10 000 
 Se admiten seis solicitudes de subida por miembro y treinta por organización cada minuto.
 Las miniaturas de PDF cuentan para los límites de espacio.
 
-El servidor envía los adjuntos por bloques. Cada organización puede descargar
-hasta 1 GiB por minuto. En una solicitud parcial cuenta solo el intervalo
-solicitado, incluso si se interrumpe la descarga. Cada proceso de la API admite
+Cada organización tiene dos límites de descarga de adjuntos por minuto.
+Los miembros pueden descargar 512 MiB y los enlaces públicos disponen de
+otros 512 MiB. El servidor reserva el intervalo solicitado. Si se interrumpe
+la descarga, devuelve la parte sin usar a la misma cuota del mismo minuto.
+Cada proceso de la API admite
 hasta 16 descargas simultáneas. Una organización puede ocupar diez plazas.
 Cada persona que edita un borrador o cada token de visualización firmado puede
 ocupar seis. Los enlaces públicos comparten diez plazas por proceso y ocho

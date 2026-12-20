@@ -1,7 +1,7 @@
 """App file uploads, markup, sharing scope and byte-range delivery."""
 
-from collections.abc import Iterator
-from contextlib import ExitStack
+from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from datetime import timedelta
 from io import BytesIO, StringIO
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -42,8 +42,8 @@ pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture
-def streams() -> Iterator[ExitStack]:
-    with ExitStack() as stack:
+async def streams() -> AsyncIterator[AsyncExitStack]:
+    async with AsyncExitStack() as stack:
         yield stack
 
 
@@ -222,7 +222,9 @@ async def _body(response: Response, db: AsyncSession) -> bytes:
     return bytes(body)
 
 
-async def test_range_reads_only_the_requested_bytes_in_short_sessions(streams: ExitStack) -> None:
+async def test_range_reads_only_the_requested_bytes_in_short_sessions(
+    streams: AsyncExitStack,
+) -> None:
     db = MagicMock(spec=AsyncSession)
     page = Artifact(id=uuid4(), organization_id=uuid4())
     file_id = uuid4()
@@ -249,7 +251,7 @@ async def test_range_reads_only_the_requested_bytes_in_short_sessions(streams: E
     db.scalar.side_effect = [b"x" * files.CHUNK_BYTES, b"y"]
     with patch.object(files, "get_db_context") as context:
         context.return_value.__aenter__.return_value = db
-        stream = await download.open_range(1, files.CHUNK_BYTES + 1)
+        stream = await download.open_range(1, files.CHUNK_BYTES + 1, scope=streams)
         assert len(await anext(stream)) == files.CHUNK_BYTES
         context.return_value.__aexit__.assert_awaited_once()
         assert await anext(stream) == b"y"
@@ -261,7 +263,7 @@ async def test_range_reads_only_the_requested_bytes_in_short_sessions(streams: E
 @pytest.mark.parametrize("chunk", [None, b"x"])
 async def test_a_missing_or_truncated_cover_fails_instead_of_switching_to_the_file(
     chunk: bytes | None,
-    streams: ExitStack,
+    streams: AsyncExitStack,
 ) -> None:
     db = MagicMock(spec=AsyncSession)
     db.scalar.return_value = chunk
@@ -295,8 +297,8 @@ async def test_attachment_admission_lasts_until_disconnect_and_frees_the_slot() 
 
 
 @pytest.mark.security
-def test_public_streams_leave_capacity_for_other_organizations_and_members(
-    streams: ExitStack,
+async def test_public_streams_leave_capacity_for_other_organizations_and_members(
+    streams: AsyncExitStack,
 ) -> None:
     first, second, third = uuid4(), uuid4(), uuid4()
 
@@ -319,7 +321,7 @@ def test_public_streams_leave_capacity_for_other_organizations_and_members(
         hold(second, "editor", public=False)
     with pytest.raises(RateLimitError):
         hold(third, "editor", public=False)
-    streams.close()
+    await streams.aclose()
     for _ in range(6):
         hold(first, "editor", public=False)
     with pytest.raises(RateLimitError):
@@ -328,35 +330,97 @@ def test_public_streams_leave_capacity_for_other_organizations_and_members(
 
 
 @pytest.mark.security
-async def test_download_budget_counts_the_span_across_urls_and_redis_outages(
-    streams: ExitStack,
-) -> None:
+async def test_public_downloads_refund_unsent_bytes_and_cannot_block_members() -> None:
+    org = uuid4()
+    key = files.repo.FileKey(org, uuid4(), uuid4(), False)
+    file = files.Download(key, "clip.mp4", 6, public=True)
+    member = files.Download(key, "clip.mp4", 6, public=False)
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.side_effect = [b"abc", b"def", b"ghi"]
+    with (
+        patch.object(files, "CHUNK_BYTES", 3),
+        patch.object(rate_limit, "_redis", None),
+        patch.object(rate_limit, "ARTIFACT_BYTES_PER_AUDIENCE", 6),
+        patch.object(rate_limit, "_artifact_bytes", rate_limit.LocalWindows()),
+        patch.object(files, "get_db_context") as context,
+    ):
+        context.return_value.__aenter__.return_value = db
+        # The response headers can be sent without ever starting the body.
+        for _ in range(12):
+            async with AsyncExitStack() as stack:
+                await app_file_response(file, None, scope=stack, caller="public")
+        db.scalar.assert_not_awaited()
+        async with AsyncExitStack() as stack:
+            response = await app_file_response(file, None, scope=stack, caller="public")
+            assert isinstance(response, StreamingResponse)
+            with pytest.raises(RateLimitError):
+                await app_file_response(file, "bytes=0-0", scope=stack, caller="fresh URL")
+            await app_file_response(member, None, scope=stack, caller="member")
+            # Header and first chunk succeed. The next send sees a disconnect.
+            send = AsyncMock(side_effect=[None, None, OSError("disconnected")])
+            with pytest.raises(OSError):
+                await response.stream_response(send)
+        async with AsyncExitStack() as stack:
+            with pytest.raises(RateLimitError):
+                await app_file_response(file, "bytes=0-3", scope=stack, caller="public")
+            last = await app_file_response(file, "bytes=0-2", scope=stack, caller="public")
+            assert await _body(last, db) == b"ghi"
+        async with AsyncExitStack() as stack:
+            with pytest.raises(RateLimitError):
+                await app_file_response(file, "bytes=0-0", scope=stack, caller="public")
+            await app_file_response(member, None, scope=stack, caller="member")
+
+
+@pytest.mark.security
+async def test_download_reservations_follow_the_original_audience_across_redis_outages() -> None:
     redis = RedisClient()
     client = MagicMock()
     redis.client = client
-    pipeline = client.pipeline.return_value
-    pipeline.execute = AsyncMock(side_effect=[[4, True], [6, False]])
+    client.eval = AsyncMock(side_effect=[1, 0, 1, OSError(), TimeoutError()])
     org = uuid4()
     with (
         patch.object(rate_limit, "_redis", redis),
-        patch.object(rate_limit, "ARTIFACT_BYTES_PER_MINUTE", 5),
+        patch.object(rate_limit, "ARTIFACT_BYTES_PER_AUDIENCE", 5),
         patch.object(rate_limit, "_artifact_bytes", rate_limit.LocalWindows()),
     ):
-        file = files.Download(
-            files.repo.FileKey(org, uuid4(), uuid4(), False), "clip.mp4", 1000, public=True
-        )
-        await app_file_response(file, "bytes=10-13", scope=streams, caller="reader")
-        pipeline.incrby.assert_called_once_with(f"ratelimit:artifact_bytes:org:{org}", 4)
-        other = files.Download(
-            files.repo.FileKey(uuid4(), uuid4(), uuid4(), False), "other.mp4", 2, public=True
-        )
-        with pytest.raises(RateLimitError):
-            await app_file_response(other, None, scope=streams, caller="reader")
-        with patch.object(rate_limit, "_redis", None):
-            await rate_limit.reserve_artifact_bytes(org, 1)
+        async with rate_limit.artifact_transfer(org, 4, public=True) as transfer:
+            transfer.sent = 3
             with pytest.raises(RateLimitError):
-                await rate_limit.reserve_artifact_bytes(org, 1)
-            await rate_limit.reserve_artifact_bytes(uuid4(), 5)
+                async with rate_limit.artifact_transfer(org, 5, public=False):
+                    pytest.fail("Redis denied admission")
+        reserved, denied, settled = [call.args for call in client.eval.await_args_list]
+        assert reserved[1:3] == (1, f"ratelimit:artifact_bytes:org:{org}:public")
+        assert reserved[4:] == (4, 5, 60)
+        assert denied[2] == f"ratelimit:artifact_bytes:org:{org}:members"
+        assert settled[1:] == (1, reserved[2], reserved[3], 3)
+        async with rate_limit.artifact_transfer(org, 2, public=True) as transfer:
+            transfer.sent = 2
+        with patch.object(rate_limit, "_redis", None):
+            with pytest.raises(RateLimitError):
+                async with rate_limit.artifact_transfer(org, 1, public=True):
+                    pytest.fail("The local budget is exhausted")
+            async with rate_limit.artifact_transfer(org, 5, public=False):
+                pass
+            async with rate_limit.artifact_transfer(uuid4(), 5, public=True):
+                pass
+
+
+@pytest.mark.security
+async def test_late_disconnect_does_not_refund_the_next_minute() -> None:
+    now = 0.0
+    org = uuid4()
+    with (
+        patch.object(rate_limit, "_redis", None),
+        patch.object(rate_limit, "ARTIFACT_BYTES_PER_AUDIENCE", 5),
+        patch.object(rate_limit, "_artifact_bytes", rate_limit.LocalWindows(clock=lambda: now)),
+    ):
+        async with rate_limit.artifact_transfer(org, 5, public=True):
+            now = 61.0
+            async with rate_limit.artifact_transfer(org, 5, public=True) as current:
+                current.sent = 5
+        with pytest.raises(RateLimitError):
+            async with rate_limit.artifact_transfer(org, 1, public=True):
+                pytest.fail("The current window is full")
 
 
 def _upload(data: bytes, field: str = "file") -> Request:
@@ -436,7 +500,7 @@ async def test_upload_enforces_stream_and_spooled_size_before_file_read() -> Non
 
 
 @pytest.mark.security
-async def test_draft_file_needs_edit_and_rechecks_after_validation(streams: ExitStack) -> None:
+async def test_draft_file_needs_edit_and_rechecks_after_validation(streams: AsyncExitStack) -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     page = Artifact(id=uuid4(), organization_id=ctx.organization_id)
     db = MagicMock(spec=AsyncSession)
@@ -468,7 +532,7 @@ async def test_draft_file_needs_edit_and_rechecks_after_validation(streams: Exit
 
 
 @pytest.mark.security
-async def test_published_version_can_only_serve_its_own_files(streams: ExitStack) -> None:
+async def test_published_version_can_only_serve_its_own_files(streams: AsyncExitStack) -> None:
     db = MagicMock(spec=AsyncSession)
     service = artifact.ArtifactService(db)
     page = Artifact(id=uuid4(), organization_id=uuid4(), title="Deck", public_key="key")

@@ -53,6 +53,7 @@ from dataclasses import dataclass
 from threading import Lock
 from uuid import UUID
 
+from anyio import fail_after
 from redis.exceptions import RedisError
 from starlette.requests import HTTPConnection
 
@@ -152,8 +153,8 @@ def _bounded(caller: str) -> str:
     return f"h:{hashlib.sha256(caller.encode()).hexdigest()}"
 
 
-async def consume(*, surface: str, caller: str, limit: Limit, amount: int = 1) -> Decision:
-    """Count units consumed by `caller` against `surface`, and say whether it may.
+async def consume(*, surface: str, caller: str, limit: Limit) -> Decision:
+    """Count one attempt by `caller` against `surface`, and say whether it may.
 
     Allowed when the limiter cannot count - see the module docstring. The log
     line is the only thing that distinguishes "under the limit" from "not
@@ -168,10 +169,7 @@ async def consume(*, surface: str, caller: str, limit: Limit, amount: int = 1) -
 
     key = f"ratelimit:{surface}:{_bounded(caller)}"
     try:
-        if amount == 1:
-            used = await _redis.count_in_window(key, ttl=limit.window_seconds)
-        else:
-            used = await _redis.count_in_window(key, ttl=limit.window_seconds, amount=amount)
+        used = await _redis.count_in_window(key, ttl=limit.window_seconds)
     except Exception:
         logger.warning("rate_limit_redis_unavailable", exc_info=True)
         return Decision(allowed=True, retry_after_seconds=0, metered=False)
@@ -179,6 +177,12 @@ async def consume(*, surface: str, caller: str, limit: Limit, amount: int = 1) -
     if used > limit.attempts:
         return Decision(allowed=False, retry_after_seconds=limit.window_seconds)
     return Decision(allowed=True, retry_after_seconds=0)
+
+
+@dataclass(slots=True)
+class _LocalWindow:
+    opened: float
+    count: int = 0
 
 
 class LocalWindows:
@@ -200,21 +204,25 @@ class LocalWindows:
     """
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self._windows: dict[str, tuple[int, float]] = {}
+        self._windows: dict[str, _LocalWindow] = {}
         self._clock = clock
 
     def __len__(self) -> int:
         return len(self._windows)
 
-    def consume(self, caller: str, *, attempts: int, window_seconds: int, amount: int = 1) -> bool:
+    def window(self, caller: str, window_seconds: int) -> _LocalWindow:
+        """A transfer keeps this object even if the next window replaces it."""
         now = self._clock()
         for key in [
-            k for k, (_n, opened) in self._windows.items() if now - opened >= window_seconds
+            k for k, window in self._windows.items() if now - window.opened >= window_seconds
         ]:
             del self._windows[key]
-        count, opened = self._windows.get(caller, (0, now))
-        self._windows[caller] = (count + amount, opened)
-        return count + amount <= attempts
+        return self._windows.setdefault(caller, _LocalWindow(now))
+
+    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+        window = self.window(caller, window_seconds)
+        window.count += 1
+        return window.count <= attempts
 
 
 _floor = LocalWindows()
@@ -706,34 +714,63 @@ def artifact_stream(organization_id: UUID, *, public: bool, caller: str) -> Gene
             _streams.remove(stream)
 
 
-ARTIFACT_BYTES_PER_MINUTE = 1024 * 1024 * 1024
+# Split the 1 GiB per-organization allowance between two independent audiences.
+ARTIFACT_BYTES_PER_AUDIENCE = 512 * 1024 * 1024
 _artifact_bytes = LocalWindows()
 
 
-async def reserve_artifact_bytes(organization_id: UUID, amount: int) -> None:
-    """Charge the requested span before reading, even if the reader disconnects.
+@dataclass(slots=True)
+class ArtifactTransfer:
+    sent: int = 0
 
-    New signed URLs share the same organization budget. Also count locally
-    during healthy periods so a Redis outage cannot reset a worker's window.
-    """
-    caller = f"org:{organization_id}"
-    if not _artifact_bytes.consume(
-        caller, attempts=ARTIFACT_BYTES_PER_MINUTE, window_seconds=60, amount=amount
-    ):
-        raise RateLimitError(
-            message="App download limit exceeded", details={"retry_after_seconds": 60}
-        )
-    decision = await consume(
-        surface="artifact_bytes",
-        caller=caller,
-        limit=Limit(attempts=ARTIFACT_BYTES_PER_MINUTE),
-        amount=amount,
+
+def _download_limit() -> RateLimitError:
+    return RateLimitError(
+        message="App download limit exceeded", details={"retry_after_seconds": 60}
     )
-    if not decision.allowed:
-        raise RateLimitError(
-            message="App download limit exceeded",
-            details={"retry_after_seconds": decision.retry_after_seconds},
-        )
+
+
+@asynccontextmanager
+async def artifact_transfer(
+    organization_id: UUID, amount: int, *, public: bool
+) -> AsyncGenerator[ArtifactTransfer]:
+    """Admit the whole range before headers, then charge only completed sends.
+
+    Track the same window locally even while Redis is healthy. Each reservation
+    has a unique ID so cleanup is safe after a timeout, retry or window rollover.
+    """
+    audience = "public" if public else "members"
+    key = f"ratelimit:artifact_bytes:org:{organization_id}:{audience}"
+    window = _artifact_bytes.window(key, 60)
+    if window.count + amount > ARTIFACT_BYTES_PER_AUDIENCE:
+        raise _download_limit()
+    transfer = ArtifactTransfer()
+    token = secrets.token_hex(16)
+    redis = _redis
+    window.count += amount
+    try:
+        if redis is not None:
+            try:
+                with fail_after(2):
+                    allowed = await redis.reserve_bytes(
+                        key, token, amount=amount, maximum=ARTIFACT_BYTES_PER_AUDIENCE, ttl=60
+                    )
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_reservation_unavailable", exc_info=True)
+            else:
+                if not allowed:
+                    redis = None
+                    raise _download_limit()
+        yield transfer
+    finally:
+        window.count -= amount - transfer.sent
+        if redis is not None:
+            try:
+                # A disconnect can cancel the request's task during cleanup.
+                with fail_after(2, shield=True):
+                    await redis.settle_bytes(key, token, sent=transfer.sent)
+            except RedisError, OSError, TimeoutError:
+                logger.warning("artifact_byte_settlement_unavailable", exc_info=True)
 
 
 async def artifact_file_allowed(token: str) -> Decision:
