@@ -1,5 +1,5 @@
 ---
-source_sha: "1c1caa2b76cc"
+source_sha: "f195ab71bb46"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -655,14 +655,15 @@ Poświadczenie zawiera stały identyfikator członka (`sub`), zweryfikowany
 adres `email`, opcjonalną nazwę wyświetlaną (`name`), identyfikator
 organizacji (`org`), identyfikator i nazwę agenta (`agent`), identyfikator
 głównego runu (`run`) i `surface` (`dashboard`, `channel`, `api` lub `page`).
-W powiązanym kanale liczy się autor wiadomości, osobista delegacja w API
-wymaga `mcp:personal:use`, a MCP Apps podają bieżącego odbiorcę strony.
+W powiązanym kanale liczy się autor wiadomości. Runy API wskazują zalogowanego
+członka lub wystawcę klucza API z delegacją `mcp:personal:use`. MCP Apps podają
+bieżącego odbiorcę strony.
 Żądania bez uprawnionej tożsamości członka zawierają tylko zwykłe
 uwierzytelnienie połączenia.
 
 Sprawdzaj dane uwierzytelniające połączenia przy każdym żądaniu. Weryfikuj
 JWT za pomocą publicznego JWKS pod adresem
-`<PUBLIC_BASE_URL>/.well-known/agenticos-identity-jwks.json`. Skonfiguruj
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Skonfiguruj
 zaufanego wystawcę (`PUBLIC_BASE_URL`), dokładny adres punktu końcowego jako
 odbiorcę i organizację dla uwierzytelnionego połączenia. Dopuść tylko ES256,
 wymagaj `typ=agenticos-identity+jwt`, wybierz klucz według `kid` i zweryfikuj
@@ -688,7 +689,7 @@ AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
 SKEW = 30
 jwks = jwt.PyJWKClient(
-    f"{ISSUER}/.well-known/agenticos-identity-jwks.json", lifespan=3600, timeout=5
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
 
 
@@ -735,7 +736,7 @@ const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos-identity-jwks.json", issuer),
+  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
 

@@ -47,7 +47,7 @@ async def test_opted_in_member_sends_fresh_identity_to_the_org_server(world, mon
     async def signing_session():
         yield object()
 
-    monkeypatch.setattr(identity, "get_db_context", signing_session)
+    monkeypatch.setattr(identity, "get_independent_db_context", signing_session)
     monkeypatch.setattr(
         identity.mcp_connection_repo,
         "get_org_scoped_by_id",
@@ -163,7 +163,7 @@ async def test_public_jwks_publishes_only_public_fields(monkeypatch):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
-        response = await client.get(identity.JWKS_PATH)
+        response = await client.get("/.well-known/agenticos/identity-jwks.json")
         assert response.status_code == 200
         assert response.headers["Cache-Control"] == f"public, max-age={identity.JWKS_CACHE_SECONDS}"
         assert response.json() == {"keys": [key.public_jwk]}

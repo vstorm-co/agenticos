@@ -5203,15 +5203,25 @@ class TestMcpConnectionService:
         assert repo.update.call_args.kwargs["update_data"]["poll_cursor"] is None
 
     @pytest.mark.anyio
-    async def test_oauth_callback_exchanges_and_clears_state(self, service, repo, monkeypatch):
-        pending = _connection(auth_type="oauth", url="https://srv/mcp", oauth_state="state-xyz")
+    @pytest.mark.parametrize("endpoint", ["https://srv/mcp", "https://srv/replacement"])
+    async def test_oauth_callback_exchanges_and_clears_state(
+        self, service, repo, monkeypatch, endpoint
+    ):
+        pending = _connection(
+            auth_type="oauth",
+            url="https://srv/mcp",
+            oauth_state="state-xyz",
+            scope="org",
+            organization_id=uuid4(),
+            user_id=None,
+            send_identity=True,
+        )
         pending.oauth_pending_payload = _seal_into(
             pending,
-            _base_payload(
-                code_verifier="verifier", server_url="https://moved/mcp"
-            ).model_dump_json(),
+            _base_payload(code_verifier="verifier", server_url=endpoint).model_dump_json(),
         )
         repo.get_by_oauth_state = AsyncMock(return_value=pending)
+        repo.get_org_scoped_by_id = AsyncMock(return_value=pending)
         repo.update.return_value = pending
         token = OAuthToken(access_token="AT", refresh_token="RT", expires_in=3600)
         exchange = AsyncMock(return_value=token)
@@ -5221,7 +5231,13 @@ class TestMcpConnectionService:
         await service.oauth_callback(state="state-xyz", code="the-code")
 
         # The flow's own address decides which listed hosts the exchange may reach.
-        assert exchange.call_args.kwargs["server_url"] == "https://moved/mcp"
+        assert exchange.call_args.kwargs["server_url"] == endpoint
+        repo.get_org_scoped_by_id.assert_awaited_once_with(
+            service.db,
+            organization_id=pending.organization_id,
+            connection_id=pending.id,
+            for_update=True,
+        )
         update_data = repo.update.call_args_list[0].kwargs["update_data"]
         assert update_data["authorization_generation"] != pending.authorization_generation
         assert update_data["last_tools"] is None
@@ -5229,7 +5245,8 @@ class TestMcpConnectionService:
         assert update_data["oauth_pending_payload"] is None
         assert update_data["last_status"] == "ok"
         # The URL the tokens were issued for is applied together with them.
-        assert update_data["url"] == "https://moved/mcp"
+        assert update_data["url"] == endpoint
+        assert update_data.get("send_identity", pending.send_identity) is (endpoint == pending.url)
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )

@@ -1,5 +1,5 @@
 ---
-source_sha: "1c1caa2b76cc"
+source_sha: "f195ab71bb46"
 ---
 
 # MCP — die Tools, die hier niemand schreiben muss { #mcp-the-tools-nobody-here-has-to-write }
@@ -686,14 +686,14 @@ Die Bestätigung enthält die stabile Mitglieds-ID (`sub`), die bestätigte
 E-Mail-Adresse (`email`), den optionalen Anzeigenamen (`name`), die
 Organisations-ID (`org`), ID und Name des Agenten (`agent`), die ID des
 ursprünglichen Runs (`run`) und `surface` (`dashboard`, `channel`, `api` oder
-`page`). Bei verknüpften Kanälen gilt der Nachrichtenautor, für persönlich
-delegierte API-Runs ist `mcp:personal:use` erforderlich und bei MCP Apps gilt
-der aktuelle Betrachter. Ohne berechtigte Mitgliedsidentität enthält die
+`page`). Bei verknüpften Kanälen gilt der Nachrichtenautor. API-Runs verwenden
+das angemeldete Mitglied oder den Aussteller eines API-Schlüssels mit
+`mcp:personal:use`-Delegation. Bei MCP Apps gilt der aktuelle Betrachter. Ohne berechtigte Mitgliedsidentität enthält die
 Anfrage nur die übliche Verbindungsauthentifizierung.
 
 Prüfen Sie bei jeder Anfrage den Zugangsnachweis der Verbindung. Prüfen Sie
 das JWT anhand des öffentlichen JWKS unter
-`<PUBLIC_BASE_URL>/.well-known/agenticos-identity-jwks.json`. Konfigurieren Sie
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Konfigurieren Sie
 den vertrauenswürdigen Aussteller (`PUBLIC_BASE_URL`), die genaue Endpunkt-URL
 als Zielgruppe und die Organisation der authentifizierten Verbindung.
 Erlauben Sie nur ES256, verlangen Sie `typ=agenticos-identity+jwt`, wählen
@@ -722,7 +722,7 @@ AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
 SKEW = 30
 jwks = jwt.PyJWKClient(
-    f"{ISSUER}/.well-known/agenticos-identity-jwks.json", lifespan=3600, timeout=5
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
 
 
@@ -769,7 +769,7 @@ const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos-identity-jwks.json", issuer),
+  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
 

@@ -5457,6 +5457,8 @@
     "oauthRequiredClient": "Google Cloud OAuth 客戶端",
     "googleOAuthClientHint": "建立 Web 應用型別的 OAuth 客戶端，選擇“Use this client for an AI-powered agent”，並新增下方準確的重定向 URL。",
     "showServerPages": "在聊天中顯示伺服器內建的頁面",
+    "sendMemberIdentity": "告知伺服器請求者的身分",
+    "sendMemberIdentityHint": "透過簽署的聲明傳送成員的 ID、已驗證的電子郵件地址和顯示名稱。需要使用 HTTPS 的 Streamable HTTP 端點。",
     "showServerPagesHint": "部分工具附帶互動式頁面（MCP Apps），例如圖表或儀表板。開啟後，頁面會顯示在網頁聊天的回答下方，並可使用此伺服器的工具，且仍受 agent 的工具和核准約束。預設關閉：頁面是伺服器運營方的程式碼。",
     "serverPageDomains": "允許的頁面來源",
     "serverPageDomainsHint": "每行一個 HTTPS 來源，例如 https://viewer.diagrams.net。已核准的來源可以接收頁面資料；留空則阻止外部資源。"

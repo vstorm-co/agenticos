@@ -368,7 +368,7 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.project import Project
 from app.db.models.run_manifest import RunManifest
 from app.db.models.skill import Skill
-from app.db.session import get_db_context, get_worker_db_context
+from app.db.session import get_db_context, get_independent_db_context, get_worker_db_context
 from app.db.vector_tables import VectorScope
 from app.repositories import (
     agent_environment_repo,
@@ -4003,7 +4003,7 @@ def _personal_mcp_check(
     key_id: UUID, *, user_id: UUID, organization_id: UUID, agent_id: UUID
 ) -> _PersonalMcpCheck:
     async def check(*, delegates: frozenset[UUID] = frozenset()) -> None:
-        async with get_db_context() as db:
+        async with get_independent_db_context() as db:
             current = await ApiKeyService(db).personal_mcp_context(
                 key_id, organization_id=organization_id, user_id=user_id
             )
@@ -5903,9 +5903,12 @@ class AgentRunnerService:
         runtime_run_id = existing_run.id if existing_run is not None else uuid4()
         identity_subject = None
         identity_user_id = personal_mcp_user_id if existing_run is None else existing_run.user_id
+        if surface is RunSurface.API and existing_run is None and personal_mcp is None:
+            identity_user_id = ctx.user_id
         if (
             identity_user_id is not None
-            and personal_mcp_user_id is not None
+            and (surface is RunSurface.API or personal_mcp_user_id is not None)
+            and not subject_is_publisher_fallback
             and not runs_as_agent
             and not public_origin
             and not impersonated
@@ -5935,13 +5938,15 @@ class AgentRunnerService:
                     "channel",
                     channel_identity_id=channel_identity_id,
                 )
-            elif personal_mcp is not None:
+            elif surface is RunSurface.API and (session_authenticated or personal_mcp is not None):
                 identity_subject = McpIdentitySubject(
                     identity_user_id,
                     ctx.organization_id,
                     runtime_run_id,
                     "api",
-                    check_delegation=personal_mcp.check_identity,
+                    check_delegation=personal_mcp.check_identity
+                    if personal_mcp is not None
+                    else None,
                 )
         runtime_refs = _routine_mcp_refs(spec) if routine is not None else spec.mcp_servers
         allow_mcp_apps = (

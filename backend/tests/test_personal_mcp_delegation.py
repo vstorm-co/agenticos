@@ -190,7 +190,7 @@ async def test_delegated_mcp_rechecks_agent_access_with_the_original_subject() -
 
     agent_id = uuid.uuid4()
     with (
-        patch("app.services.agent_runner.get_db_context", session),
+        patch("app.services.agent_runner.get_independent_db_context", session),
         patch(
             "app.services.agent_runner.ApiKeyService.personal_mcp_context",
             new=AsyncMock(return_value=ctx),
@@ -481,7 +481,7 @@ async def test_personal_tool_guard_rechecks_discovered_access_as_the_original_ke
         return MagicMock(status="published")
 
     with (
-        patch("app.services.agent_runner.get_db_context", session),
+        patch("app.services.agent_runner.get_independent_db_context", session),
         patch(
             "app.services.agent_runner.ApiKeyService.personal_mcp_context",
             AsyncMock(return_value=owner),

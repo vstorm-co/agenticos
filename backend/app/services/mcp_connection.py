@@ -3723,6 +3723,21 @@ class McpConnectionService:
                 poll_cursor = fresh
         if previous_refresh:
             payload = payload.model_copy(update={"refresh_token": previous_refresh})
+        if (
+            connection.scope == "org"
+            and connection.purpose == "mcp"
+            and connection.organization_id is not None
+        ):
+            # Serialize the endpoint change with settings edits that can grant consent.
+            locked = await mcp_connection_repo.get_org_scoped_by_id(
+                self.db,
+                organization_id=connection.organization_id,
+                connection_id=connection.id,
+                for_update=True,
+            )
+            if locked is None or locked.oauth_state != state:
+                raise NotFoundError(message="OAuth session not found or already completed")
+            connection = locked
         connection = await mcp_connection_repo.update(
             self.db,
             db_connection=connection,
@@ -3732,6 +3747,11 @@ class McpConnectionService:
                 "last_tools": None,
                 # The URL moves together with the tokens issued for it.
                 "url": payload.server_url,
+                **(
+                    {"send_identity": False}
+                    if connection.send_identity and connection.url != payload.server_url
+                    else {}
+                ),
                 # A row staged as an upgrade (a pre-OAuth bearer connection to a
                 # catalog entry) is promoted only now, with the consent in hand:
                 # the OAuth token takes over and the static one is dropped, so a

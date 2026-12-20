@@ -67,6 +67,8 @@ def setup_logfire(*, service_name: str | None = None) -> None:
         service_version=__version__,
         send_to_logfire="if-token-present",
         distributed_tracing=False,
+        # HTTPX header capture includes this signed member assertion.
+        scrubbing=logfire.ScrubbingOptions(extra_patterns=[r"x[-_]agenticos[-_]identity"]),
         additional_span_processors=[SecretPathRedactionProcessor(), RunPersonProcessor()],
         console=None if settings.LOGFIRE_CONSOLE else False,
     )

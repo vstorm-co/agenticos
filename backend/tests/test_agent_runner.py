@@ -1093,6 +1093,7 @@ class TestPrepare:
         not of whichever session happens to run it.
         """
         channel = surface not in {RunSurface.WEB, RunSurface.API}
+        acts_for_sender = surface is not RunSurface.API
         channel_identity_id = uuid.uuid4() if channel else None
         ctx = replace(
             _ctx(),
@@ -1153,7 +1154,7 @@ class TestPrepare:
                     surface=surface,
                     conversation_id=None,
                     user_name=None,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                     exposure=None,
                     decided={},
@@ -1167,15 +1168,18 @@ class TestPrepare:
                     ctx,
                     agent.id,
                     surface=surface,
-                    acts_for_sender=True,
+                    acts_for_sender=acts_for_sender,
                     extra_toolsets=["surface-toolset"],
                 )
 
         identity = toolsets.await_args.kwargs.pop("identity_subject")
-        if linked and surface is not RunSurface.API and resumed != "voice":
+        if linked and resumed != "voice":
             assert identity.user_id == ctx.user_id
             assert identity.organization_id == ctx.organization_id
-            assert identity.surface == ("channel" if channel else "dashboard")
+            assert identity.surface == (
+                "channel" if channel else "dashboard" if surface is RunSurface.WEB else "api"
+            )
+            assert identity.check_delegation is None
             assert identity.channel_identity_id == channel_identity_id
             if resumed:
                 assert identity.run_id == run_id
@@ -1185,7 +1189,7 @@ class TestPrepare:
             "identity_agent_name": "Support",
             "organization_id": ctx.organization_id,
             "refs": refs,
-            "sender_user_id": ctx.user_id if linked else None,
+            "sender_user_id": ctx.user_id if linked and acts_for_sender else None,
             "recheck_sources": False,
             # A run naming no environment is production, which swaps nothing.
             "test_connections": {},

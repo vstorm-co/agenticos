@@ -22,13 +22,13 @@ from app.core.exceptions import ConflictError, ExternalServiceError
 from app.core.vault import VaultScope, current_key_version, seal, unseal
 from app.db.models.mcp_connection import McpConnection
 from app.db.models.mcp_identity_key import McpIdentityKey
-from app.db.session import get_db_context
+from app.db.session import get_independent_db_context
 from app.repositories import channel_identity_repo, mcp_connection_repo, member_repo, user_repo
 from app.repositories import mcp_identity as repo
 
 IDENTITY_HEADER = "X-AgenticOS-Identity"
 IDENTITY_TYPE = "agenticos-identity+jwt"
-JWKS_PATH = "/.well-known/agenticos-identity-jwks.json"
+JWKS_PATH = "/.well-known/agenticos/identity-jwks.json"
 JWKS_CACHE_SECONDS = 3600
 TOKEN_LIFETIME_SECONDS = 120
 MAX_TOKEN_LIFETIME_SECONDS = 300
@@ -170,7 +170,7 @@ class McpIdentityDispatch:
             if self.subject.check_delegation is not None:
                 await self.subject.check_delegation()
             async with self._audit_lock:
-                async with get_db_context() as db:
+                async with get_independent_db_context() as db:
                     token = await self._issue(db)
                 if token is not None:
                     self._audited = True

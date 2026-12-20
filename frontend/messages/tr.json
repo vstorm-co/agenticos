@@ -6498,6 +6498,8 @@
     "trustReadOnlyHints": "Bu sunucunun salt okunur ve kapalı dünya (closed-world) olarak işaretlediği araçları değerlendirmelerin çağırmasına izin ver",
     "trustReadOnlyHintsHint": "Değerlendirmeler, güvenmediğiniz sürece üretim sunucusuna yapılan her çağrıyı durdurur; güvendiğinizde yalnızca sunucunun hem salt okunur hem kapalı dünya (closed-world) olarak işaretlediği, bu sunucudan başka hiçbir yere ulaşmayan araçları çalıştırır. İki işaret de sunucunun kendi beyanıdır. {count, plural, =0 {Buradaki hiçbir araç salt okunur olduğunu beyan etmiyor.} =1 {Buradaki 1 araç salt okunur olduğunu beyan ediyor.} other {Buradaki # araç salt okunur olduğunu beyan ediyor.}}",
     "showServerPages": "Server'ın kendi sayfalarını sohbette göster",
+    "sendMemberIdentity": "Sunucuya isteği kimin yaptığını bildir",
+    "sendMemberIdentityHint": "Üyenin kimliğini, doğrulanmış e-posta adresini ve görünen adını imzalı bir kimlik beyanıyla gönder. HTTPS kullanan bir Streamable HTTP uç noktası gerekir.",
     "showServerPagesHint": "Bazı tool'lar etkileşimli bir sayfayla gelir (MCP Apps), örneğin bir grafik veya bir dashboard. Açıkken sayfa web sohbetinde yanıtın altında görünür ve Agent'ın tool'ları ve onayları sınırları içinde bu server'ın tool'larını kullanabilir. Varsayılan olarak kapalıdır: sayfa server operatörünün kodudur.",
     "serverPageDomains": "İzin verilen sayfa originleri",
     "serverPageDomainsHint": "Her satıra bir HTTPS origin, örn. https://viewer.diagrams.net. Onaylı origin’ler sayfa verisi alabilir; dış kaynakları engellemek için boş bırakın."

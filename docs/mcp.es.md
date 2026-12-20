@@ -1,5 +1,5 @@
 ---
-source_sha: "1c1caa2b76cc"
+source_sha: "f195ab71bb46"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -677,13 +677,13 @@ correo verificado (`email`), el nombre visible opcional (`name`), el
 identificador de organización (`org`), el identificador y nombre del agente
 (`agent`), el identificador de la ejecución raíz (`run`) y `surface`
 (`dashboard`, `channel`, `api` o `page`). Un canal vinculado usa el autor
-del mensaje, una ejecución de API con delegación personal requiere
-`mcp:personal:use` y MCP Apps usa al lector actual. Si no hay una identidad
+del mensaje. Los runs de API usan al miembro que inició sesión o al emisor
+de una clave de API con delegación `mcp:personal:use`. MCP Apps usa al lector actual. Si no hay una identidad
 de miembro apta, la solicitud incluye solo la autenticación habitual.
 
 Autentica la credencial de conexión en cada solicitud. Verifica el JWT contra
 el JWKS público de
-`<PUBLIC_BASE_URL>/.well-known/agenticos-identity-jwks.json`. Configura el
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Configura el
 emisor de confianza (`PUBLIC_BASE_URL`), la URL exacta del endpoint como
 audiencia y la organización de la conexión autenticada. Acepta solo ES256,
 exige `typ=agenticos-identity+jwt`, elige la clave por `kid` y valida
@@ -710,7 +710,7 @@ AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
 SKEW = 30
 jwks = jwt.PyJWKClient(
-    f"{ISSUER}/.well-known/agenticos-identity-jwks.json", lifespan=3600, timeout=5
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
 
 
@@ -757,7 +757,7 @@ const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos-identity-jwks.json", issuer),
+  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
 

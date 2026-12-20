@@ -518,8 +518,13 @@ async def mcp_session(
     """
     from mcp import ClientSession
 
+    transport = (
+        _mcp_transport(url, headers, timeout=timeout)
+        if identity is None
+        else _mcp_transport(url, headers, timeout=timeout, identity=identity)
+    )
     async with (
-        _mcp_transport(url, headers, timeout=timeout, identity=identity) as (read, write),
+        transport as (read, write),
         ClientSession(read, write) as session,
     ):
         await session.initialize()

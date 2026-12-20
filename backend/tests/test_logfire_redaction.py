@@ -23,6 +23,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
+import httpx2
 import logfire
 import pytest
 from fastapi import APIRouter, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
@@ -142,6 +143,31 @@ async def test_run_identity_is_local_to_the_person_and_never_comes_from_headers(
         assert spans[name]["user.id"] == str(person)
     for name in ("outside", "anonymous", "private"):
         assert "user.id" not in spans[name]
+
+
+async def test_httpx_capture_all_redacts_mcp_member_assertions(
+    configured: Captured, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.mcp_identity import IDENTITY_HEADER
+
+    assertion = "signed.member.assertion"
+
+    def server(request: httpx2.Request) -> httpx2.Response:
+        assert request.headers[IDENTITY_HEADER] == assertion
+        return httpx2.Response(200)
+
+    monkeypatch.setenv("LOGFIRE_HTTPX_CAPTURE_ALL", "true")
+    async with httpx2.AsyncClient(transport=httpx2.MockTransport(server)) as client:
+        logfire.instrument_httpx(client)
+        await client.get(
+            "https://mcp.example/mcp",
+            headers={IDENTITY_HEADER: assertion, "X-Example": "captured-header"},
+        )
+
+    exported = configured.exported()
+    assert "captured-header" in exported
+    assert assertion not in exported
+    assert assertion not in configured.console()
 
 
 def _instrumented_app() -> FastAPI:

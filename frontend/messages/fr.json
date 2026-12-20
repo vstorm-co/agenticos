@@ -5381,6 +5381,8 @@
     "oauthRequiredClient": "Client OAuth Google Cloud",
     "googleOAuthClientHint": "Créez un client OAuth de type application Web, sélectionnez “Use this client for an AI-powered agent”, et ajoutez l’URL de redirection exacte ci-dessous.",
     "showServerPages": "Afficher les pages propres du serveur dans le chat",
+    "sendMemberIdentity": "Indiquer au serveur qui fait la demande",
+    "sendMemberIdentityHint": "Envoyer l’identifiant, l’adresse e-mail vérifiée et le nom affiché du membre dans une assertion signée. Un point de terminaison Streamable HTTP sur HTTPS est requis.",
     "showServerPagesHint": "Certains outils fournissent une page interactive (MCP Apps), comme un graphique ou un tableau de bord. Activée, elle s’affiche sous la réponse dans le chat web et peut utiliser les outils de ce serveur, dans les limites des outils et des approbations de l’agent. Désactivé par défaut : la page est du code de l’opérateur du serveur.",
     "serverPageDomains": "Origines autorisées des pages",
     "serverPageDomainsHint": "Une origine HTTPS par ligne, par ex. https://viewer.diagrams.net. Les origines approuvées peuvent recevoir des données de la page ; laissez vide pour bloquer les ressources externes."

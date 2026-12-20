@@ -624,13 +624,13 @@ The assertion identifies a member with a verified email address. It carries
 the member's stable ID (`sub`), verified `email`, optional display `name`,
 organization ID (`org`), agent ID and name (`agent`), root run ID (`run`), and
 `surface` (`dashboard`, `channel`, `api`, or `page`). A linked channel uses
-the message author, a personally delegated API run requires
-`mcp:personal:use`, and an MCP Apps request uses the current viewer. Requests
+the message author. API runs use the signed-in member or the issuer of an API
+key with `mcp:personal:use` delegation. MCP Apps requests use the current viewer. Requests
 without eligible member identity carry only the usual connection authentication.
 
 Authenticate the connection's credential on every request. Check the JWT
 against the public JWKS at
-`<PUBLIC_BASE_URL>/.well-known/agenticos-identity-jwks.json`. Configure the trusted
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Configure the trusted
 issuer (`PUBLIC_BASE_URL`), the exact endpoint URL as audience, and the
 organization for the authenticated connection. Pin the algorithm to ES256,
 require `typ=agenticos-identity+jwt`, select the key by `kid`, and validate
@@ -657,7 +657,7 @@ AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
 SKEW = 30
 jwks = jwt.PyJWKClient(
-    f"{ISSUER}/.well-known/agenticos-identity-jwks.json", lifespan=3600, timeout=5
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
 
 
@@ -704,7 +704,7 @@ const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos-identity-jwks.json", issuer),
+  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
 
