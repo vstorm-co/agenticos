@@ -708,6 +708,19 @@ async def last_position(db: AsyncSession, version_id: UUID, *, organization_id: 
 
 async def add_cases(db: AsyncSession, cases: list[DatasetCase]) -> None:
     """Write new case revisions, each already placed. Their ids are set before the flush returns."""
+    # Also covers generated cases and new revisions attributed to a room.
+    sources = {case.source_conversation_id for case in cases if case.source_conversation_id}
+    if sources:
+        rooms = set(
+            await db.scalars(
+                select(Conversation.id).where(
+                    Conversation.id.in_(sources), Conversation.kind == "room"
+                )
+            )
+        )
+        for case in cases:
+            if case.source_conversation_id in rooms:
+                case.from_room = True
     db.add_all(cases)
     await db.flush()
 

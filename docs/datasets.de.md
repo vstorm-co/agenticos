@@ -1,5 +1,5 @@
 ---
-source_sha: "4c60621a0ab4"
+source_sha: "a5269fa83583"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -807,7 +807,9 @@ zusammenwirken, steht unter [Berechtigungen](permissions.md).
 
 Um eine Antwort aus einem Raum zu kopieren, müssen Sie Mitglied sein, auch wenn Sie alle Runs einsehen dürfen. Der Fall verwendet die Frage, die den Run gestartet hat. Beiträge anderer Personen während der Antwort ersetzen diese Frage nicht. In einem Thread enthält der optionale Verlauf nur die Ausgangsnachricht und frühere Antworten im selben Thread.
 
-Den Text eines aus einer Unterhaltung kopierten Falls sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
+Nur aktuelle Raummitglieder können den kopierten Text lesen. Das gilt auch für ältere Versionen und Exporte. Nach dem Löschen des Raums bleibt der Text für alle verborgen.
+
+Bei anderen Chats sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung den Text eines kopierten Falls. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
 
 Antworten, Prüfungsnotizen und Bewertungsbelege benötigen `runs:view` und Zugriff auf den antwortenden Agenten. Fehlt eines davon, bleiben Ergebnis und Status sichtbar, aber Antworttext, Begründungen, Regeln und Zitate werden entfernt. Vor dem Kopieren einer fremden privaten Unterhaltung nennt der Dialog deren Eigentümer und warnt, dass Dataset-Leser mit Leserecht für Runs den Text sehen werden.
 

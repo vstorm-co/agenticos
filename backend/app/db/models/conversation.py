@@ -70,14 +70,13 @@ class Conversation(Base, TimestampMixin):
             " AND (visibility IS NULL OR visibility IN ('open', 'private'))",
             name="ck_conversation_room_shape",
         ),
-        # A room's name is how people find and mention it, so it is taken once per
-        # organization whatever its case. Chats keep sharing titles freely.
+        # Conflicts on private names would reveal rooms to non-members.
         Index(
             "uq_conversation_room_name",
             "organization_id",
             text("lower(title)"),
             unique=True,
-            postgresql_where=text("kind = 'room'"),
+            postgresql_where=text("kind = 'room' AND visibility = 'open'"),
         ),
         ForeignKeyConstraint(
             ["organization_id", "workflow_id"],

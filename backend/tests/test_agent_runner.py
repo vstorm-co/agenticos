@@ -1394,6 +1394,7 @@ class TestPrepare:
             id=room_id, kind="room", organization_id=ctx.organization_id, project_id=None
         )
         with (
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()) as access,
             patch.object(
                 service.registry,
                 "get_runnable_spec",
@@ -1428,10 +1429,41 @@ class TestPrepare:
                     conversation_id=room_id,
                     local=LocalTarget(folder="/work"),
                 )
+            with (
+                patch.object(
+                    service.registry,
+                    "get_runnable_spec",
+                    new=AsyncMock(
+                        return_value=(
+                            agent,
+                            spec.model_copy(update={"model_credential_mode": "personal"}),
+                            agent.current_version_id,
+                        )
+                    ),
+                ),
+                pytest.raises(BadRequestError, match="personal model"),
+            ):
+                await service.prepare(
+                    ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id
+                )
+            access.side_effect = NotFoundError(message="Removed during handover")
+            with pytest.raises(NotFoundError):
+                await service.prepare(
+                    ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id
+                )
             create_run.assert_not_awaited()
+            access.side_effect = None
             await service.prepare(
-                ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id, acts_for_sender=True
+                ctx,
+                agent.id,
+                surface=RunSurface.WEB,
+                conversation_id=room_id,
+                acts_for_sender=True,
+                request_computer_access=AsyncMock(),
             )
+            assert access.await_count == 2
+            assert access.await_args.kwargs["user_id"] == ctx.user_id
+            assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
 
         assert create_run.await_args.kwargs["was_in_room"] is True
         assert toolsets.await_args.kwargs["sender_user_id"] is None

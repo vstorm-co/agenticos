@@ -90,14 +90,20 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: "u-me" } as User });
   useConversationStore.setState({ pendingProjectId: null });
   access = [];
-  vi.mocked(apiClient.get).mockResolvedValue({
-    items: [
-      member("u-me", "Me", "me@x"),
-      member("u-tom", "Tom", "tom@x"),
-      member("u-rita", null, "rita@x"),
-    ],
-    total: 3,
-  });
+  vi.mocked(apiClient.get).mockImplementation(async (path) =>
+    path === "/me/permissions"
+      ? { permissions: [{ permission: "members:view", scope: "all" }] }
+      : path === "/presence"
+        ? { items: [] }
+        : {
+            items: [
+              member("u-me", "Me", "me@x"),
+              member("u-tom", "Tom", "tom@x"),
+              member("u-rita", null, "rita@x"),
+            ],
+            total: 3,
+          },
+  );
   vi.mocked(apiClient.post).mockImplementation(async () => ({ items: access }));
 });
 

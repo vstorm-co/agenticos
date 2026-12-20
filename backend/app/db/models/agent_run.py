@@ -321,6 +321,15 @@ class AgentRun(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     routine_policy: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    # All agents in a handover answer the same prompt. Its own run_id stays
+    # attached to the first agent, even when a later one is retried.
+    room_prompt_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey(
+            "messages.id", name="fk_agent_run_room_prompt", ondelete="SET NULL", use_alter=True
+        ),
+        nullable=True,
+    )
     # The room's history stays private when retention clears the conversation link.
     was_in_room: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")

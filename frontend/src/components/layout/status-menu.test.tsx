@@ -27,7 +27,9 @@ const ME: User = { id: "me", email: "me@example.com", is_active: true, created_a
 const NOW = new Date(2026, 11, 9, 10, 15);
 
 function presence(state: Record<string, unknown>) {
-  http.get.mockResolvedValue({ items: [{ user_id: "me", ...state }] });
+  http.get.mockImplementation(async (path: string) =>
+    path === "/me/permissions" ? { permissions: [] } : { items: [{ user_id: "me", ...state }] },
+  );
 }
 
 /** The account menu; `closing` lets it close on a choice, as the real one does. */

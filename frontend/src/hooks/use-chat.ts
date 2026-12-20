@@ -184,6 +184,8 @@ interface UseChatOptions {
   inRoom?: boolean;
   /** Wait for the restored conversation’s kind and write access before sending queued posts. */
   outboxReady?: boolean;
+  /** A direct link can restore the transcript before it identifies a room. */
+  conversationKnown?: boolean;
   /** A teammate's message landed in the open room: it is being read as it arrives. */
   onRoomMessageHeard?: (conversationId: string) => void;
 }
@@ -343,6 +345,7 @@ export function useChat(options: UseChatOptions = {}) {
     page = null,
     inRoom = false,
     outboxReady = true,
+    conversationKnown = true,
     onRoomMessageHeard,
   } = options;
   const onRoomMessageHeardRef = useRef(onRoomMessageHeard);
@@ -1247,7 +1250,11 @@ export function useChat(options: UseChatOptions = {}) {
         // one the agent before passed the turn to. Its answer is a bubble of its
         // own, under that agent's face, in the turn this tab writes or follows.
         case "turn_passed": {
-          const data = wsEvent.data as { conversation_id: string | null; agent_id: string };
+          const data = wsEvent.data as {
+            conversation_id: string | null;
+            agent_id: string;
+            reply_to?: WireReply | null;
+          };
           const writing =
             followingRef.current === null &&
             (data.conversation_id === null ||
@@ -1255,6 +1262,7 @@ export function useChat(options: UseChatOptions = {}) {
                 (conversationApi.getState().currentConversationId ?? activeConversationId));
           if (!writing && followingRef.current !== data.conversation_id) break;
           turnAgentIdRef.current = data.agent_id;
+          turnThreadRef.current = inRoomRef.current ? (replyFromWire(data.reply_to) ?? null) : null;
           resumedRunIdRef.current = undefined;
           if (currentMessageIdRef.current !== null) {
             updateMessage(currentMessageIdRef.current, (message) => ({
@@ -2573,9 +2581,8 @@ export function useChat(options: UseChatOptions = {}) {
   /**
    * After a dropped connection, settle the room messages it took but never
    * echoed, in the room open now; the others wait for theirs to be opened. The
-   * server keeps no record of a repeated client id, so each is looked up rather
-   * than sent again: saved, it settles as the echo would have; not saved, it goes
-   * back in its room's queue. A failed or inconclusive lookup leaves it waiting.
+   * same client id makes a resend safe. First reconcile the optimistic bubble
+   * with the saved transcript. A transient lookup failure gets one more read.
    */
   const settleStrandedRoomPosts = useCallback(async () => {
     const conversation = conversationApi.getState().currentConversationId;
@@ -2585,15 +2592,23 @@ export function useChat(options: UseChatOptions = {}) {
     );
     if (!conversation || stranded.length === 0) return;
     for (const post of stranded) roomLookups.current.add(post);
-    let saved: Map<string, string> | null;
-    try {
-      saved = await savedRoomPosts(
+    const lookup = () =>
+      savedRoomPosts(
         conversation,
         stranded.map((post) => post.message.id),
         Math.min(...stranded.map((post) => post.sentAt)),
       );
-    } catch {
-      return;
+    let saved: Map<string, string> | null;
+    try {
+      saved = await lookup();
+    } catch (error) {
+      if (
+        (error instanceof ApiError && error.status < 500) ||
+        conversationApi.getState().currentConversationId !== conversation ||
+        !stranded.some((post) => roomPendingRef.current.get(post.message.id) === post)
+      )
+        return;
+      saved = await lookup().catch(() => null);
     } finally {
       for (const post of stranded) roomLookups.current.delete(post);
     }
@@ -2752,7 +2767,7 @@ export function useChat(options: UseChatOptions = {}) {
       queuedId?: string,
     ): string => {
       const roomAgent = inRoomRef.current ? askedAgent(mentions, thread) : undefined;
-      if (inRoomRef.current && roomAgent === undefined)
+      if (inRoomRef.current && !retryOf && roomAgent === undefined)
         return sendInRoom(content, mentions, thread, queuedId);
       retryingRef.current = retryOf !== undefined;
       stoppedMessageIdRef.current = null;
@@ -2800,7 +2815,9 @@ export function useChat(options: UseChatOptions = {}) {
       currentUserMessageIdRef.current = retryOf ? null : userMessageId;
       // Read at send time, as the agent is: a reply chosen while the turn was
       // queued is the one it answers. Spent by this turn either way.
-      const replyTo = retryOf ? null : (thread?.root ?? chatApi.getState().replyTo);
+      const replyTo = retryOf
+        ? (thread?.root ?? null)
+        : (thread?.root ?? chatApi.getState().replyTo);
       if (!retryOf) chatApi.getState().setReplyTo(null);
       turnThreadRef.current = inRoomRef.current ? replyTo : null;
       const author = useAuthStore.getState().user;
@@ -2903,7 +2920,7 @@ export function useChat(options: UseChatOptions = {}) {
               ...(localComputer ? { computer: true } : {}),
             }
           : null;
-      if (target)
+      if (target && !inRoomRef.current)
         payload.local = {
           ...target,
           ...(localSkills.length > 0 ? { skills: localSkills } : {}),
@@ -2929,6 +2946,16 @@ export function useChat(options: UseChatOptions = {}) {
         roomAgent ??
         (agentOverride === undefined ? selectionApi.getState().selectedAgentId : agentOverride);
       if (agentId) payload.agent_id = agentId;
+      // The room routes by participant. A retry addresses only the agent
+      // that failed, even when the original question named several of them.
+      if (inRoomRef.current && retryOf && agentId) {
+        payload.mentions = [
+          { kind: "participant", id: agentId },
+          ...(mentions ?? [])
+            .filter((item) => item.kind !== "participant")
+            .map(({ kind, id }) => ({ kind, id })),
+        ];
+      }
       turnAgentIdRef.current = agentId;
       pendingFileRootRef.current =
         local && !local.computer_grant
@@ -2974,7 +3001,12 @@ export function useChat(options: UseChatOptions = {}) {
       )
         return;
       // People talking in a room do not wait for an agent answering there.
-      if (inRoomRef.current && askedAgent(mentions, thread) === undefined && isConnected) {
+      if (
+        inRoomRef.current &&
+        !retryOf &&
+        askedAgent(mentions, thread) === undefined &&
+        isConnected
+      ) {
         sendInRoom(content, mentions, thread);
         return;
       }
@@ -3320,6 +3352,7 @@ export function useChat(options: UseChatOptions = {}) {
   // elsewhere but not yet resumed has nothing left to offer.
   useEffect(() => {
     if (
+      !conversationKnown ||
       (!inRoom && pendingApproval !== null) ||
       continuingApproval ||
       !permissionsLoaded ||
@@ -3437,6 +3470,7 @@ export function useChat(options: UseChatOptions = {}) {
     permissionsLoaded,
     canDecide,
     inRoom,
+    conversationKnown,
     activeConversationId,
     updateToolCallPart,
   ]);
@@ -4774,7 +4808,11 @@ export function useChat(options: UseChatOptions = {}) {
         next.id,
       );
       // A room's message is tracked by its own pending entry; a question to an agent is a turn.
-      if (!inRoomRef.current || askedAgent(next.mentions, next.thread) !== undefined)
+      if (
+        !inRoomRef.current ||
+        next.retryOf ||
+        askedAgent(next.mentions, next.thread) !== undefined
+      )
         unconfirmedRef.current = { message: next, bubbleId };
     }, 100);
     queuedSendTimer.current = timer;

@@ -30,7 +30,7 @@ export function useChatParticipants(enabled: boolean, inRoom = false): Mentionab
               (agent) =>
                 agent.status === "published" &&
                 isRunnable(agent) &&
-                (inRoom || agent.id !== answering),
+                (inRoom ? !agent.personal_model_key : agent.id !== answering),
             )
             .map((agent) => ({
               kind: "participant" as const,

@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.repositories.conversation_member import is_member
@@ -90,11 +91,20 @@ async def case_messages(
     Human posts can arrive between any two steps of the same agent turn.
     A thread includes its root but no adjacent main-line posts or sibling threads.
     """
+    question_id = (
+        select(AgentRun.room_prompt_id)
+        .where(AgentRun.id == run_id, AgentRun.conversation_id == room_id)
+        .scalar_subquery()
+    )
     line = Message.reply_to_message_id == root_id
     turns = list(
         await db.scalars(
             select(Message)
-            .where(Message.conversation_id == room_id, Message.run_id == run_id, line)
+            .where(
+                Message.conversation_id == room_id,
+                line,
+                or_(Message.run_id == run_id, Message.id == question_id),
+            )
             .order_by(Message.ordinal)
             .limit(reply_limit + 1)
         )
@@ -138,10 +148,11 @@ async def post_by_client_id(
 async def name_taken(
     db: AsyncSession, *, organization_id: UUID, name: str, excluding: UUID | None = None
 ) -> bool:
-    """Whether another room in this organization already has this name, in any case."""
+    """Whether another open room has this name. A hidden room must never cause a conflict."""
     query = select(Conversation.id).where(
         Conversation.organization_id == organization_id,
         Conversation.kind == "room",
+        Conversation.visibility == "open",
         func.lower(Conversation.title) == name.lower(),
     )
     if excluding is not None:

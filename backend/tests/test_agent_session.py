@@ -5931,6 +5931,38 @@ class TestAnsweringInARoomsThread:
         assert chat.answer.await_args.kwargs["reply_to_message_id"] == root
         assert chat.conversations.model_history.await_args.kwargs["thread_root_id"] == root
 
+    async def test_the_next_room_agent_receives_the_question_and_its_thread(
+        self,
+        not_in_a_room: AsyncMock,
+    ) -> None:
+        not_in_a_room.return_value = True
+        root, question = uuid4(), uuid4()
+        session = _session()
+        run = AsyncMock(return_value=_finished_turn())
+        frame = _message(
+            "book it",
+            conversation_id=_CONVERSATION,
+            reply_to=str(root),
+            mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
+        )
+        with _chat(run) as chat:
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=question,
+                for_model="Ada: book it",
+                reply=MessageReplyRef(message_id=root, role="user", excerpt="Friday?"),
+            )
+            await session.process_message(frame)
+        first, second = run.await_args_list
+        assert first.kwargs["room_prompt_id"] == second.kwargs["room_prompt_id"] == question
+        assert second.kwargs["request_computer_access"] is None
+        assert second.kwargs["user_input"].endswith("Ada: book it")
+        assert chat.conversations.model_history.await_args.kwargs["exclude_message_id"] == question
+        assert chat.conversations.get_conversation.await_args.kwargs["for_write"]
+        passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]
+        assert passed[0]["reply_to"]["message_id"] == str(root)
+
     async def test_a_reply_in_a_chat_is_answered_in_the_chat(self) -> None:
         session = _session()
         run = AsyncMock(return_value=_finished_turn())

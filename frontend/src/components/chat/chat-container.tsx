@@ -594,6 +594,7 @@ export function ChatContainer({
     workspaceTarget: executionTarget,
     page,
     inRoom,
+    conversationKnown: accessKnown,
     outboxReady: !readOnly,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
@@ -803,17 +804,12 @@ export function ChatContainer({
       currId === null || // Going to new chat
       (prevId !== null && prevId !== currId); // Switching between conversations
 
-    if (shouldClear) {
-      clearMessages();
-      // Drop any pending queue when switching threads - those messages were
-      // typed in the previous conversation's context, sending them into a
-      // different conversation would surprise the user. The apps keep it on
-      // the device for that conversation, which brings it back (`useChat`).
-      clearQueued();
-    }
+    // useChat clears the previous queue before restoring this room's
+    // unconfirmed messages. Clearing it here would discard those too.
+    if (shouldClear) clearMessages();
 
     prevConversationIdRef.current = currId;
-  }, [currentConversationId, clearMessages, clearQueued]);
+  }, [currentConversationId, clearMessages]);
 
   useEffect(() => {
     if (
@@ -1927,7 +1923,7 @@ function ChatUIContent({
     "mx-auto w-full",
     compact ? "px-3" : mainChat ? "chat-content-rail" : "max-w-5xl px-2 sm:px-4",
   );
-  return (
+  const surface = (
     <div className="chat-surface @container/sources-layout relative flex h-full min-h-0 w-full overflow-hidden">
       <MentionShareDialog people={peopleMentions.question} onAnswer={peopleMentions.answer} />
       <div
@@ -2040,54 +2036,46 @@ function ChatUIContent({
                 </div>
               ) : (
                 <LiveBrowsesProvider value={{ browses, onComment: commentOnPage }}>
-                  <ConversationVisualsProvider
-                    messages={messages}
-                    conversationId={conversationId}
-                    onReport={onVisualReport}
-                    onCompose={(text) => setIncoming({ id: Date.now(), files: [], text })}
-                    onSend={readOnly ? undefined : (text) => sendMessage(text)}
-                  >
-                    {hasEarlierMessages && (
-                      <button
-                        type="button"
-                        className="text-muted-foreground hover:text-foreground mx-auto block px-4 py-2 text-sm"
-                        disabled={isLoadingEarlier}
-                        onClick={() => void loadEarlierMessages()}
-                      >
-                        {t("loadEarlierMessages")}
-                      </button>
-                    )}
-                    {earlierThreads.map(([id, replies]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className="text-muted-foreground hover:text-foreground hover:bg-muted/60 mb-2 block w-full truncate rounded-lg px-3 py-2 text-left text-sm"
-                        disabled={isLoadingEarlier}
-                        onClick={() => {
-                          lastRootPage.current = null;
-                          setOpenThread({ conversationId, rootId: id });
-                        }}
-                      >
-                        {t("thread.title")} · {replies[0]?.replyTo?.excerpt}
-                      </button>
-                    ))}
-                    {forkedFrom && onOpenForkSource && (
-                      <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
-                    )}
-                    <QuestionInteractionContext value={questionInteraction}>
-                      <RoomThreadsContext value={roomThreads}>
-                        <MessageList
-                          messages={shownMessages}
-                          threadRoots={threadRoots}
-                          delegations={delegations}
-                          onRegenerate={onRegenerate}
-                          onFork={onFork}
-                          forkingMessageId={forkingMessageId}
-                          pins={pins}
-                        />
-                      </RoomThreadsContext>
-                    </QuestionInteractionContext>
-                  </ConversationVisualsProvider>
+                  {hasEarlierMessages && (
+                    <button
+                      type="button"
+                      className="text-muted-foreground hover:text-foreground mx-auto block px-4 py-2 text-sm"
+                      disabled={isLoadingEarlier}
+                      onClick={() => void loadEarlierMessages()}
+                    >
+                      {t("loadEarlierMessages")}
+                    </button>
+                  )}
+                  {earlierThreads.map(([id, replies]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="text-muted-foreground hover:text-foreground hover:bg-muted/60 mb-2 block w-full truncate rounded-lg px-3 py-2 text-left text-sm"
+                      disabled={isLoadingEarlier}
+                      onClick={() => {
+                        lastRootPage.current = null;
+                        setOpenThread({ conversationId, rootId: id });
+                      }}
+                    >
+                      {t("thread.title")} · {replies[0]?.replyTo?.excerpt}
+                    </button>
+                  ))}
+                  {forkedFrom && onOpenForkSource && (
+                    <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
+                  )}
+                  <QuestionInteractionContext value={questionInteraction}>
+                    <RoomThreadsContext value={roomThreads}>
+                      <MessageList
+                        messages={shownMessages}
+                        threadRoots={threadRoots}
+                        delegations={delegations}
+                        onRegenerate={onRegenerate}
+                        onFork={onFork}
+                        forkingMessageId={forkingMessageId}
+                        pins={pins}
+                      />
+                    </RoomThreadsContext>
+                  </QuestionInteractionContext>
                 </LiveBrowsesProvider>
               )}
               {/* After the transcript, not inside it: a delegation is a second agent's
@@ -2767,6 +2755,18 @@ function ChatUIContent({
       )}
       <SourcesPanel contained={compact} conversationId={conversationId} />
     </div>
+  );
+  // Revisions in a thread may refer to a visual on the main line.
+  return (
+    <ConversationVisualsProvider
+      messages={messages}
+      conversationId={conversationId}
+      onReport={onVisualReport}
+      onCompose={(text) => setIncoming({ id: Date.now(), files: [], text })}
+      onSend={readOnly ? undefined : (text) => sendMessage(text)}
+    >
+      {surface}
+    </ConversationVisualsProvider>
   );
 }
 

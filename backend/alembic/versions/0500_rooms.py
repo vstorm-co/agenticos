@@ -11,8 +11,8 @@ existing row is an ordinary `chat` from the start, with no backfill.
 visibility to rooms alone, and a room to a name and to no project: every path
 that reads a project's chats would otherwise show the room to the project's
 members, and the project's own room is a later change (#3901). The partial
-unique index holds only rooms, so a room's name is taken once per organization
-whatever its case while chats keep sharing titles.
+unique index covers open rooms alone. Private titles must not be discoverable
+through name conflicts, even when changing a room's visibility.
 
 `conversation_members` is who is in a room. Its key to the room includes the
 organization, as `fk_conversation_source` does, so a member row cannot point at
@@ -45,6 +45,19 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     # Retention clears agent_runs.conversation_id without removing the model input.
     op.add_column(
+        "dataset_cases",
+        sa.Column("from_room", sa.Boolean(), server_default=sa.false(), nullable=False),
+    )
+    op.add_column("agent_runs", sa.Column("room_prompt_id", sa.Uuid(), nullable=True))
+    op.create_foreign_key(
+        "fk_agent_run_room_prompt",
+        "agent_runs",
+        "messages",
+        ["room_prompt_id"],
+        ["id"],
+        ondelete="SET NULL",
+    )
+    op.add_column(
         "agent_runs",
         sa.Column("was_in_room", sa.Boolean(), server_default=sa.false(), nullable=False),
     )
@@ -69,7 +82,7 @@ def upgrade() -> None:
         "conversations",
         ["organization_id", sa.text("lower(title)")],
         unique=True,
-        postgresql_where=sa.text("kind = 'room'"),
+        postgresql_where=sa.text("kind = 'room' AND visibility = 'open'"),
     )
 
     op.create_table(
@@ -104,6 +117,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_constraint("fk_agent_run_room_prompt", "agent_runs", type_="foreignkey")
+    op.drop_column("agent_runs", "room_prompt_id")
+    op.drop_column("dataset_cases", "from_room")
     op.drop_column("agent_runs", "was_in_room")
     op.drop_index("ix_conversation_members_user_org", table_name="conversation_members")
     op.drop_table("conversation_members")

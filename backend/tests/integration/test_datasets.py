@@ -712,6 +712,53 @@ async def test_room_cases_require_membership_and_keep_the_actual_exchange(
     assert [turn.content for turn in case.history] == (
         [root.content] if threaded else [root.content, rows[1].content]
     )
+    # The other participant has an answer but no separate human prompt.
+    later = AgentRun(
+        organization_id=ctx.organization_id,
+        agent_id=run.agent_id,
+        user_id=ctx.user_id,
+        conversation_id=room.id,
+        room_prompt_id=prompt.id,
+        was_in_room=True,
+        status="completed",
+        started_at=_START,
+    )
+    db.add(later)
+    await db.flush()
+    second = Message(
+        conversation_id=room.id,
+        run_id=later.id,
+        role="assistant",
+        content="Second",
+        reply_to_message_id=answer.reply_to_message_id,
+        ordinal=answer.ordinal + 1,
+    )
+    db.add(second)
+    await db.flush()
+    extra = await service.add_from_message(
+        ctx, dataset.id, DatasetCaseFromMessage(message_id=second.id, with_history=True)
+    )
+    assert extra.input == prompt.content
+    assert extra.history == case.history
+    assert extra.source_run_id == later.id
+    assert not (await service.read_case(ctx, dataset.id, extra.case_id)).masked
+    await service.update_case(ctx, dataset.id, case.case_id, DatasetCaseUpdate(note="Revised"))
+    membership = await db.scalar(
+        select(ConversationMember).where(ConversationMember.conversation_id == room.id)
+    )
+    assert membership is not None
+    await db.delete(membership)
+    await db.flush()
+    for version in (1, None):
+        assert (await service.read_case(ctx, dataset.id, case.case_id, version=version)).masked
+        exported = await service.export(ctx, dataset.id, version=version, fmt="jsonl")
+        assert prompt.content not in exported.content
+        assert root.content not in exported.content
+    dataset_id = dataset.id
+    await db.delete(room)
+    await db.flush()
+    db.expire_all()
+    assert (await service.read_case(ctx, dataset_id, extra.case_id)).masked
 
 
 async def test_a_rated_down_answer_becomes_a_case_linked_to_its_run(db) -> None:

@@ -303,6 +303,11 @@ class DatasetCase(Base):
         nullable=True,
         index=True,
     )
+    # Room membership is required even with runs:view, including once a
+    # retention job has nulled the original conversation link.
+    from_room: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Conversation privacy survives `SET NULL` provenance links. The upgrade also
     # protects uncertain legacy synthetic cases, without claiming their origin.
     from_conversation: Mapped[bool] = mapped_column(

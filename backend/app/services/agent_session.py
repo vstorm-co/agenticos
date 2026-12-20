@@ -328,25 +328,40 @@ def _participant_chip(agent: Agent) -> Mentionable:
     )
 
 
-def _handover_frame(conversation_id: str | None, handover: Handover) -> dict[str, Any]:
+def _handover_frame(
+    conversation_id: str | None, handover: Handover, prompt: PersistedPrompt, thread: UUID | None
+) -> dict[str, Any]:
     """`turn_passed`: another agent answers the same message next."""
     return {
         "conversation_id": conversation_id,
         "agent_id": str(handover.to.agent_id),
+        **(
+            {"reply_to": prompt.reply.model_dump(mode="json")}
+            if thread is not None and prompt.reply is not None
+            else {}
+        ),
         "from_agent_id": None if handover.from_agent_id is None else str(handover.from_agent_id),
         "note": handover.note,
     }
 
 
-def _handover_prompt(handover: Handover) -> str:
+def _handover_prompt(handover: Handover, *, question: str | None = None) -> str:
     """What an agent handed the turn reads in place of the person's message."""
     lines = [
         f"[{handover.from_name} passed the turn to you.]"
         if handover.from_name
+        else "[The following room message names you too.]"
+        if question is not None
         else "[The person's last message names you too.]"
     ]
     if handover.note:
         lines.append(handover.note)
+    if question is not None:
+        # People can keep writing while the first agent answers.
+        lines.extend(
+            ["Answer this original room message, building on the preceding answers:", question]
+        )
+        return "\n".join(lines)
     lines.append(
         "Answer the person's last message from your side, building on what was said "
         "above rather than repeating it."
@@ -1647,7 +1662,9 @@ class AgentSession:
                 agent_id=handover.to.agent_id,
                 prompt=prompt,
                 user_message=user_message,
-                model_input=_handover_prompt(handover),
+                model_input=_handover_prompt(
+                    handover, question=(prompt.for_model or user_message) if in_room else None
+                ),
                 file_ids=file_ids,
                 model_profile_id=model_profile_id,
                 handover=handover,
@@ -1740,7 +1757,9 @@ class AgentSession:
                 await self._enter_room(self._live)
                 if self._live_turn is not None and handover is not None:
                     await live_turn.publish(
-                        self._live_turn, "turn_passed", _handover_frame(self._live, handover)
+                        self._live_turn,
+                        "turn_passed",
+                        _handover_frame(self._live, handover, prompt, thread),
                     )
                 elif self._live_turn is not None:
                     # Who asked, and what: the others in the room follow this turn
@@ -1770,7 +1789,8 @@ class AgentSession:
                 await chat_room.turn_begun(self._live, self.user.id)
             if handover is not None:
                 await self._emit(
-                    "turn_passed", _handover_frame(self.current_conversation_id, handover)
+                    "turn_passed",
+                    _handover_frame(self.current_conversation_id, handover, prompt, thread),
                 )
             else:
                 await self._emit(
@@ -1788,11 +1808,20 @@ class AgentSession:
             # token for nothing (#2248). `finish` writes back to the row
             # `prepare` opened.
             async with get_db_context() as db:
-                # A hand-over answers the thread as it stands, the person's
-                # message included: it is not the turn's prompt any more.
+                # A room may have lost a member since the previous answer. Lock
+                # before reading the new posts and hold through run admission.
+                if self._turn_room and self.current_conversation_id is not None:
+                    await ConversationService(db).get_conversation(
+                        UUID(self.current_conversation_id),
+                        organization_id=self.organization_id,
+                        user_id=self.user.id,
+                        for_write=True,
+                        turn=True,
+                        include_favourite=False,
+                    )
                 model_history = await self._history(
                     db,
-                    prompt.message_id if handover is None else None,
+                    prompt.message_id if handover is None or self._turn_room else None,
                     agent_id,
                     thread_root_id=thread,
                 )
@@ -1834,6 +1863,7 @@ class AgentSession:
                     conversation_id=(
                         UUID(self.current_conversation_id) if self.current_conversation_id else None
                     ),
+                    room_prompt_id=prompt.message_id if self._turn_room else None,
                     prompt_message_id=prompt.message_id
                     if handover is None and not data.get("retry_of")
                     else None,
@@ -1849,7 +1879,9 @@ class AgentSession:
                     on_personal_gaps=self._personal_gaps_event,
                     on_unavailable_skills=self._unavailable_skills_event,
                     request_connection=self._request_connection,
-                    request_computer_access=self._request_computer_access,
+                    request_computer_access=None
+                    if self._turn_room
+                    else self._request_computer_access,
                     # The chat may run a published agent on another of the
                     # organization's models. Only the model changes; the run
                     # records which one, and the budget is the agent's.
@@ -2802,8 +2834,7 @@ class AgentSession:
                     # Asked again before going back in: access may have gone while
                     # Redis was away, and rejoining shows who is here at once.
                     if not await self._still_reads(conversation_id):
-                        await self._stop_following()
-                        self._room = self._room_task = None
+                        await self._lose_room_access(conversation_id)
                         with contextlib.suppress(Exception):
                             await chat_room.leave(conversation_id, self.user.id, self._socket)
                         return
@@ -2813,6 +2844,13 @@ class AgentSession:
                     return
         finally:
             await _cancelled(heartbeat)
+
+    async def _lose_room_access(self, conversation_id: str) -> None:
+        # Clear the subscription first so the writer's cleanup cannot rejoin it.
+        self._room = self._room_task = None
+        if self.current_conversation_id == conversation_id:
+            await self._cancel_turn()
+        await self._stop_following()
 
     async def _hear_room(self, conversation_id: str) -> None:
         """Pass on the room's news until it ends or this person may no longer read it."""
@@ -2829,8 +2867,7 @@ class AgentSession:
                 else self._still_reads
             )
             if not await check(conversation_id):
-                await self._stop_following()
-                self._room = self._room_task = None
+                await self._lose_room_access(conversation_id)
                 await chat_room.leave(conversation_id, self.user.id, self._socket)
                 return
             if departure:

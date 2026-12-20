@@ -9,6 +9,7 @@ room rather than the person who asked.
 """
 
 import uuid
+from datetime import UTC, datetime
 
 import pytest
 from pydantic_ai.messages import ModelRequest, UserPromptPart
@@ -18,6 +19,7 @@ from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
+from app.db.models.conversation import Message, ToolCall
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
@@ -137,6 +139,38 @@ async def test_nobody_in_another_organization_adds_a_turn(db: AsyncSession) -> N
             include_favourite=False,
             ctx=other.ctx("eve"),
         )
+
+
+async def test_a_room_never_replays_private_tools_to_another_model(db: AsyncSession) -> None:
+    org = await _org(db, "ada")
+    room = await RoomService(db).create(org.ctx("ada"), RoomCreate(name="Launch"))
+    answer = Message(conversation_id=room.id, role="assistant", content="Done")
+    db.add(answer)
+    await db.flush()
+    for visibility in ("private", "redacted", None):
+        label = visibility or "public"
+        db.add(
+            ToolCall(
+                message_id=answer.id,
+                tool_call_id=label,
+                tool_name=f"lookup_{label}",
+                args={"key": f"arg_{label}"},
+                result=f"result_{label}",
+                status="completed",
+                ui_visibility=visibility,
+                started_at=datetime.now(UTC),
+            )
+        )
+    await db.flush()
+    history = await ConversationService(db).model_history(
+        room.id, limit=20, include_transcript_tools=True
+    )
+    replay = str(list(history))
+    assert "result_public" in replay
+    for hidden in ("private", "redacted"):
+        assert f"lookup_{hidden}" not in replay
+        assert f"arg_{hidden}" not in replay
+        assert f"result_{hidden}" not in replay
 
 
 async def test_a_room_reads_to_the_model_as_people_talking(db: AsyncSession) -> None:

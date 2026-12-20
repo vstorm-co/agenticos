@@ -1641,6 +1641,9 @@ class TestTheRoom:
         self, kind: str
     ) -> None:
         session = _session()
+        session.current_conversation_id = CONVERSATION
+        writer = asyncio.create_task(asyncio.sleep(60))
+        session._turn_task = writer
         room = self._room(
             events=[
                 {"type": "typing", "by": str(uuid4())},
@@ -1656,6 +1659,7 @@ class TestTheRoom:
         ):
             await session._hear_room(CONVERSATION)
         assert reads.await_count == 2
+        assert writer.cancelled()
         stop.assert_awaited_once()
         room["leave"].assert_awaited_once()
         assert not any(

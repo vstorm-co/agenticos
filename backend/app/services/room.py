@@ -83,13 +83,14 @@ class RoomService:
         decided here: active members of the organization, and nobody else.
 
         Raises:
-            AlreadyExistsError: Another room in the organization has this name.
+            AlreadyExistsError: Another open room in the organization has this name.
             BadRequestError: Somebody named is not in the organization.
         """
         creator = ctx.subject_id
         invited = [user_id for user_id in dict.fromkeys(data.member_ids) if user_id != creator]
         await self._require_colleagues(ctx, [creator, *invited], field="member_ids")
-        await self._require_free_name(ctx.organization_id, data.name)
+        if data.visibility == "open":
+            await self._require_free_name(ctx.organization_id, data.name)
         try:
             async with self.db.begin_nested():
                 room = await room_repo.create(
@@ -141,7 +142,7 @@ class RoomService:
         Raises:
             NotFoundError: No such room, or one this person may not see.
             AuthorizationError: They see it and may not change this.
-            AlreadyExistsError: Another room already has the new name.
+            AlreadyExistsError: Another open room already has the new name.
         """
         # A null sent for one of these asks to remove what a room cannot be
         # without; it is refused by name rather than dropped as `writable` would.
@@ -151,11 +152,13 @@ class RoomService:
         values = writable(data, over=Conversation)
         if not values:
             return await self.get(ctx, room_id)
-        administers = PrincipalService.holds(ctx, Perm.ORG_SETTINGS) and set(values) == {
-            "is_archived"
-        }
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room = await self._room(ctx, room_id)
+        administers = (
+            room.visibility == "open"
+            and set(values) == {"is_archived"}
+            and PrincipalService.holds(ctx, Perm.ORG_SETTINGS)
+        )
         member = await conversation_member_repo.current(
             self.db, conversation_id=room_id, user_id=ctx.subject_id
         )
@@ -172,13 +175,17 @@ class RoomService:
             raise refused_field("is_archived", "An empty room must remain archived")
         previously_open = room.visibility == "open"
         if "name" in values:
-            await self._require_free_name(ctx.organization_id, values["name"], excluding=room.id)
             values["title"] = values.pop("name")
+        title = values.get("title", room.title)
+        if values.get("visibility", room.visibility) == "open" and (
+            "title" in values or not previously_open
+        ):
+            await self._require_free_name(ctx.organization_id, title, excluding=room.id)
         try:
             async with self.db.begin_nested():
                 room = await room_repo.update(self.db, room, values=values)
         except IntegrityError as exc:
-            raise _name_taken(str(values.get("title"))) from exc
+            raise _name_taken(title) from exc
         self._announce(room, previously_open=previously_open)
         return await self._read(ctx, room)
 

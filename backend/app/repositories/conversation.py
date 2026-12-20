@@ -2519,7 +2519,8 @@ async def get_recent_room_messages(
         )
     query = (
         query.options(
-            selectinload(Message.tool_calls),
+            # Only public calls belong to another participant's model history.
+            selectinload(Message.tool_calls.and_(ToolCall.ui_visibility.is_(None))),
             selectinload(Message.files).load_only(*_MESSAGE_FILE_COLUMNS, raiseload=True),
         )
         .order_by(Message.ordinal.desc())

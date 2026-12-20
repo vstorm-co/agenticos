@@ -1281,6 +1281,8 @@ A room is a conversation people share by membership. **Rooms** sits in the chat 
 - **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it.
 - A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
 
+Open rooms have unique names in the organization. Private rooms can share a name with any room. When making a private room open, choose a name that no open room uses.
+
 Only the people in a room read it, whatever their role, so an administrator who is not in a private room does not see it. When the owner leaves, the person who joined first after them becomes the owner; when the last person leaves, the room is archived. A person who leaves the organization, or deletes their account, leaves its rooms with it.
 
 An open room has a header with its name, what it is for, and how many people and agents are in it, the agents being the ones that answered there. Its faces open **Members**, and **Add an agent** puts an `@` in the message box, so you can name the agent to ask.
@@ -1289,7 +1291,7 @@ Every message sits on the left under its author's name and the time, yours too, 
 
 The people in a room write to each other in it. A message goes to every member at once, and no agent answers it unless one is named. Naming a member with `@` tells them in [the bell](#the-bell). Somebody named who is not in the room is only named: they are not told and the room is not shared with them.
 
-Naming an agent with `@` asks it a question. You can name any agent you can use, and everybody in the room reads its answer as it is written. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used. Anything it would change on the platform waits for you to approve it, and its workspace lasts for that one answer.
+Naming an agent with `@` asks it a question. Choose an agent you can run with an organization model. Agents that need a personal model key are unavailable. Everyone in the room can read the reply as it arrives. The agent runs as you and counts toward your budgets. It remembers the room rather than you: your own memory, personal accounts and signed-in browser are not used. Anything it would change on the platform waits for you to approve it, and its workspace lasts for that one answer.
 
 When an agent asked in a room waits for an [approval](governance.md#approvals), the call it wants to make shows under its message for everybody in the room. Who may answer it does not change: a change on the platform waits for the person who asked the agent, and any other call for somebody who can decide approvals. Everybody else sees the call and whom it waits for, with no buttons. Once somebody answers, everybody in the room sees at once that it was approved or rejected, and by whom, and the agent goes on answering where it was asked, in the room or in its thread.
 

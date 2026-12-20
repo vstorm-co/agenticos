@@ -663,6 +663,7 @@ class ChatAgentRunner:
         attachments: list[ChatFile] | None = None,
         conversation_id: UUID | None,
         prompt_message_id: UUID | None = None,
+        room_prompt_id: UUID | None = None,
         ask_user: AskUserCallback,
         stream: ChatStream,
         ask_questions: QuestionsCallback | None = None,
@@ -703,6 +704,7 @@ class ChatAgentRunner:
                 surface is assembling its prompt.
             message_history: The conversation so far, in Pydantic AI's format.
             conversation_id: The chat thread, so the run is findable from it.
+            room_prompt_id: The original question shared by all agents on a room turn.
             prompt_message_id: The row the surface already wrote the prompt to.
                 Linked to the run as soon as `prepare` opens one, which is what
                 puts the question in the run's own transcript. The surface writes
@@ -840,6 +842,8 @@ class ChatAgentRunner:
         # Before the run, not after: this run may fail, park or be cancelled, and
         # a transcript that holds the answer but not the question is the one shape
         # a reader cannot interpret.
+        if room_prompt_id is not None:
+            prepared.run.room_prompt_id = room_prompt_id
         if prompt_message_id is not None and conversation_id is not None:
             await conversation_repo.link_message_to_run(
                 self.db,

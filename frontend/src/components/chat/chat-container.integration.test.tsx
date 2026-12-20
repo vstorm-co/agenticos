@@ -2472,8 +2472,9 @@ describe("the chat container - a conversation shared with the reader", () => {
                 { id: "a-1", name: "AgenticOS", slug: "agenticos", status: "published" },
                 { id: "a-2", name: "Writer", slug: "writer", status: "published" },
                 { id: "a-3", name: "Unavailable", status: "published", can_run: false },
+                { id: "a-4", name: "Personal", status: "published", personal_model_key: true },
               ],
-              total: 3,
+              total: 4,
             })
           : read(url),
       );
@@ -2486,6 +2487,7 @@ describe("the chat container - a conversation shared with the reader", () => {
       await user.type(editor, "@");
       expect(await screen.findByRole("option", { name: /Writer/ })).toBeVisible();
       expect(screen.queryByRole("option", { name: /Unavailable/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /Personal/ })).not.toBeInTheDocument();
       await user.click(screen.getByRole("option", { name: /AgenticOS/ }));
       await user.type(editor, " what shipped?{Enter}");
 
@@ -2505,6 +2507,79 @@ describe("the chat container - a conversation shared with the reader", () => {
       ).toBe(false);
     },
   );
+
+  it("keeps a late refusal on screen after switching back to the original room", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    const editor = await screen.findByRole("textbox", undefined, SETTLE);
+    await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
+    await user.type(editor, "Hold for Monday{Enter}");
+    const post = socket.send.mock.calls.find(([frame]) => frame.type === "room_message")?.[0];
+    expect(post).toBeDefined();
+    act(() => useConversationStore.getState().setCurrentConversationId("c-b"));
+    receive("error", {
+      message: "Room archived",
+      code: "room_message_refused",
+      client_message_id: post.client_message_id,
+    });
+    expect(screen.queryByText(/Room archived/)).toBeNull();
+    act(() => useConversationStore.getState().setCurrentConversationId("c-theirs"));
+    expect(await screen.findByText(/Room archived/, undefined, SETTLE)).toBeVisible();
+    expect(screen.getByText("Hold for Monday")).toBeVisible();
+  });
+
+  it("resolves a visual revision in the thread against its drawing on the room line", async () => {
+    const user = userEvent.setup();
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    act(() => {
+      useChatStore.getState().addMessage({
+        id: "drawing",
+        role: "assistant",
+        content: "Plan",
+        timestamp: new Date(),
+        toolCalls: [
+          {
+            id: "base-drawing",
+            name: "draw",
+            status: "completed",
+            args: {
+              title: "Rollout diagram",
+              kind: "svg",
+              height: 400,
+              content: '<svg viewBox="0 0 10 10"><rect/></svg>',
+            },
+          },
+        ],
+      });
+      useChatStore.getState().addMessage({
+        id: "topic",
+        role: "user",
+        content: "Update it",
+        timestamp: new Date(),
+      });
+      useChatStore.getState().addMessage({
+        id: "update",
+        role: "assistant",
+        content: "Updated",
+        timestamp: new Date(),
+        replyTo: { messageId: "topic", role: "user", excerpt: "Update it" },
+        toolCalls: [
+          {
+            id: "revision",
+            name: "revise_visual",
+            status: "completed",
+            args: { visual_id: "base-drawing", edits: [{ old: "<rect/>", new: "<circle/>" }] },
+          },
+        ],
+      });
+    });
+    await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+    const thread = await screen.findByRole("complementary", { name: "Thread" });
+    expect(await within(thread).findByRole("figure", { name: "Rollout diagram" })).toBeVisible();
+  });
 
   it("keeps a draft and keyboard focus with its own root while other replies arrive", async () => {
     const user = userEvent.setup();

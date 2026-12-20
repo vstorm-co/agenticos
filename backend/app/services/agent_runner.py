@@ -5440,19 +5440,22 @@ class AgentRunnerService:
         if in_room:
             if local is not None:
                 raise BadRequestError(message="Rooms cannot use a personal computer")
-            if existing_run is not None:
-                # The approver may be a reviewer outside the room. It is the
-                # original speaker who must still be allowed to write here.
-                if existing_run.user_id is None or conversation_id is None:
-                    raise AuthorizationError(message="The original room speaker is unavailable")
-                await ConversationService(self.db).get_conversation(
-                    conversation_id,
-                    organization_id=ctx.organization_id,
-                    user_id=existing_run.user_id,
-                    for_write=True,
-                    turn=True,
-                    include_favourite=False,
-                )
+            if spec.model_credential_mode == "personal":
+                raise BadRequestError(message="Rooms cannot use a personal model key")
+            # Each handover is a new admission. On resume, the person deciding
+            # may be outside the room, so recheck the original speaker instead.
+            speaker = existing_run.user_id if existing_run is not None else ctx.user_id
+            if speaker is None or conversation_id is None:
+                raise AuthorizationError(message="The original room speaker is unavailable")
+            await ConversationService(self.db).get_conversation(
+                conversation_id,
+                organization_id=ctx.organization_id,
+                user_id=speaker,
+                for_write=True,
+                turn=True,
+                include_favourite=False,
+            )
+            request_computer_access = None
             memory_room_key = room_owner_key("web", str(conversation_id))
             quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
@@ -6765,7 +6768,8 @@ class AgentRunnerService:
             request_computer_access=request_computer_access,
             models_ctx=models_ctx,
             personal_models_blocked=(
-                public_origin
+                in_room
+                or public_origin
                 or voice is not None
                 or (
                     local is not None

@@ -126,6 +126,38 @@ async def test_nobody_outside_the_organization_can_be_put_in_a_room(db: AsyncSes
     assert await db.scalar(select(Conversation.id).where(Conversation.kind == "room")) is None
 
 
+async def test_a_private_name_is_never_disclosed_by_a_conflict(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    ada, grace = org.ctx("ada"), org.ctx("grace")
+    hidden = await service.create(ada, RoomCreate(name="Secret", visibility="private"))
+    duplicate = await service.create(grace, RoomCreate(name="SECRET", visibility="private"))
+    other = await service.create(grace, RoomCreate(name="Project"))
+    assert (await service.update(grace, other.id, RoomUpdate(name="Secret"))).name == "Secret"
+    with pytest.raises(AlreadyExistsError):
+        await service.update(ada, hidden.id, RoomUpdate(visibility="open"))
+    renamed = await service.update(ada, hidden.id, RoomUpdate(name="Visible", visibility="open"))
+    assert renamed.visibility == "open"
+    await service.update(grace, other.id, RoomUpdate(visibility="private", name="Visible"))
+    assert (
+        await service.update(grace, duplicate.id, RoomUpdate(visibility="open"))
+    ).name == "SECRET"
+
+
+async def test_a_private_room_admin_member_still_needs_ownership(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "boss")
+    service = RoomService(db)
+    owner = org.ctx("ada")
+    admin = org.ctx("boss", role="admin")
+    private = await service.create(
+        owner, RoomCreate(name="Secret", visibility="private", member_ids=[org.id("boss")])
+    )
+    for archived in (True, False):
+        with pytest.raises(AuthorizationError):
+            await service.update(admin, private.id, RoomUpdate(is_archived=archived))
+        await service.update(owner, private.id, RoomUpdate(is_archived=archived))
+
+
 async def test_a_room_name_is_refused_when_another_room_has_it_in_any_case(
     db: AsyncSession,
 ) -> None:

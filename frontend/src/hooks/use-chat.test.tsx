@@ -9249,6 +9249,24 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomWaiting["run-1"]?.actionRequests[0]?.may_decide).toBe(false);
   });
 
+  it("waits for the room metadata before restoring a parked run from a direct link", async () => {
+    get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
+    act(() =>
+      useChatStore
+        .getState()
+        .addMessage({ ...parkedTurn(), conversationId: "r-1", runId: "run-1" }),
+    );
+    const { result, rerender } = renderHook(
+      (known: boolean) =>
+        useChat({ conversationId: "r-1", inRoom: known, conversationKnown: known }),
+      { wrapper, initialProps: false },
+    );
+    await act(async () => {});
+    expect(get).not.toHaveBeenCalledWith("/runs/run-1/parked");
+    rerender(true);
+    await waitFor(() => expect(result.current.roomWaiting["run-1"]?.runId).toBe("run-1"));
+  });
+
   it("puts the answer in front of everybody at once, under whoever gave it", async () => {
     get.mockImplementation(async (url: string) => (url.endsWith("/parked") ? [waiting] : false));
     const { result } = room();
@@ -9718,6 +9736,21 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(result.current.isProcessing).toBe(false);
     });
 
+    it("restores and clears the thread when a follower joins during a handover", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_passed", {
+        conversation_id: "r-1",
+        agent_id: "legal",
+        reply_to: { message_id: "m-3", role: "user", excerpt: "Friday?" },
+      });
+      receive("model_request_start", {});
+      expect(useChatStore.getState().messages.at(-1)?.replyTo?.messageId).toBe("m-3");
+      receive("turn_passed", { conversation_id: "r-1", agent_id: "writer" });
+      receive("model_request_start", {});
+      expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
+    });
+
     it("draws a followed answer in the thread its question was asked in", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });
@@ -9828,6 +9861,53 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect.objectContaining({ id: "m-7", isTemporaryId: false, content: "Friday?" }),
     ]);
     expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("retries a room answer with the chosen agent instead of reposting the question", () => {
+    useAgentSelectionStore.getState().select("agent-legal");
+    const { result } = room();
+    act(() =>
+      result.current.sendMessage(
+        "Review it",
+        undefined,
+        undefined,
+        [{ kind: "member", name: "Anna", id: "u-2" }],
+        "question",
+      ),
+    );
+    expect(roomFrames()).toEqual([]);
+    expect(frame(sent.mock.calls.length - 1)).toMatchObject({
+      agent_id: "agent-legal",
+      retry_of: "question",
+      mentions: [
+        { kind: "participant", id: "agent-legal" },
+        { kind: "member", id: "u-2" },
+      ],
+    });
+    expect(frame(sent.mock.calls.length - 1)).not.toHaveProperty("client_message_id");
+  });
+
+  it("does not retry a refused transcript read", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    act(() => socket.onClose?.());
+    get.mockRejectedValueOnce(new ApiError(403, "No access"));
+    await act(async () => socket.onOpen?.());
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(1);
+    expect(result.current.queuedMessages).toEqual([]);
+  });
+
+  it("checks a stranded post again after a transient transcript error", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    act(() => socket.onClose?.());
+    transcript([]);
+    get.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => socket.onOpen?.());
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(2);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Friday?" }),
+    ]);
   });
 
   it("queues again a message the room never saved, once back", async () => {

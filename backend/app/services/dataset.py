@@ -864,7 +864,23 @@ class DatasetService:
         the upgrade requires old writers to stop before its backfill runs.
         """
         if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
-            return set()
+            rooms = {
+                case.source_conversation_id
+                for case in cases
+                if case.from_room and case.source_conversation_id is not None
+            }
+            memberships = (
+                await conversation_member_repo.roles_of(
+                    self.db, user_id=ctx.user_id, conversation_ids=rooms
+                )
+                if ctx.user_id is not None and rooms
+                else {}
+            )
+            return {
+                case.id
+                for case in cases
+                if case.from_room and case.source_conversation_id not in memberships
+            }
         readable = await ConversationService(self.db).readable(
             ctx,
             {case.source_conversation_id for case in cases if case.source_conversation_id},
@@ -1443,6 +1459,7 @@ class DatasetService:
             **provenance,
         )
         revision.from_conversation = revision.from_conversation or current.from_conversation
+        revision.from_room = current.from_room
         if data.input is None:
             # Still the placeholder an erasure left, so still not worth asking.
             revision.anonymised_at = current.anonymised_at
