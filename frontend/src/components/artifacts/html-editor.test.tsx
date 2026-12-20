@@ -174,3 +174,23 @@ describe("HTML visual editor", () => {
     expect(current()).toBe(source);
   });
 });
+
+it("shows a read-only HTML slide projection with the same page selected on return", () => {
+  const change = vi.fn();
+  const view = (previewing: boolean) => (
+    <HtmlEditor
+      value="<section data-slide><h1>One</h1></section><section data-slide><h1>Two</h1></section>"
+      previewing={previewing}
+      onChange={change}
+      onSelectText={vi.fn()}
+    />
+  );
+  const { rerender } = render(view(false));
+  fireEvent.click(screen.getByRole("button", { name: "Slide 2" }));
+  rerender(view(true));
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByRole("button", { name: "Slide 2" })).toHaveAttribute("aria-pressed", "true");
+  rerender(view(false));
+  expect(screen.getByRole("textbox")).toHaveValue("Two");
+  expect(change).not.toHaveBeenCalled();
+});

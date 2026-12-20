@@ -15,7 +15,8 @@ from pptx.dml.color import ColorFormat, RGBColor
 from pptx.dml.fill import FillFormat
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.enum.dml import MSO_COLOR_TYPE, MSO_FILL_TYPE
-from pptx.enum.text import MSO_ANCHOR
+from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
+from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.exc import PythonPptxError
 from pptx.shapes.autoshape import Shape
 from pptx.shapes.base import BaseShape
@@ -23,6 +24,7 @@ from pptx.shapes.graphfrm import GraphicFrame
 from pptx.shapes.picture import Picture
 from pptx.slide import Slide
 from pptx.util import Pt
+from pydantic import TypeAdapter, ValidationError
 
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
@@ -33,13 +35,18 @@ from app.schemas.artifact_slides import (
     MAX_SHAPES,
     MAX_SLIDES,
     WIDTH,
+    Alignment,
+    Plot,
+    ShapeKind,
     SlideChart,
     SlideDeck,
+    SlideFont,
     SlideImage,
     SlideImport,
     SlideItem,
     SlidePage,
     SlidePoint,
+    SlideShape,
     SlideText,
 )
 from app.services.office_archive import safe_unzip
@@ -93,6 +100,34 @@ def _paint(fill: FillFormat, color: str) -> None:
     fill.fore_color.rgb = _rgb(color)
 
 
+_PLOTS: dict[Plot, XL_CHART_TYPE] = {
+    "column": XL_CHART_TYPE.COLUMN_CLUSTERED,
+    "bar": XL_CHART_TYPE.BAR_CLUSTERED,
+    "line": XL_CHART_TYPE.LINE,
+    "area": XL_CHART_TYPE.AREA,
+}
+_ALIGN: dict[Alignment, PP_ALIGN] = {
+    "left": PP_ALIGN.LEFT,
+    "center": PP_ALIGN.CENTER,
+    "right": PP_ALIGN.RIGHT,
+}
+_SHAPES: dict[ShapeKind, MSO_SHAPE] = {
+    "rectangle": MSO_SHAPE.RECTANGLE,
+    "ellipse": MSO_SHAPE.OVAL,
+    "arrow": MSO_SHAPE.RIGHT_ARROW,
+    "line": MSO_SHAPE.RECTANGLE,
+}
+_FONT = TypeAdapter(SlideFont)
+
+
+def _font(name: str | None) -> SlideFont:
+    """Map unavailable or theme-dependent Office fonts to the editor default."""
+    try:
+        return _FONT.validate_python(name)
+    except ValidationError:
+        return "Arial"
+
+
 def _add_item(slide: Slide, item: SlideItem) -> None:
     position = (Pt(item.x), Pt(item.y), Pt(item.w), Pt(item.h))
     if isinstance(item, SlideImage):
@@ -103,16 +138,22 @@ def _add_item(slide: Slide, item: SlideItem) -> None:
         picture = slide.shapes.add_picture(io.BytesIO(blob), *position)
         if item.alt:
             picture.name = item.alt
+    elif isinstance(item, SlideShape):
+        shape = slide.shapes.add_shape(_SHAPES[item.shape], *position)
+        if item.shape == "line":
+            shape.name = "AgenticOS line"
+        _paint(shape.fill, item.color)
+        shape.line.fill.background()
     elif isinstance(item, SlideChart):
         data = _SlideChartData(item.points)
         # python-pptx 1.0.2 annotates add_chart as Chart, but returns a GraphicFrame.
-        frame_shape: object = slide.shapes.add_chart(
-            XL_CHART_TYPE.COLUMN_CLUSTERED, *position, data
-        )
+        frame_shape: object = slide.shapes.add_chart(_PLOTS[item.plot], *position, data)
         if not isinstance(frame_shape, GraphicFrame):
             raise TypeError("Expected the frame containing a chart")
         chart = frame_shape.chart
         _paint(chart.series[0].format.fill, item.color)
+        if item.plot == "line":
+            _paint(chart.series[0].format.line.fill, item.color)
         chart.has_legend = False
         chart.plots[0].has_data_labels = True
     else:
@@ -124,8 +165,11 @@ def _add_item(slide: Slide, item: SlideItem) -> None:
         frame.text = item.text
         for paragraph in frame.paragraphs:
             paragraph.line_spacing = 1.0
+            paragraph.alignment = _ALIGN[item.align]
             for run in paragraph.runs:
-                run.font.name = "Arial"
+                run.font.name = item.font
+                run.font.italic = item.italic
+                run.font.underline = item.underline
                 run.font.size = Pt(item.size)
                 run.font.bold = item.bold
                 run.font.color.rgb = _rgb(item.color)
@@ -207,8 +251,24 @@ def _read_item(shape: BaseShape, width: int, height: int) -> SlideItem | None:
             text=shape.text.replace("\v", "\n"),
             size=min(160, max(6, size)),
             bold=bool(font.bold),
+            italic=bool(font.italic),
+            underline=bool(font.underline),
+            font=_font(font.name),
+            align=next(
+                (k for k, v in _ALIGN.items() if v == shape.text_frame.paragraphs[0].alignment),
+                "left",
+            ),
             color=_color(font.color, "#202638"),
         )
+    if isinstance(shape, Shape) and shape.shape_type == MSO_SHAPE_TYPE.AUTO_SHAPE:
+        kind = next((k for k, v in _SHAPES.items() if v == shape.auto_shape_type), None)
+        if kind:
+            return SlideShape(
+                **box,
+                kind="shape",
+                shape="line" if kind == "rectangle" and shape.name == "AgenticOS line" else kind,
+                color=_fill(shape.fill, "#897BEE"),
+            )
     if isinstance(shape, Picture):
         data = shape.image.blob
         if len(data) > _MAX_IMAGE_BYTES:
@@ -230,6 +290,7 @@ def _read_item(shape: BaseShape, width: int, height: int) -> SlideItem | None:
                 **box,
                 kind="chart",
                 points=points,
+                plot=next((k for k, v in _PLOTS.items() if v == chart.chart_type), "column"),
                 color=_fill(chart.series[0].format.fill, "#6155CF"),
             )
     return None

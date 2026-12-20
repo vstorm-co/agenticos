@@ -383,3 +383,16 @@ it("pins only unique quotes, including marked text, without editing the document
   expect(onOpenThread).toHaveBeenCalledWith("0");
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it("turns off editing without dropping document annotations or replacing the editor", () => {
+  const onChange = vi.fn();
+  const threads = [{ id: "a", author: "Editor", author_id: null, quote: "sample" }];
+  const { editor: body, update } = edit({ value: "A sample", threads, onChange });
+  update({ previewing: true });
+  expect(body).toHaveAttribute("contenteditable", "false");
+  expect(body.querySelector(".app-quote")).toHaveTextContent("sample");
+  update({ previewing: false });
+  expect(screen.getByRole("textbox")).toBe(body);
+  expect(body).toHaveAttribute("contenteditable", "true");
+  expect(onChange).not.toHaveBeenCalled();
+});

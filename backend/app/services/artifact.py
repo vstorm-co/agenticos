@@ -2447,16 +2447,10 @@ def with_platform_script(document: bytes, script: str) -> bytes:
     return document[:lead] + script.encode("utf-8") + document[lead:]
 
 
-_MEMBER_SELECTION = """<script data-agenticos="selection">(function () {
-  function selectedText() {
-    var selection = window.getSelection();
-    if (selection && !selection.isCollapsed && parent !== window) {
-      parent.postMessage({type: "agenticos:quote", quote: selection.toString().slice(0, 8000)}, "*");
-    }
-  }
-  document.addEventListener("pointerup", selectedText);
-  document.addEventListener("keyup", selectedText);
-})();</script>"""
+_SELECTION_SCRIPT = (
+    Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_selection.js"
+).read_text("utf-8")
+_MEMBER_SELECTION = f'<script data-agenticos="selection">{_SELECTION_SCRIPT}</script>'
 
 
 def render(

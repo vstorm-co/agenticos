@@ -6,7 +6,7 @@ import { AtSign, Bot, Check, ChevronDown, CornerDownRight, MessageSquare, X } fr
 import Link from "next/link";
 import type { AgentRun, RunTranscript } from "@/types/runs";
 import { ROUTES } from "@/lib/constants";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
 
@@ -41,6 +41,7 @@ interface Discussion {
   comments: Comment[];
 }
 interface ReviewProps {
+  compose?: number;
   id: string;
   version: string | null;
   quote: string;
@@ -282,7 +283,28 @@ function MentionPicker({
   );
 }
 
+function CommentTime({ value }: { value: string }) {
+  const format = useFormatter();
+  const date = new Date(value);
+  return (
+    <time
+      className="text-muted-foreground shrink-0 text-[11px] font-normal tabular-nums"
+      dateTime={value}
+      title={format.dateTime(date, { dateStyle: "full", timeStyle: "long" })}
+    >
+      {format.dateTime(date, {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })}
+    </time>
+  );
+}
+
 function WriteComment({
+  compose,
   reply,
   cancelReply,
   quote,
@@ -290,6 +312,7 @@ function WriteComment({
   send,
   busy,
 }: {
+  compose?: number;
   reply: Comment | null;
   cancelReply: () => void;
   quote: string;
@@ -307,6 +330,13 @@ function WriteComment({
   const agent = mentions.find((m) => m.agent);
   const anchor = reply ? "" : quote.trim().slice(0, 8000);
   const propose = !!anchor && !agent;
+  const focused = useRef(0);
+  useEffect(() => {
+    if (compose && compose !== focused.current && !busy && anchor) {
+      focused.current = compose;
+      field.current?.focus();
+    }
+  }, [compose, busy, anchor]);
   const clear = () => {
     clearQuote();
     setReplacement(null);
@@ -445,6 +475,7 @@ export function useAppDiscussion(id: string, version: string | null, enabled = t
 }
 
 export function AppReview({
+  compose,
   id,
   version,
   quote,
@@ -603,7 +634,8 @@ export function AppReview({
                       ariaHidden
                     />
                   )}
-                  <span>{c.author || t("anonymous")}</span>
+                  <span className="min-w-0 truncate">{c.author || t("anonymous")}</span>
+                  <CommentTime value={c.created_at} />
                   {c.resolved && <Check aria-label={t("resolve")} className="size-4" />}
                   <IconButton
                     className="ms-auto"
@@ -673,7 +705,12 @@ export function AppReview({
                       .filter((r) => r.parent_id === c.id)
                       .map((r) => (
                         <div key={r.id} className="border-s ps-3">
-                          <strong className="text-xs">{r.author || t("anonymous")}</strong>
+                          <div className="flex items-center gap-2">
+                            <strong className="min-w-0 truncate text-xs">
+                              {r.author || t("anonymous")}
+                            </strong>
+                            <CommentTime value={r.created_at} />
+                          </div>
                           <p className="whitespace-pre-wrap">{r.body}</p>
                         </div>
                       ))}
@@ -707,6 +744,7 @@ export function AppReview({
       {canPost && (
         <WriteComment
           key={[org, generation, id, version, form, reply?.id].join(":")}
+          compose={compose}
           reply={reply}
           cancelReply={() => setReply(null)}
           quote={quote}

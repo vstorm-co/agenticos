@@ -21,6 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Switch between editing and previewing App drafts. Select text to comment
+  on a passage, open highlighted threads in previews and see the date and
+  local time on each comment and reply.
+- Style slide text, add shapes and edit chart data in the slide editor.
+  Switch between column, bar, line and area charts and export them to PPTX.
 - Insert images, PDFs, video and audio in App documents, pages and slides.
   Choose a preview, a file card or a link. In the HTML editor, click text
   to edit it or select a numbered slide in a custom presentation.

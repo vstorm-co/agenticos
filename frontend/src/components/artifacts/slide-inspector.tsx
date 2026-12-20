@@ -1,13 +1,30 @@
 "use client";
 
 import { FileControls, FilePreview } from "./app-file";
-import { ArrowUpToLine, Bold, Plus, Trash2, X } from "lucide-react";
+import {
+  ArrowUpToLine,
+  Bold,
+  Plus,
+  Trash2,
+  X,
+  Italic,
+  Underline,
+  AlignLeft,
+  AlignRight,
+  AlignCenter,
+  ChartColumn,
+  ChartBar,
+  ChartLine,
+  ChartArea,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button, IconButton, Input, Textarea } from "@/components/ui";
+import { Button, IconButton, Input, Textarea, NativeSelect } from "@/components/ui";
 import {
   MAX_POINTS,
+  slideFont,
+  slideShape,
   WIDTH,
   HEIGHT,
   parseValue,
@@ -87,7 +104,11 @@ function ChartData({
       points: item.points.map((existing, i) => (i === index ? point : existing)),
     });
   return (
-    <div className="grid w-full gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid w-full gap-1.5">
+      <div className="text-muted-foreground grid grid-cols-2 pe-9 text-xs">
+        <span>{t("label")}</span>
+        <span>{t("value")}</span>
+      </div>
       {item.points.map((point, index) => (
         <div key={index} className="flex min-w-0 items-center gap-1">
           <Input
@@ -141,6 +162,7 @@ function SizeInput({
   max: number;
   onChange: (value: number) => void;
 }) {
+  const [raw, setRaw] = useState<string | null>(null);
   return (
     <label className="text-muted-foreground flex items-center gap-2 text-xs">
       {label}
@@ -151,8 +173,10 @@ function SizeInput({
         min={min}
         max={max}
         step={1}
-        value={value}
+        value={raw ?? value}
+        onBlur={() => setRaw(null)}
         onChange={(event) => {
+          setRaw(event.currentTarget.value);
           if (
             event.currentTarget.validity.valid &&
             Number.isInteger(event.currentTarget.valueAsNumber)
@@ -180,16 +204,40 @@ export function SlideInspector({
   const t = useTranslations("appSlides");
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {item.kind !== "image" && item.kind !== "file" && (
-          <ColorPicker
-            label={t("color")}
-            color={item.color}
-            onChange={(color) => onChange({ ...item, color })}
-          />
-        )}
-        {item.kind === "text" && (
-          <>
+      <div className="flex items-center justify-between gap-2 text-sm font-medium">
+        <h3>{t(item.kind === "file" ? "files" : item.kind)}</h3>
+        <div className="flex">
+          <IconButton type="button" aria-label={t("front")} onClick={onFront}>
+            <ArrowUpToLine />
+          </IconButton>
+          <IconButton
+            type="button"
+            variant="destructive-ghost"
+            aria-label={t("remove")}
+            onClick={onDelete}
+          >
+            <Trash2 />
+          </IconButton>
+        </div>
+      </div>
+      {item.kind === "text" && (
+        <>
+          <label className="text-muted-foreground grid gap-1.5 text-xs">
+            {t("font")}
+            <NativeSelect
+              className="text-foreground h-9 w-full text-sm"
+              aria-label={t("font")}
+              value={item.font ?? "Arial"}
+              onChange={(event) => onChange({ ...item, font: slideFont.parse(event.target.value) })}
+            >
+              {slideFont.options.map((font) => (
+                <option key={font} style={{ fontFamily: font }} value={font}>
+                  {font}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-1">
             <SizeInput
               label={t("size")}
               min={6}
@@ -197,41 +245,111 @@ export function SlideInspector({
               value={item.size}
               onChange={(size) => onChange({ ...item, size })}
             />
-            <IconButton
-              type="button"
-              aria-label={t("bold")}
-              aria-pressed={item.bold}
-              variant={item.bold ? "secondary" : "ghost"}
-              onClick={() => onChange({ ...item, bold: !item.bold })}
+            <ColorPicker
+              label={t("color")}
+              color={item.color}
+              onChange={(color) => onChange({ ...item, color })}
+            />
+          </div>
+          <div className="flex items-center gap-1">
+            {(
+              [
+                ["bold", Bold],
+                ["italic", Italic],
+                ["underline", Underline],
+              ] as const
+            ).map(([field, Icon]) => (
+              <IconButton
+                type="button"
+                key={field}
+                aria-label={t(field)}
+                aria-pressed={!!item[field]}
+                className="aria-pressed:bg-muted"
+                onClick={() => onChange({ ...item, [field]: !item[field] })}
+              >
+                <Icon />
+              </IconButton>
+            ))}
+            <span className="mx-1 h-4 border-s" />
+            {(
+              [
+                ["left", AlignLeft],
+                ["center", AlignCenter],
+                ["right", AlignRight],
+              ] as const
+            ).map(([align, Icon]) => (
+              <IconButton
+                type="button"
+                key={align}
+                aria-label={t(align)}
+                aria-pressed={(item.align ?? "left") === align}
+                className="aria-pressed:bg-muted"
+                onClick={() => onChange({ ...item, align })}
+              >
+                <Icon />
+              </IconButton>
+            ))}
+          </div>
+        </>
+      )}
+      {(item.kind === "chart" || item.kind === "shape") && (
+        <div className="space-y-3">
+          {item.kind === "chart" ? (
+            <div className="grid grid-cols-4 gap-1">
+              {(
+                [
+                  ["column", ChartColumn],
+                  ["bar", ChartBar],
+                  ["line", ChartLine],
+                  ["area", ChartArea],
+                ] as const
+              ).map(([plot, Icon]) => (
+                <button
+                  type="button"
+                  key={plot}
+                  aria-pressed={(item.plot ?? "column") === plot}
+                  className="hover:bg-muted aria-pressed:bg-muted aria-pressed:border-border flex min-w-0 flex-col items-center gap-1 rounded-lg border border-transparent py-2 text-[11px]"
+                  title={t(plot)}
+                  onClick={() => onChange({ ...item, plot })}
+                >
+                  <Icon className="size-5" />
+                  <span className="w-full truncate px-0.5">{t(plot)}</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <NativeSelect
+              className="h-9 w-full text-sm"
+              aria-label={t("shape")}
+              value={item.shape}
+              onChange={(event) => {
+                const shape = slideShape.parse(event.target.value);
+                onChange({
+                  ...item,
+                  shape,
+                  h:
+                    shape === "line"
+                      ? Math.min(item.h, 4)
+                      : item.shape === "line"
+                        ? Math.min(HEIGHT - item.y, 120)
+                        : item.h,
+                });
+              }}
             >
-              <Bold />
-            </IconButton>
-          </>
-        )}
-        <SizeInput
-          label={t("width")}
-          value={item.w}
-          max={WIDTH - item.x}
-          onChange={(w) => onChange({ ...item, w })}
-        />
-        <SizeInput
-          label={t("height")}
-          value={item.h}
-          max={HEIGHT - item.y}
-          onChange={(h) => onChange({ ...item, h })}
-        />
-        <IconButton type="button" aria-label={t("front")} className="ms-auto" onClick={onFront}>
-          <ArrowUpToLine />
-        </IconButton>
-        <IconButton
-          type="button"
-          variant="destructive-ghost"
-          aria-label={t("remove")}
-          onClick={onDelete}
-        >
-          <Trash2 />
-        </IconButton>
-      </div>
+              {slideShape.options.map((shape) => (
+                <option key={shape} value={shape}>
+                  {t(shape)}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+          <ColorPicker
+            label={t("color")}
+            color={item.color}
+            onChange={(color) => onChange({ ...item, color })}
+          />
+        </div>
+      )}
       {item.kind === "text" && (
         <Textarea
           aria-label={t("text")}
@@ -266,6 +384,20 @@ export function SlideInspector({
       {item.kind === "chart" && (
         <ChartData item={item} onChange={onChange} onSelectText={onSelectText} />
       )}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <SizeInput
+          label={t("width")}
+          value={item.w}
+          max={WIDTH - item.x}
+          onChange={(w) => onChange({ ...item, w })}
+        />
+        <SizeInput
+          label={t("height")}
+          value={item.h}
+          max={HEIGHT - item.y}
+          onChange={(h) => onChange({ ...item, h })}
+        />
+      </div>
     </div>
   );
 }

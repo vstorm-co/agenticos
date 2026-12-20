@@ -91,6 +91,8 @@ export function ArtifactViewer({
   const [editing, setEditing] = useState<boolean | null>(draftLink === "1" ? true : null);
   const [commentLink] = useUrlState("comment");
   const [review, setReview] = useState(!!commentLink);
+  const [activeThread, setActiveThread] = useState(commentLink);
+  const [compose, setCompose] = useState(0);
   const [quote, setQuote] = useState("");
   const [theme, setTheme] = useState<ArtifactTheme>("light");
   const [versionId, setVersionId] = useState(initialVersionId);
@@ -374,6 +376,8 @@ export function ArtifactViewer({
           value={versionId}
           onChange={(v) => {
             setVersionId(v);
+            setActiveThread(null);
+            setCompose(0);
             setQuote("");
             setReview(false);
           }}
@@ -482,9 +486,29 @@ export function ArtifactViewer({
         </ViewerNotice>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <ArtifactFrame
-            onQuote={mayDiscuss ? setQuote : undefined}
+            discussion={
+              mayDiscuss
+                ? {
+                    version: versionId ?? served.id,
+                    canPost: artifact.discussion === "edit" || artifact.discussion === "comment",
+                    open: review,
+                    active: review ? activeThread : null,
+                    select: setQuote,
+                    compose: (quote) => {
+                      setQuote(quote);
+                      setActiveThread(null);
+                      setCompose((n) => n + 1);
+                      setReview(true);
+                    },
+                    show: (id) => {
+                      setActiveThread(id);
+                      setReview(true);
+                    },
+                  }
+                : undefined
+            }
             artifactId={artifact.id}
             theme={theme}
             versionId={versionId}
@@ -506,7 +530,8 @@ export function ArtifactViewer({
             quote={quote}
             clearQuote={() => setQuote("")}
             close={() => setReview(false)}
-            threadId={commentLink}
+            threadId={activeThread}
+            compose={compose}
             edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
           />
         )}

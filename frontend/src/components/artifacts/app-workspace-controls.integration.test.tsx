@@ -364,3 +364,44 @@ it("does not publish a revision that changed while the confirmation was open", a
     expect.anything(),
   );
 });
+
+it("returns to the same draft from preview and starts a comment at a selected passage", async () => {
+  openWorkspace({ content: "Quarterly report" });
+  const preview = await screen.findByRole("button", { name: "Preview" });
+  fireEvent.click(preview);
+  expect(preview).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: "Link data" })).toBeNull();
+  fireEvent.click(button("Edit draft"));
+  fireEvent.click(button("Source"));
+  const field = screen.getByRole("textbox", { name: "Source" });
+  field.focus();
+  fireEvent.select(field, { target: { selectionStart: 10, selectionEnd: 16 } });
+  fireEvent.keyUp(field, { key: "Shift" });
+  fireEvent.click(button("Add a comment"));
+  expect(await screen.findByRole("textbox", { name: "Add a comment" })).toHaveFocus();
+  expect(screen.getByText("report")).toBeVisible();
+  expect(apiClient.put).not.toHaveBeenCalled();
+});
+
+it("dismisses a comment shortcut over rendered text and reopens it after selection", async () => {
+  openWorkspace({ content: "Quarterly report" });
+  const text = await screen.findByText("Place caret");
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  range.getBoundingClientRect = () => new DOMRect(10, 80, 40, 16);
+  const selection = window.getSelection()!;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  try {
+    fireEvent.pointerUp(text);
+    expect(button("Add a comment")).toBeVisible();
+    fireEvent.keyUp(text, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Add a comment" })).toBeNull();
+    fireEvent.keyUp(text, { key: "ArrowRight", shiftKey: true });
+    fireEvent.click(button("Add a comment"));
+    expect(await screen.findByRole("textbox", { name: "Add a comment" })).toHaveFocus();
+    expect(screen.getAllByText("Place caret")).toHaveLength(2);
+  } finally {
+    selection.removeAllRanges();
+  }
+});

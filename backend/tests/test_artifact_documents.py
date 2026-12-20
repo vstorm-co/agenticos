@@ -2,8 +2,9 @@
 
 import json
 from io import BytesIO
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from docx import Document
@@ -15,7 +16,7 @@ from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.artifact import ArtifactMediaType, ArtifactVersion
 from app.main import app
-from app.services import artifact, artifact_documents
+from app.services import artifact, artifact_documents, rate_limit
 
 _PATH = f"{settings.API_V1_STR}/apps/documents"
 _VISUAL = '~~~agenticos-visual\n{"kind":"html","title":"Calculator","content":"<button>Sum</button>"}\n~~~'
@@ -217,3 +218,42 @@ def test_word_text_is_literal_even_when_it_looks_like_a_visual() -> None:
     result = artifact_documents.import_docx(output.getvalue())
     assert result.content.startswith("# Title")
     assert "<iframe " not in _render(result.content)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("kind", ["documents", "slides"])
+async def test_office_import_refusal_precedes_conversion(client: AsyncClient, kind: str) -> None:
+    _identity(OrgRoleName.VIEWER)
+    path = f"{settings.API_V1_STR}/apps/{kind}/import"
+    decisions = [rate_limit.Decision(True, 0), rate_limit.Decision(False, 37)]
+    with (
+        patch.object(
+            rate_limit, "consume_with_local_floor", new=AsyncMock(side_effect=decisions)
+        ) as meter,
+        patch(f"app.api.routes.v1.artifact_{kind}.run_blocking", new=AsyncMock()) as convert,
+    ):
+        response = await client.post(path, files={"file": ("sample", b"invalid")})
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "37"
+    first, second = meter.await_args_list
+    assert first.kwargs["surface"] == second.kwargs["surface"] == "app_office_import"
+    assert first.kwargs["caller"].startswith(second.kwargs["caller"] + ":user:")
+    convert.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_oversized_and_overcompressed_office_files_never_enter_worker(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _identity(OrgRoleName.VIEWER)
+    stream = BytesIO()
+    with ZipFile(stream, "w", compression=ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", b" " * (2 * 1024 * 1024))
+    with patch("app.api.routes.v1.artifact_documents.run_blocking", new=AsyncMock()) as convert:
+        for content in [stream.getvalue(), b"invalid"]:
+            response = await client.post(f"{_PATH}/import", files={"file": ("file.docx", content)})
+            assert response.status_code == 400
+        monkeypatch.setattr(artifact_documents, "MAX_UPLOAD", 1)
+        response = await client.post(f"{_PATH}/import", files={"file": ("file.docx", b"xx")})
+        assert response.status_code == 400
+    convert.assert_not_awaited()

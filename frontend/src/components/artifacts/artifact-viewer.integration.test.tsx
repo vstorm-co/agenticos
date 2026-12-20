@@ -53,6 +53,23 @@ vi.mock("./app-workspace", () => ({
   ),
 }));
 vi.mock("./app-review", () => ({
+  useAppDiscussion: () => ({
+    discussion: {
+      access: "comment",
+      comments: [
+        {
+          id: "c",
+          quote: "Weekly report",
+          author: "Marta",
+          author_id: "u1",
+          body: "Internal comment",
+        },
+        { id: "other", quote: "report", author: "Reviewer" },
+        { id: "missing", quote: "Removed text", author: "Former member" },
+        { id: "closed", quote: "Weekly", author: "Other", resolved: true },
+      ],
+    },
+  }),
   AppReview: ({
     quote,
     close,
@@ -357,6 +374,58 @@ describe("ArtifactViewer", () => {
     fireEvent.click(await screen.findByText("Publish draft"));
     expect(hooks.refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText("Close discussion")).toBeNull();
+  });
+  it("offers a local shortcut on a selection and highlights only unambiguous published threads", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ discussion: "comment" })));
+    const { container } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const frame = screen.getByTitle("Weekly report");
+    if (!(frame instanceof HTMLIFrameElement) || !frame.contentWindow)
+      throw new Error("Missing frame");
+    const send = (data: unknown) =>
+      fireEvent(window, new MessageEvent("message", { source: frame.contentWindow, data }));
+    const post = vi.spyOn(frame.contentWindow, "postMessage");
+    fireEvent.load(frame);
+    expect(post).toHaveBeenCalledWith({ type: "agenticos:measure", enabled: true }, "*");
+    send({
+      type: "agenticos:layout",
+      text: "Weekly report report",
+      boxes: [
+        [0, 6, 40, 30, 50, 20],
+        [7, 13, 95, 30, 48, 20],
+        [14, 20, 50, 51, 48, 20],
+      ],
+    });
+    expect(screen.queryByRole("button", { name: /Reviewer/ })).toBeNull();
+    expect(container.querySelector("[data-active=false]")).toHaveStyle({ width: "103px" });
+    const marker = screen.getByRole("button", { name: /Comments · Marta/ });
+    expect(marker).toHaveStyle({ left: "0px" });
+    Object.defineProperty(frame, "clientWidth", { value: 390 });
+    send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 200, 20]] });
+    expect(marker).toHaveStyle({ left: "222px" });
+    send({ type: "agenticos:layout", text: "Weekly report", boxes: [[0, 13, 16, 30, 355, 20]] });
+    expect(marker).toHaveAttribute("data-narrow", "true");
+    fireEvent.click(marker);
+    fireEvent.click(await screen.findByText("Close discussion"));
+    send({ type: "agenticos:quote", quote: "Selected text", x: 60, top: 65, bottom: 90 });
+    const action = screen.getByRole("button", { name: "Add a comment" });
+    fireEvent.pointerDown(action);
+    fireEvent.click(action);
+    expect(await screen.findByText("Selected text")).toBeVisible();
+    expect(JSON.stringify(post.mock.calls)).not.toContain("Marta");
+  });
+  it("never offers a comment shortcut to viewers", () => {
+    useArtifactMock.mockReturnValue(state(detail({ discussion: "view" })));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const frame = screen.getByTitle("Weekly report");
+    if (!(frame instanceof HTMLIFrameElement)) throw new Error("Missing frame");
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        data: { type: "agenticos:quote", quote: "Title", x: 60, top: 10, bottom: 40 },
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Add a comment" })).toBeNull();
   });
   it("opens the draft directly from the published page", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));

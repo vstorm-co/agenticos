@@ -1,4 +1,6 @@
 "use client";
+import { AppMode } from "./app-mode";
+import { EditorCommentAction } from "./comment-action";
 import { FileApp } from "./app-file";
 
 import dynamic from "next/dynamic";
@@ -85,6 +87,20 @@ export function AppWorkspace({
   const { can } = usePermissions();
   const [panel, setPanel] = useState<Panel | null>(null);
   const [raw, setRaw] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [compose, setCompose] = useState(0);
+  const host = useRef<HTMLDivElement>(null);
+  function sourceMode() {
+    setRaw(!raw);
+    setPreviewing(false);
+  }
+  function comment(text: string) {
+    setQuote(text);
+    setPrivateReview(true);
+    setSelectedThread(null);
+    setCompose((n) => n + 1);
+    setReview(true);
+  }
   const [review, setReview] = useState(showDiscussion);
   const [selectedThread, setSelectedThread] = useState(threadId);
   const [quote, setQuote] = useState(initialQuote);
@@ -184,6 +200,7 @@ export function AppWorkspace({
     setPanel(null);
   }
   const props = {
+    previewing,
     value: text,
     onChange: setText,
     onSelectText: (selection: string) => {
@@ -218,7 +235,7 @@ export function AppWorkspace({
               )}
             </div>
           </div>
-          <div className="flex -space-x-1.5 max-md:empty:hidden">
+          <div className="flex -space-x-1.5 max-md:hidden">
             {editors.slice(0, 5).map((u, index) => (
               <Avatar
                 key={u.id}
@@ -233,6 +250,15 @@ export function AppWorkspace({
             ))}
             {editors.length > 5 && <span className="ps-2 text-xs">+{editors.length - 5}</span>}
           </div>
+          {draft && (
+            <AppMode
+              preview={previewing}
+              change={(next) => {
+                setRaw(false);
+                setPreviewing(next);
+              }}
+            />
+          )}
           {phone ? (
             <>
               <IconButton
@@ -255,14 +281,14 @@ export function AppWorkspace({
                   </IconButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent data-phone-actions align="end">
-                  <DropdownMenuItem onSelect={() => setRaw(!raw)}>
+                  <DropdownMenuItem onSelect={sourceMode}>
                     {showSource ? <Eye /> : <Code2 />}
                     {t(showSource ? "visual" : "source")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setPanel("history")}>
                     <History /> {t("history")}
                   </DropdownMenuItem>
-                  {(markdown || slides) && (
+                  {!previewing && (markdown || slides) && (
                     <DropdownMenuItem onSelect={() => setPanel("link")}>
                       <Database /> {t("link")}
                     </DropdownMenuItem>
@@ -282,7 +308,7 @@ export function AppWorkspace({
               >
                 <History />
               </IconButton>
-              {(markdown || slides) && (
+              {!previewing && (markdown || slides) && (
                 <IconButton aria-label={t("link")} onClick={() => setPanel("link")}>
                   <Database />
                 </IconButton>
@@ -301,7 +327,7 @@ export function AppWorkspace({
               <IconButton
                 aria-label={t(showSource ? "visual" : "source")}
                 aria-pressed={raw}
-                onClick={() => setRaw(!raw)}
+                onClick={sourceMode}
               >
                 {showSource ? <Eye /> : <Code2 />}
               </IconButton>
@@ -358,7 +384,11 @@ export function AppWorkspace({
               </div>
             )
           ) : (
-            <div data-app-file-target className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div
+              ref={host}
+              data-app-file-target
+              className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+            >
               {showSource ? (
                 <textarea
                   ref={field}
@@ -395,6 +425,7 @@ export function AppWorkspace({
               ) : (
                 <HtmlEditor {...props} />
               )}
+              <EditorCommentAction host={host} open={comment} />
             </div>
           )}
           {review && draft && (
@@ -408,6 +439,7 @@ export function AppWorkspace({
                 disabled={unavailable || (working && !dirty)}
                 savedRevision={savedRevision}
                 threadId={selectedThread}
+                compose={compose}
                 toggle={
                   published
                     ? () => {

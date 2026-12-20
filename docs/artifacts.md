@@ -40,6 +40,9 @@ A public link pinned to an earlier version still opens that version.
 
 ### Documents and slides { #documents-and-slides }
 
+Use the pencil and eye icons to switch between editing and previewing a draft.
+This keeps the current slide and leaves the published version unchanged.
+
 **Document** stores Markdown. Format headings, lists, quotations and text in
 the visual editor, or edit the source. **Insert a visual** copies a recent
 [visual](#visuals) into the document. Everyone who can open the published
@@ -56,9 +59,14 @@ can have up to 50 slides, 50 objects per slide and 300 objects in total.
 Each chart holds up to 24 points. Use images under 3 MB and up to 16 megapixels.
 The [app size limit](#supported-formats) includes the embedded images.
 
+Select an object on the slide or in **Layers**. Change the font, size, colour,
+alignment and emphasis of text. Edit chart labels and values, then choose a
+column, bar, line or area chart. You can also add a rectangle, ellipse, arrow
+or line.
+
 Under **Presentation files**, review the number of skipped objects before
 confirming a PPTX import. It replaces the slides in the draft. **Export PPTX**
-creates editable PowerPoint objects. Charts become column charts, and fonts
+creates editable PowerPoint objects. You can edit all four chart types. Fonts
 and layout can change. Keep the original file if you need unsupported objects.
 
 **Download HTML template** saves the editable deck with its player. If you ask
@@ -72,6 +80,11 @@ number when its HTML uses `data-slide` or the `slide` class. An agent can choose
 own components and layout. Use **Source** for nested markup, stylesheets or scripts.
 The draft preview blocks App scripts and remote requests. Test interactions on a
 private published version. DOCX and PPTX conversion requires `artifacts:view`.
+
+DOCX and PPTX share a limit of 6 import attempts per member and 30 per
+organization each minute. Apps reject archives with more than 1,024 parts,
+over 24 MiB of expanded content or excessive compression. Deployment limits
+can be lower.
 
 Choose **Insert file** (paperclip) in a document, slide or HTML page. Pick a file or
 drop it in the dialog. Select **Preview**, **File card** or **Link**. You can change
@@ -126,6 +139,11 @@ combine with the member's role. A public link carries no discussion access.
 | **View** | Open the published page without comments. |
 | **Comment** | Also read the discussion, start a thread, reply, mention someone and suggest changes. |
 | **Edit** | Also edit drafts, review suggestions and publish. |
+
+Select text in the editor or on a published page, then choose **Add a comment**.
+The field opens with the selection attached. Open threads highlight matching
+text in the preview when the passage occurs once. Each comment and reply
+shows its date and local time. Hover over the time for seconds and time zone.
 
 The editor opens with comments collapsed unless you follow a thread link. In a
 document, select an avatar beside the text to open the corresponding thread. The back

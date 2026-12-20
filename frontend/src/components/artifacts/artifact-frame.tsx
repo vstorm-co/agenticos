@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FrameComments, type FrameDiscussion } from "./frame-comments";
 import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
@@ -372,7 +373,7 @@ interface ArtifactFrameProps {
    * same object until one does, so a caller may keep it in state.
    */
   onBridge?: (bridge: DataBridge) => void;
-  onQuote?: (quote: string) => void;
+  discussion?: FrameDiscussion;
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -422,7 +423,7 @@ export function ArtifactFrame({
   title,
   className,
   onBridge,
-  onQuote,
+  discussion,
   fetchReasons = false,
   theme,
   task = null,
@@ -432,26 +433,6 @@ export function ArtifactFrame({
   const t = useTranslations("artifacts");
   const ts = useTranslations("states");
   const frame = useRef<HTMLIFrameElement>(null);
-  useEffect(() => {
-    if (!onQuote) return;
-    const selected = (event: MessageEvent<unknown>) => {
-      const data = event.data;
-      if (
-        !frame.current?.contentWindow ||
-        event.source !== frame.current.contentWindow ||
-        !data ||
-        typeof data !== "object" ||
-        !("type" in data) ||
-        data.type !== "agenticos:quote" ||
-        !("quote" in data) ||
-        typeof data.quote !== "string"
-      )
-        return;
-      onQuote(data.quote.slice(0, 8000));
-    };
-    window.addEventListener("message", selected);
-    return () => window.removeEventListener("message", selected);
-  }, [onQuote]);
   const asking = useAskingGate();
   // Only the page the viewer is served is opened with its data; a version picked from
   // the history is a preview of the past and carries none.
@@ -599,6 +580,9 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
+      {discussion && (
+        <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />
+      )}
       <ArtifactRunDialog
         pending={run.pending}
         pageTitle={title}

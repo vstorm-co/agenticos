@@ -1,5 +1,5 @@
 ---
-source_sha: "43e81527d599"
+source_sha: "7dfa1f3e992e"
 ---
 
 # Aplikacje { #artifacts }
@@ -50,6 +50,9 @@ do konkretnej wcześniejszej wersji nadal ją otwiera.
 
 ### Dokumenty i slajdy { #documents-and-slides }
 
+Ikony ołówka i oka przełączają edycję i podgląd szkicu. Wybrany slajd pozostaje
+na ekranie, a opublikowana wersja pozostaje bez zmian.
+
 **Dokument** zapisuje treść w formacie Markdown. W edytorze wizualnym możesz
 formatować tekst, nagłówki, listy i cytaty. Możesz też edytować źródło.
 **Wstaw wizualizację (Insert a visual)** kopiuje do dokumentu jedną z ostatnich
@@ -68,10 +71,16 @@ do 50 slajdów, po 50 obiektów na slajd i łącznie do 300 obiektów. Na wykres
 może być do 24 punktów. Wybieraj obrazy mniejsze niż 3 MB o rozdzielczości do
 16 megapikseli. [Limit rozmiaru aplikacji](#supported-formats) obejmuje też obrazy.
 
+Wybierz obiekt na slajdzie lub na liście **Warstwy**. Możesz zmienić krój,
+rozmiar, kolor, wyrównanie i wyróżnienie tekstu. Zmień etykiety i wartości
+wykresu, a potem wybierz typ kolumnowy, słupkowy, liniowy lub warstwowy.
+Możesz też dodać prostokąt, elipsę, strzałkę lub linię.
+
 W menu **Pliki prezentacji (Presentation files)** sprawdź liczbę pominiętych
 obiektów przed potwierdzeniem importu PPTX. Import zastąpi slajdy w szkicu.
 **Eksportuj PPTX (Export PPTX)** tworzy obiekty, które możesz edytować
-w PowerPoincie. Wykresy będą kolumnowe, a układ i czcionki mogą się zmienić.
+w PowerPoincie. Możesz edytować wszystkie cztery typy wykresów. Układ i czcionki
+mogą się zmienić.
 Zachowaj oryginał, jeśli potrzebujesz pominiętych elementów.
 
 **Pobierz szablon HTML (Download HTML template)** zapisuje edytowalną
@@ -87,6 +96,11 @@ komponenty i układ strony. Zagnieżdżone znaczniki, style i skrypty zmienisz w
 **Źródło**. Podgląd szkicu blokuje skrypty aplikacji i żądania zewnętrzne. Interakcje
 sprawdź w prywatnej opublikowanej wersji. Konwersja DOCX i PPTX wymaga
 `artifacts:view`.
+
+Łączny limit importu DOCX i PPTX na minutę wynosi 6 prób na osobę i 30 na
+organizację. Apps odrzuca zbyt mocno skompresowane archiwa oraz pliki z ponad
+1024 częściami lub o rozmiarze powyżej 24 MiB po rozpakowaniu. W danej instalacji
+mogą obowiązywać niższe limity.
 
 W dokumencie, na slajdzie lub na stronie HTML wybierz **Wstaw plik** (spinacz).
 Wybierz plik lub upuść go w oknie. Wybierz **Podgląd**, **Karta pliku** lub **Link**.
@@ -143,6 +157,12 @@ Publiczny link nie daje dostępu do dyskusji.
 | **Podgląd (View)** | Otwieranie opublikowanej strony bez komentarzy. |
 | **Komentowanie (Comment)** | Dodatkowo odczyt i tworzenie wątków, odpowiedzi, wzmianki i sugestie. |
 | **Edycja (Edit)** | Dodatkowo edycja szkiców, rozpatrywanie sugestii i publikowanie. |
+
+Zaznacz tekst w edytorze lub na opublikowanej stronie i kliknij **Dodaj komentarz**.
+Przy polu komentarza zobaczysz zaznaczony cytat. Podgląd wyróżnia fragmenty
+z otwartymi wątkami, jeśli cytat występuje tylko raz. Przy każdym komentarzu
+i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobaczyć
+sekundy i strefę czasową.
 
 Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
 wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka

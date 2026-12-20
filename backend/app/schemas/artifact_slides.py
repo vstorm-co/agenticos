@@ -33,11 +33,29 @@ class SlideObject(BaseModel):
         return self
 
 
+type SlideFont = Literal[
+    "Arial", "Georgia", "Verdana", "Trebuchet MS", "Times New Roman", "Courier New"
+]
+type Alignment = Literal["left", "center", "right"]
+type Plot = Literal["column", "bar", "line", "area"]
+type ShapeKind = Literal["rectangle", "ellipse", "line", "arrow"]
+
+
+class SlideShape(SlideObject):
+    kind: Literal["shape"]
+    shape: ShapeKind
+    color: Color
+
+
 class SlideText(SlideObject):
     kind: Literal["text"]
     text: str = Field(max_length=8192)
     size: int = Field(ge=6, le=160)
     bold: bool
+    font: SlideFont = "Arial"
+    italic: bool = False
+    underline: bool = False
+    align: Alignment = "left"
     color: Color
 
 
@@ -58,11 +76,14 @@ class SlidePoint(BaseModel):
 
 class SlideChart(SlideObject):
     kind: Literal["chart"]
+    plot: Plot = "column"
     points: list[SlidePoint] = Field(min_length=1, max_length=MAX_POINTS)
     color: Color
 
 
-type SlideItem = Annotated[SlideText | SlideImage | SlideChart, Field(discriminator="kind")]
+type SlideItem = Annotated[
+    SlideText | SlideImage | SlideChart | SlideShape, Field(discriminator="kind")
+]
 
 
 class SlidePage(BaseModel):

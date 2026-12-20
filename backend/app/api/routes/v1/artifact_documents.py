@@ -4,7 +4,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Response, UploadFile
 
-from app.api.deps import require
+from app.api.deps import limit_office_import, read_office_import, require
 from app.core.blocking import run_blocking
 from app.core.permissions import Perm
 from app.schemas.artifact_documents import DocumentMarkdown
@@ -13,10 +13,14 @@ from app.services import artifact_documents
 router = APIRouter(dependencies=[Depends(require(Perm.ARTIFACTS_VIEW))])
 
 
-@router.post("/documents/import", response_model=DocumentMarkdown)
+@router.post(
+    "/documents/import",
+    dependencies=[Depends(limit_office_import)],
+    response_model=DocumentMarkdown,
+)
 async def import_document(file: UploadFile) -> Any:
     """Convert the body text and tables of an uploaded DOCX into editable Markdown."""
-    data = await file.read(artifact_documents.MAX_UPLOAD + 1)
+    data = await read_office_import(file, artifact_documents.MAX_UPLOAD)
     return await run_blocking(artifact_documents.import_docx, data)
 
 

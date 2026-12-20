@@ -70,7 +70,7 @@ transactions that can half-commit.
 from uuid import UUID
 
 from app.db.session import get_db_context
-from fastapi import Request
+from fastapi import Request, UploadFile
 
 from app.clients.redis import RedisClient
 
@@ -584,6 +584,8 @@ from app.core.exceptions import (
     RateLimitError,
 )
 from app.services import rate_limit
+from app.services.office_archive import check_app_import
+from zipfile import BadZipFile
 from app.api.embed_cors import allow_embed_origin
 from app.core.audit import current_impersonator, set_api_key
 from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
@@ -1987,6 +1989,30 @@ async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
     _refuse_missing(ctx, (Perm.RUNS_VIEW,))
     async with rate_limit.eval_computation(ctx):
         yield
+
+
+async def limit_office_import(ctx: Auth) -> None:
+    """Share one file-worker budget across document and slide imports."""
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 6),
+        (f"org:{ctx.organization_id}", 30),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface="app_office_import", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, "Too many Office imports. Wait and try again.")
+
+
+async def read_office_import(file: UploadFile, maximum: int) -> bytes:
+    """Admit bounded Office archives before scheduling expensive conversion."""
+    data = await file.read(maximum + 1)
+    if len(data) > maximum:
+        raise BadRequestError(message="The Office file exceeds the upload limit")
+    try:
+        check_app_import(data)
+    except BadZipFile, ValueError, NotImplementedError:
+        raise BadRequestError(message="The Office archive is invalid or too large") from None
+    return data
 
 
 async def limit_coding_revert(ctx: Auth) -> None:

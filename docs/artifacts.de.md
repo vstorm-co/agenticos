@@ -1,5 +1,5 @@
 ---
-source_sha: "43e81527d599"
+source_sha: "7dfa1f3e992e"
 ---
 
 # Apps { #artifacts }
@@ -53,6 +53,10 @@ Version.
 
 ### Dokumente und Folien { #documents-and-slides }
 
+Mit den Symbolen für Stift und Auge wechseln Sie zwischen Bearbeitung und
+Vorschau des Entwurfs. Die aktuelle Folie bleibt ausgewählt. Die veröffentlichte
+Version bleibt unverändert.
+
 **Dokument** speichert den Text als Markdown. Formatieren Sie Überschriften,
 Listen, Zitate und Text im visuellen Editor oder bearbeiten Sie den Quelltext.
 **Visualisierung einfügen (Insert a visual)** kopiert eine Ihrer letzten
@@ -73,10 +77,15 @@ und insgesamt bis zu 300 Objekten. Pro Diagramm sind 24 Datenpunkte möglich.
 Verwenden Sie Bilder unter 3 MB mit bis zu 16 Megapixeln. Sie zählen zum
 [Größenlimit der App](#supported-formats).
 
+Wählen Sie ein Objekt auf der Folie oder unter **Ebenen** aus. Sie können
+Schriftart, Größe, Farbe, Ausrichtung und Hervorhebung ändern. Bearbeiten Sie
+die Beschriftungen und Werte und wählen Sie ein Säulen-, Balken-, Linien- oder
+Flächendiagramm. Sie können auch Rechtecke, Ellipsen, Pfeile und Linien einfügen.
+
 Prüfen Sie unter **Präsentationsdateien (Presentation files)** die Zahl der
 übersprungenen Objekte, bevor Sie den PPTX-Import bestätigen. Der Import
 ersetzt die Folien des Entwurfs. **PPTX exportieren (Export PPTX)** erzeugt
-bearbeitbare PowerPoint-Objekte. Diagramme werden zu Säulendiagrammen.
+bearbeitbare PowerPoint-Objekte. Alle vier Diagrammtypen bleiben bearbeitbar.
 Schriftarten und Layout können abweichen. Bewahren Sie das Original auf,
 wenn Sie nicht unterstützte Objekte benötigen.
 
@@ -93,6 +102,11 @@ wählen. Der Agent wählt Komponenten und Layout. Für verschachtelte Elemente, 
 und Skripte öffnen Sie **Quelltext**. Die Entwurfsvorschau blockiert App-Skripte und
 externe Anfragen. Testen Sie Interaktionen mit einer privat veröffentlichten Version.
 Für DOCX und PPTX ist `artifacts:view` erforderlich.
+
+Für DOCX und PPTX gelten zusammen 6 Importversuche pro Mitglied und 30 pro
+Organisation in einer Minute. Apps lehnt Archive mit mehr als 1.024 Teilen,
+über 24 MiB entpacktem Inhalt oder zu hoher Komprimierung ab. Die Installation
+kann niedrigere Grenzen vorgeben.
 
 Wählen Sie in Dokumenten, Folien und HTML-Seiten **Datei einfügen** (Büroklammer).
 Wählen Sie die Datei aus oder ziehen Sie sie in den Dialog. Sie können jederzeit
@@ -153,6 +167,12 @@ der Rolle. Ein öffentlicher Link gewährt keinen Zugriff auf die Diskussion.
 | **Ansehen (View)** | Die veröffentlichte Seite ohne Kommentare öffnen. |
 | **Kommentieren (Comment)** | Zusätzlich Diskussionen lesen, beginnen, beantworten, Personen erwähnen und Änderungen vorschlagen. |
 | **Bearbeiten (Edit)** | Zusätzlich Entwürfe bearbeiten, Vorschläge prüfen und veröffentlichen. |
+
+Markieren Sie Text im Editor oder auf einer veröffentlichten Seite und wählen Sie
+**Kommentar hinzufügen**. Die Auswahl erscheint als Zitat beim Eingabefeld.
+In der Vorschau sind Textstellen mit offenen Threads hervorgehoben, wenn sie
+nur einmal vorkommen. Jeder Kommentar und jede Antwort zeigt Datum und Ortszeit.
+Zeigen Sie auf die Uhrzeit, um die Sekunden und die Zeitzone zu sehen.
 
 Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
 Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der

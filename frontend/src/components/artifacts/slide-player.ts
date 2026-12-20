@@ -24,7 +24,7 @@ button:disabled{opacity:.35}nav[hidden]{display:none}
 <body><main></main><nav><button id="prev">←</button><span id="counter"></span><button id="next">→</button></nav>
 <script id="agenticos-slides" type="application/json">`;
 
-const player = (attachments: string) => `</script>
+const player = (attachments: string, textStyle = "", charts = "") => `</script>
 <script>
 const pages=JSON.parse(document.getElementById('agenticos-slides').textContent).slides;
 function add(parent,tag,cls){
@@ -34,7 +34,7 @@ function add(parent,tag,cls){
 function plot(node,item){
  const values=item.points.map(p=>typeof p.value==="number"?p.value:0);
  const max=Math.max(...values,0),min=Math.min(...values,0),span=max-min||1;
- node.classList.add("plot"); node.style.color=item.color;
+ node.classList.add("plot"); node.style.color=item.color;${charts}
  for(const [index,p] of item.points.entries()){
   const column=add(node,"div","series"),value=values[index];
   add(column,"span").textContent=typeof p.value==="number"?p.value:"–";
@@ -51,7 +51,7 @@ for(const slide of pages){
   Object.assign(node.style,{left:item.x/9.6+"%",top:item.y/5.4+"%",width:item.w/9.6+"%",height:item.h/5.4+"%"});
   if(item.kind==="text"){
    Object.assign(node.style,{fontSize:item.size/9.6+"cqw",fontWeight:item.bold?700:400,color:item.color});
-   node.textContent=item.text;
+   node.textContent=item.text;${textStyle}
   }else if(item.kind==="image"){
    const picture=add(node,"img");picture.src=item.src;picture.alt=item.alt;
   }${attachments}else plot(node,item);
@@ -76,8 +76,58 @@ update();
 
 // The player is the file signature. Keep the earlier shell byte-for-byte compatible.
 export const deckEnd = player("");
-export const mediaDeckEnd = player(`else if(item.kind==="file"){
+const media = `else if(item.kind==="file"){
    const figure=add(node,"figure");
    const file=item.file;
    Object.assign(figure.dataset,{appFile:file.src,name:file.name,mime:file.mime,size:String(file.size),display:file.display,width:"100"});
-  }`);
+  }`;
+
+export const mediaDeckEnd = player(media);
+export const styledDeckEnd = player(
+  media +
+    `else if(item.kind==="shape"){
+   node.style.background=item.color;
+   if(item.shape==="ellipse")node.style.borderRadius="50%";
+   if(item.shape==="arrow")node.style.clipPath="polygon(0 30%,65% 30%,65% 0,100% 50%,65% 100%,65% 70%,0 70%)";
+  }`,
+  `
+   Object.assign(node.style,{fontFamily:(item.font||"Arial")+", sans-serif",fontStyle:item.italic?"italic":"normal",textDecoration:item.underline?"underline":"none",textAlign:item.align||"left"});`,
+  `
+ if(item.plot==="bar"){
+  node.style.flexDirection="column";
+  for(const [index,p] of item.points.entries()){
+   const row=add(node,"div","series"),value=values[index];
+   Object.assign(row.style,{gridTemplateRows:"1fr",gridTemplateColumns:"22% 1fr 16%",minHeight:"0",alignItems:"center"});
+   add(row,"span").textContent=p.label;
+   const lane=add(row,"div","bar");lane.style.height="72%";
+   Object.assign(add(lane,"i").style,{insetInline:"auto",height:"100%",width:Math.abs(value)*100/span+"%",left:(Math.min(value,0)-min)*100/span+"%",background:item.color});
+   add(row,"span").textContent=typeof p.value==="number"?value:"–";
+  }
+  return;
+ }
+ if(item.plot==="line"||item.plot==="area"){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 100 100");
+  svg.setAttribute("preserveAspectRatio","none");
+  Object.assign(svg.style,{position:"absolute",left:"0",top:"2.43cqw",width:"100%",height:"calc(100% - 4.86cqw)",overflow:"visible"});
+  node.style.gap="0";
+  node.append(svg);
+  function draw(name,attrs){
+   const el=document.createElementNS(svg.namespaceURI,name);
+   for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+   svg.append(el);
+  }
+  const dx=100/values.length,base=max*100/span;
+  const points=values.map((v,i)=>((i+.5)*dx)+","+((max-v)*100/span)).join(" ");
+  if(item.plot==="area")draw("polygon",{points:(dx/2)+","+base+" "+points+" "+(100-dx/2)+","+base,fill:item.color,opacity:".18"});
+  draw("polyline",{points,stroke:item.color,"stroke-width":".7",fill:"none"});
+  for(const [i,p] of item.points.entries()){
+   const column=add(node,"div","series");
+   add(column,"span").textContent=typeof p.value==="number"?p.value:"–";
+   add(column,"div");
+   add(column,"span").textContent=p.label;
+   draw("ellipse",{cx:(i+.5)*dx,cy:(max-values[i])*100/span,rx:".8",ry:"1.5",fill:item.color});
+  }
+  return;
+ }`,
+);

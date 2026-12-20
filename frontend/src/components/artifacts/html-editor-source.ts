@@ -188,6 +188,11 @@ addEventListener("DOMContentLoaded",()=>{
    blocks.set(Number(element.dataset.appBlock),element);
  }
  port1.onmessage=({data})=>{
+   if(data.preview){
+     document.documentElement.dataset.preview="";
+     document.querySelector("[data-selected]")?.removeAttribute("data-selected");
+     return;
+   }
    const element=blocks.get(data.offset);
    if(!element)return;
    if(data.blob){
@@ -198,6 +203,7 @@ addEventListener("DOMContentLoaded",()=>{
      element.prepend(media);
    }else{
      document.querySelector("[data-selected]")?.removeAttribute("data-selected");
+     document.documentElement.removeAttribute("data-preview");
      element.dataset.selected="";
      element.scrollIntoView({block:"nearest"});
    }
@@ -205,7 +211,7 @@ addEventListener("DOMContentLoaded",()=>{
 });
 document.addEventListener("click",event=>{
  const block=event.target.closest("[data-app-block]");
- if(block)port1.postMessage(Number(block.dataset.appBlock));
+ if(block && !document.documentElement.hasAttribute("data-preview"))port1.postMessage(Number(block.dataset.appBlock));
 });
 `;
 
@@ -319,8 +325,8 @@ export function inspectHtml(source: string) {
       `'">`;
     const css =
       `<style>
-      [data-app-block]{cursor:pointer}
-      [data-app-block]:hover,[data-selected]{outline:2px solid #8388fc;outline-offset:3px;border-radius:4px}
+      html:not([data-preview]) [data-app-block]{cursor:pointer}
+      html:not([data-preview]) [data-app-block]:hover,[data-selected]{outline:2px solid #8388fc;outline-offset:3px;border-radius:4px}
       [data-frame-file]{margin:12px auto;font:500 14px/1.5 system-ui;overflow-wrap:anywhere}
       [data-frame-file=card]{padding:16px;border:1px solid #8886;border-radius:12px}
       [data-frame-file=link]{text-decoration:underline}

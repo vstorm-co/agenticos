@@ -40,6 +40,7 @@ import {
   IconTooltip,
   InlineRename,
 } from "@/components/ui";
+import { AppMode } from "./app-mode";
 import { UseTemplateButton } from "./use-template-button";
 import { ArtifactActionsMenu } from "@/components/artifacts/artifact-actions-menu";
 import { LiveBadge, type LiveHealth } from "@/components/artifacts/live-badge";
@@ -203,12 +204,6 @@ export function ArtifactViewerBar({
     );
   const sharing = artifact && (
     <>
-      {!phone && onEdit && (
-        <Button size="sm" variant="ghost" onClick={command(onEdit)}>
-          <Pencil aria-hidden />
-          {work("edit")}
-        </Button>
-      )}
       {onComments && (
         <Button size="sm" variant="ghost" onClick={command(onComments)}>
           <MessageSquare aria-hidden />
@@ -299,14 +294,13 @@ export function ArtifactViewerBar({
           <LiveBadge health={live} />
         </span>
       )}
-      {phone && !renaming && artifact && onEdit && (
-        <IconButton
-          aria-label={work("edit")}
-          onClick={onEdit}
-          className="size-11 rounded-full border [&_svg]:size-4"
-        >
-          <Pencil aria-hidden />
-        </IconButton>
+      {!renaming && artifact && onEdit && (
+        <AppMode
+          preview
+          change={(preview) => {
+            if (!preview) onEdit();
+          }}
+        />
       )}
       {artifact !== null && (
         <IconButton

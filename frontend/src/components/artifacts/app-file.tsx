@@ -329,7 +329,17 @@ export function useFile(file: AppFile, cover: boolean, active: boolean) {
   });
 }
 
-function Media({ file, blob, compact }: { file: AppFile; blob: Blob; compact: boolean }) {
+function Media({
+  file,
+  blob,
+  compact,
+  playback,
+}: {
+  file: AppFile;
+  blob: Blob;
+  compact: boolean;
+  playback?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   const t = useTranslations("appFiles");
   const attach = useCallback(
@@ -353,20 +363,40 @@ function Media({ file, blob, compact }: { file: AppFile; blob: Blob; compact: bo
   if (file.mime.startsWith("video/"))
     return (
       // eslint-disable-next-line jsx-a11y/media-has-caption -- local file preview has no separate transcript
-      <video {...props} aria-label={file.name} playsInline controls={!compact} preload="metadata" />
+      <video
+        {...props}
+        aria-label={file.name}
+        playsInline
+        controls={!compact || playback}
+        preload="metadata"
+      />
     );
   if (file.mime.startsWith("audio/"))
-    // eslint-disable-next-line jsx-a11y/media-has-caption -- local file preview has no separate transcript
-    return <audio {...props} aria-label={file.name} controls={!compact} preload="metadata" />;
+    return (
+      // eslint-disable-next-line jsx-a11y/media-has-caption -- local file preview has no separate transcript
+      <audio {...props} aria-label={file.name} controls={!compact || playback} preload="metadata" />
+    );
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} alt={file.name} />;
 }
 
-export function FilePreview({ file, compact = false }: { file: AppFile; compact?: boolean }) {
+export function FilePreview({
+  file,
+  compact = false,
+  playback,
+}: {
+  file: AppFile;
+  compact?: boolean;
+  playback?: boolean;
+}) {
   const embed = file.display === "embed";
   const pdf = file.mime === "application/pdf";
   const t = useTranslations("appFiles");
-  const preview = useFile(file, pdf, embed && !(compact && file.mime.startsWith("audio/")));
+  const preview = useFile(
+    file,
+    pdf,
+    embed && !(compact && !playback && file.mime.startsWith("audio/")),
+  );
   const source = useFile(file, false, false);
   const [error, setError] = useState(false);
   async function download() {
@@ -401,8 +431,12 @@ export function FilePreview({ file, compact = false }: { file: AppFile; compact?
     </span>
   );
   if (compact)
-    return embed && preview.data && !file.mime.startsWith("audio/") ? (
-      <Media compact file={file} blob={preview.data} />
+    return embed && preview.data && (playback || !file.mime.startsWith("audio/")) ? (
+      <Media compact playback={playback} file={file} blob={preview.data} />
+    ) : playback ? (
+      <button type="button" onClick={() => void download()}>
+        {caption}
+      </button>
     ) : (
       caption
     );
@@ -442,7 +476,7 @@ export function EditableFile({
   return (
     <div className="group/file my-3 space-y-2">
       <FilePreview file={file} />
-      <div className="transition-opacity md:opacity-60 md:group-focus-within/file:opacity-100 md:group-hover/file:opacity-100">
+      <div className="transition-opacity group-data-[preview=true]/document:hidden md:opacity-60 md:group-focus-within/file:opacity-100 md:group-hover/file:opacity-100">
         <FileControls file={file} change={change} remove={remove} />
       </div>
     </div>

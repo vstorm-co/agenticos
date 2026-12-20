@@ -1277,6 +1277,8 @@ class TestRender:
         public = artifacts.render(version, page, title="t", nonce="n", live=False)
         internal = artifacts.render(version, page, title="t", nonce="n", live=False, member=True)
         assert b"agenticos:quote" not in public
+        assert b"agenticos:layout" not in public
+        assert b"agenticos:layout" in internal
         assert b"agenticos:quote" in internal
         assert internal.endswith(page)
 

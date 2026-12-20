@@ -26,6 +26,8 @@ import {
   reorder,
   resolveDeck,
   resolveSlide,
+  textPosition,
+  textColor,
   serializeDeck,
 } from "./slide-format";
 import { UseTemplateButton } from "./use-template-button";
@@ -745,4 +747,144 @@ describe("Shared App templates", () => {
     );
     expect(write).not.toHaveBeenCalled();
   });
+});
+
+it("makes new text legible, separates boxes and saves the type controls", () => {
+  const page = makeSlide("", "#302951");
+  const { current } = edit({ slides: [page] });
+  fireEvent.click(button("Text"));
+  const text = screen.getByRole("textbox", { name: "Text" });
+  fireEvent.change(text, { target: { value: "Report" } });
+  fireEvent.change(screen.getByLabelText("Font"), { target: { value: "Georgia" } });
+  const size = screen.getByLabelText("Font size");
+  fireEvent.change(size, { target: { value: "4" } });
+  expect(size).toHaveValue(4);
+  fireEvent.change(size, { target: { value: "48" } });
+  fireEvent.blur(size);
+  fireEvent.click(button("Italic"));
+  fireEvent.click(button("Underline"));
+  fireEvent.click(button("Center"));
+  expect(current().slides[0]?.items[0]).toMatchObject({
+    font: "Georgia",
+    size: 48,
+    italic: true,
+    underline: true,
+    align: "center",
+    color: "#FFFFFF",
+  });
+  fireEvent.click(button("Text"));
+  expect(current().slides[0]?.items[1]?.y).toBeGreaterThanOrEqual(164);
+  fireEvent.click(button("Select layer Report"));
+  expect(button("Center")).toHaveAttribute("aria-pressed", "true");
+  expect(textColor("#777777")).toBe("#000000");
+  const crowded = makeSlide("Title");
+  const second = makeSlide("Another title");
+  crowded.items.push(...second.items.map((item) => ({ ...item, y: 0, h: 90 })));
+  expect(textPosition(crowded).y).toBe(414);
+  crowded.items.pop();
+  crowded.items = crowded.items.map((item) => ({ ...item, y: 0, h: 540 }));
+  expect(textPosition(crowded)).toMatchObject({ x: 96, y: 96 });
+});
+
+it("switches the same chart between supported plots and keeps signed values", () => {
+  const { current } = edit("");
+  fireEvent.click(button("Chart"));
+  fireEvent.change(screen.getAllByLabelText("Value")[0]!, { target: { value: "-13" } });
+  for (const kind of ["Bar", "Line", "Area", "Column"]) {
+    fireEvent.click(button(kind));
+    expect(current().slides[0]?.items[0]).toMatchObject({
+      plot: kind.toLowerCase(),
+      points: [{ value: -13 }, { value: 44 }, { value: 30 }],
+    });
+    if (kind === "Area") expect(document.querySelector("polygon")).toBeInTheDocument();
+    if (kind === "Line") expect(document.querySelector("polyline")).toBeInTheDocument();
+  }
+  fireEvent.change(screen.getByLabelText("Color"), { target: { value: "#123456" } });
+  expect(current().slides[0]?.items[0]).toMatchObject({ color: "#123456" });
+  fireEvent.click(button("Shape"));
+  const shape = screen.getByRole("combobox", { name: "Shape" });
+  for (const kind of ["ellipse", "line", "arrow", "rectangle"]) {
+    fireEvent.change(shape, { target: { value: kind } });
+    expect(current().slides[0]?.items[1]).toMatchObject({
+      shape: kind,
+      ...(kind === "line" ? { h: 4 } : {}),
+    });
+  }
+});
+
+it("previews the active slide, navigates without a write and keeps the slide on return", () => {
+  const source = serializeDeck({ slides: [makeSlide("First"), makeSlide("Second")] });
+  const change = vi.fn();
+  const view = (previewing: boolean) => (
+    <SlideEditor previewing={previewing} value={source} onChange={change} />
+  );
+  const { rerender } = mount(view(false));
+  fireEvent.click(button("Slide 2"));
+  rerender(view(true));
+  expect(screen.getByText("Second")).toBeVisible();
+  expect(screen.queryByText("First")).toBeNull();
+  fireEvent.click(button("Previous slide"));
+  expect(screen.getByText("First")).toBeVisible();
+  fireEvent.click(button("Next slide"));
+  rerender(view(false));
+  expect(button("Second")).toBeVisible();
+  expect(change).not.toHaveBeenCalled();
+});
+
+it("propagates parser errors other than invalid JSON", () => {
+  const deck = createDeck("Report");
+  const failure = new RangeError("Parser exhausted");
+  const parse = vi.spyOn(JSON, "parse").mockImplementationOnce(() => {
+    throw failure;
+  });
+  try {
+    expect(() => parseDeck(deck)).toThrow(failure);
+  } finally {
+    parse.mockRestore();
+  }
+});
+
+it("renders styled objects in the standalone player and disowns a modified shell", () => {
+  const page = makeSlide("Styled");
+  const first = page.items[0];
+  if (first?.kind !== "text") throw Error("Missing title");
+  Object.assign(first, { italic: true, underline: true, font: "Georgia", align: "center" });
+  for (const plot of ["bar", "area", "line", "column"] as const) {
+    page.items.push({
+      id: plot,
+      kind: "chart",
+      x: 4,
+      y: 5,
+      w: 200,
+      h: 100,
+      color: "#445566",
+      plot,
+      points: [
+        { label: "A", value: -1 },
+        { label: "B", value: 2 },
+      ],
+    });
+  }
+  page.items.push({
+    id: "point",
+    kind: "shape",
+    shape: "ellipse",
+    x: 5,
+    y: 5,
+    w: 8,
+    h: 8,
+    color: "#123456",
+  });
+  const source = serializeDeck({ slides: [page] });
+  expect(parseDeck(source)?.slides[0]).toEqual(page);
+  expect(parseDeck(source.replace("ellipse", "invalid"))).toBeNull();
+  const doc = new DOMParser().parseFromString(source, "text/html");
+  const script = doc.querySelector("script:not([id])")?.textContent;
+  if (!script) throw Error("Missing player");
+  new Function("document", "addEventListener", "scrollY", script)(doc, vi.fn(), 0);
+  expect(doc.querySelector<HTMLElement>(".object")?.style.fontFamily).toContain("Georgia");
+  expect(doc.querySelectorAll("polyline")).toHaveLength(2);
+  expect(doc.querySelectorAll("polygon")).toHaveLength(1);
+  expect(doc.querySelectorAll(".bar i")).toHaveLength(4);
+  expect(doc.querySelector<HTMLElement>(".object:last-child")?.style.borderRadius).toBe("50%");
 });

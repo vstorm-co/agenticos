@@ -27,12 +27,15 @@ from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.main import app
 from app.schemas.artifact_slides import (
+    Plot,
+    ShapeKind,
     SlideChart,
     SlideDeck,
     SlideImage,
     SlideImport,
     SlidePage,
     SlidePoint,
+    SlideShape,
     SlideText,
 )
 from app.services import artifact_slides as slides
@@ -189,7 +192,7 @@ def test_import_reports_skipped_objects_and_keeps_supported_objects() -> None:
     page = doc.slides.add_slide(doc.slide_layouts[6])
     no_style = page.shapes.add_textbox(Pt(-10), Pt(10), Pt(300), Pt(40))
     no_style.text = "Text"
-    page.shapes.add_shape(MSO_SHAPE.OVAL, Pt(20), Pt(40), Pt(50), Pt(80))
+    page.shapes.add_shape(MSO_SHAPE.CLOUD, Pt(20), Pt(40), Pt(50), Pt(80))
     hidden = page.shapes.add_textbox(Pt(-500), Pt(20), Pt(200), Pt(50))
     hidden.text = "Outside"
     page.shapes.add_picture(io.BytesIO(_image("GIF")), Pt(50), Pt(50), Pt(20), Pt(20))
@@ -304,3 +307,27 @@ def test_chart_adapter_rejects_an_unexpected_library_result(
     monkeypatch.setattr(SlideShapes, "add_chart", lambda *args: None)
     with pytest.raises(TypeError, match="frame containing a chart"):
         slides.export_slides(_deck())
+
+
+@pytest.mark.parametrize(
+    ("plot", "shape"),
+    [("column", "rectangle"), ("bar", "ellipse"), ("line", "line"), ("area", "arrow")],
+)
+def test_edited_objects_are_native_and_survive_a_round_trip(plot: Plot, shape: ShapeKind) -> None:
+    deck = _deck()
+    text, _, chart = deck.slides[0].items
+    assert isinstance(text, SlideText) and isinstance(chart, SlideChart)
+    text.font = "Georgia"
+    text.italic = text.underline = True
+    text.align = "center"
+    chart.plot = plot
+    deck.slides[0].items.append(
+        SlideShape(
+            kind="shape", shape=shape, id="callout", x=55, y=20, w=130, h=15, color="#123456"
+        )
+    )
+    result = slides.import_slides(slides.export_slides(deck))
+    assert result.skipped == 0
+    assert [s.model_dump(exclude={"id"}) for s in result.deck.slides[0].items] == [
+        s.model_dump(exclude={"id"}) for s in deck.slides[0].items
+    ]

@@ -112,6 +112,7 @@ describe("Review", () => {
   const note = {
     id: "a",
     author: "Mark",
+    created_at: "2026-04-04T11:08:00Z",
     body: "Suggest green",
     quote: "blue",
     replacement: "green",
@@ -331,6 +332,23 @@ describe("Review", () => {
     }
   });
 
+  it("focuses a new selection and dates both the thread and each reply", async () => {
+    const reply = {
+      ...note,
+      id: "b",
+      parent_id: note.id,
+      created_at: "2026-04-04T12:13:00Z",
+      body: "Agreed",
+      replacement: null,
+    };
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [note, reply] });
+    const { container } = render(<AppReview {...props} compose={1} />, { wrapper: wrapper() });
+    expect(await screen.findByRole("textbox", { name: "Add a comment" })).toHaveFocus();
+    const times = Array.from(container.querySelectorAll("time"));
+    expect(times.map((time) => time.dateTime)).toEqual([note.created_at, reply.created_at]);
+    expect(times[0]?.textContent).toMatch(/2026.*:08/);
+    expect(times[1]?.textContent).toMatch(/2026.*:13/);
+  });
   it("keeps read-only discussions read-only", async () => {
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "view", comments: [note] });
     render(<AppReview {...props} />, { wrapper: wrapper() });

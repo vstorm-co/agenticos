@@ -402,3 +402,12 @@ it("displays the rounded size of a large attachment while selecting a display mo
   drop(new File([new Uint8Array(1572864)], "Video.webm", { type: "video/webm" }));
   expect(screen.getByText("1.5 MB")).toBeVisible();
 });
+
+it("downloads a file card during slide playback", async () => {
+  vi.spyOn(apiClient, "raw").mockResolvedValue(
+    new Response("doc", { headers: { "Content-Type": "application/pdf" } }),
+  );
+  mount(<FilePreview compact playback file={card} />);
+  fireEvent.click(screen.getByRole("button", { name: /Brief.pdf/ }));
+  await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "Brief.pdf"));
+});

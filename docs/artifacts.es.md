@@ -1,5 +1,5 @@
 ---
-source_sha: "43e81527d599"
+source_sha: "7dfa1f3e992e"
 ---
 
 # Aplicaciones { #artifacts }
@@ -49,6 +49,9 @@ público fijado a una versión anterior sigue abriendo esa versión.
 
 ### Documentos y diapositivas { #documents-and-slides }
 
+Usa los iconos de lápiz y ojo para alternar entre la edición y la vista previa
+del borrador. Se conserva la diapositiva actual y la versión publicada sigue igual.
+
 **Document** guarda el contenido en Markdown. Da formato a títulos, listas,
 citas y texto con el editor visual o modifica el código fuente.
 **Insert a visual** copia una de tus [visualizaciones](#visuals) recientes
@@ -69,10 +72,15 @@ total. Cada gráfico admite hasta 24 puntos. Usa imágenes de menos de 3 MB
 y hasta 16 megapíxeles. Las imágenes cuentan para el
 [límite de tamaño de la aplicación](#supported-formats).
 
+Selecciona un objeto en la diapositiva o en **Layers**. Cambia la fuente, el
+tamaño, el color, la alineación y el énfasis del texto. Modifica las etiquetas
+y los valores del gráfico y elige entre columnas, barras, líneas o áreas.
+También puedes añadir rectángulos, elipses, flechas y líneas.
+
 En **Presentation files**, comprueba cuántos objetos se han omitido antes
 de confirmar la importación de un PPTX. La importación sustituye las
 diapositivas del borrador. **Export PPTX** crea objetos editables en
-PowerPoint. Los gráficos se convierten en gráficos de columnas y las fuentes
+PowerPoint. Los cuatro tipos de gráfico se pueden editar. Las fuentes
 y el diseño pueden cambiar. Conserva el original si necesitas los objetos
 no admitidos.
 
@@ -89,6 +97,11 @@ página. Elige la diapositiva por número si el HTML usa `data-slide` o la clase
 etiquetas anidadas, estilos o scripts. La vista previa del borrador bloquea los
 scripts de la aplicación y las solicitudes externas. Prueba las interacciones en una
 versión privada publicada. La conversión de DOCX y PPTX requiere `artifacts:view`.
+
+Los archivos DOCX y PPTX comparten un límite de 6 intentos de importación por
+miembro y 30 por organización cada minuto. Apps rechaza los archivos con más
+de 1024 partes, más de 24 MiB de contenido descomprimido o una compresión
+excesiva. La instalación puede aplicar límites más bajos.
 
 En documentos, diapositivas o páginas HTML, elige **Insert file** (clip). Selecciona
 un archivo o arrástralo al cuadro de diálogo. Puedes cambiar entre **Preview**,
@@ -148,6 +161,12 @@ a la conversación.
 | **View** | Abrir la página publicada sin comentarios. |
 | **Comment** | También leer hilos, iniciarlos, responder, mencionar a alguien y sugerir cambios. |
 | **Edit** | También editar borradores, revisar sugerencias y publicar. |
+
+Selecciona texto en el editor o en una página publicada y pulsa **Add a comment**.
+La selección aparece como cita junto al campo de texto. La vista previa resalta
+los pasajes con hilos abiertos si el texto aparece una sola vez. Cada comentario
+y respuesta muestra la fecha y la hora local. Pasa el puntero por la hora para
+ver los segundos y la zona horaria.
 
 El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
 Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de

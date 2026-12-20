@@ -30,6 +30,16 @@ const point = z.strictObject({
   value: chartValue,
 });
 
+export const slideFont = z.enum([
+  "Arial",
+  "Georgia",
+  "Verdana",
+  "Trebuchet MS", // i18n-exempt: exact CSS and PowerPoint font family
+  "Times New Roman", // i18n-exempt: exact CSS and PowerPoint font family
+  "Courier New", // i18n-exempt: exact CSS and PowerPoint font family
+]);
+export const slideShape = z.enum(["rectangle", "ellipse", "line", "arrow"]);
+export const slidePlot = z.enum(["column", "bar", "line", "area"]);
 const item = z
   .discriminatedUnion("kind", [
     z.strictObject({ ...box, kind: z.literal("file"), file: appFile }),
@@ -39,6 +49,10 @@ const item = z
       text: z.string().max(8192),
       size: z.int().min(6).max(160),
       bold: z.boolean(),
+      font: slideFont.optional(),
+      italic: z.boolean().optional(),
+      underline: z.boolean().optional(),
+      align: z.enum(["left", "center", "right"]).optional(),
       color,
     }),
     z.strictObject({
@@ -52,7 +66,14 @@ const item = z
     }),
     z.strictObject({
       ...box,
+      kind: z.literal("shape"),
+      shape: slideShape,
+      color,
+    }),
+    z.strictObject({
+      ...box,
       kind: z.literal("chart"),
+      plot: slidePlot.optional(),
       points: z.array(point).min(1).max(MAX_POINTS),
       color,
     }),

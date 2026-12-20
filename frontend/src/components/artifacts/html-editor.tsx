@@ -29,7 +29,9 @@ export function HtmlEditor({
   value,
   onChange,
   onSelectText,
+  previewing,
 }: {
+  previewing?: boolean;
   value: string;
   onChange: (next: string) => void;
   onSelectText: (text: string) => void;
@@ -81,8 +83,9 @@ export function HtmlEditor({
   const active = blocks.find((block) => block.start.startOffset === offset) ?? blocks[0];
   const start = active?.start.startOffset;
   useEffect(() => {
-    if (start !== undefined) port?.postMessage({ offset: start });
-  }, [start, port]);
+    if (previewing) port?.postMessage({ preview: true });
+    else if (start !== undefined) port?.postMessage({ offset: start });
+  }, [start, port, previewing]);
   const format = active && !active.file && inlineFormat(value, active);
   function replaceFile(block: (typeof blocks)[number], file?: AppFile) {
     onChange(
@@ -99,112 +102,114 @@ export function HtmlEditor({
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-      <aside className="border-border max-h-1/2 min-w-0 space-y-3 overflow-y-auto border-b p-3 md:max-h-none md:w-72 md:border-e md:border-b-0">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-semibold">
-            {layout.slides.length ? slides("slides") : t("html")}
-          </span>
-          <InsertFile onInsert={insert} />
-        </div>
-        {layout.slides.length > 0 && (
-          <div className="flex gap-1 overflow-x-auto pb-2">
-            {layout.slides.map((end, n) => (
-              <button
-                type="button"
-                className="bg-muted/50 hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground min-w-9 rounded-lg px-2 py-1.5 text-sm"
-                aria-label={slides("slide", { n: n + 1 })}
-                aria-pressed={slide === n}
-                key={end}
-                onClick={() => {
-                  setIndex(n);
-                  setOffset(layout.blocks.find((b) => b.slide === n)?.start.startOffset ?? null);
+      {(!previewing || layout.slides.length > 0) && (
+        <aside className="border-border max-h-1/2 min-w-0 space-y-3 overflow-y-auto border-b p-3 md:max-h-none md:w-72 md:border-e md:border-b-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold">
+              {layout.slides.length ? slides("slides") : t("html")}
+            </span>
+            {!previewing && <InsertFile onInsert={insert} />}
+          </div>
+          {layout.slides.length > 0 && (
+            <div className="flex gap-1 overflow-x-auto pb-2">
+              {layout.slides.map((end, n) => (
+                <button
+                  type="button"
+                  className="bg-muted/50 hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground min-w-9 rounded-lg px-2 py-1.5 text-sm"
+                  aria-label={slides("slide", { n: n + 1 })}
+                  aria-pressed={slide === n}
+                  key={end}
+                  onClick={() => {
+                    setIndex(n);
+                    setOffset(layout.blocks.find((b) => b.slide === n)?.start.startOffset ?? null);
+                    setSize(null);
+                  }}
+                >
+                  {n + 1}
+                </button>
+              ))}
+            </div>
+          )}
+          {!previewing && active && (
+            <label className="block space-y-1 text-xs font-medium">
+              {t("visual")}
+              <select
+                aria-label={t("visual")}
+                className="border-input bg-background block h-9 w-full rounded-lg border px-2 text-sm"
+                value={active.start.startOffset}
+                onChange={(event) => {
+                  setOffset(Number(event.currentTarget.value));
                   setSize(null);
                 }}
               >
-                {n + 1}
-              </button>
-            ))}
-          </div>
-        )}
-        {active && (
-          <label className="block space-y-1 text-xs font-medium">
-            {t("visual")}
-            <select
-              aria-label={t("visual")}
-              className="border-input bg-background block h-9 w-full rounded-lg border px-2 text-sm"
-              value={active.start.startOffset}
-              onChange={(event) => {
-                setOffset(Number(event.currentTarget.value));
-                setSize(null);
-              }}
-            >
-              {blocks.map((block, index) => (
-                <option key={block.start.startOffset} value={block.start.startOffset}>
-                  {`${index + 1}. <${block.tag}> ${block.text.slice(0, 64)}`}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {active?.file && (
-          <EditableFile
-            key={active.file.src}
-            file={active.file}
-            change={(file) => replaceFile(active, file)}
-            remove={() => replaceFile(active)}
-          />
-        )}
-        {active && format && (
-          <>
-            <label className="block space-y-1 text-xs font-medium">
-              {slides("text")}
-              <Textarea
-                aria-label={slides("text")}
-                value={active.text}
-                rows={4}
-                onChange={(event) =>
-                  onChange(replaceText(value, active, event.currentTarget.value))
-                }
-                onSelect={(event) => {
-                  const {
-                    selectionStart: start,
-                    selectionEnd: end,
-                    value: text,
-                  } = event.currentTarget;
-                  if (end > start) onSelectText(text.slice(start, Math.min(end, start + 8000)));
-                }}
-              />
+                {blocks.map((block, index) => (
+                  <option key={block.start.startOffset} value={block.start.startOffset}>
+                    {`${index + 1}. <${block.tag}> ${block.text.slice(0, 64)}`}
+                  </option>
+                ))}
+              </select>
             </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <ColorPicker
-                label={slides("color")}
-                color={format.color}
-                onChange={(color) => onChange(format.set("color", color))}
-              />
-              <label className="flex items-center gap-2 text-xs">
-                {slides("size")}
-                <Input
-                  aria-label={slides("size")}
-                  type="number"
-                  min={1}
-                  max={512}
-                  // i18n-exempt: CSS uses the pixel unit px in every locale.
-                  placeholder="px"
-                  className="h-8 w-20"
-                  value={size ?? format.size}
-                  onChange={(event) => {
-                    const field = event.currentTarget;
-                    setSize(field.value);
-                    if (field.value && field.validity.valid)
-                      onChange(format.set("font-size", `${field.valueAsNumber}px`));
+          )}
+          {!previewing && active?.file && (
+            <EditableFile
+              key={active.file.src}
+              file={active.file}
+              change={(file) => replaceFile(active, file)}
+              remove={() => replaceFile(active)}
+            />
+          )}
+          {!previewing && active && format && (
+            <>
+              <label className="block space-y-1 text-xs font-medium">
+                {slides("text")}
+                <Textarea
+                  aria-label={slides("text")}
+                  value={active.text}
+                  rows={4}
+                  onChange={(event) =>
+                    onChange(replaceText(value, active, event.currentTarget.value))
+                  }
+                  onSelect={(event) => {
+                    const {
+                      selectionStart: start,
+                      selectionEnd: end,
+                      value: text,
+                    } = event.currentTarget;
+                    if (end > start) onSelectText(text.slice(start, Math.min(end, start + 8000)));
                   }}
-                  onBlur={() => setSize(null)}
                 />
               </label>
-            </div>
-          </>
-        )}
-      </aside>
+              <div className="flex flex-wrap items-center gap-2">
+                <ColorPicker
+                  label={slides("color")}
+                  color={format.color}
+                  onChange={(color) => onChange(format.set("color", color))}
+                />
+                <label className="flex items-center gap-2 text-xs">
+                  {slides("size")}
+                  <Input
+                    aria-label={slides("size")}
+                    type="number"
+                    min={1}
+                    max={512}
+                    // i18n-exempt: CSS uses the pixel unit px in every locale.
+                    placeholder="px"
+                    className="h-8 w-20"
+                    value={size ?? format.size}
+                    onChange={(event) => {
+                      const field = event.currentTarget;
+                      setSize(field.value);
+                      if (field.value && field.validity.valid)
+                        onChange(format.set("font-size", `${field.valueAsNumber}px`));
+                    }}
+                    onBlur={() => setSize(null)}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+        </aside>
+      )}
       {port &&
         blocks.map(({ start, file }) =>
           file?.display === "embed" ? (

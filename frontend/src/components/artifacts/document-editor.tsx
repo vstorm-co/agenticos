@@ -35,6 +35,7 @@ import "prosemirror-view/style/prosemirror.css";
 import "./document-editor.css";
 
 interface Props extends Omit<DocumentOverlays, "anchors"> {
+  previewing?: boolean;
   threads?: readonly { id: string; quote: string; author: string; author_id: string | null }[];
   onOpenThread?: (id: string) => void;
   value: string;
@@ -62,7 +63,7 @@ export function DocumentEditor(props: Props) {
   const review = useTranslations("appWorkspace");
   const host = useRef<HTMLDivElement>(null);
   const gutter = useRef<HTMLDivElement>(null);
-  const { threads, selectedThread } = props;
+  const { threads, selectedThread, previewing } = props;
   const anchors = useMemo(
     () =>
       threads?.map(({ id, quote }) => {
@@ -171,15 +172,17 @@ export function DocumentEditor(props: Props) {
   }, [insertField]);
   useLayoutEffect(() => {
     view.current?.setProps({
+      editable: () => !previewing,
       decorations: documentDecorations({ editors, resolveText, anchors, selectedThread }),
       attributes: {
         role: "textbox",
         "aria-label": label,
+        "aria-readonly": String(!!previewing),
         "aria-multiline": "true",
         "data-placeholder": placeholder,
       },
     });
-  }, [label, placeholder, editors, resolveText, anchors, selectedThread]);
+  }, [label, placeholder, editors, resolveText, anchors, selectedThread, previewing]);
 
   useLayoutEffect(() => {
     const editor = view.current;
@@ -226,43 +229,45 @@ export function DocumentEditor(props: Props) {
   }, [anchors, props.value, resolveText, selectedThread]);
 
   return (
-    <div className="group/document flex min-h-0 min-w-0 flex-1 flex-col">
-      <DocumentToolbar
-        status={status}
-        dismissKeyboard={() => view.current?.dom.blur()}
-        execute={(command) =>
-          applyCommand(view.current, (editor) => command(editor.state, editor.dispatch, editor))
-        }
-      >
-        <InsertFile
-          onInsert={(file) =>
-            applyCommand(view.current, (editor) =>
-              editor.dispatch(
-                editor.state.tr.replaceSelectionWith(attachmentNode(file)).scrollIntoView(),
-              ),
-            )
+    <div data-preview={previewing} className="group/document flex min-h-0 min-w-0 flex-1 flex-col">
+      {!previewing && (
+        <DocumentToolbar
+          status={status}
+          dismissKeyboard={() => view.current?.dom.blur()}
+          execute={(command) =>
+            applyCommand(view.current, (editor) => command(editor.state, editor.dispatch, editor))
           }
-        />
-        <DocumentActions
-          content={props.exportSource === undefined ? props.value : props.exportSource}
-          insert={(text) =>
-            applyCommand(view.current, (editor) =>
-              editor.dispatch(
-                editor.state.tr
-                  .replaceSelection(new Slice(parseDocument(text).content, 0, 0))
-                  .scrollIntoView(),
-              ),
-            )
-          }
-          embed={(visual) =>
-            applyCommand(view.current, (editor) =>
-              editor.dispatch(
-                editor.state.tr.replaceSelectionWith(visualNode(visual)).scrollIntoView(),
-              ),
-            )
-          }
-        />
-      </DocumentToolbar>
+        >
+          <InsertFile
+            onInsert={(file) =>
+              applyCommand(view.current, (editor) =>
+                editor.dispatch(
+                  editor.state.tr.replaceSelectionWith(attachmentNode(file)).scrollIntoView(),
+                ),
+              )
+            }
+          />
+          <DocumentActions
+            content={props.exportSource === undefined ? props.value : props.exportSource}
+            insert={(text) =>
+              applyCommand(view.current, (editor) =>
+                editor.dispatch(
+                  editor.state.tr
+                    .replaceSelection(new Slice(parseDocument(text).content, 0, 0))
+                    .scrollIntoView(),
+                ),
+              )
+            }
+            embed={(visual) =>
+              applyCommand(view.current, (editor) =>
+                editor.dispatch(
+                  editor.state.tr.replaceSelectionWith(visualNode(visual)).scrollIntoView(),
+                ),
+              )
+            }
+          />
+        </DocumentToolbar>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">
         <div className="relative mx-auto min-h-full max-w-[50rem]">
           <div className="app-document min-h-full max-md:flex" ref={host} />

@@ -5,13 +5,7 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
 import { cn } from "@/lib/utils";
-import {
-  HEIGHT,
-  WIDTH,
-  type SlideItem,
-  type SlidePage,
-  type SlidePoint,
-} from "@/types/artifact-slides";
+import { HEIGHT, WIDTH, type SlideItem, type SlidePage } from "@/types/artifact-slides";
 
 type Geometry = Pick<SlideItem, "x" | "y" | "w" | "h">;
 
@@ -29,16 +23,89 @@ function typeStyle(item: Extract<SlideItem, { kind: "text" }>): CSSProperties {
     color: item.color,
     fontSize: `${(item.size * 100) / WIDTH}cqw`,
     lineHeight: 1.13,
-    fontFamily: "Arial,sans-serif",
+    fontFamily: (item.font ?? "Arial") + ", sans-serif",
+    fontStyle: item.italic ? "italic" : "normal",
+    textDecoration: item.underline ? "underline" : "none",
+    textAlign: item.align ?? "left",
     fontWeight: item.bold ? 700 : 400,
   };
 }
 
-function Plot({ points, color }: { points: SlidePoint[]; color: string }) {
+function Plot({ points, color, plot }: Extract<SlideItem, { kind: "chart" }>) {
   const values = points.map((point) => (typeof point.value === "number" ? point.value : 0));
   const max = Math.max(...values, 0),
     min = Math.min(...values, 0),
     span = max - min || 1;
+  if (plot === "bar")
+    return (
+      <span
+        className="flex h-full flex-col gap-[1%] text-center text-[1.65cqw] leading-[1.2]"
+        style={{ color }}
+      >
+        {points.map(({ label, value }, index) => {
+          const number = values[index]!;
+          return (
+            <span
+              key={index}
+              className="grid min-h-0 flex-1 grid-cols-[22%_1fr_16%] items-center gap-[.45cqw]"
+            >
+              <span className="truncate">{label}</span>
+              <span className="relative h-[72%]">
+                <span
+                  className="absolute h-full rounded-[.3cqw]"
+                  style={{
+                    width: (Math.abs(number) * 100) / span + "%",
+                    left: ((Math.min(number, 0) - min) * 100) / span + "%",
+                    backgroundColor: color,
+                  }}
+                />
+              </span>
+              <span className="truncate">{typeof value === "number" ? value : "–"}</span>
+            </span>
+          );
+        })}
+      </span>
+    );
+  if (plot === "line" || plot === "area") {
+    const dx = 100 / points.length;
+    const base = (100 * max) / span;
+    const coordinates = values.map((value, i) => ({
+      x: (i + 0.5) * dx,
+      y: ((max - value) * 100) / span,
+    }));
+    const path = coordinates.map(({ x, y }) => x + "," + y).join(" ");
+    return (
+      <span
+        className="relative flex h-full text-center text-[1.65cqw] leading-[1.2]"
+        style={{ color }}
+      >
+        <svg
+          aria-hidden
+          className="absolute inset-x-0 top-[2.43cqw] h-[calc(100%-4.86cqw)] w-full overflow-visible"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+        >
+          {plot === "area" && (
+            <polygon
+              points={dx / 2 + "," + base + " " + path + " " + (100 - dx / 2) + "," + base}
+              fill={color}
+              opacity=".18"
+            />
+          )}
+          <polyline points={path} fill="none" stroke={color} strokeWidth=".7" />
+          {coordinates.map(({ x, y }, i) => (
+            <ellipse key={i} cx={x} cy={y} rx=".8" ry="1.5" fill={color} />
+          ))}
+        </svg>
+        {points.map(({ value, label }, i) => (
+          <span key={i} className="flex min-w-0 flex-1 flex-col justify-between">
+            <span className="truncate">{typeof value === "number" ? value : "–"}</span>
+            <span className="truncate">{label}</span>
+          </span>
+        ))}
+      </span>
+    );
+  }
   return (
     <span
       className="flex h-full gap-[1%] text-center text-[1.65cqw] leading-[1.2]"
@@ -67,30 +134,44 @@ function Plot({ points, color }: { points: SlidePoint[]; color: string }) {
   );
 }
 
-function Content({ item }: { item: SlideItem }) {
-  if (item.kind === "file") return <FilePreview compact file={item.file} />;
+function Content({ item, playback }: { item: SlideItem; playback?: boolean }) {
+  if (item.kind === "shape")
+    return (
+      <span
+        className="block size-full"
+        style={{
+          backgroundColor: item.color,
+          borderRadius: item.shape === "ellipse" ? "50%" : undefined,
+          clipPath:
+            item.shape === "arrow"
+              ? "polygon(0 30%,65% 30%,65% 0,100% 50%,65% 100%,65% 70%,0 70%)"
+              : undefined,
+        }}
+      />
+    );
+  if (item.kind === "file") return <FilePreview compact playback={playback} file={item.file} />;
   if (item.kind === "text")
     return (
       <span className="block [overflow-wrap:anywhere] whitespace-pre-wrap" style={typeStyle(item)}>
         {item.text}
       </span>
     );
-  if (item.kind === "chart") return <Plot points={item.points} color={item.color} />;
+  if (item.kind === "chart") return <Plot {...item} />;
   // The slide editor accepts embedded PNG/JPEG data only. There is no remote URL to optimize.
   // eslint-disable-next-line @next/next/no-img-element
   return <img draggable={false} src={item.src} alt={item.alt} className="block h-full w-full" />;
 }
 
-export function Thumbnail({ page }: { page: SlidePage }) {
+export function Thumbnail({ page, playback }: { page: SlidePage; playback?: boolean }) {
   return (
     <span
-      aria-hidden
+      aria-hidden={!playback}
       className="[container-type:inline-size] relative block aspect-video overflow-hidden rounded-md"
       style={{ backgroundColor: page.background }}
     >
       {page.items.map((item) => (
         <span key={item.id} className="absolute overflow-hidden text-left" style={rectangle(item)}>
-          <Content item={item} />
+          <Content item={item} playback={playback} />
         </span>
       ))}
     </span>
@@ -143,7 +224,9 @@ export function CanvasItem({
         ? item.alt
         : item.kind === "file"
           ? item.file.name
-          : item.points.map((point) => point.label).join(", ");
+          : item.kind === "shape"
+            ? t(item.shape)
+            : item.points.map((point) => point.label).join(", ");
   function start(event: PointerEvent<HTMLButtonElement>, resize: boolean) {
     if (event.button !== 0 || gesture.current) return;
     const target = event.currentTarget;
