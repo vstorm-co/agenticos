@@ -9707,6 +9707,53 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.queuedMessages).toEqual([]);
   });
 
+  it.each(["parked", "running"])(
+    "delivers offline posts to people while the agent is %s and keeps its question queued",
+    async (status) => {
+      vi.useFakeTimers();
+      try {
+        const { result, rerender } = room();
+        if (status === "parked") {
+          receive("model_request_start", {});
+          receive("tool_call", { tool_name: "ask_user_question", tool_call_id: "ask-1", args: {} });
+          receive("user_question_required", { run_id: "run-1", questions: ASKED });
+          expect(result.current.pendingQuestions).not.toBeNull();
+        } else {
+          receive("turn_attached", { conversation_id: "r-1" });
+          expect(result.current.isProcessing).toBe(true);
+        }
+        socket.isConnected = false;
+        rerender();
+        act(() => {
+          result.current.sendMessage("Agent follow-up", undefined, undefined, [
+            { kind: "participant", id: "agent-a", name: "Scout" },
+          ]);
+          result.current.sendMessage("Lunch at noon?");
+          result.current.sendMessage("Works for me", undefined, undefined, undefined, undefined, {
+            root: { messageId: "m-3", role: "user", excerpt: "Friday?" },
+          });
+        });
+        const [agent, first, second] = result.current.queuedMessages;
+        expect(roomFrames()).toEqual([]);
+        socket.isConnected = true;
+        rerender();
+        for (let n = 0; n < 3; n++) await act(async () => vi.advanceTimersByTimeAsync(150));
+        expect(roomFrames()).toEqual([
+          expect.objectContaining({ message: "Lunch at noon?", client_message_id: first!.id }),
+          expect.objectContaining({
+            message: "Works for me",
+            client_message_id: second!.id,
+            reply_to: "m-3",
+          }),
+        ]);
+        expect(result.current.queuedMessages).toEqual([agent]);
+        if (status === "parked") expect(result.current.pendingQuestions).not.toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("reads the room once an agent's answer lands, followed or its own", () => {
     const onRoomMessageHeard = vi.fn();
     renderHook(() => useChat({ conversationId: "r-1", inRoom: true, onRoomMessageHeard }), {

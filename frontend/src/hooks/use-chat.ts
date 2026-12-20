@@ -4826,37 +4826,41 @@ export function useChat(options: UseChatOptions = {}) {
     sendMessage({ type: "typing" });
   }, [isConnected, othersPresent, sendMessage]);
 
-  // Drain message queue when processing finishes AND we're back online.
-  // Re-runs on either flip so a reconnect after offline → drains; a busy turn
-  // ending → drains the next one.
+  // Human room posts can pass a waiting turn, just as a new post can
+  // while connected. Keep their order and the order of agent turns.
   //
-  // Gated on there being *any* unresolved interruption, not on the notice being
-  // the one on screen. The notice is scoped to its thread; the queue is not, and
-  // holding it is about a turn still running server-side rather than about what
-  // the reader is looking at. Scoped, switching away from an interrupted thread
-  // released its own queued message into whichever thread was opened next -
-  // this effect runs before the one that clears the queue on a switch, and the
-  // send it schedules cannot be called back (#1775).
-  //
-  // A refused message at the head holds the rest: the queue is the order they go
-  // in, and the person decides whether it goes again or not at all.
+  // An interruption holds all agent turns, even after switching away from
+  // that thread (#1775). Only allow posts in the same room past it. A
+  // refusal or missing confirmation still holds every message behind it.
   useEffect(() => {
-    if (!outboxReady || interruptedFor !== null) return;
-    if (
-      !isConnected ||
-      isProcessing ||
-      !sessionReady ||
-      decidingApprovalRef.current ||
-      answeringQuestionRef.current !== null ||
-      parkedQuestionRunRef.current !== null ||
-      liveQuestionRef.current ||
-      liveQuestionSubmission.current !== null ||
-      stoppingRef.current !== null ||
-      messageQueueRef.current.some((message) => message.paused)
-    )
-      return;
-    const next = messageQueueRef.current[0];
-    if (!next || next.roomUnconfirmed || next.refused !== undefined) return;
+    if (!outboxReady || !isConnected) return;
+    if (interruptedFor !== null && (!inRoom || interruptedFor.id !== activeConversationId)) return;
+    const nextToSend = (busy: boolean, ready: boolean) => {
+      const queue = messageQueueRef.current;
+      if (queue.some((message) => message.paused)) return;
+      const waiting =
+        interruptedFor !== null ||
+        busy ||
+        !ready ||
+        decidingApprovalRef.current !== null ||
+        answeringQuestionRef.current !== null ||
+        parkedQuestionRunRef.current !== null ||
+        liveQuestionRef.current ||
+        liveQuestionSubmission.current !== null ||
+        stoppingRef.current !== null;
+      for (const message of queue) {
+        if (message.roomUnconfirmed || message.refused !== undefined) return;
+        if (
+          !waiting ||
+          (inRoomRef.current &&
+            !message.retryOf &&
+            askedAgent(message.mentions, message.thread) === undefined)
+        )
+          return message;
+      }
+    };
+    const next = nextToSend(isProcessing, sessionReady);
+    if (!next) return;
     const account = useAuthStore.getState().user?.id;
     const organization = useOrgStore.getState().activeOrgId;
     const conversation = conversationApi.getState().currentConversationId;
@@ -4866,19 +4870,11 @@ export function useChat(options: UseChatOptions = {}) {
         account !== useAuthStore.getState().user?.id ||
         organization !== useOrgStore.getState().activeOrgId ||
         conversation !== conversationApi.getState().currentConversationId ||
-        messageQueueRef.current[0] !== next ||
-        processingRef.current ||
-        decidingApprovalRef.current !== null ||
-        answeringQuestionRef.current !== null ||
-        parkedQuestionRunRef.current !== null ||
-        liveQuestionRef.current ||
-        liveQuestionSubmission.current !== null ||
-        stoppingRef.current !== null ||
-        messageQueueRef.current.some((message) => message.paused) ||
-        !sessionReadyRef.current
+        interruptedForRef.current !== interruptedFor ||
+        nextToSend(processingRef.current, sessionReadyRef.current) !== next
       )
         return;
-      setQueue(messageQueueRef.current.slice(1));
+      setQueue(messageQueueRef.current.filter((item) => item !== next));
       const bubbleId = doSend(
         next.content,
         next.fileIds,
@@ -4913,6 +4909,7 @@ export function useChat(options: UseChatOptions = {}) {
     setQueue,
     drainTick,
     outboxReady,
+    inRoom,
     tenantId,
     queueAccountId,
     activeConversationId,
