@@ -109,6 +109,17 @@ const parser = new MarkdownParser(documentSchema, dialect, {
   visual: { node: "visual", getAttrs: (token) => ({ snapshot: token.content.trim() }) },
 });
 
+// Tables split on pipes before parsing inline Markdown. Escape the completed
+// cell once, including code spans and link titles that bypass text escaping.
+const cellSerializer = new MarkdownSerializer(
+  {
+    ...defaultMarkdownSerializer.nodes,
+    cell: (state, node) => state.renderInline(node),
+  },
+  defaultMarkdownSerializer.marks,
+  { escapeExtraCharacters: /&/g },
+);
+
 const serializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
@@ -116,7 +127,8 @@ const serializer = new MarkdownSerializer(
       node.forEach((row, _, index) => {
         state.write("| ");
         row.forEach((column) => {
-          state.renderInline(column);
+          const cell = documentSchema.nodes.row.create(null, column);
+          state.write(cellSerializer.serialize(cell).replaceAll("|", "\\|"));
           state.write(" | ");
         });
         state.ensureNewLine();

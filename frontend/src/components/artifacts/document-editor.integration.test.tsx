@@ -106,6 +106,26 @@ describe("Document editor", () => {
     expect(parseDocument("&copy;").textContent).toBe("©");
   });
 
+  it("keeps literal pipes in table code when editing another paragraph", async () => {
+    const user = userEvent.setup();
+    const table = [
+      "| `a\\|b` | Notes |",
+      "| --- | --- |",
+      "| `x\\|\\|y` | left \\| right |",
+      '| `a\\\\|b` | [Link](https://example.test/ "x\\|y") |',
+    ].join("\n");
+    const { onChange } = edit({ value: "Hello\n\n" + table + "\n\n`outside|code`" });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Text style" }), "2");
+    const saved: unknown = onChange.mock.lastCall?.[0];
+    if (typeof saved !== "string") throw new Error("Missing Markdown update");
+    const reopened = parseDocument(saved);
+    expect(reopened.eq(parseDocument("## Hello\n\n" + table + "\n\n`outside|code`"))).toBe(true);
+    expect(reopened.child(1).child(0).child(0).textContent).toBe("a|b");
+    expect(reopened.child(1).child(1).child(0).textContent).toBe("x||y");
+    expect(reopened.child(1).child(2).child(0).textContent).toBe("a\\|b");
+    expect(asMarkdown(reopened)).toBe(saved);
+  });
+
   it("round trips headings, tables, links and visual snapshots without loading remote content", () => {
     const value = [
       "# Report",
