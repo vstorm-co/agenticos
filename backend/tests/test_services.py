@@ -16,6 +16,7 @@ from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
     NotFoundError,
+    RateLimitError,
 )
 from app.db.models.user import User
 from app.schemas.user import CurrentUserUpdate, UserCreate, UserUpdate
@@ -640,11 +641,12 @@ class TestUserServicePostgresql:
         self, user_service: UserService, enabled: bool
     ) -> None:
         assert "calendar_presence" not in UserUpdate.model_fields
-        user = User(id=uuid4(), calendar_presence=enabled)
+        user = User(id=uuid4(), calendar_presence=not enabled)
+        changed = User(id=user.id, calendar_presence=enabled)
         orgs = [uuid4(), uuid4()]
         with (
             patch.object(user_service, "get_by_id", AsyncMock(return_value=user)),
-            patch("app.services.user.user_repo.update", AsyncMock(return_value=user)) as write,
+            patch("app.services.user.user_repo.update", AsyncMock(return_value=changed)) as write,
             patch(
                 "app.services.user.member_repo.list_organization_ids", AsyncMock(return_value=orgs)
             ),
@@ -657,6 +659,41 @@ class TestUserServicePostgresql:
         for call in spawn.call_args_list:
             call.args[1].close()
         assert spawn.call_count == (0 if enabled else len(orgs))
+
+    @pytest.mark.anyio
+    async def test_repeated_calendar_saves_skip_events_and_never_limit_withdrawal(
+        self, user_service: UserService
+    ) -> None:
+        from app.services import rate_limit
+
+        user = User(id=uuid4(), calendar_presence=True)
+        blocked = rate_limit.Decision(allowed=False, retry_after_seconds=60)
+        with (
+            patch.object(user_service, "get_by_id", AsyncMock(return_value=user)) as fetch,
+            patch("app.services.user.user_repo.update", AsyncMock(return_value=user)) as write,
+            patch(
+                "app.services.user.member_repo.list_organization_ids", AsyncMock(return_value=[])
+            ) as orgs,
+            patch.object(rate_limit, "consume_floored", AsyncMock(return_value=blocked)) as consume,
+        ):
+            assert (
+                await user_service.update(user.id, CurrentUserUpdate(calendar_presence=True))
+                is user
+            )
+            fetch.assert_awaited_once_with(user.id, for_update=True)
+            write.assert_not_awaited()
+            await user_service.update(
+                user.id, CurrentUserUpdate(calendar_presence=True, full_name="Anna")
+            )
+            assert write.await_args.kwargs["update_data"] == {"full_name": "Anna"}
+            orgs.assert_not_awaited()
+            await user_service.update(user.id, CurrentUserUpdate(calendar_presence=False))
+            assert write.await_args.kwargs["update_data"] == {"calendar_presence": False}
+            consume.assert_not_awaited()
+            user.calendar_presence = False
+            with pytest.raises(RateLimitError):
+                await user_service.update(user.id, CurrentUserUpdate(calendar_presence=True))
+            assert write.await_count == 2
 
     @pytest.mark.anyio
     async def test_an_admin_cannot_suspend_their_own_account(self, user_service: UserService):

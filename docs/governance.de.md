@@ -1,5 +1,5 @@
 ---
-source_sha: "1945ee93073e"
+source_sha: "7fdd686d22ed"
 ---
 
 # Governance { #governance }
@@ -1163,10 +1163,7 @@ Vier Konsequenzen:
 - Nichts davon weitet `GET /conversations/{id}/messages`, was **auf den Besitzer
   beschränkt** bleibt. Dass das Transkript eines Runs für einen Kollegen lesbar
   ist, darf den privaten Faden, in dem es steckt, nicht ebenfalls lesbar machen.
-- Ein Run in einem **Raum, in dem der Lesende nicht ist**, zeigt nur seine eigenen
-  Turns und Dateien, auch wenn die ganze Unterhaltung angefragt wird. `runs:view`
-  prüft die Arbeit des Agents; was Menschen im Raum gesagt und geteilt haben,
-  bleibt bei seinen Mitgliedern.
+- Nur aktuelle Mitglieder des Raums können die Nachrichten und Dateien eines Raum-Runs lesen. Außerhalb des Raums zeigt `runs:view` Betriebsdaten wie Laufzeit und Verbrauch. Beide Transkriptansichten liefern eine leere Liste. Der Dateidownload gibt 404 zurück.
 
 **Jeder Turn, den das Transkript ausliefert, trägt die Bewertungen, die Menschen
 dazu hinterlassen haben** — den eigenen Daumen des lesenden Aufrufers, die Likes
@@ -2794,6 +2791,8 @@ melden. Eigene Nachrichten und Systemnachrichten lassen sich nicht melden.
   Seite zu teilen.
 
 ## Audit { #audit }
+
+Bei einer Freigabe im Raum hält das Audit der Organisation die Tool-ID, die Run-ID und die Entscheidung fest. Tool-Argumente und die Notiz zur Entscheidung können Nachrichten aus dem Raum enthalten. Das Audit lässt beides weg, auch bei abgelaufenen Anfragen und beim Export.
 
 Aktionen, die den Zugriff ändern oder Geld ausgeben, werden mit einem Akteur
 festgehalten, und ein Kontext ohne Subjekt **löst aus**, statt die Abwesenheit

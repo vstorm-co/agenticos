@@ -4790,7 +4790,15 @@ class TestApprovals:
                 new=AsyncMock(return_value=approval),
             ),
             patch(
-                "app.services.approvals.agent_run_repo.get_run", new=AsyncMock(return_value=None)
+                "app.services.approvals.agent_run_repo.get_run",
+                new=AsyncMock(
+                    return_value=MagicMock(
+                        user_id=ctx.subject_id,
+                        conversation_id=None,
+                        was_in_room=False,
+                        source_room_ids=None,
+                    )
+                ),
             ),
             patch(
                 "app.services.approvals.agent_run_repo.decide_approval",

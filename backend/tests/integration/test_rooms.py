@@ -643,6 +643,52 @@ async def test_deleting_an_account_steps_its_owner_out_of_every_room(db: AsyncSe
         assert await _members(db, room.id) == {}
 
 
+async def test_room_mutations_are_metered_before_database_work(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    org = await _org(db, "ada")
+    service = RoomService(db)
+    ctx = org.ctx("ada")
+    room = await service.create(ctx, RoomCreate(name="Open"))
+    checked = AsyncMock(wraps=service._require_colleagues)
+    monkeypatch.setattr(service, "_require_colleagues", checked)
+    await service.update(ctx, room.id, RoomUpdate(name="Open"))
+    for _ in range(29):
+        assert (await service.join(ctx, room.id)).my_role == "owner"
+    with pytest.raises(RateLimitError):
+        await service.join(ctx, room.id)
+    assert checked.await_count == 29
+
+
+async def test_only_real_room_changes_are_announced(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    service = RoomService(db)
+    ada, grace = org.ctx("ada"), org.ctx("grace")
+    room = await service.create(ada, RoomCreate(name="Open"))
+    announcements: list[uuid.UUID] = []
+
+    def announce(changed: Conversation, *, previously_open: bool = False) -> None:
+        announcements.append(changed.id)
+
+    monkeypatch.setattr(service, "_announce", announce)
+    for _ in range(2):
+        joined = await service.join(grace, room.id)
+        assert joined.my_role == "member"
+    assert announcements == [room.id]
+    for _ in range(2):
+        await service.add_members(
+            ada, room.id, RoomMembersAdd(user_ids=[org.id("grace"), org.id("linus")])
+        )
+    assert announcements == [room.id] * 2
+    for _ in range(2):
+        await service.update(ada, room.id, RoomUpdate(name="New name", description="Hello"))
+    assert announcements == [room.id] * 3
+
+
 async def test_joining_twice_at_once_answers_with_the_room_both_times(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:

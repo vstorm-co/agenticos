@@ -1,5 +1,5 @@
 ---
-source_sha: "f16e3b927b3d"
+source_sha: "bb62ffe0344a"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1341,6 +1341,8 @@ W aplikacji mobilnej możesz pisać do ludzi bez zgody na przetwarzanie przez AI
 Każda osoba może otworzyć do ośmiu połączeń z kanałem aktualizacji na żywo łącznie we wszystkich kartach i przez wszystkie klucze API. Limit organizacji to 256 połączeń. Po osiągnięciu limitu zamknij nieużywaną kartę i połącz się ponownie.
 
 Czat ma takie same limity połączeń i osobny licznik. Jeśli do pokoju trafi zbyt wiele wiadomości naraz, odczekaj kilka sekund i wybierz **Wyślij ponownie**. Gdy organizacja osiągnie [limit miejsca](configuration.md#rate-limiting), skontaktuj się z administratorem.
+
+Jeśli wysłanie wiadomości się nie udało lub brakuje potwierdzenia, kolejne wiadomości czekają, aż ponowisz wysyłkę, usuniesz pierwszy wpis z kolejki albo nadejdzie potwierdzenie. Możecie dalej rozmawiać, gdy agent czeka na odpowiedź.
 
 Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać agenta, wyświetlić członków, a jako właściciel również zmienić ustawienia. Przy odpowiedzi na starszą wiadomość zobaczysz link do wątku. Otwórz go, aby wczytać wcześniejsze wiadomości.
 

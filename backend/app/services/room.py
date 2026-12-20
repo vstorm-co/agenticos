@@ -102,6 +102,17 @@ class RoomService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    @staticmethod
+    async def _limit_changes(ctx: AuthContext) -> None:
+        # Joining, inviting and editing can all fan out to the same sockets.
+        await rate_limit.require_write_budget(
+            surface="room_change",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=30),
+            organization_limit=rate_limit.Limit(attempts=300),
+        )
+
     def _announce(self, room: Conversation, *, previously_open: bool = False) -> None:
         from app.services.change_feed import announce_room
 
@@ -218,6 +229,7 @@ class RoomService:
         values = writable(data, over=Conversation)
         if not values:
             return await self.get(ctx, room_id)
+        await self._limit_changes(ctx)
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room = await self._room(ctx, room_id)
         administers = (
@@ -242,6 +254,8 @@ class RoomService:
         previously_open = room.visibility == "open"
         if "name" in values:
             values["title"] = values.pop("name")
+        if all(getattr(room, field) == value for field, value in values.items()):
+            return await self._read(ctx, room)
         title = values.get("title", room.title)
         if values.get("visibility", room.visibility) == "open" and (
             "title" in values or not previously_open
@@ -276,6 +290,7 @@ class RoomService:
             AuthorizationError: They are not one of its owners.
             BadRequestError: Somebody named is not in the organization.
         """
+        await self._limit_changes(ctx)
         room, member = await self._visible(ctx, room_id)
         _require_owner(member, room)
         wanted = list(dict.fromkeys(data.user_ids))
@@ -285,13 +300,14 @@ class RoomService:
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, member = await self._visible(ctx, room_id)
         _require_owner(member, room)
-        await conversation_member_repo.add(
+        added = await conversation_member_repo.add(
             self.db,
             organization_id=ctx.organization_id,
             conversation_id=room.id,
             roles=dict.fromkeys(wanted, MEMBER),
         )
-        self._announce(room)
+        if added:
+            self._announce(room)
         return await self._members(room)
 
     async def remove_member(self, ctx: AuthContext, room_id: UUID, user_id: UUID) -> None:
@@ -303,6 +319,7 @@ class RoomService:
             AuthorizationError: They are not one of its owners.
             BadRequestError: They named themselves.
         """
+        await self._limit_changes(ctx)
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, member = await self._visible(ctx, room_id)
         _require_owner(member, room)
@@ -324,19 +341,21 @@ class RoomService:
         Raises:
             NotFoundError: No such room, a private one, or one that is archived.
         """
+        await self._limit_changes(ctx)
         # Under the room's lock, so a last person leaving at the same moment
         # either archives the room first and this is refused, or comes second
         # and hands the room to whoever is in it.
         await self._require_colleagues(ctx, [ctx.subject_id], field="user_id")
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room, _ = await self._visible(ctx, room_id)
-        await conversation_member_repo.add(
+        added = await conversation_member_repo.add(
             self.db,
             organization_id=ctx.organization_id,
             conversation_id=room.id,
             roles={ctx.subject_id: MEMBER},
         )
-        self._announce(room)
+        if added:
+            self._announce(room)
         return await self._read(ctx, room)
 
     async def leave(self, ctx: AuthContext, room_id: UUID) -> None:
@@ -350,6 +369,7 @@ class RoomService:
         Raises:
             NotFoundError: No such room, or this person is not in it.
         """
+        await self._limit_changes(ctx)
         room, member = await self._visible(ctx, room_id)
         if member is None:
             raise _missing(room_id)

@@ -14,12 +14,14 @@ from unittest.mock import AsyncMock
 
 import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, ModelResponse, ToolCallPart
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
+from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
@@ -306,6 +308,51 @@ class TestTellingTheRoomWhatWasDecided:
 
         monkeypatch.setattr(approvals_module, "spawn_after_commit", spawn)
         return names
+
+    @pytest.mark.parametrize("outcome", ["approved", "rejected", "expired", "sweep"])
+    async def test_the_organization_audit_omits_room_arguments_and_decision_notes(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch, outcome: str
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        [call] = await AgentRunnerService(db).parked_calls(ada, run, for_decision=True)
+        request = await db.get(ToolApproval, call.id)
+        assert request is not None
+        self._spawned(monkeypatch)
+        service = ApprovalService(db)
+        note = "A confidential detail in a decision"
+        if outcome == "sweep":
+            run.was_in_room = True
+            run.conversation_id = None
+            await db.flush()
+            monkeypatch.setattr(
+                approvals_module.agent_run_repo,
+                "list_stale_approvals",
+                AsyncMock(return_value=[request]),
+            )
+            assert await service.expire_stale() == 1
+        elif outcome == "expired":
+            run.source_room_ids = [room_id]
+            run.conversation_id = None
+            await db.flush()
+            await service.expire_now(call.id, organization_id=run.organization_id, note=note)
+        else:
+            await service.decide(ada, call.id, approved=outcome == "approved", note=note)
+        entry = (
+            await db.scalars(
+                select(AppAdminAuditLog).where(
+                    AppAdminAuditLog.organization_id == run.organization_id,
+                    AppAdminAuditLog.target_id == str(call.id),
+                )
+            )
+        ).one()
+        assert entry.action == "approval." + ("expired" if outcome == "sweep" else outcome)
+        assert entry.details == {"tool_id": "send_email", "run_id": str(run.id)}
+        assert request.tool_args == {"title": "Friday's release"}
 
     async def test_the_room_hears_who_decided(
         self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch

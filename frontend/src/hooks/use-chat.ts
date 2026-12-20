@@ -206,6 +206,14 @@ export function askedAgent(
   return namedAgent(mentions) ?? thread?.agentId;
 }
 
+function deliveryHeld(message: QueuedMessage): boolean {
+  return message.roomUnconfirmed === true || message.refused !== undefined;
+}
+
+function humanRoomPost(message: QueuedMessage): boolean {
+  return !message.retryOf && askedAgent(message.mentions, message.thread) === undefined;
+}
+
 /** What the test panel runs: the unpublished draft, or an environment (null is the default). */
 export interface ChatTesting {
   draft: boolean;
@@ -3035,9 +3043,16 @@ export function useChat(options: UseChatOptions = {}) {
       // A thread follows its own replies. Preserve the reader's place in
       // the main room when sending from the side panel.
       const followMain = !inRoomRef.current || !(thread || chatApi.getState().replyTo);
-      // People talking in a room do not wait for an agent answering there.
+      // People can pass an agent wait, but never a held message or a post
+      // already waiting for the queue timer, even just after a manual retry.
+      const waitForRoomQueue =
+        inRoomRef.current &&
+        messageQueueRef.current.some(
+          (message) => message.paused || deliveryHeld(message) || humanRoomPost(message),
+        );
       if (
         inRoomRef.current &&
+        !waitForRoomQueue &&
         !retryOf &&
         askedAgent(mentions, thread) === undefined &&
         isConnected
@@ -3063,6 +3078,7 @@ export function useChat(options: UseChatOptions = {}) {
         stoppingRef.current !== null ||
         !sessionReadyRef.current ||
         !isConnected ||
+        waitForRoomQueue ||
         (messageQueueRef.current.length > 0 && interruptedForRef.current === null)
       ) {
         const id = clientId();
@@ -4849,14 +4865,8 @@ export function useChat(options: UseChatOptions = {}) {
         liveQuestionSubmission.current !== null ||
         stoppingRef.current !== null;
       for (const message of queue) {
-        if (message.roomUnconfirmed || message.refused !== undefined) return;
-        if (
-          !waiting ||
-          (inRoomRef.current &&
-            !message.retryOf &&
-            askedAgent(message.mentions, message.thread) === undefined)
-        )
-          return message;
+        if (deliveryHeld(message)) return;
+        if (!waiting || (inRoomRef.current && humanRoomPost(message))) return message;
       }
     };
     const next = nextToSend(isProcessing, sessionReady);
@@ -4886,11 +4896,7 @@ export function useChat(options: UseChatOptions = {}) {
         next.id,
       );
       // A room's message is tracked by its own pending entry; a question to an agent is a turn.
-      if (
-        !inRoomRef.current ||
-        next.retryOf ||
-        askedAgent(next.mentions, next.thread) !== undefined
-      )
+      if (!inRoomRef.current || !humanRoomPost(next))
         unconfirmedRef.current = { message: next, bubbleId };
     }, 100);
     queuedSendTimer.current = timer;

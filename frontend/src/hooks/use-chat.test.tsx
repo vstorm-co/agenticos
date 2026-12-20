@@ -9647,6 +9647,53 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(result.current.isProcessing).toBe(false);
   });
 
+  it.each(["refused", "unconfirmed"])(
+    "keeps human posts in order when delivery is %s, including during retry",
+    async (status) => {
+      vi.useFakeTimers();
+      try {
+        const { result } = room();
+        act(() => result.current.sendMessage("First"));
+        const id = roomFrames()[0]!.client_message_id;
+        if (status === "refused") {
+          receive("error", {
+            message: "Too many messages",
+            code: "room_message_refused",
+            client_message_id: id,
+          });
+        } else {
+          act(() => socket.onClose?.());
+          get.mockRejectedValueOnce(new ApiError(403, "No access"));
+          await act(async () => socket.onOpen?.());
+        }
+        const held = result.current.queuedMessages[0]!;
+        expect(held.id).toBe(id);
+        act(() => result.current.sendMessage("Second"));
+        await act(async () => vi.advanceTimersByTimeAsync(200));
+        expect(roomFrames()).toHaveLength(1);
+        expect(result.current.queuedMessages.map((entry) => entry.content)).toEqual([
+          "First",
+          "Second",
+        ]);
+        act(() => {
+          result.current.retryQueued(held.id);
+          result.current.sendMessage("Third");
+        });
+        expect(roomFrames()).toHaveLength(1);
+        for (let n = 0; n < 3; n++) await act(async () => vi.advanceTimersByTimeAsync(150));
+        expect(
+          roomFrames()
+            .slice(1)
+            .map((frame) => frame.message),
+        ).toEqual(["First", "Second", "Third"]);
+        expect(roomFrames()[1]!.client_message_id).toBe(id);
+        expect(result.current.queuedMessages).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("ignores a refusal for a message this tab is not waiting on", () => {
     const { result } = room();
 

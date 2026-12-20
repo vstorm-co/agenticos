@@ -1,5 +1,5 @@
 ---
-source_sha: "494d2ea12a5a"
+source_sha: "83ee5d7df683"
 ---
 
 # Configuración { #configuration }
@@ -1436,6 +1436,8 @@ Los límites protegen la API pública de ejecuciones, el widget, las páginas al
 El chat permite ocho conexiones por persona y 256 por organización, con un contador independiente del de actualizaciones en directo. En diez segundos, una persona puede enviar diez mensajes y una organización 100 entre todas las salas y pestañas. Se admiten dos escrituras simultáneas por persona y seis por organización. Redis comparte los contadores entre procesos. Si no está disponible, cada proceso aplica los límites localmente.
 
 Establecer y borrar el estado comparten un límite de 12 intentos por persona y 120 por organización por minuto. Guardar de nuevo el mismo estado con la misma hora de fin y la misma nota no envía avisos. Para crear salas se permiten diez intentos por persona y 100 por organización cada hora. Redis aplica estos límites y, si falla, cada proceso los aplica por separado.
+
+Los cambios de miembros y de configuración de la sala comparten un límite de 30 intentos por persona y 300 por organización por minuto. Volver a unirse, repetir una invitación o guardar sin cambios no genera avisos. Puedes activar el estado de reunión seis veces por minuto y desactivarlo en cualquier momento.
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |

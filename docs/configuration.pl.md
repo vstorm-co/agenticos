@@ -1,5 +1,5 @@
 ---
-source_sha: "494d2ea12a5a"
+source_sha: "83ee5d7df683"
 ---
 
 # Konfiguracja { #configuration }
@@ -1407,6 +1407,8 @@ Limity chronią publiczne API uruchomień, widżet, strony hostowane, nawiązywa
 Czat ma osobny limit ośmiu połączeń na osobę i 256 na organizację, niezależny od aktualizacji na żywo. W ciągu dziesięciu sekund jedna osoba może wysłać dziesięć wiadomości, a cała organizacja 100, łącznie we wszystkich pokojach i kartach. Jednocześnie mogą trwać dwa zapisy na osobę i sześć na organizację. Redis współdzieli liczniki między procesami. Gdy jest niedostępny, każdy proces stosuje limity lokalnie.
 
 Ustawianie i usuwanie statusu mają wspólny limit 12 prób na osobę i 120 na organizację w ciągu minuty. Ponowny zapis tego samego statusu z tą samą godziną zakończenia i notatką nie wysyła powiadomienia. W ciągu godziny pokój można próbować utworzyć 10 razy na osobę i 100 razy na organizację. Limity egzekwuje Redis, a w razie awarii każdy proces osobno.
+
+Zmiany członkostwa i ustawień pokoju mają wspólny limit 30 prób na osobę i 300 na organizację w ciągu minuty. Powtórne dołączenie, ponowne zaproszenie tej samej osoby i zapis bez zmian nie wysyłają powiadomień. Pokazywanie spotkań można włączyć sześć razy w ciągu minuty, a wyłączyć w każdej chwili.
 
 | Zmienna | Domyślnie | Opis |
 | --- | --- | --- |

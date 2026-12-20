@@ -696,9 +696,28 @@ class UserService:
     async def update(
         self, user_id: UUID, user_in: UserUpdate, *, current_session_id: UUID | None = None
     ) -> User:
-        user = await self.get_by_id(user_id)
-
         update_data = writable(user_in, over=User)
+        if "calendar_presence" in update_data:
+            # Compare under the write lock so even simultaneous saves notify once.
+            user = await self.get_by_id(user_id, for_update=True)
+            if update_data["calendar_presence"] == user.calendar_presence:
+                del update_data["calendar_presence"]
+                if not update_data:
+                    return user
+            elif update_data["calendar_presence"]:
+                # Always let the account holder withdraw consent immediately.
+                decision = await rate_limit.consume_floored(
+                    surface="calendar_presence_enable",
+                    caller=str(user_id),
+                    limit=rate_limit.Limit(attempts=6),
+                )
+                if not decision.allowed:
+                    raise RateLimitError(
+                        details={"retry_after_seconds": decision.retry_after_seconds}
+                    )
+        else:
+            user = await self.get_by_id(user_id)
+
         # `password` has no column (the row stores `hashed_password`), so writable
         # keeps an explicit null rather than dropping it. Popped unconditionally so
         # a null is a no-op, not a hash of None that reaches bcrypt as a 500 (#1497).

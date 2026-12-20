@@ -1,5 +1,5 @@
 ---
-source_sha: "1945ee93073e"
+source_sha: "7fdd686d22ed"
 ---
 
 # Governance { #governance }
@@ -1114,10 +1114,7 @@ Cuatro consecuencias:
 - Nada de esto ensancha `GET /conversations/{id}/messages`, que sigue **acotado al
   propietario**. Que un colega pueda leer la transcripción de un run no debe hacer
   legible también el hilo privado en el que está.
-- Un run en una **sala de la que quien lee no es miembro** muestra solo sus propios
-  turnos y archivos, aunque se pida la conversación entera. `runs:view` revisa el
-  trabajo del agente; lo que la gente dijo y compartió en la sala queda para sus
-  miembros.
+- Solo los miembros actuales de la sala pueden leer los mensajes y archivos de un run de la sala. Fuera de la sala, `runs:view` muestra datos operativos como la duración y el consumo. Ambos alcances de la transcripción devuelven una lista vacía. La descarga de archivos devuelve 404.
 
 **Cada turno que sirve la transcripción lleva las valoraciones que la gente dejó en
 él** — el pulgar de quien lee, los me gusta y no me gusta de la organización, y el
@@ -2647,6 +2644,8 @@ sistema.
   que para las solicitudes de compartir una página.
 
 ## Auditoría { #audit }
+
+En las aprobaciones de una sala, la auditoría de la organización registra los identificadores de la herramienta y del run y la decisión. Los argumentos de la herramienta y la nota de la decisión pueden citar mensajes de la sala, por lo que se omiten incluso cuando la solicitud caduca. La misma protección se aplica a la exportación de auditoría.
 
 Las acciones que cambian accesos o gastan dinero se registran con un actor, y un
 contexto sin sujeto **lanza** en vez de dejar viajar la ausencia. Así que una entrada

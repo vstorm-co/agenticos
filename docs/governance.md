@@ -1030,9 +1030,7 @@ Four consequences:
 - None of this widens `GET /conversations/{id}/messages`, which stays **scoped to
   the owner**. A run's transcript being readable by a colleague must not make the
   private thread it sits in readable too.
-- A run in a **room the reader is not in** shows only its own turns and files, even
-  when the whole conversation is asked for. `runs:view` reviews the agent's work
-  there; what people said and shared in the room stays with its members.
+- Only current room members can read a room run’s turns and files. Outside the room, `runs:view` shows operational details such as timing and usage. Neither transcript scope returns any messages, and file downloads return 404.
 
 **Each turn the transcript serves carries the ratings people left on it** — the
 reading caller's own thumb, the organization's likes and dislikes, and the most
@@ -2481,6 +2479,8 @@ ticked. Your own messages and system turns cannot be reported.
   requests to share a page.
 
 ## Audit
+
+For a room approval, the organization audit records the tool ID, run ID and decision. The tool arguments and the decision note can quote room messages, so the audit omits both, including when a request expires. This also protects exported audit entries.
 
 Actions that change access or spend money are recorded with an actor, and a context
 with no subject **raises** rather than letting the absence travel. So an entry

@@ -1,5 +1,5 @@
 ---
-source_sha: "494d2ea12a5a"
+source_sha: "83ee5d7df683"
 ---
 
 # Konfiguration { #configuration }
@@ -1492,6 +1492,8 @@ Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Ver
 Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
 
 Für das Setzen und Löschen des Status gelten zusammen 12 Versuche pro Person und 120 pro Organisation in einer Minute. Das erneute Speichern desselben Status mit gleicher Endzeit und Notiz löst keine Benachrichtigung aus. Beim Erstellen von Räumen sind pro Stunde zehn Versuche pro Person und 100 pro Organisation erlaubt. Redis setzt diese Grenzen durch, bei einem Ausfall jeder Prozess für sich.
+
+Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Versuche pro Person und 300 pro Organisation in einer Minute. Ein erneuter Beitritt, eine wiederholte Einladung oder das Speichern ohne Änderungen löst keine Benachrichtigung aus. Der Besprechungsstatus lässt sich sechsmal pro Minute ein- und jederzeit ausschalten.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |

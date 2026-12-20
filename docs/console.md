@@ -1313,6 +1313,8 @@ The live update feed allows eight connections per person across all tabs and API
 
 Chat has the same connection limits with a separate count. If too many room messages arrive at once, wait a few seconds and choose **Send again**. If the organization reaches its [storage limit](configuration.md#rate-limiting), contact your administrator.
 
+When delivery fails or cannot be confirmed, later posts wait until you retry the first post, remove it from the queue or receive confirmation. People can still talk while an agent waits for an answer.
+
 On a phone, the top bar shows the room name. Open its menu to add an agent, see the members or, as the owner, change the settings. A reply to an older message shows a link to the thread. Open it to load the earlier messages.
 
 **Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. In the thread under an agent's answer, every reply asks that agent again, with no need to name it. In a thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.

@@ -1,5 +1,5 @@
 ---
-source_sha: "1945ee93073e"
+source_sha: "7fdd686d22ed"
 ---
 
 # Governance { #governance }
@@ -1099,10 +1099,7 @@ Cztery konsekwencje:
   **zawężone do właściciela**. To, że transkrypt runa jest czytelny dla
   współpracownika, nie może uczynić czytelnym również prywatnego wątku, w którym
   ten run siedzi.
-- Run w **pokoju, do którego czytający nie należy**, pokazuje tylko własne tury i
-  pliki, nawet gdy prosi się o całą rozmowę. `runs:view` pozwala ocenić pracę
-  agenta; to, co ludzie powiedzieli i udostępnili w pokoju, zostaje dla jego
-  członków.
+- Tylko obecni członkowie pokoju mogą czytać wiadomości i pobierać pliki z runu w pokoju. Poza pokojem `runs:view` pokazuje dane operacyjne, takie jak czas i zużycie. Oba zakresy transkryptu zwracają pustą listę, a pobranie pliku zwraca 404.
 
 **Każda tura, którą podaje transkrypt, niesie oceny, jakie ludzie na niej
 zostawili** — własny kciuk czytającego wołającego, polubienia i niepolubienia
@@ -2631,6 +2628,8 @@ systemowych.
   udostępnienie strony.
 
 ## Audyt { #audit }
+
+Przy decyzji dotyczącej pokoju audyt organizacji zapisuje identyfikatory narzędzia i runu oraz wynik decyzji. Argumenty narzędzia i notatka osoby decydującej mogą zawierać cytaty z pokoju, więc audyt je pomija. Dotyczy to również wygasłych próśb i eksportu audytu.
 
 Działania, które zmieniają dostęp albo wydają pieniądze, są zapisywane z aktorem,
 a kontekst bez podmiotu **podnosi wyjątek**, zamiast pozwolić temu brakowi

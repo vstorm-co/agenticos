@@ -1382,6 +1382,8 @@ The chat socket allows eight connections per person and 256 per organization, se
 
 Setting and clearing a status share a limit of 12 attempts per person and 120 per organization per minute. Saving the same status, end time and note again sends no update. Creating rooms allows ten attempts per person and 100 per organization per hour. These limits use Redis with a local limit per worker during an outage.
 
+Room membership and settings changes share a limit of 30 attempts per person and 300 per organization per minute. A repeated join, invitation or unchanged edit sends no update. A person can enable meeting status six times per minute. They can always turn it off.
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, per caller |

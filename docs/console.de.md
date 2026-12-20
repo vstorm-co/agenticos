@@ -1,5 +1,5 @@
 ---
-source_sha: "f16e3b927b3d"
+source_sha: "bb62ffe0344a"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1422,6 +1422,8 @@ In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarb
 Für Live-Aktualisierungen stehen jeder Person acht Verbindungen über alle Tabs und API-Schlüssel hinweg zur Verfügung. Pro Organisation sind es 256. Wenn du das Limit erreichst, schließe einen ungenutzten Tab und verbinde dich erneut.
 
 Für den Chat gelten dieselben Verbindungslimits mit eigenem Zähler. Wenn zu viele Nachrichten gleichzeitig eintreffen, warte einige Sekunden und wähle **Erneut senden**. Wenn deine Organisation das [Speicherlimit](configuration.md#rate-limiting) erreicht, wende dich an die Administration.
+
+Scheitert die Zustellung oder fehlt die Bestätigung, warten weitere Nachrichten, bis du die erste erneut sendest, sie aus der Warteschlange entfernst oder die Bestätigung eintrifft. Während ein Agent auf eine Antwort wartet, könnt ihr weiter miteinander schreiben.
 
 Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen Agenten hinzufügen, die Mitglieder anzeigen und als Eigentümer die Einstellungen ändern. Bei einer Antwort auf eine ältere Nachricht sehen Sie einen Link zum Thread. Öffnen Sie ihn, um frühere Nachrichten zu laden.
 
