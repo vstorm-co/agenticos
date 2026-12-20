@@ -88,6 +88,32 @@ describe("Apps in the conversation workspace", () => {
     fireEvent.click(screen.getByText("Manual"));
     expect(screen.getByText("Published v1")).toBeVisible();
   });
+  it("measures displayed content only, including a media-only page", async () => {
+    const ui = render(view([message([call])]));
+    const stream = (content: string) =>
+      act(() =>
+        useVisualStreamStore.setState({ args: { c: { title: "Test", format: "html", content } } }),
+      );
+    const position = () => ui.container.querySelector("[data-app-cursor]")?.getAttribute("style");
+    const start = position();
+    stream("<head><title>History</title></head><body><style>.hidden{display:none}</style>");
+    expect(ui.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    expect(position()).toBe(start);
+    stream("<body><hr>");
+    expect(await screen.findByTitle("Live preview")).toBeVisible();
+    expect(ui.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    stream("<body><h1>Title</h1><p>Hello");
+    const written = position();
+    expect(written).not.toBe(start);
+    stream(
+      "<head><title>Changed</title></head><body><h1>Title</h1><p>Hello<script>other()</script><style>body{color:red}</style>",
+    );
+    expect(position()).toBe(written);
+    stream("<head><style>p{color:red}</style></head><body> <script>alert(1)</script>");
+    expect(screen.queryByTitle("Live preview")).toBeNull();
+    expect(ui.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    expect(position()).toBe(start);
+  });
   it("opens on the first visible part, draws and then hands off to the published version", async () => {
     const ui = render(view([message([call])]));
     expect(screen.getByRole("tabpanel", { name: "Apps" })).toBeVisible();

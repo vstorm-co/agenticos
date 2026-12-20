@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArtifactFrame } from "@/components/artifacts/artifact-frame";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
@@ -34,9 +34,19 @@ export function ChatAppPreview({
   published,
   content,
   format,
-}: Pick<ChatApp, "published"> & { content: string; format: string }) {
+  cursor,
+}: Pick<ChatApp, "published"> & {
+  content: string;
+  format: string;
+  cursor?: (text: string) => ReactNode;
+}) {
   const t = useTranslations("chat.workspace");
-  const loading = <PreviewSkeleton live className="rounded-none" />;
+  const loading = (
+    <>
+      <PreviewSkeleton live className="rounded-none" />
+      {cursor?.("")}
+    </>
+  );
   return (
     <div
       className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
@@ -52,7 +62,12 @@ export function ChatAppPreview({
         />
       ) : content ? (
         <Suspense fallback={loading}>
-          <LiveAppPreview content={content} format={format} title={t("livePreview")} />
+          <LiveAppPreview
+            content={content}
+            format={format}
+            title={t("livePreview")}
+            cursor={cursor}
+          />
         </Suspense>
       ) : (
         loading

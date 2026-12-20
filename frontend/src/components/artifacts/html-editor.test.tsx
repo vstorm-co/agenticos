@@ -4,6 +4,7 @@ import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 
 import { HtmlEditor } from "./html-editor";
+import { inspectHtml } from "./html-editor-source";
 
 function edit(initial: string) {
   let latest = initial;
@@ -30,6 +31,24 @@ function preview() {
 }
 
 describe("HTML visual editor", () => {
+  it.each([
+    ["<body><style>.x{color:red}</style><script>hidden()</script></body>", "</body>", ""],
+    [
+      "<body><main><figure data-app-file='invalid'></figure><img alt='Photo'></main></body>",
+      "</main>",
+      "\ufffc",
+    ],
+    ["<section data-slide><svg><rect/></svg></section>", "</section>", "\ufffc"],
+  ])(
+    "measures a streamed preview without changing insertion offsets in %s",
+    (source, end, text) => {
+      const page = inspectHtml(source);
+      expect(page.previewText()).toBe(text);
+      expect(page.insertion(undefined, 0)).toBe(source.indexOf(end));
+      expect(page.markup).not.toContain("\ufffc");
+    },
+  );
+
   it("edits an empty heading in place, encodes new text and forwards selections", () => {
     const { current, onSelect } = edit("<!doctype html>\n<H1 class='intro'></H1>");
     const field = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Text" });

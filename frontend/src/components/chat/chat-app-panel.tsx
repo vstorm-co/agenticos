@@ -94,14 +94,16 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
         </div>
         {published && <AppActions app={published} origin={path + "?" + params.toString()} />}
       </div>
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ChatAppPreview published={published} content={content} format={format} />
-        {!published && (
+      <ChatAppPreview
+        published={published}
+        content={content}
+        format={format}
+        cursor={(text) => (
           <span
             data-app-cursor
             aria-hidden
             className="pointer-events-none absolute z-10 size-12 drop-shadow-md motion-safe:transition-[left,top] motion-safe:duration-300 motion-safe:ease-out motion-reduce:hidden"
-            style={writingPosition(content, call.status === "running")}
+            style={writingPosition(text, call.status === "running")}
           >
             <MousePointer2 className="size-5 fill-indigo-600 text-white" strokeWidth={1.5} />
             <span className="absolute top-3.5 left-3.5 rounded-full bg-white p-0.5 shadow-sm">
@@ -109,7 +111,7 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
             </span>
           </span>
         )}
-      </div>
+      />
     </>
   );
 }
@@ -118,11 +120,7 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
  * so estimate the pen position from line breaks and the current line length. */
 function writingPosition(content: string, publishing: boolean) {
   if (!content) return publishing ? { left: "55%", top: "32%" } : { left: "12%", top: "8%" };
-  const lines = content
-    .replace(/<\/(?:p|h[1-6]|li|div|tr|section)>/gi, "\n")
-    .replace(/<[^<>]*>/g, "")
-    .trim()
-    .split(/\n+/);
+  const lines = content.split(/\n+/);
   const last = lines.at(-1)?.length ?? 0;
   const rows = lines.length - 1 + Math.floor(last / 66);
   return {

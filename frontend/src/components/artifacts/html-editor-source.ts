@@ -215,6 +215,28 @@ document.addEventListener("click",event=>{
 });
 `;
 
+// Measure only the nodes retained for display. A partial head or stylesheet
+// can precede the first visible content by several streamed chunks.
+function previewText(page: Nodes.ParentNode): string {
+  const parts: string[] = [];
+  function read(parent: Nodes.ParentNode) {
+    for (const node of parent.childNodes) {
+      if (tree.isTextNode(node)) {
+        parts.push(node.value);
+      } else if (tree.isElementNode(node)) {
+        const tag = node.tagName;
+        if (tag === "head" || tag === "style") continue;
+        // An object replacement character also counts an image-only page.
+        if (tag === "img" || tag === "svg" || tag === "hr") parts.push("\ufffc");
+        read(node);
+        if (/^(p|h[1-6]|li|div|tr|section|br)$/.test(tag)) parts.push("\n");
+      }
+    }
+  }
+  read(page);
+  return parts.join("").trim();
+}
+
 /** Only the disposable preview is serialized. Source edits use the original offsets. */
 export function inspectHtml(source: string) {
   const page = parse(source, { sourceCodeLocationInfo: true });
@@ -359,7 +381,7 @@ export function inspectHtml(source: string) {
       return active.after;
     return slides[index] ?? mainEnd ?? bodyEnd;
   }
-  return { blocks, preview, slides, insertion, markup };
+  return { blocks, preview, slides, insertion, markup, previewText: () => previewText(page) };
 }
 
 function escapeText(text: string): string {
