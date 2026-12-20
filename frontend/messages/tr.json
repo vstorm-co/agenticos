@@ -12903,6 +12903,10 @@
     },
     "workspace": {
       "title": "Çalışma alanı",
+      "apps": "Uygulamalar",
+      "writing": "Yazıyor…",
+      "publishing": "Yayınlıyor…",
+      "livePreview": "Canlı önizleme",
       "visuals": "Görseller",
       "browser": "Tarayıcı",
       "files": "Dosyalar",

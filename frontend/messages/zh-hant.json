@@ -2607,6 +2607,10 @@
     },
     "workspace": {
       "title": "Workspace",
+      "apps": "應用程式",
+      "writing": "正在撰寫…",
+      "publishing": "正在發佈…",
+      "livePreview": "即時預覽",
       "visuals": "圖示",
       "browser": "瀏覽器",
       "files": "檔案",

@@ -3189,6 +3189,10 @@
     "approvalNeedsItsAdminPerson": "Seule la personne pour laquelle ce run agit, connectée en tant qu’administrateur du déploiement, peut approuver. Vous pouvez refuser.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Applications",
+      "writing": "Rédaction…",
+      "publishing": "Publication…",
+      "livePreview": "Aperçu en direct",
       "visuals": "Visuels",
       "browser": "Navigateur",
       "files": "Fichiers",

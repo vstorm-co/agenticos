@@ -3255,6 +3255,10 @@
     "approvalNeedsItsAdminPerson": "Somente a pessoa em nome de quem esta execução atua, conectada como administradora da implantação, pode aprovar. Você pode rejeitar.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Apps",
+      "writing": "Escrevendo…",
+      "publishing": "Publicando…",
+      "livePreview": "Prévia ao vivo",
       "visuals": "Visuais",
       "browser": "Navegador",
       "files": "Arquivos",

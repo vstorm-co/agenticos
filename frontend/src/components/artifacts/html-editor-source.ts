@@ -359,7 +359,7 @@ export function inspectHtml(source: string) {
       return active.after;
     return slides[index] ?? mainEnd ?? bodyEnd;
   }
-  return { blocks, preview, slides, insertion };
+  return { blocks, preview, slides, insertion, markup };
 }
 
 function escapeText(text: string): string {

@@ -48,8 +48,8 @@ class ArtifactsConfig(BaseModel):
         CapabilityToolInfo(
             id="publish_artifact",
             description=(
-                "Publish a finished page - a report, a small dashboard, a summary - under a "
-                "stable link."
+                "Publish a report, page or deck as an App. Pass Markdown or HTML content "
+                "directly for a live preview. Reuse the name for updates. No skill required."
             ),
         ),
         CapabilityToolInfo(

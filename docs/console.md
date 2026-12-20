@@ -32,7 +32,7 @@ A step shown before you choose or join an organization is not recorded as member
 
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
-Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Their tabs are a rail of icons down the panel's right edge, with Close at its foot, and each panel heads itself with its title, a line on where it is, and its own tools. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen.
+Apps, Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Their tabs are a rail of icons down the panel's right edge, with Close at its foot, and each panel heads itself with its title, a line on where it is, and its own tools. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen.
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
@@ -43,6 +43,11 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
 Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In the panel's rail, the open tab closes it again, as does the collapse icon at the rail's top. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
+
+**Files** lists Apps from the conversation separately. Select one to preview
+the version the agent shared. The size in the header counts the listed files
+only. When there are several file locations, use the location name under the
+title to switch between them.
 
 Files automatically selects the server's default location when it first becomes available in a conversation. If a previously selected location disappears, choose another explicitly; the panel never redirects a selected file path to another source.
 

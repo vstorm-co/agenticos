@@ -95,7 +95,9 @@ Supported files include PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opu
 WAV. Playback depends on your browser. The limit is 100 MiB per file or the
 deployment upload limit if lower. Each App can store 500 MiB including covers.
 Across all Apps, one organization can store up to 5 GiB and 10,000 files.
+Upload requests are limited to six per member and thirty per organization per minute.
 PDF previews count toward the byte limits.
+
 Versions share the same files. Removing a block leaves earlier versions intact and
 does not free storage. Files stay with the original App. Reinsert them in a copy.
 DOCX and PPTX exports use the file name as a caption.
@@ -1212,19 +1214,19 @@ skill to describe your own brand, and the agent follows it.
 
 ### The page contract and the publish warnings
 
-The agent cannot see the page it publishes, so the platform tells it what a page
-must look like and what looks wrong in the one it sent.
+The Apps capability and the `publish_artifact` tool explain how to write an
+editable Markdown report, an HTML page or a slide deck. The instructions include
+a page skeleton, common kit classes, Lucide icons and `AO.records` for bound
+data. Agents can also define their own components and CSS. `artifact-pages`
+offers additional templates and brand guidance. Loading the skill is optional.
 
-The Apps capability gives every agent that has it a short **page contract**
-in its instructions, whether or not the skill is bound: the skeleton (doctype,
-viewport, `lang`, the kit's stylesheet and script in order, `main.ao-page` and
-the header), a closed list of the kit's most-used classes, Lucide icons rather
-than emoji, and `AO.records` for bound data.
-
-When the agent's run offers the `artifact-pages` skill and has not loaded it,
-its first whole HTML page is sent back once with a request to load the skill
-and rebuild. That happens once per run; each new message is a new run, so it
-can happen again on a later turn. An edit is never sent back.
+On desktop, the **Apps** tab opens in chat as the agent writes a new page.
+The agent's avatar and status show when writing gives way to publication.
+When the model streams `content`, the panel renders a static preview of the
+incoming text. Scripts and live data wait for publication. For a file path
+or a patch, the panel shows progress until the version is available. You can
+close the panel at any time and reopen it from the workspace. On a phone,
+open it manually.
 
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:

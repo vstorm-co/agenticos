@@ -3221,6 +3221,10 @@
     "approvalAgentSays": "Agent cho biết:",
     "workspace": {
       "title": "Workspace",
+      "apps": "Ứng dụng",
+      "writing": "Đang viết…",
+      "publishing": "Đang xuất bản…",
+      "livePreview": "Xem trước trực tiếp",
       "visuals": "Hình trực quan",
       "browser": "Trình duyệt",
       "files": "Tệp",

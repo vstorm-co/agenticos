@@ -2801,6 +2801,10 @@
     },
     "workspace": {
       "title": "Arbeitsbereich",
+      "apps": "Apps",
+      "writing": "Schreibt…",
+      "publishing": "Veröffentlicht…",
+      "livePreview": "Live-Vorschau",
       "visuals": "Visuals",
       "browser": "Browser",
       "files": "Dateien",

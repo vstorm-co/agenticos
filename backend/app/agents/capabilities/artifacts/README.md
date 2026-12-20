@@ -84,22 +84,14 @@ text past the cut.
 
 A page renders where nobody on the run can see it, and a model left with the
 tool text alone wrote pages in quirks mode, with invented classes, tables with
-no head and icons that never drew (#1974). Three things answer that, cheapest
-first.
+no head and icons that never drew (#1974). Two checks help.
 
-- **The page contract**, `PAGE_CONTRACT`, is this capability's standing
-  instruction: the skeleton, a closed list of the kit's most-used classes, icons
-  rather than emoji, `AO.records` for bound data, and "load `artifact-pages`
-  when it is listed". It is static so the cached prompt prefix keeps it, and
-  short because every request pays for it. A test holds each class it names to
-  `agenticos-3.css`.
-- **One steer a run to the guide.** The first whole HTML page of a run that
-  offers the `artifact-pages` skill without having loaded it is sent back to
-  load it and rebuild. Once per run, because the flag lives in the toolset the
-  run builds; a run's history between turns is text only, so the next turn
-  that publishes is steered again. On the last attempt the page publishes and
-  the advice rides in the warning instead, since a steer there would publish
-  nothing. A run with no such skill is never steered.
+- **The page contract** in `PAGE_CONTRACT` gives all Apps agents a small
+  working example, layout guidance and the kit's common classes. The
+  `publish_artifact` tool explains how to pass Markdown or HTML directly
+  for a live preview. The `artifact-pages` skill offers extra templates and
+  branding guidance. A valid page can publish on the first attempt even if
+  the skill is deferred. Tests check the class names against `agenticos-3.css`.
 - **The publish lint**, `app/services/artifact_lint.py`, reads the published
   HTML and returns what looks wrong in the result's `warning`, one problem a
   line. It never refuses: the page is published either way, and the model

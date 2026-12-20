@@ -1991,6 +1991,18 @@ async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
         yield
 
 
+async def limit_app_upload(ctx: Auth) -> None:
+    """Bound multipart uploads across all Apps before parsing or spooling any bytes."""
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 6),
+        (f"org:{ctx.organization_id}", 30),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface="app_upload", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, "Too many App uploads. Wait and try again.")
+
+
 async def limit_office_import(ctx: Auth) -> None:
     """Share one file-worker budget across document and slide imports."""
     for caller, attempts in (

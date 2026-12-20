@@ -3255,6 +3255,10 @@
     "approvalNeedsItsAdminPerson": "Alleen de persoon namens wie deze run werkt, aangemeld als installatiebeheerder, kan dit goedkeuren. Je kunt het afwijzen.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Apps",
+      "writing": "Schrijft…",
+      "publishing": "Publiceert…",
+      "livePreview": "Livevoorbeeld",
       "visuals": "Visuals",
       "browser": "Browser",
       "files": "Bestanden",

@@ -3228,6 +3228,10 @@
     "approvalNeedsItsAdminPerson": "Схвалити це може лише користувач, від імені якого виконується запуск, увійшовши як адміністратор розгортання. Ви можете відхилити запит.",
     "workspace": {
       "title": "Workspace",
+      "apps": "Застосунки",
+      "writing": "Пише…",
+      "publishing": "Публікує…",
+      "livePreview": "Попередній перегляд наживо",
       "visuals": "Visuals",
       "browser": "Browser",
       "files": "Files",

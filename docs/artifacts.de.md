@@ -1,5 +1,5 @@
 ---
-source_sha: "7dfa1f3e992e"
+source_sha: "dd9ae1fef560"
 ---
 
 # Apps { #artifacts }
@@ -118,7 +118,9 @@ Unterstützt werden PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus un
 Die Wiedergabe hängt vom Browser ab. Pro Datei gelten 100 MiB oder das niedrigere
 Uploadlimit der Installation. Eine App fasst 500 MiB einschließlich Vorschaubildern.
 Für alle Apps einer Organisation zusammen gelten höchstens 5 GiB und 10.000 Dateien.
+Pro Minute sind sechs Upload-Anfragen pro Mitglied und dreißig pro Organisation möglich.
 PDF-Vorschaubilder zählen zum belegten Speicherplatz.
+
 Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
 und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX
 und PPTX enthalten die Dateinamen als Beschriftung.
@@ -1380,22 +1382,21 @@ Marke zu beschreiben, und der Agent folgt ihr.
 
 ### Der Seitenvertrag und die Warnungen beim Veröffentlichen { #the-page-contract-and-the-publish-warnings }
 
-Der Agent kann die Seite, die er veröffentlicht, nicht sehen, deshalb sagt ihm
-die Plattform, wie eine Seite aussehen muss und was an der gesendeten falsch
-aussieht.
+Die Anweisungen der Funktion Apps und die Beschreibung von `publish_artifact`
+erklären, wie ein Agent einen bearbeitbaren Markdown-Bericht, eine HTML-Seite
+oder eine Präsentation erstellt. Sie enthalten ein Seitengerüst, gängige
+CSS-Klassen, Lucide-Symbole und `AO.records` für eingebundene Daten. Der Agent
+kann eigene Komponenten und Stile verwenden. Der optionale Skill `artifact-pages`
+bietet weitere Vorlagen und Gestaltungsrichtlinien.
 
-Die Capability Apps gibt jedem Agent, der sie hat, einen kurzen
-**Seitenvertrag** in seine Anweisungen, ob der Skill gebunden ist oder nicht: das
-Grundgerüst (Doctype, Viewport, `lang`, Stylesheet und Skript des Kits in dieser
-Reihenfolge, `main.ao-page` und der Header), eine abgeschlossene Liste der
-meistgenutzten Klassen des Kits, Lucide-Icons statt Emoji und `AO.records` für
-gebundene Daten.
-
-Bietet der Run des Agents den Skill `artifact-pages` an und hat ihn nicht
-geladen, wird seine erste vollständige HTML-Seite einmal zurückgeschickt, mit der
-Bitte, den Skill zu laden und die Seite neu zu bauen. Das geschieht einmal pro
-Run; jede neue Nachricht ist ein neuer Run, es kann also in einer späteren Runde
-wieder geschehen. Eine Änderung wird nie zurückgeschickt.
+Am Desktop öffnet sich beim Erstellen einer Seite der Tab **Apps** rechts im
+Chat. Der Status neben dem Avatar zeigt, wann der Agent vom Schreiben zum
+Veröffentlichen wechselt. Sendet das Modell `content` in Teilen, zeigt das
+Panel eine statische Vorschau des bisherigen Inhalts. Skripte und Live-Daten
+sind erst nach der Veröffentlichung aktiv. Bei einem Dateipfad oder einzelnen
+Änderungen sehen Sie den Status, bis die Version verfügbar ist. Sie können das
+Panel schließen und im Workspace erneut öffnen. Auf dem Smartphone öffnen Sie
+es manuell.
 
 Eine veröffentlichte HTML-Seite wird danach geprüft, und das Ergebnis trägt eine
 `warning` mit einer Zeile für jedes gefundene Problem. Die Seite wird so oder so

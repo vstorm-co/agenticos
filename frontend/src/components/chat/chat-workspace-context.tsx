@@ -13,13 +13,14 @@ import {
 } from "react";
 
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import type { ChatApp } from "./chat-apps";
 import { useMainChat } from "./main-chat-context";
 
 import { CHAT_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 
-export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files";
+export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps";
 export type WorkspaceEnvironment = "browser" | "desktop";
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;
@@ -37,6 +38,9 @@ interface Workspace {
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
   close: () => void;
   browserId: string | null;
+  apps: readonly ChatApp[];
+  selectedApp?: ChatApp;
+  showApp: (id: string) => void;
   selection: Selection;
   showVisual: (id: string) => void;
   release: (id: string) => void;
@@ -53,11 +57,13 @@ export function ChatWorkspaceProvider({
   children,
   conversationId = null,
   shared = false,
+  apps = [],
   environmentPanels = NO_ENVIRONMENTS,
 }: {
   children: ReactNode;
   conversationId?: string | null;
   shared?: boolean;
+  apps?: readonly ChatApp[];
   environmentPanels?: readonly WorkspaceEnvironment[];
 }) {
   const id = useId();
@@ -142,6 +148,17 @@ export function ChatWorkspaceProvider({
     },
     [rememberOpener, closeSources],
   );
+  const [appId, setAppId] = useState<string | null>(null);
+  const selectedApp = appId === null ? apps[0] : apps.find((app) => app.id === appId);
+  // A refused or interrupted attempt must not look like an earlier success.
+  if (appId !== null && !selectedApp) setAppId(null);
+  const showApp = useCallback(
+    (id: string) => {
+      setAppId(id);
+      openPanel("apps");
+    },
+    [openPanel],
+  );
   const showVisual = useCallback(
     (id: string) => {
       rememberOpener();
@@ -171,6 +188,7 @@ export function ChatWorkspaceProvider({
   }
   if (activePanel === "browser" && browserId === null && environment !== "browser")
     setActivePanel(null);
+  if (activePanel === "apps" && !selectedApp) setActivePanel(null);
   if (activePanel === "visuals" && selection === null) setActivePanel(null);
   if (previousSources !== sourcesOpen) {
     setPreviousSources(sourcesOpen);
@@ -180,6 +198,7 @@ export function ChatWorkspaceProvider({
     setPreviousConversation(conversationId);
     if (previousConversation !== null) {
       setSelection(null);
+      setAppId(null);
       setLastPanel(null);
       setEnvironment(null);
       setBrowserEnvironment(false);
@@ -209,6 +228,9 @@ export function ChatWorkspaceProvider({
         close,
         browserId,
         selection,
+        apps,
+        selectedApp,
+        showApp,
         showVisual,
         release,
         slot,

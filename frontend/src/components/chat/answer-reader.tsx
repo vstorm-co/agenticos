@@ -5,6 +5,7 @@ import { Pause, Play, Volume2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   createContext,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -33,22 +34,18 @@ export function AnswerReader({ ref }: { ref: RefObject<Reader | null> }) {
   const current = useRef<SpeechSynthesisUtterance | null>(null);
   const [status, setStatus] = useState<"reading" | "paused" | "failed" | "idle">("idle");
   const [caption, setCaption] = useState("");
+  const cancel = useCallback(() => {
+    if (!current.current) return;
+    current.current = null;
+    speechSynthesis.cancel();
+    // cancel clears the queue, but pause persists across later answers.
+    if (speechSynthesis.paused) speechSynthesis.resume();
+  }, []);
   const stop = () => {
-    if (current.current) {
-      current.current = null;
-      speechSynthesis.cancel();
-    }
+    cancel();
     setStatus("idle");
   };
-  useEffect(
-    () => () => {
-      if (current.current) {
-        current.current = null;
-        speechSynthesis.cancel();
-      }
-    },
-    [],
-  );
+  useEffect(() => cancel, [cancel]);
   useImperativeHandle(ref, () => ({
     read(text) {
       stop();

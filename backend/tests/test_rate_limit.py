@@ -522,6 +522,7 @@ class TestAnArtifactAddressIsCountedPerAddress:
         assert key.startswith("ratelimit:artifact_content:token:")
         assert "eyJ.token.sig" not in key
 
+    @pytest.mark.security
     async def test_images_and_video_ranges_do_not_spend_the_page_budget(self) -> None:
         token = "eyJ.attachment.sig"
         client = _redis([1, 11, rate_limit.ARTIFACT_FILE_LOADS_PER_MINUTE + 1])

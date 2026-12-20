@@ -1,5 +1,5 @@
 ---
-source_sha: "7dfa1f3e992e"
+source_sha: "dd9ae1fef560"
 ---
 
 # Aplikacje { #artifacts }
@@ -112,7 +112,9 @@ Obsługiwane formaty to PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opu
 WAV. Odtwarzanie zależy od przeglądarki. Limit jednego pliku wynosi 100 MiB lub
 mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z miniaturami.
 Łączny limit dla wszystkich aplikacji w organizacji wynosi 5 GiB i 10 000 plików.
+W ciągu minuty każdy użytkownik może wysłać do sześciu żądań przesłania pliku, a cała organizacja do trzydziestu.
 Miniatury PDF wliczają się do limitów miejsca.
+
 Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
 nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W
 DOCX i PPTX nazwy plików pojawiają się jako podpisy.
@@ -1269,19 +1271,19 @@ opisać własny branding, a agent będzie się go trzymał.
 
 ### Kontrakt strony i ostrzeżenia przy publikacji { #the-page-contract-and-the-publish-warnings }
 
-Agent nie widzi strony, którą publikuje, więc platforma mówi mu, jak strona ma
-wyglądać i co wygląda źle w tej, którą wysłał.
+Instrukcje funkcji Aplikacje i opis narzędzia `publish_artifact` wyjaśniają,
+jak przygotować edytowalny raport w Markdown, stronę HTML lub prezentację.
+Zawierają szkielet strony, przykłady klas CSS, ikony Lucide i `AO.records` do
+wyświetlania danych. Agent może też tworzyć własne komponenty i style.
+Opcjonalny skill `artifact-pages` zawiera dodatkowe szablony i zasady marki.
 
-Capability Aplikacje daje każdemu agentowi, który ją ma, krótki **kontrakt
-strony** w instrukcjach, niezależnie od tego, czy skill jest związany: szkielet
-(doctype, viewport, `lang`, arkusz stylów i skrypt biblioteki w tej kolejności,
-`main.ao-page` i nagłówek), zamkniętą listę najczęściej używanych klas biblioteki,
-ikony Lucide zamiast emoji i `AO.records` dla związanych danych.
-
-Gdy run agenta oferuje skill `artifact-pages`, a go nie załadował, jego pierwsza
-cała strona HTML wraca raz z prośbą, żeby załadować skill i zbudować stronę od
-nowa. Dzieje się to raz na run; każda nowa wiadomość to nowy run, więc może się
-powtórzyć w późniejszej turze. Edycja nigdy nie wraca.
+Na komputerze podczas tworzenia strony po prawej stronie czatu otwiera się
+zakładka **Aplikacje**. Obok awatara agenta widać, kiedy przechodzi od pisania
+do publikacji. Jeśli model przesyła `content` fragmentami, w panelu pojawia się
+statyczny podgląd kolejnych części. Skrypty i dane na żywo działają po publikacji.
+Przy publikacji z pliku lub nanoszeniu poprawek panel pokazuje stan pracy do
+czasu udostępnienia wersji. Panel możesz zamknąć i ponownie otworzyć w obszarze
+roboczym. Na telefonie otwierasz go ręcznie.
 
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.

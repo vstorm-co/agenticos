@@ -2805,6 +2805,10 @@
     },
     "workspace": {
       "title": "Workspace",
+      "apps": "Apps",
+      "writing": "Writing…",
+      "publishing": "Publishing…",
+      "livePreview": "Live preview",
       "visuals": "Visuals",
       "browser": "Browser",
       "files": "Files",

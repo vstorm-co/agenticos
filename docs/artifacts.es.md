@@ -1,5 +1,5 @@
 ---
-source_sha: "7dfa1f3e992e"
+source_sha: "dd9ae1fef560"
 ---
 
 # Aplicaciones { #artifacts }
@@ -113,7 +113,9 @@ Se admiten PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus y WAV. La
 reproducción depende del navegador. El límite es de 100 MiB por archivo o el de la
 instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas.
 En conjunto, las aplicaciones de una organización admiten hasta 5 GiB y 10 000 archivos.
+Se admiten seis solicitudes de subida por miembro y treinta por organización cada minuto.
 Las miniaturas de PDF cuentan para los límites de espacio.
+
 Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
 libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX
 y PPTX incluyen el nombre del archivo como título.
@@ -1279,21 +1281,21 @@ y el agent la sigue.
 
 ### El contrato de página y los avisos de publicación { #the-page-contract-and-the-publish-warnings }
 
-El agent no puede ver la página que publica, así que la plataforma le dice cómo
-debe ser una página y qué parece estar mal en la que envió.
+Las instrucciones de Apps y la descripción de `publish_artifact` explican
+cómo crear un informe editable en Markdown, una página HTML o una presentación.
+Incluyen la estructura de la página, clases CSS habituales, iconos de Lucide
+y `AO.records` para los datos vinculados. El agente puede crear sus propios
+componentes y estilos. El skill opcional `artifact-pages` ofrece más plantillas
+y pautas de marca.
 
-La capability Apps da a cada agent que la tiene un breve **contrato de
-página** en sus instrucciones, esté vinculado el skill o no: el esqueleto
-(doctype, viewport, `lang`, la hoja de estilos y el script del kit en orden,
-`main.ao-page` y la cabecera), una lista cerrada de las clases más usadas del
-kit, iconos de Lucide en lugar de emoji, y `AO.records` para los datos
-vinculados.
-
-Cuando el run del agent ofrece el skill `artifact-pages` y no lo ha cargado, su
-primera página HTML completa se devuelve una vez con la petición de cargar el
-skill y reconstruirla. Eso ocurre una vez por run; cada mensaje nuevo es un run
-nuevo, así que puede volver a ocurrir en un turno posterior. Un cambio nunca se
-devuelve.
+En el ordenador, la pestaña **Apps** se abre a la derecha del chat cuando el
+agente empieza a crear la página. El estado junto al avatar indica cuándo pasa
+de escribir a publicar. Si el modelo envía `content` por partes, el panel muestra
+una vista previa estática del contenido recibido. Los scripts y los datos en
+directo se activan al publicar. Si se usa una ruta de archivo o se aplican
+cambios parciales, el panel muestra el estado hasta que la versión esté
+disponible. Puedes cerrarlo y volver a abrirlo desde el espacio de trabajo.
+En el móvil se abre manualmente.
 
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier

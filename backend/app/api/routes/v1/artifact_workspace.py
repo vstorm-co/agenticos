@@ -1,12 +1,16 @@
 """Authoring is only available to authenticated console members."""
 
+from collections.abc import AsyncGenerator
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Response, UploadFile
+from fastapi import APIRouter, Depends, Header, Request, Response
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
-from app.api.deps import Auth, DBSession, limit_record_comment, require
+from app.api.deps import Auth, DBSession, limit_app_upload, limit_record_comment, require
 from app.api.routes.v1._artifact_bytes import app_file_response
+from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
 from app.schemas.artifact import ArtifactDetail
 from app.schemas.artifact_workspace import (
@@ -113,12 +117,72 @@ async def decide_suggestion(
     return await ArtifactDiscussion(db).decide(ctx, artifact_id, comment_id, data)
 
 
-@router.post("/{artifact_id}/files", response_model=AppFileRead, status_code=201)
-async def upload_app_file(artifact_id: UUID, ctx: Auth, db: DBSession, file: UploadFile) -> Any:
-    """Store an immutable attachment for an editor. The draft must still insert its reference."""
-    return await ArtifactWorkspace(db).add_file(
-        ctx, artifact_id, file.filename or "", await file.read(file_limit() + 1)
+# routes-helper: Bound the raw multipart stream before Starlette spools file parts.
+async def _upload_body(request: Request, maximum: int) -> AsyncGenerator[bytes]:
+    # Starlette's max_part_size bounds form fields only. Bound the raw stream
+    # too, even without Content-Length, allowing room for multipart headers.
+    remaining = maximum + 65536
+    async for chunk in request.stream():
+        remaining -= len(chunk)
+        if remaining < 0:
+            raise BadRequestError(
+                message="App file exceeds the upload limit", details={"limit": maximum}
+            )
+        yield chunk
+
+
+@router.post(
+    "/{artifact_id}/files",
+    response_model=AppFileRead,
+    status_code=201,
+    dependencies=[Depends(limit_app_upload)],
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {"file": {"type": "string", "format": "binary"}},
+                    }
+                }
+            },
+        }
+    },
+)
+async def upload_app_file(artifact_id: UUID, ctx: Auth, db: DBSession, request: Request) -> Any:
+    """Upload one attachment as an editor. The draft must still insert its reference.
+
+    At most six upload requests per member and thirty per organization per minute.
+    """
+    workspace = ArtifactWorkspace(db)
+    # A FastAPI File parameter would consume the body before authorization.
+    await workspace.editable(ctx, artifact_id)
+    media_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
+    if media_type != "multipart/form-data":
+        raise BadRequestError(message="Expected a multipart App file")
+    maximum = file_limit()
+    parser = MultiPartParser(
+        request.headers, _upload_body(request, maximum), max_files=1, max_fields=0
     )
+    try:
+        form = await parser.parse()
+    except MultiPartException as exc:
+        raise BadRequestError(message="Send a single App file") from exc
+    try:
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise BadRequestError(message="Missing App file")
+        if file.size is None or file.size > maximum:
+            raise BadRequestError(
+                message="App file exceeds the upload limit", details={"limit": maximum}
+            )
+        name = file.filename or ""
+        data = await file.read(maximum + 1)
+    finally:
+        await form.close()
+    return await workspace.add_file(ctx, artifact_id, name, data)
 
 
 @router.get("/{artifact_id}/files/{file_id}", response_class=Response, response_model=None)

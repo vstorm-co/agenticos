@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Activity, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AnswerReader, type Reader } from "./answer-reader";
+import { AnswerReader, supportsReader, type Reader } from "./answer-reader";
 import { SpeechPlayer } from "./tool-results/speech-player";
 
 class LocalUtterance {
@@ -16,10 +16,18 @@ afterEach(() => {
 });
 
 function player(local: boolean) {
+  let paused = false;
   const ctl = {
     speak: vi.fn(),
-    pause: vi.fn(),
-    resume: vi.fn(),
+    get paused() {
+      return paused;
+    },
+    pause: vi.fn(() => {
+      paused = true;
+    }),
+    resume: vi.fn(() => {
+      paused = false;
+    }),
     cancel: vi.fn(),
     getVoices: () => [
       { localService: false, lang: "en", default: true },
@@ -54,6 +62,46 @@ describe("in-chat playback", () => {
     expect(ctl.cancel).toHaveBeenCalledOnce();
     unmount();
     expect(ctl.cancel).toHaveBeenCalledTimes(2);
+  });
+  it("resets a paused engine on stop, replacement and leaving the chat", () => {
+    const { ctl, start, unmount } = player(true);
+    const pause = () => fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    start("Initial");
+    pause();
+    start("Replacement");
+    expect(ctl.paused).toBe(false);
+    pause();
+    fireEvent.click(screen.getByRole("button", { name: "Stop reading" }));
+    expect(ctl.paused).toBe(false);
+    start("Final");
+    pause();
+    unmount();
+    expect(ctl.paused).toBe(false);
+    expect(ctl.resume).toHaveBeenCalledTimes(3);
+  });
+  it("ends or reports a device error only for the current utterance", () => {
+    const { ctl, start } = player(true);
+    expect(supportsReader()).toBe(true);
+    start("   ");
+    expect(ctl.speak).not.toHaveBeenCalled();
+    start("First");
+    const first = ctl.speak.mock.calls[0]?.[0];
+    start("Second");
+    act(() => first.onerror());
+    expect(screen.getByText("Second")).toBeVisible();
+    act(() => ctl.speak.mock.calls[1]?.[0].onend());
+    expect(screen.queryByText("Second")).toBeNull();
+    start("Third");
+    act(() => ctl.speak.mock.calls[2]?.[0].onerror());
+    expect(screen.getByRole("alert")).toBeVisible();
+  });
+  it("uses the default installed voice when no local voice matches the language", () => {
+    const { ctl, start, unmount } = player(true);
+    const voice = { localService: true, lang: "it-IT", default: true };
+    vi.spyOn(ctl, "getVoices").mockReturnValue([voice]);
+    start("Ciao");
+    expect(ctl.speak).toHaveBeenCalledWith(expect.objectContaining({ voice }));
+    unmount();
   });
   it("does not fall back to a hosted voice", () => {
     const { ctl, start } = player(false);

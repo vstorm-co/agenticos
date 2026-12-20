@@ -5,25 +5,30 @@ from io import BytesIO, StringIO
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
+import httpx
 import pymupdf
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from docx import Document
-from fastapi import UploadFile
+from fastapi import Request
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile
 
+from app.api import deps
 from app.api.routes.v1 import artifact_workspace as routes
 from app.api.routes.v1.artifacts import get_app_file
+from app.core.config import settings
 from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
-from app.core.permissions import AuthContext
+from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_artifact_view_token
 from app.db.models.artifact import Artifact, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactFile
+from app.main import app
 from app.schemas.artifact_workspace import AppFileBlock
-from app.services import artifact
+from app.services import artifact, rate_limit
 from app.services import artifact_files as files
 from app.services.artifact_documents import export_docx
 from app.services.artifact_workspace import ArtifactWorkspace
@@ -147,6 +152,82 @@ async def test_pdf_cover_and_authority() -> None:
         await files.read(db, page, row.id, cover=False)
 
 
+def _upload(data: bytes, field: str = "file") -> Request:
+    wire = httpx.Request("POST", "http://test", files={field: ("a.PNG", data)})
+    body = wire.read()
+    return Request(
+        {
+            "type": "http",
+            "method": "POST",
+            "headers": [(k.lower(), v) for k, v in wire.headers.raw],
+        },
+        receive=AsyncMock(
+            side_effect=[
+                {"type": "http.request", "body": body[:80], "more_body": True},
+                {"type": "http.request", "body": body[80:], "more_body": False},
+            ]
+        ),
+    )
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("admitted", [False, True])
+async def test_reject_app_upload_before_reading_any_bytes(
+    client: httpx.AsyncClient, admitted: bool
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    decisions = [rate_limit.Decision(True, 0), rate_limit.Decision(admitted, 12)]
+    with (
+        patch.object(
+            rate_limit, "consume_with_local_floor", new=AsyncMock(side_effect=decisions)
+        ) as meter,
+        patch.object(
+            ArtifactWorkspace,
+            "editable",
+            new=AsyncMock(side_effect=AuthorizationError(message="Denied", details={})),
+        ) as check,
+        patch.object(Request, "stream", side_effect=AssertionError("upload was read")) as stream,
+    ):
+        response = await client.post(
+            f"{settings.API_V1_STR}/apps/{uuid4()}/files",
+            files={"file": ("sample.png", b"private")},
+        )
+    first, second = meter.await_args_list
+    assert first.kwargs["surface"] == second.kwargs["surface"] == "app_upload"
+    assert first.kwargs["caller"].startswith(second.kwargs["caller"] + ":user:")
+    assert response.status_code == (403 if admitted else 429)
+    assert check.await_count == int(admitted)
+    stream.assert_not_called()
+
+
+@pytest.mark.security
+async def test_upload_enforces_stream_and_spooled_size_before_file_read() -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.OWNER)
+    db = MagicMock(spec=AsyncSession)
+    with (
+        patch.object(ArtifactWorkspace, "editable", new=AsyncMock()),
+        patch.object(routes, "file_limit", return_value=8),
+        patch.object(UploadFile, "read", new=AsyncMock()) as read,
+    ):
+        for request in (
+            _upload(b"small", "other"),
+            _upload(b"a" * 9),
+            _upload(b"a" * 65545),
+            Request({"type": "http", "method": "POST", "headers": []}),
+            Request(
+                {
+                    "type": "http",
+                    "method": "POST",
+                    "headers": [(b"content-type", b"multipart/form-data")],
+                }
+            ),
+        ):
+            with pytest.raises(BadRequestError):
+                await routes.upload_app_file(uuid4(), ctx, db, request)
+        read.assert_not_awaited()
+
+
 async def test_draft_file_needs_edit_and_rechecks_after_validation() -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     page = Artifact(id=uuid4(), organization_id=ctx.organization_id)
@@ -155,7 +236,7 @@ async def test_draft_file_needs_edit_and_rechecks_after_validation() -> None:
     db.execute.return_value.one.return_value = (0, 0, 0)
     data = _png()
     with patch.object(ArtifactWorkspace, "editable", new=AsyncMock(return_value=page)) as edit:
-        upload = UploadFile(filename="a.PNG", file=BytesIO(data))
+        upload = _upload(data)
         meta = await routes.upload_app_file(page.id, ctx, db, upload)
         assert meta.mime == "image/png"
         edit.assert_awaited_with(ctx, page.id, lock=True)

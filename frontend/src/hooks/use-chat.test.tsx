@@ -678,6 +678,49 @@ describe("useChat - the streamed answer", () => {
     expect(streaming()?.parts?.filter((part) => part.type === "tool")).toHaveLength(1);
   });
 
+  it("streams a visible App starting with the opening JSON but skips private and generic tools", () => {
+    vi.useFakeTimers();
+    try {
+      useVisualStreamStore.setState({ args: {} });
+      renderHook(() => useChat(), { wrapper });
+      receive("model_request_start", {});
+      const first = {
+        part_type: "ToolCallPart",
+        tool_name: "publish_artifact",
+        args_delta: '{"title":"Polska","content":"<h1>',
+      };
+      receive("part_start", {
+        ...first,
+        index: 1,
+        tool_call_id: "other",
+        presentation_kind: "generic",
+      });
+      receive("part_start", {
+        ...first,
+        index: 2,
+        tool_call_id: "hidden",
+        ui_visibility: "redacted",
+      });
+      receive("part_start", {
+        ...first,
+        index: 3,
+        tool_call_id: "report",
+        tool_name: "report_page",
+        tool_id: "publish_artifact",
+        presentation_kind: "platform",
+      });
+      for (const index of [1, 2, 3]) receive("tool_call_delta", { index, args_delta: "Historia" });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args).toEqual({
+        report: first.args_delta + "Historia",
+      });
+      receive("response_replaced", {});
+      expect(useVisualStreamStore.getState().args).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gathers a drawing's arguments for its panel, and drops them once the call is whole", () => {
     vi.useFakeTimers();
     try {

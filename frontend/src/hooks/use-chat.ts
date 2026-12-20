@@ -789,6 +789,7 @@ export function useChat(options: UseChatOptions = {}) {
       const message = chatApi.getState().messages.find((m) => m.id === messageId);
       for (const call of message?.toolCalls ?? []) {
         if (call.status === "pending" || call.status === "running") {
+          if (visualCallsRef.current.delete(call.id)) dropVisualArgs(call.id);
           updateToolCallPart(messageId, call.id, { status: "unfinished" });
         }
       }
@@ -1364,19 +1365,30 @@ export function useChat(options: UseChatOptions = {}) {
           // a `write_file` carrying a whole report can take minutes to write them -
           // time the chat used to spend showing nothing but a cursor. So the step is
           // drawn now, as `pending`, and `tool_call` fills it in.
-          const { index, tool_name, tool_call_id, tool_id, presentation_kind, ui_visibility } =
-            wsEvent.data as {
-              tool_id?: string | null;
-              presentation_kind?: "draft" | "generic" | "platform" | null;
-              ui_visibility?: ToolUIVisibilityStamp | null;
-              index: number;
-              tool_name?: string;
-              tool_call_id?: string;
-            };
+          const {
+            index,
+            tool_name,
+            tool_call_id,
+            tool_id,
+            presentation_kind,
+            ui_visibility,
+            args_delta,
+          } = wsEvent.data as {
+            tool_id?: string | null;
+            presentation_kind?: "draft" | "generic" | "platform" | null;
+            ui_visibility?: ToolUIVisibilityStamp | null;
+            args_delta?: unknown;
+            index: number;
+            tool_name?: string;
+            tool_call_id?: string;
+          };
           if (currentMessageIdRef.current && tool_name && tool_call_id) {
             streamingCallsRef.current.set(index, tool_call_id);
-            if (isVisualTool(toolLookupName({ name: tool_name, tool_id, presentation_kind })))
+            const name = toolLookupName({ name: tool_name, tool_id, presentation_kind });
+            if (isVisualTool(name) || (name === "publish_artifact" && !ui_visibility)) {
               visualCallsRef.current.add(tool_call_id);
+              if (args_delta !== undefined) appendVisualArgs(tool_call_id, args_delta);
+            }
             addToolCallPart(currentMessageIdRef.current, {
               id: tool_call_id,
               name: tool_name,
@@ -1392,9 +1404,9 @@ export function useChat(options: UseChatOptions = {}) {
 
         // How far the arguments have streamed is not drawn: a byte count beside
         // the step said nothing a reader could use, and writing it into the store
-        // on every frame re-rendered the turn hundreds of times a second. A
-        // drawing is the exception - it is shown as it is written - and its text
-        // gathers outside the chat store (`visual-stream-store`).
+        // on every frame re-rendered the turn hundreds of times a second. Drawings
+        // and Apps are shown as they are written. Their arguments gather
+        // outside the chat store (`visual-stream-store`).
         case "tool_call_delta": {
           const { index, args_delta } = wsEvent.data as { index: number; args_delta: unknown };
           const callId = streamingCallsRef.current.get(index);

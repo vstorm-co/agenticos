@@ -2607,6 +2607,10 @@
     },
     "workspace": {
       "title": "Workspace",
+      "apps": "应用",
+      "writing": "正在编写…",
+      "publishing": "正在发布…",
+      "livePreview": "实时预览",
       "visuals": "图示",
       "browser": "浏览器",
       "files": "文件",

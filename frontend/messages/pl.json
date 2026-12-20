@@ -1749,6 +1749,10 @@
     },
     "workspace": {
       "title": "Obszar roboczy",
+      "apps": "Aplikacje",
+      "writing": "Pisze…",
+      "publishing": "Publikuje…",
+      "livePreview": "Podgląd na żywo",
       "visuals": "Wizualizacje",
       "browser": "Przeglądarka",
       "files": "Pliki",

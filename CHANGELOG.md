@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Watch an agent write an App in the chat workspace. Reopen its published
+  version from Files. The agent can publish directly using its built-in
+  instructions without first loading the page design skill.
 - Switch between editing and previewing App drafts. Select text to comment
   on a passage, open highlighted threads in previews and see the date and
   local time on each comment and reply.
@@ -94,6 +97,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Count only listed files in the chat workspace and show the location picker
+  when there is a choice. Resume reading after stopping a paused answer.
+- Check App edit access before processing uploads. Limit requests to six per
+  member and thirty per organization per minute.
 - In Apps, the back arrow leaves the editor, comments start collapsed
   and avatars open threads next to the text. Publishing waits for the
   current save. The sharing menu offers View, Comment and Edit.

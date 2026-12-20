@@ -67,6 +67,8 @@ import { ComposerModel } from "./chat-layout";
 import { OpenConversationActions, useOpenConversationDialogs } from "./open-conversation-actions";
 import { usePhoneChatBarSlot } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { conversationApps } from "./chat-apps";
+import { ChatAppPanel } from "./chat-app-panel";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
 import type { WorkspaceActivity } from "@/lib/workspace-activity";
@@ -1255,8 +1257,10 @@ interface ChatUIProps {
 }
 
 function ChatUI(props: ChatUIProps) {
+  const apps = useMemo(() => conversationApps(props.messages), [props.messages]);
   return (
     <ChatWorkspaceProvider
+      apps={apps}
       shared
       conversationId={props.conversationId}
       environmentPanels={props.environmentControls?.panels}
@@ -2484,6 +2488,7 @@ function ChatUIContent({
           onComment={commentOnPage}
           onResume={() => sendMessage(t("browserResumePrompt"))}
         />
+        <ChatAppPanel agents={agentNames} contained={compact} autoOpen={showRail} />
         <WorkspaceFiles
           beforeFirstMessage={mainChat && (conversationId === null || messages.length === 0)}
           overlay={compact}
