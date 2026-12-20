@@ -19,6 +19,13 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Organization MCP connections can opt in to sharing signed member identity
+  with their HTTPS server, including for MCP Apps viewers. Deployments publish
+  verification keys and can rotate them with `agenticos keys rotate-identity`.
+  See [Verify member identity](docs/mcp.md#verify-member-identity). (#4267)
+
 ## [1.129.0] - 2026-12-19
 
 ### Security

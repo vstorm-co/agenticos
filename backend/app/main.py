@@ -7,9 +7,9 @@ import logging
 from uuid import UUID
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
-from typing import TypedDict
+from typing import Any, TypedDict
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -28,6 +28,8 @@ from app.services import (
     platform_mcp,
 )
 from app.services.change_feed import ChangeFeedMiddleware
+from app.services.mcp_identity import JWKS_CACHE_SECONDS, JWKS_PATH, McpIdentityKeys
+from app.api.deps import DBSession
 from app.api.exception_handlers import register_exception_handlers
 from app.api.router import api_router
 from app.agents.capabilities import load_builtins
@@ -648,6 +650,13 @@ OS for your agents.
         SecurityHeadersMiddleware,
         exclude_paths={path for path in (docs_url, redoc_url, openapi_url) if path},
     )
+
+    @app.get(JWKS_PATH, response_model=dict[str, list[dict[str, str]]])
+    async def mcp_identity_jwks(db: DBSession, response: Response) -> Any:
+        """Publish the deployment's current, staged and overlapping MCP identity keys."""
+        keys = await McpIdentityKeys(db).public_keys()
+        response.headers["Cache-Control"] = f"public, max-age={JWKS_CACHE_SECONDS if keys else 0}"
+        return {"keys": keys}
 
     app.include_router(api_router, prefix=settings.API_V1_STR)
 

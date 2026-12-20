@@ -39,9 +39,11 @@ from app.agents.spec import (
     OrgMcpServerRef,
     PersonalMcpServerRef,
 )
+from app.services.mcp_identity import IDENTITY_HEADER
 
 if TYPE_CHECKING:
     from app.agents.mcp import McpSourceIdentity
+    from app.services.mcp_identity import McpIdentityDispatch
 
 
 UI_EXTENSION: Final = "io.modelcontextprotocol/ui"
@@ -237,6 +239,18 @@ def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:
     client.event_hooks["request"].append(check)
 
 
+def sign_requests(client: httpx2.AsyncClient, identity: McpIdentityDispatch) -> None:
+    """Sign each request after pinning it to the consented address."""
+    pin_endpoint(client, identity.url)
+
+    async def sign(request: httpx2.Request) -> None:
+        request.headers.pop(IDENTITY_HEADER, None)
+        if (token := await identity.issue()) is not None:
+            request.headers[IDENTITY_HEADER] = token
+
+    client.event_hooks["request"].append(sign)
+
+
 def _app_http_client(
     headers: dict[str, str] | None = None,
     timeout: httpx2.Timeout | None = None,
@@ -244,6 +258,7 @@ def _app_http_client(
     follow_redirects: bool = True,
     *,
     endpoint: str | None = None,
+    identity: McpIdentityDispatch | None = None,
 ) -> httpx2.AsyncClient:
     request_headers = httpx2.Headers(headers)
     request_headers["Accept-Encoding"] = "identity"
@@ -254,13 +269,20 @@ def _app_http_client(
         follow_redirects=follow_redirects,
         event_hooks={"response": [_bound_app_response]},
     )
-    if endpoint:
+    if identity is not None:
+        sign_requests(client, identity)
+    elif endpoint:
         pin_endpoint(client, endpoint)
     return client
 
 
 def app_client(
-    url: str, headers: dict[str, str], *, init_timeout: float, pages: bool = True
+    url: str,
+    headers: dict[str, str],
+    *,
+    init_timeout: float,
+    pages: bool = True,
+    identity: McpIdentityDispatch | None = None,
 ) -> Client[Any]:
     """A client for a server with pages on: it says it shows them, and reads a whole page.
 
@@ -271,9 +293,9 @@ def app_client(
         url,
         headers=headers,
         max_sse_event_size=MAX_PAGE_EVENT_BYTES,
-        httpx_client_factory=partial(_app_http_client, endpoint=url)
-        if personal_headers(headers)
-        else _app_http_client,
+        httpx_client_factory=partial(
+            _app_http_client, endpoint=url if personal_headers(headers) else None, identity=identity
+        ),
     )
     if not pages:
         return Client(transport, init_timeout=init_timeout)

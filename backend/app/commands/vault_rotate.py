@@ -79,7 +79,9 @@ def _environment_scope(row: ConversationEnvironment) -> VaultScope:
     return VaultScope.organization(row.vault_organization_id)
 
 
-def _deployment_scope(_row: DeploymentSettings | DiagnosticsIdentity | McpIdentityKey) -> VaultScope:
+def _deployment_scope(
+    _row: DeploymentSettings | DiagnosticsIdentity | McpIdentityKey,
+) -> VaultScope:
     return VaultScope.deployment()
 
 

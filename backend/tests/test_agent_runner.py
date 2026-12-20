@@ -1092,7 +1092,14 @@ class TestPrepare:
         the run's own organization - an agent's reach is a property of the agent,
         not of whichever session happens to run it.
         """
-        ctx = replace(_ctx(), subject_is_publisher_fallback=not linked)
+        channel = surface not in {RunSurface.WEB, RunSurface.API}
+        channel_identity_id = uuid.uuid4() if channel else None
+        ctx = replace(
+            _ctx(),
+            subject_is_publisher_fallback=not linked,
+            channel_identity_id=channel_identity_id,
+        )
+        run_id = uuid.uuid4()
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -1134,8 +1141,11 @@ class TestPrepare:
                     ctx,
                     agent=agent,
                     spec=spec,
+                    owner_user_id=ctx.user_id,
                     existing_run=_parked_run(
+                        id=run_id,
                         user_id=ctx.user_id,
+                        channel_identity_id=channel_identity_id,
                         initiated_by_publisher_fallback=not linked,
                         surface=surface.value,
                         modality="voice" if resumed == "voice" else "text",
@@ -1161,7 +1171,18 @@ class TestPrepare:
                     extra_toolsets=["surface-toolset"],
                 )
 
+        identity = toolsets.await_args.kwargs.pop("identity_subject")
+        if linked and surface is not RunSurface.API and resumed != "voice":
+            assert identity.user_id == ctx.user_id
+            assert identity.organization_id == ctx.organization_id
+            assert identity.surface == ("channel" if channel else "dashboard")
+            assert identity.channel_identity_id == channel_identity_id
+            if resumed:
+                assert identity.run_id == run_id
+        else:
+            assert identity is None
         assert toolsets.await_args.kwargs == {
+            "identity_agent_name": "Support",
             "organization_id": ctx.organization_id,
             "refs": refs,
             "sender_user_id": ctx.user_id if linked else None,
@@ -1312,10 +1333,18 @@ class TestPrepare:
         assert opened.await_args.kwargs["identity"].user_id is None
 
         assert toolsets.await_args.kwargs["sender_user_id"] == (ctx.user_id if delegated else None)
+        identity = toolsets.await_args.kwargs["identity_subject"]
+        if delegated:
+            assert identity.user_id == ctx.user_id
+            assert identity.surface == "api"
+            assert identity.check_delegation is not None
+            await identity.check_delegation()
+        else:
+            assert identity is None
         assert prepared.admitted_as.personal_mcp_key_id == (
             ctx.api_key_id if delegated and personal_binding else None
         )
-        assert check.await_count == int(delegated and personal_binding)
+        assert check.await_count == int(delegated and personal_binding) + int(delegated)
         assert prepared.admitted_as.acts_for_sender is False
 
         assert terminal.await_args.kwargs["person_id"] is None

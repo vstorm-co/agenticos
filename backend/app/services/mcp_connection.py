@@ -135,7 +135,6 @@ from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import mcp_policy, portal_catalog, portals
 from app.services.access import MCP_CONNECTION, accessible_ids, resolve_access
-from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject, supported_endpoint
 from app.services.authz import PrincipalService
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
@@ -147,6 +146,7 @@ from app.services.mcp_catalog import (
     template_entry,
     template_owner,
 )
+from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject, supported_endpoint
 from app.services.notifications import NotificationService
 from app.services.organization_secret import OrganizationSecretService
 from app.services.portals import github_app, github_oauth, google_oauth, microsoft_oauth
@@ -4142,7 +4142,11 @@ class McpConnectionService:
             details={
                 "fields": sorted(edited_fields),
                 **(_trust_details(connection) if "trust_read_only_hints" in edited_fields else {}),
-                **({"send_identity": connection.send_identity} if "send_identity" in edited_fields else {}),
+                **(
+                    {"send_identity": connection.send_identity}
+                    if "send_identity" in edited_fields
+                    else {}
+                ),
             },
         )
         return connection
@@ -4628,6 +4632,7 @@ class ResolvedMcpToolsets:
     mapped to that connection. Filled as the run lists its tools, so read it once
     the run has run - it is what the transcript records each call against."""
     project_context: ProjectMcpContext | None = None
+    shares_identity: bool = False
 
 
 def _held(spec: McpServerSpec, writes_ask: bool) -> McpServerSpec:
@@ -4810,7 +4815,10 @@ async def build_toolsets_for_agent(
                     spec = replace(
                         spec,
                         identity=McpIdentityDispatch.bind(
-                            test, identity_subject, agent_id=agent_id, agent_name=identity_agent_name,
+                            test,
+                            identity_subject,
+                            agent_id=agent_id,
+                            agent_name=identity_agent_name,
                         ),
                     )
                 specs.append(spec)
@@ -4864,8 +4872,13 @@ async def build_toolsets_for_agent(
             include_instructions=connection.include_instructions,
             mcp_apps=allow_mcp_apps and connection.mcp_apps,
             identity=McpIdentityDispatch.bind(
-                connection, identity_subject, agent_id=agent_id, agent_name=identity_agent_name,
-            ) if agent_id is not None and identity_agent_name is not None else None,
+                connection,
+                identity_subject,
+                agent_id=agent_id,
+                agent_name=identity_agent_name,
+            )
+            if agent_id is not None and identity_agent_name is not None
+            else None,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,
@@ -4976,6 +4989,7 @@ async def build_toolsets_for_agent(
         ),
         origins=origins,
         project_context=project_context,
+        shares_identity=any(spec.identity is not None for spec, _ in attached),
         sources={
             spec.source_connection_id: McpSourceIdentity(
                 endpoint_hash=hashlib.sha256(spec.url.encode()).hexdigest(),

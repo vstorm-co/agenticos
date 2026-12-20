@@ -650,6 +650,11 @@ export function McpServerList({
           ...(values.includeInstructions !== existing.include_instructions
             ? { include_instructions: values.includeInstructions }
             : {}),
+          ...(scope === "organization" &&
+          (values.sendIdentity !== (existing.send_identity ?? false) ||
+            (values.sendIdentity && url !== existing.url))
+            ? { send_identity: values.sendIdentity }
+            : {}),
           ...(values.mcpApps !== existing.mcp_apps ? { mcp_apps: values.mcpApps } : {}),
           ...(JSON.stringify(values.mcpAppDomains) !==
           JSON.stringify(existing.mcp_app_domains ?? [])

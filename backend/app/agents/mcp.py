@@ -61,6 +61,7 @@ from app.agents.mcp_apps import (
     app_client,
     personal_headers,
     pin_endpoint,
+    sign_requests,
     visible_to_model,
 )
 from app.agents.spec import ApprovalMode, McpApproval
@@ -93,6 +94,8 @@ from app.core.sanitize import NO_PRIVATE_ADDRESSES, mcp_allowlist, validate_webh
 
 if TYPE_CHECKING:
     from mcp import ClientSession
+
+    from app.services.mcp_identity import McpIdentityDispatch
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +263,7 @@ class McpServerSpec:
     # Whether a tool's MCP Apps page is kept with its call, for web chat to show
     # (the connection's own opt-in, #3450). Off, the page's record is dropped.
     mcp_apps: bool = False
+    identity: McpIdentityDispatch | None = field(default=None, repr=False)
     # Which account this is, as its person reads it, where that is a question:
     # a labelled connection, or one of several accounts on one service. Shown
     # beside the call on an approval, so "Send mail" says from which mailbox.
@@ -414,7 +418,11 @@ class FramedResults(WrapperToolset[Any]):
 
 @asynccontextmanager
 async def _mcp_transport(
-    url: str, headers: dict[str, str] | None, *, timeout: float
+    url: str,
+    headers: dict[str, str] | None,
+    *,
+    timeout: float,
+    identity: McpIdentityDispatch | None = None,
 ) -> AsyncGenerator[tuple[Any, Any]]:
     """Open the right client transport for *url*, yielding `(read, write)`.
 
@@ -443,7 +451,9 @@ async def _mcp_transport(
 
         limits = httpx2.Timeout(timeout, connect=CONNECT_TIMEOUT_SECS)
         async with create_mcp_http_client(headers=headers or None, timeout=limits) as http_client:
-            if personal_headers(headers):
+            if identity is not None:
+                sign_requests(http_client, identity)
+            elif personal_headers(headers):
                 pin_endpoint(http_client, url)
             async with streamable_http_client(url, http_client=http_client) as (read, write):
                 yield read, write
@@ -453,6 +463,8 @@ async def probe_mcp_server(
     url: str,
     headers: dict[str, str] | None = None,
     timeout: float | None = None,
+    *,
+    identity: McpIdentityDispatch | None = None,
 ) -> list[McpToolInfo]:
     """Connect to an MCP server and list its tools.
 
@@ -467,7 +479,7 @@ async def probe_mcp_server(
     budget = timeout or HANDSHAKE_TIMEOUT_SECS
     try:
         async with asyncio.timeout(budget):
-            async with mcp_session(url, headers, timeout=budget) as session:
+            async with mcp_session(url, headers, timeout=budget, identity=identity) as session:
                 result = await session.list_tools()
     except (Exception, BaseExceptionGroup) as exc:
         if carries_base_exception(exc):
@@ -493,7 +505,11 @@ async def probe_mcp_server(
 
 @asynccontextmanager
 async def mcp_session(
-    url: str, headers: dict[str, str] | None, *, timeout: float = CONNECT_TIMEOUT_SECS
+    url: str,
+    headers: dict[str, str] | None,
+    *,
+    timeout: float = CONNECT_TIMEOUT_SECS,
+    identity: McpIdentityDispatch | None = None,
 ) -> AsyncGenerator[ClientSession]:
     """An initialized client session on the server at *url*, closed on exit.
 
@@ -503,7 +519,7 @@ async def mcp_session(
     from mcp import ClientSession
 
     async with (
-        _mcp_transport(url, headers, timeout=timeout) as (read, write),
+        _mcp_transport(url, headers, timeout=timeout, identity=identity) as (read, write),
         ClientSession(read, write) as session,
     ):
         await session.initialize()
@@ -613,11 +629,19 @@ def _make_toolset(spec: McpServerSpec) -> Any:
     Repeats stay bounded by the run's step limit.
     """
     prefix = tool_prefix(spec.name)
-    if apps_served(spec) or (not spec.in_process and personal_headers(spec.headers)):
+    if (
+        apps_served(spec)
+        or spec.identity is not None
+        or (not spec.in_process and personal_headers(spec.headers))
+    ):
         # A client of our own: one that says it shows pages, and reads a page whole.
         server: Any = MCPToolset(
             app_client(
-                spec.url, spec.headers, init_timeout=CONNECT_TIMEOUT_SECS, pages=apps_served(spec)
+                spec.url,
+                spec.headers,
+                init_timeout=CONNECT_TIMEOUT_SECS,
+                pages=apps_served(spec),
+                identity=spec.identity,
             ),
             id=f"mcp-{prefix}",
             tool_error_behavior="failed",
@@ -1227,7 +1251,10 @@ async def probe_toolsets(specs: list[McpServerSpec]) -> list[tuple[McpServerSpec
         if _answered_recently(key):
             return ResilientMcpToolset(_make_toolset(spec), name=spec.name, key=key)
         try:
-            await probe_mcp_server(spec.url, spec.headers)
+            if spec.identity is None:
+                await probe_mcp_server(spec.url, spec.headers)
+            else:
+                await probe_mcp_server(spec.url, spec.headers, identity=spec.identity)
         except Exception as exc:
             logger.warning(
                 "Skipping MCP server %r for this turn: %s", spec.name, probe_error_message(exc)

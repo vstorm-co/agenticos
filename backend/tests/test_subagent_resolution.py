@@ -3202,6 +3202,13 @@ async def test_personal_mcp_delegation_keeps_the_same_subject_and_call_guard_in_
             else prepared.built("personal-reader")
         )
     assert all(call.kwargs["sender_user_id"] == ctx.user_id for call in tools.await_args_list)
+    subject = tools.await_args_list[0].kwargs["identity_subject"]
+    assert subject.user_id == ctx.user_id
+    assert all(call.kwargs["identity_subject"] is subject for call in tools.await_args_list)
+    delegate_tools = next(
+        call.kwargs for call in tools.await_args_list if call.kwargs["agent_id"] == delegate_id
+    )
+    assert delegate_tools["identity_agent_name"] == "personal-reader"
     wrapped = built["extra_toolsets"][0]
     assert isinstance(wrapped, AuthorityChecked)
     assert prepared.prepared.admitted_as.personal_mcp_key_id == ctx.api_key_id

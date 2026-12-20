@@ -28,6 +28,7 @@ from app.repositories import mcp_identity as repo
 
 IDENTITY_HEADER = "X-AgenticOS-Identity"
 IDENTITY_TYPE = "agenticos-identity+jwt"
+JWKS_PATH = "/.well-known/agenticos-identity-jwks.json"
 JWKS_CACHE_SECONDS = 3600
 TOKEN_LIFETIME_SECONDS = 120
 MAX_TOKEN_LIFETIME_SECONDS = 300
@@ -153,8 +154,12 @@ class McpIdentityDispatch:
         ):
             raise McpIdentityError(message="This connection cannot send member identity")
         return cls(
-            subject, connection.id, connection.url, connection.authorization_generation,
-            agent_id, agent_name,
+            subject,
+            connection.id,
+            connection.url,
+            connection.authorization_generation,
+            agent_id,
+            agent_name,
         )
 
     async def issue(self) -> str | None:
@@ -203,7 +208,8 @@ class McpIdentityDispatch:
 
         key = await McpIdentityKeys(db).signing_key()
         private = unseal(
-            key.sealed_private_key, scope=VaultScope.deployment(),
+            key.sealed_private_key,
+            scope=VaultScope.deployment(),
             key_version=key.secret_key_version,
         )
         issued_at = int(datetime.now(UTC).timestamp())
@@ -235,13 +241,22 @@ class McpIdentityDispatch:
         if subject.surface != "page":
             await repo.lock(db, f"agenticos:mcp-identity:{subject.run_id}:{self.connection_id}")
             if await repo.dispatched(
-                db, organization_id=subject.organization_id, run_id=subject.run_id,
+                db,
+                organization_id=subject.organization_id,
+                run_id=subject.run_id,
                 connection_id=self.connection_id,
             ):
                 return
         await record_audit(
-            db, actor_user_id=subject.user_id, organization_id=subject.organization_id,
-            action=repo.DISPATCH_ACTION, target_type="mcp_connection",
+            db,
+            actor_user_id=subject.user_id,
+            organization_id=subject.organization_id,
+            action=repo.DISPATCH_ACTION,
+            target_type="mcp_connection",
             target_id=str(self.connection_id),
-            details={"run": str(subject.run_id), "agent": str(self.agent_id), "surface": subject.surface},
+            details={
+                "run": str(subject.run_id),
+                "agent": str(self.agent_id),
+                "surface": subject.surface,
+            },
         )

@@ -5,8 +5,9 @@ Revises: 0497_interactions_model_api
 """
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision = "0498_mcp_identity"
 down_revision = "0497_interactions_model_api"
@@ -38,7 +39,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("mcp_identity_keys")
-    op.drop_constraint(
-        "ck_mcp_connections_send_identity_scope", "mcp_connections", type_="check"
-    )
+    op.drop_constraint("ck_mcp_connections_send_identity_scope", "mcp_connections", type_="check")
     op.drop_column("mcp_connections", "send_identity")

@@ -1473,6 +1473,37 @@ describe("naming a connection something a person can read", () => {
     );
   });
 
+  it.each([
+    { enabled: false, moved: false },
+    { enabled: true, moved: false },
+    { enabled: true, moved: true },
+  ])(
+    "saves member identity consent (enabled $enabled, moved $moved)",
+    async ({ enabled, moved }) => {
+      await mount({ org: [connection({ send_identity: enabled })] });
+      const dialog = await openConnections();
+      await userEvent.click(dialog.getByRole("button", { name: /^More for / }));
+      await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+      const toggle = screen.getByRole("switch", { name: "Tell the server who is asking" });
+      expect(toggle).toHaveAttribute("aria-checked", String(enabled));
+      const url = "https://api.githubcopilot.com/other/mcp/";
+      if (moved) {
+        const field = screen.getByLabelText("Server URL");
+        await userEvent.clear(field);
+        await userEvent.type(field, url);
+        expect(toggle).toHaveAttribute("aria-checked", "false");
+      }
+      await userEvent.click(toggle);
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() =>
+        expect(apiClient.patch).toHaveBeenCalledWith("/mcp-connections/o1", {
+          ...(moved ? { url } : {}),
+          send_identity: moved || !enabled,
+        }),
+      );
+    },
+  );
+
   it("clears a label by emptying the field, rather than leaving it alone", async () => {
     // `""` is what removes one. Treating an emptied field as "nothing to say"
     // would make a label impossible to take back.
@@ -1507,6 +1538,7 @@ describe("naming a connection something a person can read", () => {
 
     const form = within(await screen.findByRole("dialog"));
     expect(form.getByLabelText("Name")).toHaveValue("Marketing workspace");
+    expect(form.queryByRole("switch", { name: "Tell the server who is asking" })).toBeNull();
   });
   it("finds a registry server in the same list as the catalog", async () => {
     // The point of one list: a server the curated hundred has never heard of is

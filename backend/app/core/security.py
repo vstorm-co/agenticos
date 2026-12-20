@@ -383,6 +383,7 @@ def create_mcp_app_view_token(
     organization_id: UUID,
     bridge_nonce: str,
     expires_in: timedelta,
+    share_viewer_identity: bool = False,
 ) -> str:
     """A short-lived address for the MCP Apps page shown with one tool call (#3450).
 
@@ -398,6 +399,7 @@ def create_mcp_app_view_token(
             "uid": str(user_id),
             "org": str(organization_id),
             "bridge_nonce": bridge_nonce,
+            "share_viewer_identity": share_viewer_identity,
         },
         settings.SECRET_KEY,
         algorithm=settings.ALGORITHM,

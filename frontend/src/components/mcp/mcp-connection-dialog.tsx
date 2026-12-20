@@ -151,6 +151,8 @@ function ConnectionForm({
   const [includeInstructions, setIncludeInstructions] = useState(
     draft.existing?.include_instructions ?? false,
   );
+  const [identityUrl, setIdentityUrl] = useState(draft.existing?.send_identity ? url.trim() : null);
+  const sendIdentity = identityUrl === url.trim();
   const [mcpApps, setMcpApps] = useState(draft.existing?.mcp_apps ?? false);
   const [mcpAppDomains, setMcpAppDomains] = useState(
     (draft.existing?.mcp_app_domains ?? []).join("\n"),
@@ -583,6 +585,23 @@ function ConnectionForm({
           </div>
         )}
 
+        {draft.existing && scope === "organization" && (
+          <div className="flex items-start gap-2">
+            <Switch
+              id="mcp-send-identity"
+              checked={sendIdentity}
+              onCheckedChange={(enabled) => setIdentityUrl(enabled ? url.trim() : null)}
+              className="mt-0.5"
+            />
+            <div className="flex min-w-0 items-start gap-1">
+              <Label htmlFor="mcp-send-identity" className="leading-snug font-normal">
+                {t("sendMemberIdentity")}
+              </Label>
+              <ContextHelp>{t("sendMemberIdentityHint")}</ContextHelp>
+            </div>
+          </div>
+        )}
+
         {draft.existing && mcpApps && (
           <div className="space-y-2">
             <Label htmlFor="mcp-app-domains">{t("serverPageDomains")}</Label>
@@ -655,6 +674,7 @@ function ConnectionForm({
               clearToken,
               includeInstructions,
               mcpApps,
+              sendIdentity,
               mcpAppDomains: [
                 ...new Set(
                   mcpAppDomains
