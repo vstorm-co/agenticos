@@ -567,6 +567,22 @@ describe("ArtifactViewer", () => {
     expect(within(dialog).getByRole("button", { name: "Create a public link" })).toBeDisabled();
   });
 
+  it("keeps a single quiet hint for More actions and returns focus on Escape", async () => {
+    const user = userEvent.setup();
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true })));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    const trigger = screen.getByRole("button", { name: "More actions" });
+    await user.hover(trigger);
+    const hint = await screen.findByRole("tooltip");
+    expect(hint).toHaveTextContent("More actions");
+    expect(hint.closest("[data-side]")).toHaveClass("bg-popover");
+    await user.click(trigger);
+    expect(screen.getByRole("menu")).toBeVisible();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
   it("offers Change owner from the menu only where the server says it may", async () => {
     useArtifactMock.mockReturnValue(state(detail({ can_edit: true })));
     const { unmount } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);

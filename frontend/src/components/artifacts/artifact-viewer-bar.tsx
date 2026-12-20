@@ -37,6 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   IconButton,
+  IconTooltip,
   InlineRename,
 } from "@/components/ui";
 import { UseTemplateButton } from "./use-template-button";
@@ -359,14 +360,21 @@ export function ArtifactViewerBar({
             {sharing}
             {commands && (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton
-                    aria-label={t("moreActions")}
-                    data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </IconButton>
-                </DropdownMenuTrigger>
+                <IconTooltip
+                  label={t("moreActions")}
+                  contentClassName="border-border/60 bg-popover text-muted-foreground rounded-lg border px-2 py-1 text-[11px] leading-4 shadow-sm"
+                >
+                  <DropdownMenuTrigger asChild>
+                    <IconButton
+                      aria-label={t("moreActions")}
+                      tooltip={false}
+                      className="text-muted-foreground hover:bg-foreground/5 hover:text-foreground active:bg-foreground/10 aria-expanded:bg-foreground/[0.07] aria-expanded:text-foreground focus-visible:-outline-offset-2"
+                      data-tour={artifact.may_change_owner ? "artifact-change-owner" : undefined}
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </IconButton>
+                  </DropdownMenuTrigger>
+                </IconTooltip>
                 <DropdownMenuContent align="end" onCloseAutoFocus={focusRename}>
                   {commands}
                 </DropdownMenuContent>
