@@ -1636,6 +1636,14 @@ class TestTheRoom:
         ) in _sent_events(session)
         follow.assert_not_awaited()
 
+    async def test_a_refused_room_read_never_refreshes_the_typing_cache(self) -> None:
+        session = _session()
+        with patch.object(session, "_still_reads", AsyncMock(side_effect=[False, True])) as check:
+            assert not await session._reads_lately(CONVERSATION)
+            assert await session._reads_lately(CONVERSATION)
+            assert await session._reads_lately(CONVERSATION)
+        assert check.await_count == 2
+
     @pytest.mark.parametrize("kind", ["message", "approval_decided", "member_left"])
     async def test_removed_members_do_not_receive_room_content_after_a_cached_typing_event(
         self, kind: str

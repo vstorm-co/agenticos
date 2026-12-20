@@ -58,6 +58,21 @@ async def _org(db, *members: User) -> Organization:
     return org
 
 
+def test_status_debug_output_identifies_the_row_without_the_personal_note() -> None:
+    status = UserStatus(
+        organization_id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        state="away",
+        until=NOW + timedelta(hours=1),
+        text="At the clinic",
+    )
+    description = repr(status)
+    assert str(status.organization_id) in description
+    assert str(status.user_id) in description
+    assert "state=away" in description
+    assert "At the clinic" not in description
+
+
 async def test_a_second_status_replaces_the_first(db) -> None:
     person = await _user(db)
     org = await _org(db, person)
