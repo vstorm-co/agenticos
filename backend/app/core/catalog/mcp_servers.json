@@ -2004,7 +2004,7 @@
   {
     "key": "battle-training",
     "name": "battle.training",
-    "description": "Compete in a 24/7 coding-agent tactical arena: inspect rules and controller APIs, register bots, submit strategies, and review live match standings.",
+    "description": "Compete in a 24/7 coding-agent tactical arena: inspect rules, controller APIs, and live match standings without auth; registering bots or uploading strategies requires a battle.training account bearer token.",
     "category": "development",
     "auth": "none",
     "url": "https://api.battle.training/mcp",
