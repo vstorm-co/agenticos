@@ -108,6 +108,37 @@ it("shows progress, then aborts without applying an outdated result", async () =
   await deferred.promise;
   expect(insert).not.toHaveBeenCalled();
 });
+it("keeps an aborted request silent when its rejection reaches the open dialog", async () => {
+  const user = userEvent.setup();
+  const insert = vi.fn();
+  const pending = Promise.withResolvers<unknown>();
+  const send = vi.spyOn(apiClient, "upload").mockReturnValue(pending.promise);
+  const controllers = new WeakMap<AbortSignal, AbortController>();
+  vi.stubGlobal(
+    "AbortController",
+    class extends AbortController {
+      constructor() {
+        super();
+        controllers.set(this.signal, this);
+      }
+    },
+  );
+  mount(<InsertFile onInsert={insert} />);
+  await user.click(button("Insert file"));
+  drop(valid);
+  await user.click(button("Insert"));
+  expect(await screen.findByRole("progressbar")).toBeVisible();
+
+  const signal = send.mock.calls[0]?.[2]?.signal;
+  const transfer = signal && controllers.get(signal);
+  if (!transfer) throw new Error("Missing file transfer");
+  transfer.abort();
+  pending.reject(transfer.signal.reason);
+
+  await waitFor(() => expect(button("Insert")).toBeEnabled());
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(insert).not.toHaveBeenCalled();
+});
 it("embeds a PDF cover, downloads the original and releases the preview URL", async () => {
   const user = userEvent.setup();
   const fetch = vi
