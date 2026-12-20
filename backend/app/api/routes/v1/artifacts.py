@@ -33,6 +33,7 @@ from app.api.deps import (
     McpAppSvc,
     limit_artifact_content,
     limit_artifact_data,
+    limit_artifact_file,
     limit_map_tiles,
     limit_mcp_app_page,
     limit_public_artifact,
@@ -692,7 +693,7 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
     "/{token}/files/{file_id}",
     response_class=Response,
     response_model=None,
-    dependencies=[Depends(limit_artifact_content)],
+    dependencies=[Depends(limit_artifact_file)],
 )
 async def get_app_file(
     token: str,

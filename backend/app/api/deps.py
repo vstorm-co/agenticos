@@ -2254,6 +2254,14 @@ async def limit_artifact_content(token: str) -> None:
     )
 
 
+async def limit_artifact_file(token: str) -> None:
+    """Count media seeks and previews before storage reads, independently of page loads."""
+    _refuse_if_over(
+        await rate_limit.artifact_file_allowed(token),
+        "Too many requests. Try again shortly.",
+    )
+
+
 async def limit_embed_generated_media(
     public_key: str,
     filename: str,

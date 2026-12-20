@@ -647,6 +647,19 @@ async def artifact_content_allowed(token: str) -> Decision:
     )
 
 
+ARTIFACT_FILE_LOADS_PER_MINUTE = 360
+"""One frame can contain 300 slide objects plus range and preview requests."""
+
+
+async def artifact_file_allowed(token: str) -> Decision:
+    """Count all attachment reads for one signed page separately from its reloads."""
+    return await consume(
+        surface="artifact_file",
+        caller=f"token:{hashlib.sha256(token.encode()).hexdigest()}",
+        limit=Limit(attempts=ARTIFACT_FILE_LOADS_PER_MINUTE),
+    )
+
+
 MCP_APP_PAGE_MAX_BYTES = MAX_PAGE_EVENT_BYTES
 """Maximum decoded HTML per upstream page, before the trusted bridge is added."""
 MCP_APP_PAGE_CALL_BYTES_PER_MINUTE = 64 * 1024 * 1024

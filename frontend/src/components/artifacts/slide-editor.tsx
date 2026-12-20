@@ -171,6 +171,7 @@ function DeckEditor({
           <Type />
         </IconButton>
         <InsertFile
+          key={page.id}
           disabled={full}
           onInsert={(file) =>
             add(page, { id: clientId(), kind: "file", file, x: 180, y: 80, w: 600, h: 380 })

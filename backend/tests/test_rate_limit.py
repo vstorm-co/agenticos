@@ -522,6 +522,17 @@ class TestAnArtifactAddressIsCountedPerAddress:
         assert key.startswith("ratelimit:artifact_content:token:")
         assert "eyJ.token.sig" not in key
 
+    async def test_images_and_video_ranges_do_not_spend_the_page_budget(self) -> None:
+        token = "eyJ.attachment.sig"
+        client = _redis([1, 11, rate_limit.ARTIFACT_FILE_LOADS_PER_MINUTE + 1])
+        rate_limit.configure(client)
+        assert (await rate_limit.artifact_content_allowed(token)).allowed
+        assert (await rate_limit.artifact_file_allowed(token)).allowed
+        assert not (await rate_limit.artifact_file_allowed(token)).allowed
+        page, file, seek = (call.args[0] for call in client.count_in_window.await_args_list)
+        assert file == seek and file != page
+        assert token not in file
+
     async def test_two_addresses_do_not_share_one_allowance(self):
         client = _redis([1, 1])
         rate_limit.configure(client)

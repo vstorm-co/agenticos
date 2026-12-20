@@ -89,6 +89,30 @@ it.each([
   expect(button("Insert")).toBeEnabled();
 });
 
+it("inserts into the latest editor revision after a concurrent update", async () => {
+  const user = userEvent.setup();
+  const previous = vi.fn();
+  const latest = vi.fn();
+  const pending = Promise.withResolvers<unknown>();
+  vi.spyOn(apiClient, "upload").mockReturnValue(pending.promise);
+  const client = new QueryClient();
+  const dialog = (onInsert: () => void) => (
+    <QueryClientProvider client={client}>
+      <FileApp value={id}>
+        <InsertFile onInsert={onInsert} />
+      </FileApp>
+    </QueryClientProvider>
+  );
+  const view = render(dialog(previous));
+  await user.click(button("Insert file"));
+  drop(valid);
+  await user.click(button("Insert"));
+  await screen.findByRole("progressbar");
+  view.rerender(dialog(latest));
+  pending.resolve(meta);
+  await waitFor(() => expect(latest).toHaveBeenCalledOnce());
+  expect(previous).not.toHaveBeenCalled();
+});
 it("shows progress, then aborts without applying an outdated result", async () => {
   const user = userEvent.setup();
   const insert = vi.fn();

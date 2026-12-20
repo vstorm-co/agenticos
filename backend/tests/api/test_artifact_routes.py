@@ -737,7 +737,9 @@ class TestTheContentRoute:
         read = AsyncMock()
         with (
             patch.object(
-                rate_limit, "artifact_content_allowed", new=AsyncMock(return_value=refused)
+                rate_limit,
+                "artifact_file_allowed" if suffix else "artifact_content_allowed",
+                new=AsyncMock(return_value=refused),
             ) as counted,
             patch(f"{PATH}.artifact_repo.get_version_with_artifact", new=read),
         ):

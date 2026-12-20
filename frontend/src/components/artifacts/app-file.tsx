@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useRef,
+  useLayoutEffect,
   useCallback,
   useState,
   useEffect,
@@ -54,6 +55,11 @@ function FileDialog({ app, onInsert, disabled }: InsertProps & { app: string }) 
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
+  // An incoming edit can replace the document while a transfer is in progress.
+  const latestInsert = useRef(onInsert);
+  useLayoutEffect(() => {
+    latestInsert.current = onInsert;
+  }, [onInsert]);
   const input = useRef<HTMLInputElement>(null);
   const controller = useRef<AbortController | null>(null);
   const [display, setDisplay] = useState<AppFile["display"]>("embed");
@@ -133,7 +139,7 @@ function FileDialog({ app, onInsert, disabled }: InsertProps & { app: string }) 
             org !== useOrgStore.getState().activeOrgId
           )
             return;
-          onInsert({ ...result, display });
+          latestInsert.current({ ...result, display });
           close();
         },
         onError: (cause) => {
