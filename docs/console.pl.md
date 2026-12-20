@@ -1,5 +1,5 @@
 ---
-source_sha: "3f8b9d6edd77"
+source_sha: "f16e3b927b3d"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1309,7 +1309,7 @@ Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy 
 Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** stoi na liście czatów pod twoimi agentami i pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny.
 
 - **Nowy pokój** otwiera pokój. Nadaj mu nazwę, opcjonalny opis i wybierz, kto może go znaleźć: pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
-- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera.
+- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na pasku bocznym zawsze znajdziesz wszystkie pokoje, do których należysz.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
 
 Nazwy otwartych pokoi są unikalne w organizacji. Prywatne pokoje mogą mieć takie same nazwy jak inne pokoje. Gdy otwierasz prywatny pokój dla organizacji, wybierz nazwę wolną wśród otwartych pokoi.

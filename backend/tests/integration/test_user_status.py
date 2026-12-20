@@ -8,6 +8,7 @@ person can download about themselves and goes with their account.
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from unittest.mock import Mock
 
 import pytest
 from sqlalchemy import select
@@ -18,7 +19,7 @@ from app.db.models.user import User
 from app.db.models.user_status import UserStatus
 from app.repositories import user_status_repo
 from app.schemas.presence import StatusUpdate
-from app.services import org_presence
+from app.services import change_feed, org_presence
 from app.services.personal_data import PersonalDataService
 from app.services.presence import PresenceService
 
@@ -71,6 +72,33 @@ def test_status_debug_output_identifies_the_row_without_the_personal_note() -> N
     assert str(status.user_id) in description
     assert "state=away" in description
     assert "At the clinic" not in description
+
+
+async def test_only_a_changed_status_writes_and_notifies(
+    db, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = await _user(db)
+    org = await _org(db, user)
+    announce = Mock()
+    monkeypatch.setattr(change_feed, "announce_presence", announce)
+    service = PresenceService(db)
+    until = datetime.now(UTC) + timedelta(hours=1)
+    for count, status in enumerate(
+        (
+            StatusUpdate(state="focus", until=until),
+            StatusUpdate(state="focus", until=until, text="Planning"),
+            StatusUpdate(state="focus", until=until),
+            StatusUpdate(state="away", until=until),
+            StatusUpdate(state="away", until=until + timedelta(hours=1)),
+        ),
+        start=1,
+    ):
+        saved = await service.set_status(org.id, user.id, status)
+        assert await service.set_status(org.id, user.id, status) == saved
+        assert announce.call_count == count
+    await service.clear_status(org.id, user.id)
+    await service.clear_status(org.id, user.id)
+    assert announce.call_count == 6
 
 
 async def test_a_second_status_replaces_the_first(db) -> None:

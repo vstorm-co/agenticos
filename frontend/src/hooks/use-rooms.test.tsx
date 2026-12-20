@@ -45,16 +45,21 @@ beforeEach(() => {
   vi.resetAllMocks();
   useOrgStore.setState({ activeOrgId: "o-1" });
   vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) =>
-    endpoint === "/rooms" ? { items: [ROOM], total: 1 } : { items: [MEMBER], total: 1 },
+    endpoint === "/rooms?joined=true&skip=0&limit=100"
+      ? { items: [ROOM], total: 1 }
+      : { items: [MEMBER], total: 1 },
   );
 });
 
 describe("useRooms", () => {
-  it("reads the reader's rooms and the open ones", async () => {
+  it("reads the reader's joined rooms", async () => {
     const { result } = renderHook(() => useRooms(), { wrapper });
 
     await waitFor(() => expect(result.current.rooms).toEqual([ROOM]));
-    expect(apiClient.get).toHaveBeenCalledWith("/rooms");
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/rooms?joined=true&skip=0&limit=100",
+      expect.objectContaining({ organizationId: "o-1" }),
+    );
   });
 
   it("asks nothing while it is told not to", () => {
@@ -95,7 +100,11 @@ describe("useRoomActions", () => {
       visibility: "open",
       member_ids: [],
     });
-    expect(vi.mocked(apiClient.get).mock.calls.filter(([url]) => url === "/rooms")).toHaveLength(2);
+    expect(
+      vi
+        .mocked(apiClient.get)
+        .mock.calls.filter(([url]) => url === "/rooms?joined=true&skip=0&limit=100"),
+    ).toHaveLength(2);
     expect(toast.success).toHaveBeenCalledWith("Room created");
   });
 

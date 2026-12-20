@@ -17,7 +17,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.repositories import member_repo, user_repo, user_status_repo
 from app.schemas.presence import PersonPresence, StatusUpdate
-from app.services import change_feed, meeting_presence, org_presence
+from app.services import change_feed, meeting_presence, org_presence, rate_limit
+
+
+async def _limit_status_writes(organization_id: UUID, user_id: UUID) -> None:
+    await rate_limit.require_write_budget(
+        surface="manual_status",
+        organization_id=organization_id,
+        user_id=user_id,
+        member_limit=rate_limit.Limit(attempts=12),
+        organization_limit=rate_limit.Limit(attempts=120),
+    )
 
 
 class PresenceService:
@@ -98,6 +108,7 @@ class PresenceService:
     ) -> PersonPresence:
         """Set the person's Focus or Away, replacing any they had, and tell the
         consoles of the organization once it is committed."""
+        await _limit_status_writes(organization_id, user_id)
         status = await user_status_repo.upsert(
             self.db,
             organization_id=organization_id,
@@ -106,10 +117,15 @@ class PresenceService:
             until=data.until,
             text=data.text,
         )
+        if status is None:
+            return PersonPresence(
+                user_id=user_id, state=data.state, until=data.until, text=data.text
+            )
         change_feed.announce_presence(self.db, organization_id=organization_id, user_id=user_id)
         return PersonPresence.model_validate(status)
 
     async def clear_status(self, organization_id: UUID, user_id: UUID) -> None:
         """End the person's status now. Clearing none is not an error, and tells nobody."""
+        await _limit_status_writes(organization_id, user_id)
         if await user_status_repo.delete(self.db, organization_id=organization_id, user_id=user_id):
             change_feed.announce_presence(self.db, organization_id=organization_id, user_id=user_id)

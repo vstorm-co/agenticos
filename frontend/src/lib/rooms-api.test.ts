@@ -33,11 +33,29 @@ beforeEach(() => {
 });
 
 describe("the rooms API", () => {
-  it("lists the caller's rooms and the open ones in one read", async () => {
+  it("reads only the caller's joined rooms", async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ items: [ROOM], total: 1 });
 
-    await expect(listRooms()).resolves.toEqual({ items: [ROOM], total: 1 });
-    expect(apiClient.get).toHaveBeenCalledWith("/rooms");
+    const signal = new AbortController().signal;
+    await expect(listRooms("org", signal)).resolves.toEqual([ROOM]);
+    expect(apiClient.get).toHaveBeenCalledWith("/rooms?joined=true&skip=0&limit=100", {
+      organizationId: "org",
+      signal,
+    });
+  });
+
+  it("keeps later rooms, removes duplicates and stops if the last page disappears", async () => {
+    const signal = new AbortController().signal;
+    const later = { ...ROOM, id: "r-2" };
+    vi.mocked(apiClient.get)
+      .mockResolvedValueOnce({ items: [ROOM], total: 4 })
+      .mockResolvedValueOnce({ items: [ROOM, later], total: 4 })
+      .mockResolvedValueOnce({ items: [], total: 0 });
+    await expect(listRooms("org", signal)).resolves.toEqual([ROOM, later]);
+    expect(apiClient.get).toHaveBeenLastCalledWith("/rooms?joined=true&skip=3&limit=100", {
+      organizationId: "org",
+      signal,
+    });
   });
 
   it("creates a room with its first members", async () => {

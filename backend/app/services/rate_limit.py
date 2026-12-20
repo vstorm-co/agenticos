@@ -235,6 +235,24 @@ async def consume_floored(*, surface: str, caller: str, limit: Limit) -> Decisio
     return Decision(allowed=False, retry_after_seconds=limit.window_seconds, metered=False)
 
 
+async def require_write_budget(
+    *,
+    surface: str,
+    organization_id: UUID,
+    user_id: UUID,
+    member_limit: Limit,
+    organization_limit: Limit,
+) -> None:
+    """Bound writes that can notify an entire organization, even during a Redis outage."""
+    for name, caller, limit in (
+        (surface, f"{organization_id}:{user_id}", member_limit),
+        (f"{surface}_org", str(organization_id), organization_limit),
+    ):
+        decision = await consume_floored(surface=name, caller=caller, limit=limit)
+        if not decision.allowed:
+            raise RateLimitError(details={"retry_after_seconds": decision.retry_after_seconds})
+
+
 async def exhausted(*, surface: str, caller: str, limit: Limit) -> bool:
     """Whether `caller` has used all of `limit` on `surface`, without counting a hit.
 

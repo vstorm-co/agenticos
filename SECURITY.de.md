@@ -1,4 +1,4 @@
-<!-- source_sha: 581cd696e2bf -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Sicherheit
 
@@ -44,6 +44,7 @@ ausliefern, und ihre Lizenzen in [Lizenzen](docs/licenses.de.md).
 - [ ] Das Nachrichtenlimit pro Gast im Widget und `rate_limit_rpm` jedes Bots prüfen.
       In der Konsole `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` sowie pro Mitglied und
       Minute 20 Datensatzkommentare und 30 Schreibvorgänge im Gedächtnis beachten.
+- [ ] Prüfen Sie `ROOMS_MAX_PER_MEMBER` und `ROOMS_MAX_PER_ORGANIZATION`. Beide Grenzen schließen archivierte Räume ein.
 - [ ] `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` und die Chatlimits prüfen.
       Eine Person darf acht Verbindungen öffnen und in zehn Sekunden zehn
       Nachrichten in Räumen senden. Für eine Organisation gelten 256 Verbindungen

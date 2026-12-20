@@ -1280,7 +1280,7 @@ The board button at the top of the list opens the **Chat board**: one column per
 A room is a conversation people share by membership. **Rooms** sits in the chat list under your agents and lists the rooms you are in. A lock marks a private one.
 
 - **New room** opens one. Give it a name, an optional description, and choose who can find it: **Open** rooms are listed to everyone in the organization, who can join them; **Private** rooms hold only the people you add. You are its owner. All built-in roles except Viewer can create rooms. Custom roles need `rooms:create`.
-- **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it.
+- **Browse rooms** lists the open rooms you are not in, with what each is for and how many people are in it. **Join** puts you in the room and opens it. Use the arrows below the list to see the next ten rooms. The sidebar always lists all the rooms you belong to.
 - A room's menu in the list has **Members**: everybody in it, and **Leave room**. Its owner also adds and removes people there, and changes its name, description and visibility, or archives it, under **Settings**.
 
 Open rooms have unique names in the organization. Private rooms can share a name with any room. When making a private room open, choose a name that no open room uses.

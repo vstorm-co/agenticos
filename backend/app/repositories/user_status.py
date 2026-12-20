@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import delete as sql_delete
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,8 +20,8 @@ async def upsert(
     state: str,
     until: datetime,
     text: str | None,
-) -> UserStatus:
-    """Set the person's status in the organization, replacing the one they had.
+) -> UserStatus | None:
+    """Return the written status, or None when the existing row already matches.
 
     `INSERT ... ON CONFLICT DO UPDATE`, so two first writes racing each other
     update one row rather than one of them failing on the primary key.
@@ -34,11 +34,16 @@ async def upsert(
         .on_conflict_do_update(
             index_elements=[UserStatus.organization_id, UserStatus.user_id],
             set_={"state": state, "until": until, "text": text, "updated_at": func.now()},
+            where=or_(
+                UserStatus.state.is_distinct_from(state),
+                UserStatus.until.is_distinct_from(until),
+                UserStatus.text.is_distinct_from(text),
+            ),
         )
         .returning(UserStatus)
         .execution_options(populate_existing=True)
     )
-    status = result.scalar_one()
+    status = result.scalar_one_or_none()
     await db.flush()
     return status
 

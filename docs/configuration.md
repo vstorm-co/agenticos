@@ -1380,9 +1380,13 @@ Rate limits protect the public run API, widget, hosted pages, socket handshakes 
 
 The chat socket allows eight connections per person and 256 per organization, separately from live updates. Across all rooms and tabs, a person can submit ten messages in ten seconds and an organization can submit 100. At most two writes per person and six per organization can run at once. Redis shares these limits across workers. If Redis is unavailable, each worker enforces them locally.
 
+Setting and clearing a status share a limit of 12 attempts per person and 120 per organization per minute. Saving the same status, end time and note again sends no update. Creating rooms allows ten attempts per person and 100 per organization per hour. These limits use Redis with a local limit per worker during an outage.
+
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, per caller |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Rooms a person can create in one organization. Leaving or transferring ownership does not release a slot. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Rooms the organization can retain, including private and archived rooms. Deleting a room releases its slot in both quotas. |
 | `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reserved for human room messages across the organization. Each post counts its text, client ID and mention names in UTF-8, plus 1 KiB for the post and each mention. A saved retry uses no extra space. The charge remains until the room is deleted. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Every `auth.py` route — login, register, refresh, the reset/magic-link request and verify routes. Counted **per IP and, where the body carries one, per submitted address**. See below |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Per address, and **two separate counters of this size**: one for `widget.js`, one for admission — the widget's `/config` plus either surface's socket handshake. See below |

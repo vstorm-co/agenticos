@@ -22,6 +22,7 @@ from app.core.exceptions import (
     AuthorizationError,
     BadRequestError,
     NotFoundError,
+    RateLimitError,
 )
 from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation
@@ -30,6 +31,7 @@ from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import room_repo
 from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
+from app.services import rate_limit
 from app.services.room import RoomService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -193,6 +195,49 @@ async def test_the_list_holds_my_rooms_and_the_open_ones_i_may_join(db: AsyncSes
         ("Shared", "member"),
     ]
     assert listed.items[1].id == shared.id
+    assert listed.total == 2
+    ctx = org.ctx("grace")
+    later = await service.list_rooms(ctx, skip=1, limit=1)
+    assert later.total == 2 and later.items == [listed.items[1]]
+    end = await service.list_rooms(ctx, skip=2, limit=1)
+    assert end.total == 2 and not end.items
+    mine = await service.list_rooms(ctx, joined=True)
+    assert mine.total == 1 and mine.items == [listed.items[1]]
+    discover = await service.list_rooms(ctx, joined=False)
+    assert discover.total == 1 and discover.items == [listed.items[0]]
+    await service.update(org.ctx("ada"), listed.items[0].id, RoomUpdate(is_archived=True))
+    assert (await service.list_rooms(ctx, joined=False, include_archived=True)).total == 0
+
+
+async def test_archiving_and_leaving_do_not_free_a_creator_slot(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    monkeypatch.setattr(settings, "ROOMS_MAX_PER_MEMBER", 1)
+    private = await service.create(org.ctx("ada"), RoomCreate(name="Private", visibility="private"))
+    await service.leave(org.ctx("ada"), private.id)
+    with pytest.raises(BadRequestError, match="creation limit"):
+        await service.create(org.ctx("ada"), RoomCreate(name="Again"))
+    await service.create(org.ctx("grace"), RoomCreate(name="Other"))
+
+
+async def test_room_creation_is_metered_even_for_invalid_invites(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    org = await _org(db, "ada", "grace")
+    service = RoomService(db)
+    for _ in range(10):
+        with pytest.raises(BadRequestError):
+            await service.create(
+                org.ctx("ada"), RoomCreate(name="Wrong", member_ids=[uuid.uuid4()])
+            )
+    with pytest.raises(RateLimitError) as refused:
+        await service.create(org.ctx("ada"), RoomCreate(name="Again"))
+    assert refused.value.details == {"retry_after_seconds": 3600}
+    await service.create(org.ctx("grace"), RoomCreate(name="Other"))
 
 
 async def test_a_private_room_is_missing_to_whoever_is_not_in_it(db: AsyncSession) -> None:
@@ -593,6 +638,8 @@ async def test_deleting_an_account_steps_its_owner_out_of_every_room(db: AsyncSe
         kept = await db.get(Conversation, room.id)
         assert kept is not None
         assert kept.is_archived
+        await db.refresh(kept)
+        assert kept.room_creator_id is None
         assert await _members(db, room.id) == {}
 
 
@@ -657,6 +704,23 @@ async def _at_once(
             with contextlib.suppress(asyncio.CancelledError):
                 await waiting
         await held.close()
+
+
+async def test_two_creators_cannot_take_the_last_organization_slot(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, _ = await _three_in_a_room(factory)
+    monkeypatch.setattr(settings, "ROOMS_MAX_PER_ORGANIZATION", 2)
+
+    async def create(service: RoomService) -> None:
+        await service.create(org.ctx("grace"), RoomCreate(name="Second", visibility="private"))
+
+    async def refused(service: RoomService) -> None:
+        with pytest.raises(BadRequestError, match="creation limit"):
+            await service.create(org.ctx("linus"), RoomCreate(name="Third"))
+
+    await _at_once(factory, create, refused)
 
 
 async def test_two_rooms_cannot_spend_the_same_remaining_bytes(

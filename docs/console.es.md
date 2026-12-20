@@ -1,5 +1,5 @@
 ---
-source_sha: "3f8b9d6edd77"
+source_sha: "f16e3b927b3d"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1358,7 +1358,7 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 Una sala es una conversación que las personas comparten por pertenencia. **Salas** aparece en la lista de chats bajo tus agentes y muestra las salas en las que estás. Un candado marca una sala privada.
 
 - **Nueva sala** abre una. Dale un nombre, una descripción opcional y elige quién puede encontrarla: las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
-- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre.
+- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La barra lateral siempre muestra todas las salas a las que perteneces.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
 
 Las salas abiertas tienen nombres únicos en la organización. Las salas privadas pueden compartir nombre con otras salas. Para abrir una sala privada, elige un nombre que no use ninguna sala abierta.

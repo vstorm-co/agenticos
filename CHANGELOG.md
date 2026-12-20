@@ -47,6 +47,9 @@ Two things are versioned separately from this file and worth knowing about:
   every five minutes for enabled personal calendars. It only stores the end
   time of the current meeting.
 - Then apply `0500_rooms.py`. Existing conversations stay as chats.
+  Room creation defaults to 50 retained rooms per creator in an organization
+  and 500 per organization, including archives. Adjust `ROOMS_MAX_PER_MEMBER`
+  and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
   Back up before rolling back this migration. Its downgrade deletes all
   rooms, their messages and membership records.
 

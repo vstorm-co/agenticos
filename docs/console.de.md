@@ -1,5 +1,5 @@
 ---
-source_sha: "3f8b9d6edd77"
+source_sha: "f16e3b927b3d"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1390,7 +1390,7 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** steht in der Chatliste unter Ihren Agents und listet die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum.
 
 - **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen, optional eine Beschreibung, und wählen Sie, wer ihn finden kann: **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
-- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn.
+- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. In der Seitenleiste stehen alle Räume, denen Sie angehören.
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
 
 Offene Räume haben innerhalb der Organisation eindeutige Namen. Private Räume können wie andere Räume heißen. Wenn Sie einen privaten Raum öffnen, wählen Sie einen Namen, den noch kein offener Raum verwendet.

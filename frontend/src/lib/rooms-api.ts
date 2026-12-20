@@ -12,9 +12,41 @@ import type { Room, RoomCreate, RoomList, RoomMemberList, RoomUpdate } from "@/t
 
 const room = (roomId: string) => `/rooms/${roomId}`;
 
-/** The rooms the caller is in, and the open ones they may join, by name. */
-export async function listRooms(): Promise<RoomList> {
-  return apiClient.get<RoomList>("/rooms");
+/** Keep every joined room reachable from the sidebar, dashboard and chat header. */
+export async function listRooms(
+  organizationId: string | null,
+  signal: AbortSignal,
+): Promise<Room[]> {
+  const read = (skip: number) =>
+    apiClient.get<RoomList>(`/rooms?joined=true&skip=${skip}&limit=100`, {
+      organizationId,
+      signal,
+    });
+  const first = await read(0);
+  const rooms = new Map(first.items.map((item) => [item.id, item]));
+  // A concurrent join can shift the next page. Bound this refresh by the first
+  // count and let the next invalidation collect any newly added rooms.
+  let skip = first.items.length;
+  while (skip > 0 && skip < first.total) {
+    const next = await read(skip);
+    if (!next.items.length) break;
+    for (const item of next.items) rooms.set(item.id, item);
+    skip += next.items.length;
+  }
+  return [...rooms.values()];
+}
+
+export const ROOM_PAGE_SIZE = 10;
+
+export function listJoinableRooms(
+  organizationId: string | null,
+  page: number,
+  signal: AbortSignal,
+): Promise<RoomList> {
+  return apiClient.get<RoomList>(
+    `/rooms?joined=false&skip=${page * ROOM_PAGE_SIZE}&limit=${ROOM_PAGE_SIZE}`,
+    { organizationId, signal },
+  );
 }
 
 /** Refused with a 409 when another room in the organization has this name. */

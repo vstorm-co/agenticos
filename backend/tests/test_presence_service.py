@@ -7,10 +7,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from app.core.exceptions import RateLimitError
 from app.db.models.user import User
 from app.db.models.user_status import UserStatus
 from app.schemas.presence import StatusUpdate
-from app.services import change_feed, meeting_presence, org_presence
+from app.services import change_feed, meeting_presence, org_presence, rate_limit
 from app.services import presence as presence_module
 from app.services.presence import PresenceService
 
@@ -256,6 +257,35 @@ async def test_an_outsider_s_status_is_never_looked_up(
 
     assert [(person.user_id, person.state) for person in read] == [(anna, "offline")]
     assert asked == [[anna]]
+
+
+async def test_status_changes_and_clears_share_member_and_org_limits(
+    monkeypatch: pytest.MonkeyPatch, mock_db_session: AsyncMock
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    delete = AsyncMock(return_value=False)
+    upsert = AsyncMock(return_value=None)
+    monkeypatch.setattr(presence_module.user_status_repo, "delete", delete)
+    monkeypatch.setattr(presence_module.user_status_repo, "upsert", upsert)
+    announced = _announced(monkeypatch)
+    service = PresenceService(mock_db_session)
+    status = StatusUpdate(state="focus", until=datetime.now(UTC) + timedelta(hours=1))
+    first = uuid4()
+    for _ in range(12):
+        await service.clear_status(ORG, first)
+    with pytest.raises(RateLimitError) as refused:
+        await service.set_status(ORG, first, status)
+    assert refused.value.details == {"retry_after_seconds": 60}
+    for _ in range(108):
+        await service.clear_status(ORG, uuid4())
+    with pytest.raises(RateLimitError):
+        await service.clear_status(ORG, uuid4())
+    assert delete.await_count == 120
+    upsert.assert_not_awaited()
+    await service.set_status(uuid4(), first, status)
+    upsert.assert_awaited_once()
+    assert not announced
 
 
 async def test_setting_a_status_stores_it_answers_it_and_announces_it(

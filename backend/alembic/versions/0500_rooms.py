@@ -87,6 +87,27 @@ def upgrade() -> None:
         "conversations",
         sa.Column("room_post_bytes", sa.BigInteger(), server_default="0", nullable=False),
     )
+    op.add_column(
+        "conversations",
+        sa.Column(
+            "room_creator_id",
+            sa.UUID(),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+    )
+    op.create_index(
+        "conversations_room_creator_user_idx",
+        "conversations",
+        ["room_creator_id"],
+        postgresql_where=sa.text("room_creator_id IS NOT NULL"),
+    )
+    op.create_index(
+        "conversations_room_creator_idx",
+        "conversations",
+        ["organization_id", "room_creator_id"],
+        postgresql_where=sa.text("kind = 'room'"),
+    )
     op.create_index(
         "conversations_room_storage_idx",
         "conversations",
@@ -167,6 +188,9 @@ def downgrade() -> None:
     op.drop_constraint("ck_conversation_kind", "conversations", type_="check")
     op.drop_index("conversations_room_storage_idx", table_name="conversations")
     op.drop_column("conversations", "room_post_bytes")
+    op.drop_index("conversations_room_creator_idx", table_name="conversations")
+    op.drop_index("conversations_room_creator_user_idx", table_name="conversations")
+    op.drop_column("conversations", "room_creator_id")
     op.drop_column("conversations", "visibility")
     op.drop_column("conversations", "description")
     op.drop_column("conversations", "kind")

@@ -80,13 +80,23 @@ async def test_a_viewer_is_refused_a_new_room_and_still_lists_theirs(
     service = _service()
     async for http in _client(OrgRoleName.VIEWER, service, mock_redis):
         refused = await http.post("/rooms", json={"name": "Launch"})
-        listed = await http.get("/rooms", params={"include_archived": "true"})
+        for params in ({"limit": 0}, {"limit": 101}, {"skip": -1}, {"skip": 2**31}):
+            assert (await http.get("/rooms", params=params)).status_code == 422
+        listed = await http.get(
+            "/rooms", params={"include_archived": "true", "joined": "true", "skip": 2, "limit": 3}
+        )
 
     assert refused.status_code == 403
     service.create.assert_not_awaited()
     assert listed.status_code == 200
     assert listed.json()["items"][0]["name"] == "Launch"
-    assert service.list_rooms.await_args.kwargs == {"include_archived": True}
+    service.list_rooms.assert_awaited_once()
+    assert service.list_rooms.await_args.kwargs == {
+        "include_archived": True,
+        "joined": True,
+        "skip": 2,
+        "limit": 3,
+    }
 
 
 async def test_each_room_route_acts_on_the_room_and_person_its_path_names(

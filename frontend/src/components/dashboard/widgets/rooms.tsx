@@ -28,8 +28,6 @@ export function RoomsWidget({ title, hint, seeAll, options }: DashboardWidgetPro
   const t = useTranslations("dashboard.widgets.rooms");
   const tRooms = useTranslations("rooms");
   const { rooms, isLoading, error, refetch } = useRooms();
-  // The list also carries open rooms the reader may join; the card is about
-  // the ones they are in, as the chat sidebar's Rooms section is.
   const mine = rooms
     .filter((room) => room.my_role !== null && !room.is_archived)
     .sort(waiting)

@@ -883,8 +883,8 @@ export const qk = {
   },
   rooms: {
     all: () => ["rooms"] as const,
-    /** The reader's rooms and the open ones they may join, in one organization. */
-    list: (orgId: string | null) => ["rooms", "list", orgId] as const,
+    list: (orgId: string | null) => ["rooms", "joined", orgId] as const,
+    directory: (orgId: string | null, page: number) => ["rooms", "directory", orgId, page] as const,
     members: (roomId: string, orgId: string | null) => ["rooms", "members", roomId, orgId] as const,
   },
   conversationShares: {

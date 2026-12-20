@@ -11,7 +11,9 @@ import {
   createRoom,
   joinRoom,
   leaveRoom,
+  listJoinableRooms,
   listRoomMembers,
+  ROOM_PAGE_SIZE,
   listRooms,
   removeRoomMember,
   updateRoom,
@@ -19,17 +21,36 @@ import {
 import { useOrgStore } from "@/stores/org-store";
 import type { RoomCreate, RoomUpdate } from "@/types/room";
 
-/** The reader's rooms and the open ones they may join, in the active organization. */
+/** The reader's joined rooms in the active organization. */
 export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.list(orgId),
-    queryFn: listRooms,
+    queryFn: ({ signal }) => listRooms(orgId, signal),
     // A former member no longer receives private room events. Refresh stale lists too.
     refetchInterval: 60_000,
     enabled,
   });
-  return { rooms: data?.items ?? [], isLoading, error, refetch };
+  return { rooms: data ?? [], isLoading, error, refetch };
+}
+
+/** Fetch one page on demand. The room event invalidates both lists after a join. */
+export function useRoomDirectory(page: number, enabled: boolean) {
+  const orgId = useOrgStore((state) => state.activeOrgId);
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: qk.rooms.directory(orgId, page),
+    queryFn: ({ signal }) => listJoinableRooms(orgId, page, signal),
+    refetchInterval: 60_000,
+    enabled,
+  });
+  return {
+    rooms: data?.items ?? [],
+    total: data?.total ?? 0,
+    pageSize: ROOM_PAGE_SIZE,
+    isLoading,
+    error,
+    refetch,
+  };
 }
 
 /** Who is in a room. Its dialog mounts only while open, so there is always a room to ask about. */

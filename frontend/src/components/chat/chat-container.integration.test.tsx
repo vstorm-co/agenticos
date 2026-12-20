@@ -3102,7 +3102,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     const read = get.getMockImplementation()!;
     get.mockImplementation((url: string) =>
-      url === "/rooms"
+      url === "/rooms?joined=true&skip=0&limit=100"
         ? Promise.resolve({
             items: [roomFixture({ id: "c-theirs", name: "Launch", member_count: 2 })],
             total: 1,
@@ -3154,7 +3154,7 @@ describe("the chat container - a conversation shared with the reader", () => {
   it("asks for the first message in an empty room, not for a question to an agent", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     useConversationStore.getState().setCurrentMessages([]);
-    mount();
+    const view = mount();
 
     expect(
       await screen.findByText(
@@ -3163,6 +3163,9 @@ describe("the chat container - a conversation shared with the reader", () => {
         SETTLE,
       ),
     ).toBeVisible();
+    // The short-phone home layout puts this prompt behind the room header.
+    expect(view.container.querySelector(".chat-home-column, .chat-empty-state")).toBeNull();
+    expect(view.container.querySelector("[data-transcript]")).toHaveClass("h-full");
   });
 
   it("puts what an agent waits on under its message in a room, then who answered it", async () => {

@@ -39,6 +39,7 @@ the images ship and their licences are [Licences](docs/licenses.md).
 - [ ] Review the widget's messages per visitor and each bot's `rate_limit_rpm`.
       In the console, check `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` and allow for
       20 record comments and 30 memory writes per member per minute.
+- [ ] Review the room quotas `ROOMS_MAX_PER_MEMBER` and `ROOMS_MAX_PER_ORGANIZATION`. Both include archived rooms.
 - [ ] Review `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` and the chat limits.
       Each person can open eight chat sockets and send ten room messages per
       ten seconds. An organization can open 256 sockets and send 100 messages

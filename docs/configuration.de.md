@@ -1,5 +1,5 @@
 ---
-source_sha: "bb8de5998008"
+source_sha: "494d2ea12a5a"
 ---
 
 # Konfiguration { #configuration }
@@ -1491,9 +1491,13 @@ Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Ver
 
 Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
 
+Für das Setzen und Löschen des Status gelten zusammen 12 Versuche pro Person und 120 pro Organisation in einer Minute. Das erneute Speichern desselben Status mit gleicher Endzeit und Notiz löst keine Benachrichtigung aus. Beim Erstellen von Räumen sind pro Stunde zehn Versuche pro Person und 100 pro Organisation erlaubt. Redis setzt diese Grenzen durch, bei einem Ausfall jeder Prozess für sich.
+
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
+| `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
+| `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
 | `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 sowie je 1 KiB pro Nachricht und Erwähnung. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |

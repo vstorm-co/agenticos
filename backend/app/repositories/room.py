@@ -15,10 +15,26 @@ from app.db.models.conversation_last_read import ConversationLastRead
 from app.repositories.conversation_member import is_member
 
 
+async def creation_counts(
+    db: AsyncSession, *, organization_id: UUID, creator_id: UUID
+) -> tuple[int, int]:
+    """Serialize admission through commit. Count all retained rooms, including archives."""
+    await hold_subject(db, LockScope.ROOM_CREATION_PER_ORG, organization_id)
+    row = (
+        await db.execute(
+            select(
+                func.count(), func.count().filter(Conversation.room_creator_id == creator_id)
+            ).where(Conversation.organization_id == organization_id, Conversation.kind == "room")
+        )
+    ).one()
+    return row[0], row[1]
+
+
 async def create(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    creator_id: UUID,
     name: str,
     description: str | None,
     visibility: str,
@@ -27,6 +43,7 @@ async def create(
     room = Conversation(
         organization_id=organization_id,
         kind="room",
+        room_creator_id=creator_id,
         title=name,
         description=description,
         visibility=visibility,
@@ -181,23 +198,36 @@ async def name_taken(
 
 
 async def listing(
-    db: AsyncSession, *, organization_id: UUID, user_id: UUID, include_archived: bool
-) -> list[Conversation]:
-    """The rooms this person is in, and the open ones they may join, by name.
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID,
+    include_archived: bool,
+    joined: bool | None,
+    skip: int,
+    limit: int,
+) -> tuple[list[Conversation], int]:
+    """Count and page only rooms this member may see, in a stable order.
 
-    An archived room is listed only to its members and only when asked for:
-    nobody joins a room that is closed.
+    Archived rooms are visible only to members who explicitly request them.
     """
+    member = is_member(user_id)
     joinable = (Conversation.visibility == "open") & Conversation.is_archived.is_(False)
     query = select(Conversation).where(
         Conversation.organization_id == organization_id,
         Conversation.kind == "room",
-        or_(is_member(user_id), joinable),
     )
+    if joined is None:
+        query = query.where(or_(member, joinable))
+    elif joined:
+        query = query.where(member)
+    else:
+        query = query.where(~member, joinable)
     if not include_archived:
         query = query.where(Conversation.is_archived.is_(False))
-    query = query.order_by(func.lower(Conversation.title), Conversation.id)
-    return list(await db.scalars(query))
+    total = await db.scalar(query.with_only_columns(func.count(), maintain_column_froms=True))
+    page = query.order_by(func.lower(Conversation.title), Conversation.id).offset(skip).limit(limit)
+    return list(await db.scalars(page)), total or 0
 
 
 async def news(

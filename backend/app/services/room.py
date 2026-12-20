@@ -51,7 +51,7 @@ from app.schemas.room import (
     RoomRead,
     RoomUpdate,
 )
-from app.services import chat_room
+from app.services import chat_room, rate_limit
 from app.services.authz import PrincipalService
 
 OWNER = "owner"
@@ -120,11 +120,29 @@ class RoomService:
 
         Raises:
             AlreadyExistsError: Another open room in the organization has this name.
-            BadRequestError: Somebody named is not in the organization.
+            BadRequestError: An invitee is outside the organization or a room quota is full.
+            RateLimitError: Too many attempts by the creator or organization.
         """
         creator = ctx.subject_id
+        await rate_limit.require_write_budget(
+            surface="room_create",
+            organization_id=ctx.organization_id,
+            user_id=creator,
+            member_limit=rate_limit.Limit(attempts=10, window_seconds=3600),
+            organization_limit=rate_limit.Limit(attempts=100, window_seconds=3600),
+        )
         invited = [user_id for user_id in dict.fromkeys(data.member_ids) if user_id != creator]
         await self._require_colleagues(ctx, [creator, *invited], field="member_ids")
+        total, by_creator = await room_repo.creation_counts(
+            self.db, organization_id=ctx.organization_id, creator_id=creator
+        )
+        if (
+            total >= settings.ROOMS_MAX_PER_ORGANIZATION
+            or by_creator >= settings.ROOMS_MAX_PER_MEMBER
+        ):
+            raise BadRequestError(
+                message="Room creation limit reached. Contact your administrator."
+            )
         if data.visibility == "open":
             await self._require_free_name(ctx.organization_id, data.name)
         try:
@@ -132,6 +150,7 @@ class RoomService:
                 room = await room_repo.create(
                     self.db,
                     organization_id=ctx.organization_id,
+                    creator_id=creator,
                     name=data.name,
                     description=data.description,
                     visibility=data.visibility,
@@ -148,16 +167,27 @@ class RoomService:
         self._announce(room)
         return await self._read(ctx, room)
 
-    async def list_rooms(self, ctx: AuthContext, *, include_archived: bool = False) -> RoomList:
+    async def list_rooms(
+        self,
+        ctx: AuthContext,
+        *,
+        include_archived: bool = False,
+        joined: bool | None = None,
+        skip: int = 0,
+        limit: int = 50,
+    ) -> RoomList:
         """The rooms this person is in, and the open ones they may join."""
-        rooms = await room_repo.listing(
+        rooms, total = await room_repo.listing(
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
             include_archived=include_archived,
+            joined=joined,
+            skip=skip,
+            limit=limit,
         )
         items = await self._read_many(ctx, rooms)
-        return RoomList(items=items, total=len(items))
+        return RoomList(items=items, total=total)
 
     async def get(self, ctx: AuthContext, room_id: UUID) -> RoomRead:
         """One room, for a member or, while it is open, for anybody who may join it.

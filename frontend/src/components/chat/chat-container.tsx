@@ -1920,7 +1920,11 @@ function ChatUIContent({
   // than nothing: whichever way they turn out, the composer does not move.
   const homePending = useConsolePresentation().pending;
   const showWorkspaceHome =
-    !compact && messages.length === 0 && voice.call.phase === "idle" && !isLoadingConversation;
+    !compact &&
+    !inRoom &&
+    messages.length === 0 &&
+    voice.call.phase === "idle" &&
+    !isLoadingConversation;
   const showDailyBriefing = showWorkspaceHome && mainChat && !emptyState && !conversationId;
   const composeSuggestion = (text: string) => setIncoming({ id: Date.now(), files: [], text });
   const contentRail = cn(
@@ -2002,7 +2006,11 @@ function ChatUIContent({
               ref={transcriptRef}
               data-transcript
               data-main-transcript={mainChat || undefined}
-              className={cn(contentRail, compact ? "py-3 text-sm" : "py-4 sm:py-6")}
+              className={cn(
+                contentRail,
+                compact ? "py-3 text-sm" : "py-4 sm:py-6",
+                inRoom && !messages.length && !isLoadingConversation && "h-full",
+              )}
             >
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
@@ -2017,10 +2025,15 @@ function ChatUIContent({
               {isLoadingConversation ? (
                 <ConversationSkeleton />
               ) : messages.length === 0 && voice.call.phase === "idle" ? (
-                <div className={cn("flex h-full items-center", !emptyState && "chat-empty-state")}>
+                <div
+                  className={cn(
+                    "flex h-full items-center",
+                    !inRoom && !emptyState && "chat-empty-state",
+                  )}
+                >
                   {/* A room is people's: no greeting from an agent, and nothing to ask one. */}
                   {inRoom ? (
-                    <p className="text-muted-foreground mx-auto text-center text-sm">
+                    <p className="text-muted-foreground mx-auto px-4 text-center text-sm text-balance">
                       {t("roomEmpty")}
                     </p>
                   ) : emptyState ? (

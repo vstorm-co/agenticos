@@ -32,9 +32,14 @@ async def list_rooms(
     service: RoomSvc,
     ctx: Auth,
     include_archived: bool = Query(False, description="Also the archived rooms you are in"),
+    joined: bool | None = Query(None, description="True for my rooms, false for rooms I can join"),
+    skip: int = Query(0, ge=0, le=2_147_483_647),
+    limit: int = Query(50, ge=1, le=100),
 ) -> Any:
     """The rooms you are in, and the open rooms you may join, by name."""
-    return await service.list_rooms(ctx, include_archived=include_archived)
+    return await service.list_rooms(
+        ctx, include_archived=include_archived, joined=joined, skip=skip, limit=limit
+    )
 
 
 @router.post(

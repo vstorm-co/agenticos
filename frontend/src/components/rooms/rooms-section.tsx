@@ -7,7 +7,7 @@ import { ChevronDown, Compass, Plus } from "lucide-react";
 import { BrowseRoomsDialog } from "./browse-rooms-dialog";
 import { CreateRoomDialog } from "./create-room-dialog";
 import { RoomRow } from "./room-row";
-import { useRooms } from "@/hooks/use-rooms";
+import { useRoomDirectory, useRooms } from "@/hooks/use-rooms";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useChatBandsStore } from "@/stores/chat-sidebar-store";
@@ -36,7 +36,7 @@ export function RoomsSection({
 }) {
   const t = useTranslations("rooms");
   const { can } = usePermissions();
-  const { rooms, error, refetch } = useRooms();
+  const { rooms, error, isLoading, refetch } = useRooms();
   const common = useTranslations("common");
   const folded = useChatBandsStore((state) => state.folded.includes(ROOMS_BAND));
   const toggle = useChatBandsStore((state) => state.toggle);
@@ -44,9 +44,11 @@ export function RoomsSection({
   const [browsing, setBrowsing] = useState(false);
 
   const mine = rooms.filter((room) => room.my_role !== null && !room.is_archived);
-  const joinable = rooms.filter((room) => room.my_role === null);
   const mayCreate = can(Perm.roomsCreate);
-  if (mine.length === 0 && joinable.length === 0 && !mayCreate && !error) return null;
+  const [page, setPage] = useState(0);
+  const emptyViewer = !mayCreate && !mine.length && !error;
+  const directory = useRoomDirectory(page, browsing || (emptyViewer && !isLoading));
+  if (emptyViewer && !browsing && !directory.error && !directory.total) return null;
 
   return (
     <section aria-labelledby="rooms-heading" className="pb-2">
@@ -119,8 +121,13 @@ export function RoomsSection({
       </div>
       <BrowseRoomsDialog
         open={browsing}
-        onOpenChange={setBrowsing}
-        rooms={joinable}
+        onOpenChange={(open) => {
+          setBrowsing(open);
+          setPage(0);
+        }}
+        directory={directory}
+        page={page}
+        onPage={setPage}
         onJoined={onOpenRoom}
       />
       {mayCreate && (

@@ -47,7 +47,16 @@ beforeEach(() => {
   useOrgStore.setState({ activeOrgId: "o-1" });
   useAuthStore.setState({ user: { id: ME } as never });
   vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) => {
-    if (endpoint === "/rooms") return { items: rooms, total: rooms.length };
+    if (endpoint.startsWith("/rooms?")) {
+      const params = new URLSearchParams(endpoint.split("?")[1]);
+      const joined = params.get("joined") === "true";
+      const listed = rooms.filter((item) => (item.my_role !== null) === joined);
+      const skip = Number(params.get("skip"));
+      return {
+        items: listed.slice(skip, skip + Number(params.get("limit"))),
+        total: listed.length,
+      };
+    }
     if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
     throw new Error(`unexpected GET ${endpoint}`);
   });
@@ -138,8 +147,46 @@ describe("the rooms section", () => {
     rooms = [];
     renderSection();
 
-    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/rooms"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/rooms?joined=false&skip=0&limit=10",
+        expect.objectContaining({ organizationId: "o-1" }),
+      ),
+    );
     expect(screen.queryByRole("region", { name: "Rooms" })).toBeNull();
+  });
+
+  it("fetches open rooms on demand and keeps a later page reachable after a failure", async () => {
+    rooms.push(
+      ...Array.from({ length: 10 }, (_, index) =>
+        room({ id: String(index), name: "Team " + index, my_role: null }),
+      ),
+    );
+    const open = renderSection();
+    await screen.findByText("Launch");
+    expect(apiClient.get).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Browse rooms" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await dialog.findByText("Lunch");
+    expect(dialog.queryByText("Team 9")).toBeNull();
+    vi.mocked(apiClient.get).mockRejectedValueOnce(new Error("offline"));
+    await userEvent.click(dialog.getByRole("button", { name: "Next page" }));
+    await userEvent.click(await dialog.findByRole("button", { name: /Retry/ }));
+    expect(await dialog.findByText("Team 9")).toBeVisible();
+    expect(dialog.queryByText("Lunch")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Previous page" }));
+    await dialog.findByText("Lunch");
+    await userEvent.click(dialog.getByRole("button", { name: "Next page" }));
+    await userEvent.click(await dialog.findByRole("button", { name: "Join Team 9" }));
+    await waitFor(() => expect(open).toHaveBeenCalledWith("9"));
+  });
+
+  it("a viewer without a joined room can still discover their first one", async () => {
+    mayCreate = false;
+    rooms = [room({ id: "open", name: "Studio", my_role: null })];
+    renderSection();
+    await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
+    expect(await screen.findByRole("button", { name: "Join Studio" })).toBeVisible();
   });
 
   it("finds an open room, joins it and opens it", async () => {
@@ -148,12 +195,12 @@ describe("the rooms section", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
     const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
-    expect(within(dialog).getByText("Where we eat")).toBeVisible();
+    expect(await within(dialog).findByText("Where we eat")).toBeVisible();
     expect(within(dialog).getByText("7 people")).toBeVisible();
     // Only the rooms I am not in are offered.
     expect(within(dialog).queryByText("Launch")).toBeNull();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Join Lunch" }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Join Lunch" }));
 
     expect(apiClient.post).toHaveBeenCalledWith("/rooms/r-lunch/join");
     await waitFor(() => expect(onOpenRoom).toHaveBeenCalledWith("r-lunch"));
@@ -166,7 +213,7 @@ describe("the rooms section", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
     const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Join Lunch" }));
+    await userEvent.click(await within(dialog).findByRole("button", { name: "Join Lunch" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(dialog).toBeVisible();
@@ -179,7 +226,7 @@ describe("the rooms section", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Browse rooms" }));
     const dialog = await screen.findByRole("dialog", { name: "Browse rooms" });
-    expect(within(dialog).getByText("No open rooms to join")).toBeVisible();
+    expect(await within(dialog).findByText("No open rooms to join")).toBeVisible();
   });
 
   it("creates a private room with the people chosen and opens it", async () => {

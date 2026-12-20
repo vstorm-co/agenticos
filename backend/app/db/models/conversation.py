@@ -50,6 +50,17 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
     __table_args__ = (
         Index(
+            "conversations_room_creator_user_idx",
+            "room_creator_id",
+            postgresql_where=text("room_creator_id IS NOT NULL"),
+        ),
+        Index(
+            "conversations_room_creator_idx",
+            "organization_id",
+            "room_creator_id",
+            postgresql_where=text("kind = 'room'"),
+        ),
+        Index(
             "conversations_room_storage_idx",
             "organization_id",
             postgresql_where=text("room_post_bytes > 0"),
@@ -149,6 +160,10 @@ class Conversation(Base, TimestampMixin):
         index=True,
     )
     """The answer of the source conversation the fork's copied history ends with."""
+    room_creator_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    """Quota attribution only. Leaving or transferring ownership does not release a slot."""
     room_post_bytes: Mapped[int] = mapped_column(
         BigInteger, default=0, server_default="0", nullable=False
     )

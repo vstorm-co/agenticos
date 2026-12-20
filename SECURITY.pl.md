@@ -1,4 +1,4 @@
-<!-- source_sha: 581cd696e2bf -->
+<!-- source_sha: 05c8f5741f87 -->
 
 # Bezpieczeństwo
 
@@ -41,6 +41,7 @@ obrazy, i ich licencje — [Licencje](docs/licenses.pl.md).
 - [ ] Sprawdź limit wiadomości na gościa w widżecie i `rate_limit_rpm` każdego bota.
       W konsoli sprawdź `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` i uwzględnij limit
       20 komentarzy do rekordów oraz 30 zapisów w pamięci na osobę na minutę.
+- [ ] Sprawdź limity `ROOMS_MAX_PER_MEMBER` i `ROOMS_MAX_PER_ORGANIZATION`. Oba obejmują zarchiwizowane pokoje.
 - [ ] Sprawdź `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` i limity czatu.
       Jedna osoba może otworzyć osiem połączeń i wysłać dziesięć wiadomości
       w pokojach w ciągu dziesięciu sekund. Dla organizacji limity wynoszą
