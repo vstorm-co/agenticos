@@ -1001,6 +1001,7 @@ include = [
     "app/services/portals/outlook_calendar.py",
     "app/services/portals/registry.py",
     "app/services/mcp_connection.py",
+    "app/services/mcp_identity.py",
     "app/services/mirage_mounts.py",
     # Which providers can draw an image, derived from the SDK. What it decides is
     # what the Builder offers, and a probe that quietly starts answering "no"
@@ -1138,6 +1139,7 @@ include = [
     "app/repositories/ingestion_spend.py",
     "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
+    "app/repositories/mcp_identity.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
@@ -2209,6 +2211,7 @@ include = [
     "app/services/portals/outlook_calendar.py",
     "app/services/portals/registry.py",
     "app/services/mcp_connection.py",
+    "app/services/mcp_identity.py",
     "app/services/mirage_mounts.py",
     # Which providers can draw an image, derived from the SDK. What it decides is
     # what the Builder offers, and a probe that quietly starts answering "no"
@@ -2346,6 +2349,7 @@ include = [
     "app/repositories/ingestion_spend.py",
     "app/repositories/rag_model_call.py",
     "app/repositories/mcp_connection.py",
+    "app/repositories/mcp_identity.py",
     "app/repositories/mcp_server_check.py",
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",

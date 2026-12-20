@@ -135,6 +135,7 @@ from app.schemas.resource_grant import AudienceChoice
 from app.schemas.resource_usage import AgentUsage
 from app.services import mcp_policy, portal_catalog, portals
 from app.services.access import MCP_CONNECTION, accessible_ids, resolve_access
+from app.services.mcp_identity import McpIdentityDispatch, McpIdentitySubject, supported_endpoint
 from app.services.authz import PrincipalService
 from app.services.impersonation import refuse_binding_while_impersonating
 from app.services.integrations import IntegrationSetup, slack_oauth
@@ -4040,16 +4041,31 @@ class McpConnectionService:
         update_data: dict[str, Any] = writable(
             data, over=McpConnection, exclude={"clear_allowed_tools"}
         )
+        # Consent covers the exact configured URL. A replacement requires a
+        # fresh explicit opt-in even if the original recipient was opted in.
+        url = db_connection.url
+        if "url" in update_data:
+            url = update_data["url"] = await _checked_url(update_data["url"])
+            _refuse_token_left_behind(db_connection, update_data)
+        moved = url != db_connection.url
+        if moved and db_connection.send_identity and "send_identity" not in update_data:
+            update_data["send_identity"] = False
+        if data.send_identity is True:
+            refuse_binding_while_impersonating("Sharing member identity with an MCP server")
+            if not supported_endpoint(url):
+                raise BadRequestError(
+                    message="Member identity requires an HTTPS Streamable HTTP MCP endpoint",
+                    details={"field": "send_identity"},
+                )
+        if not moved and update_data.get("send_identity") == db_connection.send_identity:
+            update_data.pop("send_identity", None)
+
         # What the caller changed, snapshotted before the staleness resets below
         # add their own keys - those are bookkeeping, not an edit the audit should
         # report (#1521).
         edited_fields = set(update_data)
         if data.clear_allowed_tools:
             edited_fields.add("allowed_tools")
-
-        if "url" in update_data:
-            update_data["url"] = await _checked_url(update_data["url"])
-            _refuse_token_left_behind(db_connection, update_data)
 
         if "label" in update_data:
             update_data["label"] = _stored_label(update_data["label"])
@@ -4089,7 +4105,6 @@ class McpConnectionService:
         # org connection's GitHub token must not follow a repointed URL to a
         # host another `mcp:manage` holder chose. The mirrored scopes go with
         # the token they described; the organization re-authorizes instead.
-        moved = "url" in update_data and update_data["url"] != db_connection.url
         if moved or "auth_token" in update_data:
             update_data["authorization_generation"] = uuid4()
             update_data.setdefault("last_tools", None)
@@ -4127,6 +4142,7 @@ class McpConnectionService:
             details={
                 "fields": sorted(edited_fields),
                 **(_trust_details(connection) if "trust_read_only_hints" in edited_fields else {}),
+                **({"send_identity": connection.send_identity} if "send_identity" in edited_fields else {}),
             },
         )
         return connection
@@ -4634,6 +4650,8 @@ async def build_toolsets_for_agent(
     recheck_sources: bool = False,
     agent_id: UUID | None = None,
     allow_mcp_apps: bool = False,
+    identity_subject: McpIdentitySubject | None = None,
+    identity_agent_name: str | None = None,
     with_the_person: bool = False,
     read_alone: bool = True,
     quotes_others: bool = False,
@@ -4787,6 +4805,14 @@ async def build_toolsets_for_agent(
                 spec = _held(
                     _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps), quotes_others
                 )
+                test = found.get(spec.source_connection_id) if spec.source_connection_id else None
+                if test is not None and agent_id is not None and identity_agent_name is not None:
+                    spec = replace(
+                        spec,
+                        identity=McpIdentityDispatch.bind(
+                            test, identity_subject, agent_id=agent_id, agent_name=identity_agent_name,
+                        ),
+                    )
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
             continue
@@ -4837,6 +4863,9 @@ async def build_toolsets_for_agent(
             tool_ui_visibility=ref.tool_ui_visibility,
             include_instructions=connection.include_instructions,
             mcp_apps=allow_mcp_apps and connection.mcp_apps,
+            identity=McpIdentityDispatch.bind(
+                connection, identity_subject, agent_id=agent_id, agent_name=identity_agent_name,
+            ) if agent_id is not None and identity_agent_name is not None else None,
             # Its label, where it has one: an organization holding two accounts on a
             # service names the second (#2125), and an approval should say which.
             account=connection.label,

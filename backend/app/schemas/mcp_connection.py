@@ -168,6 +168,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
     is_enabled: bool
     include_instructions: bool = False
     mcp_apps: bool = False
+    send_identity: bool = False
     mcp_app_domains: list[str] = Field(default_factory=list)
     # "bearer" or "oauth".
     auth_type: str
@@ -227,6 +228,7 @@ class McpConnectionRead(TimestampSchema, BaseSchema):
             is_enabled=connection.is_enabled,
             include_instructions=connection.include_instructions,
             mcp_apps=connection.mcp_apps,
+            send_identity=bool(connection.send_identity),
             mcp_app_domains=connection.mcp_app_domains,
             auth_type=connection.auth_type,
             oauth_authorized=oauth_authorized,
@@ -366,6 +368,10 @@ class OrgMcpConnectionUpdate(BaseSchema):
             "in web chat, and let it call the server's tools through the console. Off "
             "by default: the page is the server operator's code."
         ),
+    )
+    send_identity: bool | None = Field(
+        default=None,
+        description="Send a signed member assertion to this HTTPS Streamable HTTP server.",
     )
     label: str | None = Field(
         default=None,
