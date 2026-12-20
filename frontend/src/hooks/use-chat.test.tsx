@@ -9557,6 +9557,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     );
 
     const sentFrame = roomFrames()[0]!;
+    expect(result.current.sentTurnId).toBeNull();
     expect(sentFrame).toEqual({
       type: "room_message",
       conversation_id: "r-1",
@@ -9582,6 +9583,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     const { result } = room();
     act(() => result.current.sendMessage("Friday?"));
     const clientMessageId = roomFrames()[0]!.client_message_id;
+    expect(result.current.sentTurnId).toBe(clientMessageId);
 
     receive("room_message", {
       conversation_id: "r-1",
@@ -9701,6 +9703,7 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(roomFrames()).toEqual([
       expect.objectContaining({ type: "room_message", message: "Meanwhile: lunch?" }),
     ]);
+    expect(result.current.sentTurnId).toBe(roomFrames()[0]!.client_message_id);
     expect(result.current.queuedMessages).toEqual([]);
   });
 
@@ -9755,6 +9758,7 @@ describe("useChat - people writing in a room (#3902)", () => {
       receive("text_delta", { index: 0, content: "Monday is free." });
 
       expect(roomFrames()).toEqual([]);
+      expect(result.current.sentTurnId).toBeNull();
       expect(turnFrame("And Monday?")).toMatchObject({ agent_id: "agent-scout", reply_to: "m-9" });
       const [question, answer] = useChatStore.getState().messages;
       expect(question).toMatchObject({ role: "user", replyTo: { messageId: "m-9" } });
@@ -9775,6 +9779,7 @@ describe("useChat - people writing in a room (#3902)", () => {
         ),
       );
 
+      expect(result.current.sentTurnId).toBeNull();
       expect(roomFrames()).toEqual([
         expect.objectContaining({ message: "Works for me", reply_to: "m-3" }),
       ]);

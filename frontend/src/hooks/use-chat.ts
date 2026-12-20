@@ -3032,6 +3032,9 @@ export function useChat(options: UseChatOptions = {}) {
         (retryingRef.current || messageQueueRef.current.some((entry) => entry.retryOf === retryOf))
       )
         return;
+      // A thread follows its own replies. Preserve the reader's place in
+      // the main room when sending from the side panel.
+      const followMain = !inRoomRef.current || !(thread || chatApi.getState().replyTo);
       // People talking in a room do not wait for an agent answering there.
       if (
         inRoomRef.current &&
@@ -3039,7 +3042,8 @@ export function useChat(options: UseChatOptions = {}) {
         askedAgent(mentions, thread) === undefined &&
         isConnected
       ) {
-        sendInRoom(content, mentions, thread);
+        const sentId = sendInRoom(content, mentions, thread);
+        if (followMain) setSentTurnId(sentId);
         return;
       }
       const paused = messageQueueRef.current.some((message) => message.paused);
@@ -3077,9 +3081,10 @@ export function useChat(options: UseChatOptions = {}) {
         ]);
         return;
       }
-      setSentTurnId(doSend(content, fileIds, files, mentions, undefined, retryOf, thread));
+      const sentId = doSend(content, fileIds, files, mentions, undefined, retryOf, thread);
+      if (followMain) setSentTurnId(sentId);
     },
-    [isConnected, doSend, sendInRoom, setQueue, selectionApi],
+    [isConnected, doSend, sendInRoom, setQueue, selectionApi, chatApi],
   );
 
   /**
