@@ -13,6 +13,7 @@ from app.repositories import artifact_repo, member_repo
 from app.repositories import artifact_workspace as repo
 from app.schemas.artifact import ArtifactDetail
 from app.schemas.artifact_workspace import (
+    AppFileRead,
     ChangeRead,
     DraftCreate,
     DraftRead,
@@ -22,6 +23,7 @@ from app.schemas.artifact_workspace import (
     RevisionRef,
     WorkspaceRead,
 )
+from app.services import artifact_files
 from app.services.artifact import ArtifactService, version_source_text
 from app.services.authz import PrincipalService
 
@@ -97,6 +99,20 @@ class ArtifactWorkspace:
             if not await artifact_repo.lock(self.db, artifact_id):
                 raise NotFoundError(message="App not found", details={})
         return await self.apps.get(ctx, artifact_id, perm=Perm.ARTIFACTS_EDIT)
+
+    async def add_file(
+        self, ctx: AuthContext, artifact_id: UUID, name: str, data: bytes
+    ) -> AppFileRead:
+        await self.editable(ctx, artifact_id)
+        mime, cover = await artifact_files.prepare(name, data)
+        app = await self.editable(ctx, artifact_id, lock=True)
+        return await artifact_files.store(self.db, app, name, data, mime, cover)
+
+    async def file(
+        self, ctx: AuthContext, artifact_id: UUID, file_id: UUID, *, cover: bool
+    ) -> tuple[str, bytes]:
+        app = await self.editable(ctx, artifact_id)
+        return await artifact_files.read(self.db, app, file_id, cover=cover)
 
     async def create(self, ctx: AuthContext, data: DraftCreate) -> ArtifactDetail:
         user = editor_id(ctx)

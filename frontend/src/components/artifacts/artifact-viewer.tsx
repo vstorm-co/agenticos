@@ -283,13 +283,7 @@ export function ArtifactViewer({
       <AppWorkspace
         key={[viewerOrg, viewerSession, artifact.id].join(":")}
         app={artifact}
-        showDiscussion={review}
-        onClose={() => {
-          setEditing(false);
-          setReview(false);
-          setVersionId(null);
-          setQuote("");
-        }}
+        showDiscussion={!!commentLink || !!quote}
         onPublished={() => {
           setEditing(false);
           setReview(false);

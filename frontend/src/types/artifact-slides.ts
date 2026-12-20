@@ -1,3 +1,4 @@
+import { appFile } from "./app-file";
 import { z } from "zod";
 import { tableReferenceSource } from "@/lib/app-table-reference";
 
@@ -31,6 +32,7 @@ const point = z.strictObject({
 
 const item = z
   .discriminatedUnion("kind", [
+    z.strictObject({ ...box, kind: z.literal("file"), file: appFile }),
     z.strictObject({
       ...box,
       kind: z.literal("text"),

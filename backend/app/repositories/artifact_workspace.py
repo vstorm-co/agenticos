@@ -3,12 +3,17 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.artifact import Artifact
-from app.db.models.artifact_workspace import ArtifactComment, ArtifactPresence, ArtifactRevision
+from app.db.models.artifact_workspace import (
+    ArtifactComment,
+    ArtifactFile,
+    ArtifactPresence,
+    ArtifactRevision,
+)
 from app.db.models.user import User
 from app.schemas.artifact_workspace import Collaborator
 
@@ -181,3 +186,28 @@ async def add_comment(db: AsyncSession, item: ArtifactComment) -> None:
     db.add(item)
     await db.flush()
     await db.refresh(item)
+
+
+async def file_usage(db: AsyncSession, app: Artifact) -> int:
+    """The caller holds the App lock while admitting a new file."""
+    total = await db.scalar(
+        select(
+            func.sum(
+                func.octet_length(ArtifactFile.data)
+                + func.coalesce(func.octet_length(ArtifactFile.cover), 0)
+            )
+        ).where(
+            ArtifactFile.organization_id == app.organization_id,
+            ArtifactFile.artifact_id == app.id,
+        )
+    )
+    return int(total or 0)
+
+
+async def add_file(db: AsyncSession, file: ArtifactFile) -> None:
+    db.add(file)
+    await db.flush()
+
+
+async def get_file(db: AsyncSession, app: Artifact, file_id: UUID) -> ArtifactFile | None:
+    return await db.get(ArtifactFile, (app.organization_id, app.id, file_id))

@@ -157,6 +157,34 @@ export function useAppWorkspace(id: string, onPublished: () => void) {
     dirty,
     discard: () => setText(draft?.content ?? ""),
   });
+  // An anchored comment or a decision has to refer to the revision the person
+  // actually saw. A write in flight, a remote merge or further typing can change it.
+  const waiting = useRef(new Set<(next: Draft | null) => void>());
+  function savedRevision(): Promise<Draft | null> {
+    if (!draft || failure || draft.outdated || offline) return Promise.resolve(null);
+    if (!dirty && !working) return Promise.resolve(draft);
+    return new Promise((resolve) => {
+      waiting.current.add((next) =>
+        resolve(
+          next?.content === text && next.base_version_id === draft?.base_version_id ? next : null,
+        ),
+      );
+    });
+  }
+  useEffect(() => {
+    const requests = waiting.current;
+    return () => {
+      for (const resolve of requests) resolve(null);
+      requests.clear();
+    };
+  }, [id, org, generation]);
+  useEffect(() => {
+    const failed = !draft || failure || draft.outdated || offline;
+    if (!failed && (working || dirty)) return;
+    for (const resolve of waiting.current) resolve(failed ? null : draft);
+    waiting.current.clear();
+  }, [draft, dirty, working, offline, failure]);
+
   async function publish(rendered?: string) {
     if (!draft || dirty || saving.current || failure || draft.outdated) return;
     saving.current = true;
@@ -191,6 +219,7 @@ export function useAppWorkspace(id: string, onPublished: () => void) {
     refresh: () => setRefreshIndex((n) => n + 1),
     setText,
     publish,
+    savedRevision,
     cursorRef,
     retry: () => setFailure(null),
   };

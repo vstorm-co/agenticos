@@ -1,5 +1,5 @@
 ---
-source_sha: "1710c8cefe57"
+source_sha: "544526263bcf"
 ---
 
 # Aplicaciones { #artifacts }
@@ -23,7 +23,7 @@ También puedes partir de contenido existente.
   independiente a partir del código fuente de la versión publicada que puedes
   leer. Los comentarios, los grants, las consultas de datos en vivo y las
   acciones se quedan en la aplicación original.
-- En el chat, ajusta un reparto o elige una oferta y pulsa **Save to Apps**.
+- En el chat, ajusta un reparto o elige una oferta y pulsa **… → Save to Apps**.
   Se guarda tu elección en un borrador privado en Markdown. Mover el control
   deslizante o elegir una oferta no envía tu decisión al agent.
 
@@ -78,17 +78,26 @@ de `agenticos-slides` y conserve el reproductor. Las demás páginas HTML,
 incluidas las presentaciones personalizadas para el navegador, no admiten
 la exportación a PPTX.
 
-En el editor visual de una página **HTML**, elige un encabezado, un
-párrafo o una celda de tabla de la lista. La vista previa muestra un
-contorno alrededor del elemento seleccionado. Puedes cambiar el texto,
-el color y el tamaño de la letra. La lista solo incluye elementos con
-etiqueta de cierre y sin etiquetas anidadas. Elige **Source** para
-modificar la estructura, las hojas de estilo o los scripts.
+En el editor de **HTML**, haz clic en el texto de la vista previa o selecciónalo en
+la lista. Puedes cambiar el texto, el color y el tamaño de letra sin reconstruir la
+página. Elige la diapositiva por número si el HTML usa `data-slide` o la clase
+`slide`. El agente elige los componentes y el diseño. Abre **Source** para cambiar
+etiquetas anidadas, estilos o scripts. La vista previa del borrador bloquea los
+scripts de la aplicación y las solicitudes externas. Prueba las interacciones en una
+versión privada publicada. La conversión de DOCX y PPTX requiere `artifacts:view`.
 
-La vista previa del borrador HTML bloquea los scripts y las solicitudes de
-red. Comprueba los elementos interactivos en una versión publicada privada
-antes de compartirla. Para importar o exportar archivos DOCX y PPTX necesitas
-`artifacts:view`.
+En documentos, diapositivas o páginas HTML, elige **Insert file** (clip). Selecciona
+un archivo o arrástralo al cuadro de diálogo. Puedes cambiar entre **Preview**,
+**File card** y **Link** en cualquier momento. Ajusta el ancho en un documento o
+página. En una diapositiva también puedes mover el objeto y ajustar su altura. Los
+PDF muestran la primera página y un enlace al original.
+
+Se admiten PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus y WAV. La
+reproducción depende del navegador. El límite es de 100 MiB por archivo o el de la
+instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas. Las
+versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
+libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX
+y PPTX incluyen el nombre del archivo como título.
 
 ### Valores de tablas en un borrador { #table-values-in-a-draft }
 
@@ -130,10 +139,13 @@ a la conversación.
 
 | Acceso | Qué permite |
 |---|---|
-| **Can view** | Abrir la página publicada sin comentarios. |
-| **View with comments** | Leer también la conversación de la versión que se te muestra. |
-| **Comment** | Iniciar un hilo, responder, mencionar a alguien o sugerir cambios en el texto seleccionado. |
-| **Can edit** | Además, ver el borrador, revisar sugerencias y publicar. Los [editores de datos](#data-editors) también tienen estos derechos. |
+| **View** | Abrir la página publicada sin comentarios. |
+| **Comment** | También leer hilos, iniciarlos, responder, mencionar a alguien y sugerir cambios. |
+| **Edit** | También editar borradores, revisar sugerencias y publicar. |
+
+El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
+Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de
+retorno vuelve a la lista o al chat de origen.
 
 Los comentarios permanecen en la versión publicada a la que corresponden.
 Las notas de **Editors only** se conservan en la copia de trabajo tras la
@@ -506,13 +518,9 @@ consentido.
 
 #### Editores de datos { #data-editors }
 
-El diálogo de compartir tiene un nivel de grant por encima de `edit`: **Can edit, including
-data** (`edit_data`), solo para páginas. Es un consentimiento permanente a las
-republicaciones de esa persona, incluido un cambio de query. Solo el propietario, o un Owner o
-Admin, como ellos mismos, lo concede, tras una ventana: «Alex can change the data everyone sees
-on this page, including new tables and columns, without asking you. This also covers their API
-runs.» Para un grupo, la ventana dice «Anyone in Sales, now or later, can change ...».
-El grant se audita con el texto confirmado.
+El menú ofrece View, Comment y Edit. Las concesiones `edit_data` existentes siguen
+permitiendo a personas y grupos modificar consultas al volver a publicar. Elegir Edit
+no concede ese consentimiento adicional.
 
 Una republicación de alguien con `edit_data` se consiente automáticamente, registrada como
 hecha mediante su grant. Aun así tiene que leer cada tabla que alcanza la query, y el

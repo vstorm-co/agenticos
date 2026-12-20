@@ -95,6 +95,20 @@
     "exportDocx": "Baixar DOCX",
     "conversion": "O DOCX preserva o texto e as tabelas. O layout e a mídia podem mudar. As visualizações são exportadas como legendas."
   },
+  "appFiles": {
+    "single": "Insira um arquivo por vez.",
+    "insert": "Inserir arquivo",
+    "pick": "Escolha ou solte um arquivo aqui",
+    "unsupported": "Esse formato não é compatível.",
+    "tooLarge": "Escolha um arquivo não vazio de até 100 MB.",
+    "processing": "Processando arquivo…",
+    "failed": "Não foi possível abrir o arquivo. Verifique o formato e o tamanho e tente novamente.",
+    "display": "Mostrar como",
+    "embed": "Prévia",
+    "card": "Cartão de arquivo",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Usar como modelo",
     "copyFailed": "Não foi possível criar uma cópia privada.",
@@ -142,7 +156,6 @@
     "report": "Slides importados — {count}. Objetos ignorados — {skipped}."
   },
   "chatChoices": {
-    "private": "Rascunho privado",
     "open": "Abrir rascunho",
     "save": "Salvar em Apps",
     "storage": "Não foi possível salvar sua escolha neste dispositivo.",
@@ -11253,6 +11266,8 @@
     "customKind": "Personalizado"
   },
   "sharing": {
+    "appView": "Ver",
+    "appEdit": "Editar",
     "appReadComments": "Ver com comentários",
     "appComment": "Comentar",
     "access": "Acesso",
@@ -11268,10 +11283,6 @@
     "failedShare": "Falha ao compartilhar",
     "levelEdit": "Pode editar",
     "levelEditData": "Pode editar, incluindo os dados",
-    "editDataConfirmTitle": "Permitir que alterem os dados da página?",
-    "editDataConfirmPerson": "{name} pode alterar os dados que todos veem nesta página, incluindo novas tabelas e colunas, sem perguntar a você. Isso também vale para as execuções de API dela.",
-    "editDataConfirmGroup": "Qualquer pessoa em {name}, agora ou no futuro, pode alterar os dados que todos veem nesta página, incluindo novas tabelas e colunas, sem perguntar a você. Isso também vale para as execuções de API delas.",
-    "editDataConfirmAction": "Conceder acesso",
     "levelRead": "Pode visualizar",
     "levelReadConfiguration": "Pode ver a configuração",
     "levelReadConfigurationOnly": "Pode apenas ver a configuração",

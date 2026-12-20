@@ -5,6 +5,7 @@ import { useLayoutEffect, type ComponentProps, type PropsWithChildren } from "re
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import * as office from "@/lib/artifact-slides-api";
 import { apiClient } from "@/lib/api-client";
 import type { ArtifactVersion } from "@/types/artifact";
 import type { Draft } from "@/hooks/use-app-workspace";
@@ -27,6 +28,8 @@ vi.mock("./document-editor", () => ({
   DocumentEditor: function Document({
     insertField,
     onCursor,
+    threads,
+    onOpenThread,
   }: ComponentProps<typeof DocumentEditor>) {
     useLayoutEffect(() => {
       if (insertField) insertField.current = inserted;
@@ -34,12 +37,22 @@ vi.mock("./document-editor", () => ({
         if (insertField) insertField.current = null;
       };
     }, [insertField]);
-    return <button onClick={() => onCursor?.(3)}>Place caret</button>;
+    return (
+      <>
+        <button onClick={() => onCursor?.(3)}>Place caret</button>
+        {threads?.map((thread) => (
+          <button key={thread.id} onClick={() => onOpenThread?.(thread.id)}>
+            Open note
+          </button>
+        ))}
+      </>
+    );
   },
 }));
 vi.mock("./html-editor", () => ({ HtmlEditor: () => <div>HTML editor</div> }));
 vi.mock("./slide-editor", () => ({ SlideEditor: () => <div>Slide editor</div> }));
 vi.mock("@/lib/tables-api", () => ({
+  getTable: async () => ({ id, name: "Research", columns: [{ id, label: "Stage" }] }),
   getRecord: async () => ({ id, table_id: id, values: { [id]: "Frozen" } }),
 }));
 vi.mock("./app-values", async (actual) => ({
@@ -72,9 +85,20 @@ const base: Draft = {
   outdated: false,
   media_type: "text/markdown",
 };
-function openWorkspace(change: Partial<Draft> = {}, published = false) {
+function openWorkspace(
+  change: Partial<Draft> = {},
+  published = false,
+  backHref = "/apps",
+  comments: {
+    id: string;
+    quote: string;
+    author: string;
+    body: string;
+    resolved: boolean;
+    parent_id: string | null;
+  }[] = [],
+) {
   let draft = { ...base, ...change };
-  const onClose = vi.fn();
   const post = vi.spyOn(apiClient, "post").mockImplementation(async () => ({
     draft,
     editors: Array.from({ length: 6 }, (_, index) => ({
@@ -96,7 +120,7 @@ function openWorkspace(change: Partial<Draft> = {}, published = false) {
     return draft;
   });
   vi.spyOn(apiClient, "get").mockImplementation(async (path) =>
-    path.includes("/comments") ? { access: "edit", comments: [] } : [],
+    path.includes("/comments") ? { access: "edit", comments } : [],
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   function Wrapper({ children }: PropsWithChildren) {
@@ -109,18 +133,16 @@ function openWorkspace(change: Partial<Draft> = {}, published = false) {
         title: "Notebook",
         current_version: published ? version : null,
         can_edit: true,
-        may_grant_edit_data: false,
       }}
-      onClose={onClose}
       onPublished={vi.fn()}
       initialQuote=""
       showDiscussion={false}
       threadId={null}
-      backHref="/apps"
+      backHref={backHref}
     />,
     { wrapper: Wrapper },
   );
-  return { post, onClose };
+  return { post };
 }
 const button = (name: string) => screen.getByRole("button", { name });
 afterEach(() => {
@@ -144,7 +166,8 @@ it.each([true, false])(
   async (phone) => {
     const user = userEvent.setup();
     vi.mocked(usePhoneLayout).mockReturnValue(phone);
-    const { onClose } = openWorkspace({}, true);
+    const backHref = phone ? "/chat?id=123" : "/apps";
+    openWorkspace({}, true, backHref);
     expect(await screen.findByText("+1")).toBeVisible();
     expect(screen.getByTitle("Editor 0")).toBeInTheDocument();
     await user.click(await screen.findByText("Place caret"));
@@ -173,7 +196,7 @@ it.each([true, false])(
     );
     await user.click(button("Close"));
     await user.click(button("Back"));
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(push).toHaveBeenCalledWith(backHref);
   },
 );
 
@@ -192,8 +215,9 @@ it("inserts a field at the raw selection, freezes its value and cancels publishi
   const input = screen.getByRole("textbox", { name: "Source" });
   fireEvent.change(input, { target: { value: "Good day" } });
   fireEvent.select(input, { target: { selectionStart: 5, selectionEnd: 8 } });
-  // Exercise selection across an actual autosave, independent of runner speed.
-  await waitFor(() => expect(button("Publish changes")).toBeEnabled(), { timeout: 3000 });
+  expect(button("Publish changes")).toBeEnabled();
+  await waitFor(() => expect(apiClient.put).toHaveBeenCalled(), { timeout: 3000 });
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
   expect(input).toHaveValue("Good day");
   await user.click(button("Comments"));
   await user.click(await screen.findByRole("button", { name: "Clear" }));
@@ -221,6 +245,122 @@ it("offers a private copy on conflict and only leaves the original once creation
   expect(post).toHaveBeenCalledWith(
     "/apps/drafts",
     { title: "Notebook", media_type: "text/markdown", content: base.content },
+    expect.anything(),
+  );
+});
+
+it("keeps actions visible when typing and gates the exact revision in the publish dialog", async () => {
+  const user = userEvent.setup();
+  const { post } = openWorkspace({}, true);
+  await user.click(await screen.findByRole("button", { name: "Source" }));
+  const field = screen.getByRole("textbox", { name: "Source" });
+  const publish = button("Publish changes");
+  const comments = button("Comments");
+  for (const value of ["First", "Second", "Last"]) {
+    fireEvent.change(field, { target: { value } });
+    expect(button("Publish changes")).toBe(publish);
+    expect(button("Comments")).toBe(comments);
+    expect(publish).toBeEnabled();
+    expect(comments).toBeEnabled();
+  }
+  await user.click(publish);
+  const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+    name: "Publish changes",
+  });
+  expect(confirm).toBeDisabled();
+  await waitFor(() => expect(confirm).toBeEnabled(), { timeout: 3000 });
+  expect(post).not.toHaveBeenCalledWith(
+    expect.stringContaining("/publish"),
+    expect.anything(),
+    expect.anything(),
+  );
+  await user.click(button("Cancel"));
+  expect(field).toHaveValue("Last");
+});
+
+it("keeps the panel closed until an open thread in the document margin is clicked", async () => {
+  const note = {
+    id: "anchor",
+    quote: "blue",
+    author: "Jo",
+    body: "Check the data",
+    resolved: false,
+    parent_id: null,
+  };
+  openWorkspace({}, false, "/apps", [
+    note,
+    { ...note, id: "reply", body: "Checking now", parent_id: note.id },
+    { ...note, id: "other", resolved: true, body: "Done" },
+    { ...note, id: "general", quote: "", body: "General feedback" },
+  ]);
+  const marker = await screen.findByText("Open note");
+  expect(screen.queryByText(note.body)).toBeNull();
+  fireEvent.click(marker);
+  expect(await screen.findByText(note.body)).toBeVisible();
+  expect(screen.getByText("Checking now")).toBeVisible();
+});
+
+it.each(["Frozen", "Previous"])(
+  "only offers to republish changed linked values (published %s)",
+  async (content) => {
+    const read = vi
+      .spyOn(office, "publishedTemplate")
+      .mockResolvedValue({ title: "Report", media_type: "text/markdown", content });
+    openWorkspace({ published: true, content: token, base_version_id: version.id }, true);
+    await waitFor(() => expect(read).toHaveBeenCalledWith(id));
+    const publish = button("Publish changes");
+    if (content === "Frozen") {
+      await userEvent.click(button("Link data"));
+      await waitFor(() => expect(button("Freeze")).toBeEnabled());
+      expect(publish).toBeDisabled();
+    } else await waitFor(() => expect(publish).toBeEnabled());
+  },
+);
+
+it("offers retry without dropping the editor after a failed autosave", async () => {
+  const user = userEvent.setup();
+  openWorkspace();
+  vi.mocked(apiClient.put).mockRejectedValueOnce(new Error("network"));
+  await user.click(await screen.findByRole("button", { name: "Source" }));
+  const field = screen.getByRole("textbox", { name: "Source" });
+  fireEvent.change(field, { target: { value: "changed" } });
+  await user.click(await screen.findByRole("button", { name: "Retry" }));
+  expect(field).toHaveValue("changed");
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+});
+it("blocks a missing linked field and shows a notice", async () => {
+  openWorkspace({ content: token.slice(0, -14) + "000000000001}}" });
+  expect(await screen.findByText("Some values could not be loaded.")).toBeVisible();
+  expect(button("Publish changes")).toBeDisabled();
+});
+it("uses the current value in a publish confirmation", async () => {
+  const user = userEvent.setup();
+  openWorkspace({ content: token });
+  const publish = button("Publish changes");
+  await waitFor(() => expect(publish).toBeEnabled());
+  await user.click(publish);
+  expect(await screen.findByText("Frozen")).toBeVisible();
+});
+
+it("does not publish a revision that changed while the confirmation was open", async () => {
+  const user = userEvent.setup();
+  const { post } = openWorkspace();
+  vi.mocked(apiClient.put).mockResolvedValueOnce({
+    ...base,
+    revision: 2,
+    content: "Merged with another editor",
+  });
+  await user.click(await screen.findByRole("button", { name: "Source" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Source" }), {
+    target: { value: "Local copy" },
+  });
+  await user.click(button("Publish changes"));
+  const modal = within(screen.getByRole("dialog"));
+  expect(await modal.findByRole("alert")).toHaveTextContent("draft changed");
+  expect(modal.getByRole("button", { name: "Publish changes" })).toBeDisabled();
+  expect(post).not.toHaveBeenCalledWith(
+    expect.stringContaining("/publish"),
+    expect.anything(),
     expect.anything(),
   );
 });

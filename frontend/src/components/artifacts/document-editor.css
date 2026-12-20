@@ -1,12 +1,12 @@
 .app-document .ProseMirror {
   min-height: 20rem;
-  padding: clamp(1rem, 3.5vw, 2.5rem);
+  padding: clamp(1.5rem, 3.5vw, 2.75rem) 3.25rem 5rem;
   line-height: 1.7;
   outline: none;
   overflow-wrap: anywhere;
 }
 .app-document .ProseMirror:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--color-ring);
+  box-shadow: none;
 }
 @media (max-width: 767px) {
   .app-document .ProseMirror {
@@ -16,8 +16,8 @@
     padding: 1.25rem 1.125rem 3rem;
     line-height: 1.6;
   }
-  .app-document .ProseMirror:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--color-border);
+  .app-document:has([data-thread-anchor]) .ProseMirror {
+    padding-inline-end: 3rem;
   }
 }
 .app-document .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
@@ -77,12 +77,28 @@
   table-layout: fixed;
 }
 .app-document .ProseMirror td {
-  border: 1px solid var(--color-border);
-  padding: 0.35rem 0.5rem;
+  border-block-end: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  padding: 0.5rem 0.75rem;
+  font-variant-numeric: tabular-nums;
 }
 .app-document .ProseMirror tr:first-child td {
   font-weight: 600;
-  background: var(--color-muted);
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+  background: color-mix(in srgb, var(--color-muted) 50%, transparent);
+}
+.app-document .ProseMirror tr:first-child td:first-child {
+  border-start-start-radius: 0.625rem;
+}
+.app-document .ProseMirror tr:first-child td:last-child {
+  border-start-end-radius: 0.625rem;
+}
+.app-document .app-quote {
+  background: color-mix(in srgb, var(--color-amber-400) 10%, transparent);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--color-amber-400) 55%, transparent);
+}
+.app-document .app-quote-active {
+  background: color-mix(in srgb, var(--color-amber-400) 28%, transparent);
 }
 .app-document .ProseMirror-selectednode {
   outline-color: var(--color-ring);

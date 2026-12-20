@@ -3,12 +3,14 @@
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header, Response, UploadFile
 
 from app.api.deps import Auth, DBSession, limit_record_comment, require
+from app.api.routes.v1._artifact_bytes import app_file_response
 from app.core.permissions import Perm
 from app.schemas.artifact import ArtifactDetail
 from app.schemas.artifact_workspace import (
+    AppFileRead,
     ChangeRead,
     CommentCreate,
     CommentPosted,
@@ -23,6 +25,7 @@ from app.schemas.artifact_workspace import (
     WorkspaceRead,
 )
 from app.services.artifact_discussion import ArtifactDiscussion
+from app.services.artifact_files import file_limit
 from app.services.artifact_workspace import ArtifactWorkspace
 
 router = APIRouter()
@@ -108,3 +111,25 @@ async def decide_suggestion(
 ) -> Any:
     """Accept a single unambiguous change into the draft, or reject it without editing."""
     return await ArtifactDiscussion(db).decide(ctx, artifact_id, comment_id, data)
+
+
+@router.post("/{artifact_id}/files", response_model=AppFileRead, status_code=201)
+async def upload_app_file(artifact_id: UUID, ctx: Auth, db: DBSession, file: UploadFile) -> Any:
+    """Store an immutable attachment for an editor. The draft must still insert its reference."""
+    return await ArtifactWorkspace(db).add_file(
+        ctx, artifact_id, file.filename or "", await file.read(file_limit() + 1)
+    )
+
+
+@router.get("/{artifact_id}/files/{file_id}", response_class=Response, response_model=None)
+async def get_draft_file(
+    artifact_id: UUID,
+    file_id: UUID,
+    ctx: Auth,
+    db: DBSession,
+    cover: bool = False,
+    range_header: str | None = Header(default=None, alias="Range"),
+) -> Any:
+    """Preview a working-copy file as an editor, optionally just the PDF cover."""
+    name, data = await ArtifactWorkspace(db).file(ctx, artifact_id, file_id, cover=cover)
+    return app_file_response(name, data, range_header)

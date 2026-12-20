@@ -95,6 +95,20 @@
     "exportDocx": "Pobierz DOCX",
     "conversion": "DOCX zachowuje tekst i tabele. Układ i multimedia mogą się różnić. Wizualizacje eksportujemy jako podpisy."
   },
+  "appFiles": {
+    "single": "Wstawiaj po jednym pliku.",
+    "insert": "Wstaw plik",
+    "pick": "Wybierz plik lub upuść go tutaj",
+    "unsupported": "Ten format pliku nie jest obsługiwany.",
+    "tooLarge": "Wybierz niepusty plik do 100 MB.",
+    "processing": "Przetwarzanie pliku…",
+    "failed": "Nie udało się otworzyć pliku. Sprawdź jego format i rozmiar, a potem spróbuj ponownie.",
+    "display": "Wyświetl jako",
+    "embed": "Podgląd",
+    "card": "Karta pliku",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Użyj jako szablonu",
     "copyFailed": "Nie udało się utworzyć prywatnej kopii.",
@@ -142,7 +156,6 @@
     "report": "Zaimportowane slajdy — {count}. Pominięte elementy — {skipped}."
   },
   "chatChoices": {
-    "private": "Prywatny szkic",
     "open": "Otwórz szkic",
     "save": "Zapisz w Apps",
     "storage": "Nie udało się zapisać wyboru na tym urządzeniu.",
@@ -10746,6 +10759,8 @@
     "customKind": "Własna"
   },
   "sharing": {
+    "appView": "Podgląd",
+    "appEdit": "Edycja",
     "appReadComments": "Wyświetlanie z komentarzami",
     "appComment": "Komentowanie",
     "access": "Dostęp",
@@ -10761,10 +10776,6 @@
     "failedShare": "Nie udało się udostępnić",
     "levelEdit": "Może edytować",
     "levelEditData": "Może edytować, w tym dane",
-    "editDataConfirmTitle": "Pozwolić im zmieniać dane strony?",
-    "editDataConfirmPerson": "{name} może zmieniać dane, które wszyscy widzą na tej stronie, także nowe tabele i kolumny, bez pytania Cię o zgodę. Dotyczy to także uruchomień przez API.",
-    "editDataConfirmGroup": "Każdy w grupie {name}, teraz i w przyszłości, może zmieniać dane, które wszyscy widzą na tej stronie, także nowe tabele i kolumny, bez pytania Cię o zgodę. Dotyczy to także uruchomień przez API.",
-    "editDataConfirmAction": "Nadaj dostęp",
     "levelRead": "Może przeglądać",
     "levelReadConfiguration": "Może przeglądać konfigurację",
     "levelReadConfigurationOnly": "Może tylko przeglądać konfigurację",

@@ -24,7 +24,7 @@ button:disabled{opacity:.35}nav[hidden]{display:none}
 <body><main></main><nav><button id="prev">←</button><span id="counter"></span><button id="next">→</button></nav>
 <script id="agenticos-slides" type="application/json">`;
 
-export const deckEnd = `</script>
+const player = (attachments: string) => `</script>
 <script>
 const pages=JSON.parse(document.getElementById('agenticos-slides').textContent).slides;
 function add(parent,tag,cls){
@@ -54,7 +54,7 @@ for(const slide of pages){
    node.textContent=item.text;
   }else if(item.kind==="image"){
    const picture=add(node,"img");picture.src=item.src;picture.alt=item.alt;
-  }else plot(node,item);
+  }${attachments}else plot(node,item);
  }
 }
 const prev=document.querySelector("#prev"),next=document.querySelector("#next"),counter=document.querySelector("#counter");
@@ -73,3 +73,11 @@ addEventListener("scroll",update);addEventListener("resize",update);
 document.querySelector("nav").hidden=pages.length===1;
 update();
 </script></body></html>`;
+
+// The player is the file signature. Keep the earlier shell byte-for-byte compatible.
+export const deckEnd = player("");
+export const mediaDeckEnd = player(`else if(item.kind==="file"){
+   const figure=add(node,"figure");
+   const file=item.file;
+   Object.assign(figure.dataset,{appFile:file.src,name:file.name,mime:file.mime,size:String(file.size),display:file.display,width:"100"});
+  }`);

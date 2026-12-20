@@ -11000,10 +11000,6 @@
     "failedShare": "共享失败",
     "levelEdit": "可编辑",
     "levelEditData": "可编辑，包括数据",
-    "editDataConfirmTitle": "允许他们修改页面的数据吗？",
-    "editDataConfirmPerson": "{name} 可以修改所有人在此页面上看到的数据，包括新建表和列，无需征求你的同意。这也包括其通过 API 发起的 run。",
-    "editDataConfirmGroup": "{name} 中的任何人（无论现在还是以后加入）都可以修改所有人在此页面上看到的数据，包括新建表和列，无需征求你的同意。这也包括其通过 API 发起的 run。",
-    "editDataConfirmAction": "授予访问权限",
     "levelRead": "可查看",
     "levelReadConfiguration": "可查看配置",
     "levelReadConfigurationOnly": "仅可查看配置",
@@ -11032,6 +11028,8 @@
     "shareNamed": "共享 {name}",
     "requestSent": "已向 {name} 发送请求",
     "requestSentNobody": "请求已发送。目前还没有人可以批准。",
+    "appView": "查看",
+    "appEdit": "编辑",
     "appReadComments": "查看内容和评论",
     "appComment": "评论"
   },
@@ -32457,6 +32455,20 @@
     "exportDocx": "下载 DOCX",
     "conversion": "DOCX 保留文本和表格。布局和媒体可能不同。可视化内容会导出为说明文字。"
   },
+  "appFiles": {
+    "single": "一次只能插入一个文件。",
+    "insert": "插入文件",
+    "pick": "选择文件或将其拖放到此处",
+    "unsupported": "不支持此文件格式。",
+    "tooLarge": "请选择不超过 100 MB 的非空文件。",
+    "processing": "正在处理文件…",
+    "failed": "无法打开文件。请检查格式和大小后重试。",
+    "display": "显示为",
+    "embed": "预览",
+    "card": "文件卡片",
+    "link": "链接",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "用作模板",
     "copyFailed": "无法创建私人副本。",
@@ -32504,7 +32516,6 @@
     "report": "已导入 {count} 张幻灯片，已跳过 {skipped} 个对象。"
   },
   "chatChoices": {
-    "private": "私人草稿",
     "open": "打开草稿",
     "save": "保存到 Apps",
     "storage": "无法在此设备上保存你的选择。",

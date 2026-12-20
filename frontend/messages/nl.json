@@ -95,6 +95,20 @@
     "exportDocx": "DOCX downloaden",
     "conversion": "DOCX behoudt tekst en tabellen. Indeling en media kunnen afwijken. Visualisaties worden geëxporteerd als bijschriften."
   },
+  "appFiles": {
+    "single": "Voeg één bestand tegelijk in.",
+    "insert": "Bestand invoegen",
+    "pick": "Kies een bestand of sleep het hierheen",
+    "unsupported": "Dit bestandstype wordt niet ondersteund.",
+    "tooLarge": "Kies een niet-leeg bestand van maximaal 100 MB.",
+    "processing": "Bestand verwerken…",
+    "failed": "Kan bestand niet openen. Controleer het formaat en de grootte en probeer het opnieuw.",
+    "display": "Tonen als",
+    "embed": "Voorbeeld",
+    "card": "Bestandskaart",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Als sjabloon gebruiken",
     "copyFailed": "Privékopie maken mislukt.",
@@ -142,7 +156,6 @@
     "report": "Geïmporteerde dia’s — {count}. Overgeslagen objecten — {skipped}."
   },
   "chatChoices": {
-    "private": "Privéconcept",
     "open": "Concept openen",
     "save": "Opslaan in Apps",
     "storage": "Je keuze kon niet worden opgeslagen op dit apparaat.",
@@ -11253,6 +11266,8 @@
     "customKind": "Eigen"
   },
   "sharing": {
+    "appView": "Bekijken",
+    "appEdit": "Bewerken",
     "appReadComments": "Bekijken met opmerkingen",
     "appComment": "Opmerkingen plaatsen",
     "access": "Toegang",
@@ -11268,10 +11283,6 @@
     "failedShare": "Delen mislukt",
     "levelEdit": "Kan bewerken",
     "levelEditData": "Kan bewerken, inclusief gegevens",
-    "editDataConfirmTitle": "Mogen ze de gegevens van de pagina wijzigen?",
-    "editDataConfirmPerson": "{name} kan zonder jouw toestemming de gegevens wijzigen die iedereen op deze pagina ziet, en nieuwe tabellen en kolommen toevoegen. Dit geldt ook voor API-runs van deze persoon.",
-    "editDataConfirmGroup": "Iedereen die nu of later lid is van {name}, kan zonder jouw toestemming de gegevens wijzigen die iedereen op deze pagina ziet, en nieuwe tabellen en kolommen toevoegen. Dit geldt ook voor API-runs van deze groepsleden.",
-    "editDataConfirmAction": "Toegang geven",
     "levelRead": "Kan bekijken",
     "levelReadConfiguration": "Mag configuratie bekijken",
     "levelReadConfigurationOnly": "Mag alleen configuratie bekijken",

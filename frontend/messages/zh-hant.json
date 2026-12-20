@@ -11000,10 +11000,6 @@
     "failedShare": "共享失敗",
     "levelEdit": "可編輯",
     "levelEditData": "可編輯，包括資料",
-    "editDataConfirmTitle": "允許他們修改頁面的資料嗎？",
-    "editDataConfirmPerson": "{name} 可以修改所有人在此頁面上看到的資料，包括新建表和欄，無需徵求你的同意。這也包括其透過 API 發起的 run。",
-    "editDataConfirmGroup": "{name} 中的任何人（無論現在還是以後加入）都可以修改所有人在此頁面上看到的資料，包括新建表和欄，無需徵求你的同意。這也包括其透過 API 發起的 run。",
-    "editDataConfirmAction": "授予存取權限",
     "levelRead": "可檢視",
     "levelReadConfiguration": "可檢視設定",
     "levelReadConfigurationOnly": "僅可檢視設定",
@@ -11032,6 +11028,8 @@
     "shareNamed": "共享 {name}",
     "requestSent": "已向 {name} 傳送請求",
     "requestSentNobody": "請求已傳送。目前還沒有人可以核准。",
+    "appView": "檢視",
+    "appEdit": "編輯",
     "appReadComments": "檢視內容和留言",
     "appComment": "留言"
   },
@@ -32457,6 +32455,20 @@
     "exportDocx": "下載 DOCX",
     "conversion": "DOCX 會保留文字和表格。版面配置和媒體可能不同。視覺化內容會匯出為說明文字。"
   },
+  "appFiles": {
+    "single": "一次只能插入一個檔案。",
+    "insert": "插入檔案",
+    "pick": "選擇檔案或將其拖放到此處",
+    "unsupported": "不支援此檔案格式。",
+    "tooLarge": "請選擇不超過 100 MB 的非空檔案。",
+    "processing": "正在處理檔案…",
+    "failed": "無法開啟檔案。請確認格式和大小後再試一次。",
+    "display": "顯示為",
+    "embed": "預覽",
+    "card": "檔案卡片",
+    "link": "連結",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "用作範本",
     "copyFailed": "無法建立私人副本。",
@@ -32504,7 +32516,6 @@
     "report": "已匯入 {count} 張投影片，已略過 {skipped} 個物件。"
   },
   "chatChoices": {
-    "private": "私人草稿",
     "open": "開啟草稿",
     "save": "儲存到 Apps",
     "storage": "無法在此裝置上儲存你的選擇。",

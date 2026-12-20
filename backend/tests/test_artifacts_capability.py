@@ -570,7 +570,12 @@ class TestThePageContract:
         assert used <= KIT_CLASSES[3]
         assert "only these" not in PAGE_CONTRACT
         assert f"`{PAGES_GUIDE}` guide's class table" in PAGE_CONTRACT
-        assert "never one outside the kit" in PAGE_CONTRACT
+        assert "define your own CSS classes and components" in PAGE_CONTRACT
+
+    def test_editable_reports_and_freeform_decks_have_distinct_guidance(self) -> None:
+        assert "Markdown for editable reports" in PAGE_CONTRACT
+        assert "<section data-slide>" in PAGE_CONTRACT
+        assert "Preserve the existing format" in PAGE_CONTRACT
 
     def test_every_file_it_loads_is_one_the_deployment_serves(self) -> None:
         loaded = set(re.findall(r"lib/([\w.-]+\.(?:js|css))", PAGE_CONTRACT))

@@ -16,7 +16,7 @@ You can also start from existing content.
   edit access. **Use as template** creates a separate private draft from the
   published source you can read. Comments, grants, live queries and actions
   stay with the original.
-- In chat, adjust an allocation or select an offer and choose **Save to Apps**.
+- In chat, adjust an allocation or select an offer and choose **… → Save to Apps**.
   This saves your choice as a private Markdown draft. Moving a slider or
   selecting an offer doesn't send your choice to the agent.
 
@@ -62,15 +62,24 @@ an agent to adapt it, have it change only the `agenticos-slides` JSON and
 keep the player intact. Other HTML pages, including custom browser decks,
 have no PPTX export.
 
-For **HTML**, choose a heading, paragraph or table cell from the list in
-the visual editor. The preview outlines the selected element. You can
-change its text, colour and font size. The list includes only elements
-with a closing tag and no nested markup. Use **Source** to change the
-structure, stylesheets or scripts.
+In the **HTML** editor, click text in the preview or choose it from the list. You can
+change text, colour and font size without rebuilding the page. Select a slide by
+number when its HTML uses `data-slide` or the `slide` class. An agent can choose its
+own components and layout. Use **Source** for nested markup, stylesheets or scripts.
+The draft preview blocks App scripts and remote requests. Test interactions on a
+private published version. DOCX and PPTX conversion requires `artifacts:view`.
 
-The HTML draft preview blocks scripts and network requests. Check interactive
-behaviour on a private published version before you share it. Importing or
-exporting DOCX and PPTX files requires `artifacts:view`.
+Choose **Insert file** (paperclip) in a document, slide or HTML page. Pick a file or
+drop it in the dialog. Select **Preview**, **File card** or **Link**. You can change
+the display later. Adjust width in a document or page, or move and resize the object
+on a slide. A PDF shows its first page and a link to the original.
+
+Supported files include PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus and
+WAV. Playback depends on your browser. The limit is 100 MiB per file or the
+deployment upload limit if lower. Each App can store 500 MiB including covers.
+Versions share the same files. Removing a block leaves earlier versions intact and
+does not free storage. Files stay with the original App. Reinsert them in a copy.
+DOCX and PPTX exports use the file name as a caption.
 
 ### Table values in a draft { #table-values-in-a-draft }
 
@@ -108,10 +117,13 @@ combine with the member's role. A public link carries no discussion access.
 
 | Access | What it allows |
 |---|---|
-| **Can view** | Open the published page without comments. |
-| **View with comments** | Also read the discussion on the version served to you. |
-| **Comment** | Start a thread, reply, mention someone or suggest a replacement for selected text. |
-| **Can edit** | Also see the draft, review suggestions and publish. [Data editors](#data-editors) have these rights too. |
+| **View** | Open the published page without comments. |
+| **Comment** | Also read the discussion, start a thread, reply, mention someone and suggest changes. |
+| **Edit** | Also edit drafts, review suggestions and publish. |
+
+The editor opens with comments collapsed unless you follow a thread link. In a
+document, select an avatar beside the text to open the corresponding thread. The back
+arrow returns to the list or the chat you came from.
 
 Comments stay with their published version. **Editors only** keeps notes in
 the working copy across publications. Mentions notify only people who can see
@@ -476,13 +488,9 @@ grant (below). Republishing queries the owner already confirmed is still consent
 
 #### Data editors
 
-The sharing dialog has a grant level above `edit`: **Can edit, including data**
-(`edit_data`), for pages only. It is a standing consent to that person's
-republishes, a change of query included. Only the owner, or an Owner or Admin, as
-themselves, grants it, after a popup: "Alex can change the data everyone sees
-on this page, including new tables and columns, without asking you. This also
-covers their API runs." For a group the popup says "Anyone in Sales, now or later,
-can change ...". The grant is audited with the confirmed text.
+The sharing menu offers View, Comment and Edit. Existing `edit_data` grants still
+allow a person or group to change data queries on republication. Choosing Edit does
+not grant that additional consent.
 
 A republish by someone with `edit_data` is consented automatically, recorded as made
 through their grant. They still have to read every table the query reaches, and the

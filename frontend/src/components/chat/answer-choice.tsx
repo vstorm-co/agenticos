@@ -1,10 +1,18 @@
 "use client";
 
-import { AppWindow, ArrowUpRight, LockKeyhole } from "lucide-react";
+import type { ReactNode } from "react";
+import { AppWindow, ArrowUpRight, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui";
+import {
+  Button,
+  IconButton,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui";
 import { useCreateAppDraft } from "@/hooks/use-create-app-draft";
 import { usePermissions } from "@/hooks/use-permissions";
 import { appLinkFromChat } from "@/lib/app-return";
@@ -25,6 +33,7 @@ function SaveChoice({
   conversationId: string;
 }) {
   const t = useTranslations("chatChoices");
+  const a = useTranslations("artifacts");
   const { can } = usePermissions();
   const draft = useCreateAppDraft();
   if (!can(Perm.artifactsCreate)) return null;
@@ -32,75 +41,103 @@ function SaveChoice({
   const current = snapshot && draft.variables?.content === snapshot.content;
   const saved = current && draft.data;
   return (
-    <div
-      data-tour="chat-choice"
-      className="border-foreground/10 mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-    >
-      <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-        <LockKeyhole className="size-3.5" aria-hidden />
-        {t("private")}
-      </span>
+    <>
       {saved ? (
-        <Button asChild size="sm" variant="outline" className="max-md:min-h-10">
+        <Button
+          asChild
+          size="sm"
+          variant="ghost"
+          className="size-8 rounded-full p-0 max-md:size-10"
+        >
           <Link
+            aria-label={t("open")}
+            title={t("open")}
             href={appLinkFromChat(
               ROUTES.ARTIFACT_DETAIL(saved.id),
               `/chat?id=${encodeURIComponent(conversationId)}`,
             )}
           >
-            {t("open")} <ArrowUpRight aria-hidden />
+            <ArrowUpRight aria-hidden />
           </Link>
         </Button>
       ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="max-md:min-h-10"
-          loading={draft.isPending}
-          disabled={!snapshot}
-          onClick={() => snapshot && draft.mutate(snapshot)}
-        >
-          <AppWindow aria-hidden /> {t("save")}
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton
+              data-tour="chat-choice"
+              aria-label={a("moreActions")}
+              className="size-8 rounded-full max-md:size-10"
+            >
+              <Ellipsis />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" data-phone-actions>
+            <DropdownMenuItem
+              disabled={!snapshot || draft.isPending}
+              onSelect={() => snapshot && draft.mutate(snapshot)}
+            >
+              <AppWindow aria-hidden /> {t("save")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
       {current && draft.isError && (
         <p role="alert" className="text-destructive-ink w-full text-sm">
           {t("failed")}
         </p>
       )}
-    </div>
-  );
-}
-
-function ChoiceBody({
-  spec,
-  storageKey,
-  conversationId,
-}: {
-  spec: ChoiceSpec;
-  storageKey?: string;
-  conversationId?: string;
-}) {
-  const [values, change] = useAnswerPreference(storageKey, (stored) => initialValues(spec, stored));
-  return (
-    <>
-      {spec.type === "allocation" ? (
-        <Allocation spec={spec} values={values} change={change} />
-      ) : (
-        <Offers spec={spec} values={values} change={change} />
-      )}
-      {conversationId && <SaveChoice spec={spec} values={values} conversationId={conversationId} />}
     </>
   );
 }
 
-export function AnswerChoice({ spec, start }: { spec: ChoiceSpec; start: number }) {
+interface ChoiceProps {
+  spec: ChoiceSpec;
+  controls: ReactNode;
+  showCode: boolean;
+}
+
+function ChoiceBody({
+  spec,
+  controls,
+  showCode,
+  storageKey,
+  conversationId,
+}: ChoiceProps & { storageKey?: string; conversationId?: string }) {
+  const [values, change] = useAnswerPreference(storageKey, (stored) => initialValues(spec, stored));
+  const pair = spec.type === "allocation" && spec.items.length === 2;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-1 px-3 py-2">
+        <div className="min-w-0 flex-1 ps-1 text-sm font-medium [overflow-wrap:anywhere]">
+          {!pair && spec.title}
+          {spec.type === "allocation" && (
+            <span className="text-muted-foreground ms-2 inline-block text-xs tabular-nums">
+              {spec.total} {spec.unit}
+            </span>
+          )}
+        </div>
+        {controls}
+        {conversationId && (
+          <SaveChoice spec={spec} values={values} conversationId={conversationId} />
+        )}
+      </div>
+      <div hidden={showCode} className="px-4 pt-1 pb-4">
+        {spec.type === "allocation" ? (
+          <Allocation spec={spec} values={values} change={change} />
+        ) : (
+          <Offers spec={spec} values={values} change={change} />
+        )}
+      </div>
+    </>
+  );
+}
+
+export function AnswerChoice({ start, ...props }: ChoiceProps & { start: number }) {
   const { renderKey, storageKey, conversationId } = useAnswerBlock("choice", start);
   return (
     <ChoiceBody
       key={renderKey}
-      spec={spec}
+      {...props}
       storageKey={storageKey}
       conversationId={conversationId}
     />

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -48,7 +49,10 @@ const offers = {
   ],
 };
 const fence = (spec: object) => "~~~ui\n" + JSON.stringify(spec) + "\n~~~";
-const save = () => screen.getByRole("button", { name: "Save to Apps" });
+async function save() {
+  await userEvent.click(screen.getByRole("button", { name: "More actions" }));
+  return screen.findByRole("menuitem", { name: "Save to Apps" });
+}
 const slider = (name: string) => screen.getByRole("slider", { name });
 const move = (name: string, value: number) =>
   fireEvent.change(slider(name), { target: { value: String(value) } });
@@ -154,7 +158,7 @@ describe("choices in a conversation", () => {
     unmount();
     render(message(fence(pair), { ...scope, renderId: scope.savedId }));
     expect(slider("Design")).toHaveValue("27");
-    expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
   });
 
   it.each(["web", "ios", "android"] as const)(
@@ -292,10 +296,13 @@ describe("choices in a conversation", () => {
   it("saves only the chosen offer in a private Markdown draft and links back to the chat", async () => {
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id });
     render(fixture()(fence(offers)));
-    expect(save()).toBeDisabled();
+    expect(screen.queryByText("Private draft")).toBeNull();
+    expect(screen.queryByText("Save to Apps")).toBeNull();
+    expect(await save()).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
     fireEvent.click(screen.getByRole("radio", { name: /Plus/ }));
     expect(post).not.toHaveBeenCalled();
-    fireEvent.click(save());
+    await userEvent.click(await save());
     const link = await screen.findByRole("link", { name: "Open draft" });
     expect(link).toHaveAttribute("href", `/apps/${id}?returnTo=%2Fchat%3Fid%3D${conversationId}`);
     expect(post).toHaveBeenCalledExactlyOnceWith(
@@ -308,7 +315,7 @@ describe("choices in a conversation", () => {
       { organizationId: "org" },
     );
     fireEvent.click(screen.getByRole("radio", { name: /Basic/ }));
-    expect(save()).toBeEnabled();
+    expect(await save()).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("preserves current amounts, escapes Markdown and allows an explicit retry", async () => {
@@ -318,10 +325,10 @@ describe("choices in a conversation", () => {
       .mockResolvedValueOnce({ id });
     render(fixture()(fence({ ...split, title: "![x](https://img)\n# H" })));
     move("Design", 40);
-    fireEvent.click(save());
+    await userEvent.click(await save());
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(post).toHaveBeenCalledTimes(1);
-    fireEvent.click(save());
+    await userEvent.click(await save());
     await screen.findByRole("link", { name: "Open draft" });
     expect(post).toHaveBeenLastCalledWith(
       "/apps/drafts",
@@ -339,7 +346,7 @@ describe("choices in a conversation", () => {
       return { id };
     });
     render(fixture()(fence(split)));
-    fireEvent.click(save());
+    await userEvent.click(await save());
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.queryByRole("link", { name: "Open draft" })).toBeNull();

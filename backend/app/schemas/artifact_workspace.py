@@ -17,6 +17,22 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class AppFileRead(Input):
+    """The portable metadata saved in a document, page or presentation."""
+
+    src: str = Field(pattern=r"^app-file:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$")
+    name: str = Field(min_length=1, max_length=255)
+    mime: str = Field(
+        pattern=r"^(image/(png|jpeg|gif|webp)|audio/(mpeg|mp4|wav|ogg)|video/(mp4|webm)|application/pdf)$"
+    )
+    size: int = Field(gt=0)
+
+
+class AppFileBlock(AppFileRead):
+    display: Literal["embed", "card", "link"] = "embed"
+    width: Literal[25, 50, 75, 100] = 100
+
+
 class DraftCreate(Input):
     title: Title
     media_type: ArtifactMediaTypeLiteral

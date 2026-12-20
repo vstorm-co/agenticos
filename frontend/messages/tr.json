@@ -95,6 +95,20 @@
     "exportDocx": "DOCX indir",
     "conversion": "DOCX metni ve tabloları korur. Düzen ve medya değişebilir. Görseller açıklama olarak dışa aktarılır."
   },
+  "appFiles": {
+    "single": "Bir seferde bir dosya ekleyin.",
+    "insert": "Dosya ekle",
+    "pick": "Dosya seçin veya buraya bırakın",
+    "unsupported": "Bu dosya türü desteklenmiyor.",
+    "tooLarge": "100 MB’a kadar boş olmayan bir dosya seçin.",
+    "processing": "Dosya işleniyor…",
+    "failed": "Dosya açılamadı. Biçimi ve boyutu kontrol edip yeniden deneyin.",
+    "display": "Görüntüleme biçimi",
+    "embed": "Önizleme",
+    "card": "Dosya kartı",
+    "link": "Bağlantı",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Şablon olarak kullan",
     "copyFailed": "Özel kopya oluşturulamadı.",
@@ -142,7 +156,6 @@
     "report": "Aktarılan slaytlar — {count}. Atlanan nesneler — {skipped}."
   },
   "chatChoices": {
-    "private": "Özel taslak",
     "open": "Taslağı aç",
     "save": "Apps’e kaydet",
     "storage": "Seçiminiz bu cihaza kaydedilemedi.",
@@ -987,6 +1000,8 @@
     "stored": "Saklandı · dizine eklenmedi"
   },
   "sharing": {
+    "appView": "Görüntüle",
+    "appEdit": "Düzenle",
     "appReadComments": "Yorumlarla görüntüle",
     "appComment": "Yorum yap",
     "access": "Erişim",
@@ -1002,10 +1017,6 @@
     "failedShare": "Paylaşılamadı",
     "levelEdit": "Düzenleyebilir",
     "levelEditData": "Veriler dahil düzenleyebilir",
-    "editDataConfirmTitle": "Sayfanın verilerini değiştirmelerine izin verilsin mi?",
-    "editDataConfirmPerson": "{name}, sizden izin almadan yeni tablolar ve sütunlar dahil bu sayfadaki herkesin gördüğü verileri değiştirebilir. Buna API üzerinden yaptıkları çalıştırmalar da dahildir.",
-    "editDataConfirmGroup": "{name} grubundaki herkes, şimdi veya daha sonra, sizden izin almadan yeni tablolar ve sütunlar dahil bu sayfadaki herkesin gördüğü verileri değiştirebilir. Buna API üzerinden yaptıkları çalıştırmalar da dahildir.",
-    "editDataConfirmAction": "Erişim ver",
     "levelRead": "Görüntüleyebilir",
     "levelReadConfiguration": "Yapılandırmayı görüntüleyebilir",
     "levelReadConfigurationOnly": "Yalnızca yapılandırmayı görüntüleyebilir",

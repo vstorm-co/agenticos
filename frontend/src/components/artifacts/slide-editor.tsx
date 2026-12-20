@@ -1,5 +1,6 @@
 "use client";
 
+import { InsertFile } from "./app-file";
 import { useMutation } from "@tanstack/react-query";
 import { ChartColumn, ImagePlus, Plus, Type } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -116,7 +117,9 @@ function DeckEditor({
         ? item.text
         : item?.kind === "image"
           ? item.alt
-          : (item?.points[0]?.label ?? ""),
+          : item?.kind === "file"
+            ? item.file.name
+            : (item?.points[0]?.label ?? ""),
     );
   }
   function open(next: SlidePage) {
@@ -167,6 +170,12 @@ function DeckEditor({
         >
           <Type />
         </IconButton>
+        <InsertFile
+          disabled={full}
+          onInsert={(file) =>
+            add(page, { id: clientId(), kind: "file", file, x: 180, y: 80, w: 600, h: 380 })
+          }
+        />
         <IconButton
           type="button"
           aria-label={t("image")}

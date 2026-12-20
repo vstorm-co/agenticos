@@ -45,10 +45,9 @@ function render(view: ReactElement) {
 }
 
 vi.mock("./app-workspace", () => ({
-  AppWorkspace: ({ onClose, onPublished }: { onClose: () => void; onPublished: () => void }) => (
+  AppWorkspace: ({ onPublished }: { onPublished: () => void }) => (
     <div>
       <textarea aria-label="Working draft" />
-      <button onClick={onClose}>Close editor</button>
       <button onClick={onPublished}>Publish draft</button>
     </div>
   ),
@@ -147,11 +146,7 @@ vi.mock("@/components/teams", () => ({
   OrganizationMenuItems: () => <div role="menuitem">Globex</div>,
 }));
 vi.mock("@/components/sharing/sharing-panel", () => ({
-  SharingPanel: (props: {
-    canManage: boolean;
-    resourceType: string;
-    mayGrantEditData?: boolean;
-  }) => {
+  SharingPanel: (props: { canManage: boolean; resourceType: string }) => {
     sharingPanel(props);
     return null;
   },
@@ -332,9 +327,6 @@ describe("ArtifactViewer", () => {
     useArtifactMock.mockReturnValue(state(app));
     rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
     expect(screen.getByRole("textbox", { name: "Working draft" })).toHaveValue("still typing");
-    fireEvent.click(screen.getByText("Close editor"));
-    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
-    await screen.findByRole("textbox", { name: "Working draft" });
     useArtifactMock.mockReturnValue(state(detail({ can_edit: false, discussion: "view" })));
     rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
     expect(screen.queryByRole("textbox", { name: "Working draft" })).toBeNull();
@@ -365,6 +357,12 @@ describe("ArtifactViewer", () => {
     fireEvent.click(await screen.findByText("Publish draft"));
     expect(hooks.refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText("Close discussion")).toBeNull();
+  });
+  it("opens the draft directly from the published page", async () => {
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    expect(await screen.findByRole("textbox", { name: "Working draft" })).toBeVisible();
   });
   it("opens the page itself, with the console reduced to one strip", () => {
     useArtifactMock.mockReturnValue(state(detail()));
@@ -511,7 +509,7 @@ describe("ArtifactViewer", () => {
   });
 
   it.each([true, false])(
-    "hands the panel the server's answer on giving data-included access (%s)",
+    "opens the same sharing panel with or without data consent (%s)",
     async (allowed) => {
       useArtifactMock.mockReturnValue(
         state(detail({ can_edit: true, may_grant_edit_data: allowed })),
@@ -521,7 +519,7 @@ describe("ArtifactViewer", () => {
       await openShare();
 
       expect(sharingPanel).toHaveBeenCalledWith(
-        expect.objectContaining({ mayGrantEditData: allowed }),
+        expect.objectContaining({ resourceType: "artifact", canManage: true }),
       );
     },
   );

@@ -1,0 +1,215 @@
+"""App file uploads, markup, sharing scope and byte-range delivery."""
+
+from datetime import timedelta
+from io import BytesIO, StringIO
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import UUID, uuid4
+
+import pymupdf
+import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
+from docx import Document
+from fastapi import UploadFile
+from PIL import Image
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.routes.v1 import artifact_workspace as routes
+from app.api.routes.v1.artifacts import get_app_file
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.permissions import AuthContext
+from app.core.security import create_artifact_view_token
+from app.db.models.artifact import Artifact, ArtifactVersion
+from app.db.models.artifact_workspace import ArtifactFile
+from app.schemas.artifact_workspace import AppFileBlock
+from app.services import artifact
+from app.services import artifact_files as files
+from app.services.artifact_documents import export_docx
+from app.services.artifact_workspace import ArtifactWorkspace
+
+pytestmark = pytest.mark.anyio
+
+
+def test_file_table() -> None:
+    revision = ScriptDirectory("alembic").get_revision("0499_artifact_files")
+    assert revision is not None
+    output = StringIO()
+    ctx = MigrationContext.configure(
+        dialect_name="postgresql", opts={"as_sql": True, "output_buffer": output}
+    )
+    with Operations.context(ctx):
+        revision.module.upgrade()
+        revision.module.downgrade()
+    sql = output.getvalue()
+    assert "CREATE TABLE artifact_files" in sql and "DROP TABLE artifact_files" in sql
+    assert all(c.name in sql for c in ArtifactFile.__table__.columns)
+
+
+@pytest.mark.parametrize(
+    ("ext", "data", "mime"),
+    [
+        (".wav", b"RIFF1234WAVE", "audio/wav"),
+        (".m4a", b"abcdftypmdatmoov", "audio/mp4"),
+        (".mp4", b"abcdftypmdatmoov", "video/mp4"),
+        (".webm", b"\x1aE\xdf\xa3webm", "video/webm"),
+        (".mp3", b"ID3", "audio/mpeg"),
+        (".opus", b"OggSOpusHead", "audio/ogg"),
+        (".ogg", b"OggSvorbis", "audio/ogg"),
+    ],
+)
+def test_container_signatures(ext: str, data: bytes, mime: str) -> None:
+    assert files.inspect_file(ext, data) == (mime, None)
+    with pytest.raises(ValueError):
+        files.inspect_file(ext, b"not a media file")
+
+
+def _png() -> bytes:
+    stream = BytesIO()
+    Image.new("RGB", (4, 3)).save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def test_decoders_generate_preview_in_worker() -> None:
+    assert files.inspect_file(".png", _png()) == ("image/png", None)
+    with pymupdf.open() as pdf:
+        pdf.new_page(width=800, height=700)
+        mime, cover = files.inspect_file(".pdf", pdf.tobytes())
+    assert mime == "application/pdf" and cover
+    with Image.open(BytesIO(cover)) as img:
+        assert img.width == 1200
+
+
+async def test_validation() -> None:
+    for name, data in [
+        ("", b"a"),
+        ("../name.png", b"a"),
+        ("bad.pdf", b""),
+        ("fake.jpg", _png()),
+        ("bad.svg", b"<svg>"),
+        ("broken.pdf", b"%PDF-x"),
+    ]:
+        with pytest.raises(BadRequestError):
+            await files.prepare(name, data)
+    with patch.object(files, "file_limit", return_value=1), pytest.raises(BadRequestError):
+        await files.prepare("large.jpg", b"ab")
+    with patch.object(Image, "open") as opening, pytest.raises(ValueError, match="Image too large"):
+        opening.return_value.__enter__.return_value.width = 40_000_001
+        opening.return_value.__enter__.return_value.height = 1
+        files.inspect_file(".png", b"file")
+    with (
+        patch.object(pymupdf, "open") as reading,
+        pytest.raises(ValueError, match="Unreadable PDF"),
+    ):
+        reading.return_value.__enter__.return_value.needs_pass = True
+        files.inspect_file(".pdf", b"%PDF-file")
+
+
+async def test_pdf_cover_and_authority() -> None:
+    with pymupdf.open() as pdf:
+        pdf.new_page(width=100, height=100)
+        data = pdf.tobytes()
+    mime, cover = await files.prepare("test.PDF", data)
+    assert mime == "application/pdf" and cover and cover.startswith(b"\x89PNG")
+    db = MagicMock(spec=AsyncSession)
+    page = Artifact(id=uuid4(), organization_id=uuid4())
+    db.scalar.return_value = 500 * 1024 * 1024
+    with pytest.raises(BadRequestError, match="storage limit"):
+        await files.store(db, page, "a.pdf", data, mime, cover)
+    db.scalar.return_value = None
+    meta = await files.store(db, page, "a.pdf", data, mime, cover)
+    db.add.assert_called_once()
+    db.flush.assert_awaited_once()
+    row = db.add.call_args.args[0]
+    assert repr(row) == f"<ArtifactFile({page.id}, {row.id})>"
+    assert meta.src == f"app-file:{row.id}" and meta.size == len(data)
+    db.get.return_value = row
+    assert await files.read(db, page, row.id, cover=True) == ("preview.png", cover)
+    db.get.assert_awaited_once_with(ArtifactFile, (page.organization_id, page.id, row.id))
+    assert await files.read(db, page, row.id, cover=False) == ("a.pdf", data)
+    row.cover = None
+    with pytest.raises(NotFoundError):
+        await files.read(db, page, row.id, cover=True)
+    db.get.return_value = None
+    with pytest.raises(NotFoundError):
+        await files.read(db, page, row.id, cover=False)
+
+
+async def test_draft_file_needs_edit_and_rechecks_after_validation() -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+    page = Artifact(id=uuid4(), organization_id=ctx.organization_id)
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = 0
+    data = _png()
+    with patch.object(ArtifactWorkspace, "editable", new=AsyncMock(return_value=page)) as edit:
+        upload = UploadFile(filename="a.PNG", file=BytesIO(data))
+        meta = await routes.upload_app_file(page.id, ctx, db, upload)
+        assert meta.mime == "image/png"
+        edit.assert_awaited_with(ctx, page.id, lock=True)
+        db.get.return_value = db.add.call_args.args[0]
+        res = await routes.get_draft_file(page.id, UUID(meta.src[9:]), ctx, db, False, "bytes=0-4")
+        assert res.status_code == 206 and res.body == data[:5]
+        assert res.headers["content-type"] == "image/png"
+        assert res.headers["cache-control"] == "private, no-store"
+        edit.side_effect = AuthorizationError(message="Denied", details={})
+        with pytest.raises(AuthorizationError):
+            await ArtifactWorkspace(db).file(ctx, page.id, uuid4(), cover=False)
+        with pytest.raises(AuthorizationError):
+            await ArtifactWorkspace(db).add_file(ctx, page.id, "bad", b"")
+        db.add.assert_called_once()
+
+
+async def test_published_version_can_only_serve_its_own_files() -> None:
+    db = MagicMock(spec=AsyncSession)
+    service = artifact.ArtifactService(db)
+    page = Artifact(id=uuid4(), organization_id=uuid4(), title="Deck", public_key="key")
+    version = ArtifactVersion(
+        id=uuid4(), artifact_id=page.id, media_type="text/html", bindings=[], actions=[]
+    )
+    file_id = uuid4()
+    token = create_artifact_view_token(
+        version.id,
+        expires_in=timedelta(minutes=1),
+        nonce="",
+        live=False,
+        audience="public",
+        public_key="key",
+    )
+    db.get.return_value = ArtifactFile(id=file_id, name="demo.mp4", data=b"demo")
+    with (
+        patch.object(
+            artifact.artifact_repo,
+            "get_version_with_artifact",
+            new=AsyncMock(return_value=(version, page)),
+        ),
+        patch.object(
+            artifact, "_load_version", new=AsyncMock(return_value=f"app-file:{file_id}".encode())
+        ),
+    ):
+        with pytest.raises(NotFoundError):
+            await service.view_file(token, uuid4(), cover=False)
+        db.get.assert_not_awaited()
+        response = await get_app_file(token, file_id, service, False, None)
+        assert response.body == b"demo" and response.headers["content-type"] == "video/mp4"
+        served = await service.content(token)
+        assert served.file_path.strip() == artifact.content_address(f"{token}/files/")
+        assert (
+            artifact.content_security_policy(file_path=served.file_path).count(served.file_path)
+            == 2
+        )
+        page.public_key = "rotated"
+        with pytest.raises(NotFoundError):
+            await service.view_file(token, file_id, cover=False)
+
+
+def test_portable_file_markup_and_word_caption() -> None:
+    file = AppFileBlock(
+        src=f"app-file:{uuid4()}", name='a"><x>.pdf', mime="application/pdf", size=500, width=50
+    )
+    source = "~~~agenticos-file\n" + file.model_dump_json() + "\n~~~\n\n~~~agenticos-file\n{}\n~~~"
+    version = ArtifactVersion(media_type="text/markdown", bindings=[])
+    body = artifact.render(version, source.encode(), title="Doc", nonce="", live=False).decode()
+    assert '<figure data-app-file="' + file.src + '"' in body and 'data-width="50"' in body
+    assert "<x>" not in body and 'data-name="a&quot;&gt;&lt;x&gt;.pdf"' in body
+    assert '<code class="language-agenticos-file">{' in body
+    assert Document(BytesIO(export_docx(source))).paragraphs[0].text == file.name

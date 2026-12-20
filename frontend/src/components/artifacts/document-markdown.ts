@@ -1,3 +1,4 @@
+import { parseAppFile, type AppFile } from "@/types/app-file";
 import MarkdownIt, { type Token } from "markdown-it";
 import {
   MarkdownParser,
@@ -55,6 +56,12 @@ const nodes = commonmark.spec.nodes
     },
     row: { content: "cell+", parseDOM: [{ tag: "tr" }], toDOM: () => ["tr", 0] },
     cell,
+    attachment: {
+      group: "block",
+      atom: true,
+      attrs: { snapshot: {} },
+      toDOM: () => ["figure"],
+    },
     visual: {
       group: "block",
       atom: true,
@@ -74,7 +81,7 @@ const marks = commonmark.spec.marks.update("link", {
 type BaseNames =
   typeof commonmark extends Schema<infer N, infer M> ? { nodes: N; marks: M } : never;
 export const documentSchema = new Schema<
-  BaseNames["nodes"] | "table" | "row" | "cell" | "visual",
+  BaseNames["nodes"] | "table" | "row" | "cell" | "visual" | "attachment",
   BaseNames["marks"]
 >({ nodes, marks });
 
@@ -82,6 +89,12 @@ const dialect = MarkdownIt("commonmark", { html: false, linkify: false }).enable
 dialect.core.ruler.after("block", "visual_fences", (state) => {
   for (const token of state.tokens) {
     if (
+      token.type === "fence" &&
+      token.info.trim() === "agenticos-file" &&
+      parseAppFile(token.content)
+    ) {
+      token.type = "attachment";
+    } else if (
       token.type === "fence" &&
       token.info.trim() === "agenticos-visual" &&
       readSnapshot(token.content)
@@ -106,6 +119,7 @@ const parser = new MarkdownParser(documentSchema, dialect, {
   tr: { block: "row" },
   th: cellToken,
   td: cellToken,
+  attachment: { node: "attachment", getAttrs: (token) => ({ snapshot: token.content.trim() }) },
   visual: { node: "visual", getAttrs: (token) => ({ snapshot: token.content.trim() }) },
 });
 
@@ -149,6 +163,12 @@ const serializer = new MarkdownSerializer(
           state.ensureNewLine();
         }
       });
+      state.closeBlock(node);
+    },
+    attachment(state, node) {
+      state.write("~~~agenticos-file\n");
+      state.text(node.attrs.snapshot, false);
+      state.write("\n~~~");
       state.closeBlock(node);
     },
     visual(state, node) {
@@ -195,4 +215,8 @@ export function visualNode(visual: VisualPreview): DocNode {
 
 export function snapshotOf(node: DocNode): VisualPreview {
   return preview.parse(JSON.parse(node.attrs.snapshot));
+}
+
+export function attachmentNode(file: AppFile): DocNode {
+  return documentSchema.node("attachment", { snapshot: JSON.stringify(file) });
 }

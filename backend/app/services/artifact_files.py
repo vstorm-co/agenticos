@@ -1,0 +1,121 @@
+"""Validate and store immutable, App-scoped attachments distinct from draft source."""
+
+from io import BytesIO
+from pathlib import PurePosixPath
+from uuid import UUID, uuid4
+
+import anyio
+import anyio.to_process
+from PIL import Image
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.exceptions import BadRequestError, NotFoundError
+from app.db.models.artifact import Artifact
+from app.db.models.artifact_workspace import ArtifactFile
+from app.repositories import artifact_workspace as repo
+from app.schemas.artifact_workspace import AppFileRead
+
+_IMAGES = {".png": "PNG", ".jpeg": "JPEG", ".jpg": "JPEG", ".webp": "WEBP", ".gif": "GIF"}
+_MEDIA = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".wav": "audio/wav",
+    ".ogg": "audio/ogg",
+    ".opus": "audio/ogg",
+}
+
+
+def file_limit() -> int:
+    return min(settings.MAX_UPLOAD_SIZE_MB, 100) * 1024 * 1024
+
+
+def _media_matches(ext: str, data: bytes) -> bool:
+    if ext in {".mp4", ".m4a"}:
+        return data[4:8] == b"ftyp" and len(data) >= 16 and b"moov" in data and b"mdat" in data
+    if ext == ".webm":
+        return data.startswith(b"\x1aE\xdf\xa3") and b"webm" in data[:128]
+    if ext == ".wav":
+        return data.startswith(b"RIFF") and data[8:12] == b"WAVE"
+    if ext == ".mp3":
+        return data.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"))
+    return data.startswith(b"OggS") and (b"OpusHead" in data[:128] or b"vorbis" in data[:128])
+
+
+def inspect_file(ext: str, data: bytes) -> tuple[str, bytes | None]:
+    """Run native decoders outside the API process. No active document enters the editor."""
+    if ext in _IMAGES:
+        with Image.open(BytesIO(data), formats=[_IMAGES[ext]]) as image:
+            if image.width * image.height > 40_000_000:
+                raise ValueError("Image too large")
+            image.verify()
+        with Image.open(BytesIO(data), formats=[_IMAGES[ext]]) as image:
+            image.load()
+        return "image/" + _IMAGES[ext].lower(), None
+    if ext in _MEDIA and _media_matches(ext, data):
+        return _MEDIA[ext], None
+    if ext == ".pdf" and data.startswith(b"%PDF-"):
+        import pymupdf
+
+        with pymupdf.open(stream=data, filetype="pdf") as pdf:
+            if pdf.needs_pass or not pdf.page_count:
+                raise ValueError("Unreadable PDF")
+            page = pdf[0]
+            scale = min(2.0, 1200 / max(page.rect.width, page.rect.height, 1))
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
+            return "application/pdf", pix.tobytes("png")
+    raise ValueError("Unsupported file")
+
+
+async def prepare(name: str, data: bytes) -> tuple[str, bytes | None]:
+    if not name or len(name) > 255 or any(c in "/\\" or not c.isprintable() for c in name):
+        raise BadRequestError(message="Invalid file name", details={})
+    if not data or len(data) > file_limit():
+        raise BadRequestError(
+            message="Empty file or upload limit exceeded", details={"limit": file_limit()}
+        )
+    ext = PurePosixPath(name).suffix.lower()
+    try:
+        with anyio.fail_after(20):
+            return await anyio.to_process.run_sync(inspect_file, ext, data, cancellable=True)
+    except (
+        ValueError,
+        RuntimeError,
+        OSError,
+        SyntaxError,
+        Image.DecompressionBombError,
+        anyio.BrokenWorkerProcess,
+    ) as exc:
+        raise BadRequestError(message="Unsupported or damaged App file", details={}) from exc
+
+
+async def store(
+    db: AsyncSession, app: Artifact, name: str, data: bytes, mime: str, cover: bytes | None
+) -> AppFileRead:
+    """The publication lock serializes quota checks across the App's editors."""
+    if await repo.file_usage(db, app) + len(data) + len(cover or b"") > 500 * 1024 * 1024:
+        raise BadRequestError(message="App file storage limit exceeded", details={})
+    file = ArtifactFile(
+        id=uuid4(),
+        organization_id=app.organization_id,
+        artifact_id=app.id,
+        name=name,
+        mime=mime,
+        data=data,
+        cover=cover,
+    )
+    await repo.add_file(db, file)
+    return AppFileRead(src=f"app-file:{file.id}", name=name, mime=mime, size=len(data))
+
+
+async def read(db: AsyncSession, app: Artifact, file_id: UUID, *, cover: bool) -> tuple[str, bytes]:
+    file = await repo.get_file(db, app, file_id)
+    if file is None:
+        raise NotFoundError(message="App file not found", details={})
+    if cover:
+        if not file.cover:
+            raise NotFoundError(message="App file not found", details={})
+        return "preview.png", file.cover
+    return file.name, file.data

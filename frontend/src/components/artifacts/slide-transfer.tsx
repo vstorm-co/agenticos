@@ -29,6 +29,31 @@ import { Perm } from "@/types/permissions";
 
 import { serializeDeck } from "./slide-format";
 
+// Do not embed private, expiring media URLs in an exported presentation.
+function printable(deck: SlideDeck): SlideDeck {
+  return {
+    slides: deck.slides.map((page) => ({
+      ...page,
+      items: page.items.map((item) => {
+        if (item.kind !== "file") return item;
+        const { id, x, y, w, h, file } = item;
+        return {
+          id,
+          x,
+          y,
+          w,
+          h,
+          kind: "text" as const,
+          text: file.name,
+          color: "#202638",
+          size: 20,
+          bold: false,
+        };
+      }),
+    })),
+  };
+}
+
 export function SlideTransfer({
   deck,
   preview,
@@ -101,7 +126,7 @@ export function SlideTransfer({
               <DropdownMenuItem
                 onSelect={() => {
                   if (unresolved) toast.error(t("missingData"));
-                  else outgoing.mutate(preview);
+                  else outgoing.mutate(printable(preview));
                 }}
               >
                 <Download />

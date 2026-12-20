@@ -5,6 +5,8 @@ import { Decoration, DecorationSet } from "prosemirror-view";
 export interface DocumentOverlays {
   editors?: readonly { id: string; name: string; position: number | null }[];
   resolveText?: (text: string) => string;
+  anchors?: readonly { id: string; text: string }[];
+  selectedThread?: string | null;
 }
 
 function widget(position: number, className: string, value: string, id?: string): Decoration {
@@ -28,7 +30,56 @@ function widget(position: number, className: string, value: string, id?: string)
   );
 }
 
-function collect(doc: DocNode, { editors = [], resolveText }: DocumentOverlays): DecorationSet {
+// Map the unique visible quote back through mark boundaries. Duplicate and
+// removed quotes remain available in the panel without guessing a new anchor.
+function addAnchors(
+  doc: DocNode,
+  decorations: Decoration[],
+  { anchors, selectedThread }: DocumentOverlays,
+) {
+  if (!anchors?.length) return;
+  const text = doc.textBetween(0, doc.content.size, "\n");
+  const matches = anchors.flatMap((anchor) => {
+    const start = text.indexOf(anchor.text);
+    if (!anchor.text || start < 0 || text.lastIndexOf(anchor.text) !== start) return [];
+    return [{ id: anchor.id, start, end: start + anchor.text.length, marked: false }];
+  });
+  let offset = -1;
+  doc.descendants((node, pos) => {
+    if (node.isTextblock) offset++;
+    if (!node.text) return;
+    const end = offset + node.text.length;
+    for (const match of matches) {
+      if (match.start >= end || match.end <= offset) continue;
+      const from = pos + Math.max(0, match.start - offset);
+      const to = pos + Math.min(node.text.length, match.end - offset);
+      decorations.push(
+        Decoration.inline(from, to, {
+          class: match.id === selectedThread ? "app-quote app-quote-active" : "app-quote",
+        }),
+      );
+      if (!match.marked) {
+        match.marked = true;
+        decorations.push(
+          Decoration.widget(
+            from,
+            () => {
+              const pin = document.createElement("span");
+              pin.dataset.threadAnchor = match.id;
+              pin.setAttribute("aria-hidden", "true");
+              return pin;
+            },
+            { key: "thread-" + match.id, side: -1, ignoreSelection: true },
+          ),
+        );
+      }
+    }
+    offset = end;
+  });
+}
+
+function collect(doc: DocNode, overlays: DocumentOverlays): DecorationSet {
+  const { editors = [], resolveText, anchors } = overlays;
   const cursors = editors
     .flatMap(({ position, id, name }) =>
       position !== null && Number.isSafeInteger(position) && position >= 0
@@ -36,9 +87,10 @@ function collect(doc: DocNode, { editors = [], resolveText }: DocumentOverlays):
         : [],
     )
     .sort((a, b) => a.position - b.position);
-  if (!cursors.length && !resolveText) return DecorationSet.empty;
+  if (!cursors.length && !resolveText && !anchors?.length) return DecorationSet.empty;
 
   const decorations: Decoration[] = [];
+  addAnchors(doc, decorations, overlays);
   let next = 0;
   let offset = -1;
   // Reverse doc.textBetween(0, head, "\n"): block separators count, markup and

@@ -6,11 +6,12 @@ import type {
   SharingResourceType,
 } from "@/types/sharing";
 
-export type AccessChoice = GrantLevel | "read_discussion" | "comment";
+export type AccessChoice = Exclude<GrantLevel, "edit_data"> | "comment";
 type LevelOption = { value: AccessChoice; words: string };
-const APP_COMMENTS: LevelOption[] = [
-  { value: "read_discussion", words: "appReadComments" },
+const APP_ACCESS: LevelOption[] = [
+  { value: "read", words: "appView" },
   { value: "comment", words: "appComment" },
+  { value: "edit", words: "appEdit" },
 ];
 const USE_ONLY_OPTION: LevelOption = { value: "use_only", words: "levelUse" };
 
@@ -32,30 +33,9 @@ const RETIRED: Partial<Record<SharingResourceType, LevelOption>> = {
   dataset: { value: "use", words: "levelUseNoEffect" },
 };
 
-/** A page's level above edit; no other resource type has an owner whose data it consents to. */
-const EDIT_DATA_OPTION: LevelOption = { value: "edit_data", words: "levelEditData" };
-
-/**
- * The levels one resource type offers.
- *
- * Only a page has "Can edit, including data", and it is offered to a caller the
- * server said may give it (`mayGrantEditData`) - or kept in the list for a row that
- * holds it already, so the row can be read and moved down by any editor. A level
- * the type has retired is offered only to a row that still holds it.
- */
-export function levelOptions(
-  resourceType: SharingResourceType,
-  { mayGrantEditData, held }: { mayGrantEditData: boolean; held?: GrantLevel },
-): LevelOption[] {
-  if (resourceType === "artifact") {
-    return [
-      { value: "read", words: "levelRead" },
-      ...APP_COMMENTS,
-      ...(held === "use" ? LEVEL_OPTIONS.filter((option) => option.value === "use") : []),
-      { value: "edit", words: "levelEdit" },
-      ...(mayGrantEditData || held === "edit_data" ? [EDIT_DATA_OPTION] : []),
-    ];
-  }
+/** Existing wider grants remain visible in their row, never in the menu. */
+export function levelOptions(resourceType: SharingResourceType, held?: GrantLevel): LevelOption[] {
+  if (resourceType === "artifact") return APP_ACCESS;
   const retired = RETIRED[resourceType];
   const base: LevelOption[] =
     resourceType === "agent"
@@ -68,26 +48,13 @@ export function levelOptions(
             : []),
         ]
       : LEVEL_OPTIONS.filter((option) => option.value !== retired?.value);
-  const withRetired = retired !== undefined && held === retired.value ? [...base, retired] : base;
-  return withRetired;
+  return retired !== undefined && held === retired.value ? [...base, retired] : base;
 }
 
-/**
- * The ids of the texts a person confirms to give "including data". The server
- * accepts only these, and records the English text in the audit entry, so a change
- * to what `editDataConfirmPerson` or `editDataConfirmGroup` says goes with a new id
- * on both sides.
- */
-export const EDIT_DATA_WORDING = {
-  user: "edit_data.person.v2",
-  group: "edit_data.group.v2",
-} as const;
 /** Radix hands back a plain string; a level the catalog does not know is a bug, not a default. */
 export function toLevel(value: string): AccessChoice {
-  if (value === "comment" || value === "read_discussion") return value;
-  const option = [...LEVEL_OPTIONS, EDIT_DATA_OPTION, USE_ONLY_OPTION].find(
-    (candidate) => candidate.value === value,
-  );
+  if (value === "comment") return value;
+  const option = [...LEVEL_OPTIONS, USE_ONLY_OPTION].find((candidate) => candidate.value === value);
   // i18n-exempt: a bug in the caller, never shown to a reader
   if (!option) throw new Error(`Unknown grant level: ${value}`);
   return option.value;
@@ -135,22 +102,11 @@ export function parseSubject(value: string): GrantSubject {
   throw new Error(`Unknown grant subject: ${value}`);
 }
 
-/**
- * The body that shares with `subject` at `level` - one subject key, never both.
- *
- * "Data included" carries the id of the text for this kind of subject: it is only
- * ever sent from the confirmation that shows that text.
- */
+/** Commenters can read the app. Only the discussion is writable. */
 export function shareInput(subject: GrantSubject, choice: AccessChoice): ShareInput {
-  if (choice === "comment" || choice === "read_discussion") {
-    return {
-      ...shareInput(subject, "read"),
-      discussion: choice === "comment" ? "comment" : "view",
-    };
-  }
-  const level = choice;
-  const confirmed = level === "edit_data" ? { confirmed: EDIT_DATA_WORDING[subject.kind] } : {};
+  const grant =
+    choice === "comment" ? ({ level: "read", discussion: "comment" } as const) : { level: choice };
   return subject.kind === "group"
-    ? { subject_group_id: subject.id, level, ...confirmed }
-    : { subject_user_id: subject.id, level, ...confirmed };
+    ? { subject_group_id: subject.id, ...grant }
+    : { subject_user_id: subject.id, ...grant };
 }

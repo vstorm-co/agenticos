@@ -9,6 +9,7 @@ the source list keeps it self-contained.
 
 from fastapi import Response, status
 
+from app.api.routes.v1._workspace_bytes import file_response
 from app.services.artifact import EmbedDocument, ServedArtifact, content_security_policy
 
 
@@ -18,7 +19,9 @@ def artifact_response(served: ServedArtifact) -> Response:
         content=served.document,
         media_type="text/html; charset=utf-8",
         headers={
-            "Content-Security-Policy": content_security_policy(embed_origins=served.embed_origins),
+            "Content-Security-Policy": content_security_policy(
+                embed_origins=served.embed_origins, file_path=served.file_path
+            ),
             "X-Content-Type-Options": "nosniff",
             # The address carries a signed token; a link clicked inside the page
             # must not hand it to wherever the link goes.
@@ -133,3 +136,18 @@ def visual_image_response(data: bytes, media_type: str) -> Response:
             "Cache-Control": "private, max-age=3600",
         },
     )
+
+
+def app_file_response(name: str, data: bytes, byte_range: str | None) -> Response:
+    """Use the same inert media allowlist and media seek behavior as workspace files."""
+    response = file_response(
+        data, path=name, download=False, byte_range=byte_range, serves_ranges=True
+    )
+    response.headers.update(
+        {
+            "Cache-Control": "private, no-store",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+            "Referrer-Policy": "no-referrer",
+        }
+    )
+    return response

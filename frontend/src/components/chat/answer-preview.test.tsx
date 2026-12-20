@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MarkdownContent } from "./markdown-content.impl";
 import { MarkdownContent as LoadedMarkdown } from "./markdown-content";
 
@@ -16,6 +16,25 @@ const allocation = {
 const interactive = (spec: object) => "~~~ui\n" + JSON.stringify(spec) + "\n~~~";
 
 describe("conversation answer previews", () => {
+  it("propagates unexpected parser failures instead of treating them as invalid input", () => {
+    const parse = JSON.parse;
+    const spy = vi.spyOn(JSON, "parse").mockImplementation((source, reviver) => {
+      if (source.includes("test-parser-error")) throw new RangeError("test-parser-error");
+      return parse(source, reviver);
+    });
+    try {
+      expect(() =>
+        render(
+          <MarkdownContent
+            conversationAnswer
+            content={interactive({ ...allocation, label: "test-parser-error" })}
+          />,
+        ),
+      ).toThrow("test-parser-error");
+    } finally {
+      spy.mockRestore();
+    }
+  });
   it("passes the answer marker through the lazy renderer in a saved conversation", async () => {
     render(
       <LoadedMarkdown
@@ -39,6 +58,17 @@ describe("conversation answer previews", () => {
     fireEvent.click(screen.getByRole("button", { name: "Code" }));
     expect(screen.getByText("Alfama")).not.toBeVisible();
   });
+  it("shows an icon switcher and formats the original input without a nested code header", () => {
+    const { container } = render(
+      <MarkdownContent conversationAnswer content={interactive(allocation)} />,
+    );
+    const code = screen.getByRole("button", { name: "Code" });
+    expect(code.textContent).toBe("");
+    expect(container.querySelector("pre")).toBeNull();
+    fireEvent.click(code);
+    expect(container.querySelector("pre")?.textContent).toBe(JSON.stringify(allocation, null, 2));
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
   it("keeps a local value across later streamed text", () => {
     const content = interactive(allocation);
     const { rerender } = render(<MarkdownContent conversationAnswer streaming content={content} />);
@@ -55,6 +85,7 @@ describe("conversation answer previews", () => {
     example.replace("~~~html", "~~~~html"),
     example.replace(card, '<div style="background:red">Text</div>'),
     example.replace(card, "<script>alert(1)</script>"),
+    example.replace(card, "<!doctype html><p>Hi</p>"),
     example.replace(card, '<img src="https://example.test/">'),
     example.replace(card, "<div>".repeat(14) + "X" + "</div>".repeat(14)),
   ])("falls back to source for unsupported input %s", (content) => {

@@ -345,3 +345,41 @@ describe("Document editor", () => {
     expect(editor.querySelector("figure")).toHaveTextContent("Budget");
   });
 });
+
+it("pins only unique quotes, including marked text, without editing the document", () => {
+  let resize: () => void = () => {
+    throw Error("No observer");
+  };
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  const onOpenThread = vi.fn();
+  const threads = ["**First** step", "missing", "step"].map((quote, index) => ({
+    quote,
+    id: String(index),
+    author: index === 1 ? "" : "Marta",
+    author_id: index === 0 ? "marta" : null,
+  }));
+  const onChange = vi.fn();
+  edit({ value: "# **First** step\n\nNext step", threads, onOpenThread, onChange });
+  const markers = screen.getAllByRole("button", { name: /Comments · Marta/ });
+  expect(markers).toHaveLength(1);
+  vi.unstubAllGlobals();
+  const pin = document.querySelector<HTMLElement>("[data-thread-anchor]");
+  if (!pin) throw Error("Missing comment position");
+  vi.spyOn(pin, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 32, 1, 1));
+  resize();
+  expect(markers[0]).toHaveStyle({ top: "28px" });
+  expect(fireEvent.mouseDown(markers[0]!)).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: /First/ }));
+  expect(onOpenThread).toHaveBeenCalledWith("0");
+  expect(onChange).not.toHaveBeenCalled();
+});

@@ -140,24 +140,16 @@ describe("Review", () => {
   };
 
   it("only offers comment access for Apps and sends it separately from the grant level", () => {
-    expect(levelOptions("artifact", { mayGrantEditData: false }).map((o) => o.value)).toEqual([
-      "read",
-      "read_discussion",
-      "comment",
-      "edit",
-    ]);
-    expect(
-      levelOptions("agent", { mayGrantEditData: false }).some((o) => o.value === "comment"),
-    ).toBe(false);
+    expect(levelOptions("artifact").map((o) => o.value)).toEqual(["read", "comment", "edit"]);
+    expect(levelOptions("agent").some((o) => o.value === "comment")).toBe(false);
     expect(shareInput({ kind: "user", id }, "comment")).toEqual({
       subject_user_id: id,
       level: "read",
       discussion: "comment",
     });
-    expect(shareInput({ kind: "group", id }, "read_discussion")).toEqual({
+    expect(shareInput({ kind: "group", id }, "read")).toEqual({
       subject_group_id: id,
       level: "read",
-      discussion: "view",
     });
     expect(shareInput({ kind: "user", id }, "edit")).not.toHaveProperty("discussion");
   });
@@ -455,6 +447,59 @@ describe("Review", () => {
     }
   });
 
+  it("holds an anchored comment until its revision saves", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "edit", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    const pending = Promise.withResolvers<Draft>();
+    const savedRevision = vi.fn(() => pending.promise);
+    render(<AppReview {...props} version={null} draft={draft} savedRevision={savedRevision} />, {
+      wrapper: wrapper(),
+    });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    fireEvent.change(input, { target: { value: "Review this" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() => expect(savedRevision).toHaveBeenCalledOnce());
+    expect(post).not.toHaveBeenCalled();
+    pending.resolve(draft);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments",
+        expect.objectContaining({ quote: "blue", body: "Review this" }),
+        expect.anything(),
+      ),
+    );
+  });
+  it("reopens a folded thread on navigation and refuses a decision when the draft changed", async () => {
+    const failed = vi.spyOn(toast, "error");
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      access: "edit",
+      comments: [{ ...note, author_id: "mark" }],
+    });
+    const post = vi.spyOn(apiClient, "post");
+    const savedRevision = vi.fn().mockResolvedValue(null);
+    const show = (threadId: string | null) => (
+      <AppReview
+        {...props}
+        version={null}
+        draft={draft}
+        refresh={vi.fn()}
+        savedRevision={savedRevision}
+        threadId={threadId}
+      />
+    );
+    const { rerender } = render(show(null), { wrapper: wrapper() });
+    const toggle = await screen.findByRole("button", { name: "Comments" });
+    fireEvent.click(toggle);
+    expect(screen.queryByText(note.body)).toBeNull();
+    rerender(show(note.id));
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(failed).toHaveBeenCalled());
+    expect(savedRevision).toHaveBeenCalledOnce();
+    expect(post).not.toHaveBeenCalled();
+    rerender(show(null));
+    expect(screen.getByText(note.body)).toBeVisible();
+  });
+
   it("recovers after a failed resolution and keeps replies on the correct discussion", async () => {
     const toggle = vi.fn(),
       clearQuote = vi.fn();
@@ -688,12 +733,15 @@ describe("Coediting", () => {
     act(() => result.current.setText("two"));
     await act(() => vi.advanceTimersByTimeAsync(650));
     act(() => result.current.setText("three"));
+    const waiting = result.current.savedRevision();
     await act(() => vi.advanceTimersByTimeAsync(2500));
     expect(post).toHaveBeenCalledOnce();
     await act(async () => {
       pending.resolve({ ...draft, revision: 2, content: "two and another edit" });
       await pending.promise;
     });
+    expect(await waiting).toBeNull();
+    expect(await result.current.savedRevision()).toBeNull();
     expect(result.current.failure).toContain("changed");
     expect(result.current.text).toBe("three");
     expect(put).toHaveBeenCalledOnce();
@@ -710,6 +758,19 @@ describe("Coediting", () => {
     expect(put).not.toHaveBeenCalled();
     expect(result.current.dirty).toBe(true);
   });
+  it("releases a pending review action if the editor unmounts before saving", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(apiClient, "post").mockResolvedValue(poll);
+    const { result, unmount } = renderHook(() => useAppWorkspace(id, vi.fn()), {
+      wrapper: wrapper(),
+    });
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(await result.current.savedRevision()).toEqual(draft);
+    act(() => result.current.setText("check before leaving"));
+    const snapshot = result.current.savedRevision();
+    unmount();
+    expect(await snapshot).toBeNull();
+  });
   it("saves sequentially, retaining new keystrokes while a save is in flight", async () => {
     vi.useFakeTimers();
     vi.spyOn(apiClient, "post").mockResolvedValue(poll);
@@ -723,13 +784,17 @@ describe("Coediting", () => {
     act(() => result.current.setText("Two"));
     await act(() => vi.advanceTimersByTimeAsync(650));
     expect(put).toHaveBeenCalledTimes(1);
+    const outdated = result.current.savedRevision();
     act(() => result.current.setText("Three"));
+    const current = result.current.savedRevision();
     await act(async () => {
       first.resolve({ ...draft, content: "Two", revision: 2 });
       await first.promise;
     });
     expect(result.current.text).toBe("Three");
     await act(() => vi.advanceTimersByTimeAsync(650));
+    expect(await outdated).toBeNull();
+    expect(await current).toEqual({ ...draft, content: "Three", revision: 3 });
     expect(put.mock.calls[1]?.[1]).toEqual({
       base_version_id: null,
       revision: 2,
@@ -785,9 +850,8 @@ describe("Coediting", () => {
             title: "Notebook",
             current_version: null,
             can_edit: true,
-            may_grant_edit_data: false,
           }}
-          onClose={vi.fn()}
+
           onPublished={vi.fn()}
           initialQuote=""
           showDiscussion={false}
@@ -827,9 +891,8 @@ describe("Coediting", () => {
           title: "Notebook",
           current_version: null,
           can_edit: true,
-          may_grant_edit_data: false,
         }}
-        onClose={vi.fn()}
+
         onPublished={done}
         initialQuote=""
         showDiscussion={false}

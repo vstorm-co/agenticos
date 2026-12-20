@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { Clipboard, Link2, Snowflake } from "lucide-react";
 import MarkdownIt from "markdown-it";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Button, Input, Label, Spinner } from "@/components/ui";
 import { useAllTables, useTable } from "@/hooks/use-tables";
+import { publishedTemplate } from "@/lib/artifact-slides-api";
 import { getRecord, getTable, queryRecords } from "@/lib/tables-api";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
@@ -74,10 +75,23 @@ export function compileValues(
   }
 }
 
-export function useAppValues(text: string, deck: SlideDeck | null) {
+export function useAppValues(
+  text: string,
+  deck: SlideDeck | null,
+  published?: { id: string; version: string },
+) {
   const org = useOrgStore((s) => s.activeOrgId);
   const generation = useAuthStore((s) => s.sessionGeneration);
   const links = useMemo(() => readLinks(text), [text]);
+  // A published working copy retains its table tokens. Comparing that source
+  // directly would offer a duplicate publication every time the editor opens.
+  const baseline = useQuery({
+    queryKey: qk.artifacts.publishedSource(published?.id, org, generation, published?.version),
+    queryFn: published && links.length ? () => publishedTemplate(published.id) : skipToken,
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+  });
   const rows = [...new Map(links.map((link) => [link.table + ":" + link.record, link])).values()];
   const results = useQueries({
     queries: rows.map((ref) => ({
@@ -104,6 +118,7 @@ export function useAppValues(text: string, deck: SlideDeck | null) {
     links,
     values,
     rendered,
+    unchanged: baseline.isLoading || baseline.data?.content === rendered,
     resolve: (value: string) => value.replace(pattern, (k) => values.get(k) ?? k),
     pending: results.some((r) => r.isLoading),
   };

@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { Button, IconButton, Textarea, Spinner } from "@/components/ui";
+import { Button, EntityAvatar, IconButton, Textarea, Spinner } from "@/components/ui";
 import { useAgents } from "@/hooks/use-agents";
 import { useMembers } from "@/hooks/use-members";
 import { revisionOf, type Draft } from "@/hooks/use-app-workspace";
@@ -51,6 +51,7 @@ interface ReviewProps {
   draft?: Draft;
   refresh?: () => void;
   disabled?: boolean;
+  savedRevision?: () => Promise<Draft | null>;
   toggle?: () => void;
 }
 interface Mention {
@@ -419,6 +420,30 @@ function CommentAgent({ id }: { id: string }) {
   );
 }
 
+export function useAppDiscussion(id: string, version: string | null, enabled = true) {
+  const org = useOrgStore((s) => s.activeOrgId);
+  const generation = useAuthStore((s) => s.sessionGeneration);
+  const path = "/apps/" + id + "/comments";
+  const query = useQuery({
+    queryKey: qk.artifacts.discussion(id, org, generation, version),
+    queryFn: () =>
+      apiClient.get<Discussion>(
+        path + (version ? "?version_id=" + encodeURIComponent(version) : ""),
+        { organizationId: org },
+      ),
+    enabled,
+    retry: false,
+    gcTime: 0,
+    refetchInterval: 5000,
+  });
+  // Keep the composer mounted through a transient poll failure. Access loss clears it.
+  const refused =
+    query.error instanceof SessionChangedError ||
+    (query.error instanceof ApiError && [401, 403, 404].includes(query.error.status));
+  const discussion = refused ? undefined : query.data;
+  return { query, discussion };
+}
+
 export function AppReview({
   id,
   version,
@@ -430,6 +455,7 @@ export function AppReview({
   draft,
   refresh,
   disabled,
+  savedRevision,
   toggle,
 }: ReviewProps) {
   const t = useTranslations("appWorkspace");
@@ -441,17 +467,7 @@ export function AppReview({
   const [reply, setReply] = useState<Comment | null>(null);
   const [form, setForm] = useState(0);
   const [collapsed, setCollapsed] = useState<string[]>([]);
-  const query = useQuery({
-    queryKey: qk.artifacts.discussion(id, org, generation, version),
-    queryFn: () =>
-      apiClient.get<Discussion>(
-        path + (version ? "?version_id=" + encodeURIComponent(version) : ""),
-        { organizationId: org },
-      ),
-    retry: false,
-    gcTime: 0,
-    refetchInterval: 5000,
-  });
+  const { query, discussion } = useAppDiscussion(id, version);
   const changed = () => {
     void query.refetch();
   };
@@ -472,6 +488,10 @@ export function AppReview({
         | { type: "resolve"; comment: Comment }
         | { type: "decision"; comment: Comment; accept: boolean; current: Draft },
     ) => {
+      const needsRevision =
+        action.type === "decision" || (action.type === "post" && !version && !!action.note.quote);
+      const revision = savedRevision && needsRevision ? await savedRevision() : draft;
+      if (savedRevision && needsRevision && !revision) throw new Error(t("conflict"));
       if (action.type === "post") {
         await apiClient.post(path, { ...action.note, version_id: version }, session());
         session();
@@ -489,7 +509,7 @@ export function AppReview({
       } else {
         await apiClient.post<Draft>(
           path + "/" + action.comment.id + "/decision",
-          { accept: action.accept, ...revisionOf(action.current) },
+          { accept: action.accept, ...revisionOf(revision ?? action.current) },
           session(),
         );
         session();
@@ -501,11 +521,6 @@ export function AppReview({
     onSuccess: changed,
     onError: (error) => toast.error(getErrorMessage(error, errors)),
   });
-  // Keep the composer mounted through a transient poll failure. Access loss clears it.
-  const refused =
-    query.error instanceof SessionChangedError ||
-    (query.error instanceof ApiError && [401, 403, 404].includes(query.error.status));
-  const discussion = refused ? undefined : query.data;
   const visible = discussion && discussion.access !== "hidden";
   const editor = discussion?.access === "edit";
   const canPost = editor || discussion?.access === "comment";
@@ -515,6 +530,11 @@ export function AppReview({
   const focus = useRef<HTMLDivElement>(null);
   const target = comments.find((c) => c.id === threadId);
   const targetId = target?.parent_id ?? target?.id;
+  const [lastTarget, setLastTarget] = useState(targetId);
+  if (lastTarget !== targetId) {
+    setLastTarget(targetId);
+    if (targetId) setCollapsed((ids) => ids.filter((id) => id !== targetId));
+  }
   const threads = comments.filter((c) => !c.parent_id);
   // A phone sheet often fits only one thread. Start at its heading even
   // when a deep link points to a reply in the last thread.
@@ -527,7 +547,7 @@ export function AppReview({
   return (
     <aside
       aria-label={t("comments")}
-      className="bg-background absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl md:static md:z-auto md:h-auto md:w-88 md:shrink-0 md:rounded-none md:border-0 md:border-s md:shadow-none"
+      className="bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:motion-safe:slide-in-from-right-2 absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl md:static md:z-auto md:h-auto md:w-88 md:shrink-0 md:rounded-none md:border-0 md:border-s md:shadow-none"
     >
       <header className="flex items-center gap-2 border-b px-4 py-1.5 text-sm font-medium md:py-3">
         <MessageSquare className="size-4" />
@@ -568,11 +588,21 @@ export function AppReview({
               <div
                 key={c.id}
                 ref={c.id === targetId ? focus : undefined}
-                className="data-[linked=true]:border-foreground/60 max-md:data-[linked=true]:bg-muted/40 space-y-2 rounded-xl border p-3 [overflow-wrap:anywhere]"
+                className="border-foreground/10 data-[linked=true]:border-foreground/30 data-[linked=true]:bg-foreground/4 space-y-2 rounded-2xl border p-3 [overflow-wrap:anywhere] transition-colors"
                 data-linked={c.id === targetId}
               >
                 <div className="flex items-center gap-2 text-xs font-medium">
-                  {c.agent_id && <CommentAgent id={c.agent_id} />}
+                  {c.agent_id ? (
+                    <CommentAgent id={c.agent_id} />
+                  ) : (
+                    <EntityAvatar
+                      size="xs"
+                      seed={c.author_id ?? c.id}
+                      name={c.author || t("anonymous")}
+                      imageSrc={c.author_id ? "/api/users/avatar/" + c.author_id : undefined}
+                      ariaHidden
+                    />
+                  )}
                   <span>{c.author || t("anonymous")}</span>
                   {c.resolved && <Check aria-label={t("resolve")} className="size-4" />}
                   <IconButton

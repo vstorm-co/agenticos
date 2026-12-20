@@ -40,6 +40,7 @@ from app.api.deps import (
 )
 from app.api.public_api import PUBLIC
 from app.api.routes.v1._artifact_bytes import (
+    app_file_response,
     artifact_response,
     embed_response,
     library_response,
@@ -685,6 +686,24 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
     """
     page = await service.page(token)
     return mcp_app_page_response(page.document, policy=page.policy)
+
+
+@content_router.get(
+    "/{token}/files/{file_id}",
+    response_class=Response,
+    response_model=None,
+    dependencies=[Depends(limit_artifact_content)],
+)
+async def get_app_file(
+    token: str,
+    file_id: UUID,
+    service: ArtifactSvc,
+    cover: bool = False,
+    range_header: str | None = Header(default=None, alias="Range"),
+) -> Any:
+    """Serve only a referenced file of this signed, still-accessible version."""
+    name, data = await service.view_file(token, file_id, cover=cover)
+    return app_file_response(name, data, range_header)
 
 
 @content_router.get(

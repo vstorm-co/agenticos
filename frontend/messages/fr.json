@@ -95,6 +95,20 @@
     "exportDocx": "Télécharger le DOCX",
     "conversion": "Le format DOCX préserve le texte et les tableaux. La mise en page et les médias peuvent différer. Les visualisations sont exportées sous forme de légendes."
   },
+  "appFiles": {
+    "single": "Insérez un fichier à la fois.",
+    "insert": "Insérer un fichier",
+    "pick": "Choisir un fichier ou le déposer ici",
+    "unsupported": "Ce type de fichier est incompatible.",
+    "tooLarge": "Choisissez un fichier non vide de 100 Mo maximum.",
+    "processing": "Traitement du fichier…",
+    "failed": "Impossible d’ouvrir ce fichier. Vérifiez le format et la taille, puis réessayez.",
+    "display": "Afficher sous forme de",
+    "embed": "Aperçu",
+    "card": "Fiche",
+    "link": "Lien",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Utiliser comme modèle",
     "copyFailed": "Impossible de créer une copie privée.",
@@ -142,7 +156,6 @@
     "report": "Diapositives importées — {count}. Objets ignorés — {skipped}."
   },
   "chatChoices": {
-    "private": "Brouillon privé",
     "open": "Ouvrir le brouillon",
     "save": "Enregistrer dans Apps",
     "storage": "Impossible d’enregistrer votre choix sur cet appareil.",
@@ -10788,6 +10801,8 @@
     "customKind": "Personnalisée"
   },
   "sharing": {
+    "appView": "Voir",
+    "appEdit": "Modifier",
     "appReadComments": "Voir avec les commentaires",
     "appComment": "Commenter",
     "access": "Accès",
@@ -10803,10 +10818,6 @@
     "failedShare": "Échec du partage",
     "levelEdit": "Peut modifier",
     "levelEditData": "Peut modifier, données comprises",
-    "editDataConfirmTitle": "Les autoriser à modifier les données de la page ?",
-    "editDataConfirmPerson": "{name} peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
-    "editDataConfirmGroup": "Toute personne de {name}, maintenant ou plus tard, peut modifier les données que tout le monde voit sur cette page, y compris de nouvelles tables et colonnes, sans vous demander. Cela couvre aussi ses runs via l’API.",
-    "editDataConfirmAction": "Donner l’accès",
     "levelRead": "Peut voir",
     "levelReadConfiguration": "Peut consulter la configuration",
     "levelReadConfigurationOnly": "Peut uniquement consulter la configuration",

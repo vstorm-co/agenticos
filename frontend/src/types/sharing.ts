@@ -92,6 +92,6 @@ export type ShareInput = (
   { subject_user_id: string; level: GrantLevel } | { subject_group_id: string; level: GrantLevel }
 ) & {
   discussion?: "view" | "comment";
-  /** Granting `edit_data`: the id of the text the person confirmed; see `EDIT_DATA_WORDING`. */
+  /** Granting `edit_data`: the id of the text the person confirmed; only supported by the API. */
   confirmed?: string;
 };

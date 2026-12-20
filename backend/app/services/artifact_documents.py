@@ -22,6 +22,7 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.core.exceptions import BadRequestError
 from app.schemas.artifact_documents import DocumentMarkdown
+from app.schemas.artifact_workspace import AppFileBlock
 from app.schemas.visual import VisualPreview
 from app.services.office_archive import safe_unzip
 
@@ -35,6 +36,15 @@ _MAX_TOKENS = 25000
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _ESCAPE = re.compile(r"([\\`*_[\]{}<>()#+.!|>&~-])")
 _INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
+
+
+def _file_block(token: Token) -> AppFileBlock | None:
+    if token.info.strip() != "agenticos-file":
+        return None
+    try:
+        return AppFileBlock.model_validate_json(token.content)
+    except ValidationError:
+        return None
 
 
 def _visual(token: Token) -> VisualPreview | None:
@@ -54,6 +64,13 @@ class DocumentRenderer(RendererHTML):
         # visual uses the page-serving service itself, so import it only at render time.
         from app.services.visual import visual_document
 
+        file = _file_block(tokens[idx])
+        if file:
+            return (
+                f'<figure data-app-file="{file.src}" data-name="{escape(file.name)}" '
+                f'data-mime="{escape(file.mime)}" data-size="{file.size}" '
+                f'data-display="{file.display}" data-width="{file.width}">{escape(file.name)}</figure>\n'
+            )
         visual = _visual(tokens[idx])
         if visual is None:
             return super().fence(tokens, idx, options, env)
@@ -233,7 +250,9 @@ def export_docx(content: str) -> bytes:
             _write_text(paragraph, token.children or [])
         elif token.type in {"fence", "code_block"}:
             visual = _visual(token)
-            if visual:
+            if file := _file_block(token):
+                document.add_paragraph(file.name, style="Caption")
+            elif visual:
                 document.add_paragraph(visual.title, style="Caption")
             else:
                 document.add_paragraph().add_run(

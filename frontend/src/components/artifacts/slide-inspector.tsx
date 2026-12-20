@@ -1,5 +1,6 @@
 "use client";
 
+import { FileControls, FilePreview } from "./app-file";
 import { ArrowUpToLine, Bold, Plus, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -180,7 +181,7 @@ export function SlideInspector({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {item.kind !== "image" && (
+        {item.kind !== "image" && item.kind !== "file" && (
           <ColorPicker
             label={t("color")}
             color={item.color}
@@ -246,6 +247,12 @@ export function SlideInspector({
             );
           }}
         />
+      )}
+      {item.kind === "file" && (
+        <>
+          <FileControls file={item.file} change={(file) => onChange({ ...item, file })} />
+          <FilePreview file={item.file} />
+        </>
       )}
       {item.kind === "image" && (
         <Input

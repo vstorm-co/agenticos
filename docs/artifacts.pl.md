@@ -1,5 +1,5 @@
 ---
-source_sha: "1710c8cefe57"
+source_sha: "544526263bcf"
 ---
 
 # Aplikacje { #artifacts }
@@ -24,7 +24,7 @@ Możesz też zacząć od istniejącej treści.
   tworzy osobny, prywatny szkic na podstawie źródła dostępnej Ci wersji.
   Komentarze, granty, zapytania o bieżące dane i akcje zostają w oryginale.
 - W czacie ustaw podział wartości suwakiem lub wybierz ofertę, a następnie
-  kliknij **Zapisz w Apps (Save to Apps)**. Powstanie prywatny szkic w formacie
+  kliknij **… → Zapisz w Apps (Save to Apps)**. Powstanie prywatny szkic w formacie
   Markdown. Agent nie dostaje informacji o Twoim wyborze.
 
 Tylko osoby z prawem do edycji widzą szkic, listę aktywnych redaktorów i
@@ -76,15 +76,26 @@ poproś go o edycję wyłącznie danych JSON w `agenticos-slides`. Pozostałych
 stron HTML, w tym własnych prezentacji przeglądarkowych, nie można
 eksportować do PPTX.
 
-W edytorze wizualnym strony **HTML** wybierz z listy nagłówek, akapit lub
-komórkę tabeli. W podglądzie zobaczysz obramowanie wybranego elementu.
-Możesz zmienić jego tekst, kolor i rozmiar czcionki. Na liście są tylko
-elementy ze znacznikiem zamykającym i bez zagnieżdżonych znaczników.
-Aby zmienić strukturę, arkusze stylów lub skrypty, wybierz **Źródło (Source)**.
+W edytorze **HTML** kliknij tekst w podglądzie lub wybierz go z listy. Zmienisz
+treść, kolor i rozmiar czcionki bez przebudowy strony. W prezentacji HTML z atrybutem
+`data-slide` lub klasą `slide` możesz wybrać slajd po numerze. Agent dobiera
+komponenty i układ strony. Zagnieżdżone znaczniki, style i skrypty zmienisz w widoku
+**Źródło**. Podgląd szkicu blokuje skrypty aplikacji i żądania zewnętrzne. Interakcje
+sprawdź w prywatnej opublikowanej wersji. Konwersja DOCX i PPTX wymaga
+`artifacts:view`.
 
-Podgląd szkicu HTML blokuje skrypty i żądania sieciowe. Przed udostępnieniem
-strony sprawdź interakcje w prywatnej opublikowanej wersji. Import i eksport
-plików DOCX i PPTX wymaga uprawnienia `artifacts:view`.
+W dokumencie, na slajdzie lub na stronie HTML wybierz **Wstaw plik** (spinacz).
+Wybierz plik lub upuść go w oknie. Wybierz **Podgląd**, **Karta pliku** lub **Link**.
+Później możesz zmienić sposób wyświetlania. W dokumencie i na stronie zmienisz
+szerokość, a na slajdzie także położenie i wysokość. PDF pokazuje pierwszą stronę i
+link do oryginału.
+
+Obsługiwane formaty to PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus i
+WAV. Odtwarzanie zależy od przeglądarki. Limit jednego pliku wynosi 100 MiB lub
+mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z miniaturami.
+Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
+nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W
+DOCX i PPTX nazwy plików pojawiają się jako podpisy.
 
 ### Wartości z Tabel w szkicu { #table-values-in-a-draft }
 
@@ -123,10 +134,13 @@ Publiczny link nie daje dostępu do dyskusji.
 
 | Dostęp | Na co pozwala |
 |---|---|
-| **Może przeglądać (Can view)** | Otwieranie opublikowanej strony bez komentarzy. |
-| **Wyświetlanie z komentarzami (View with comments)** | Dodatkowo odczyt dyskusji o wersji dostępnej dla czytelnika. |
-| **Komentowanie (Comment)** | Rozpoczynanie wątków, odpowiadanie, wspominanie innych i proponowanie zmian zaznaczonego tekstu. |
-| **Może edytować (Can edit)** | Dodatkowo dostęp do szkicu, rozpatrywanie sugestii i publikowanie. Te same prawa mają [edytorzy danych](#data-editors). |
+| **Podgląd (View)** | Otwieranie opublikowanej strony bez komentarzy. |
+| **Komentowanie (Comment)** | Dodatkowo odczyt i tworzenie wątków, odpowiedzi, wzmianki i sugestie. |
+| **Edycja (Edit)** | Dodatkowo edycja szkiców, rozpatrywanie sugestii i publikowanie. |
+
+Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
+wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka
+wstecz prowadzi do listy lub czatu, z którego otwarto aplikację.
 
 Komentarze dotyczą konkretnej opublikowanej wersji. Notatki w sekcji
 **Tylko dla redaktorów (Editors only)** pozostają w kopii roboczej po
@@ -500,13 +514,9 @@ jest objęta zgodą.
 
 #### Edytorzy danych { #data-editors }
 
-Okno udostępniania ma poziom grantu ponad `edit`: **Can edit, including data**
-(`edit_data`), tylko dla stron. To stała zgoda na republikacje tej osoby, łącznie ze
-zmianą zapytania. Tylko właściciel, albo Owner lub Admin, jako oni sami, go nadaje,
-po oknie: „Alex can change the data everyone sees on this page, including new tables
-and columns, without asking you. This also covers their API runs." Dla grupy okno
-mówi „Anyone in Sales, now or later, can change ...". Grant jest
-audytowany z potwierdzonym tekstem.
+Menu udostępniania zawiera Podgląd, Komentowanie i Edycję. Dotychczasowe granty
+`edit_data` nadal pozwalają osobie lub grupie zmienić zapytania przy ponownej
+publikacji. Edycja nie daje tej dodatkowej zgody.
 
 Republikacja osoby z `edit_data` dostaje zgodę automatycznie, zapisaną jako
 dokonaną przez jej grant. Nadal musi czytać każdą tabelę, do której sięga zapytanie,

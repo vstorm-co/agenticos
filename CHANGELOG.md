@@ -21,6 +21,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Insert images, PDFs, video and audio in App documents, pages and slides.
+  Choose a preview, a file card or a link. In the HTML editor, click text
+  to edit it or select a numbered slide in a custom presentation.
 - **Deep** is now the default in light and dark modes, including for existing
   users. Choose **Soft**, **Contrast** or **Classic** under **Appearance → Shades**
   in the account menu. Your browser or app remembers your choice on this device.
@@ -84,6 +87,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- In Apps, the back arrow leaves the editor, comments start collapsed
+  and avatars open threads next to the text. Publishing waits for the
+  current save. The sharing menu offers View, Comment and Edit.
+- Interactive answers open in preview with compact controls for the
+  formatted source and a menu for saving the selection.
 - On iPhone, the Files picker follows the system appearance so filenames
   stay legible when the console uses a different theme. Copying a reply
   on a phone shows a checkmark in place of the copy button.
@@ -127,6 +135,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Apply `0492_artifact_workspace.py` before using the new Apps editor.
   Existing read grants keep discussions hidden.
+- Apply `0499_artifact_files.py` to store files in Apps.
 
 ## [1.129.0] - 2026-12-19
 

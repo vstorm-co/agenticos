@@ -1,5 +1,5 @@
 ---
-source_sha: "1710c8cefe57"
+source_sha: "544526263bcf"
 ---
 
 # Apps { #artifacts }
@@ -24,7 +24,7 @@ Sie können auch mit vorhandenen Inhalten beginnen.
   lesen dürfen, einen eigenen privaten Entwurf. Kommentare, Grants, Live-Abfragen
   und Aktionen bleiben bei der ursprünglichen App.
 - Passen Sie im Chat eine Aufteilung an oder wählen Sie ein Angebot aus.
-  Mit **In Apps speichern (Save to Apps)** übernehmen Sie die Auswahl in
+  Mit **… → In Apps speichern (Save to Apps)** übernehmen Sie die Auswahl in
   einen privaten Markdown-Entwurf. Der Agent erfährt Ihre Auswahl dabei nicht.
 
 Nur Bearbeiter sehen den Entwurf, die anderen aktiven Bearbeiter und den
@@ -81,17 +81,26 @@ einen Agenten bei Anpassungen nur die JSON-Daten in `agenticos-slides`
 ändern. Für andere HTML-Seiten, darunter eigene Browserpräsentationen,
 gibt es keinen PPTX-Export.
 
-Wählen Sie im visuellen Editor einer **HTML**-Seite eine Überschrift,
-einen Absatz oder eine Tabellenzelle aus der Liste aus. Die Vorschau
-umrahmt das ausgewählte Element. Sie können Text, Farbe und Schriftgröße
-ändern. Die Liste enthält nur Elemente mit einem schließenden Tag und ohne
-verschachtelte Tags. Für Änderungen an der Struktur, an Stylesheets oder
-Skripten wählen Sie **Quelltext (Source)**.
+Klicken Sie im **HTML**-Editor auf Text in der Vorschau oder wählen Sie ihn in der
+Liste aus. Ändern Sie Text, Farbe und Schriftgröße, ohne die Seite neu aufzubauen.
+Bei HTML-Folien mit `data-slide` oder der Klasse `slide` können Sie die Foliennummer
+wählen. Der Agent wählt Komponenten und Layout. Für verschachtelte Elemente, Stile
+und Skripte öffnen Sie **Quelltext**. Die Entwurfsvorschau blockiert App-Skripte und
+externe Anfragen. Testen Sie Interaktionen mit einer privat veröffentlichten Version.
+Für DOCX und PPTX ist `artifacts:view` erforderlich.
 
-Die Vorschau des HTML-Entwurfs blockiert Skripte und Netzwerkanfragen.
-Prüfen Sie interaktive Elemente vor der Freigabe in einer privat
-veröffentlichten Version. Für den Import und Export von DOCX- und
-PPTX-Dateien benötigen Sie `artifacts:view`.
+Wählen Sie in Dokumenten, Folien und HTML-Seiten **Datei einfügen** (Büroklammer).
+Wählen Sie die Datei aus oder ziehen Sie sie in den Dialog. Sie können jederzeit
+zwischen **Vorschau**, **Dateikarte** und **Link** wechseln. Ändern Sie die Breite im
+Dokument oder auf der Seite. Auf einer Folie können Sie das Objekt verschieben und
+die Größe ändern. Bei PDFs sehen Sie die erste Seite und einen Link zum Original.
+
+Unterstützt werden PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus und WAV.
+Die Wiedergabe hängt vom Browser ab. Pro Datei gelten 100 MiB oder das niedrigere
+Uploadlimit der Installation. Eine App fasst 500 MiB einschließlich Vorschaubildern.
+Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
+und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX
+und PPTX enthalten die Dateinamen als Beschriftung.
 
 ### Tabellenwerte im Entwurf { #table-values-in-a-draft }
 
@@ -134,10 +143,13 @@ der Rolle. Ein öffentlicher Link gewährt keinen Zugriff auf die Diskussion.
 
 | Zugriff | Was er erlaubt |
 |---|---|
-| **Darf ansehen (Can view)** | Die veröffentlichte Seite ohne Kommentare öffnen. |
-| **Mit Kommentaren ansehen (View with comments)** | Zusätzlich die Diskussion zu der Version lesen, die Sie sehen. |
-| **Kommentieren (Comment)** | Diskussionen beginnen, antworten, Personen erwähnen oder Änderungen an markiertem Text vorschlagen. |
-| **Darf bearbeiten (Can edit)** | Zusätzlich den Entwurf öffnen, Vorschläge prüfen und veröffentlichen. [Datenbearbeiter](#data-editors) haben diese Rechte ebenfalls. |
+| **Ansehen (View)** | Die veröffentlichte Seite ohne Kommentare öffnen. |
+| **Kommentieren (Comment)** | Zusätzlich Diskussionen lesen, beginnen, beantworten, Personen erwähnen und Änderungen vorschlagen. |
+| **Bearbeiten (Edit)** | Zusätzlich Entwürfe bearbeiten, Vorschläge prüfen und veröffentlichen. |
+
+Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
+Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der
+Zurück-Pfeil führt zur Liste oder zum ursprünglichen Chat.
 
 Kommentare bleiben bei ihrer veröffentlichten Version. Notizen unter
 **Nur für Personen mit Bearbeitungsrechten (Editors only)** bleiben nach
@@ -552,14 +564,9 @@ Abfragen, die der Besitzer schon bestätigt hat, ist weiterhin eingewilligt.
 
 #### Daten-Editoren { #data-editors }
 
-Der Freigabe-Dialog hat eine Grant-Stufe über `edit`: **Can edit, including data**
-(`edit_data`), nur für Seiten. Sie ist eine dauerhafte Einwilligung in die
-erneuten Veröffentlichungen dieser Person, eine Änderung der Abfrage
-eingeschlossen. Nur der Besitzer oder ein Owner oder Admin erteilt sie, als er
-selbst, nach einem Popup: „Alex can change the data everyone sees on this page,
-including new tables and columns, without asking you. This also covers their API
-runs.“ Bei einer Gruppe sagt das Popup „Anyone in Sales, now or later, can
-change ...“. Der Grant wird mit dem bestätigten Text auditiert.
+Die Freigabe bietet Ansehen, Kommentieren und Bearbeiten. Bestehende
+`edit_data`-Grants erlauben Personen und Gruppen weiterhin, Abfragen bei der erneuten
+Veröffentlichung zu ändern. Bearbeiten erteilt diese zusätzliche Einwilligung nicht.
 
 Eine erneute Veröffentlichung durch jemanden mit `edit_data` wird automatisch
 eingewilligt und als über seinen Grant erfolgt vermerkt. Er muss weiterhin jede

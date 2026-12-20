@@ -67,7 +67,7 @@ describe("HTML visual editor", () => {
     expect(current()).toBe(
       prefix + `<td style="font-size:18px;color:#a0b0c0" onclick='show()'>Revenue` + suffix,
     );
-    expect(preview()).toContain(`[data-app-block="${prefix.length}"]`);
+    expect(preview()).toContain(`data-app-block="${prefix.length}"`);
     expect(preview()).toContain(">Revenue</td>");
     expect(preview()).not.toContain("show()");
   });
@@ -113,16 +113,57 @@ describe("HTML visual editor", () => {
     expect(screen.getAllByRole("option")).toHaveLength(2);
     expect(screen.getByRole("textbox")).toHaveValue("Editable");
     const frame = screen.getByTitle("Preview");
-    expect(frame).toHaveAttribute("sandbox", "");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
     expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
     expect(preview()).toContain(
-      "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
     );
     expect(preview()).toContain("<style>p {font-weight: bold}</style>");
     expect(preview()).toContain("data:image/png;base64,AA==");
-    expect(preview()).not.toMatch(
-      /https:|javascript:|<base|refresh|<script|<iframe|onerror|show\(\)|fake/i,
+    expect(preview()?.match(/<script/g)).toHaveLength(1);
+    expect(preview()).toMatch(
+      /script-src 'nonce-([a-f0-9]+)'">[\s\S]*<script nonce="\1" data-channel="[\da-f-]+">/,
     );
+    expect(preview()).not.toMatch(
+      /https:|javascript:|<base|refresh|<iframe|onerror|show\(\)|fake/i,
+    );
+  });
+
+  it("keeps custom elements and graphics when selecting a different slide", async () => {
+    const user = userEvent.setup();
+    const prefix =
+      '<section data-slide><note-box>One</note-box></section><section class="slide" hidden><svg><rect width="8"/></svg><h2>';
+    const suffix = "</h2></section><script>custom()</script>";
+    const { current } = edit(prefix + "Two" + suffix);
+    expect(screen.getByRole("textbox")).toHaveValue("One");
+    await user.click(screen.getByRole("button", { name: "Slide 2" }));
+    expect(screen.getByRole("textbox")).toHaveValue("Two");
+    expect(preview()).toContain('<rect width="8">');
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Second" } });
+    expect(current()).toBe(prefix + "Second" + suffix);
+  });
+
+  it("clears the text selection for slides that contain only graphics", async () => {
+    edit(
+      "<section data-slide><h2>First</h2></section><section data-slide><svg><rect/></svg></section>",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Slide 2" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(preview()).toContain("<rect");
+  });
+
+  it("uses the host CSP nonce solely on the trusted preview script", () => {
+    const script = document.createElement("script");
+    script.nonce = "c3JjZG9jLXByZXZpZXc=";
+    document.head.append(script);
+    try {
+      edit('<p>Text</p><script nonce="unsafe">run()</script>');
+      expect(preview()).toContain('nonce="' + script.nonce + '"');
+
+      expect(preview()).not.toContain("run()");
+    } finally {
+      script.remove();
+    }
   });
 
   it("keeps a read-only preview when no safe text range exists", () => {

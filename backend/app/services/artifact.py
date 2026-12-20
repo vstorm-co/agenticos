@@ -138,7 +138,7 @@ from app.schemas.artifact import (
     stored_binding,
 )
 from app.schemas.workflow_exposure import WorkflowFormSubmission, WorkflowFormSubmitted
-from app.services import app_agent_actions, artifact_actions, public_app, rate_limit
+from app.services import app_agent_actions, artifact_actions, artifact_files, public_app, rate_limit
 from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
@@ -388,6 +388,10 @@ def base_platform_script() -> str:
     )
 
 
+_FILE_BLOCKS = (
+    Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_files.js"
+).read_text("utf-8")
+
 _DATA_BRIDGE = (
     (Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_data_bridge.js")
     .read_text("utf-8")
@@ -582,7 +586,11 @@ def tile_source() -> str:
 
 
 def content_security_policy(
-    *, embed_origins: Sequence[str] = (), modals: bool = True, map_tiles: bool = True
+    *,
+    embed_origins: Sequence[str] = (),
+    modals: bool = True,
+    map_tiles: bool = True,
+    file_path: str = "",
 ) -> str:
     """The policy every content response carries.
 
@@ -621,9 +629,9 @@ def content_security_policy(
             f"style-src 'unsafe-inline' data: {library}",
             # A map's tiles, through this deployment's own tile path, which takes
             # three numbers and nothing else - see `app/services/tile_proxy.py`.
-            "img-src data: blob:" + (f" {tile_source()}" if tiles is not None else ""),
+            "img-src data: blob:" + (f" {tile_source()}" if tiles is not None else "") + file_path,
             f"font-src data: {library}",
-            "media-src data: blob:",
+            "media-src data: blob:" + file_path,
             "worker-src blob:",
             "connect-src 'none'",
             "form-action 'none'",
@@ -851,6 +859,7 @@ class ServedArtifact:
 
     document: bytes
     embed_origins: list[str]
+    file_path: str = ""
 
 
 @dataclass(frozen=True)
@@ -2474,6 +2483,8 @@ def render(
     script = platform_script(
         nonce=nonce, live=live, names=names, initial=initial, actions=actions, form=form
     )
+    if b"app-file:" in data:
+        script += f"<script>{_FILE_BLOCKS}</script>"
     if member:
         script += _MEMBER_SELECTION
     return with_platform_script(data, script)
@@ -4922,26 +4933,8 @@ class ArtifactService:
                 link no longer has. One answer for all, so the route gives an attacker
                 nothing to distinguish.
         """
-        payload = verify_special_token(token, "artifact_view", audience=("member", "public"))
-        version_id = read_uuid_claim(payload, "sub") if payload is not None else None
-        found = (
-            await artifact_repo.get_version_with_artifact(self.db, version_id)
-            if version_id is not None
-            else None
-        )
-        if payload is None or found is None or found[1].archived_at is not None:
-            raise NotFoundError(message="App not found")
-        version, artifact = found
+        payload, version, artifact, data = await self._view_source(token)
         member = payload.get("aud") == "member"
-        if not member and (
-            not self._names_current_key(payload, artifact)
-            or (
-                artifact.public_expires_at is not None
-                and artifact.public_expires_at <= datetime.now(UTC)
-            )
-        ):
-            raise NotFoundError(message="App not found")
-        data = await _load_version(version, missing="App not found")
         embeddable = (
             not member and artifact.public_key is not None and artifact.public_password_hash is None
         )
@@ -4984,7 +4977,40 @@ class ArtifactService:
             ),
             embed_origins=([_content_origin()] if actions and not member else [])
             + (list(artifact.embed_origins or []) if embeddable else []),
+            file_path=" " + content_address(f"{token}/files/") if b"app-file:" in data else "",
         )
+
+    async def view_file(self, token: str, file_id: UUID, *, cover: bool) -> tuple[str, bytes]:
+        """Only files explicitly referenced by this exact served version are visible."""
+        _, _, app, source = await self._view_source(token)
+        if f"app-file:{file_id}".encode() not in source:
+            raise NotFoundError(message="App file not found", details={})
+        return await artifact_files.read(self.db, app, file_id, cover=cover)
+
+    async def _view_source(
+        self, token: str
+    ) -> tuple[dict[str, Any], ArtifactVersion, Artifact, bytes]:
+        payload = verify_special_token(token, "artifact_view", audience=("member", "public"))
+        version_id = read_uuid_claim(payload, "sub") if payload is not None else None
+        found = (
+            await artifact_repo.get_version_with_artifact(self.db, version_id)
+            if version_id is not None
+            else None
+        )
+        if payload is None or found is None or found[1].archived_at is not None:
+            raise NotFoundError(message="App not found")
+        version, artifact = found
+        member = payload.get("aud") == "member"
+        if not member and (
+            not self._names_current_key(payload, artifact)
+            or (
+                artifact.public_expires_at is not None
+                and artifact.public_expires_at <= datetime.now(UTC)
+            )
+        ):
+            raise NotFoundError(message="App not found")
+        data = await _load_version(version, missing="App not found")
+        return payload, version, artifact, data
 
     @staticmethod
     def _names_current_key(claims: dict[str, Any], artifact: Artifact) -> bool:

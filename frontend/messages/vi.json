@@ -95,6 +95,20 @@
     "exportDocx": "Tải DOCX",
     "conversion": "DOCX giữ lại văn bản và bảng. Bố cục và nội dung đa phương tiện có thể thay đổi. Hình trực quan được xuất dưới dạng chú thích."
   },
+  "appFiles": {
+    "single": "Chèn từng tệp một.",
+    "insert": "Chèn tệp",
+    "pick": "Chọn tệp hoặc thả vào đây",
+    "unsupported": "Định dạng tệp này không được hỗ trợ.",
+    "tooLarge": "Chọn tệp không trống tối đa 100 MB.",
+    "processing": "Đang xử lý tệp…",
+    "failed": "Không thể mở tệp. Hãy kiểm tra định dạng và kích thước rồi thử lại.",
+    "display": "Hiển thị dưới dạng",
+    "embed": "Xem trước",
+    "card": "Thẻ tệp",
+    "link": "Liên kết",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Dùng làm mẫu",
     "copyFailed": "Không thể tạo bản sao riêng tư.",
@@ -142,7 +156,6 @@
     "report": "Trang chiếu đã nhập — {count}. Đối tượng bị bỏ qua — {skipped}."
   },
   "chatChoices": {
-    "private": "Bản nháp riêng tư",
     "open": "Mở bản nháp",
     "save": "Lưu vào Apps",
     "storage": "Không thể lưu lựa chọn của bạn trên thiết bị này.",
@@ -11330,6 +11343,8 @@
     "customKind": "Tuỳ chỉnh"
   },
   "sharing": {
+    "appView": "Xem",
+    "appEdit": "Chỉnh sửa",
     "appReadComments": "Xem kèm bình luận",
     "appComment": "Bình luận",
     "access": "Quyền truy cập",
@@ -11345,10 +11360,6 @@
     "failedShare": "Chia sẻ thất bại",
     "levelEdit": "Có thể sửa",
     "levelEditData": "Có thể sửa, gồm cả dữ liệu",
-    "editDataConfirmTitle": "Cho phép họ thay đổi dữ liệu của trang?",
-    "editDataConfirmPerson": "{name} có thể thay đổi dữ liệu mà mọi người thấy trên trang này, gồm cả bảng và cột mới, mà không cần hỏi bạn. Điều này cũng áp dụng cho các run API của họ.",
-    "editDataConfirmGroup": "Bất kỳ ai trong {name}, bây giờ hoặc sau này, đều có thể thay đổi dữ liệu mà mọi người thấy trên trang này, gồm cả bảng và cột mới, mà không cần hỏi bạn. Điều này cũng áp dụng cho các run API của họ.",
-    "editDataConfirmAction": "Cấp quyền truy cập",
     "levelRead": "Có thể xem",
     "levelUse": "Có thể dùng",
     "levelUseNoEffect": "Có thể dùng - không có tác dụng: chạy đánh giá cần quyền đọc các run",

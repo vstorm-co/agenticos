@@ -1,5 +1,6 @@
 "use client";
 
+import { FilePreview } from "./app-file";
 import { useTranslations } from "next-intl";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 
@@ -67,6 +68,7 @@ function Plot({ points, color }: { points: SlidePoint[]; color: string }) {
 }
 
 function Content({ item }: { item: SlideItem }) {
+  if (item.kind === "file") return <FilePreview compact file={item.file} />;
   if (item.kind === "text")
     return (
       <span className="block [overflow-wrap:anywhere] whitespace-pre-wrap" style={typeStyle(item)}>
@@ -139,7 +141,9 @@ export function CanvasItem({
       ? item.text
       : item.kind === "image"
         ? item.alt
-        : item.points.map((point) => point.label).join(", ");
+        : item.kind === "file"
+          ? item.file.name
+          : item.points.map((point) => point.label).join(", ");
   function start(event: PointerEvent<HTMLButtonElement>, resize: boolean) {
     if (event.button !== 0 || gesture.current) return;
     const target = event.currentTarget;
@@ -213,7 +217,7 @@ export function CanvasItem({
       <button
         type="button"
         aria-pressed={selected}
-        aria-label={label || t(item.kind)}
+        aria-label={label || t(item.kind === "file" ? "files" : item.kind)}
         key={item.id}
         className={cn(
           "absolute block touch-none overflow-hidden text-left select-none hover:ring-1 hover:ring-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none",

@@ -689,6 +689,19 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    file: (
+      id: string | null,
+      org: string | null,
+      generation: number,
+      src: string,
+      cover: boolean,
+    ) => ["artifacts", id, "file", org, generation, src, cover] as const,
+    publishedSource: (
+      id: string | undefined,
+      org: string | null,
+      generation: number,
+      version: string | undefined,
+    ) => ["artifacts", id, "published-source", org, generation, version] as const,
     discussion: (id: string, org: string | null, generation: number, version: string | null) =>
       ["artifacts", id, "discussion", org, generation, version] as const,
     resumedProposal: (id: string, org: string | null, generation: number, runId: string | null) =>

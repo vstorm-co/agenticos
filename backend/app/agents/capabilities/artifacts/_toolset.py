@@ -118,20 +118,22 @@ this is also the id `read_skill` takes."""
 
 _LOAD_THE_GUIDE = (
     f"Before publishing a new page, load the `{PAGES_GUIDE}` guide with "
-    f"`read_skill` (id `{PAGES_GUIDE}`), rebuild the page from its template and "
+    f"`read_skill` (id `{PAGES_GUIDE}`), choose suitable layouts and "
     "components, then publish again under the same name."
 )
 
 PAGE_CONTRACT = f"""\
-Use this HTML skeleton in order for `publish_artifact`.
+Use Markdown for editable reports. For sites, interactive reports or decks, design custom HTML \
+components and wrap editable labels in text elements. Mark slides `<section data-slide>`. \
+Preserve the existing format on edits. `publish_artifact` example:
 <!doctype html>
-<html lang="en">  <!-- the reader's language -->
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What and when</title>
+<title>Report</title>
 <link rel="stylesheet" href="lib/agenticos-3.css">
-<script src="lib/chart-4.5.1.umd.min.js"></script>  <!-- only with a chart -->
+<script src="lib/chart-4.5.1.umd.min.js"></script>
 <script src="lib/lucide-1.46.0.min.js"></script>
 <script src="lib/agenticos-3.js"></script>
 </head>
@@ -139,7 +141,7 @@ Use this HTML skeleton in order for `publish_artifact`.
 <header class="ao-header"><div>
 <div class="ao-eyebrow">Label</div>
 <h1>Title</h1>
-<p class="ao-subtitle">The answer in one sentence</p>
+<p class="ao-subtitle">Summary</p>
 <div class="ao-meta"><span><i data-lucide="calendar"></i>Period</span></div>
 </div></header>
 <section class="ao-section">...</section>
@@ -147,13 +149,11 @@ Use this HTML skeleton in order for `publish_artifact`.
 
 Rules:
 - Use inline styles and kit classes such as ao-page, ao-page-narrow, ao-header, \
-ao-header-actions, ao-eyebrow, ao-subtitle, ao-meta, ao-section, ao-section-header, \
-ao-section-title, ao-section-desc, ao-grid-2, ao-grid-3, ao-grid-4, ao-card, ao-card-header, \
-ao-card-title, ao-card-flush, ao-stat, ao-stat-label, ao-stat-value, ao-stat-foot, ao-delta, \
+ao-eyebrow, ao-subtitle, ao-meta, ao-section, ao-grid-2, ao-card, ao-stat, ao-stat-label, ao-stat-value, ao-delta, \
 ao-up, ao-down, ao-table-wrap, ao-table, ao-num, ao-strong, ao-badge, ao-badge-success, \
 ao-badge-warning, ao-badge-danger, ao-callout, ao-kv, ao-empty, ao-loading, ao-note, ao-muted, \
 ao-chart, ao-footer. Use others from the `{PAGES_GUIDE}` guide's class table, \
-never one outside the kit.
+or define your own CSS classes and components in the page.
 - Wrap `table.ao-table` in `div.ao-table-wrap`. Include `<thead>` and `<tbody>`. \
 Apply `ao-num` to every numeric column's `th` and `td` only.
 - Use `<i data-lucide="name"></i>`. Use emoji only on request.
@@ -380,10 +380,9 @@ def build_artifacts_toolset(
         map only for street detail when `agenticos.map` is configured, and render
         AOWorldMap as the fallback if tile loading fails);
         `lib/agenticos-2.css`, `lib/agenticos-2.js`, `lib/agenticos-1.css` and `lib/agenticos-map-1.js` stay served for pages published
-        against them; build new pages on version 3. Follow the page
-        contract in your instructions: doctype and viewport, `main.ao-page`, the header,
-        readable semantic sections and tables with `<thead>`. Use the kit for working
-        defaults, then choose a deliberate visual direction for the audience and supplied
+        against them. Prefer version 3 when using the kit. Include a doctype, viewport,
+        semantic sections and tables with `<thead>`. Choose components, layout and
+        interactions that fit the audience and supplied
         brand. Custom CSS, palettes, typography and original illustrations are supported;
         verify contrast, responsive layouts and every control. The console's neutral
         appearance is not a mandatory theme for generated Apps. Before building a page, load the

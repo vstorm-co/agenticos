@@ -26,25 +26,17 @@ export function Allocation({ spec, values, change }: Controls<"allocation">) {
   const drag = useRef<{ index: number; initial: number[] } | null>(null);
   const pair = spec.items.length === 2;
   return (
-    <fieldset className="min-w-0 text-sm tabular-nums">
+    <fieldset aria-label={spec.title} className="min-w-0 text-sm tabular-nums">
       {!pair && (
-        <>
-          <legend className="flex w-full flex-wrap items-center justify-between gap-1 font-medium">
-            <span className="min-w-0 break-words">{spec.title}</span>
-            <span className="text-muted-foreground text-xs">
-              {spec.total} {spec.unit}
-            </span>
-          </legend>
-          <div aria-hidden className="mt-3 mb-4 flex h-2 overflow-hidden rounded-full">
-            {values.map((amount, i) => (
-              <span
-                key={i}
-                style={{ width: `${(amount / spec.total) * 100}%` }}
-                className={colors[i]}
-              />
-            ))}
-          </div>
-        </>
+        <div aria-hidden className="mb-4 flex h-2 overflow-hidden rounded-full">
+          {values.map((amount, i) => (
+            <span
+              key={i}
+              style={{ width: `${(amount / spec.total) * 100}%` }}
+              className={colors[i]}
+            />
+          ))}
+        </div>
       )}
       {spec.items.map((item, index) => {
         const remainder = pair && index === 1;
@@ -97,8 +89,7 @@ export function Allocation({ spec, values, change }: Controls<"allocation">) {
 export function Offers({ spec, values, change }: Controls<"offers">) {
   const name = useId();
   return (
-    <fieldset className="@container min-w-0">
-      <legend className="mb-3 text-sm font-medium break-words">{spec.title}</legend>
+    <fieldset aria-label={spec.title} className="@container min-w-0">
       <div className="grid gap-2 @min-[26rem]:grid-cols-2 @min-[42rem]:grid-cols-3">
         {spec.options.map((offer, i) => (
           <label

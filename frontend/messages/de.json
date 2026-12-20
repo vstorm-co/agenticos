@@ -95,6 +95,20 @@
     "exportDocx": "DOCX herunterladen",
     "conversion": "DOCX behält Text und Tabellen bei. Layout und Medien können abweichen. Visualisierungen werden als Beschriftungen exportiert."
   },
+  "appFiles": {
+    "single": "Füge jeweils eine Datei ein.",
+    "insert": "Datei einfügen",
+    "pick": "Datei auswählen oder hier ablegen",
+    "unsupported": "Dieser Dateityp wird nicht unterstützt.",
+    "tooLarge": "Wähle eine nicht leere Datei bis 100 MB.",
+    "processing": "Datei wird verarbeitet…",
+    "failed": "Datei konnte nicht geöffnet werden. Prüfe Format und Größe und versuche es erneut.",
+    "display": "Anzeigen als",
+    "embed": "Vorschau",
+    "card": "Dateikarte",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Als Vorlage verwenden",
     "copyFailed": "Private Kopie konnte nicht erstellt werden.",
@@ -142,7 +156,6 @@
     "report": "Importierte Folien — {count}. Übersprungene Objekte — {skipped}."
   },
   "chatChoices": {
-    "private": "Privater Entwurf",
     "open": "Entwurf öffnen",
     "save": "In Apps speichern",
     "storage": "Deine Auswahl konnte auf diesem Gerät nicht gespeichert werden.",
@@ -11163,6 +11176,8 @@
     "customKind": "Benutzerdefiniert"
   },
   "sharing": {
+    "appView": "Ansehen",
+    "appEdit": "Bearbeiten",
     "appReadComments": "Mit Kommentaren ansehen",
     "appComment": "Kommentieren",
     "access": "Zugriff",
@@ -11178,10 +11193,6 @@
     "failedShare": "Freigeben fehlgeschlagen",
     "levelEdit": "Darf bearbeiten",
     "levelEditData": "Darf bearbeiten, einschließlich Daten",
-    "editDataConfirmTitle": "Änderungen an den Daten der Seite erlauben?",
-    "editDataConfirmPerson": "{name} kann die Daten ändern, die alle auf dieser Seite sehen, auch neue Tabellen und Spalten, ohne Sie zu fragen. Das gilt auch für API-Läufe.",
-    "editDataConfirmGroup": "Alle in {name}, jetzt oder später, können die Daten ändern, die alle auf dieser Seite sehen, auch neue Tabellen und Spalten, ohne Sie zu fragen. Das gilt auch für API-Läufe.",
-    "editDataConfirmAction": "Zugriff geben",
     "levelRead": "Darf ansehen",
     "levelReadConfiguration": "Darf Konfiguration ansehen",
     "levelReadConfigurationOnly": "Darf nur Konfiguration ansehen",

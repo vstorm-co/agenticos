@@ -1015,7 +1015,7 @@ preferences are separate for each account and organization. Clearing site
 data removes them. Tell the agent if it should use your selection. Moving a
 slider or picking a card sends it nothing.
 
-With permission to create Apps, choose **Save to Apps** to keep an editable,
+With permission to create Apps, choose **… → Save to Apps** to keep an editable,
 private Markdown draft of the current values or selected offer. Choose
 **Open draft** to continue in Apps. Organization owners and
 administrators can also access private drafts. See [Apps](artifacts.md).

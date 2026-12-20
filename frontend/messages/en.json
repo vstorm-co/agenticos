@@ -95,6 +95,20 @@
     "exportDocx": "Download DOCX",
     "conversion": "DOCX keeps text and tables. Layout and media may differ. Visuals export as captions."
   },
+  "appFiles": {
+    "single": "Insert one file at a time.",
+    "insert": "Insert file",
+    "pick": "Choose a file or drop it here",
+    "unsupported": "This file type is not supported.",
+    "tooLarge": "Choose a non-empty file up to 100 MB.",
+    "processing": "Processing file…",
+    "failed": "Could not open the file. Check its format and size, then try again.",
+    "display": "Display as",
+    "embed": "Preview",
+    "card": "File card",
+    "link": "Link",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
   "appSlides": {
     "useTemplate": "Use as template",
     "copyFailed": "Could not create a private copy.",
@@ -142,7 +156,6 @@
     "report": "Slides imported — {count}. Objects skipped — {skipped}."
   },
   "chatChoices": {
-    "private": "Private draft",
     "open": "Open draft",
     "save": "Save to Apps",
     "storage": "Your choice could not be saved on this device.",
@@ -11369,6 +11382,8 @@
     "customKind": "Custom"
   },
   "sharing": {
+    "appView": "View",
+    "appEdit": "Edit",
     "appReadComments": "View with comments",
     "appComment": "Comment",
     "access": "Access",
@@ -11384,10 +11399,6 @@
     "failedShare": "Failed to share",
     "levelEdit": "Can edit",
     "levelEditData": "Can edit, including data",
-    "editDataConfirmTitle": "Let them change the page's data?",
-    "editDataConfirmPerson": "{name} can change the data everyone sees on this page, including new tables and columns, without asking you. This also covers their API runs.",
-    "editDataConfirmGroup": "Anyone in {name}, now or later, can change the data everyone sees on this page, including new tables and columns, without asking you. This also covers their API runs.",
-    "editDataConfirmAction": "Give access",
     "levelRead": "Can view",
     "levelReadConfiguration": "Can view configuration",
     "levelReadConfigurationOnly": "Can view configuration only",
