@@ -717,6 +717,8 @@ Only current room members can read the copied text, including in older versions 
 
 The same rule applies to evaluation results. Other readers see aggregate metrics but cannot open the case or its attempts, inspect the model input or grade the answer. Other cases in the same run remain available.
 
+If the assistant uses examples from several rooms to propose improvements, you must belong to all of those rooms to inspect the recorded model input. Leaving any of them hides that input, even for earlier runs.
+
 For other chats, a case copied from a conversation keeps its text visible only to readers with `runs:view` or access to that source conversation. Other readers see metadata and a masked placeholder, in the latest and historical versions and in CSV/JSONL exports. A missing source stays masked, for a copied case and for one generated from a chat. The duplicate-question check (`cases/twins`) never matches a masked case, and **Key coverage** leaves out key labels that only masked cases hold. A reader cannot edit masked text; metadata edits do not reveal it. Evals still execute the full stored revision.
 
 Review answers, reviewer notes and grading evidence need `runs:view` and access to the answering agent. Without either, the outcome and status remain visible but answer text, reasons, rules and quotes are removed. Before Add to dataset copies another person's private conversation, the dialog names its owner and warns that dataset readers who can read runs will see its text.

@@ -350,6 +350,11 @@ class DatasetCase(Base):
         index=True,
     )
 
+    @property
+    def source_room_ids(self) -> tuple[uuid.UUID | None, ...]:
+        """Room access needed for this revision, even if its source was deleted."""
+        return (self.source_conversation_id,) if self.from_room else ()
+
     __table_args__ = (
         CheckConstraint(
             "improvement_partition IN ('train', 'holdout')",

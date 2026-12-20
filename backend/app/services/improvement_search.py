@@ -107,7 +107,7 @@ from app.services.message_history import HistoryMessage, build_message_history
 from app.services.model_outputs import model_outputs
 from app.services.model_profile import ModelProfileService
 from app.services.scorers import CaseView, ScoredAnswer, every_call_kept, scored_calls
-from app.services.scoring import ScoringService
+from app.services.scoring import ScoringService, case_view
 from app.services.system_agent_runner import SystemAgentRunner
 from app.services.transcript import RecordedToolCall
 from app.worker.jobs import (
@@ -354,6 +354,7 @@ class _Propose:
     parent_ids: list[UUID]
     seed: str
     prompt: str
+    source_room_ids: tuple[UUID | None, ...]
     improver_agent_id: UUID | None
     helper: DatasetHelper
     session_ref: UUID | None = None
@@ -1110,7 +1111,7 @@ class SearchLoop[
             if v.status == SearchVariantStatus.SCORED.value and v.train_score is not None
         ][:PARENTS]
         count = min(options["per_generation"], options["max_variants"] - tried)
-        prompt = await improver_prompt(
+        prompt, source_room_ids = await improver_prompt(
             db,
             self.subject.frame,
             organization_id=run.organization_id,
@@ -1144,6 +1145,7 @@ class SearchLoop[
             parent_ids=[p.id for p in parents],
             seed=answerer.seed,
             prompt=prompt,
+            source_room_ids=source_room_ids,
             improver_agent_id=run.improver_agent_id,
             helper=helper,
             session_ref=self.subject.session_ref(run),
@@ -1178,17 +1180,7 @@ class SearchLoop[
                     HistoryMessage(role=turn["role"], content=turn["content"])
                     for turn in case.history or []
                 ],
-                view=CaseView(
-                    input=case.input,
-                    history=case.history,
-                    reference_answer=case.reference_answer,
-                    counter_example=case.counter_example,
-                    expected_tool_calls=case.expected_tool_calls,
-                    order_mode=case.order_mode,
-                    checks=case.checks,
-                    note=case.note,
-                    tags=case.tags,
-                ),
+                view=case_view(case),
             )
             for case in cases
         ]
@@ -1247,7 +1239,10 @@ class SearchLoop[
                     question.input,
                     surface=RunSurface.EVAL,
                     message_history=build_message_history(question.history),
-                    isolation=RunIsolation(improvement_run_id=unit.session_ref),
+                    isolation=RunIsolation(
+                        improvement_run_id=unit.session_ref,
+                        source_room_ids=question.view.source_room_ids,
+                    ),
                     candidate=unit.candidate,
                     tool_calls=calls,
                     run_limit_usd=unit.answer_cap,
@@ -1425,6 +1420,7 @@ class SearchLoop[
                         IMPROVER.instructions, unit.helper.instructions
                     ),
                     prompt=unit.prompt,
+                    source_room_ids=unit.source_room_ids,
                     output_type=InstructionVariants,
                     improvement_run_id=unit.session_ref,
                 )
@@ -1660,8 +1656,8 @@ async def improver_prompt(
     parents: Sequence[ImprovementSearchVariant],
     count: int,
     note: str | None = None,
-) -> str:
-    """The improver's task: the best versions so far and the training questions they fail.
+) -> tuple[str, tuple[UUID | None, ...]]:
+    """The improver's task and the rooms behind it: the best versions so far and the training questions they fail.
 
     Only the attempt's drawn training questions are named; the questions the
     attempt is measured on are never read here. `note` is what the person who asked
@@ -1678,12 +1674,15 @@ async def improver_prompt(
         )
     }
     blocks = []
+    source_rooms: list[UUID | None] = []
     for number, parent in enumerate(parents, start=1):
         shown = [
             (cases[UUID(failure["case_id"])], failure["failed"])
             for failure in parent.failures
             if UUID(failure["case_id"]) in cases
         ][:FAILURES_SHOWN]
+        for case, _ in shown:
+            source_rooms.extend(case.source_room_ids)
         failures = [
             "<case>\n"
             + fenced_section("question", case.input)
@@ -1725,7 +1724,7 @@ async def improver_prompt(
             else ""
         )
         + f"\n\n{_fenced_text_is_data(frame.noun)}"
-    )
+    ), tuple(dict.fromkeys(source_rooms))
 
 
 async def _prompt(
@@ -1738,7 +1737,7 @@ async def _prompt(
     note: str | None = None,
 ) -> str:
     """The improver's task in a search over an agent's instructions."""
-    return await improver_prompt(
+    prompt, _ = await improver_prompt(
         db,
         AgentInstructionsSubject.frame,
         organization_id=run.organization_id,
@@ -1748,6 +1747,7 @@ async def _prompt(
         count=count,
         note=note,
     )
+    return prompt
 
 
 async def _longer_instructions_usd(

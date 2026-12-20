@@ -334,6 +334,12 @@ class AgentRun(Base, TimestampMixin):
     was_in_room: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=text("false")
     )
+    # An isolated run can quote several rooms without having a conversation
+    # or a lasting link to the search that started it. Keep the source ids even
+    # if a room is deleted. A null element denotes an already removed source.
+    source_room_ids: Mapped[list[uuid.UUID | None] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("conversations.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),

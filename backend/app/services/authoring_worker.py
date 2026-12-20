@@ -626,6 +626,7 @@ class AuthoringRun:
         self.configuration = ConfigurationService(db)
         self.cost = Decimal(0)
         self.run_ids: list[UUID] = []
+        self.source_room_ids: tuple[UUID | None, ...] = ()
         self.rejected: list[dict[str, Any]] = []
         # What the improved agent searches, which an assistant that searches reads too.
         self.knowledge_base_ids: list[UUID] = []
@@ -642,6 +643,7 @@ class AuthoringRun:
                 prompt=prompt,
                 output_type=output_type,
                 improvement_run_id=self.request.improvement_run_id,
+                source_room_ids=self.source_room_ids,
                 knowledge_base_ids=self.knowledge_base_ids,
             )
         except (SystemAgentRunError, SystemAgentOutputError) as exc:
@@ -1214,6 +1216,10 @@ class AuthoringRun:
 
     def _record_evidence(self, pack: EvidencePack) -> None:
         self.request.evidence = pack.summary()
+        # A digest or a later proposal can quote any example in the request.
+        self.source_room_ids = tuple(
+            dict.fromkeys(room for run in pack.runs for room in run.source_room_ids)
+        )
         if not pack.runs and pack.unknown_runs:
             raise Stopped(
                 "unknown_skill_use",

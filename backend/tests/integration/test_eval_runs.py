@@ -65,8 +65,10 @@ from app.db.models.skill_check import SkillCheck, SkillCheckAgent
 from app.db.models.skill_version import SkillVersion
 from app.db.models.user import User
 from app.repositories import (
+    agent_run_repo,
     authoring_repo,
     eval_run_repo,
+    run_manifest_repo,
     skill_check_repo,
     skill_improvement_repo,
 )
@@ -3200,6 +3202,64 @@ async def test_an_eval_run_names_its_case_to_who_may_see_the_dataset(db) -> None
 
 
 @pytest.mark.security
+async def test_unlinked_improver_manifest_requires_all_live_source_memberships(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    agent, _ = await _agent(db, owner)
+    org = owner.organization_id
+    first, second = (
+        Conversation(organization_id=org, kind="room", visibility="private", title=name)
+        for name in ("Research", "Design")
+    )
+    db.add_all([first, second])
+    await db.flush()
+    runner = AgentRunnerService(db)
+    payload = {"messages": [{"content": "question and reference answer"}]}
+    redacted = {"configuration_redacted": True, "requests": []}
+
+    async def record(sources: tuple[uuid.UUID | None, ...]) -> uuid.UUID:
+        run = await agent_run_repo.create_run(
+            db,
+            organization_id=org,
+            agent_id=agent.id,
+            agent_version_id=None,
+            user_id=owner.user_id,
+            conversation_id=None,
+            source_room_ids=sources,
+            surface=RunSurface.EVAL.value,
+            model_label=None,
+            started_at=datetime.now(UTC),
+        )
+        await run_manifest_repo.record(
+            db, run_id=run.id, organization_id=org, payload=payload, truncated=False
+        )
+        return run.id
+
+    single = await record((first.id,))
+    combined = await record((first.id, second.id))
+    deleted = await record((first.id, None))
+    ordinary = await record(())
+    db.add(ConversationMember(organization_id=org, user_id=owner.user_id, conversation_id=first.id))
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, single)).payload == payload
+    assert (await runner.get_run_manifest(owner, ordinary)).payload == payload
+    assert (await runner.get_run_manifest(owner, combined)).payload == redacted
+    member = ConversationMember(
+        organization_id=org, user_id=owner.user_id, conversation_id=second.id
+    )
+    db.add(member)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, combined)).payload == payload
+    assert (await runner.get_run_manifest(owner, deleted)).payload == redacted
+    await db.delete(member)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, combined)).payload == redacted
+    await db.delete(first)
+    await db.flush()
+    assert (await runner.get_run_manifest(owner, single)).payload == redacted
+
+
 async def test_room_text_in_eval_attempts_scores_links_and_manifests_follows_membership(
     db: AsyncSession,
 ) -> None:

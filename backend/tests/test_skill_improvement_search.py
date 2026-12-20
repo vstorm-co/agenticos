@@ -58,7 +58,7 @@ async def test_a_skill_search_fences_its_material_and_screens_the_note() -> None
         "app.services.improvement_search.ImprovementSearchService.train_questions",
         new=AsyncMock(return_value=[]),
     ):
-        prompt = await improver_prompt(
+        prompt, source_room_ids = await improver_prompt(
             AsyncMock(),
             SkillBodySubject.frame,
             organization_id=uuid.uuid4(),
@@ -69,6 +69,7 @@ async def test_a_skill_search_fences_its_material_and_screens_the_note() -> None
             note="Keep deadlines; api_key=Kanar3kRetrySecret",
         )
 
+    assert not source_room_ids
     assert "<skill_body>" in prompt and "</skill_body>" in prompt
     assert "Kanar3kRetrySecret" not in prompt and "[redacted:" in prompt
     assert prompt.rstrip().endswith(

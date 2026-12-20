@@ -284,6 +284,18 @@ class TestTheRunnerWritesTheLog:
 
         write.assert_not_awaited()
 
+    async def test_a_room_search_stays_out_of_shared_gap_reports(self):
+        log = _log()
+        log.record("room-only query", ["kb_a"], [])
+        prepared = _prepared(log)
+        prepared.run.was_in_room = True
+        with patch(
+            "app.services.agent_runner.knowledge_gap_repo.record_searches", new=AsyncMock()
+        ) as write:
+            await AgentRunnerService(_savepoint_db())._write_knowledge_searches(prepared)
+        write.assert_not_awaited()
+        assert log.records == []
+
     async def test_an_eval_run_records_no_searches(self):
         log = _log()
         log.record("q", ["kb_a"], [])

@@ -611,6 +611,7 @@ class EvalRunWorker:
                 else ProposalCheckRecord.model_validate(run.proposal_check)
             )
             isolation = RunIsolation(
+                source_room_ids=revision.source_room_ids,
                 recording=await self._recording(db, ctx, run, revision),
                 live_reads=run.live_reads,
                 improvement_run_id=None if record is None else record.improvement_run_id,

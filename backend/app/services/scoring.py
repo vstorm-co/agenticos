@@ -265,8 +265,9 @@ def _by_dataset(
     return sorted(datasets, key=lambda d: (-(d.failed + d.unscored + d.passed), d.name))
 
 
-def _case_view(case: DatasetCase) -> CaseView:
+def case_view(case: DatasetCase) -> CaseView:
     return CaseView(
+        source_room_ids=case.source_room_ids,
         input=case.input,
         history=case.history,
         reference_answer=case.reference_answer,
@@ -604,7 +605,7 @@ class ScoringService:
             config.judge.instructions = JUDGE.instructions
         evaluation = await self.evaluate(
             ctx,
-            _case_view(case),
+            case_view(case),
             answer,
             config,
             judge_version_id=judge_version_id,
@@ -827,7 +828,7 @@ class ScoringService:
         )
         evaluation = await self.evaluate(
             ctx,
-            _case_view(graded),
+            case_view(graded),
             answer,
             config,
             judge_version_id=pinned_run.judge_version_id if pinned_run else None,
@@ -948,6 +949,7 @@ class ScoringService:
                 instructions=scoring.judge.instructions,
                 version_id=judge_version_id,
                 improvement_run_id=improvement_run_id,
+                source_room_ids=case.source_room_ids,
                 on_run_open=on_judge_open,
                 knowledge_base_ids=await self._answering_bases(ctx, answer),
             )

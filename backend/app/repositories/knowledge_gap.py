@@ -987,6 +987,7 @@ def _candidates(
     )
     eligible = (
         AgentRun.organization_id == organization_id,
+        AgentRun.was_in_room.is_(False),
         AgentRun.surface != RunSurface.EVAL.value,
         AgentRun.status == RunStatus.COMPLETED.value,
         AgentRun.is_test.is_(False),
@@ -1141,6 +1142,7 @@ async def eval_answer_candidates(
         .where(
             AgentRun.organization_id == organization_id,
             AgentRun.id.in_(list(run_ids)),
+            DatasetCase.from_room.is_(False),
             EvalRunCase.answer.is_not(None),
             ~read,
         )

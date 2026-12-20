@@ -6231,6 +6231,7 @@ class AgentRunnerService:
                 ),
                 conversation_id=conversation_id,
                 was_in_room=in_room,
+                source_room_ids=isolation.source_room_ids if isolation else (),
                 environment_id=environment_id,
                 exposure_id=exposure.id if exposure else None,
                 channel_identity_id=ctx.channel_identity_id,
@@ -8592,6 +8593,9 @@ class AgentRunnerService:
         records = list(log.records)
         log.records.clear()
         run = prepared.run
+        # Gap reports are shared with knowledge readers who may not be room members.
+        if run.was_in_room is True:
+            return
         if run.surface == RunSurface.EVAL.value or run.is_test or prepared.isolation is not None:
             # A gap is a question a person asked; an eval replays or generates them,
             # and a builder testing a draft is not asking.
@@ -11895,7 +11899,11 @@ class AgentRunnerService:
 
     async def _hidden_room_input(self, ctx: AuthContext, run: AgentRun) -> bool:
         if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
-            self.db, run.id, organization_id=ctx.organization_id, user_id=ctx.user_id
+            self.db,
+            run.id,
+            organization_id=ctx.organization_id,
+            user_id=ctx.user_id,
+            source_room_ids=run.source_room_ids,
         ):
             return True
         if run.conversation_id is None:

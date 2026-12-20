@@ -397,6 +397,31 @@ async def _setup(db: AsyncSession, **owner: Any) -> tuple[AuthContext, Agent, Ag
     return ctx, agent, run
 
 
+async def test_chat_evidence_requires_room_membership_and_pins_its_source(db: AsyncSession) -> None:
+    from app.db.models.conversation_member import ConversationMember
+    from app.services.authoring_evidence import EvidenceService
+
+    owner, agent, run = await _setup(db)
+    conversation = await db.get(Conversation, run.conversation_id)
+    assert conversation is not None
+    conversation.kind, conversation.visibility, conversation.title = "room", "private", "Team"
+    conversation.user_id = None
+    run.was_in_room = True
+    await db.flush()
+    evidence = EvidenceService(db)
+    assert not (await evidence.for_agent(owner, agent.id, window_days=30)).runs
+    db.add(
+        ConversationMember(
+            organization_id=owner.organization_id,
+            user_id=owner.user_id,
+            conversation_id=conversation.id,
+        )
+    )
+    await db.flush()
+    pack = await evidence.for_agent(owner, agent.id, window_days=30)
+    assert len(pack.runs) == 1 and pack.runs[0].source_room_ids == (conversation.id,)
+
+
 class TestImprove:
     async def test_rated_down_answers_become_hunks_with_checked_evidence(self, db):
         ctx, agent, run = await _setup(db)

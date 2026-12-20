@@ -426,12 +426,30 @@ async def case_of_agent_run(
 
 
 async def hidden_room_source(
-    db: AsyncSession, agent_run_id: UUID, *, organization_id: UUID, user_id: UUID | None
+    db: AsyncSession,
+    agent_run_id: UUID,
+    *,
+    organization_id: UUID,
+    user_id: UUID | None,
+    source_room_ids: Sequence[UUID | None] | None = None,
 ) -> bool:
-    """An answer or judge run can carry a room's text without a conversation id.
+    """An isolated run can quote rooms without a conversation or an eval link.
 
-    Match every source, including revisions whose room has since been deleted.
+    Improvers can see several failures in one prompt. A missing source never
+    matches a membership. Keep the case links for runs recorded without ids.
     """
+    if source_room_ids:
+        required = set(source_room_ids)
+        memberships = await db.scalar(
+            select(func.count())
+            .select_from(ConversationMember)
+            .where(
+                ConversationMember.organization_id == organization_id,
+                ConversationMember.user_id == user_id,
+                ConversationMember.conversation_id.in_(required),
+            )
+        )
+        return memberships != len(required)
     sources = (
         select(EvalRunCase.case_revision_id)
         .where(

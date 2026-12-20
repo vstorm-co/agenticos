@@ -1,5 +1,5 @@
 ---
-source_sha: "9c043589b39b"
+source_sha: "4f60e79982e6"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -772,6 +772,8 @@ Para copiar una respuesta de una sala debes ser miembro, incluso si puedes revis
 Solo los miembros actuales de la sala pueden leer el texto copiado, también en versiones anteriores y exportaciones. Si se elimina la sala, el texto queda oculto para todos.
 
 La misma regla se aplica a los resultados de la evaluación. Los demás lectores ven métricas agregadas. No pueden abrir el caso ni sus intentos, consultar la entrada del modelo ni calificar la respuesta. Los demás casos de la misma ejecución siguen disponibles.
+
+Si el asistente usa ejemplos de varias salas para proponer mejoras, debes pertenecer a todas ellas para consultar la entrada del modelo que quedó registrada. Si sales de una de esas salas, la entrada queda oculta incluso en ejecuciones anteriores.
 
 En los demás chats, el texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto, también en un caso generado a partir de un chat. La comprobación de preguntas duplicadas (`cases/twins`) nunca coincide con un caso oculto, y la **Cobertura de claves** omite las etiquetas de claves que solo tienen casos ocultos. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
 

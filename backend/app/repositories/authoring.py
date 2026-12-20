@@ -23,6 +23,7 @@ from app.db.models.authoring import (
     SpecProposalHunk,
 )
 from app.db.models.conversation import Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.message_rating import MessageRating
 from app.db.models.run_outcome import RunOutcomeReport
 from app.db.models.skill import Skill
@@ -574,6 +575,7 @@ async def evidence_runs(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_id: UUID | None = None,
     agent_ids: Sequence[UUID] | None = None,
     skill_id: UUID | None = None,
@@ -691,6 +693,16 @@ async def evidence_runs(
         .outerjoin(rating, rating.c.run_id == AgentRun.id)
         .outerjoin(outcome, outcome.c.run_id == AgentRun.id)
         .where(*served_runs(organization_id=organization_id, since=since))
+        .where(
+            or_(
+                AgentRun.was_in_room.is_(False),
+                exists().where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.conversation_id == AgentRun.conversation_id,
+                    ConversationMember.user_id == reader_id,
+                ),
+            )
+        )
         .where(or_(worst < 0, failed, best > 0))
     )
     if agent_id is not None:
@@ -882,6 +894,7 @@ async def train_answers(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_id: UUID,
     dataset_ids: Sequence[UUID],
     since: datetime,
@@ -920,6 +933,14 @@ async def train_answers(
             EvalRun.organization_id == organization_id,
             DatasetCase.organization_id == organization_id,
             DatasetCase.dataset_id.in_(dataset_ids),
+            or_(
+                DatasetCase.from_room.is_(False),
+                exists().where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.conversation_id == DatasetCase.source_conversation_id,
+                    ConversationMember.user_id == reader_id,
+                ),
+            ),
             DatasetCase.improvement_partition == "train"
             if case_ids is None
             else DatasetCase.case_id.in_(case_ids),

@@ -48,6 +48,10 @@ def upgrade() -> None:
         "dataset_cases",
         sa.Column("from_room", sa.Boolean(), server_default=sa.false(), nullable=False),
     )
+    op.add_column(
+        "agent_runs",
+        sa.Column("source_room_ids", postgresql.ARRAY(sa.Uuid()), nullable=True),
+    )
     op.add_column("agent_runs", sa.Column("room_prompt_id", sa.Uuid(), nullable=True))
     op.create_foreign_key(
         "fk_agent_run_room_prompt",
@@ -120,6 +124,7 @@ def downgrade() -> None:
     op.drop_constraint("fk_agent_run_room_prompt", "agent_runs", type_="foreignkey")
     op.drop_column("agent_runs", "room_prompt_id")
     op.drop_column("dataset_cases", "from_room")
+    op.drop_column("agent_runs", "source_room_ids")
     op.drop_column("agent_runs", "was_in_room")
     op.drop_index("ix_conversation_members_user_org", table_name="conversation_members")
     op.drop_table("conversation_members")

@@ -486,7 +486,9 @@ async def test_evals_tests_delegates_and_other_organizations_are_never_read(db) 
     foreign, _ = await _asked(
         db, other, await _agent(db, other), question="foreign", answer="I don't know."
     )
-    for run in (ours, replayed, delegated, tested, parked, foreign):
+    room, _ = await _asked(db, ctx, agent, question="restricted", answer="I don't know.")
+    room.was_in_room = True
+    for run in (ours, replayed, delegated, tested, parked, foreign, room):
         await _searched(
             db, ctx if run is not foreign else other, run, kb, query="q", top_similarity=0.9
         )
@@ -497,7 +499,7 @@ async def test_evals_tests_delegates_and_other_organizations_are_never_read(db) 
     prompt = run_it.await_args.kwargs["prompt"]
     assert read == 1
     assert "ours" in prompt
-    assert not {"replayed", "delegated", "tested", "parked", "foreign"} & set(
+    assert not {"replayed", "delegated", "tested", "parked", "foreign", "restricted"} & set(
         re.findall(r"Asked: (\w+)", prompt)
     )
     with pytest.raises(NotFoundError):
