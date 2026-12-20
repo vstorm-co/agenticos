@@ -34,7 +34,7 @@ import time
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Collection, Sequence
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Literal, cast
@@ -1247,6 +1247,7 @@ class SearchLoop[
 
     async def _answered(self, unit: _Score, question: _Question) -> _Answered:
         """Answer one training question with the variant and grade it, in its own session."""
+        sources = tuple(dict.fromkeys((*unit.source_room_ids, *question.view.source_room_ids)))
         async with self.sessions() as db:
             calls: list[RecordedToolCall] = []
             try:
@@ -1258,9 +1259,7 @@ class SearchLoop[
                     message_history=build_message_history(question.history),
                     isolation=RunIsolation(
                         improvement_run_id=unit.session_ref,
-                        source_room_ids=tuple(
-                            dict.fromkeys((*unit.source_room_ids, *question.view.source_room_ids))
-                        ),
+                        source_room_ids=sources,
                     ),
                     candidate=unit.candidate,
                     tool_calls=calls,
@@ -1300,7 +1299,7 @@ class SearchLoop[
             try:
                 evaluation = await ScoringService(db).evaluate(
                     unit.ctx,
-                    question.view,
+                    replace(question.view, source_room_ids=sources),
                     answer,
                     unit.scoring,
                     judge_version_id=unit.judge_version_id,

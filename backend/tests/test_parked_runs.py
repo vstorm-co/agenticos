@@ -371,7 +371,7 @@ class TestDeciding:
             # The run belongs to an ordinary chat. The caller can review the
             # transcript and no room needs a notification.
             patch(
-                "app.services.approvals.conversation_repo.may_review_transcript",
+                "app.services.room.conversation_repo.may_review_transcript",
                 AsyncMock(return_value=True),
             ),
             patch("app.services.approvals.RoomService.is_room", AsyncMock(return_value=False)),

@@ -1,5 +1,5 @@
 ---
-source_sha: "351c3b33ccdb"
+source_sha: "e910b6d7c0bf"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1412,6 +1412,8 @@ Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Das gilt auch 
 Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Nur die Person, die den Agenten gefragt hat, kann den Aufruf eines Plattformwerkzeugs freigeben. Für andere MCP-Aufrufe und Lesezugriffe auf Sammlungen ist ein Mitglied des Raums mit Freigaberecht erforderlich. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
 
 Nur aktuelle Raummitglieder sehen den Aufruf und können darüber entscheiden. Das gilt auch für die Freigabeliste und ihren CSV-Export. Wer Freigaben erteilen darf, dem Raum aber nicht angehört, kann den Aufruf nicht freigeben.
+
+Nur aktuelle Raummitglieder können das Ergebnis eines Runs im Raum einsehen oder ändern, einschließlich Bewertung und Notizen.
 
 In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarbeitung schreiben. Die App fragt nach deiner Einwilligung, wenn du einen Agenten erwähnst oder in seinem Thread antwortest. Dein Entwurf bleibt im Eingabefeld.
 

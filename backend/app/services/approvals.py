@@ -43,7 +43,6 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     channel_prompt_repo,
-    conversation_repo,
     organization_repo,
     user_repo,
     voice_call_repo,
@@ -80,7 +79,7 @@ from app.services.channels.handback_jobs import queue_notices
 from app.services.operator_plan import PLAN_TOOL, PlanGrant, is_next_step
 from app.services.outcome import OutcomeService
 from app.services.personal_policy import as_themselves
-from app.services.room import RoomService
+from app.services.room import RoomService, room_input_hidden
 from app.services.transcript import TranscriptService
 from app.services.workflow_execution.approval_wake import wake_after_approval_decision
 from app.worker.jobs import CONTINUE_WEB_CHAT
@@ -97,18 +96,6 @@ STRANDED_WEB_AFTER: Final = timedelta(minutes=15)
 # Past this the chat is not told: a decision this old predates the safety net, and
 # announcing it would be noise nobody can act on.
 STRANDED_NOTICE_WITHIN: Final = timedelta(days=7)
-
-
-async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
-    """Room calls can quote the transcript even after the room is deleted."""
-    if run.conversation_id is None:
-        return run.was_in_room is True
-    return not await conversation_repo.may_review_transcript(
-        db,
-        run.conversation_id,
-        organization_id=ctx.organization_id,
-        reader_id=ctx.user_id,
-    )
 
 
 async def run_redacts_question_secrets(db: AsyncSession, run: AgentRun) -> bool:

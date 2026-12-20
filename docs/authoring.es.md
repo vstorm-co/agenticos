@@ -1,5 +1,5 @@
 ---
-source_sha: "1554b77360ee"
+source_sha: "880bf94b795e"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -35,6 +35,8 @@ En Agent Builder, **Build** contiene la configuración y **Test** abre el panel 
 El asistente puede usar varias [salas](console.md#rooms) en una misma solicitud. Para leer un informe guardado o decidir sobre una sugerencia, debes seguir siendo miembro de todas las salas que usó, incluso las que no cita. Esto también se aplica a las habilidades y los archivos de contexto. Al salir de una sala, pierdes el acceso a esos resultados.
 
 Si una búsqueda usa ejemplos de entrenamiento de una sala, la misma regla se aplica a las variantes que genera, sus explicaciones y los cambios que selecciones. Las personas ajenas a la sala pueden seguir viendo las puntuaciones y el progreso.
+
+Al probar un cambio sugerido, sus instrucciones siguen siendo privadas aunque las preguntas sean públicas. Para abrir la evaluación, debes ser miembro de todas las salas de las que procede el cambio. Para ver la respuesta y su valoración, también necesitas acceso a las salas de las que procede la pregunta.
 
 Lo que lee el asistente se reúne para él, de los runs del
 agent de los últimos 30 días:

@@ -1,5 +1,5 @@
 ---
-source_sha: "351c3b33ccdb"
+source_sha: "e910b6d7c0bf"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1380,6 +1380,8 @@ Cada llamada MCP requiere una aprobación individual, incluso para leer datos. L
 Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Solo quien preguntó al agente puede aprobar una llamada a una herramienta de la plataforma. Las demás llamadas MCP y las lecturas de colecciones requieren la decisión de un miembro de la sala con permiso para decidir sobre las aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
 
 Solo los miembros actuales de la sala pueden ver la llamada y decidir sobre ella. Esto también se aplica a la cola de aprobaciones y a su exportación en CSV. Una persona con permiso para aprobar que no pertenece a la sala no puede decidir sobre la llamada.
+
+Solo los miembros actuales de la sala pueden consultar o cambiar el resultado de una ejecución en ella, incluidas la valoración y las notas.
 
 En la aplicación móvil puedes escribir a otras personas sin dar tu consentimiento para el tratamiento de datos con IA. La aplicación te pide permiso cuando mencionas a un agente o respondes en su hilo. El borrador permanece en el cuadro de texto.
 

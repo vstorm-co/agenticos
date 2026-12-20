@@ -3523,6 +3523,7 @@ class ImprovementPipelineService:
         """What an attempt's check records: its evidence, kept out of the measured questions,
         and the attempt's own draw of those questions."""
         return ProposalCheckRecord(
+            source_room_ids=batch.source_room_ids or [],
             kind="agent",
             base_version=None,
             on_draft=True,
@@ -3931,7 +3932,13 @@ class ImprovementPipelineService:
             raise BadRequestError(message="This topic has no draft to check")
         base = AgentSpec.model_validate(inputs.agent.draft_spec)
         skills: dict[UUID, SkillBody] = {}
+        source_rooms: list[UUID | None] = []
         if iteration.batch_id is not None:
+            batch = await authoring_repo.get_batch(
+                self.db, iteration.batch_id, organization_id=ctx.organization_id
+            )
+            assert batch is not None, "the attempt owns its batch"
+            source_rooms = batch.source_room_ids or []
             base, _ = await self._candidate(inputs.agent, run, iteration)
             skills = await self.authoring.projected_skills(
                 ctx, iteration.batch_id, hunk_ids=iteration.included_hunk_ids
@@ -4046,6 +4053,7 @@ class ImprovementPipelineService:
             update={"context_ids": [*context_ids, topic.id], "capabilities": capabilities}
         )
         record = ProposalCheckRecord(
+            source_room_ids=source_rooms,
             kind="context",
             base_version=None,
             on_draft=True,
@@ -4528,6 +4536,7 @@ class ImprovementPipelineService:
                 judge_version_id=run.judge_version_id,
                 judge_pinned=True,
                 proposal_check=ProposalCheckRecord(
+                    source_room_ids=batch.source_room_ids or [],
                     kind="agent",
                     base_version=None,
                     on_draft=True,

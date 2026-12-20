@@ -1,5 +1,5 @@
 ---
-source_sha: "351c3b33ccdb"
+source_sha: "e910b6d7c0bf"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1331,6 +1331,8 @@ Każde wywołanie narzędzia MCP wymaga osobnego zatwierdzenia, również przy o
 Gdy agent zapytany w pokoju czeka na [zatwierdzenie](governance.md#approvals), wywołanie, które chce wykonać, pojawia się pod jego wiadomością dla wszystkich w pokoju. Wywołanie narzędzia platformy może zatwierdzić tylko osoba, która zadała agentowi pytanie. Pozostałe wywołania MCP i odczyty z kolekcji wymagają decyzji członka pokoju z uprawnieniami do zatwierdzania. Pozostali widzą wywołanie i to, na kogo czeka, bez przycisków. Gdy ktoś odpowie, wszyscy w pokoju od razu widzą, że wywołanie zatwierdzono albo odrzucono i kto to zrobił, a agent odpowiada dalej tam, gdzie go zapytano: w pokoju albo w wątku.
 
 Tylko aktualni członkowie pokoju widzą wywołanie i mogą o nim decydować. Dotyczy to także kolejki zatwierdzeń i eksportu CSV. Osoba z prawem zatwierdzania spoza pokoju nie może podjąć decyzji.
+
+Tylko obecni członkowie pokoju mogą odczytać lub zmienić wynik uruchomienia w pokoju, w tym ocenę i notatki.
 
 W aplikacji mobilnej możesz pisać do ludzi bez zgody na przetwarzanie przez AI. Gdy wywołasz agenta lub odpowiesz w jego wątku, aplikacja poprosi o zgodę. Wpisany tekst zostanie w polu wiadomości.
 

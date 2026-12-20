@@ -1813,6 +1813,7 @@ class AuthoringService:
                 ),
                 baseline_spec=draft if on_draft else None,
                 proposal=ProposalCheckRecord(
+                    source_room_ids=batch.source_room_ids or [],
                     kind="agent",
                     base_version=None if base is None else base.version,
                     on_draft=on_draft,
@@ -1933,7 +1934,10 @@ class AuthoringService:
             checked._replace(
                 request=pinned,
                 proposal=ProposalCheckRecord(
-                    kind="skill", base_version=version.version, suggestions=1
+                    source_room_ids=proposal.source_room_ids or [],
+                    kind="skill",
+                    base_version=version.version,
+                    suggestions=1,
                 ),
             ),
             bodies,
@@ -2057,7 +2061,10 @@ class AuthoringService:
             checked._replace(
                 request=pinned,
                 proposal=ProposalCheckRecord(
-                    kind="context", base_version=version.version, suggestions=1
+                    source_room_ids=proposal.source_room_ids or [],
+                    kind="context",
+                    base_version=version.version,
+                    suggestions=1,
                 ),
             ),
             bodies,

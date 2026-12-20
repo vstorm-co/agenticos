@@ -1303,6 +1303,8 @@ When an agent asked in a room waits for an [approval](governance.md#approvals), 
 
 Only current members can see or decide on a room call, including through the approvals queue and its CSV export. An approver outside the room cannot act on the call.
 
+Only current members can read or change the outcome of a room run, including its rating and notes.
+
 In the mobile app you can write to people without agreeing to AI processing. The app asks for consent when you name an agent or reply in an agent’s thread. Your draft stays in the message box while you decide.
 
 The live update feed allows eight connections per person across all tabs and API keys, and 256 per organization. Close an unused tab before reconnecting if you reach the limit.

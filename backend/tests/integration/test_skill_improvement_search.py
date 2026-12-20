@@ -886,6 +886,28 @@ class TestChoosingAVariant:
         with pytest.raises(AuthorizationError):
             await service.changes(ctx, skill_id, run.id)
 
+    @pytest.mark.security
+    async def test_a_generated_skill_check_keeps_the_rooms_of_its_batch(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        line, run = await self._at_changes(db, monkeypatch)
+        rooms = RoomService(db)
+        room = await rooms.create(line.ctx, RoomCreate(name="Cases", visibility="private"))
+        batch = await db.get(SpecProposalBatch, (await _attempt(db, run)).batch_id)
+        assert batch is not None
+        batch.source_room_ids = [room.id]
+        await db.flush()
+        await _next_step(db, line.ctx, run)
+        check_id = (await _attempt(db, run)).skill_check_id
+        assert check_id is not None
+        saved = await db.get(SkillCheck, check_id)
+        assert saved is not None and saved.source_room_ids == [room.id]
+        checks = SkillCheckService(db)
+        assert not (await checks.read(line.ctx, line.skill.id, check_id)).text_hidden
+        await rooms.leave(line.ctx, room.id)
+        hidden = await checks.read(line.ctx, line.skill.id, check_id)
+        assert hidden.text_hidden and hidden.candidate.content == ""
+
     async def test_who_may_choose_and_read_the_variants(self, db, monkeypatch):
         line, run = await self._at_changes(db, monkeypatch)
         service = SkillImprovementService(db)

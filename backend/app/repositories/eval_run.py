@@ -30,7 +30,7 @@ from app.db.models.eval_run import (
     EvalRunCaseJudgeRun,
     EvalRunStatus,
 )
-from app.repositories.conversation_member import missing_source_room
+from app.repositories.conversation_member import missing_source_room, sources_visible
 from app.repositories.dataset import room_sources_visible
 
 _LIVE = (EvalRunStatus.QUEUED.value, EvalRunStatus.RUNNING.value)
@@ -181,6 +181,7 @@ async def list_for_agent(
     agent_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     dataset_ids: Sequence[UUID] | None = None,
     skip: int = 0,
     limit: int = 50,
@@ -189,6 +190,7 @@ async def list_for_agent(
     conditions = [EvalRun.organization_id == organization_id, EvalRun.agent_id == agent_id]
     if dataset_ids is not None:
         conditions.append(EvalRun.dataset_id.in_(dataset_ids))
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -230,6 +232,7 @@ async def list_for_dataset(
     dataset_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_ids: Sequence[UUID],
     skip: int = 0,
     limit: int = 50,
@@ -240,6 +243,7 @@ async def list_for_dataset(
         EvalRun.dataset_id == dataset_id,
         EvalRun.agent_id.in_(agent_ids),
     ]
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -256,6 +260,7 @@ async def draft_runs(
     agent_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     dataset_ids: Sequence[UUID],
     spec_hash: str,
     earlier: bool = False,
@@ -306,6 +311,7 @@ async def draft_runs(
             EvalRun.agent_id == agent_id,
             EvalRun.dataset_id.in_(dataset_ids),
             EvalRun.id.in_(tested),
+            sources_visible(EvalRun.source_room_ids, organization_id, reader_id),
             *after,
         )
         .order_by(EvalRun.created_at.desc(), EvalRun.id)
@@ -356,6 +362,7 @@ async def list_recent(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     agent_ids: Sequence[UUID],
     dataset_ids: Sequence[UUID],
     skip: int = 0,
@@ -369,6 +376,7 @@ async def list_recent(
         EvalRun.agent_id.in_(agent_ids),
         EvalRun.dataset_id.in_(dataset_ids),
     ]
+    conditions.append(sources_visible(EvalRun.source_room_ids, organization_id, reader_id))
     total = await db.scalar(select(func.count()).select_from(EvalRun).where(*conditions))
     result = await db.execute(
         select(EvalRun)
@@ -424,6 +432,23 @@ async def case_of_agent_run(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def hidden_candidates(
+    db: AsyncSession, run_ids: Collection[UUID], *, organization_id: UUID, user_id: UUID | None
+) -> set[UUID]:
+    """Evaluations whose pinned candidate a reader may no longer inspect."""
+    if not run_ids:
+        return set()
+    return set(
+        await db.scalars(
+            select(EvalRun.id).where(
+                EvalRun.organization_id == organization_id,
+                EvalRun.id.in_(run_ids),
+                ~sources_visible(EvalRun.source_room_ids, organization_id, user_id),
+            )
+        )
+    )
 
 
 async def hidden_room_source(

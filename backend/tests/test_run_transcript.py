@@ -239,7 +239,7 @@ class TestReadingWhatTheRunHandedItsModel:
     ) -> None:
         run = MagicMock(id=uuid4(), agent_id=uuid4(), surface=surface)
         monkeypatch.setattr(
-            agent_runner.eval_run_repo, "hidden_room_source", AsyncMock(return_value=False)
+            "app.services.room.eval_run_repo.hidden_room_source", AsyncMock(return_value=False)
         )
         sent = [{"parts": [{"content": "What is the refund window?"}]}]
         recorded = RunManifest(

@@ -381,7 +381,6 @@ from app.repositories import (
     chat_file_repo,
     conversation_repo,
     conversation_share_repo,
-    eval_run_repo,
     external_agent_repo,
     group_repo,
     intercepted_tool_call_repo,
@@ -428,7 +427,6 @@ from app.services.approval_policy import (
 )
 from app.services.approvals import (
     ApprovalService,
-    room_input_hidden,
     run_redacts_question_secrets,
     withhold,
 )
@@ -517,7 +515,7 @@ from app.services.project import ProjectService
 from app.services.rag.filters import bind_collection, can_union
 from app.services.rag.overlay import with_overlay
 from app.services.reaction_groups import reactions_by_message
-from app.services.room import RoomService
+from app.services.room import RoomService, room_input_hidden
 from app.services.routine_authority import MCP_SOURCES, RoutineAuthority
 from app.services.routine_health import RoutineHealthService
 from app.services.routine_sources import RoutineSourcesRequired
@@ -9804,8 +9802,8 @@ class AgentRunnerService:
                 message="Reading what a run waits on needs approvals:decide",
                 details={"permission": Perm.APPROVALS_DECIDE.value},
             )
-        if run.status != RunStatus.AWAITING_APPROVAL.value or await self._hidden_room_input(
-            ctx, run
+        if run.status != RunStatus.AWAITING_APPROVAL.value or await room_input_hidden(
+            self.db, ctx, run
         ):
             return []
         approvals = await agent_run_repo.list_approvals_for_run(
@@ -11727,7 +11725,7 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        if run.conversation_id is None or await self._hidden_room_input(ctx, run):
+        if run.conversation_id is None or await room_input_hidden(self.db, ctx, run):
             return run, [], 0
         if whole_conversation:
             messages = await conversation_repo.get_messages_by_conversation(
@@ -11790,7 +11788,7 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        if run.conversation_id is None or await self._hidden_room_input(ctx, run):
+        if run.conversation_id is None or await room_input_hidden(self.db, ctx, run):
             file = None
         else:
             file = await chat_file_repo.get_in_conversation(
@@ -11856,7 +11854,7 @@ class AgentRunnerService:
         )
         # Prompts, generated code, nested argument previews and review notes can
         # all quote the room. Keep the same allowlist for future manifest fields.
-        if not configuration_allowed or await self._hidden_room_input(ctx, run):
+        if not configuration_allowed or await room_input_hidden(self.db, ctx, run):
             return RunManifest(
                 id=manifest.id,
                 run_id=manifest.run_id,
@@ -11900,17 +11898,6 @@ class AgentRunnerService:
             truncated=manifest.truncated,
             created_at=manifest.created_at,
         )
-
-    async def _hidden_room_input(self, ctx: AuthContext, run: AgentRun) -> bool:
-        if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
-            self.db,
-            run.id,
-            organization_id=ctx.organization_id,
-            user_id=ctx.user_id,
-            source_room_ids=run.source_room_ids,
-        ):
-            return True
-        return await room_input_hidden(self.db, ctx, run)
 
     async def _case_text(self, ctx: AuthContext, run: AgentRun) -> dict[str, Any]:
         """The parts of this run's record sent from datasets, emptied, for a reader who may

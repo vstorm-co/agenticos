@@ -26,12 +26,14 @@ from app.core.exceptions import (
 )
 from app.core.field_errors import refused_field
 from app.core.permissions import AuthContext, Perm
+from app.db.models.agent_run import AgentRun, RunSurface
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_member import ConversationMember
 from app.db.updates import writable
 from app.repositories import (
     conversation_member_repo,
     conversation_repo,
+    eval_run_repo,
     member_repo,
     room_repo,
     user_repo,
@@ -67,6 +69,26 @@ async def hidden_room_sources(
     """Generated text can include any part of a room used in its prompt."""
     return ids is not None and await conversation_member_repo.missing_source_room(
         db, organization_id=ctx.organization_id, user_id=ctx.user_id, room_ids=ids
+    )
+
+
+async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
+    """A run can quote a room directly or through an isolated evaluation."""
+    if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
+        db,
+        run.id,
+        organization_id=ctx.organization_id,
+        user_id=ctx.user_id,
+        source_room_ids=run.source_room_ids,
+    ):
+        return True
+    if run.conversation_id is None:
+        return run.was_in_room is True
+    return not await conversation_repo.may_review_transcript(
+        db,
+        run.conversation_id,
+        organization_id=ctx.organization_id,
+        reader_id=ctx.user_id,
     )
 
 

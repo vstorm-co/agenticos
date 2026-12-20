@@ -231,6 +231,7 @@ class LearnedFrom:
     conversations: list[UUID]
     run_ids: list[UUID]
     input_hashes: list[str]
+    source_room_ids: list[UUID | None]
 
 
 @dataclass(frozen=True)
@@ -2246,6 +2247,7 @@ class SkillImprovementService:
             run.skill_id,
             await self._check_start(ctx, run, line, iteration, mode, base=base),
             source=CheckSource.SESSION,
+            source_room_ids=learned.source_room_ids,
             exclude_conversations=learned.conversations,
             evidence_run_ids=learned.run_ids,
             evidence_input_hashes=learned.input_hashes,
@@ -2295,7 +2297,9 @@ class SkillImprovementService:
             mode=mode or CheckMode.QUICK,
         )
 
-    async def _evidence_conversations(self, iteration: SkillImprovementIteration) -> list[UUID]:
+    async def _evidence_conversations(
+        self, iteration: SkillImprovementIteration
+    ) -> tuple[list[UUID], list[UUID | None]]:
         """The conversations the attempt's edits were written from, which its check never asks:
         those its proposal and the session's analysis read, and those of the runs an agent's
         Improve handed over. A change is not measured on the answers it was fitted to."""
@@ -2319,7 +2323,7 @@ class SkillImprovementService:
                 await agent_run_repo.conversations_of_runs(self.db, seeded, organization_id=org)
             )
         )
-        return list(found)
+        return list(found), batch.source_room_ids or []
 
     async def _require_text(
         self, ctx: AuthContext, skill: Skill, iteration: SkillImprovementIteration
@@ -2346,9 +2350,10 @@ class SkillImprovementService:
                 raise AuthorizationError(message="This attempt requires access to its source rooms")
 
     async def _learned(self, iteration: SkillImprovementIteration) -> LearnedFrom:
-        conversations = await self._evidence_conversations(iteration)
+        conversations, rooms = await self._evidence_conversations(iteration)
         trained = await self.search.trained_on(iteration)
         return LearnedFrom(
+            source_room_ids=rooms,
             conversations=list(dict.fromkeys([*conversations, *trained.conversations])),
             run_ids=trained.run_ids,
             input_hashes=trained.input_hashes,

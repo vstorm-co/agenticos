@@ -82,6 +82,7 @@ from app.schemas.eval_run import (
     KnowledgeCheckRecord,
     ProposalCheckRecord,
 )
+from app.schemas.room import RoomCreate
 from app.schemas.scoring import CaseVerdict, RescoreRequest
 from app.services.agent_environment import AgentEnvironmentService
 from app.services.agent_registry import (
@@ -97,6 +98,7 @@ from app.services.eval_run_worker import EvalRunWorker
 from app.services.improvement_pipeline import ImprovementPipelineService
 from app.services.improvement_states import judge
 from app.services.model_profile import ModelProfileService
+from app.services.room import RoomService
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import ScoringService
 from app.services.skill_check import SkillCheckService
@@ -951,6 +953,57 @@ async def test_a_case_only_the_candidate_answered_still_counts_as_undecided(db) 
     assert comparison.compared == 2
     assert comparison.candidate_summary.ungraded == 0
     assert read.outcome is not None and read.outcome.candidate_undecided == 1
+
+
+@pytest.mark.security
+async def test_a_hidden_room_baseline_is_neither_suggested_nor_reused(db: AsyncSession) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=1)
+    service = EvalRunService(db)
+    rooms = RoomService(db)
+    room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
+    previous = await service.start(ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, version=6))
+    row = await db.get(EvalRun, previous.id)
+    assert row is not None
+    row.source_room_ids = [room.id]
+    await db.flush()
+    await _run_to_end(db, Model(db), previous.id, ctx)
+    request = EvalRunRequest(dataset_id=dataset.id)
+    compared = await service.start(ctx, agent.id, request)
+    saved = await db.get(EvalRun, compared.id)
+    assert saved is not None and saved.source_room_ids == [room.id]
+    await rooms.leave(ctx, room.id)
+    with pytest.raises(NotFoundError):
+        await service.get(ctx, compared.id)
+    estimate = await service.estimate(ctx, agent.id, request)
+    assert estimate.missing_baseline_version == 6
+    assert [arm.role for arm in estimate.arms] == ["candidate"]
+    public = await service.start(ctx, agent.id, request)
+    assert (await service.get(ctx, public.id)).id == public.id
+
+
+@pytest.mark.security
+async def test_draft_filters_keep_the_room_restriction(db: AsyncSession) -> None:
+    ctx = await _owner(db)
+    agent, _ = await _agent(db, ctx)
+    dataset = await _dataset(db, ctx, cases=1)
+    service = EvalRunService(db)
+    rooms = RoomService(db)
+    room = await rooms.create(ctx, RoomCreate(name="Cases", visibility="private"))
+    draft = await service.start(
+        ctx, agent.id, EvalRunRequest(dataset_id=dataset.id, candidate="draft")
+    )
+    row = await db.get(EvalRun, draft.id)
+    assert row is not None
+    row.source_room_ids = [room.id]
+    await db.flush()
+    assert (await service.list_for_agent(ctx, agent.id, draft="current")).total == 1
+    await rooms.leave(ctx, room.id)
+    assert (await service.list_for_agent(ctx, agent.id, draft="current")).total == 0
+    agent.draft_spec = {**agent.draft_spec, "instructions": "Edited since"}
+    await db.flush()
+    assert (await service.list_for_agent(ctx, agent.id, draft="earlier")).total == 0
 
 
 async def test_a_run_keeps_the_baseline_it_started_with_whatever_ran_since(db) -> None:

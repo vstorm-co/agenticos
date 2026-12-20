@@ -35,6 +35,8 @@ An assistant can draw on several [rooms](console.md#rooms) in one request. To re
 
 If a search uses training examples from a room, the same rule covers the variants it generates, their explanations and any edits you select. People outside the room can still see scores and progress.
 
+When you test a suggested change, its instructions stay private even if the questions are public. To open the evaluation, you need to belong to every room used to prepare the change. To see the answer and how it was judged, you also need access to the rooms the question came from.
+
 What the assistant reads is gathered for it, from the last 30
 days of the agent's runs:
 

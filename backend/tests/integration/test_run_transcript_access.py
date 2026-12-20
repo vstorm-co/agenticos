@@ -16,9 +16,11 @@ on and which tenant a read is bounded to, so a mocked session cannot make them:
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
@@ -30,8 +32,10 @@ from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization
 from app.db.models.run_manifest import RunManifest
 from app.db.models.user import User
+from app.schemas.run_outcome import RunOutcomeCreate
 from app.services.agent_runner import AgentRunnerService
 from app.services.conversation import ConversationService
+from app.services.run_outcome import RunOutcomeService
 
 pytestmark = pytest.mark.anyio
 
@@ -584,3 +588,44 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
     assert run.conversation_id is None
     retained = await service.get_run_manifest(admin(outsider), run.id)
     assert retained.payload == outside.payload
+
+
+@pytest.mark.security
+async def test_run_outcomes_stay_with_the_room_and_cannot_be_replaced_from_outside(
+    db: AsyncSession,
+) -> None:
+    organization, member = await _org(db)
+    outsider = await _user(db)
+    room = await _private_room(db, organization, member)
+    agent = await _agent(db, organization)
+    run = await _run(db, organization, agent, conversation=room)
+    run.was_in_room = True
+    await db.flush()
+    service = RunOutcomeService(db)
+    reader = _operator(organization, member.id)
+    data = RunOutcomeCreate(label="refund", verdict="bad", note="Private case", value=Decimal("12"))
+    await service.report(reader, run.id, data)
+
+    async def withheld(actor: AuthContext) -> None:
+        assert await service.list_for_run(actor, run.id) == []
+        with pytest.raises(NotFoundError):
+            await service.report(actor, run.id, RunOutcomeCreate(label="refund", verdict="good"))
+
+    await withheld(_operator(organization, outsider.id))
+    await withheld(
+        AuthContext(
+            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        )
+    )
+    [original] = await service.list_for_run(reader, run.id)
+    assert original.note == data.note and original.value == data.value
+    assert original.reported_by_user_id == member.id and original.verdict == "bad"
+    await db.execute(
+        delete(ConversationMember).where(ConversationMember.conversation_id == room.id)
+    )
+    await withheld(reader)
+    await db.delete(room)
+    await db.flush()
+    await db.refresh(run)
+    assert run.conversation_id is None and run.was_in_room
+    await withheld(reader)
