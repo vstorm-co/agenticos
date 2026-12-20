@@ -2,7 +2,6 @@
 
 import base64
 import io
-import re
 import uuid
 import zlib
 from typing import TypedDict
@@ -58,12 +57,31 @@ def _image_format(blob: bytes) -> str:
         return "png" if picture.format == "PNG" else "jpeg"
 
 
-def _literal(label: str) -> str:
-    # python-pptx calls Worksheet.write() on labels. Prevent formulas and links
-    # from becoming active content in the chart's embedded Excel workbook.
-    if re.match(r"^(?:\{?=|(?:https?|ftp)://|mailto:|internal:|external:)", label, re.I):
-        return "'" + label
-    return label
+class _SlideChartData(ChartData):
+    """Keep the original labels in both the chart cache and its editable workbook."""
+
+    def __init__(self, points: list[SlidePoint]) -> None:
+        super().__init__()
+        self._points = points
+        self.categories = [point.label for point in points]
+        self.add_series("1", [point.value for point in points])
+
+    @property
+    def xlsx_blob(self) -> bytes:
+        from openpyxl import Workbook
+
+        # Match python-pptx's single-series references without its automatic
+        # conversion of labels into formulas and hyperlinks.
+        workbook = Workbook()
+        sheet = workbook.worksheets[0]
+        sheet.title = "Sheet1"
+        sheet.cell(1, 2, "1")
+        for row, point in enumerate(self._points, start=2):
+            sheet.cell(row, 1, point.label).data_type = "s"
+            sheet.cell(row, 2, point.value)
+        output = io.BytesIO()
+        workbook.save(output)
+        return output.getvalue()
 
 
 def _rgb(value: str) -> RGBColor:
@@ -86,9 +104,7 @@ def _add_item(slide: Slide, item: SlideItem) -> None:
         if item.alt:
             picture.name = item.alt
     elif isinstance(item, SlideChart):
-        data = ChartData()
-        data.categories = [_literal(point.label) for point in item.points]
-        data.add_series("1", [point.value for point in item.points])
+        data = _SlideChartData(item.points)
         # python-pptx 1.0.2 annotates add_chart as Chart, but returns a GraphicFrame.
         frame_shape: object = slide.shapes.add_chart(
             XL_CHART_TYPE.COLUMN_CLUSTERED, *position, data

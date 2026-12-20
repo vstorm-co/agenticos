@@ -2,9 +2,11 @@
 
 import re
 import zlib
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from html import escape
 from io import BytesIO
+from itertools import groupby
+from operator import itemgetter
 from typing import TYPE_CHECKING
 from xml.etree.ElementTree import Element, ParseError
 from zipfile import BadZipFile, ZipFile
@@ -67,26 +69,39 @@ def _invalid() -> BadRequestError:
     return BadRequestError(message="This DOCX file is invalid or too complex.", details={})
 
 
-def _inline(run: Element) -> str:
+def _runs(element: Element) -> Iterator[tuple[str, str]]:
     separators = {_WORD + "br": "\n", _WORD + "tab": " "}
-    text = "".join(
-        (element.text or "") if element.tag == _WORD + "t" else separators.get(element.tag, "")
-        for element in run
-    )
+    for run in element.iter(_WORD + "r"):
+        text = "".join(
+            (child.text or "") if child.tag == _WORD + "t" else separators.get(child.tag, "")
+            for child in run
+        )
+        if not text:
+            continue
+        marker = ""
+        for name, delimiter in (("i", "*"), ("b", "**")):
+            flag = run.find(f"{_WORD}rPr/{_WORD}{name}")
+            if flag is not None and flag.get(_WORD + "val") not in {"0", "false", "off"}:
+                marker += delimiter
+        yield marker, text
+
+
+def _inline(marker: str, text: str) -> str:
     if not text.strip():
         return text
-    # Escape each run before joining. Even a character reference such as &copy;
-    # can span several runs, and a paragraph must never become a Visual fence.
-    result = _ESCAPE.sub(r"\\\1", text.strip())
-    for name, marker in (("i", "*"), ("b", "**")):
-        flag = run.find(f"{_WORD}rPr/{_WORD}{name}")
-        if flag is not None and flag.get(_WORD + "val") not in {"0", "false", "off"}:
-            result = marker + result + marker
+    # Keep whitespace outside the delimiters. Uploaded text must not become
+    # a character reference or an executable Visual fence.
+    result = marker + _ESCAPE.sub(r"\\\1", text.strip()) + marker
     return text[: len(text) - len(text.lstrip())] + result + text[len(text.rstrip()) :]
 
 
 def _paragraph(element: Element) -> str:
-    result = "".join(_inline(run) for run in element.iter(_WORD + "r")).strip()
+    # Word can split a single word into runs. Adjacent Markdown delimiters
+    # would leave literal asterisks in the middle of the word.
+    groups = groupby(_runs(element), key=itemgetter(0))
+    result = "".join(
+        _inline(marker, "".join(text for _, text in group)) for marker, group in groups
+    ).strip()
     if not result:
         return ""
     style = element.find(f"{_WORD}pPr/{_WORD}pStyle")

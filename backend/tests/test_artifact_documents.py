@@ -117,6 +117,29 @@ def test_word_character_references_remain_literal_through_publication_and_export
     assert exported.tables[0].cell(0, 0).text == "&reg;"
 
 
+@pytest.mark.parametrize(("italic", "bold"), [(True, False), (False, True), (True, True)])
+def test_adjacent_word_runs_keep_text_and_emphasis(italic: bool, bold: bool) -> None:
+    document = Document()
+    paragraph = document.add_paragraph("Before ")
+    for text in ("one", "two", " &", "copy; "):
+        run = paragraph.add_run(text)
+        run.italic = italic
+        run.bold = bold
+        paragraph.add_run()  # A non-text run must not split an emphasis span.
+    paragraph.add_run("after")
+    stream = BytesIO()
+    document.save(stream)
+    markdown = artifact_documents.import_docx(stream.getvalue()).content
+    marker = "*" * (int(italic) + 2 * int(bold))
+    assert markdown == f"Before {marker}onetwo \\&copy;{marker} after"
+    assert "onetwo &amp;copy;" in _render(markdown)
+    result = Document(BytesIO(artifact_documents.export_docx(markdown))).paragraphs[0]
+    assert result.text == paragraph.text
+    emphasized = next(run for run in result.runs if "onetwo" in run.text)
+    assert emphasized.italic is italic
+    assert emphasized.bold is bold
+
+
 def test_word_tabs_separate_fields_inside_and_between_runs() -> None:
     document = Document()
     paragraph = document.add_paragraph()

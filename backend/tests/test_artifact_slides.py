@@ -2,11 +2,13 @@
 
 import base64
 import io
+from contextlib import closing
 from uuid import uuid4
 from zipfile import ZipFile
 
 import pytest
 from httpx import AsyncClient
+from openpyxl import load_workbook
 from PIL import Image
 from pptx import Presentation
 from pptx.chart.data import ChartData
@@ -131,19 +133,55 @@ async def test_slide_conversions_require_app_access(client: AsyncClient) -> None
     ).status_code == 403
 
 
-@pytest.mark.security
-def test_the_excel_copy_of_a_chart_does_not_run_label_formulas() -> None:
+_CHART_LABELS = (
+    "=A2",
+    "=" + "1" * 127,
+    "{=SUM(B2:B3)}",
+    "'=A2",
+    "https://invalid.invalid/",
+    "ftps://example.com/",
+    "file:///reports/budget.xlsx",
+)
+
+
+@pytest.fixture
+def chart_label_pptx() -> bytes:
     deck = _deck()
     chart = deck.slides[0].items[2]
     assert isinstance(chart, SlideChart)
-    chart.points[0].label = "=A2"
-    chart.points[1].label = "https://invalid.invalid/"
-    with ZipFile(io.BytesIO(slides.export_slides(deck))) as file:
-        workbook = file.read(next(name for name in file.namelist() if name.endswith(".xlsx")))
-    with ZipFile(io.BytesIO(workbook)) as sheet:
-        xml = sheet.read("xl/worksheets/sheet1.xml")
-        assert b"<f>" not in xml
-        assert b"<hyperlink" not in xml
+    chart.points = [SlidePoint(label=label, value=i) for i, label in enumerate(_CHART_LABELS)]
+    return slides.export_slides(deck)
+
+
+def test_powerpoint_and_reimport_preserve_chart_labels_verbatim(chart_label_pptx: bytes) -> None:
+    frame = Presentation(io.BytesIO(chart_label_pptx)).slides[0].shapes[2]
+    assert isinstance(frame, GraphicFrame)
+    assert tuple(frame.chart.plots[0].categories) == _CHART_LABELS
+
+    result = slides.import_slides(chart_label_pptx)
+    assert result.skipped == 0
+    chart = result.deck.slides[0].items[2]
+    assert isinstance(chart, SlideChart)
+    assert tuple(point.label for point in chart.points) == _CHART_LABELS
+
+
+@pytest.mark.security
+def test_embedded_chart_workbook_keeps_text_without_formulas_or_links(
+    chart_label_pptx: bytes,
+) -> None:
+    with ZipFile(io.BytesIO(chart_label_pptx)) as package:
+        content = package.read(next(name for name in package.namelist() if name.endswith(".xlsx")))
+    with closing(load_workbook(io.BytesIO(content), data_only=False)) as workbook:
+        sheet = workbook["Sheet1"]
+        assert sheet["B1"].value == "1"
+        assert [cell.value for cell in sheet["B"][1:]] == list(range(len(_CHART_LABELS)))
+        for row in sheet.iter_rows():
+            for cell in row:
+                assert cell.data_type != "f"
+                assert cell.hyperlink is None
+        assert [(cell.data_type, cell.value) for cell in sheet["A"][1:]] == [
+            ("s", label) for label in _CHART_LABELS
+        ]
 
 
 def test_import_reports_skipped_objects_and_keeps_supported_objects() -> None:
