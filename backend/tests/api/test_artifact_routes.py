@@ -725,8 +725,9 @@ class TestTheContentRoute:
             assert stored not in body
 
     @pytest.mark.security
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
     async def test_an_address_loaded_on_a_loop_is_refused_before_anything_is_read(
-        self, client: OpenClient
+        self, client: OpenClient, suffix: str
     ) -> None:
         app.dependency_overrides.pop(deps.get_auth_context)
         refused = rate_limit.Decision(allowed=False, retry_after_seconds=60)
@@ -741,13 +742,15 @@ class TestTheContentRoute:
             patch(f"{PATH}.artifact_repo.get_version_with_artifact", new=read),
         ):
             async with client() as http:
-                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 429
         counted.assert_awaited_once_with(token)
         read.assert_not_awaited()
 
     @pytest.mark.security
-    async def test_an_expired_address_is_not_found(self, client: OpenClient) -> None:
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
+    async def test_an_expired_address_is_not_found(self, client: OpenClient, suffix: str) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
         token = create_artifact_view_token(
             uuid.uuid4(),
             expires_in=timedelta(seconds=-1),
@@ -756,7 +759,7 @@ class TestTheContentRoute:
             audience="public",
         )
         async with client() as http:
-            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 404
         assert "sandbox" not in response.headers.get("content-security-policy", "")
 
