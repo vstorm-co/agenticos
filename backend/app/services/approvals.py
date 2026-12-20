@@ -571,6 +571,10 @@ class ApprovalService:
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
             )
+        if approval.mcp_app_tool_call_id is not None and approval.created_at + timedelta(
+            hours=settings.APPROVAL_EXPIRY_HOURS
+        ) <= datetime.now(UTC):
+            raise BadRequestError(message="This page action approval expired")
         run = await agent_run_repo.get_run(
             self.db, approval.run_id, organization_id=ctx.organization_id
         )
@@ -578,10 +582,6 @@ class ApprovalService:
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
             )
-        if approval.mcp_app_tool_call_id is not None and approval.created_at + timedelta(
-            hours=settings.APPROVAL_EXPIRY_HOURS
-        ) <= datetime.now(UTC):
-            raise BadRequestError(message="This page action approval expired")
         if approval.status != ApprovalStatus.PENDING.value:
             raise BadRequestError(
                 message=f"This request was already {approval.status}",
