@@ -23,7 +23,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Start an open or private room, invite colleagues and reply in threads.
   Mention an agent to run it with your own access. Room members see its
-  response. Only members can read the conversation. (#4076)
+  response. Each MCP call needs approval, including reads. Only members
+  can read the conversation. (#4076)
 - See who is available, in a meeting, focused or away. Open a colleague's
   card for their local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.

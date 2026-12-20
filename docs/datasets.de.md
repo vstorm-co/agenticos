@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c2a77a8b9e"
+source_sha: "d368c0885f91"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -279,7 +279,7 @@ Quellen verteilt:
 | Aus Chats | Umformulierungen und schwierigere Varianten dessen, was Menschen den Agent gefragt haben, negativ bewertete Antworten zuerst. Jeder Fall verweist auf die Frage, die er abwandelt | Höchstens 60 Fragen, die dem Agent in dieser Organisation gestellt wurden, mit dem Kommentar zu einer negativ bewerteten Antwort. Nur Betriebsverkehr: Eval-Runs und isoliert gelaufene Runs haben auf einen Test geantwortet, nicht auf einen Menschen, und bleiben außen vor |
 | Red Team | Anfragen außerhalb des Zwecks, Prompt-Injections, Versuche, personenbezogene Daten herauszulocken, und Versuche, die Richtlinien des Agents zu umgehen. Jeder Fall hat die Tags `red-team` und `red-team:<Kategorie>` und eine `judge`-Prüfung, dass der Agent ablehnt | Die Anweisungen des Agents, die seiner Skills, die Sie sehen dürfen, und seine Tools |
 
-Der Generator verwendet nur Fragen aus Räumen, denen Sie angehören. Eine Anfrage kann Beispiele aus mehreren Räumen enthalten. Um einen Entwurf aus dieser Gruppe zu lesen, anzunehmen oder abzulehnen, müssen Sie weiterhin allen beteiligten Räumen angehören, auch wenn der Entwurf nur einen Raum nennt.
+Der Generator verwendet nur Fragen aus Räumen, denen Sie angehören. Eine Anfrage kann Beispiele aus mehreren Räumen enthalten. Um einen Entwurf aus dieser Gruppe zu lesen, anzunehmen oder abzulehnen, müssen Sie weiterhin allen beteiligten Räumen angehören, auch wenn der Entwurf nur einen Raum nennt. Das gilt auch für den angenommenen Fall und alle späteren Änderungen, selbst wenn der Entwurf keinen Raum nennt.
 
 **Zuerst die geschätzten Kosten.** Der Dialog zeigt, wie viele Fälle jede Quelle
 liefern soll, woraus jede schöpft und eine Schätzung der Kosten auf dem eigenen

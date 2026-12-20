@@ -86,7 +86,6 @@ async def finish_generation(
     finished_at: datetime,
     error: str | None = None,
     run_id: UUID | None = None,
-    source_room_ids: tuple[UUID, ...] = (),
     proposed_count: int = 0,
     unreadable_count: int = 0,
     rejected_count: int = 0,
@@ -95,7 +94,6 @@ async def finish_generation(
     generation.finished_at = finished_at
     generation.error = error
     generation.run_id = run_id
-    generation.source_room_ids = list(source_room_ids) or None
     generation.proposed_count = proposed_count
     generation.unreadable_count = unreadable_count
     generation.rejected_count = rejected_count
@@ -119,14 +117,9 @@ def _readable_proposal(organization_id: UUID, reader_id: UUID | None) -> ColumnE
         )
         .scalar_subquery()
     )
-    return CaseProposal.generation_id.in_(
-        select(CaseGeneration.id).where(
-            CaseGeneration.organization_id == organization_id,
-            or_(
-                CaseGeneration.source_room_ids.is_(None),
-                CaseGeneration.source_room_ids.contained_by(memberships),
-            ),
-        )
+    return or_(
+        CaseProposal.source_room_ids.is_(None),
+        CaseProposal.source_room_ids.contained_by(memberships),
     )
 
 

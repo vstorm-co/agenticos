@@ -170,6 +170,7 @@ class GeneratedCase:
     source_run_id: UUID | None = None
     source_conversation_id: UUID | None = None
     source_message_id: UUID | None = None
+    source_room_ids: tuple[UUID, ...] = ()
 
 
 def _refuse_past_storage(used: int, adding: int) -> None:
@@ -864,29 +865,34 @@ class DatasetService:
         origin. Source and conversation links protect a revision from an older writer;
         the upgrade requires old writers to stop before its backfill runs.
         """
-        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
-            rooms = {
-                case.source_conversation_id
-                for case in cases
-                if case.from_room and case.source_conversation_id is not None
-            }
-            memberships = (
-                await conversation_member_repo.roles_of(
-                    self.db, user_id=ctx.user_id, conversation_ids=rooms
-                )
-                if ctx.user_id is not None and rooms
-                else {}
+        # A generator can draw on several rooms without citing any one of
+        # them. Retain all of those restrictions alongside the cited chat.
+        rooms = {
+            room
+            for case in cases
+            if case.from_room
+            for room in case.source_room_ids
+            if room is not None
+        }
+        memberships = (
+            await conversation_member_repo.roles_of(
+                self.db, user_id=ctx.user_id, conversation_ids=rooms
             )
-            return {
-                case.id
-                for case in cases
-                if case.from_room and case.source_conversation_id not in memberships
-            }
+            if ctx.user_id is not None and rooms
+            else {}
+        )
+        hidden = {
+            case.id
+            for case in cases
+            if case.from_room and any(room not in memberships for room in case.source_room_ids)
+        }
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
+            return hidden
         readable = await ConversationService(self.db).readable(
             ctx,
             {case.source_conversation_id for case in cases if case.source_conversation_id},
         )
-        return {
+        return hidden | {
             case.id
             for case in cases
             if (
@@ -1252,19 +1258,20 @@ class DatasetService:
             )
             fields, found = redacted_case(content)
             redacted += found
-            revisions.append(
-                self._revision(
-                    ctx,
-                    dataset,
-                    fields,
-                    source=CaseSource.SYNTHETIC,
-                    authorship=await self._generated_from(ctx, case),
-                    source_document_id=case.source_document_id,
-                    source_run_id=case.source_run_id,
-                    source_conversation_id=case.source_conversation_id,
-                    source_message_id=case.source_message_id,
-                )
+            revision = self._revision(
+                ctx,
+                dataset,
+                fields,
+                source=CaseSource.SYNTHETIC,
+                authorship=await self._generated_from(ctx, case),
+                source_document_id=case.source_document_id,
+                source_run_id=case.source_run_id,
+                source_conversation_id=case.source_conversation_id,
+                source_message_id=case.source_message_id,
             )
+            revision.generated_room_ids = list(case.source_room_ids) or None
+            revision.from_room = bool(case.source_room_ids)
+            revisions.append(revision)
         version = await self._mint(
             ctx,
             dataset,
@@ -1461,6 +1468,7 @@ class DatasetService:
         )
         revision.from_conversation = revision.from_conversation or current.from_conversation
         revision.from_room = current.from_room
+        revision.generated_room_ids = current.generated_room_ids
         if data.input is None:
             # Still the placeholder an erasure left, so still not worth asking.
             revision.anonymised_at = current.anonymised_at

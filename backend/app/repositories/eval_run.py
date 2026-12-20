@@ -31,6 +31,7 @@ from app.db.models.eval_run import (
     EvalRunCaseJudgeRun,
     EvalRunStatus,
 )
+from app.repositories.dataset import room_sources_visible
 
 _LIVE = (EvalRunStatus.QUEUED.value, EvalRunStatus.RUNNING.value)
 _STOPPED_MID_CASE = "The worker stopped mid-case."
@@ -463,19 +464,13 @@ async def hidden_room_source(
             )
         )
     )
-    member = exists().where(
-        ConversationMember.organization_id == organization_id,
-        ConversationMember.conversation_id == DatasetCase.source_conversation_id,
-        ConversationMember.user_id == user_id,
-    )
     return bool(
         await db.scalar(
             select(
                 exists().where(
                     DatasetCase.organization_id == organization_id,
                     DatasetCase.id.in_(sources),
-                    DatasetCase.from_room.is_(True),
-                    ~member,
+                    ~room_sources_visible(organization_id, user_id),
                 )
             )
         )

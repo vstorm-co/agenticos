@@ -2724,35 +2724,31 @@ function ChatUIContent({
             present={presentIds}
             approval={roomApproval}
             onClose={closeThread}
-            composer={
-              <ChatInput
-                onSend={(content, _fileIds, _files, mentions) =>
-                  sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot))
-                }
-                textOnly
-                mentionButton
-                undoScope={threadKey}
-                threadDraft={threadDrafts.byRoot[threadRoot.id]}
-                onThreadClose={(draft) =>
-                  setThreadDrafts((saved) => {
-                    if (saved.scope !== draftScope || (!draft.text && !saved.byRoot[threadRoot.id]))
-                      return saved;
-                    const { [threadRoot.id]: _previous, ...rest } = saved.byRoot;
-                    return {
-                      scope: draftScope,
-                      byRoot: draft.text ? { ...rest, [threadRoot.id]: draft } : rest,
-                    };
-                  })
-                }
-                placeholder={t("thread.placeholder")}
-                disabled={isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly}
-                onTyping={onTyping}
-                offline={!isConnected}
-                people={peopleMentions.items}
-                onMentionOpenChange={setThreadPalette}
-                participants={participants}
-              />
-            }
+            composer={{
+              onSend: (content, _fileIds, _files, mentions) =>
+                sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot)),
+              textOnly: true,
+              mentionButton: true,
+              undoScope: threadKey,
+              threadDraft: threadDrafts.byRoot[threadRoot.id],
+              onThreadClose: (draft) =>
+                setThreadDrafts((saved) => {
+                  if (saved.scope !== draftScope || (!draft.text && !saved.byRoot[threadRoot.id]))
+                    return saved;
+                  const { [threadRoot.id]: _previous, ...rest } = saved.byRoot;
+                  return {
+                    scope: draftScope,
+                    byRoot: draft.text ? { ...rest, [threadRoot.id]: draft } : rest,
+                  };
+                }),
+              placeholder: t("thread.placeholder"),
+              disabled: isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly,
+              onTyping,
+              offline: !isConnected,
+              people: peopleMentions.items,
+              onMentionOpenChange: setThreadPalette,
+              participants,
+            }}
           />
         </QuestionInteractionContext>
       )}

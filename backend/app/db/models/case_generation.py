@@ -103,11 +103,6 @@ class CaseGeneration(Base):
         PG_UUID(as_uuid=True), nullable=True
     )
     sources: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
-    # A proposal can quote any example in the prompt. Run retention must not
-    # make drafts public or remove their access checks.
-    source_room_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
-        ARRAY(PG_UUID(as_uuid=True)), nullable=True
-    )
     requested_count: Mapped[int] = mapped_column(Integer, nullable=False)
     # Set only for an agent's test set built without a person at each step: its
     # drafts become a version as soon as they are ready, for review afterwards.
@@ -171,6 +166,12 @@ class CaseProposal(Base):
     """
 
     __tablename__ = "case_proposals"
+
+    # A proposal can quote any example in the prompt. Run retention must not
+    # make drafts public or remove their access checks.
+    source_room_ids: Mapped[list[uuid.UUID] | None] = mapped_column(
+        ARRAY(PG_UUID(as_uuid=True)), nullable=True
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4

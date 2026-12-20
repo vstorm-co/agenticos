@@ -1187,6 +1187,7 @@ class TestPrepare:
             "read_alone": linked,
             # Nobody else's words are quoted into the input.
             "quotes_others": False,
+            "in_room": False,
         }
         # Alongside what the surface brought, not instead of it: the WebSocket
         # chat still attaches its own, and dropping either half would leave an
@@ -1469,6 +1470,7 @@ class TestPrepare:
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert toolsets.await_args.kwargs["quotes_others"] is True
+        assert toolsets.await_args.kwargs["in_room"] is True
         audience = built.call_args.kwargs["audience"]
         assert audience.room_key == f"room:web:{room_id}"
         assert not audience.private

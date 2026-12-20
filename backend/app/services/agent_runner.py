@@ -5991,6 +5991,7 @@ class AgentRunnerService:
             with_the_person=with_the_person,
             read_alone=read_alone,
             quotes_others=quotes_others,
+            in_room=in_room,
             sender_user_id=personal_mcp_user_id,
             recheck_sources=personal_mcp is not None,
             test_connections=test_connections.mcp,
@@ -8102,6 +8103,7 @@ class AgentRunnerService:
             with_the_person=delegation.with_the_person,
             read_alone=delegation.read_alone,
             quotes_others=delegation.quotes_others,
+            in_room=delegation.run.was_in_room is True,
             # The run's own person, as for the parent: on a resume `ctx` is the
             # approver's, and a delegate must not carry their authority either.
             platform_credential=await self._platform_credential(

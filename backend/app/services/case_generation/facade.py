@@ -91,6 +91,7 @@ def _generated_case(
 ) -> GeneratedCase:
     return GeneratedCase(
         content=_drafted(proposal) if content is None else content,
+        source_room_ids=tuple(proposal.source_room_ids or ()),
         source_document_id=proposal.source_document_id,
         source_run_id=proposal.source_run_id,
         source_conversation_id=proposal.source_conversation_id,

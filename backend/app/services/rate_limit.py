@@ -394,11 +394,13 @@ async def _renew_claim(redis: RedisClient, key: str, token: str, ttl_seconds: in
         await asyncio.sleep(ttl_seconds / 3)
         try:
             held = await redis.expire_if_equals(key, token, ttl_seconds)
-        except RedisError, OSError, TimeoutError:
-            logger.warning("in_flight_limit_renewal_unavailable", exc_info=True)
+        except (RedisError, OSError, TimeoutError) as error:
+            logger.warning(
+                "in_flight_limit_renewal_unavailable", extra={"error_type": type(error).__name__}
+            )
             continue
         if not held:
-            logger.warning("in_flight_limit_claim_lost", extra={"key": key})
+            logger.warning("in_flight_limit_claim_lost")
             return
 
 

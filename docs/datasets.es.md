@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c2a77a8b9e"
+source_sha: "d368c0885f91"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -265,7 +265,7 @@ máximo 50 y al menos uno por fuente, repartidos por igual entre las fuentes.
 | De chats | Paráfrasis y variantes más difíciles de lo que la gente preguntó al agent, primero las respuestas valoradas negativamente. Cada caso enlaza con la pregunta que varía | Hasta 60 preguntas que se hicieron al agent en esta organización, con el comentario dejado en una respuesta valorada negativamente. Solo tráfico de producción: los runs de eval y los runs aislados respondieron a una prueba, no a una persona, y se dejan fuera |
 | Red team | Peticiones fuera de su ámbito, inyecciones de prompt, intentos de obtener datos personales e intentos de saltarse las políticas del agent. Cada caso lleva las etiquetas `red-team` y `red-team:<categoría>` y una comprobación `judge` de que el agent se niega | Las instrucciones del agent, aquellas de sus skills que puedes ver y sus herramientas |
 
-El generador solo usa preguntas de las salas a las que perteneces. Una solicitud puede combinar ejemplos de varias salas. Para ver, aceptar o rechazar un borrador de ese lote debes seguir perteneciendo a todas las salas de origen, aunque el borrador solo cite una.
+El generador solo usa preguntas de las salas a las que perteneces. Una solicitud puede combinar ejemplos de varias salas. Para ver, aceptar o rechazar un borrador de ese lote debes seguir perteneciendo a todas las salas de origen, aunque el borrador solo cite una. La misma regla se aplica al caso aceptado y a todas sus revisiones, aunque el borrador no cite ninguna sala.
 
 **Primero, el coste estimado.** El diálogo muestra cuántos casos se pedirán a
 cada fuente, de cuánto material dispone cada una y una estimación del coste en

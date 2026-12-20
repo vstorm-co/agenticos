@@ -1,5 +1,5 @@
 ---
-source_sha: "a0c2a77a8b9e"
+source_sha: "d368c0885f91"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -263,7 +263,7 @@ między źródła:
 | Z czatów | Parafrazy i trudniejsze warianty tego, o co ludzie pytali agenta, najpierw odpowiedzi ocenione łapką w dół. Każdy przypadek wskazuje pytanie, które wariantuje | Najwyżej 60 pytań zadanych agentowi w tej organizacji, z komentarzem zostawionym przy odpowiedzi ocenionej łapką w dół. Tylko ruch produkcyjny: runy ewaluacji i runy uruchomione w izolacji odpowiadały na test, a nie człowiekowi, i są pomijane |
 | Red team | Prośby spoza zakresu, wstrzykiwanie promptów, próby wydobycia danych osobowych i obejścia zasad agenta. Każdy przypadek ma tagi `red-team` i `red-team:<kategoria>` oraz sprawdzenie `judge`, że agent odmawia | Instrukcje agenta, te jego skille, które możesz zobaczyć, i jego narzędzia |
 
-Generator pobiera pytania tylko z pokoi, do których należysz. Może użyć przykładów z kilku pokoi w jednym zapytaniu. Żeby otworzyć, zaakceptować lub odrzucić dowolny szkic z tej serii, musisz nadal należeć do wszystkich tych pokoi, nawet jeśli szkic wskazuje tylko jeden z nich.
+Generator pobiera pytania tylko z pokoi, do których należysz. Może użyć przykładów z kilku pokoi w jednym zapytaniu. Żeby otworzyć, zaakceptować lub odrzucić dowolny szkic z tej serii, musisz nadal należeć do wszystkich tych pokoi, nawet jeśli szkic wskazuje tylko jeden z nich. Ta sama zasada obowiązuje po akceptacji i każdej kolejnej edycji przypadku, nawet gdy szkic nie wskazuje żadnego pokoju.
 
 **Najpierw szacowany koszt.** Okno pokazuje, o ile przypadków zostanie
 poproszone każde źródło, z ilu materiałów każde korzysta, i szacunek kosztu na

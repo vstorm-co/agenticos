@@ -1,5 +1,5 @@
 ---
-source_sha: "61d05df61b0c"
+source_sha: "0d0319343373"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1373,9 +1373,9 @@ Cada mensaje aparece a la izquierda bajo el nombre de su autor y la hora, tambi�
 
 Las personas de una sala se escriben entre sí en ella. Un mensaje llega a la vez a todos los miembros, y un agente solo responde si alguien lo nombra. Nombrar a un miembro con `@` le avisa en [la campana](#the-bell). Alguien nombrado que no está en la sala solo queda nombrado: no recibe aviso y la sala no se comparte con esa persona.
 
-Nombrar a un agente con `@` le hace una pregunta. Elige un agente que puedas ejecutar con un modelo de la organización. En la sala no se pueden usar agentes que requieran una clave personal para el modelo. Todos los miembros ven la respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Todo lo que cambiaría en la plataforma espera a que lo apruebes, y su workspace dura solo esa respuesta.
+Nombrar a un agente con `@` le hace una pregunta. Elige un agente que puedas ejecutar con un modelo de la organización. En la sala no se pueden usar agentes que requieran una clave personal para el modelo. Todos los miembros ven la respuesta mientras se escribe. El agente se ejecuta como tú y cuenta para tus presupuestos. Recuerda la sala y no a ti: no usa tu memoria, tus cuentas personales ni tu navegador con sesión iniciada. Cada llamada MCP requiere una aprobación individual, incluso para leer datos. Antes de aprobarla, comprueba qué va a leer el agente, ya que toda la sala verá su respuesta. El espacio de trabajo dura solo una respuesta.
 
-Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Quién puede responderla no cambia: un cambio en la plataforma espera a la persona que preguntó al agente, y cualquier otra llamada a alguien que pueda decidir aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
+Cuando un agente al que se preguntó en una sala espera una [aprobación](governance.md#approvals), la llamada que quiere hacer aparece bajo su mensaje para todos en la sala. Solo quien preguntó al agente puede aprobar una llamada a una herramienta de la plataforma. Las demás llamadas MCP requieren a alguien con permiso para decidir sobre las aprobaciones. Los demás ven la llamada y a quién espera, sin botones. Cuando alguien responde, todos en la sala ven a la vez que se aprobó o se rechazó, y quién lo hizo, y el agente sigue respondiendo donde se le preguntó: en la sala o en su hilo.
 
 En el teléfono, la barra superior muestra el nombre de la sala. Abre el menú para añadir un agente, ver los miembros o, si eres propietario, cambiar la configuración. Las respuestas a mensajes antiguos muestran un enlace al hilo. Ábrelo para cargar los mensajes anteriores.
 

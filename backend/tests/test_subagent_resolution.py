@@ -342,6 +342,7 @@ async def _prepare(
     acts_for_sender: bool = False,
     request_computer_access: ComputerAccessCallback | None = None,
     quotes_others: bool = False,
+    was_in_room: bool = False,
 ) -> _Prepared:
     """Prepare a run of `spec` with every database read answered from memory.
 
@@ -371,6 +372,7 @@ async def _prepare(
         exposure_id=uuid.uuid4(),
         environment_id=uuid.uuid4(),
         surface="slack",
+        was_in_room=was_in_room,
         routine_origin_id=None,
     )
     known_versions = versions or {}
@@ -1045,6 +1047,7 @@ class TestAPublishedDelegate:
                 surface=RunSurface.WEB,
                 memory_room_key="room:web:project" if shared else None,
                 quotes_others=quotes_others,
+                was_in_room=shared and quotes_others,
             )
 
         parent, delegate = toolsets.await_args_list
@@ -1053,6 +1056,7 @@ class TestAPublishedDelegate:
         # Quoted input answers where its authors read it, as a shared chat does.
         assert delegate.kwargs["read_alone"] is not (shared or quotes_others)
         assert delegate.kwargs["quotes_others"] is quotes_others
+        assert delegate.kwargs["in_room"] is (shared and quotes_others)
 
     async def test_it_is_told_its_own_accounts_as_information_and_never_its_callers(self):
         """Account labels are members' writing: each level gets the notes on what it reaches."""

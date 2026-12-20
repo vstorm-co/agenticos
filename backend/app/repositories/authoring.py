@@ -32,6 +32,7 @@ from app.db.models.skill_usage import RunSkillUse
 from app.repositories import run_outcome as run_outcome_repo
 from app.repositories import skill_usage as skill_usage_repo
 from app.repositories.agent_run import served_runs
+from app.repositories.dataset import room_sources_visible
 
 if TYPE_CHECKING:
     from app.db.models.case_score import CaseScore
@@ -933,14 +934,7 @@ async def train_answers(
             EvalRun.organization_id == organization_id,
             DatasetCase.organization_id == organization_id,
             DatasetCase.dataset_id.in_(dataset_ids),
-            or_(
-                DatasetCase.from_room.is_(False),
-                exists().where(
-                    ConversationMember.organization_id == organization_id,
-                    ConversationMember.conversation_id == DatasetCase.source_conversation_id,
-                    ConversationMember.user_id == reader_id,
-                ),
-            ),
+            room_sources_visible(organization_id, reader_id),
             DatasetCase.improvement_partition == "train"
             if case_ids is None
             else DatasetCase.case_id.in_(case_ids),

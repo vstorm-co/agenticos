@@ -2736,6 +2736,58 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
   });
 
+  it("follows a growing thread independently, pausing for history until the reader replies", async () => {
+    const observers = observeSizes();
+    try {
+      const user = userEvent.setup();
+      openShared({ user_id: null, kind: "room", is_archived: false });
+      mount();
+      await screen.findByRole("textbox", undefined, SETTLE);
+      act(() => {
+        useChatStore.getState().addMessage({
+          id: "topic",
+          role: "user",
+          content: "When?",
+          timestamp: new Date(),
+        });
+        useChatStore.getState().addMessage({
+          id: "reply",
+          role: "assistant",
+          content: "Tomorrow",
+          timestamp: new Date(),
+          replyTo: { messageId: "topic", role: "user", excerpt: "When?" },
+        });
+      });
+      await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+      const thread = await screen.findByRole("complementary", { name: "Thread" });
+      const scroller = thread.querySelector<HTMLElement>("[data-thread-scroller]")!;
+      const resize = observers.find(
+        ({ targets }) =>
+          targets.includes(scroller) && targets.includes(scroller.firstElementChild!),
+      )!;
+      let height = 1200;
+      Object.defineProperty(scroller, "scrollHeight", { configurable: true, get: () => height });
+      act(() => resize.grew());
+      expect(scroller.scrollTop).toBe(1200);
+      fireEvent.wheel(scroller, { deltaY: -10 });
+      scroller.scrollTop = 90;
+      height = 1500;
+      act(() => resize.grew());
+      expect(scroller.scrollTop).toBe(90);
+
+      await user.type(
+        within(thread).getByRole("textbox", { name: "Reply in the thread" }),
+        "Thanks{Enter}",
+      );
+      expect(scroller.scrollTop).toBe(1500);
+      height = 1600;
+      act(() => resize.grew());
+      expect(scroller.scrollTop).toBe(1600);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("reads a room's replies in a thread beside it, and writes into that thread", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });

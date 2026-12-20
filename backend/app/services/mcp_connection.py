@@ -4614,9 +4614,13 @@ class ResolvedMcpToolsets:
     project_context: ProjectMcpContext | None = None
 
 
-def _held(spec: McpServerSpec, writes_ask: bool) -> McpServerSpec:
-    """`spec` with every call not declared read-only asking afresh, where `writes_ask`."""
-    return replace(spec, writes_ask=True) if writes_ask else spec
+def _held(spec: McpServerSpec, writes_ask: bool, *, in_room: bool) -> McpServerSpec:
+    """Apply the audience restrictions after the account has been selected."""
+    return replace(
+        spec,
+        writes_ask=spec.writes_ask or writes_ask,
+        ask_every_call=spec.ask_every_call or in_room,
+    )
 
 
 async def build_toolsets_for_agent(
@@ -4637,6 +4641,7 @@ async def build_toolsets_for_agent(
     with_the_person: bool = False,
     read_alone: bool = True,
     quotes_others: bool = False,
+    in_room: bool = False,
 ) -> ResolvedMcpToolsets:
     """Agent toolsets for a published agent: exactly the servers its spec names.
 
@@ -4690,6 +4695,7 @@ async def build_toolsets_for_agent(
     `quotes_others` is a run whose input quotes other people: every call to any
     bound server that does not declare it only reads asks the person afresh,
     whatever the binding says - the platform's own and every external one alike.
+    In a room, each read also requires approval because the answer is shared.
 
     `recheck_sources` guards delegated external runs against connected-account
     revocation or narrowing before each tool call, using a fresh session.
@@ -4736,6 +4742,7 @@ async def build_toolsets_for_agent(
                     with_the_person=with_the_person,
                     read_alone=read_alone,
                     quotes_others=quotes_others,
+                    in_room=in_room,
                 )
                 specs.append(spec)
                 bindings[id(spec)] = "this platform's own server"
@@ -4754,6 +4761,7 @@ async def build_toolsets_for_agent(
                 own_spec = _held(
                     _bound(account.spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps),
                     quotes_others,
+                    in_room=in_room,
                 )
                 specs.append(own_spec)
                 bindings[id(own_spec)] = f"each person's own {ref.catalog_key}"
@@ -4785,7 +4793,9 @@ async def build_toolsets_for_agent(
             )
             if spec is not None:
                 spec = _held(
-                    _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps), quotes_others
+                    _bound(spec, agent_id, ref, allow_mcp_apps=allow_mcp_apps),
+                    quotes_others,
+                    in_room=in_room,
                 )
                 specs.append(spec)
                 bindings[id(spec)] = f"the connection {spec.name!r}"
@@ -4846,6 +4856,7 @@ async def build_toolsets_for_agent(
             agent_id=agent_id,
             binding_key=binding_key(ref),
             writes_ask=quotes_others,
+            ask_every_call=in_room,
         )
         specs.append(spec)
         bindings[id(spec)] = f"the connection {connection.name!r}"

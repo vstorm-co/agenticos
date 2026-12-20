@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ComponentProps } from "react";
 import { MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { useFollowContent } from "@/hooks/use-follow-content";
+import { useReaderScrolledUp } from "@/hooks/use-reader-scrolled-up";
 import type { ChatMessage } from "@/types";
 
+import { ChatInput } from "./chat-input";
 import { ChatPanelHeader, ChatSidePanel } from "./chat-side-panel";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
@@ -29,13 +32,27 @@ export function RoomThreadPanel({
   replies: ChatMessage[];
   contained: boolean;
   onClose: () => void;
-  composer: ReactNode;
+  composer: ComponentProps<typeof ChatInput>;
   /** Who has the room open now, by user id. */
   present: ReadonlySet<string>;
   /** What an agent's run asked in the thread waits on, as the room draws it. */
   approval?: RoomThreads["approval"];
 }) {
   const t = useTranslations("chat.thread");
+  const scroller = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const scrolledUp = useRef(false);
+  const readingHistory = useCallback(() => scrolledUp.current, []);
+  useReaderScrolledUp(scroller, scrolledUp);
+  useFollowContent(scroller, content, readingHistory);
+
+  function sendReply(...args: Parameters<typeof composer.onSend>) {
+    composer.onSend(...args);
+    scrolledUp.current = false;
+    const element = scroller.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }
+
   // Inside the thread nothing opens another one, and no reply heads one.
   const inThread = useMemo<RoomThreads>(
     () => ({ replies: () => [], present, approval }),
@@ -55,20 +72,26 @@ export function RoomThreadPanel({
           closeLabel={t("close")}
           onClose={onClose}
         />
-        <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain px-4 py-3">
-          <RoomThreadsContext value={inThread}>
-            <MessageList messages={heading} />
-            <div className="text-muted-foreground flex items-center gap-3 pb-3 text-xs">
-              {t("replies", { count: replies.length })}
-              <span className="bg-border h-px flex-1" aria-hidden />
-            </div>
-            <MessageList messages={replies} />
-          </RoomThreadsContext>
+        <div
+          ref={scroller}
+          data-thread-scroller
+          className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain px-4 py-3"
+        >
+          <div ref={content}>
+            <RoomThreadsContext value={inThread}>
+              <MessageList messages={heading} />
+              <div className="text-muted-foreground flex items-center gap-3 pb-3 text-xs">
+                {t("replies", { count: replies.length })}
+                <span className="bg-border h-px flex-1" aria-hidden />
+              </div>
+              <MessageList messages={replies} />
+            </RoomThreadsContext>
+          </div>
         </div>
         {/* The room's own box: a thread is written in the same way the room is. */}
         <div className="shrink-0 p-3">
           <div className="panel composer-box focus-within:border-foreground/20 rounded-2xl px-2.5 pt-1 pb-0.5 transition-colors">
-            {composer}
+            <ChatInput {...composer} onSend={sendReply} />
           </div>
         </div>
       </div>
