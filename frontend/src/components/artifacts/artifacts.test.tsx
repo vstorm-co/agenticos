@@ -209,6 +209,25 @@ describe("the frame", () => {
     expect(renders).toBeLessThan(5);
   });
 
+  it("keeps a chat preview placeholder until the version actually loads", () => {
+    useArtifactViewMock.mockReturnValue({ isLoading: true });
+    const pending = renderLive(
+      <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
+    );
+    expect(pending.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    pending.unmount();
+    useArtifactViewMock.mockReturnValue({
+      isLoading: false,
+      data: { url: "https://x/c/t", nonce: "n", live: false, version: version(2) },
+    });
+    const { container } = renderLive(
+      <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
+    );
+    expect(container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    fireEvent.load(screen.getByTitle("Report"));
+    expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
+  });
+
   it("shows a skeleton while the address is minted", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: true, data: undefined });
     const { container } = renderLive(<ArtifactFrame artifactId="a1" versionId={null} title="R" />);

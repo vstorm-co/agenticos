@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEventHandler } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AtSign, Bot, Check, ChevronDown, CornerDownRight, MessageSquare, X } from "lucide-react";
 import Link from "next/link";
@@ -330,6 +330,20 @@ function WriteComment({
   const agent = mentions.find((m) => m.agent);
   const anchor = reply ? "" : quote.trim().slice(0, 8000);
   const propose = !!anchor && !agent;
+  const disabled =
+    busy || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor);
+  const sendOnEnter: KeyboardEventHandler<HTMLTextAreaElement> = (event) => {
+    if (
+      event.key !== "Enter" ||
+      event.shiftKey ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229 ||
+      event.defaultPrevented
+    )
+      return;
+    event.preventDefault();
+    if (!event.repeat && !disabled) event.currentTarget.form?.requestSubmit();
+  };
   const focused = useRef(0);
   useEffect(() => {
     if (compose && compose !== focused.current && !busy && anchor) {
@@ -346,7 +360,7 @@ function WriteComment({
       className="bg-background space-y-2 border-t p-3 max-md:max-h-[65%] max-md:overflow-y-auto max-md:p-2"
       onSubmit={(event) => {
         event.preventDefault();
-        if (busy || !body.trim() || (agent && !anchor)) return;
+        if (disabled) return;
         send({
           body: body.trim(),
           quote: anchor,
@@ -378,6 +392,7 @@ function WriteComment({
       )}
       <Textarea
         ref={field}
+        onKeyDown={sendOnEnter}
         disabled={busy}
         rows={phone ? 1 : 2}
         className="max-md:max-h-28 max-md:min-h-11"
@@ -394,6 +409,7 @@ function WriteComment({
       {propose && replacement !== null && (
         <Textarea
           value={replacement}
+          onKeyDown={sendOnEnter}
           maxLength={8000}
           aria-label={t("replacement")}
           placeholder={t("replacement")}
@@ -422,14 +438,7 @@ function WriteComment({
             {t(replacement === null ? "suggest" : "cancel")}
           </Button>
         )}
-        <Button
-          type="submit"
-          className="ms-auto"
-          size="sm"
-          disabled={
-            busy || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor)
-          }
-        >
+        <Button type="submit" className="ms-auto" size="sm" disabled={disabled}>
           {t(agent ? "ask" : "post")}
         </Button>
       </div>

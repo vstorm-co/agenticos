@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import MarkdownIt from "markdown-it";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { inspectHtml } from "@/components/artifacts/html-editor-source";
 
 // Treat every prefix as untrusted. Only the published viewer gets the App
@@ -36,11 +37,16 @@ export default function LiveAppPreview({
   const page = useMemo(() => {
     const isMarkdown = format === "markdown" || (!format && !content.trimStart().startsWith("<"));
     const html = isMarkdown ? markdown.render(content) : content;
-    return prefix + inspectHtml(html).markup;
+    const markup = inspectHtml(html).markup;
+    // A long HTML head can arrive well before the first visible body text.
+    const body = markup.slice(markup.indexOf("<body"));
+    if (!body.replace(/<[^>]*>/g, "").trim() && !/<(img|svg|hr)\b/.test(body)) return null;
+    return prefix + markup;
   }, [content, format]);
+  if (!page) return <PreviewSkeleton live className="rounded-none" />;
   return (
     <iframe
-      className="min-h-0 w-full flex-1 border-0 bg-white"
+      className="motion-safe:animate-in motion-safe:fade-in min-h-0 w-full flex-1 border-0 bg-white motion-safe:duration-300"
       sandbox=""
       referrerPolicy="no-referrer"
       title={title}

@@ -44,6 +44,12 @@ function render(view: ReactElement) {
   return renderView(view, { wrapper: Wrapper });
 }
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/apps/a1",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  useParams: () => ({ id: "a1" }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("./app-workspace", () => ({
   AppWorkspace: ({ onPublished }: { onPublished: () => void }) => (
     <div>
@@ -375,6 +381,18 @@ describe("ArtifactViewer", () => {
     expect(hooks.refetch).toHaveBeenCalledOnce();
     expect(screen.queryByText("Close discussion")).toBeNull();
   });
+  it("opens the published discussion from the chat shortcut and lets the reader close it", () => {
+    useArtifactMock.mockReturnValue(state(detail({ discussion: "comment" })));
+    window.history.replaceState(null, "", "/apps/a1?comments=open");
+    try {
+      render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+      fireEvent.click(screen.getByText("Close discussion"));
+      expect(screen.queryByText("Close discussion")).toBeNull();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
+
   it("offers a local shortcut on a selection and highlights only unambiguous published threads", async () => {
     useArtifactMock.mockReturnValue(state(detail({ discussion: "comment" })));
     const { container } = render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);

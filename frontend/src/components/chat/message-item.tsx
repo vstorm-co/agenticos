@@ -42,7 +42,8 @@ import { draftsOf, withDraftText } from "@/lib/drafts";
 import { useDraftCorrectionsStore, withCorrections } from "@/stores/draft-corrections-store";
 import type { DelegateRef } from "@/lib/delegations";
 import type { AskedBefore } from "@/components/datasets/follows-on";
-import { publishedApps, PublishedArtifactResult } from "./tool-results/artifact";
+import { appsOfTurn } from "./chat-apps";
+import { ChatAppCard } from "./tool-results/artifact";
 import { writtenRoutines, RoutineResult } from "./tool-results/routine";
 import { writtenWatches, WatchResult } from "./tool-results/watch";
 
@@ -226,9 +227,13 @@ export const MessageItem = memo(function MessageItem({
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
   const hasSources = sources.length > 0 && !message.isStreaming;
-  const apps = useMemo(
-    () => (isUser ? [] : publishedApps(toolCallsOf(message))),
+  const appCards = useMemo(
+    () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message.isStreaming, message.agentId)),
     [isUser, message],
+  );
+  const apps = useMemo(
+    () => appCards.flatMap((app) => (app.published ? [app.published] : [])),
+    [appCards],
   );
   const routines = !isUser && authUser ? writtenRoutines(toolCallsOf(message)) : [];
   const watches = !isUser && authUser ? writtenWatches(toolCallsOf(message)) : [];
@@ -580,15 +585,15 @@ export const MessageItem = memo(function MessageItem({
             </div>
           )}
 
-          {!isUser && apps.length > 0 && (
+          {!isUser && appCards.length > 0 && (
             // What the turn made, under what it said: the app is the answer to
             // "build me a dashboard", and it used to be one line inside the folded
             // work above the reply.
             <div className="mt-1 w-full space-y-2">
-              {apps.map((app) => (
-                <PublishedArtifactResult
-                  key={app.artifactId}
-                  data={app}
+              {appCards.map((app) => (
+                <ChatAppCard
+                  key={app.id}
+                  app={app}
                   returnTo={
                     message.conversationId ? `/chat?id=${message.conversationId}` : undefined
                   }

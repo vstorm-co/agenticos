@@ -26,7 +26,6 @@ vi.mock("@/components/artifacts/artifact-frame", () => ({
   ArtifactFrame: ({ title }: { title: string }) => <span>page of {title}</span>,
 }));
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  useSeen: () => true,
   ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
 }));
 vi.mock("@/hooks/use-knowledge-bases", () => ({ useKnowledgeBaseFor: () => () => undefined }));
@@ -816,7 +815,7 @@ describe("an app the turn published", () => {
     item(publishing);
 
     const card = screen.getByRole("region", { name: "Revenue dashboard" });
-    expect(card).toHaveTextContent("page of Revenue dashboard");
+    expect(card).toHaveTextContent("thumbnail of Revenue dashboard");
     expect(within(card).getByRole("link", { name: /Open the app/ })).toHaveAttribute(
       "href",
       "/apps/app-1?version=v-2",

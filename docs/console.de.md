@@ -1,5 +1,5 @@
 ---
-source_sha: "567de2562cea"
+source_sha: "bc2281063023"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -49,6 +49,12 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
 Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. In der Leiste des Panels schließt es der geöffnete Tab wieder, ebenso das Einklappsymbol oben in der Leiste. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
+
+Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
+zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
+zu schreiben beginnt, und behält die Version aus dieser Antwort. Je nach
+Berechtigung gelangen Sie vom Panel aus zum aktuellen Entwurf, zu den
+Kommentaren oder zur Freigabe der App.
 
 **Dateien** listet die Apps des Gesprächs separat auf. Wählen Sie eine App,
 um die vom Agenten geteilte Version zu sehen. Die Größenangabe in der Kopfzeile

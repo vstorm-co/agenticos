@@ -1,23 +1,27 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef } from "react";
-import { ExternalLink } from "lucide-react";
+import { useEffect, useRef } from "react";
+import {
+  ExternalLink,
+  MousePointer2,
+  Pencil,
+  MessageSquare,
+  Share2,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { useArtifactDetail } from "@/hooks/use-artifacts";
+import type { PublishedArtifactPayload } from "@/lib/published-artifact";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
-import { ArtifactFrame } from "@/components/artifacts/artifact-frame";
-import { AppIcon } from "@/components/icons/product-icons";
+import { ChatAppPreview, useAppPreview } from "./chat-app-preview";
 import { appLinkFromChat } from "@/lib/app-return";
 import { ROUTES } from "@/lib/constants";
-import { partialArgs } from "@/lib/partial-args";
-import { useVisualStreamStore } from "@/stores/visual-stream-store";
-import { MAX_PREVIEW_CHARS, type ChatApp } from "./chat-apps";
+import type { ChatApp } from "./chat-apps";
 import { useRequiredChatWorkspace } from "./chat-workspace-context";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
-
-const LiveAppPreview = lazy(() => import("./live-app-preview"));
 
 type Agents = ReadonlyMap<string, { name: string; slug: string; hasAvatar?: boolean }>;
 
@@ -48,54 +52,31 @@ export function ChatAppPanel({
   );
 }
 
-function AppView({ app: { agentId, call, published }, agents }: { app: ChatApp; agents: Agents }) {
+function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
   const t = useTranslations("chat");
   const path = usePathname();
   const params = useSearchParams();
+  const { content, title, format } = useAppPreview(app);
+  const { agentId, call, published } = app;
   const agent = agentId ? agents.get(agentId) : undefined;
-  const incoming = useVisualStreamStore((state) => state.args[call.id]);
-  const { content, title, format } = useMemo(() => {
-    const source = call.status === "pending" ? incoming : call.args;
-    const fields =
-      typeof source === "string" ? partialArgs(source.slice(0, MAX_PREVIEW_CHARS)) : null;
-    const field = (key: string) => {
-      const value = typeof source === "string" ? fields?.[key]?.value : source?.[key];
-      return typeof value === "string" ? value : "";
-    };
-    return {
-      content: field("content").slice(0, MAX_PREVIEW_CHARS),
-      format: field("format"),
-      title: field("title") || field("name"),
-    };
-  }, [incoming, call.args, call.status]);
-  const label = published?.title || title || t("workspace.livePreview");
-  const loading = (
-    <div aria-busy="true" className="space-y-5 p-7 motion-safe:animate-pulse">
-      <div className="bg-foreground/10 h-6 w-2/3 rounded-md" />
-      <div className="bg-foreground/5 h-3 rounded" />
-      <div className="bg-foreground/5 h-3 w-5/6 rounded" />
-    </div>
-  );
+  const avatar = {
+    agentId: agentId ?? "",
+    slug: agent?.slug ?? agentId ?? "agent",
+    hasAvatar: agent?.hasAvatar ?? false,
+  };
+  const label = title || t("workspace.livePreview");
   return (
     <>
-      <div className="border-foreground/10 flex shrink-0 items-center gap-3 border-b px-4 py-3">
-        {published ? (
-          <AppIcon aria-hidden className="size-5 shrink-0" />
-        ) : (
-          <span className="relative shrink-0">
-            <AgentAvatar
-              agentId={agentId ?? ""}
-              slug={agent?.slug ?? agentId ?? "agent"}
-              hasAvatar={agent?.hasAvatar ?? false}
-              size="row"
-              mood="working"
-            />
+      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-3 py-2">
+        <span className="relative shrink-0" title={agent?.name}>
+          <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
+          {!published && (
             <span
               aria-hidden
-              className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2 motion-safe:animate-pulse"
+              className="ring-background absolute right-0 bottom-0 size-2 rounded-full bg-emerald-500 ring-2"
             />
-          </span>
-        )}
+          )}
+        </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-sm font-semibold" title={label}>
             {label}
@@ -111,34 +92,79 @@ function AppView({ app: { agentId, call, published }, agents }: { app: ChatApp; 
             )}
           </div>
         </div>
-        {published && (
-          <Link
-            className="hover:bg-foreground/5 focus-visible:ring-ring flex size-9 shrink-0 items-center justify-center rounded-full focus-visible:ring-2"
-            href={appLinkFromChat(
-              `${ROUTES.ARTIFACT_DETAIL(published.artifactId)}?version=${encodeURIComponent(published.versionId)}`,
-              `${path}?${params.toString()}`,
-            )}
-            title={t("openApp")}
-            aria-label={t("openApp")}
+        {published && <AppActions app={published} origin={path + "?" + params.toString()} />}
+      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <ChatAppPreview published={published} content={content} format={format} />
+        {!published && (
+          <span
+            data-app-cursor
+            aria-hidden
+            className="pointer-events-none absolute z-10 size-12 drop-shadow-md motion-safe:transition-[left,top] motion-safe:duration-300 motion-safe:ease-out motion-reduce:hidden"
+            style={writingPosition(content, call.status === "running")}
           >
-            <ExternalLink aria-hidden className="size-4" />
-          </Link>
+            <MousePointer2 className="size-5 fill-indigo-600 text-white" strokeWidth={1.5} />
+            <span className="absolute top-3.5 left-3.5 rounded-full bg-white p-0.5 shadow-sm">
+              <AgentAvatar {...avatar} size="sm" mood="working" />
+            </span>
+          </span>
         )}
       </div>
-      {published ? (
-        <ArtifactFrame
-          artifactId={published.artifactId}
-          versionId={published.versionId}
-          title={published.title}
-          className="min-h-0 flex-1 rounded-none border-0"
-        />
-      ) : content ? (
-        <Suspense fallback={loading}>
-          <LiveAppPreview content={content} format={format} title={t("workspace.livePreview")} />
-        </Suspense>
-      ) : (
-        loading
-      )}
     </>
+  );
+}
+
+/** A visual cue for streamed work. The sandbox exposes no DOM coordinates,
+ * so estimate the pen position from line breaks and the current line length. */
+function writingPosition(content: string, publishing: boolean) {
+  if (!content) return publishing ? { left: "55%", top: "32%" } : { left: "12%", top: "8%" };
+  const lines = content
+    .replace(/<\/(?:p|h[1-6]|li|div|tr|section)>/gi, "\n")
+    .replace(/<[^<>]*>/g, "")
+    .trim()
+    .split(/\n+/);
+  const last = lines.at(-1)?.length ?? 0;
+  const rows = lines.length - 1 + Math.floor(last / 66);
+  return {
+    left: `min(100% - 52px, ${7 + (last % 66) * 1.14}%)`,
+    top: `min(100% - 52px, ${48 + Math.min(rows, 22) * 37}px)`,
+  };
+}
+
+/** Resolve permissions only for the open panel, never once per transcript card. */
+function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: string }) {
+  const t = useTranslations("appWorkspace");
+  const chat = useTranslations("chat");
+  const detail = useArtifactDetail(app.artifactId);
+  const page = detail.isError ? undefined : detail.data;
+  const available = page && page.archived_at === null && page.current_version;
+  const current = available && page.current_version?.id === app.versionId;
+  const base = ROUTES.ARTIFACT_DETAIL(app.artifactId);
+  const version = "?version=" + encodeURIComponent(app.versionId);
+  const action = (Icon: LucideIcon, label: string, query: string) => (
+    <Link
+      href={appLinkFromChat(base + query, origin)}
+      prefetch={false}
+      className="hover:bg-foreground/5 focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 max-md:size-10"
+      title={label}
+      aria-label={label}
+    >
+      <Icon aria-hidden className="size-4" />
+    </Link>
+  );
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {current &&
+        page.can_edit &&
+        page.discussion === "edit" &&
+        action(Pencil, t("edit"), "?draft=1")}
+      {available &&
+        page.discussion &&
+        page.discussion !== "hidden" &&
+        (current || page.can_edit) &&
+        action(MessageSquare, t("comments"), version + "&comments=open")}
+      {current && action(Share2, t("share"), version + "&requests=open")}
+      {action(ExternalLink, chat("openApp"), version)}
+    </div>
   );
 }

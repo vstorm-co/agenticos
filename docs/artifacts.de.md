@@ -1,5 +1,5 @@
 ---
-source_sha: "dd9ae1fef560"
+source_sha: "6c63945ea5a1"
 ---
 
 # Apps { #artifacts }
@@ -175,6 +175,9 @@ Markieren Sie Text im Editor oder auf einer veröffentlichten Seite und wählen 
 In der Vorschau sind Textstellen mit offenen Threads hervorgehoben, wenn sie
 nur einmal vorkommen. Jeder Kommentar und jede Antwort zeigt Datum und Ortszeit.
 Zeigen Sie auf die Uhrzeit, um die Sekunden und die Zeitzone zu sehen.
+
+Mit **Enter** senden Sie einen Kommentar oder eine Antwort.
+**Umschalt+Enter** fügt einen Zeilenumbruch ein.
 
 Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
 Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der
@@ -1398,6 +1401,10 @@ sind erst nach der Veröffentlichung aktiv. Bei einem Dateipfad oder einzelnen
 Panel schließen und im Workspace erneut öffnen. Auf dem Smartphone öffnen Sie
 es manuell.
 
+Ein Cursor mit dem Avatar des Agenten folgt dem Text im Panel. Seine Position
+wird aus der Textlänge und den Zeilenumbrüchen geschätzt. Sobald der Agent
+fertig ist, verschwindet der Cursor. Der Avatar bleibt in der Kopfzeile.
+
 Eine veröffentlichte HTML-Seite wird danach geprüft, und das Ergebnis trägt eine
 `warning` mit einer Zeile für jedes gefundene Problem. Die Seite wird so oder so
 veröffentlicht. Die Prüfungen:
@@ -1865,14 +1872,12 @@ Die Plattform isoliert die Seite von der Konsole und der Sitzung des Lesers.
   Frame zeichnen, und das Ausstellen über einen öffentlichen Link ist selbst pro
   Link begrenzt.
 
-Die Liste **Apps** zeichnet die aktuelle Seite jeder Karte als
-Live-Vorschau, durch dieselbe Art von Frame, mit Skript und sonst nichts: keine
-Dialoge, keine Popups, keine Formulare. Mit Skript, damit ein Dashboard, dessen
-Diagramme eine Bibliothek zeichnet, auf seiner Karte keine leere Fläche ist. Die
-Vorschau ist inert — keine Zeigerereignisse, nicht in der Tab-Reihenfolge, vor
-assistiven Technologien verborgen — und existiert nur, solange ihre Karte in der
-Nähe des Sichtbereichs ist, sodass eine lange Liste nur die wenigen ausführt, die
-jemand sieht, und eine weggescrollte Seite anhält.
+Karten in **Apps** und im Chat verwenden ein zwischengespeichertes Bild der
+veröffentlichten Version. Ohne Screenshot-Renderer zeigt die Karte bei einer
+im Editor erstellten Präsentation die erste Folie ohne Dateianhänge und
+Diagramme mit Live-Daten. Andere Seiten werden in einer Sandbox ohne Skripte,
+Interaktionen oder Live-Daten geladen. Öffne die App, um von Skripten
+gezeichnete Diagramme zu sehen.
 
 Darüber hinaus kann ein Deployment Inhalte von einer **separaten registrierbaren
 Domain** ausliefern, indem es `ARTIFACT_ORIGIN` setzt — zum Beispiel

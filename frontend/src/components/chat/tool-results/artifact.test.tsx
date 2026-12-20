@@ -2,15 +2,11 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import * as shell from "@/hooks/use-shell";
-import { PublishedArtifactResult, parsePublishedArtifact, publishedApps } from "./artifact";
+import { ChatAppCard, parsePublishedArtifact, publishedApps } from "./artifact";
 
-let seen = true;
 vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  useSeen: () => seen,
-}));
-vi.mock("@/components/artifacts/artifact-frame", () => ({
-  ArtifactFrame: ({ artifactId, versionId }: { artifactId: string; versionId: string }) => (
-    <span data-testid="app-frame">{`${artifactId}@${versionId}`}</span>
+  ArtifactThumbnail: ({ artifactId, versionId }: { artifactId: string; versionId: string }) => (
+    <span data-testid="app-thumbnail">{`${artifactId}@${versionId}`}</span>
   ),
 }));
 
@@ -62,20 +58,24 @@ const DATA = {
   unchanged: false,
 };
 
-describe("PublishedArtifactResult", () => {
+function card(data: typeof DATA = DATA) {
+  return {
+    id: "c",
+    call: { id: "c", name: "publish_artifact", args: {}, status: "completed" as const },
+    published: data,
+  };
+}
+describe("ChatAppCard", () => {
   it("shows a picture of the version this run published, and opens it in a new tab", () => {
-    seen = true;
-    render(<PublishedArtifactResult data={DATA} />);
+    render(<ChatAppCard app={card()} />);
     const link = screen.getByRole("link", { name: /Open the app/ });
     expect(link).toHaveAttribute("href", "/apps/a1?version=v%203");
     // A new tab, so the conversation stays where it was.
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Version 3")).toBeInTheDocument();
-    // The page of that version, not of whatever the link shows today - drawn small
-    // and inert, a picture to recognise rather than a window to use in the chat.
-    expect(screen.getByTestId("app-frame")).toHaveTextContent("a1@v 3");
-    expect(screen.getByTestId("app-frame").closest("[inert]")).not.toBeNull();
+    expect(screen.getByTestId("app-thumbnail")).toHaveTextContent("a1@v 3");
+    expect(screen.getByTestId("app-thumbnail").closest("[inert]")).not.toBeNull();
   });
 
   it("keeps the app card in the phone webview", () => {
@@ -83,12 +83,7 @@ describe("PublishedArtifactResult", () => {
       .spyOn(shell, "useShell")
       .mockReturnValue({ platform: "ios", version: "1", window: "main", vibrancy: false });
     try {
-      render(
-        <PublishedArtifactResult
-          data={DATA}
-          returnTo="/chat?id=866b63c3-92b5-4ac7-82b9-8e97b6f09b9f"
-        />,
-      );
+      render(<ChatAppCard app={card()} returnTo="/chat?id=866b63c3-92b5-4ac7-82b9-8e97b6f09b9f" />);
       const link = screen.getByRole("link", { name: /Open the app/ });
       expect(link).not.toHaveAttribute("target");
       expect(link.getAttribute("href")).toContain("returnTo=");
@@ -97,16 +92,15 @@ describe("PublishedArtifactResult", () => {
     }
   });
 
-  it("runs no page before the card comes near the screen", () => {
-    seen = false;
-    render(<PublishedArtifactResult data={DATA} />);
+  it("keeps a published snapshot inert and leaves the interactive frame to the panel", () => {
+    const { container } = render(<ChatAppCard app={card()} />);
     expect(screen.getByRole("region", { name: "Weekly report" })).toBeInTheDocument();
-    expect(screen.queryByTestId("app-frame")).not.toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByTestId("app-thumbnail").closest("[inert]")).toBeInTheDocument();
   });
 
   it("says when nothing changed and no version was added", () => {
-    seen = true;
-    render(<PublishedArtifactResult data={{ ...DATA, versionId: "v3", unchanged: true }} />);
+    render(<ChatAppCard app={card({ ...DATA, versionId: "v3", unchanged: true })} />);
     expect(screen.getByText("Unchanged, still version 3")).toBeInTheDocument();
   });
 });

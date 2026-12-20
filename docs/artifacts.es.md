@@ -1,5 +1,5 @@
 ---
-source_sha: "dd9ae1fef560"
+source_sha: "6c63945ea5a1"
 ---
 
 # Aplicaciones { #artifacts }
@@ -169,6 +169,9 @@ La selección aparece como cita junto al campo de texto. La vista previa resalta
 los pasajes con hilos abiertos si el texto aparece una sola vez. Cada comentario
 y respuesta muestra la fecha y la hora local. Pasa el puntero por la hora para
 ver los segundos y la zona horaria.
+
+Pulsa **Intro** para enviar un comentario o una respuesta.
+**Mayús+Intro** inserta un salto de línea.
 
 El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
 Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de
@@ -1297,6 +1300,10 @@ cambios parciales, el panel muestra el estado hasta que la versión esté
 disponible. Puedes cerrarlo y volver a abrirlo desde el espacio de trabajo.
 En el móvil se abre manualmente.
 
+Un cursor con el avatar del agente sigue el texto en el panel. Su posición
+se calcula a partir de la longitud del texto y los saltos de línea. Cuando
+el agente termina, el cursor desaparece y el avatar queda en la cabecera.
+
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier
 caso. Las comprobaciones:
@@ -1738,14 +1745,12 @@ sesión del lector.
   emiten una dirección nueva cada vez que dibujan el frame, y emitirla a través
   de un enlace público ya está limitado por enlace.
 
-La lista **Apps** dibuja la página actual de cada tarjeta como una
-miniatura en vivo, por el mismo tipo de frame, con script y nada más: sin
-diálogos, sin ventanas emergentes, sin formularios. Con script, para que un
-dashboard cuyos gráficos dibuja una librería no sea un lienzo vacío en su
-tarjeta. La miniatura es inerte — sin eventos de puntero, fuera del orden de
-tabulación, oculta a las tecnologías de asistencia — y solo existe mientras su
-tarjeta está cerca de la vista, así que una lista larga ejecuta las pocas que se
-ven y detiene una página que quedó fuera de la pantalla.
+Las tarjetas de **Apps** y del chat usan una imagen en caché de la versión
+publicada. Sin un renderizador de capturas, la tarjeta de una presentación
+creada en el editor muestra la primera diapositiva sin archivos adjuntos
+ni gráficos que requieran datos en directo. Las demás páginas se cargan en
+un marco aislado sin scripts, interacción ni datos en directo. Abre la App
+para ver los gráficos generados por scripts.
 
 Además, un despliegue puede servir el contenido desde un **dominio registrable
 aparte** fijando `ARTIFACT_ORIGIN`, por ejemplo

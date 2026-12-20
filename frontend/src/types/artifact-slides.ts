@@ -90,6 +90,9 @@ const slide = z.strictObject({
   items: z.array(item).max(MAX_ITEMS).refine(distinctIds),
 });
 
+// App listings must not resolve private file references in the slide editor.
+export const slideCover = slide.refine((page) => page.items.every((item) => item.kind !== "file"));
+
 export const slideDeck = z
   .strictObject({
     slides: z.array(slide).min(1).max(MAX_PAGES).refine(distinctIds),

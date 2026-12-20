@@ -147,6 +147,8 @@ The field opens with the selection attached. Open threads highlight matching
 text in the preview when the passage occurs once. Each comment and reply
 shows its date and local time. Hover over the time for seconds and time zone.
 
+Press **Enter** to post a comment or reply. **Shift+Enter** starts a new line.
+
 The editor opens with comments collapsed unless you follow a thread link. In a
 document, select an avatar beside the text to open the corresponding thread. The back
 arrow returns to the list or the chat you came from.
@@ -1228,6 +1230,10 @@ or a patch, the panel shows progress until the version is available. You can
 close the panel at any time and reopen it from the workspace. On a phone,
 open it manually.
 
+A cursor with the agent's avatar follows the incoming text in the panel.
+Its movement is an estimate based on text length and line breaks. It stops
+when the agent finishes. The avatar stays in the header.
+
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:
 
@@ -1648,13 +1654,11 @@ session.
   fresh address each time they draw the frame, and minting one through a public
   link is itself limited per link.
 
-The **Apps** list draws each card's current page as a live thumbnail
-through the same kind of frame, with script and nothing else: no dialogs, no
-popups, no forms. Script, so a dashboard whose charts a library draws is not an
-empty canvas on its card. The thumbnail is inert - no pointer events, out of the
-tab order, hidden from assistive technology - and exists only while its card is
-near the viewport, so a long list runs the few a reader can see and stops a page
-that scrolled away.
+Cards in **Apps** and chat use a cached image of the published version.
+Without a screenshot renderer, the card shows the first slide of a native
+presentation, omitting file attachments and charts that need live data.
+Other pages open in a sandbox without scripts, interaction or live data.
+Open the App to see charts drawn by scripts.
 
 On top of that, a deployment can serve content from a **separate registrable
 domain** by setting `ARTIFACT_ORIGIN` - for example

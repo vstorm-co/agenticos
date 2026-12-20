@@ -557,8 +557,7 @@ describe("Review", () => {
     await user.click(screen.getByRole("button", { name: "Mention someone" }));
     await user.click(await screen.findByText("Mary"));
     await user.clear(input);
-    await user.type(input, "Done");
-    await user.click(screen.getByRole("button", { name: "Post" }));
+    await user.type(input, "Done{Enter}");
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         "/apps/" + id + "/comments",
@@ -604,6 +603,27 @@ describe("Review", () => {
     expect(screen.queryByText("violet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("#1"));
     expect(await screen.findByText("Red blue")).toBeVisible();
+  });
+
+  it("posts on Enter, keeps Shift+Enter line breaks and ignores composition and repeats", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "{Enter}First{Shift>}{Enter}{/Shift}Second");
+    expect(input).toHaveValue("First\nSecond");
+    fireEvent.keyDown(input, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(post).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(post).toHaveBeenCalledOnce());
+    expect(post).toHaveBeenCalledWith(
+      "/apps/" + id + "/comments",
+      expect.objectContaining({ body: "First\nSecond", quote: "blue" }),
+      expect.anything(),
+    );
   });
 
   it("posts a proposal and selected mention only to the version shown", async () => {

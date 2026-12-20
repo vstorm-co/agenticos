@@ -11,6 +11,7 @@ export type ArtifactTheme = "light" | "dark";
  */
 
 import type { PresentedFile } from "@/lib/presented-file";
+import type { SlidePage } from "./artifact-slides";
 import type { ParkedQuestion } from "./runs";
 import type { Visibility } from "./sharing";
 import type { ColumnTypeName } from "./tables";
@@ -663,4 +664,5 @@ export interface ArtifactThumbnail {
   state: "ready" | "unavailable";
   image: string | null;
   retryable?: boolean;
+  first_slide?: SlidePage | null;
 }

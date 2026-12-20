@@ -365,12 +365,49 @@ it("does not publish a revision that changed while the confirmation was open", a
   );
 });
 
+it.each([
+  { format: "document", draft: {} },
+  { format: "slides", draft: { media_type: "text/html", content: createDeck("Report") } },
+  { format: "page", draft: { media_type: "text/html", content: "<p>Text</p>" } },
+] as const)(
+  "keeps the $format header controls in place when switching modes",
+  async ({ draft, format }) => {
+    openWorkspace(draft);
+    const preview = await screen.findByRole("button", { name: "Preview" });
+    const controls = () => within(screen.getByRole("banner")).getAllByRole("button");
+    const original = controls();
+    const link = screen.queryByRole("button", { name: "Link data" });
+    if (format !== "page") expect(link).toBeEnabled();
+    fireEvent.click(preview);
+    expect(controls()).toEqual(original);
+    if (link) expect(link).toBeDisabled();
+    fireEvent.click(button("Edit draft"));
+    expect(controls()).toEqual(original);
+    if (link) expect(link).toBeEnabled();
+  },
+);
+
+it("keeps Link data in the same position in the phone menu during preview", async () => {
+  vi.mocked(usePhoneLayout).mockReturnValue(true);
+  openWorkspace();
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Preview" }));
+  await user.click(button("App controls"));
+  const link = screen.getByRole("menuitem", { name: "Link data" });
+  expect(link).toHaveAttribute("aria-disabled", "true");
+  expect(screen.getAllByRole("menuitem").map((item) => item.textContent.trim())).toEqual([
+    "Source",
+    "Edit history",
+    "Link data",
+    "Share",
+  ]);
+});
+
 it("returns to the same draft from preview and starts a comment at a selected passage", async () => {
   openWorkspace({ content: "Quarterly report" });
   const preview = await screen.findByRole("button", { name: "Preview" });
   fireEvent.click(preview);
   expect(preview).toHaveAttribute("aria-pressed", "true");
-  expect(screen.queryByRole("button", { name: "Link data" })).toBeNull();
   fireEvent.click(button("Edit draft"));
   fireEvent.click(button("Source"));
   const field = screen.getByRole("textbox", { name: "Source" });

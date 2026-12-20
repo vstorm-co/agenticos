@@ -40,7 +40,7 @@ interface Workspace {
   browserId: string | null;
   apps: readonly ChatApp[];
   selectedApp?: ChatApp;
-  showApp: (id: string) => void;
+  showApp: (id: string, from?: HTMLElement) => void;
   selection: Selection;
   showVisual: (id: string) => void;
   release: (id: string) => void;
@@ -153,9 +153,9 @@ export function ChatWorkspaceProvider({
   // A refused or interrupted attempt must not look like an earlier success.
   if (appId !== null && !selectedApp) setAppId(null);
   const showApp = useCallback(
-    (id: string) => {
+    (id: string, from?: HTMLElement) => {
       setAppId(id);
-      openPanel("apps");
+      openPanel("apps", from);
     },
     [openPanel],
   );

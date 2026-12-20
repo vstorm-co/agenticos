@@ -721,6 +721,29 @@ describe("useChat - the streamed answer", () => {
     }
   });
 
+  it("drops the App preview and any queued text when a turn stops mid-publication", () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useChat(), { wrapper });
+      receive("model_request_start", {});
+      receive("part_start", {
+        index: 0,
+        part_type: "ToolCallPart",
+        tool_name: "publish_artifact",
+        tool_call_id: "stopped-app",
+        args_delta: '{"content":"Draft',
+      });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args["stopped-app"]).toContain("Draft");
+      receive("tool_call_delta", { index: 0, args_delta: " content" });
+      receive("complete", { stopped: true });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args["stopped-app"]).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("gathers a drawing's arguments for its panel, and drops them once the call is whole", () => {
     vi.useFakeTimers();
     try {

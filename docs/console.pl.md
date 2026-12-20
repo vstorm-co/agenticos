@@ -1,5 +1,5 @@
 ---
-source_sha: "567de2562cea"
+source_sha: "bc2281063023"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -47,6 +47,11 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
 Workspace jest nieaktywny, dopóki w rozmowie nie pojawi się wiadomość; jego otwarcie nie tworzy pustej konwersacji. Potem przycisk folderu otwiera lub zamyka panel i przywraca ostatnią zakładkę. Na pasku panelu otwarta zakładka zamyka go ponownie, podobnie jak ikona zwinięcia na górze paska. Jeśli w czacie dostępny jest Desktop, kliknięcie zrzutu z Computer use otwiera ten panel.
+
+Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
+żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
+wersję z tej odpowiedzi. Zależnie od uprawnień możesz z panelu przejść do
+edycji bieżącego szkicu, komentarzy i udostępniania aplikacji.
 
 W panelu **Pliki** aplikacje z rozmowy mają osobną sekcję. Wybierz aplikację,
 żeby zobaczyć wersję udostępnioną przez agenta. Rozmiar w nagłówku obejmuje

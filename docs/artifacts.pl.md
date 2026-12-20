@@ -1,5 +1,5 @@
 ---
-source_sha: "dd9ae1fef560"
+source_sha: "6c63945ea5a1"
 ---
 
 # Aplikacje { #artifacts }
@@ -165,6 +165,8 @@ Przy polu komentarza zobaczysz zaznaczony cytat. Podgląd wyróżnia fragmenty
 z otwartymi wątkami, jeśli cytat występuje tylko raz. Przy każdym komentarzu
 i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobaczyć
 sekundy i strefę czasową.
+
+**Enter** wysyła komentarz lub odpowiedź. **Shift+Enter** zaczyna nowy wiersz.
 
 Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
 wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka
@@ -1285,6 +1287,10 @@ Przy publikacji z pliku lub nanoszeniu poprawek panel pokazuje stan pracy do
 czasu udostępnienia wersji. Panel możesz zamknąć i ponownie otworzyć w obszarze
 roboczym. Na telefonie otwierasz go ręcznie.
 
+Kursor z awatarem agenta podąża za tekstem w panelu. Jego położenie wynika
+z długości tekstu i podziału na wiersze. Po zakończeniu pracy kursor znika,
+a awatar zostaje w nagłówku.
+
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.
 Sprawdzane są:
@@ -1712,14 +1718,12 @@ czytelnika.
   wydają świeży adres za każdym razem, gdy rysują ramkę, a wydanie go przez
   publiczny link samo jest ograniczone per link.
 
-Lista **Aplikacje** rysuje na każdej karcie bieżącą stronę jako żywą miniaturę,
-przez ten sam rodzaj ramki, ze skryptem i niczym więcej: bez okien dialogowych,
-bez popupów, bez formularzy. Ze skryptem, żeby dashboard, którego wykresy rysuje
-biblioteka, nie był pustym płótnem na karcie. Miniatura jest bezczynna — bez
-zdarzeń wskaźnika, poza kolejnością tabulacji, ukryta przed technologiami
-asystującymi — i istnieje tylko wtedy, gdy jej karta jest blisko widoku, więc
-długa lista uruchamia tych kilka, które czytelnik widzi, i zatrzymuje stronę,
-która zjechała z ekranu.
+Karty w **Aplikacjach** i czacie korzystają z zapisanego obrazu opublikowanej
+wersji. Gdy na serwerze brakuje usługi generującej obrazy, karta prezentacji
+z edytora pokazuje pierwszy slajd bez załączników i wykresów zależnych od
+danych na żywo. Pozostałe strony wczytują się w izolowanej ramce bez skryptów,
+interakcji i danych na żywo. Aby zobaczyć wykresy rysowane przez skrypty,
+otwórz aplikację.
 
 Ponadto wdrożenie może serwować treść z **osobnej domeny rejestrowalnej**,
 ustawiając `ARTIFACT_ORIGIN` — na przykład

@@ -288,8 +288,8 @@ export function AppWorkspace({
                   <DropdownMenuItem onSelect={() => setPanel("history")}>
                     <History /> {t("history")}
                   </DropdownMenuItem>
-                  {!previewing && (markdown || slides) && (
-                    <DropdownMenuItem onSelect={() => setPanel("link")}>
+                  {(markdown || slides) && (
+                    <DropdownMenuItem disabled={previewing} onSelect={() => setPanel("link")}>
                       <Database /> {t("link")}
                     </DropdownMenuItem>
                   )}
@@ -308,8 +308,12 @@ export function AppWorkspace({
               >
                 <History />
               </IconButton>
-              {!previewing && (markdown || slides) && (
-                <IconButton aria-label={t("link")} onClick={() => setPanel("link")}>
+              {(markdown || slides) && (
+                <IconButton
+                  aria-label={t("link")}
+                  disabled={previewing}
+                  onClick={() => setPanel("link")}
+                >
                   <Database />
                 </IconButton>
               )}

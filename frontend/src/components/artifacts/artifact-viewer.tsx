@@ -90,7 +90,8 @@ export function ArtifactViewer({
   const [draftLink] = useUrlState("draft");
   const [editing, setEditing] = useState<boolean | null>(draftLink === "1" ? true : null);
   const [commentLink] = useUrlState("comment");
-  const [review, setReview] = useState(!!commentLink);
+  const [commentsLink] = useUrlState("comments");
+  const [review, setReview] = useState(!!commentLink || commentsLink === "open");
   const [activeThread, setActiveThread] = useState(commentLink);
   const [compose, setCompose] = useState(0);
   const [quote, setQuote] = useState("");

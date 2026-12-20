@@ -9,6 +9,7 @@ import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui";
 import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
@@ -362,6 +363,8 @@ export function LinkRequestDialog({
 }
 
 interface ArtifactFrameProps {
+  /** Keep a placeholder over the chat preview until the iframe loads. */
+  previewSkeleton?: boolean;
   theme?: ArtifactTheme;
   artifactId: string;
   /** A kept version to show, or null for the current one. */
@@ -422,6 +425,7 @@ export function ArtifactFrame({
   versionId,
   title,
   className,
+  previewSkeleton,
   onBridge,
   discussion,
   fetchReasons = false,
@@ -554,6 +558,7 @@ export function ArtifactFrame({
     report.current?.(bridge);
   }, [bridge]);
 
+  if (view.isLoading && previewSkeleton) return <PreviewSkeleton live className="rounded-none" />;
   if (view.isLoading)
     return (
       <Skeleton
@@ -580,6 +585,9 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
+      {previewSkeleton && loadedNonce !== nonce && (
+        <PreviewSkeleton live className="pointer-events-none rounded-none" />
+      )}
       {discussion && (
         <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />
       )}

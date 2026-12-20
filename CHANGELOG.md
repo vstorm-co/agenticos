@@ -21,12 +21,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Watch an agent write an App in the chat workspace. Reopen its published
-  version from Files. The agent can publish directly using its built-in
-  instructions without first loading the page design skill.
+- Watch an agent write an App in chat. Click its card to open or close the
+  preview, or reopen it from Files. The panel links to editing, comments
+  and sharing. The agent can publish directly using its built-in instructions
+  without first loading the page design skill.
 - Switch between editing and previewing App drafts. Select text to comment
   on a passage, open highlighted threads in previews and see the date and
-  local time on each comment and reply.
+  local time on each comment and reply. Press Enter to post a comment or
+  reply and Shift+Enter to start a new line.
 - Style slide text, add shapes and edit chart data in the slide editor.
   Switch between column, bar, line and area charts and export them to PPTX.
 - Insert images, PDFs, video and audio in App documents, pages and slides.
@@ -96,6 +98,10 @@ Two things are versioned separately from this file and worth knowing about:
   guided setup. On iPhone, Photos and Files open at half height.
 
 ### Fixed
+
+- Cards in Apps and chat show a scriptless preview when the screenshot
+  renderer is missing. Loading placeholders disappear as the page opens.
+  Draft toolbar buttons stay in place when switching to preview.
 
 - Count only listed files in the chat workspace and show the location picker
   when there is a choice. Resume reading after stopping a paused answer.

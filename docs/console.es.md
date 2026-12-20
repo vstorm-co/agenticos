@@ -1,5 +1,5 @@
 ---
-source_sha: "567de2562cea"
+source_sha: "bc2281063023"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -51,6 +51,12 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
 Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. En la barra del panel, la pestaña abierta lo vuelve a cerrar, igual que el icono de contraer en lo alto de la barra. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
+
+Pulsa la tarjeta de una App en el chat para abrir la vista previa. Vuelve
+a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza
+a escribir y conserva la versión de esa respuesta. Según tus permisos,
+desde el panel puedes ir a editar el borrador actual, leer los comentarios
+y compartir la App.
 
 **Archivos** muestra las Apps de la conversación en una sección aparte. Elige
 una para ver la versión que compartió el agente. El tamaño de la cabecera solo

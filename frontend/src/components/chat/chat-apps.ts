@@ -13,30 +13,44 @@ export interface ChatApp {
   published: PublishedArtifactPayload | null;
 }
 
-/** Keep the last version shown in this chat. A pending call survives only while
- * the message is streaming, never as a speculative entry on a later visit. */
-export function conversationApps(messages: readonly ChatMessage[]): ChatApp[] {
+/** Keep one result per App in each answer. The call id survives publication,
+ * so the loading card, its focus and the selected preview stay together. */
+export function appsOfTurn(calls: ToolCall[], streaming = false, agentId?: string): ChatApp[] {
   const apps = new Map<string, ChatApp>();
-  for (const message of messages) {
-    if (message.role !== "assistant") continue;
-    for (const call of toolCallsOf(message)) {
-      if (call.ui_visibility || toolLookupName(call) !== "publish_artifact") continue;
-      const published =
-        call.status === "completed" && typeof call.result === "string"
-          ? parsePublishedArtifact(call.result)
-          : null;
-      if (
-        !published &&
-        !(message.isStreaming && (call.status === "pending" || call.status === "running"))
-      )
-        continue;
-      // RunFrames makes call ids unique within a conversation. Unlike the
-      // optimistic message id, this one survives message_saved.
-      const id = call.id;
-      const key = published ? `app:${published.artifactId}` : `pending:${id}`;
-      apps.delete(key);
-      apps.set(key, { id, agentId: message.agentId, call, published });
-    }
+  for (const call of calls) {
+    if (call.ui_visibility || toolLookupName(call) !== "publish_artifact") continue;
+    const published =
+      call.status === "completed" && typeof call.result === "string"
+        ? parsePublishedArtifact(call.result)
+        : null;
+    if (!published && !(streaming && (call.status === "pending" || call.status === "running")))
+      continue;
+    const key = published ? `app:${published.artifactId}` : `pending:${call.id}`;
+    apps.delete(key);
+    apps.set(key, { id: call.id, agentId, call, published });
   }
-  return [...apps.values()].reverse();
+  return [...apps.values()];
+}
+
+/** Cards in earlier answers still open the version published in that turn. */
+export function conversationApps(messages: readonly ChatMessage[]): ChatApp[] {
+  return messages
+    .flatMap((message) =>
+      message.role === "assistant"
+        ? appsOfTurn(toolCallsOf(message), message.isStreaming, message.agentId)
+        : [],
+    )
+    .reverse();
+}
+
+/** Files lists the latest version of each App once, newest first. */
+export function latestApps(apps: readonly ChatApp[]): ChatApp[] {
+  const seen = new Set<string>();
+  return apps.filter((app) => {
+    if (!app.published) return true;
+    const id = app.published.artifactId;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }

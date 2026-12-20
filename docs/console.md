@@ -44,6 +44,11 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In the panel's rail, the open tab closes it again, as does the collapse icon at the rail's top. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
 
+Select an App card in chat to open its preview. Select it again to close
+the panel. The card appears when the agent starts writing and keeps the
+version from that reply. The panel has shortcuts to edit the current draft,
+read comments and share the App, depending on your access.
+
 **Files** lists Apps from the conversation separately. Select one to preview
 the version the agent shared. The size in the header counts the listed files
 only. When there are several file locations, use the location name under the

@@ -38,6 +38,7 @@ import {
 } from "@/lib/workspace-files";
 import { workspaceOriginKey, type ConversationFile } from "@/lib/conversation-workspace-api";
 import type { ChatMessageFile } from "@/types";
+import { latestApps } from "./chat-apps";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
 import { WorkspaceFilePreview } from "./workspace-file-preview";
@@ -96,6 +97,7 @@ function Files({
   const t = useTranslations("chat.files");
   const controls = useTranslations("chat.controls");
   const host = useRequiredChatWorkspace();
+  const listedApps = useMemo(() => latestApps(host.apps), [host.apps]);
   const panel = useTranslations("chat.workspace");
   const tools = useTranslations("chat.tools");
   // A chat working on this computer keeps its files in the folder there, which
@@ -281,7 +283,7 @@ function Files({
   const empty =
     (view === "tiles" ? fileCount === 0 : !drawn) &&
     unstored.length === 0 &&
-    host.apps.length === 0;
+    listedApps.length === 0;
   const readIssue = error ?? workspace?.unreadable_reason ?? null;
 
   // Only for the server's workspace: the archive route is the conversation's, and a
@@ -455,10 +457,10 @@ function Files({
                 <p className="text-muted-foreground text-xs">{t("beforeStart")}</p>
               )}
 
-              {host.apps.length > 0 && (
+              {listedApps.length > 0 && (
                 <section aria-label={panel("apps")} className="space-y-1">
                   <h3 className="text-muted-foreground text-xs font-medium">{panel("apps")}</h3>
-                  {host.apps.map((app) => (
+                  {listedApps.map((app) => (
                     <button
                       type="button"
                       key={app.id}
