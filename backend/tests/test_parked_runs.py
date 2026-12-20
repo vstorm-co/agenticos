@@ -368,7 +368,12 @@ class TestDeciding:
             ),
             patch(f"{_MODULE}.agent_run_repo.get_approval", AsyncMock(return_value=pending)),
             patch(f"{_MODULE}.agent_run_repo.get_run", AsyncMock(return_value=_run("api"))),
-            # Its conversation is not a room, so nobody else is told.
+            # The run belongs to an ordinary chat. The caller can review the
+            # transcript and no room needs a notification.
+            patch(
+                "app.services.approvals.conversation_repo.may_review_transcript",
+                AsyncMock(return_value=True),
+            ),
             patch("app.services.approvals.RoomService.is_room", AsyncMock(return_value=False)),
         ):
             service = ParkedRunService(db, runner=MagicMock(), approvals=ApprovalService(db))

@@ -113,7 +113,9 @@ async def test_org_approvers_cannot_answer_global_changes_or_remember_them(
         # The administrator's own run: a platform call is approved only by its person.
         patch(
             "app.services.approvals.agent_run_repo.get_run",
-            new=AsyncMock(return_value=MagicMock(user_id=CTX.user_id)),
+            new=AsyncMock(
+                return_value=MagicMock(user_id=CTX.user_id, conversation_id=None, was_in_room=False)
+            ),
         ),
         patch.object(service, "hidden_fields", new=AsyncMock(return_value=frozenset())),
     ):

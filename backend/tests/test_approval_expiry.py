@@ -1088,6 +1088,9 @@ class TestARejectionsNote:
     async def _decided_note(
         self, run: MagicMock | None, *, approved: bool = False
     ) -> tuple[str, str]:
+        if run is not None:
+            run.conversation_id = None
+            run.was_in_room = False
         approval = _approval()
         ctx = AuthContext(
             user_id=uuid.uuid4(), organization_id=approval.organization_id, role=OrgRoleName.OWNER

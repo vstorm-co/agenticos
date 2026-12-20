@@ -575,13 +575,6 @@ class ApprovalService:
             hours=settings.APPROVAL_EXPIRY_HOURS
         ) <= datetime.now(UTC):
             raise BadRequestError(message="This page action approval expired")
-        run = await agent_run_repo.get_run(
-            self.db, approval.run_id, organization_id=ctx.organization_id
-        )
-        if run is not None and await room_input_hidden(self.db, ctx, run):
-            raise NotFoundError(
-                message="Approval not found", details={"approval_id": str(approval_id)}
-            )
         if approval.status != ApprovalStatus.PENDING.value:
             raise BadRequestError(
                 message=f"This request was already {approval.status}",
@@ -597,6 +590,13 @@ class ApprovalService:
                 details={"approval_id": str(approval_id)},
             )
 
+        run = await agent_run_repo.get_run(
+            self.db, approval.run_id, organization_id=ctx.organization_id
+        )
+        if run is not None and await room_input_hidden(self.db, ctx, run):
+            raise NotFoundError(
+                message="Approval not found", details={"approval_id": str(approval_id)}
+            )
         person_id = None if run is None else run.user_id
         # A rejection's note reaches the model as the call's result.
         if (
