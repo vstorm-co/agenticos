@@ -28,6 +28,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const kind = mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "img";
     const media = document.createElement(kind);
     media.style.cssText = "display:block;width:100%;max-height:100%;object-fit:contain;border-radius:10px";
+    // A slide has a fixed height. Shrink the preview before clipping its file link.
+    if (block.parentElement?.classList.contains("object") && document.getElementById("agenticos-slides")) {
+      Object.assign(block.style, {
+        display: "flex", flexDirection: "column", height: "100%", justifyContent: "center",
+      });
+      media.style.minHeight = "0px";
+      link.title = name;
+      Object.assign(link.style, {
+        flexShrink: "0", whiteSpace: "nowrap", textOverflow: "ellipsis", overflow: "hidden",
+        fontSize: "clamp(10px, 1.5cqw, 14px)",
+      });
+    }
     media.addEventListener("error", () => {
       media.remove();
       link.textContent = "⚠ " + name;
