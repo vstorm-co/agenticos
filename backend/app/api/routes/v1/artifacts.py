@@ -27,6 +27,7 @@ from starlette.datastructures import UploadFile
 from app.api.deps import (
     ArtifactPublicDataSvc,
     ArtifactRequestSvc,
+    ArtifactStreamScope,
     ArtifactSvc,
     Auth,
     DBSession,
@@ -34,7 +35,6 @@ from app.api.deps import (
     limit_artifact_content,
     limit_artifact_data,
     limit_artifact_file,
-    limit_artifact_stream,
     limit_map_tiles,
     limit_mcp_app_page,
     limit_public_artifact,
@@ -694,18 +694,19 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
     "/{token}/files/{file_id}",
     response_class=Response,
     response_model=None,
-    dependencies=[Depends(limit_artifact_file), Depends(limit_artifact_stream, scope="request")],
+    dependencies=[Depends(limit_artifact_file)],
 )
 async def get_app_file(
     token: str,
     file_id: UUID,
     service: ArtifactSvc,
+    scope: ArtifactStreamScope,
     cover: bool = False,
     range_header: str | None = Header(default=None, alias="Range"),
 ) -> Any:
     """Serve only a referenced file of this signed, still-accessible version."""
     file = await service.view_file(token, file_id, cover=cover)
-    return await app_file_response(file, range_header)
+    return await app_file_response(file, range_header, scope=scope, caller=token)
 
 
 @content_router.get(

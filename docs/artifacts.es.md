@@ -1,5 +1,5 @@
 ---
-source_sha: "705f2fedfa91"
+source_sha: "d174e47b033c"
 ---
 
 # Aplicaciones { #artifacts }
@@ -119,8 +119,11 @@ Las miniaturas de PDF cuentan para los límites de espacio.
 El servidor envía los adjuntos por bloques. Cada organización puede descargar
 hasta 1 GiB por minuto. En una solicitud parcial cuenta solo el intervalo
 solicitado, incluso si se interrumpe la descarga. Cada proceso de la API admite
-hasta 16 descargas simultáneas. Al alcanzar cualquiera de los límites, la API
-responde con el código 429 y la cabecera `Retry-After`.
+hasta 16 descargas simultáneas. Una organización puede ocupar diez plazas.
+Cada persona que edita un borrador o cada token de visualización firmado puede
+ocupar seis. Los enlaces públicos comparten diez plazas por proceso y ocho
+por organización. Si se alcanza un límite, la API responde con el código 429
+y la cabecera `Retry-After`.
 
 Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
 libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX

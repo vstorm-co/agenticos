@@ -14,7 +14,7 @@ is why every write in this API used to be acknowledged before it was durable
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
 from collections.abc import AsyncGenerator, Awaitable, Callable
-from threading import BoundedSemaphore
+from contextlib import ExitStack
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -2293,21 +2293,13 @@ async def limit_artifact_content(token: str) -> None:
     )
 
 
-# A slot lives through the final ASGI send, including time spent waiting on
-# a slow client. Admission does not queue more work behind a full process.
-_artifact_streams = BoundedSemaphore(16)
+async def artifact_stream_scope() -> AsyncGenerator[ExitStack]:
+    """Release the authorized download slot after the final send or disconnect."""
+    with ExitStack() as scope:
+        yield scope
 
 
-async def limit_artifact_stream() -> AsyncGenerator[None]:
-    """Bound simultaneous attachment downloads per API worker, including drafts."""
-    if not _artifact_streams.acquire(blocking=False):
-        raise RateLimitError(
-            message="Too many active App downloads", details={"retry_after_seconds": 1}
-        )
-    try:
-        yield
-    finally:
-        _artifact_streams.release()
+ArtifactStreamScope = Annotated[ExitStack, Depends(artifact_stream_scope, scope="request")]
 
 
 async def limit_artifact_file(token: str) -> None:

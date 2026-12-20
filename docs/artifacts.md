@@ -100,8 +100,10 @@ PDF previews count toward the byte limits.
 
 App attachments stream in chunks. Each organization can download up to 1 GiB
 a minute. A range request counts only the requested bytes, even if the transfer
-stops early. Each API worker serves up to 16 downloads at once. If either limit
-is reached, the API returns 429 with a `Retry-After` header.
+stops early. Each API worker serves up to 16 simultaneous downloads. A single
+organization can use 10 slots. A draft editor or a signed viewing token can
+use six. Public links share 10 slots across the worker and eight per organization.
+The API returns 429 with `Retry-After` when a limit is reached.
 
 Versions share the same files. Removing a block leaves earlier versions intact and
 does not free storage. Files stay with the original App. Reinsert them in a copy.

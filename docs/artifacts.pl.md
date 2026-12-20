@@ -1,5 +1,5 @@
 ---
-source_sha: "705f2fedfa91"
+source_sha: "d174e47b033c"
 ---
 
 # Aplikacje { #artifacts }
@@ -117,9 +117,11 @@ Miniatury PDF wliczają się do limitów miejsca.
 
 Serwer przesyła załączniki w częściach. Organizacja może pobrać do 1 GiB na
 minutę. Przy pobieraniu fragmentu pliku do limitu wlicza się cały żądany
-fragment, nawet po przerwaniu pobierania. Każdy proces API obsługuje do 16
-pobrań jednocześnie. Po osiągnięciu któregoś z limitów API zwraca kod 429
-z nagłówkiem `Retry-After`.
+fragment, nawet po przerwaniu pobierania. Każdy proces API obsługuje do 16 pobrań
+jednocześnie. Jedna organizacja może zająć do 10 miejsc, a edytor szkicu lub
+użytkownicy jednego podpisanego tokenu do sześciu. Linki publiczne mogą zająć
+łącznie do 10 miejsc w procesie i do ośmiu w jednej organizacji. Po osiągnięciu
+limitu API zwraca kod 429 z nagłówkiem `Retry-After`.
 
 Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
 nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W

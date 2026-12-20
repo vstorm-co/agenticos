@@ -100,7 +100,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Stream App attachments in chunks so seeking in a video reads only the
   requested bytes. Limit downloads to 1 GiB per organization per minute
-  and 16 concurrent transfers per API worker.
+  and 16 concurrent transfers per API worker. Reserve capacity for other
+  organizations and signed-in readers.
 - Chat previews update in place as the agent writes. The cursor follows
   the text and scrolling up pauses automatic scrolling. Chats without a
   known participant reserve a neutral circle for the avatar.

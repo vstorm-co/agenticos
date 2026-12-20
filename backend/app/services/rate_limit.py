@@ -47,9 +47,10 @@ import hashlib
 import logging
 import secrets
 import time
-from collections.abc import AsyncGenerator, Callable
-from contextlib import asynccontextmanager, suppress
+from collections.abc import AsyncGenerator, Callable, Generator
+from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass
+from threading import Lock
 from uuid import UUID
 
 from redis.exceptions import RedisError
@@ -652,6 +653,57 @@ async def artifact_content_allowed(token: str) -> Decision:
 
 ARTIFACT_FILE_LOADS_PER_MINUTE = 360
 """One frame can contain 300 slide objects plus range and preview requests."""
+
+
+@dataclass(frozen=True, slots=True)
+class _ArtifactStream:
+    organization_id: UUID
+    public: bool
+    caller_digest: bytes
+
+
+# This pool protects one API process. The organization byte budget below
+# applies across workers. Only admitted streams occupy the bounded list.
+_STREAMS_PER_WORKER = 16
+_STREAMS_PER_ORG = 10
+_PUBLIC_STREAMS_PER_WORKER = 10
+_PUBLIC_STREAMS_PER_ORG = 8
+_STREAMS_PER_CALLER = 6
+_stream_lock = Lock()
+_streams: list[_ArtifactStream] = []
+
+
+@contextmanager
+def artifact_stream(organization_id: UUID, *, public: bool, caller: str) -> Generator[None]:
+    """Reserve capacity for other organizations and for signed-in readers.
+
+    Use the verified App owner and audience. Issuing more signed addresses
+    cannot bypass the organization cap. Never retain a bearer token in the pool.
+    """
+    stream = _ArtifactStream(organization_id, public, hashlib.sha256(caller.encode()).digest())
+    with _stream_lock:
+        owned = [s for s in _streams if s.organization_id == organization_id]
+        if (
+            len(_streams) >= _STREAMS_PER_WORKER
+            or len(owned) >= _STREAMS_PER_ORG
+            or owned.count(stream) >= _STREAMS_PER_CALLER
+            or (
+                public
+                and (
+                    sum(s.public for s in owned) >= _PUBLIC_STREAMS_PER_ORG
+                    or sum(s.public for s in _streams) >= _PUBLIC_STREAMS_PER_WORKER
+                )
+            )
+        ):
+            raise RateLimitError(
+                message="Too many active App downloads", details={"retry_after_seconds": 1}
+            )
+        _streams.append(stream)
+    try:
+        yield
+    finally:
+        with _stream_lock:
+            _streams.remove(stream)
 
 
 ARTIFACT_BYTES_PER_MINUTE = 1024 * 1024 * 1024

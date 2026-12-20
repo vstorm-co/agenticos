@@ -9,10 +9,10 @@ from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
 from app.api.deps import (
+    ArtifactStreamScope,
     Auth,
     DBSession,
     limit_app_upload,
-    limit_artifact_stream,
     limit_record_comment,
     require,
 )
@@ -196,16 +196,16 @@ async def upload_app_file(artifact_id: UUID, ctx: Auth, db: DBSession, request: 
     "/{artifact_id}/files/{file_id}",
     response_class=Response,
     response_model=None,
-    dependencies=[Depends(limit_artifact_stream, scope="request")],
 )
 async def get_draft_file(
     artifact_id: UUID,
     file_id: UUID,
     ctx: Auth,
     db: DBSession,
+    scope: ArtifactStreamScope,
     cover: bool = False,
     range_header: str | None = Header(default=None, alias="Range"),
 ) -> Any:
     """Preview a working-copy file as an editor, optionally just the PDF cover."""
     file = await ArtifactWorkspace(db).file(ctx, artifact_id, file_id, cover=cover)
-    return await app_file_response(file, range_header)
+    return await app_file_response(file, range_header, scope=scope, caller=str(ctx.user_id))

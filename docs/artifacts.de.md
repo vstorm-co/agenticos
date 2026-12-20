@@ -1,5 +1,5 @@
 ---
-source_sha: "705f2fedfa91"
+source_sha: "d174e47b033c"
 ---
 
 # Apps { #artifacts }
@@ -124,8 +124,10 @@ PDF-Vorschaubilder zählen zum belegten Speicherplatz.
 Der Server sendet Anhänge in Blöcken. Jede Organisation kann bis zu 1 GiB
 pro Minute herunterladen. Bei einem Teilabruf zählt nur der angeforderte
 Bereich, auch bei vorzeitigem Abbruch. Jeder API-Prozess bedient bis zu 16
-Downloads gleichzeitig. Ist eines der Limits erreicht, antwortet die API
-mit 429 und dem Header `Retry-After`.
+Downloads gleichzeitig. Eine Organisation kann zehn Plätze belegen, ein
+Entwurfsbearbeiter oder ein signiertes Zugriffstoken sechs. Für öffentliche
+Links gelten höchstens zehn Plätze pro Prozess und acht pro Organisation.
+Ist ein Limit erreicht, antwortet die API mit 429 und dem Header `Retry-After`.
 
 Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
 und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX

@@ -115,7 +115,7 @@ class ArtifactWorkspace:
         self, ctx: AuthContext, artifact_id: UUID, file_id: UUID, *, cover: bool
     ) -> artifact_files.Download:
         app = await self.editable(ctx, artifact_id)
-        return await artifact_files.read(self.db, app, file_id, cover=cover)
+        return await artifact_files.read(self.db, app, file_id, cover=cover, public=False)
 
     async def _admit_revision(
         self, organization_id: UUID, artifact_id: UUID | None, content: str

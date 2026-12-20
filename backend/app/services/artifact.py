@@ -4976,10 +4976,12 @@ class ArtifactService:
 
     async def view_file(self, token: str, file_id: UUID, *, cover: bool) -> artifact_files.Download:
         """Only files explicitly referenced by this exact served version are visible."""
-        _, _, app, source = await self._view_source(token)
+        payload, _, app, source = await self._view_source(token)
         if f"app-file:{file_id}".encode() not in source:
             raise NotFoundError(message="App file not found", details={})
-        return await artifact_files.read(self.db, app, file_id, cover=cover)
+        return await artifact_files.read(
+            self.db, app, file_id, cover=cover, public=payload.get("aud") != "member"
+        )
 
     async def _view_source(
         self, token: str

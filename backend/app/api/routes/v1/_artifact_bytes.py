@@ -7,9 +7,12 @@ gives the document an opaque origin whatever address it was loaded from, and
 the source list keeps it self-contained.
 """
 
+from contextlib import ExitStack
+
 from fastapi import Response, status
 
 from app.api.routes.v1._workspace_bytes import ranged_file_response
+from app.services import rate_limit
 from app.services.artifact import EmbedDocument, ServedArtifact, content_security_policy
 from app.services.artifact_files import Download
 
@@ -139,8 +142,13 @@ def visual_image_response(data: bytes, media_type: str) -> Response:
     )
 
 
-async def app_file_response(file: Download, byte_range: str | None) -> Response:
+async def app_file_response(
+    file: Download, byte_range: str | None, *, scope: ExitStack, caller: str
+) -> Response:
     """Stream a single authorized file using the workspace media and range policies."""
+    scope.enter_context(
+        rate_limit.artifact_stream(file.key.organization_id, public=file.public, caller=caller)
+    )
     response = await ranged_file_response(
         file.open_range, size=file.size, path=file.name, download=False, byte_range=byte_range
     )

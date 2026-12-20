@@ -140,6 +140,7 @@ class Download:
     key: repo.FileKey
     name: str
     size: int
+    public: bool
 
     async def open_range(self, start: int, end: int) -> AsyncIterator[bytes]:
         """Reserve the inclusive span before the response headers are sent."""
@@ -157,10 +158,12 @@ class Download:
             yield chunk
 
 
-async def read(db: AsyncSession, app: Artifact, file_id: UUID, *, cover: bool) -> Download:
+async def read(
+    db: AsyncSession, app: Artifact, file_id: UUID, *, cover: bool, public: bool
+) -> Download:
     key = repo.FileKey(app.organization_id, app.id, file_id, cover)
     info = await repo.file_metadata(db, key)
     if info is None:
         raise NotFoundError(message="App file not found", details={})
     name, size = info
-    return Download(key, "preview.png" if cover else name, size)
+    return Download(key, "preview.png" if cover else name, size, public)
