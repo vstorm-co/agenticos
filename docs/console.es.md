@@ -1,5 +1,5 @@
 ---
-source_sha: "e8db49c585d3"
+source_sha: "61d05df61b0c"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1340,6 +1340,8 @@ Haz clic en la cara de una persona para abrir su ficha: su nombre, si se le pued
 La ficha se abre desde las caras de la parte superior de un chat compartido, desde la cara del autor de un mensaje y desde un registro de tabla escrito por una persona, para los miembros que pueden ver a los miembros de la organización. El puesto y la zona horaria son los que cada persona guarda en *What your agents know about you*, en **Ajustes → Perfil**.
 
 Una tabla y un registro abierto muestran, en una línea sobre los registros, las caras de los compañeros que los tienen abiertos; un registro abierto como página propia las muestra bajo su título. Quien edita una celda en la cuadrícula aparece primero, con la columna, por ejemplo *Anna está editando la celda Due at*. Solo lo ven los miembros que pueden abrir la tabla, y una clave de API ni aparece ni ve quién está. Una persona desaparece cuando sale de la tabla o unos 45 segundos después de que su consola deje de indicar que sigue en ella.
+
+Cada persona o clave de API puede mantener hasta ocho conexiones para recibir actualizaciones en directo. Si una novena pestaña deja de recibirlas, cierra otra pestaña y vuelve a cargar la novena. Todas tus pestañas comparten un límite de ocho cambios de posición en las tablas cada diez segundos. Tras varios cambios rápidos, la siguiente señal de presencia actualiza tu posición.
 
 ### Estado y el tablero de chats { #chat-board }
 

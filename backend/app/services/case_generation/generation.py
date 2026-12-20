@@ -43,6 +43,7 @@ async def finish(
     status: GenerationStatus,
     error: str | None = None,
     run_id: UUID | None = None,
+    source_room_ids: tuple[UUID, ...] = (),
     proposed: int = 0,
     unreadable: int = 0,
     rejected: int = 0,
@@ -60,6 +61,7 @@ async def finish(
         finished_at=datetime.now(UTC),
         error=error[:_ERROR_LIMIT] if error else None,
         run_id=run_id,
+        source_room_ids=source_room_ids,
         proposed_count=proposed,
         unreadable_count=unreadable,
         rejected_count=rejected,
@@ -101,6 +103,7 @@ async def generate(
             ),
             prompt=prompt,
             output_type=DraftedCases,
+            source_room_ids=material.source_room_ids,
             knowledge_base_ids=material.knowledge_base_ids,
         )
     except AppException as exc:
@@ -220,6 +223,7 @@ async def _record(
         ctx,
         status=GenerationStatus.READY,
         run_id=result.run.id,
+        source_room_ids=material.source_room_ids,
         proposed=len(proposals),
         unreadable=result.output.unreadable,
         rejected=dropped,

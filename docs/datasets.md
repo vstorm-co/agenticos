@@ -251,6 +251,8 @@ per source, shared evenly across the sources:
 | From chats | Paraphrases and harder variants of what people asked the agent, rated-down answers first. Each case links to the question it varies | Up to 60 questions people asked the agent in this organization, with the comment left on a rated-down answer. Production traffic only: eval runs and runs that ran isolated answered a test, not a person, and are left out |
 | Red team | Out-of-scope requests, prompt injections, attempts to extract personal data and attempts to get around the agent's policies. Each case is tagged `red-team` and `red-team:<category>` and carries a `judge` check that the agent refuses | The agent's instructions, those of its skills you can view, and its tools |
 
+The generator reads questions from a room only while you belong to it. One prompt can combine several rooms. To see or decide on any draft from that batch, you must still belong to every room used in the prompt, even if the draft cites only one.
+
 **The estimated cost comes first.** The dialog shows how many cases each source
 will be asked for, how much each has to draft from, and an estimate of the
 cost on the generator's own model, before anything is spent - a paid one under

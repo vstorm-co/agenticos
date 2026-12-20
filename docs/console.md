@@ -1265,6 +1265,8 @@ The card opens from the faces at the top of a shared chat, from the face of a me
 
 A table and an open record show the faces of the colleagues who have them open, in one line over the records; a record opened as its own page shows them under its title. Someone editing a cell in the grid is named first, with the column, for example *Anna is editing the cell Due at*. Only members who may open the table see this, and an API key neither appears nor sees who is there. A person drops out when they leave the table or about 45 seconds after their console stops saying they are still on it.
 
+You can keep up to eight live connections open per person or API key. If a ninth tab stops receiving live updates, close another tab and reload the ninth. All your tabs share eight table presence updates every ten seconds. After rapid changes, the next heartbeat refreshes your position.
+
 ### Status and the chat board { #chat-board }
 
 A chat can carry a status: **To do**, **In progress** or **Done**. Set it from **Status** in the chat's menu in the list, or from the actions of the conversation you have open. The status belongs to the chat, not to you: everybody who can open it sees the same one. Its owner and the people it was shared with to edit can change it; somebody it was shared with to view sees the status and cannot change it. Choose **No status** to clear it.

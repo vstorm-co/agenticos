@@ -55,6 +55,7 @@ from app.db.models.case_key_draft import CaseKeyDraft
 from app.db.models.channel_bot import ChannelBot
 from app.db.models.channel_identity import ChannelIdentity
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.group import Group, GroupMember
 from app.db.models.intercepted_tool_call import InterceptedToolCall
 from app.db.models.key_coverage_report import KeyCoverageReport
@@ -1096,10 +1097,16 @@ class AskedQuestion:
     """Whose question an erasure counts it as: who typed it, who started the run
     (not a publisher standing in for a visitor), and who owns the thread when it
     is not a project's, which its members continue."""
+    from_room: bool = False
 
 
 async def questions_asked(
-    db: AsyncSession, *, organization_id: UUID, agent_id: UUID, limit: int
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    agent_id: UUID,
+    limit: int,
+    reader_id: UUID | None = None,
 ) -> list[AskedQuestion]:
     """The questions that started this agent's runs, rated-down answers first, then newest.
 
@@ -1140,6 +1147,7 @@ async def questions_asked(
             Message.content,
             rated_down.label("rated_down"),
             comment.label("comment"),
+            Conversation.kind,
             Message.author_user_id,
             case((AgentRun.initiated_by_publisher_fallback.is_(False), AgentRun.user_id)),
             case((Conversation.project_id.is_(None), Conversation.user_id)),
@@ -1156,6 +1164,16 @@ async def questions_asked(
             .where(InterceptedToolCall.run_id == AgentRun.id)
             .exists(),
             Conversation.organization_id == organization_id,
+            or_(
+                Conversation.kind != "room",
+                select(ConversationMember.conversation_id)
+                .where(
+                    ConversationMember.organization_id == organization_id,
+                    ConversationMember.conversation_id == Conversation.id,
+                    ConversationMember.user_id == reader_id,
+                )
+                .exists(),
+            ),
         )
         .order_by(rated_down.desc(), Message.created_at.desc(), Message.id)
         .limit(limit)
@@ -1168,9 +1186,10 @@ async def questions_asked(
             content=content,
             rated_down=bool(down),
             comment=note,
+            from_room=kind == "room",
             askers=tuple(sorted({person for person in people if person is not None})),
         )
-        for message_id, conversation_id, run_id, content, down, note, *people in result.all()
+        for message_id, conversation_id, run_id, content, down, note, kind, *people in result.all()
     ]
 
 

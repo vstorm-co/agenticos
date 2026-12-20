@@ -1,5 +1,5 @@
 ---
-source_sha: "e8db49c585d3"
+source_sha: "61d05df61b0c"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1293,6 +1293,8 @@ Kliknij twarz osoby, żeby otworzyć jej kartę: imię i nazwisko, czy można si
 Kartę otwierają twarze na górze wspólnego czatu, twarz autora wiadomości i rekord tabeli zapisany przez osobę, dla członków, którzy mogą widzieć członków organizacji. Stanowisko i strefa czasowa to te, które każdy ma w *What your agents know about you* w **Ustawienia → Profil**.
 
 Tabela i otwarty rekord pokazują twarze współpracowników, którzy mają je otwarte, w jednej linii nad rekordami; rekord otwarty jako osobna strona pokazuje je pod swoim tytułem. Osoba edytująca komórkę w siatce jest podana pierwsza, razem z kolumną, na przykład *Anna edytuje komórkę Due at*. Widzą to tylko członkowie, którzy mogą otworzyć tabelę, a klucz API ani się nie pojawia, ani nie widzi, kto tam jest. Osoba znika, gdy opuści tabelę, albo około 45 sekund po tym, jak jej konsola przestanie zgłaszać, że nadal na niej jest.
+
+Na jedną osobę lub klucz API przypada maksymalnie osiem połączeń z aktualizacjami na żywo. Jeśli dziewiąta karta nie dostaje aktualizacji, zamknij inną i odśwież dziewiątą. Wszystkie Twoje karty mogą łącznie wysłać osiem zmian pozycji w tabelach w ciągu dziesięciu sekund. Po serii szybkich zmian pozycja odświeży się przy kolejnym sygnale obecności.
 
 ### Status i tablica czatów { #chat-board }
 

@@ -35,7 +35,7 @@ from app.main import app
 from app.schemas.api_key import ApiKeyCreate
 from app.schemas.change_event import ChangeEvent
 from app.schemas.task import BoardEnsure
-from app.services import change_feed, org_presence, table_viewers
+from app.services import change_feed, org_presence, rate_limit, table_viewers
 from app.services.api_key import ApiKeyService
 from app.services.tasks import TaskService
 
@@ -711,13 +711,17 @@ class TestStream:
         owner = await _person(db)
         organization = await _organization(db, owner)
         await db.commit()
-        outsider = await _person(db)
+        member = await _join(db, organization, "member")
         await db.commit()
         socket = _Socket()
 
         async with anyio.create_task_group() as tasks:
-            tasks.start_soon(_stream, socket, organization, create_access_token(str(outsider.id)))
+            tasks.start_soon(_stream, socket, organization, create_access_token(str(member.id)))
             await _settled(bus.listening)
+            await db.execute(
+                delete(OrganizationMember).where(OrganizationMember.user_id == member.id)
+            )
+            await db.commit()
             await change_feed.publish(_event(organization, owner, resource="member", id=owner.id))
 
         assert socket.sent == []
@@ -731,12 +735,35 @@ class TestStream:
         await db.commit()
         socket = _Socket()
 
-        async with anyio.create_task_group() as tasks:
-            tasks.start_soon(_stream, socket, organization, "not-a-token")
-            await _settled(bus.listening)
-            await change_feed.publish(_event(organization, owner, resource="member", id=owner.id))
-
+        await _stream(socket, organization, "not-a-token")
         assert socket.closed == (4403, "Access revoked")
+        assert not bus.pubsubs
+
+    @pytest.mark.security
+    async def test_live_socket_cap_is_per_principal_and_releases_on_disconnect(
+        self, db: AsyncSession, bus: _Bus, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(change_feed, "_SOCKETS_PER_PRINCIPAL", 1)
+        owner = await _person(db)
+        organization = await _organization(db, owner)
+        second = await _join(db, organization, "member")
+        await db.commit()
+        token = create_access_token(str(owner.id))
+        opened, blocked, other, replacement = (_Socket() for _ in range(4))
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, opened, organization, token)
+            await _settled(bus.listening)
+            with anyio.fail_after(5):
+                await _stream(blocked, organization, token)
+            assert blocked.closed == (1008, "Too many live update connections")
+            assert len(bus.pubsubs) == 1
+            await other.frame({"type": "websocket.disconnect"})
+            await _stream(other, organization, create_access_token(str(second.id)))
+            await opened.frame({"type": "websocket.disconnect"})
+        await replacement.frame({"type": "websocket.disconnect"})
+        await _stream(replacement, organization, token)
+        assert other.closed is None and replacement.closed is None
+        assert len(bus.pubsubs) == 3 and all(sub.closed for sub in bus.pubsubs)
 
     async def test_a_key_holder_is_judged_by_the_key(self, db: AsyncSession, bus: _Bus) -> None:
         owner = await _person(db)
@@ -851,6 +878,11 @@ class TestStream:
         # outside the organization; the viewer last, whose beat ends the wait.
         for token in (key, "not-a-token", create_access_token(str(outsider.id)), viewer_token):
             socket = _Socket()
+            if token not in (key, viewer_token):
+                await _stream(socket, organization, token)
+                assert socket.closed == (4403, "Access revoked")
+                assert not bus.listening.is_set()
+                continue
             async with anyio.create_task_group() as tasks:
                 tasks.start_soon(_stream, socket, organization, token)
                 await _settled(bus.listening)
@@ -1057,6 +1089,33 @@ async def _announced(bus: _Bus, count: int) -> None:
 
 class TestTableViewing:
     """The console's socket also says which table its tab is on (#3902)."""
+
+    @pytest.mark.security
+    async def test_viewing_budget_is_shared_by_tabs_before_access_checks(
+        self, db: AsyncSession, bus: _Bus, viewing: _Hashes, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(change_feed, "_VIEWING_LIMIT", rate_limit.Limit(attempts=1))
+        owner = await _person(db)
+        org = await _organization(db, owner)
+        table = await _table(db, org, owner, Visibility.ORG.value)
+        await db.commit()
+        token = create_access_token(str(owner.id))
+        first = change_feed._TableWatch(org.id, token, owner.id)
+        second = change_feed._TableWatch(org.id, token, owner.id)
+        await first.frame(_on(table)["text"])
+        assert first.table_id == table.id
+
+        # After the first admission, even a fresh tab cannot reach the database.
+        def unexpected_db() -> None:
+            pytest.fail("an over-budget tab reached the database")
+
+        monkeypatch.setattr(change_feed, "get_db_context", unexpected_db)
+        await first.frame(_on(None)["text"])
+        await second.frame(_on(table)["text"])
+        await first.frame(_on(table)["text"])
+        assert first.table_id is None and second.table_id is None
+        assert not viewing.here()
+        assert len(bus.published) == 2
 
     async def test_a_tab_on_a_table_is_kept_and_announced_until_it_leaves_or_closes(
         self, db: AsyncSession, bus: _Bus, viewing: _Hashes

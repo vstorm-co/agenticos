@@ -399,6 +399,7 @@ class DatasetService:
             self.db,
             dataset_ids,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             without_origin=proposals_hidden_from(ctx),
         )
 

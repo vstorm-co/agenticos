@@ -11,10 +11,11 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import JsonValue
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.case_generation import CaseGeneration, CaseProposal
+from app.db.models.conversation_member import ConversationMember
 
 
 async def create_generation(
@@ -85,6 +86,7 @@ async def finish_generation(
     finished_at: datetime,
     error: str | None = None,
     run_id: UUID | None = None,
+    source_room_ids: tuple[UUID, ...] = (),
     proposed_count: int = 0,
     unreadable_count: int = 0,
     rejected_count: int = 0,
@@ -93,6 +95,7 @@ async def finish_generation(
     generation.finished_at = finished_at
     generation.error = error
     generation.run_id = run_id
+    generation.source_room_ids = list(source_room_ids) or None
     generation.proposed_count = proposed_count
     generation.unreadable_count = unreadable_count
     generation.rejected_count = rejected_count
@@ -106,11 +109,33 @@ async def add_proposals(db: AsyncSession, proposals: Sequence[CaseProposal]) -> 
     await db.flush()
 
 
+def _readable_proposal(organization_id: UUID, reader_id: UUID | None) -> ColumnElement[bool]:
+    """A mixed generation can quote any of its sources, even in an uncited draft."""
+    memberships = (
+        select(func.array_agg(ConversationMember.conversation_id))
+        .where(
+            ConversationMember.organization_id == organization_id,
+            ConversationMember.user_id == reader_id,
+        )
+        .scalar_subquery()
+    )
+    return CaseProposal.generation_id.in_(
+        select(CaseGeneration.id).where(
+            CaseGeneration.organization_id == organization_id,
+            or_(
+                CaseGeneration.source_room_ids.is_(None),
+                CaseGeneration.source_room_ids.contained_by(memberships),
+            ),
+        )
+    )
+
+
 async def list_proposals(
     db: AsyncSession,
     dataset_id: UUID,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     generation_id: UUID | None = None,
     ids: Sequence[UUID] | None = None,
     without_origin: str | None = None,
@@ -125,6 +150,7 @@ async def list_proposals(
     where = [
         CaseProposal.dataset_id == dataset_id,
         CaseProposal.organization_id == organization_id,
+        _readable_proposal(organization_id, reader_id),
     ]
     if without_origin is not None:
         where.append(CaseProposal.origin != without_origin)
@@ -153,6 +179,7 @@ async def count_pending(
     dataset_ids: Sequence[UUID],
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     without_origin: str | None = None,
     only_origin: str | None = None,
     generation_id: UUID | None = None,
@@ -168,6 +195,7 @@ async def count_pending(
     where = [
         CaseProposal.dataset_id.in_(dataset_ids),
         CaseProposal.organization_id == organization_id,
+        _readable_proposal(organization_id, reader_id),
     ]
     if without_origin is not None:
         where.append(CaseProposal.origin != without_origin)
@@ -189,6 +217,7 @@ async def take_proposals(
     ids: Sequence[UUID],
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     without_origin: str | None = None,
 ) -> list[CaseProposal]:
     """Remove these proposals from the queue and return what they held.
@@ -206,6 +235,7 @@ async def take_proposals(
         CaseProposal.id.in_(ids),
         CaseProposal.dataset_id == dataset_id,
         CaseProposal.organization_id == organization_id,
+        _readable_proposal(organization_id, reader_id),
     ]
     if without_origin is not None:
         where.append(CaseProposal.origin != without_origin)

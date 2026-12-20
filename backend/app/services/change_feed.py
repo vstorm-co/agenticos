@@ -45,7 +45,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.clients.redis import RedisClient
 from app.core.background import spawn_after_commit
 from app.core.config import settings
-from app.core.exceptions import AuthenticationError, AuthorizationError, NotFoundError
+from app.core.exceptions import (
+    AuthenticationError,
+    AuthorizationError,
+    NotFoundError,
+    RateLimitError,
+)
 from app.core.permissions import AuthContext, Perm
 from app.core.permissions import Scope as PermScope
 from app.db.models.agent_run import AgentRun
@@ -63,7 +68,7 @@ from app.repositories import virtual_table as virtual_table_repo
 from app.repositories import workflow as workflow_repo
 from app.schemas.change_event import ChangeAction, ChangeEvent, ChangeResource, ChangeSurface
 from app.schemas.presence import ViewingFrame
-from app.services import org_presence, redis_view, table_viewers
+from app.services import org_presence, rate_limit, redis_view, table_viewers
 from app.services.access import (
     AGENT,
     ARTIFACT,
@@ -488,6 +493,10 @@ def table_viewers_event(organization_id: UUID, table_id: UUID, user_id: UUID) ->
     )
 
 
+_SOCKETS_PER_PRINCIPAL = 8
+# Every tab can renew its 20-second heartbeat together. A move can announce
+# both a departure and an arrival, so charge all tabs to the same budget.
+_VIEWING_LIMIT = rate_limit.Limit(attempts=_SOCKETS_PER_PRINCIPAL, window_seconds=10)
 _FRAME_LIMIT = 1024
 """The most a frame saying where a tab is can take; anything longer is not one."""
 
@@ -519,6 +528,13 @@ class _TableWatch:
         if self.table_id is not None and self.table_id != frame.table_id:
             await self.leave()
         if frame.table_id is None:
+            return
+        # Always permit leaving. It clears this socket's one accepted arrival
+        # and cannot generate another event until a new arrival is admitted.
+        decision = await rate_limit.consume_floored(
+            surface="table_viewing", caller=str(self.user_id), limit=_VIEWING_LIMIT
+        )
+        if not decision.allowed:
             return
         from app.services.virtual_tables import VirtualTableService
 
@@ -837,16 +853,23 @@ async def _subscriber(
     )
 
 
-async def _console_user(auth_token: str, organization_id: UUID) -> UUID | None:
-    """The member whose console opened this socket, kept online while it is open.
-
-    `None` for a script holding an API key - it is not its owner at their desk -
-    and for a credential or membership already gone, which the first event then
-    closes the socket for.
-    """
-    async with get_db_context() as db:
-        ctx = await _subscriber(db, auth_token, organization_id)
-    return ctx.user_id if ctx is not None and ctx.api_key_id is None else None
+async def _reserve_socket(stack: contextlib.AsyncExitStack, principal_id: UUID) -> bool:
+    """Reserve one renewable slot across workers, falling back locally with Redis down."""
+    for slot in range(_SOCKETS_PER_PRINCIPAL):
+        try:
+            await stack.enter_async_context(
+                rate_limit.one_in_flight(
+                    "change_feed",
+                    f"{principal_id}:{slot}",
+                    ttl_seconds=90,
+                    renew=True,
+                    message="Too many live update connections",
+                )
+            )
+        except RateLimitError:
+            continue
+        return True
+    return False
 
 
 @contextlib.asynccontextmanager
@@ -898,24 +921,36 @@ async def stream_changes(
     if _redis is None:
         await websocket.close(code=1011, reason="Live updates are unavailable")
         return
-    console_user = await _console_user(auth_token, organization_id)
-    watch = (
-        _TableWatch(organization_id, auth_token, console_user) if console_user is not None else None
-    )
-    try:
-        await _stream(
-            websocket,
-            _redis,
-            organization_id=organization_id,
-            auth_token=auth_token,
-            conversation_events=conversation_events,
-            console_user=console_user,
-            watch=watch,
+    async with get_db_context() as db:
+        ctx = await _subscriber(db, auth_token, organization_id)
+    if ctx is None:
+        await websocket.close(code=_REVOKED_CLOSE_CODE, reason="Access revoked")
+        return
+    async with contextlib.AsyncExitStack() as stack:
+        if not await _reserve_socket(stack, ctx.api_key_id or ctx.subject_id):
+            await websocket.close(code=1008, reason="Too many live update connections")
+            return
+        # A key consuming the feed does not put its owner at their desk.
+        console_user = ctx.user_id if ctx.api_key_id is None else None
+        watch = (
+            _TableWatch(organization_id, auth_token, console_user)
+            if console_user is not None
+            else None
         )
-    finally:
-        if watch is not None:
-            with anyio.CancelScope(shield=True):
-                await watch.leave()
+        try:
+            await _stream(
+                websocket,
+                _redis,
+                organization_id=organization_id,
+                auth_token=auth_token,
+                conversation_events=conversation_events,
+                console_user=console_user,
+                watch=watch,
+            )
+        finally:
+            if watch is not None:
+                with anyio.CancelScope(shield=True):
+                    await watch.leave()
 
 
 async def _stream(
