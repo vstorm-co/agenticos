@@ -1,4 +1,5 @@
 import { DeploymentGate, DeploymentNotices } from "@/components/branding/deployment-gate";
+import { UnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard";
 import { ActiveOrgGuard } from "@/components/layout/active-org-guard";
 import { AuthGuard } from "@/components/layout/auth-guard";
 import { OnScreenKeyboard } from "@/components/layout/on-screen-keyboard";
@@ -21,6 +22,7 @@ export default function ViewerLayout({ children }: { children: React.ReactNode }
   return (
     <AuthGuard>
       <ActiveOrgGuard />
+      <UnsavedChangesGuard />
       <OnboardingTour />
       <OnScreenKeyboard />
       <div data-drawer-viewport>

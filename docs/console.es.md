@@ -1,5 +1,5 @@
 ---
-source_sha: "241ee78466ac"
+source_sha: "77731c00b1b1"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1083,9 +1083,11 @@ o **Preview** de cada mensaje. Las preferencias se guardan por separado
 para cada cuenta y organización. Al borrar los datos del sitio se eliminan.
 El agente solo conocerá tu elección si se la comunicas.
 
-Si tienes permiso para editar Apps, selecciona **Save to Apps** para crear
+Si tienes permiso para crear Apps, selecciona **Save to Apps** para crear
 un borrador privado en Markdown con las cifras actuales o la oferta elegida.
-Pulsa **Open draft** para editarlo. Otras personas solo lo verán si lo compartes.
+Pulsa **Open draft** para editarlo. Los propietarios y administradores de la
+organización también pueden acceder a borradores privados. Consulta
+[Apps](artifacts.es.md).
 
 En el chat de texto principal, incluso los agentes que ya habías publicado
 reciben estas indicaciones en cada turno. Pueden comparar valores exactos

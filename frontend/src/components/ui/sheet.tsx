@@ -68,8 +68,8 @@ export function SheetContent({
         data-phone-sheet-overlay={phoneSheet || undefined}
         data-edge-drawer-overlay={edgeDrawer || undefined}
         className={cn(
-          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50",
-          dimBackground && "bg-black/40",
+          "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 fixed inset-0 z-50 bg-black/40",
+          !dimBackground && "bg-transparent",
         )}
       />
       <DialogPrimitive.Content

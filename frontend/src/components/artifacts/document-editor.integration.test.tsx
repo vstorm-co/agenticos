@@ -7,10 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { apiClient } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
+import { SessionChangedError } from "@/lib/api-error";
+import { exportDocument } from "@/lib/artifact-documents-api";
+import { useAuthStore, useOrgStore } from "@/stores";
 import type { VisualPreview } from "@/lib/visuals-api";
 
 import { DocumentEditor } from "./document-editor";
-import { asMarkdown, parseDocument } from "./document-markdown";
+import { compileValues } from "./app-values";
+import { asMarkdown, parseDocument, quoteMarkdown } from "./document-markdown";
 
 const rights = vi.hoisted(() => ({ canViewApps: true }));
 vi.mock("@/hooks/use-permissions", () => ({
@@ -92,6 +96,16 @@ describe("Document editor", () => {
     expect(editor.querySelector("figure")).toBeNull();
   });
 
+  it("quotes the saved Markdown across inline marks and refuses an unmappable selection", () => {
+    const value = "Hello **world**";
+    const { editor, onSelectText } = edit({ value });
+    fireEvent.keyDown(editor, { key: "a", ctrlKey: true });
+    expect(onSelectText).toHaveBeenLastCalledWith(value);
+    expect(quoteMarkdown(parseDocument("**Hello**"), "**Hello**", 2, 4)).toBe("el");
+    expect(quoteMarkdown(parseDocument(value), value, 1, 10)).toBe("");
+    expect(quoteMarkdown(parseDocument(value), value, 1, 1)).toBe("");
+  });
+
   it("reports selected text and offsets, supports undo, and resets undo on remote edits", () => {
     const { editor, onChange, onCursor, onSelectText, update } = edit();
     fireEvent.keyDown(editor, { key: "a", ctrlKey: true });
@@ -137,7 +151,7 @@ describe("Document editor", () => {
     expect(editor.querySelector("img")).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(editor, { key: "a", ctrlKey: true });
-    expect(onSelectText).toHaveBeenLastCalledWith("Hello\nTeam " + token);
+    expect(onSelectText).toHaveBeenLastCalledWith(value);
     fireEvent.click(button("Italic"));
     expect(onChange).toHaveBeenCalledWith(expect.stringContaining(token));
     expect(onChange).not.toHaveBeenCalledWith(expect.stringContaining("Alice"));
@@ -164,6 +178,40 @@ describe("Document editor", () => {
     expect(button("Bold")).toBeEnabled();
   });
 
+  it.each(["session", "org"])(
+    "discards a download that finishes after the %s changed",
+    async (boundary) => {
+      const generation = useAuthStore.getState().sessionGeneration;
+      const org = useOrgStore.getState().activeOrgId;
+      const response = new Response("private");
+      const buffer = Promise.withResolvers<Blob>();
+      vi.spyOn(response, "blob").mockReturnValue(buffer.promise);
+      vi.spyOn(apiClient, "raw").mockResolvedValue(response);
+      try {
+        const download = exportDocument("private");
+        await waitFor(() => expect(response.blob).toHaveBeenCalled());
+        if (boundary === "session") useAuthStore.setState({ sessionGeneration: generation + 1 });
+        else useOrgStore.setState({ activeOrgId: "another" });
+        buffer.resolve(new Blob(["private"]));
+        await expect(download).rejects.toBeInstanceOf(SessionChangedError);
+        expect(saveBlob).not.toHaveBeenCalled();
+      } finally {
+        useAuthStore.setState({ sessionGeneration: generation });
+        useOrgStore.setState({ activeOrgId: org });
+      }
+    },
+  );
+
+  it("keeps unavailable references out of document exports", async () => {
+    const user = userEvent.setup();
+    edit({ value: token, exportSource: null });
+    await user.click(button("DOCX"));
+    expect(screen.getByRole("menuitem", { name: "Download DOCX" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
   it("inserts DOCX at the current selection and exports live table values on demand", async () => {
     const upload = vi.spyOn(apiClient, "upload").mockResolvedValue({ content: "# Imported" });
     const raw = vi.spyOn(apiClient, "raw").mockResolvedValue(new Response("docx"));
@@ -171,13 +219,14 @@ describe("Document editor", () => {
     const file = new File(["word"], "report.docx");
     const { onChange } = edit({
       value: "Total " + token,
-      resolveText: (source) => source.replaceAll(token, "42"),
+      resolveText: (source) => source.replaceAll(token, "**pending** | B"),
+      exportSource: compileValues("Total " + token, false, new Map([[token, "**pending** | B"]])),
     });
     await user.click(button("DOCX"));
     await user.click(screen.getByRole("menuitem", { name: "Download DOCX" }));
     expect(raw).toHaveBeenCalledWith("/apps/documents/export", {
       method: "POST",
-      body: { content: "Total 42" },
+      body: { content: "Total &#42;&#42;pending&#42;&#42; &#124; B" },
     });
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "document.docx"));
     fireEvent.change(screen.getByLabelText("Insert from DOCX"), { target: { files: [file] } });

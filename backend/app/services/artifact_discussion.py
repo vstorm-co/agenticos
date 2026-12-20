@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from html import escape
 from html.parser import HTMLParser
 from typing import Literal
@@ -14,7 +15,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, ConflictErr
 from app.core.permissions import AuthContext, Perm
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import ArtifactComment
-from app.repositories import artifact_repo, member_repo, resource_grant_repo
+from app.repositories import artifact_repo, resource_grant_repo
 from app.repositories import artifact_workspace as repo
 from app.schemas.agent import AgentRunRequest
 from app.schemas.artifact_workspace import (
@@ -68,6 +69,18 @@ def apply_suggestion(draft: DraftRead, quote: str, replacement: str) -> str:
                 and "\\" not in quote
             ):
                 encoded = json.dumps(replacement, ensure_ascii=False)[1:-1].replace("<", "\\u003c")
+                field, _, value = match.group().partition('":"')
+                # Match player schema limits, which count JavaScript UTF-16 code units.
+                try:
+                    edited = json.loads('"' + value.replace(quote, encoded, 1))
+                    units = len(edited.encode("utf-16-le")) // 2
+                except ValueError as exc:
+                    raise BadRequestError(message="Invalid slide text", details={}) from exc
+                if units > {'"text': 8192, '"alt': 256, '"label': 128}[field] or (
+                    field == '"label'
+                    and (not edited or any(unicodedata.category(char) == "Cc" for char in edited))
+                ):
+                    raise BadRequestError(message="Invalid slide text", details={})
                 updated = deck.replace(quote, encoded, 1)
                 return prefix + marker + updated + closing + player
     else:
@@ -112,10 +125,8 @@ class ArtifactDiscussion:
         if access == "hidden":
             return Discussion(access=access, comments=[])
         comments = await repo.thread(self.db, app, version_id)
-        names = await member_repo.get_names_for_users(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_ids=list({row.author_id for row in comments if row.author_id}),
+        names = await self.workspace.author_names(
+            ctx, {row.author_id for row in comments if row.author_id}
         )
         return Discussion(
             access=access,

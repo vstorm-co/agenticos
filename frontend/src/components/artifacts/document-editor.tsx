@@ -11,7 +11,13 @@ import { ViewportVisualFrame } from "@/components/chat/viewport-visual-frame";
 import { DocumentActions } from "./document-actions";
 import { documentDecorations, type DocumentOverlays } from "./document-decorations";
 import { editorState, formatStatus } from "./document-format";
-import { asMarkdown, parseDocument, snapshotOf, visualNode } from "./document-markdown";
+import {
+  asMarkdown,
+  parseDocument,
+  quoteMarkdown,
+  snapshotOf,
+  visualNode,
+} from "./document-markdown";
 import { DocumentToolbar } from "./document-toolbar";
 
 import "prosemirror-view/style/prosemirror.css";
@@ -19,6 +25,7 @@ import "./document-editor.css";
 
 interface Props extends DocumentOverlays {
   value: string;
+  exportSource?: string | null;
   onChange: (value: string) => void;
   onSelectText?: (text: string) => void;
   onCursor?: (offset: number) => void;
@@ -76,7 +83,9 @@ export function DocumentEditor(props: Props) {
         }
         if (transaction.selectionSet || transaction.docChanged) {
           onCursor?.(doc.textBetween(0, selection.head, "\n").length);
-          onSelectText?.(doc.textBetween(selection.from, selection.to, "\n"));
+          if (!selection.empty && onSelectText) {
+            onSelectText(quoteMarkdown(doc, lastValue.current, selection.from, selection.to));
+          }
         }
       },
     });
@@ -133,8 +142,7 @@ export function DocumentEditor(props: Props) {
         }}
       >
         <DocumentActions
-          content={props.value}
-          resolveText={resolveText}
+          content={props.exportSource === undefined ? props.value : props.exportSource}
           insert={(text) => {
             const editor = view.current;
             if (editor) {

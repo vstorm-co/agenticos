@@ -167,6 +167,32 @@ def _url(suffix: str = "") -> str:
     return f"{settings.API_V1_STR}/apps{suffix}"
 
 
+@pytest.mark.security
+async def test_comment_budget_applies_before_agent_runs_and_mentions(client: OpenClient) -> None:
+    refused = rate_limit.Decision(allowed=False, retry_after_seconds=30)
+    with (
+        patch.object(rate_limit, "consume_with_local_floor", return_value=refused) as consume,
+        patch("app.services.artifact_discussion.ArtifactDiscussion.post") as post,
+    ):
+        async with client() as http:
+            response = await http.post(
+                _url(f"/{uuid.uuid4()}/comments"),
+                json={
+                    "version_id": None,
+                    "body": "Please review",
+                    "quote": "Draft",
+                    "agent_id": str(uuid.uuid4()),
+                    "mentions": [str(uuid.uuid4()) for _ in range(12)],
+                },
+            )
+    assert response.status_code == 429
+    consume.assert_awaited_once()
+    assert consume.await_args is not None
+    assert consume.await_args.kwargs["surface"] == "record_comment"
+    assert consume.await_args.kwargs["caller"].startswith(f"org:{_ORGANIZATION_ID}:user:")
+    post.assert_not_awaited()
+
+
 class TestFollowing:
     async def test_following_and_unfollowing_answer_with_the_page(self, client: OpenClient) -> None:
         row = _artifact()

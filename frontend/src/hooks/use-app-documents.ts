@@ -11,7 +11,7 @@ import { getVisualPreview } from "@/lib/visuals-api";
 export function useAppDocuments() {
   const errors = useTranslations("errors");
   const onError = (error: unknown) => toast.error(getErrorMessage(error, errors));
-  const options = { onError, gcTime: 0, retry: false };
+  const options = { onError, gcTime: 0, retry: false, networkMode: "always" } as const;
   const upload = useMutation({ ...options, mutationFn: importDocument });
   const download = useMutation({ ...options, mutationFn: exportDocument });
   const preview = useMutation({ ...options, mutationFn: getVisualPreview });

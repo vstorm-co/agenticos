@@ -158,6 +158,24 @@ export function asMarkdown(doc: DocNode): string {
   return serializer.serialize(doc);
 }
 
+/** A replacement is applied to source. Never offer an anchor made from rendered text alone. */
+export function quoteMarkdown(doc: DocNode, source: string, from: number, to: number): string {
+  const part = doc.cut(from, to);
+  if (!part.textContent || part.textContent.length > 8000) return "";
+  const serialized = asMarkdown(part);
+  if (serialized.length <= 8000 && source.includes(serialized)) return serialized;
+  // Partial words within one mark do not include the mark's delimiters in source.
+  const start = doc.resolve(from);
+  if (
+    start.sameParent(doc.resolve(to)) &&
+    start.parent.childCount === 1 &&
+    start.parent.firstChild?.isText &&
+    source.includes(part.textContent)
+  )
+    return part.textContent;
+  return "";
+}
+
 export function visualNode(visual: VisualPreview): DocNode {
   return documentSchema.node("visual", { snapshot: JSON.stringify(visual) });
 }

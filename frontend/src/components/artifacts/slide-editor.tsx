@@ -300,8 +300,12 @@ function DeckEditor({
   );
 }
 
-export function SlideEditor({ value, ...props }: SlideEditorProps) {
+export function SlideEditor({
+  value,
+  parsed,
+  ...props
+}: SlideEditorProps & { parsed?: SlideDeck }) {
   const t = useTranslations("appSlides");
-  const deck = useMemo(() => parseDeck(value), [value]);
+  const deck = useMemo(() => parsed ?? parseDeck(value), [value, parsed]);
   return deck ? <DeckEditor deck={deck} {...props} /> : <p role="alert">{t("invalid")}</p>;
 }

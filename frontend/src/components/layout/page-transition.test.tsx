@@ -20,6 +20,12 @@ function rootClasses(path: string): string {
 }
 
 describe("the page transition wrapper", () => {
+  it("keeps the last dashboard widget above the floating period control", () => {
+    expect(rootClasses("/en/dashboard")).toContain("var(--phone-dock-height)");
+    expect(rootClasses("/dashboard/")).toContain("var(--phone-dock-bottom)");
+    expect(rootClasses("/en/agents")).not.toContain("var(--phone-dock-height)");
+  });
+
   it("animates consecutive phone routes once each and skips a drawer or a reduced-motion transition", () => {
     const root = document.documentElement;
     const cancel = vi.fn();

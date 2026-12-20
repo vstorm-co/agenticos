@@ -16,7 +16,9 @@ import { levelOptions, shareInput } from "@/components/sharing/grants";
 import { useAppWorkspace, type Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
-import { changedText } from "./app-history";
+import { useAuthStore } from "@/stores";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+import { AppHistory, changedText } from "./app-history";
 import { AppReview, parseSuggestions } from "./app-review";
 import { compileValues, readLinks } from "./app-values";
 import { AppWorkspace } from "./app-workspace";
@@ -182,6 +184,114 @@ describe("Review", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
   });
+  it("keeps typed comments across an outage and removes them on access loss", async () => {
+    vi.useFakeTimers();
+    const response = { access: "comment", comments: [] };
+    vi.spyOn(apiClient, "get")
+      .mockResolvedValueOnce(response)
+      .mockRejectedValueOnce(new ApiError(502, "Unavailable"))
+      .mockResolvedValueOnce(response)
+      .mockRejectedValueOnce(new ApiError(403, "Revoked"));
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const tick = async (ms: number) => {
+      await act(() => vi.advanceTimersByTimeAsync(ms));
+      await act(() => vi.advanceTimersByTimeAsync(5));
+    };
+    await tick(5);
+    const input = screen.getByRole("textbox", { name: "Add a comment" });
+    fireEvent.change(input, { target: { value: "A draft" } });
+    await tick(5000);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
+    expect(screen.getByRole("textbox")).toHaveValue("A draft");
+    await tick(5000);
+    expect(screen.getByRole("textbox")).toHaveValue("A draft");
+    expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+    await tick(5000);
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("follows a parked suggestion through approval to the final turn in its own run", async () => {
+    const original = useAuthStore.getState().user;
+    useAuthStore.setState({
+      user: {
+        id: "writer",
+        email: "writer@example.test",
+        is_active: true,
+        created_at: "2026-04-04T11:00:00Z",
+      },
+    });
+    vi.useFakeTimers();
+    const completed = JSON.stringify([{ before: "blue", after: "navy" }]);
+    let paused = true;
+    vi.spyOn(apiClient, "get").mockImplementation(async (path) => {
+      if (path.includes("/comments"))
+        return {
+          access: "comment",
+          comments: [
+            {
+              ...note,
+              author_id: "writer",
+              agent_id: "editor",
+              request_id: "request",
+              replacement: null,
+            },
+          ],
+        };
+      if (path === "/run-requests/request")
+        return {
+          status: "completed",
+          conversation_id: "chat-id",
+          result: { status: "awaiting_approval", run_id: "run-id", output: "" },
+        };
+      if (path === "/runs/run-id") return { status: paused ? "awaiting_approval" : "completed" };
+      if (path === "/runs/run-id/transcript")
+        return {
+          items: [
+            { role: "assistant", run_id: "run-id", content: completed },
+            { role: "assistant", run_id: "another", content: "ignore" },
+          ],
+        };
+      throw new Error(path);
+    });
+    try {
+      render(<AppReview {...props} />, { wrapper: wrapper() });
+      await act(() => vi.advanceTimersByTimeAsync(20));
+      await act(() => vi.advanceTimersByTimeAsync(20));
+      expect(screen.getByRole("link", { name: "Waiting for approval" })).toHaveAttribute(
+        "href",
+        "/chat?id=chat-id",
+      );
+      paused = false;
+      await act(() => vi.advanceTimersByTimeAsync(2600));
+      expect(screen.getByText("navy")).toBeVisible();
+    } finally {
+      act(() => useAuthStore.setState({ user: original }));
+    }
+  });
+
+  it("compares adjacent saved revisions and collapses the selected change", async () => {
+    const row = { author: "Alex", created_at: "2026-01-02T03:04:05Z", published: false };
+    vi.spyOn(apiClient, "get").mockImplementation(async (path) => {
+      if (path.endsWith("/revisions"))
+        return [
+          { ...row, revision: 2 },
+          { ...row, author: "", published: true, revision: 1 },
+        ];
+      if (path.endsWith("/2")) return { content: "Red violet" };
+      return { content: "Red blue" };
+    });
+    render(<AppHistory id={id} revision={2} />, { wrapper: wrapper() });
+    const second = await screen.findByText("#2");
+    fireEvent.click(second);
+    expect(await screen.findByText("violet")).toBeVisible();
+    expect(screen.getByText("blue")).toBeVisible();
+    fireEvent.click(second);
+    expect(screen.queryByText("violet")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("#1"));
+    expect(await screen.findByText("Red blue")).toBeVisible();
+  });
+
   it("posts a proposal and selected mention only to the version shown", async () => {
     const get = vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
@@ -251,6 +361,23 @@ describe("Coediting", () => {
     });
     expect(result.current.dirty).toBe(false);
   });
+  it("guards in-app navigation during the debounce and allows an explicit discard", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(apiClient, "post").mockResolvedValue(poll);
+    const { result } = renderHook(() => useAppWorkspace(id, vi.fn()), { wrapper: wrapper() });
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    act(() => result.current.setText("Unsaved"));
+    const leave = vi.fn();
+    act(() => useUnsavedChangesStore.getState().leave(leave));
+    expect(leave).not.toHaveBeenCalled();
+    await act(() => useUnsavedChangesStore.getState().answer("stay"));
+    expect(result.current.text).toBe("Unsaved");
+    act(() => useUnsavedChangesStore.getState().leave(leave));
+    await act(() => useUnsavedChangesStore.getState().answer("discard"));
+    expect(leave).toHaveBeenCalledOnce();
+    expect(result.current.dirty).toBe(false);
+  });
+
   it("keeps conflicting work for a copy, then discards data on access loss", async () => {
     vi.useFakeTimers();
     const post = vi

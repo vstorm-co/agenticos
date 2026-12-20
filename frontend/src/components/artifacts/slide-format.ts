@@ -72,8 +72,11 @@ export function resolveSlides(deck: SlideDeck, lookup: (text: string) => string)
   };
 }
 
-export function resolveDeck(input: string, lookup: (text: string) => string): string {
-  const deck = parseDeck(input);
+export function resolveDeck(
+  input: string,
+  lookup: (text: string) => string,
+  deck = parseDeck(input),
+): string {
   return deck ? serializeDeck(resolveSlides(deck, lookup)) : input;
 }
 

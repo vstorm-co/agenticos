@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import Auth, DBSession, require
+from app.api.deps import Auth, DBSession, limit_record_comment, require
 from app.core.permissions import Perm
 from app.schemas.artifact import ArtifactDetail
 from app.schemas.artifact_workspace import (
@@ -83,7 +83,12 @@ async def comments(
     return await ArtifactDiscussion(db).list_comments(ctx, artifact_id, version_id)
 
 
-@router.post("/{artifact_id}/comments", response_model=CommentPosted, status_code=201)
+@router.post(
+    "/{artifact_id}/comments",
+    response_model=CommentPosted,
+    dependencies=[Depends(limit_record_comment)],
+    status_code=201,
+)
 async def post_comment(ctx: Auth, db: DBSession, artifact_id: UUID, data: CommentCreate) -> Any:
     """Add a thread or reply, optionally requesting a private suggestion from an agent."""
     return await ArtifactDiscussion(db).post(ctx, artifact_id, data)

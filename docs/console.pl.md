@@ -1,5 +1,5 @@
 ---
-source_sha: "241ee78466ac"
+source_sha: "77731c00b1b1"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1039,9 +1039,10 @@ kartę, sortowanie tabeli i zakładkę **Kod** lub **Podgląd** dla każdej
 wiadomości. Każde konto i organizacja mają własne ustawienia. Wyczyszczenie
 danych witryny je usuwa. Agent pozna Twój wybór, gdy mu o nim napiszesz.
 
-Jeśli masz prawo edycji w Apps, wybierz **Zapisz w Apps**. Powstanie prywatny
+Jeśli masz prawo tworzenia aplikacji, wybierz **Zapisz w Apps**. Powstanie prywatny
 szkic w Markdown z bieżącymi wartościami lub wybraną ofertą. Aby go edytować,
-wybierz **Otwórz szkic**. Inni zobaczą go dopiero po udostępnieniu.
+wybierz **Otwórz szkic**. Do prywatnych szkiców mają też dostęp właściciele
+i administratorzy organizacji. Zobacz [Apps](artifacts.pl.md).
 
 W głównym czacie tekstowym agenci otrzymują te wskazówki przy każdej
 wiadomości. Dotyczy to też wcześniej opublikowanych agentów. Agent może

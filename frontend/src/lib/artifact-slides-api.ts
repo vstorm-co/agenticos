@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { apiClient } from "@/lib/api-client";
+import { downloadOfficeFile } from "@/lib/artifact-documents-api";
 import { importedSlides, type SlideDeck } from "@/types/artifact-slides";
 
 const template = z.object({
@@ -17,7 +18,6 @@ export async function importPowerPoint(file: File) {
   return importedSlides.parse(await apiClient.upload<unknown>("/apps/slides/import", file));
 }
 
-export async function exportPowerPoint(deck: SlideDeck): Promise<Blob> {
-  const response = await apiClient.raw("/apps/slides/export", { method: "POST", body: deck });
-  return response.blob();
+export async function exportPowerPoint(deck: SlideDeck): Promise<void> {
+  return downloadOfficeFile("/apps/slides/export", deck, "presentation.pptx");
 }

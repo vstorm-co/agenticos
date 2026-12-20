@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui";
 import { apiClient } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
-import type { SlideDeck, SlideItem } from "@/types/artifact-slides";
+import { parseValue, type SlideDeck, type SlideItem } from "@/types/artifact-slides";
 
 import { SlideEditor } from "./slide-editor";
 import { transformBox } from "./slide-canvas";
@@ -93,8 +93,12 @@ describe("Slide format", () => {
     expect(screen.getByRole("alert")).toBeVisible();
   });
   it("resolves linked table data on a copy, with image descriptions and chart points", () => {
-    const page = makeSlide("{{table:q}} {{table:q}}");
-    const lookup = (text: string) => text.replaceAll("{{table:q}}", "12");
+    const id = "088bf7cf-d173-49f7-81c4-5c29840ea856";
+    const token = "{{table:" + id + ":" + id + ":" + id + "}}";
+    expect(parseValue("{{table:bad}}")).toBeNull();
+    expect(parseValue(token)).toEqual(token);
+    const page = makeSlide(token + " " + token);
+    const lookup = (text: string) => text.replaceAll(token, "12");
     const chart: SlideItem = {
       kind: "chart",
       x: 0,
@@ -104,7 +108,7 @@ describe("Slide format", () => {
       color: "#772211",
       id: "chart",
       points: [
-        { label: "{{table:q}}", value: "{{table:q}}" },
+        { label: token, value: token },
         { label: "B", value: 2 },
       ],
     };
@@ -116,7 +120,7 @@ describe("Slide format", () => {
       h: 30,
       id: "i",
       src: "data:image/png;base64,QQ==",
-      alt: "Logo {{table:q}}",
+      alt: "Logo " + token,
     };
     page.items.push(chart, photo);
     const html = serializeDeck({ slides: [page] });

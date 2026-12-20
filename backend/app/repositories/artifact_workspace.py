@@ -17,6 +17,30 @@ MAX_REVISIONS = 50
 HISTORY_BYTES = 16 * 1024 * 1024
 
 
+async def head_number(db: AsyncSession, app: Artifact, base_id: UUID | None) -> int:
+    """The effective revision for polling, without loading the draft body."""
+    from sqlalchemy import case
+
+    stmt = (
+        select(
+            case(
+                (
+                    ArtifactRevision.base_version_id.is_not_distinct_from(base_id),
+                    ArtifactRevision.revision,
+                ),
+                else_=0,
+            )
+        )
+        .where(
+            ArtifactRevision.organization_id == app.organization_id,
+            ArtifactRevision.artifact_id == app.id,
+        )
+        .order_by(ArtifactRevision.revision.desc())
+        .limit(1)
+    )
+    return await db.scalar(stmt) or 0
+
+
 async def revision(
     db: AsyncSession, app: Artifact, number: int | None = None
 ) -> ArtifactRevision | None:
@@ -69,7 +93,7 @@ async def append(db: AsyncSession, item: ArtifactRevision) -> None:
 
 
 async def heartbeat(
-    db: AsyncSession, app: Artifact, user_id: UUID, position: int | None
+    db: AsyncSession, app: Artifact, user_id: UUID, position: int | None, *, show_members: bool
 ) -> list[Collaborator]:
     now = datetime.now(UTC)
     scope = (
@@ -103,7 +127,12 @@ async def heartbeat(
         .limit(50)
     )
     return [
-        Collaborator(id=u, name=name or email, avatar_url=url, position=pos)
+        Collaborator(
+            id=u,
+            name=(name or email) if show_members else "",
+            avatar_url=url if show_members else None,
+            position=pos,
+        )
         for u, name, email, url, pos in rows
     ]
 
@@ -121,17 +150,31 @@ async def comment(db: AsyncSession, app: Artifact, comment_id: UUID) -> Artifact
 
 
 async def thread(db: AsyncSession, app: Artifact, version_id: UUID | None) -> list[ArtifactComment]:
-    rows = await db.scalars(
-        select(ArtifactComment)
-        .where(
-            ArtifactComment.organization_id == app.organization_id,
-            ArtifactComment.artifact_id == app.id,
-            ArtifactComment.version_id == version_id,
-        )
-        .order_by(ArtifactComment.created_at.desc(), ArtifactComment.id.desc())
-        .limit(500)
+    scope = (
+        ArtifactComment.organization_id == app.organization_id,
+        ArtifactComment.artifact_id == app.id,
+        ArtifactComment.version_id == version_id,
     )
-    return list(reversed(list(rows)))
+    rows = list(
+        await db.scalars(
+            select(ArtifactComment)
+            .where(*scope)
+            .order_by(ArtifactComment.created_at.desc(), ArtifactComment.id.desc())
+            .limit(500)
+        )
+    )
+    # A busy thread can push its root outside the window. Keep the same tenant and version.
+    missing = {row.parent_id for row in rows if row.parent_id} - {row.id for row in rows}
+    if missing:
+        rows.extend(
+            await db.scalars(
+                select(ArtifactComment)
+                .where(*scope, ArtifactComment.id.in_(missing), ArtifactComment.parent_id.is_(None))
+                .order_by(ArtifactComment.created_at.desc(), ArtifactComment.id.desc())
+            )
+        )
+    rows.reverse()
+    return rows
 
 
 async def add_comment(db: AsyncSession, item: ArtifactComment) -> None:

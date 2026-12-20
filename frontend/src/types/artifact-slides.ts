@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tableReferenceSource } from "@/lib/app-table-reference";
 
 export const WIDTH = 960;
 export const HEIGHT = 540;
@@ -17,7 +18,7 @@ const box = {
 };
 const chartValue = z.union([
   z.number().min(-1e12).max(1e12),
-  z.string().regex(/^\{\{table:[^{}]{1,256}\}\}$/),
+  z.string().regex(new RegExp("^" + tableReferenceSource + "$")),
 ]);
 const point = z.strictObject({
   label: z

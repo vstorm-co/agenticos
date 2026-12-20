@@ -689,6 +689,21 @@ export const qk = {
     recent: (limit: number) => ["visuals", "recent", limit] as const,
   },
   artifacts: {
+    discussion: (id: string, org: string | null, generation: number, version: string | null) =>
+      ["artifacts", id, "discussion", org, generation, version] as const,
+    resumedProposal: (id: string, org: string | null, generation: number, runId: string | null) =>
+      ["artifacts", "resumed-proposal", org, generation, id, runId] as const,
+    proposals: (id: string, org: string | null, generation: number) =>
+      ["artifacts", "proposals", org, generation, id] as const,
+    history: (id: string, org: string | null, generation: number, revision: number) =>
+      ["artifacts", id, "history", org, generation, revision] as const,
+    changes: (
+      id: string,
+      org: string | null,
+      generation: number,
+      open: number | null,
+      previous?: number,
+    ) => ["artifacts", id, "changes", org, generation, open, previous] as const,
     explore: (scope: string | null) => ["artifacts", "explore", scope] as const,
     all: () => ["artifacts"] as const,
     list: (query: {
@@ -1249,6 +1264,12 @@ export const qk = {
     notice: () => ["branding", "notice"] as const,
   },
   tables: {
+    linkedRecord: (org: string | null, generation: number, table?: string, record?: string) =>
+      ["tables", "app-record", org, generation, table, record] as const,
+    linkedName: (org: string | null, generation: number, table?: string) =>
+      ["tables", "app-name", org, generation, table] as const,
+    linkOptions: (org: string | null, generation: number, table: string, search: string) =>
+      ["tables", "app-link", org, generation, table, search] as const,
     assignees: (id: string) => ["tables", id, "assignees"] as const,
     all: () => ["tables"] as const,
     pages: (search: string) => ["tables", "pages", search] as const,

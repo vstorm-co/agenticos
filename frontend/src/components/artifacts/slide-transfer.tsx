@@ -43,13 +43,16 @@ export function SlideTransfer({
   const canConvert = can(Perm.artifactsView);
   const input = useRef<HTMLInputElement>(null);
   const incoming = useMutation({
+    networkMode: "always",
+    gcTime: 0,
     mutationFn: importPowerPoint,
     onError: () => toast.error(t("importFailed")),
     retry: false,
   });
   const outgoing = useMutation({
     mutationFn: exportPowerPoint,
-    onSuccess: (blob) => saveBlob(blob, "presentation.pptx"),
+    networkMode: "always",
+    gcTime: 0,
     onError: () => toast.error(t("exportFailed")),
     retry: false,
   });

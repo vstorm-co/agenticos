@@ -88,7 +88,7 @@ export function ArtifactViewer({
   const viewerOrg = useOrgStore((s) => s.activeOrgId);
   const viewerSession = useAuthStore((s) => s.sessionGeneration);
   const [draftLink] = useUrlState("draft");
-  const [editing, setEditing] = useState(draftLink === "1");
+  const [editing, setEditing] = useState<boolean | null>(draftLink === "1" ? true : null);
   const [commentLink] = useUrlState("comment");
   const [review, setReview] = useState(!!commentLink);
   const [quote, setQuote] = useState("");
@@ -260,6 +260,16 @@ export function ArtifactViewer({
         {deleteDialog}
       </div>
     );
+  }
+
+  // A refetch after another editor's first publication must not unmount our dirty draft.
+  if (
+    editing === null &&
+    !artifact.current_version &&
+    artifact.can_edit &&
+    artifact.discussion === "edit"
+  ) {
+    setEditing(true);
   }
 
   // Nothing of the page is the caller's to open yet: every version reads data its

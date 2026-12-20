@@ -23,6 +23,7 @@ from app.schemas.artifact_workspace import (
     WorkspaceRead,
 )
 from app.services.artifact import ArtifactService, version_source_text
+from app.services.authz import PrincipalService
 
 
 def editor_id(ctx: AuthContext) -> UUID:
@@ -140,20 +141,21 @@ class ArtifactWorkspace:
     async def current(
         self, app: Artifact, latest: ArtifactVersion | None, known: RevisionRef | None = None
     ) -> DraftRead | None:
-        row = await repo.revision(self.db, app)
         latest_id = latest.id if latest else None
-        if row and (not row.published or row.base_version_id == latest_id):
-            if (
-                known
-                and known.revision == row.revision
-                and known.base_version_id == row.base_version_id == latest_id
-            ):
-                return None
+        if (
+            known
+            and known.base_version_id == latest_id
+            and (latest_id or known.revision)
+            and known.revision == await repo.head_number(self.db, app, latest_id)
+        ):
+            return None
+        row = await repo.revision(self.db, app)
+        # A restore or an agent publication starts a new base. Keep the prior editor's
+        # work in history, and reject writes based on that revision in save_locked.
+        if row and row.base_version_id == latest_id:
             return _snapshot(row, latest_id)
         if not latest:
             raise NotFoundError(message="No App content", details={})
-        if known and known.revision == 0 and known.base_version_id == latest.id:
-            return None
         return DraftRead(
             revision=0,
             base_version_id=latest.id,
@@ -166,7 +168,13 @@ class ArtifactWorkspace:
         app = await self.editable(ctx, artifact_id)
         latest = await artifact_repo.latest_version(self.db, app.id)
         draft = await self.current(app, latest, data.known)
-        editors = await repo.heartbeat(self.db, app, editor_id(ctx), data.position)
+        editors = await repo.heartbeat(
+            self.db,
+            app,
+            editor_id(ctx),
+            data.position,
+            show_members=PrincipalService.holds(ctx, Perm.MEMBERS_VIEW),
+        )
         return WorkspaceRead(draft=draft, editors=editors)
 
     async def save(self, ctx: AuthContext, artifact_id: UUID, data: DraftWrite) -> DraftRead:
@@ -247,14 +255,18 @@ class ArtifactWorkspace:
         await self.db.flush()
         return await self.apps.detail(ctx, app)
 
+    async def author_names(self, ctx: AuthContext, authors: set[UUID]) -> dict[UUID, str]:
+        # The member directory falls back to email for accounts without a display name.
+        if not PrincipalService.holds(ctx, Perm.MEMBERS_VIEW):
+            return {}
+        return await member_repo.get_names_for_users(
+            self.db, organization_id=ctx.organization_id, user_ids=list(authors)
+        )
+
     async def history(self, ctx: AuthContext, artifact_id: UUID) -> list[ChangeRead]:
         app = await self.editable(ctx, artifact_id)
         rows = await repo.history(self.db, app)
-        names = await member_repo.get_names_for_users(
-            self.db,
-            organization_id=ctx.organization_id,
-            user_ids=list({row.author_id for row in rows if row.author_id}),
-        )
+        names = await self.author_names(ctx, {row.author_id for row in rows if row.author_id})
         return [
             ChangeRead(
                 revision=r.revision,

@@ -1,5 +1,5 @@
 ---
-source_sha: "241ee78466ac"
+source_sha: "77731c00b1b1"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1104,10 +1104,11 @@ Tab **Code** oder **Vorschau**. Die Einstellungen gelten getrennt für jedes
 Konto und jede Organisation. Wenn du die Websitedaten löschst, gehen sie
 verloren. Der Agent erfährt deine Wahl erst, wenn du sie ihm mitteilst.
 
-Mit dem Recht zum Bearbeiten von Apps kannst du über **In Apps speichern**
+Mit dem Recht zum Erstellen von Apps kannst du über **In Apps speichern**
 einen privaten Markdown-Entwurf mit den aktuellen Werten oder dem gewählten
 Angebot erstellen. Wähle **Entwurf öffnen**, um ihn zu bearbeiten.
-Andere sehen ihn erst, wenn du ihn freigibst.
+Auch Inhaber und Administratoren der Organisation können private Entwürfe
+öffnen. Siehe [Apps](artifacts.de.md).
 
 Im Textchat der Hauptansicht erhalten auch bereits veröffentlichte Agenten
 diese Hinweise bei jeder Nachricht. Der Agent kann genaue Werte in einer

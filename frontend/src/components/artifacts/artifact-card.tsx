@@ -74,12 +74,49 @@ export function ArtifactCard({
   const version = artifact.current_version?.number ?? 0;
   const archived = artifact.archived_at !== null;
   const access = useAudienceAccess(artifact.visibility, groups);
+  const menu = actions && (
+    <DropdownMenu>
+      <IconTooltip label={ta("moreActionsFor", { name: artifact.title })}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={ta("moreActionsFor", { name: artifact.title })}
+            className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </button>
+        </DropdownMenuTrigger>
+      </IconTooltip>
+      <DropdownMenuContent align="end">
+        {archived ? (
+          <DropdownMenuItem onSelect={actions.onRestore}>
+            <ArchiveRestore className="h-4 w-4" />
+            {t("unarchive")}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem onSelect={actions.onArchive}>
+            <Archive className="h-4 w-4" />
+            {t("archive")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="text-destructive focus:text-destructive"
+          onSelect={actions.onDelete}
+        >
+          <Trash2 className="h-4 w-4" />
+          {ta("deletePermanently")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   if (usePhoneLayout()) {
     return (
       <PhoneResourceRow
         name={artifact.title}
         href={ROUTES.ARTIFACT_DETAIL(artifact.id)}
         busy={busy}
+        actions={menu}
         label={tc("openNamed", { name: artifact.title })}
         avatar={
           <StatusRing
@@ -162,50 +199,17 @@ export function ArtifactCard({
         </span>
         <div className="mt-2 flex items-center justify-between gap-2 pt-1">
           <span className="text-muted-foreground min-w-0 truncate text-xs">
-            {t("publishedVersion", {
-              version,
-              when: format.dateTime(new Date(artifact.published_at), {
-                dateStyle: "medium",
-                timeStyle: "short",
-              }),
-            })}
+            {version
+              ? t("publishedVersion", {
+                  version,
+                  when: format.dateTime(new Date(artifact.published_at), {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  }),
+                })
+              : edit("draft")}
           </span>
-          {actions && (
-            <DropdownMenu>
-              <IconTooltip label={ta("moreActionsFor", { name: artifact.title })}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={ta("moreActionsFor", { name: artifact.title })}
-                    className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring pointer-events-auto -my-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2"
-                  >
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-                </DropdownMenuTrigger>
-              </IconTooltip>
-              <DropdownMenuContent align="end">
-                {archived ? (
-                  <DropdownMenuItem onSelect={actions.onRestore}>
-                    <ArchiveRestore className="h-4 w-4" />
-                    {t("unarchive")}
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onSelect={actions.onArchive}>
-                    <Archive className="h-4 w-4" />
-                    {t("archive")}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={actions.onDelete}
-                >
-                  <Trash2 className="h-4 w-4" />
-                  {ta("deletePermanently")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {menu}
         </div>
       </div>
     </ResourceCard>

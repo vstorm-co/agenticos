@@ -36,6 +36,7 @@ import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAppWorkspace } from "@/hooks/use-app-workspace";
 import { useConsoleRouter } from "@/hooks/use-console-router";
+import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Perm } from "@/types/permissions";
 import { useCreateAppDraft } from "@/hooks/use-create-app-draft";
@@ -45,7 +46,7 @@ import type { ArtifactDetail } from "@/types/artifact";
 import { AppHistory } from "./app-history";
 import { AppReview } from "./app-review";
 import { LinkData, ValueList, useAppValues } from "./app-values";
-import { isDeck } from "./slide-format";
+import { parseDeck } from "./slide-format";
 
 const DocumentEditor = dynamic(() => import("./document-editor").then((m) => m.DocumentEditor), {
   ssr: false,
@@ -116,7 +117,7 @@ export function AppWorkspace({
     retry,
   } = useAppWorkspace(app.id, onPublished);
   const markdown = draft?.media_type === "text/markdown";
-  const slides = useMemo(() => !markdown && isDeck(text), [text, markdown]);
+  const slides = useMemo(() => (markdown ? null : parseDeck(text)), [text, markdown]);
   const data = useAppValues(slides || markdown ? text : "", slides);
   const linked = !!data.links.length;
   const invalid = !!(failure || draft?.outdated);
@@ -152,10 +153,8 @@ export function AppWorkspace({
     value: text,
     onChange: setText,
     onSelectText: (selection: string) => {
-      if (selection) {
-        setQuote(selection);
-        setPrivateReview(true);
-      }
+      setQuote(selection);
+      if (selection) setPrivateReview(true);
     },
     resolveText: linked ? data.resolve : undefined,
   };
@@ -168,8 +167,8 @@ export function AppWorkspace({
         <IconButton
           className="max-md:size-11 max-md:rounded-full"
           aria-label={t("back")}
-          onClick={leave}
-          disabled={(working || dirty) && !invalid}
+          onClick={() => useUnsavedChangesStore.getState().leave(leave)}
+          disabled={working}
         >
           <ArrowLeft />
         </IconButton>
@@ -338,13 +337,14 @@ export function AppWorkspace({
               <DocumentEditor
                 {...props}
                 editors={editors}
+                exportSource={linked ? data.rendered : text}
                 insertField={insertField}
                 onCursor={(position) => {
                   cursorRef.current = position;
                 }}
               />
             ) : slides ? (
-              <SlideEditor {...props} />
+              <SlideEditor {...props} parsed={slides} />
             ) : (
               <HtmlEditor {...props} />
             )}
@@ -410,7 +410,7 @@ export function AppWorkspace({
             {panel === "link" && (
               <LinkData
                 current={data}
-                slide={slides}
+                slide={!!slides}
                 insert={insert}
                 freeze={() => {
                   if (data.rendered !== null) {

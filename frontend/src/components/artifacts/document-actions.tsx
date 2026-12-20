@@ -19,12 +19,10 @@ import { Perm } from "@/types/permissions";
 
 export function DocumentActions({
   content,
-  resolveText,
   insert,
   embed,
 }: {
-  content: string;
-  resolveText?: (text: string) => string;
+  content: string | null;
   insert: (value: string) => void;
   embed: (visual: VisualPreview) => void;
 }) {
@@ -108,8 +106,10 @@ export function DocumentActions({
                 {t("importDocx")}
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={!content.trim()}
-                onSelect={() => download.mutate(resolveText?.(content) ?? content)}
+                disabled={!content?.trim()}
+                onSelect={() => {
+                  if (content) download.mutate(content);
+                }}
               >
                 <FileDown aria-hidden />
                 {t("exportDocx")}

@@ -10,11 +10,13 @@ import { z } from "zod";
 import { Button, Input, Label, Spinner } from "@/components/ui";
 import { useAllTables, useTable } from "@/hooks/use-tables";
 import { getRecord, getTable, queryRecords } from "@/lib/tables-api";
+import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
+import { tableReferenceSource } from "@/lib/app-table-reference";
+import type { SlideDeck } from "@/types/artifact-slides";
 import { resolveDeck } from "./slide-format";
 
-const uuid = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
-const pattern = new RegExp("\\{\\{table:(" + uuid + "):(" + uuid + "):(" + uuid + ")\\}\\}", "g");
+const pattern = new RegExp(tableReferenceSource, "g");
 const maxLinks = 20;
 const markdown = new MarkdownIt("commonmark", { html: false }).enable("table");
 
@@ -49,14 +51,18 @@ function plainReferences(text: string) {
 
 export function compileValues(
   source: string,
-  deck: boolean,
+  deck: boolean | SlideDeck,
   values: Map<string, string>,
 ): string | null {
   if (!values.size) return source;
   if (!deck && !plainReferences(source)) return null;
   try {
     const output = deck
-      ? resolveDeck(source, (text) => text.replace(pattern, (key) => values.get(key) ?? key))
+      ? resolveDeck(
+          source,
+          (text) => text.replace(pattern, (key) => values.get(key) ?? key),
+          deck === true ? undefined : deck,
+        )
       : source.replace(pattern, (key) => {
           const value = values.get(key);
           // Markdown entities make punctuation from a cell inert, even at a block boundary.
@@ -69,14 +75,14 @@ export function compileValues(
   }
 }
 
-export function useAppValues(text: string, deck: boolean) {
+export function useAppValues(text: string, deck: SlideDeck | null) {
   const org = useOrgStore((s) => s.activeOrgId);
   const generation = useAuthStore((s) => s.sessionGeneration);
   const links = useMemo(() => readLinks(text), [text]);
   const rows = [...new Map(links.map((link) => [link.table + ":" + link.record, link])).values()];
   const results = useQueries({
     queries: rows.map((ref) => ({
-      queryKey: ["app-table", org, generation, ref.table, ref.record],
+      queryKey: qk.tables.linkedRecord(org, generation, ref.table, ref.record),
       queryFn: () => getRecord(ref.table, ref.record),
       gcTime: 0,
       retry: false,
@@ -94,7 +100,7 @@ export function useAppValues(text: string, deck: boolean) {
       values.set(ref.token, String(v));
   }
   const ready = !!links.length && links.length === values.size;
-  const rendered = ready ? compileValues(text, deck, values) : null;
+  const rendered = ready ? compileValues(text, deck ?? false, values) : null;
   return {
     links,
     values,
@@ -110,14 +116,14 @@ function ValueLabel({ token }: { token: string }) {
   const generation = useAuthStore((s) => s.sessionGeneration);
   const t = useTranslations("appWorkspace");
   const table = useQuery({
-    queryKey: ["app-table-name", org, generation, ref?.table],
+    queryKey: qk.tables.linkedName(org, generation, ref?.table),
     queryFn: () => getTable(ref?.table ?? ""),
     enabled: !!ref,
     gcTime: 0,
     retry: false,
   });
   const record = useQuery({
-    queryKey: ["app-table", org, generation, ref?.table, ref?.record],
+    queryKey: qk.tables.linkedRecord(org, generation, ref?.table, ref?.record),
     queryFn: () => getRecord(ref?.table ?? "", ref?.record ?? ""),
     enabled: !!ref,
     gcTime: 0,
@@ -170,7 +176,7 @@ export function LinkData({
   const catalog = useAllTables();
   const selected = useTable(tableId || null);
   const records = useQuery({
-    queryKey: ["app-link", org, generation, tableId, search],
+    queryKey: qk.tables.linkOptions(org, generation, tableId, search),
     queryFn: () => queryRecords(tableId, { limit: 50, search: search.trim() || null }),
     enabled: !!tableId,
     gcTime: 0,

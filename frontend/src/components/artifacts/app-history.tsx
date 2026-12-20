@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Spinner } from "@/components/ui";
 import type { Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
 
 interface Change {
@@ -33,14 +34,14 @@ export function AppHistory({ id, revision }: { id: string; revision: number }) {
   const path = "/apps/" + id + "/revisions";
   const [open, setOpen] = useState<number | null>(null);
   const list = useQuery({
-    queryKey: ["app-history", org, generation, id, revision],
+    queryKey: qk.artifacts.history(id, org, generation, revision),
     queryFn: () => apiClient.get<Change[]>(path, { organizationId: org }),
     gcTime: 0,
     retry: false,
   });
   const previous = list.data?.find((row) => row.revision === (open ?? 0) - 1);
   const result = useQuery({
-    queryKey: ["app-changes", org, generation, id, open, previous?.revision],
+    queryKey: qk.artifacts.changes(id, org, generation, open, previous?.revision),
     enabled: open !== null,
     queryFn: async () => {
       const read = (index: number) =>

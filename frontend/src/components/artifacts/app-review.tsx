@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AtSign, Bot, Check, ChevronDown, CornerDownRight, MessageSquare, X } from "lucide-react";
+import Link from "next/link";
+import type { AgentRun, RunTranscript } from "@/types/runs";
+import { ROUTES } from "@/lib/constants";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -13,9 +16,10 @@ import { useAgents } from "@/hooks/use-agents";
 import { useMembers } from "@/hooks/use-members";
 import { revisionOf, type Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
-import { getErrorMessage, SessionChangedError } from "@/lib/api-error";
+import { ApiError, getErrorMessage, SessionChangedError } from "@/lib/api-error";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { getRunRequest } from "@/lib/tables-api";
+import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
 
 interface Comment {
@@ -114,7 +118,7 @@ function AgentChanges({
   const org = useOrgStore((s) => s.activeOrgId);
   const generation = useAuthStore((s) => s.sessionGeneration);
   const query = useQuery({
-    queryKey: ["app-proposals", org, generation, requestId],
+    queryKey: qk.artifacts.proposals(requestId, org, generation),
     queryFn: () => getRunRequest(requestId),
     gcTime: 0,
     retry: false,
@@ -123,23 +127,70 @@ function AgentChanges({
         ? false
         : 1800,
   });
+  const agents = useTranslations("agents");
   const run = query.data;
+  const result = run?.result;
+  // The job finishes when a tool pauses. Only the live run can report a later decision.
+  const resumeId =
+    result && ["awaiting_approval", "awaiting_answer"].includes(result.status)
+      ? result.run_id
+      : null;
+  const resumed = useQuery({
+    queryKey: qk.artifacts.resumedProposal(requestId, org, generation, resumeId),
+    enabled: !!resumeId,
+    retry: false,
+    gcTime: 0,
+    queryFn: async () => {
+      const path = "/runs/" + encodeURIComponent(resumeId ?? "");
+      const options = { organizationId: org };
+      const current = await apiClient.get<AgentRun>(path, options);
+      if (current.status !== "completed") return { status: current.status, output: "" };
+      if (
+        generation !== useAuthStore.getState().sessionGeneration ||
+        org !== useOrgStore.getState().activeOrgId
+      )
+        throw new SessionChangedError();
+      const transcript = await apiClient.get<RunTranscript>(path + "/transcript", options);
+      const answer = transcript.items.findLast(
+        (item) => item.role === "assistant" && item.run_id === resumeId && item.content.trim(),
+      );
+      return { status: current.status, output: answer?.content ?? "" };
+    },
+    refetchInterval: ({ state }) =>
+      state.status !== "error" &&
+      state.data &&
+      ["running", "awaiting_approval", "awaiting_answer"].includes(state.data.status)
+        ? 2500
+        : false,
+  });
+  const latest = resumeId ? (resumed.data ?? result) : result;
   if (query.isError)
     return (
       <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
         {t("retry")}
       </Button>
     );
-  if (!run || run.status === "queued" || run.status === "running")
+  if (!run || run.status === "queued" || run.status === "running" || latest?.status === "running")
     return (
       <div className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
         <Spinner />
         {t("agentWorking")}
       </div>
     );
+  if (latest?.status === "awaiting_approval" || latest?.status === "awaiting_answer")
+    return (
+      <Link
+        className="text-sm underline"
+        href={ROUTES.CHAT + "?id=" + encodeURIComponent(run.conversation_id)}
+      >
+        {agents(
+          latest.status === "awaiting_approval" ? "runAwaitingApproval" : "runAwaitingAnswer",
+        )}
+      </Link>
+    );
   const edits =
-    run.status === "completed" && run.result?.status === "completed"
-      ? parseSuggestions(run.result.output, note.quote)
+    run.status === "completed" && latest?.status === "completed"
+      ? parseSuggestions(latest.output, note.quote)
       : [];
   if (!edits.length)
     return (
@@ -389,7 +440,7 @@ export function AppReview({
   const [form, setForm] = useState(0);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const query = useQuery({
-    queryKey: ["app-review", org, generation, id, version],
+    queryKey: qk.artifacts.discussion(id, org, generation, version),
     queryFn: () =>
       apiClient.get<Discussion>(
         path + (version ? "?version_id=" + encodeURIComponent(version) : ""),
@@ -448,12 +499,16 @@ export function AppReview({
     onSuccess: changed,
     onError: (error) => toast.error(getErrorMessage(error, errors)),
   });
-  const discussion = query.isError ? undefined : query.data;
+  // Keep the composer mounted through a transient poll failure. Access loss clears it.
+  const refused =
+    query.error instanceof SessionChangedError ||
+    (query.error instanceof ApiError && [401, 403, 404].includes(query.error.status));
+  const discussion = refused ? undefined : query.data;
   const visible = discussion && discussion.access !== "hidden";
   const editor = discussion?.access === "edit";
   const canPost = editor || discussion?.access === "comment";
   const comments = discussion?.comments ?? [];
-  const busy = save.isPending || !!disabled;
+  const busy = save.isPending || !!disabled || query.isError;
   const phone = usePhoneLayout();
   const focus = useRef<HTMLDivElement>(null);
   const target = comments.find((c) => c.id === threadId);
@@ -500,7 +555,7 @@ export function AppReview({
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 text-sm max-md:pt-1">
         {query.isLoading ? (
           <Spinner />
-        ) : !visible ? (
+        ) : !visible || query.isError ? (
           <p role="alert">{t("requestFailed")}</p>
         ) : comments.length === 0 ? (
           <p className="text-muted-foreground py-6 text-center">{t("noComments")}</p>
@@ -619,7 +674,7 @@ export function AppReview({
       </div>
       {canPost && (
         <WriteComment
-          key={form + ":" + (reply?.id ?? "")}
+          key={[org, generation, id, version, form, reply?.id].join(":")}
           reply={reply}
           cancelReply={() => setReply(null)}
           quote={quote}

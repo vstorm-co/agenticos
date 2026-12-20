@@ -4,6 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { apiClient } from "@/lib/api-client";
 import { ApiError, getErrorMessage, SessionChangedError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
@@ -152,16 +153,10 @@ export function useAppWorkspace(id: string, onPublished: () => void) {
     }, 650);
     return () => window.clearTimeout(timer);
   }, [text, dirty, working, failure]);
-  useEffect(() => {
-    if (!dirty && !working) return;
-    const leaving = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", leaving);
-    return () => {
-      window.removeEventListener("beforeunload", leaving);
-    };
-  }, [dirty, working]);
+  useUnsavedChanges("app-draft:" + id, {
+    dirty,
+    discard: () => setText(draft?.content ?? ""),
+  });
   async function publish(rendered?: string) {
     if (!draft || dirty || saving.current || failure || draft.outdated) return;
     saving.current = true;

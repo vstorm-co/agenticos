@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.routes.v1 import artifact_workspace as routes
 from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
 from app.core.permissions import AuthContext
-from app.db.models.artifact import Artifact, ArtifactVersion
+from app.db.models.artifact import Artifact, ArtifactMediaType, ArtifactVersion
 from app.db.models.artifact_workspace import ArtifactComment, ArtifactPresence, ArtifactRevision
 from app.db.models.notification import Notification, NotificationEventType
 from app.repositories import artifact_repo, member_repo
@@ -143,6 +143,14 @@ def test_suggestions_change_text_without_modifying_code() -> None:
     assert r"Say \"yes\" \u003c" in result
     with pytest.raises(BadRequestError):
         discussion.apply_suggestion(page, "player", "bad")
+    page.content = page.content.replace('"text"', '"label"')
+    for invalid in ("", "line\nbreak", "a" * 129, "💡" * 65):
+        with pytest.raises(BadRequestError, match="Invalid slide text"):
+            discussion.apply_suggestion(page, "Hello", invalid)
+    assert "💡" * 64 in discussion.apply_suggestion(page, "Hello", "💡" * 64)
+    page.content = page.content.replace("Hello", r"\u0041")
+    with pytest.raises(BadRequestError, match="Invalid slide text"):
+        discussion.apply_suggestion(page, "0041", "broken")
 
 
 def test_workspace_ddl_round_trip() -> None:
@@ -185,12 +193,27 @@ async def test_history_and_limits() -> None:
     await repo.append(db, row)
     assert "DELETE FROM artifact_revisions" in str(db.execute.call_args.args[0])
     await repo.append(db, row)
-    people = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0)
+    people = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0, show_members=True)
     assert people[0].name == "editor@example.com" and people[0].position == 6
-    db.scalars.side_effect = [[row], [note]]
+    db.execute.side_effect = [None, None, [(uuid4(), None, "private@example.com", "face", 5)]]
+    hidden = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0, show_members=False)
+    assert hidden[0].name == "" and hidden[0].avatar_url is None and hidden[0].position == 5
+    reader = AuthContext(
+        user_id=uuid4(), organization_id=page.organization_id, role="custom", role_perms=()
+    )
+    assert (
+        await workspace.ArtifactWorkspace(db).author_names(reader, {workspace.editor_id(ctx)}) == {}
+    )
+    reply = _comment(page)
+    reply.parent_id = note.id
+    db.scalars.side_effect = [[row], [note], [reply], [note]]
     assert await repo.history(db, page) == [row]
     assert await repo.thread(db, page, None) == [note]
-    db.scalar.side_effect = [row, row, note]
+    assert await repo.thread(db, page, None) == [note, reply]
+    db.scalar.side_effect = [1, None, row, row, note]
+    assert await repo.head_number(db, page, None) == 1
+    assert "content" not in str(db.scalar.call_args.args[0])
+    assert await repo.head_number(db, page, uuid4()) == 0
     assert await repo.revision(db, page) == await repo.revision(db, page, 1) == row
     assert await repo.comment(db, page, note.id) == note
     await repo.add_comment(db, note)
@@ -209,7 +232,9 @@ async def test_republish_rechecks_standalone_form_before_writing() -> None:
         patch.object(ArtifactService, "_publishing_spec", return_value=None) as current_spec,
         pytest.raises(AuthorizationError, match="agent is gone"),
     ):
-        await ArtifactService(db).publish_draft(ctx, page, latest, "text/markdown", "Draft")
+        await ArtifactService(db).publish_draft(
+            ctx, page, latest, ArtifactMediaType.MARKDOWN, "Draft"
+        )
     current_spec.assert_awaited_once_with(page)
 
 
@@ -230,6 +255,7 @@ async def test_save_poll_publish_and_template() -> None:
         patch.object(ArtifactService, "publish_draft", return_value=version) as publish,
         patch.object(repo, "append") as append,
         patch.object(repo, "heartbeat", return_value=[]),
+        patch.object(repo, "head_number", return_value=1) as head,
         patch.object(repo, "revision", return_value=row) as revision,
         patch.object(repo, "history", return_value=[row]),
         patch.object(member_repo, "get_names_for_users", return_value={ctx.user_id: "Alex"}),
@@ -277,6 +303,7 @@ async def test_save_poll_publish_and_template() -> None:
             await routes.save(ctx, db, page.id, save)
         revision.return_value = None
         assert (await routes.poll(ctx, db, page.id, PresenceInput())).draft.content == "Red blue"
+        head.return_value = 0
         old = RevisionRef(revision=0, base_version_id=version.id)
         assert (await routes.poll(ctx, db, page.id, PresenceInput(known=old))).draft is None
         assert (await routes.save(ctx, db, page.id, save)).revision == 1
@@ -285,6 +312,36 @@ async def test_save_poll_publish_and_template() -> None:
         latest.return_value = None
         with pytest.raises(NotFoundError):
             await routes.poll(ctx, db, page.id, PresenceInput())
+
+
+async def test_external_publish_keeps_old_revision_and_allows_editing_latest() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    editor = workspace.ArtifactWorkspace(MagicMock(spec=AsyncSession))
+    previous = _draft(page)
+    latest = ArtifactVersion(id=uuid4(), media_type="text/markdown")
+    with (
+        patch.object(artifact_repo, "latest_version", return_value=latest),
+        patch.object(repo, "revision", return_value=previous) as read,
+        patch.object(repo, "head_number", return_value=0),
+        patch.object(repo, "append") as append,
+        patch.object(workspace, "version_source_text", return_value="New publication"),
+    ):
+        known = RevisionRef(revision=0, base_version_id=latest.id)
+        assert await editor.current(page, latest, known) is None
+        read.assert_not_awaited()
+        fresh = await editor.current(page, latest)
+        assert fresh and fresh.content == "New publication" and not fresh.outdated
+        with pytest.raises(ConflictError):
+            await editor.save_locked(
+                ctx, page, DraftWrite(revision=1, base_version_id=None, content="Old")
+            )
+        append.assert_not_awaited()
+        saved = await editor.save_locked(
+            ctx, page, DraftWrite(revision=0, base_version_id=latest.id, content="New")
+        )
+        assert saved.revision == 2 and saved.base_version_id == latest.id
+        assert previous.content == "Red blue"
 
 
 async def test_concurrent_rebase_requires_same_publication_and_kept_base() -> None:

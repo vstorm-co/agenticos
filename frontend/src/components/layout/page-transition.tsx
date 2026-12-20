@@ -95,6 +95,8 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",
         (!OWN_BOTTOM_ROOM.test(pathname) || workflowRunPage) && PAGE_CLEARANCE,
+        /^\/dashboard\/?$/.test(stripLocale(pathname)) &&
+          "max-md:pb-[calc(var(--phone-dock-bottom)+var(--phone-dock-height)+1rem)]",
       )}
     >
       {children}
