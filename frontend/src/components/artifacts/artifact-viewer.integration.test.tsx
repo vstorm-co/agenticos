@@ -44,6 +44,36 @@ function render(view: ReactElement) {
   return renderView(view, { wrapper: Wrapper });
 }
 
+vi.mock("./app-workspace", () => ({
+  AppWorkspace: ({ onClose, onPublished }: { onClose: () => void; onPublished: () => void }) => (
+    <div>
+      <textarea aria-label="Working draft" />
+      <button onClick={onClose}>Close editor</button>
+      <button onClick={onPublished}>Publish draft</button>
+    </div>
+  ),
+}));
+vi.mock("./app-review", () => ({
+  AppReview: ({
+    quote,
+    close,
+    clearQuote,
+    edit,
+  }: {
+    quote: string;
+    close: () => void;
+    clearQuote: () => void;
+    edit?: () => void;
+  }) => (
+    <div>
+      <blockquote>{quote}</blockquote>
+      <button onClick={close}>Close discussion</button>
+      <button onClick={clearQuote}>Clear selection</button>
+      {edit && <button onClick={edit}>Edit selection</button>}
+    </div>
+  ),
+}));
+
 const useArtifactMock = vi.fn();
 const useArtifactViewMock = vi.fn();
 const useArtifactDataMock = vi.fn();
@@ -292,6 +322,50 @@ describe("ArtifactViewer", () => {
     orgs.mockReturnValue([{ id: "o1", name: "Acme" }]);
   });
 
+  it("keeps local edits through a first remote publication and closes the editor on access loss", async () => {
+    const app = detail({ can_edit: true, discussion: "edit" });
+    useArtifactMock.mockReturnValue(state({ ...app, current_version: null }));
+    const view = <ArtifactViewer artifactId="a1" initialVersionId={null} />;
+    const { rerender } = render(view);
+    const input = await screen.findByRole("textbox", { name: "Working draft" });
+    fireEvent.change(input, { target: { value: "still typing" } });
+    useArtifactMock.mockReturnValue(state(app));
+    rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.getByRole("textbox", { name: "Working draft" })).toHaveValue("still typing");
+    fireEvent.click(screen.getByText("Close editor"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit draft" }));
+    await screen.findByRole("textbox", { name: "Working draft" });
+    useArtifactMock.mockReturnValue(state(detail({ can_edit: false, discussion: "view" })));
+    rerender(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    expect(screen.queryByRole("textbox", { name: "Working draft" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit draft" })).toBeNull();
+  });
+
+  it("resets the selected quote when switching from a discussion back to a published page", async () => {
+    const hooks = state(detail({ can_edit: true, discussion: "edit" }));
+    useArtifactMock.mockReturnValue(hooks);
+    render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "Comments" }));
+    await screen.findByText("Close discussion");
+    const frame = screen.getByTitle("Weekly report");
+    if (!(frame instanceof HTMLIFrameElement)) throw new Error("Missing frame");
+    const selection = { type: "agenticos:quote", quote: "x".repeat(9000) };
+    fireEvent(window, new MessageEvent("message", { source: window, data: selection }));
+    expect(screen.queryByText("x".repeat(8000))).toBeNull();
+    fireEvent(
+      window,
+      new MessageEvent("message", { source: frame.contentWindow, data: selection }),
+    );
+    expect(screen.getByText("x".repeat(8000))).toBeVisible();
+    fireEvent.click(screen.getByText("Clear selection"));
+    expect(screen.queryByText("x".repeat(8000))).toBeNull();
+    fireEvent.click(screen.getByText("Close discussion"));
+    fireEvent.click(screen.getByRole("button", { name: "Comments" }));
+    fireEvent.click(await screen.findByText("Edit selection"));
+    fireEvent.click(await screen.findByText("Publish draft"));
+    expect(hooks.refetch).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Close discussion")).toBeNull();
+  });
   it("opens the page itself, with the console reduced to one strip", () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);

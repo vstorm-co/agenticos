@@ -2714,7 +2714,8 @@
         "rateLimitedBody": "一分钟内语音输入次数过多。",
         "keptBody": "你的 {duration} 录音会保留，直到你重试或丢弃。",
         "notSetUpTitle": "语音输入尚未设置。",
-        "notSetUpBody": "此 agent 的语音转文字 provider 已没有可用的密钥。"
+        "notSetUpBody": "此 agent 的语音转文字 provider 已没有可用的密钥。",
+        "speechDenied": "在 iOS 设置中允许此应用使用语音识别，然后重试听写。"
       },
       "pill": "语音输入",
       "listening": "正在聆听",
@@ -5728,6 +5729,10 @@
       "create-memory": {
         "title": "添加记忆",
         "body": "向你正在查看的库中添加事实、偏好或决定。"
+      },
+      "create-app": {
+        "title": "一起创建应用吗？",
+        "body": "新建私人草稿，编辑完成后再发布。"
       }
     },
     "steps": {
@@ -7192,6 +7197,18 @@
       "chat-choice": {
         "title": "保留选择",
         "body": "移动滑块或选择方案。将选择保存为 Apps 中的私人草稿。agent 不会收到你的选择。"
+      },
+      "flow-app-open": {
+        "title": "从私人草稿开始",
+        "body": "选择“新建应用”打开表单。"
+      },
+      "flow-app-format": {
+        "title": "选择格式和标题",
+        "body": "选择文档、幻灯片或 HTML。标题可以留空。"
+      },
+      "flow-app-submit": {
+        "title": "打开编辑器",
+        "body": "选择“新建应用”。在你分享之前，只有你能看到草稿。"
       }
     },
     "chooseLanguage": "语言",

@@ -2714,7 +2714,8 @@
         "rateLimitedBody": "一分鐘內語音輸入次數過多。",
         "keptBody": "你的 {duration} 錄音會保留，直到你重試或丟棄。",
         "notSetUpTitle": "語音輸入尚未設定。",
-        "notSetUpBody": "此 agent 的語音轉文字 provider 已沒有可用的金鑰。"
+        "notSetUpBody": "此 agent 的語音轉文字 provider 已沒有可用的金鑰。",
+        "speechDenied": "請在 iOS 設定中允許此應用程式使用語音辨識，然後再試一次聽寫。"
       },
       "pill": "語音輸入",
       "listening": "正在聆聽",
@@ -5728,6 +5729,10 @@
       "create-memory": {
         "title": "新增記憶",
         "body": "向你正在檢視的庫中新增事實、偏好或決定。"
+      },
+      "create-app": {
+        "title": "一起建立應用程式嗎？",
+        "body": "建立私人草稿，編輯完成後再發布。"
       }
     },
     "steps": {
@@ -7192,6 +7197,18 @@
       "chat-choice": {
         "title": "保留選擇",
         "body": "移動滑桿或選擇方案。將選擇儲存為 Apps 中的私人草稿。agent 不會收到你的選擇。"
+      },
+      "flow-app-open": {
+        "title": "從私人草稿開始",
+        "body": "選取「新增應用程式」開啟表單。"
+      },
+      "flow-app-format": {
+        "title": "選擇格式與標題",
+        "body": "選擇文件、投影片或 HTML。標題可留空。"
+      },
+      "flow-app-submit": {
+        "title": "開啟編輯器",
+        "body": "選取「新增應用程式」。分享前，只有你能看到草稿。"
       }
     },
     "chooseLanguage": "語言",

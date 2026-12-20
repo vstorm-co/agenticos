@@ -1785,6 +1785,7 @@ class TestGrantingEditData:
             resource_type="artifact",
             resource_id=row.id,
             level="edit_data",
+            discussion=None,
         )
         service = MagicMock(spec=SharingService)
         service.share = AsyncMock(return_value=granted)
@@ -1815,6 +1816,8 @@ class TestGrantingEditData:
 
         assert (one.status_code, many.status_code, unknown.status_code) == (200, 200, 422)
         assert one.json()["level"] == "edit_data"
+        assert one.json()["discussion"] is None
+        assert many.json()["discussion"] is None
         assert service.share.await_args.kwargs["confirmed"] == "edit_data.person.v2"
         assert service.share_with_group.await_args.kwargs["confirmed"] == "edit_data.group.v2"
 
@@ -1947,16 +1950,34 @@ class TestTheOldPaths:
 
     def test_the_old_paths_are_marked_deprecated_and_the_new_ones_are_not(self) -> None:
         paths = app.openapi()["paths"]
-        old = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/artifacts")]
-        # Born after the rename, so there is no old path to keep: an App's tasks (#3712).
-        born_as_apps = {f"{settings.API_V1_STR}/apps/{{artifact_id}}/tasks"}
-        new = [
-            p
-            for p in paths
-            if p.startswith(f"{settings.API_V1_STR}/apps") and p not in born_as_apps
-        ]
+        legacy, current = f"{settings.API_V1_STR}/artifacts", f"{settings.API_V1_STR}/apps"
+        old = [p for p in paths if p.startswith(legacy)]
+        new = [p for p in paths if p.startswith(current)]
+        # These endpoints were introduced after the rename and have no legacy alias.
+        apps_only = {
+            "/documents/import",
+            "/documents/export",
+            "/slides/import",
+            "/slides/export",
+            "/drafts",
+            "/{artifact_id}/tasks",
+            "/{artifact_id}/template",
+            "/{artifact_id}/workspace",
+            "/{artifact_id}/draft",
+            "/{artifact_id}/draft/publish",
+            "/{artifact_id}/revisions",
+            "/{artifact_id}/revisions/{number}",
+            "/{artifact_id}/comments",
+            "/{artifact_id}/comments/{comment_id}",
+            "/{artifact_id}/comments/{comment_id}/decision",
+        }
 
-        assert old and len(old) == len(new)
+        assert old
+        assert {p.removeprefix(legacy) for p in old} == {
+            p.removeprefix(current) for p in new
+        } - apps_only
+        for path in old:
+            assert paths[path].keys() == paths[current + path.removeprefix(legacy)].keys()
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
         assert not any(op.get("deprecated") for p in new for op in paths[p].values())
 

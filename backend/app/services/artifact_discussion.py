@@ -1,13 +1,14 @@
 """Review without granting the commenter access to the working copy."""
 
 import json
-import re
 import unicodedata
+from collections.abc import Iterator
 from html import escape
 from html.parser import HTMLParser
 from typing import Literal
 from uuid import UUID
 
+from pydantic import ConfigDict, JsonValue, TypeAdapter, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.untrusted_text import as_data
@@ -49,46 +50,85 @@ class _PageText(HTMLParser):
             self.found = True
 
 
+_DECK = TypeAdapter(dict[str, JsonValue], config=ConfigDict(allow_inf_nan=False))
+_SLIDE_LIMITS = {"text": 8192, "alt": 256, "label": 128}
+
+
+def _objects(value: JsonValue) -> Iterator[dict[str, JsonValue]]:
+    if isinstance(value, list):
+        for entry in value:
+            if isinstance(entry, dict):
+                yield entry
+
+
+def _slide_fields(deck: dict[str, JsonValue]) -> Iterator[tuple[dict[str, JsonValue], str]]:
+    # Keep chart bindings and the player intact. The interchange schema used for
+    # PPTX accepts only numeric points, but working copies may contain Table references.
+    for slide in _objects(deck.get("slides")):
+        for item in _objects(slide.get("items")):
+            match item.get("kind"):
+                case "text":
+                    yield item, "text"
+                case "image":
+                    yield item, "alt"
+                case "chart":
+                    for point in _objects(item.get("points")):
+                        yield point, "label"
+
+
+def _edit_slide(source: str, quote: str, replacement: str, player: str) -> str:
+    try:
+        deck = _DECK.validate_json(source)
+    except ValidationError as exc:
+        raise BadRequestError(message="Invalid slide text", details={}) from exc
+    selected: tuple[dict[str, JsonValue], str, str] | None = None
+    for target, field in _slide_fields(deck):
+        value = target.get(field)
+        if not isinstance(value, str) or quote not in value:
+            continue
+        if selected is not None or value.find(quote) != value.rfind(quote):
+            raise ConflictError(
+                message="The original selection is missing or ambiguous", details={}
+            )
+        selected = target, field, value
+    if selected is None:
+        if quote in source or quote in player:
+            raise BadRequestError(message="Invalid slide text", details={})
+        raise ConflictError(message="The original selection is missing or ambiguous", details={})
+    target, field, value = selected
+    edited = value.replace(quote, replacement, 1)
+    # Match the player's UTF-16 limits, including emoji and non-BMP characters.
+    if len(edited.encode("utf-16-le")) // 2 > _SLIDE_LIMITS[field] or (
+        field == "label"
+        and (not edited or any(unicodedata.category(char) == "Cc" for char in edited))
+    ):
+        raise BadRequestError(message="Invalid slide text", details={})
+    target[field] = edited
+    return json.dumps(deck, ensure_ascii=False, separators=(",", ":"), allow_nan=False).replace(
+        "<", "\\u003c"
+    )
+
+
 def apply_suggestion(draft: DraftRead, quote: str, replacement: str) -> str:
     source = draft.content
+    prefix, marker, rest = source.partition(
+        '<script id="agenticos-slides" type="application/json">'
+    )
+    if quote and draft.media_type == "text/html" and marker:
+        deck, closing, player = rest.partition("</script>")
+        if not closing:
+            raise BadRequestError(message="Markup changes require the source editor", details={})
+        return prefix + marker + _edit_slide(deck, quote, replacement, player) + closing + player
+
     if not quote or source.find(quote) < 0 or source.find(quote) != source.rfind(quote):
         raise ConflictError(message="The original selection is missing or ambiguous", details={})
     if draft.media_type == "text/markdown":
         return source.replace(quote, replacement, 1)
-
-    prefix, marker, rest = source.partition(
-        '<script id="agenticos-slides" type="application/json">'
-    )
-    if marker:
-        deck, closing, player = rest.partition("</script>")
-        for match in re.finditer(r'"(?:text|alt|label)":"(?:[^"\\]|\\.)*"', deck):
-            if (
-                quote in match.group().partition('":"')[2][:-1]
-                and closing
-                and '"' not in quote
-                and "\\" not in quote
-            ):
-                encoded = json.dumps(replacement, ensure_ascii=False)[1:-1].replace("<", "\\u003c")
-                field, _, value = match.group().partition('":"')
-                # Match player schema limits, which count JavaScript UTF-16 code units.
-                try:
-                    edited = json.loads('"' + value.replace(quote, encoded, 1))
-                    units = len(edited.encode("utf-16-le")) // 2
-                except ValueError as exc:
-                    raise BadRequestError(message="Invalid slide text", details={}) from exc
-                if units > {'"text': 8192, '"alt': 256, '"label': 128}[field] or (
-                    field == '"label'
-                    and (not edited or any(unicodedata.category(char) == "Cc" for char in edited))
-                ):
-                    raise BadRequestError(message="Invalid slide text", details={})
-                updated = deck.replace(quote, encoded, 1)
-                return prefix + marker + updated + closing + player
-    else:
-        page = _PageText(quote)
-        page.feed(source)
-        page.close()
-        if page.found:
-            return source.replace(quote, escape(replacement, quote=False), 1)
+    page = _PageText(quote)
+    page.feed(source)
+    page.close()
+    if page.found:
+        return source.replace(quote, escape(replacement, quote=False), 1)
     raise BadRequestError(message="Markup changes require the source editor", details={})
 
 

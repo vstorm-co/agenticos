@@ -2868,7 +2868,8 @@
         "rateLimitedBody": "Muitos ditados em um minuto.",
         "keptBody": "Sua gravação de {duration} será mantida até você tentar novamente ou descartá-la.",
         "notSetUpTitle": "O ditado não está configurado.",
-        "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável."
+        "notSetUpBody": "O provedor de conversão de fala em texto deste agente não tem mais uma chave utilizável.",
+        "speechDenied": "Autorize o reconhecimento de fala para este app nos Ajustes do iOS e tente novamente."
       },
       "pill": "Ditado",
       "listening": "Ouvindo",
@@ -5994,6 +5995,10 @@
       "create-memory": {
         "title": "Adicionar memória",
         "body": "Registe um facto, uma preferência ou uma decisão na biblioteca aberta."
+      },
+      "create-app": {
+        "title": "Vamos criar um app juntos?",
+        "body": "Comece com um rascunho privado. Faça alterações e publique quando estiver pronto."
       }
     },
     "steps": {
@@ -7458,6 +7463,18 @@
       "org-custom-roles-new": {
         "title": "Definir uma função",
         "body": "Dê-lhe um nome e escolha as permissões, nunca mais amplas do que as suas. Antes de guardar, o editor indica quantas pessoas têm a função e o que ganham ou perdem."
+      },
+      "flow-app-open": {
+        "title": "Comece com um rascunho privado",
+        "body": "Escolha Novo aplicativo para abrir o formulário."
+      },
+      "flow-app-format": {
+        "title": "Escolha o formato e o título",
+        "body": "Escolha um documento, slides ou HTML. O título é opcional."
+      },
+      "flow-app-submit": {
+        "title": "Abra o editor",
+        "body": "Escolha Novo aplicativo. O rascunho fica privado até você compartilhá-lo."
       }
     },
     "chooseLanguage": "Idioma",

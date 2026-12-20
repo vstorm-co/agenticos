@@ -164,9 +164,12 @@ export function CanvasItem({
       g.resize,
     );
   }
-  function cancel() {
+  function finishGesture(event: PointerEvent<HTMLButtonElement>): Gesture | null {
+    const active = gesture.current;
+    if (!active || active.pointer !== event.pointerId) return null;
     gesture.current = null;
     setPending(null);
+    return active;
   }
   const drag = {
     onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
@@ -174,17 +177,16 @@ export function CanvasItem({
       if (g?.pointer === event.pointerId) setPending(delta(event, g));
     },
     onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
-      const g = gesture.current;
-      if (!g || g.pointer !== event.pointerId) return;
-      cancel();
+      const g = finishGesture(event);
+      if (!g) return;
       if (g.box.x !== item.x || g.box.y !== item.y || g.box.w !== item.w || g.box.h !== item.h)
         return;
       const box = delta(event, g);
       if (box.x !== item.x || box.y !== item.y || box.w !== item.w || box.h !== item.h)
         onChange({ ...item, ...box });
     },
-    onLostPointerCapture: cancel,
-    onPointerCancel: cancel,
+    onLostPointerCapture: finishGesture,
+    onPointerCancel: finishGesture,
   };
   if (selected && editing && item.kind === "text")
     return (

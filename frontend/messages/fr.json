@@ -2816,7 +2816,8 @@
         "rateLimitedBody": "Trop de dictées en une minute.",
         "keptBody": "Votre enregistrement de {duration} est conservé jusqu’à ce que vous réessayiez ou l’abandonniez.",
         "notSetUpTitle": "La dictée n’est pas configurée.",
-        "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable."
+        "notSetUpBody": "Le provider de reconnaissance vocale de cet agent n’a plus de clé utilisable.",
+        "speechDenied": "Autorisez la reconnaissance vocale pour cette application dans les réglages iOS, puis réessayez."
       },
       "pill": "Dictée",
       "listening": "Écoute",
@@ -5802,6 +5803,10 @@
       "create-memory": {
         "title": "Ajouter un souvenir",
         "body": "Enregistrez un fait, une préférence ou une décision dans la bibliothèque ouverte."
+      },
+      "create-app": {
+        "title": "Créer une application ensemble ?",
+        "body": "Commencez par un brouillon privé. Modifiez-le et publiez l’application lorsqu’elle est prête."
       }
     },
     "steps": {
@@ -7230,6 +7235,18 @@
       "org-custom-roles-new": {
         "title": "Définir un rôle",
         "body": "Nommez le rôle et choisissez des permissions dans les limites des vôtres. Avant l’enregistrement, vérifiez le nombre de personnes concernées et les droits ajoutés ou retirés."
+      },
+      "flow-app-open": {
+        "title": "Commencez par un brouillon privé",
+        "body": "Choisissez Nouvelle application pour ouvrir le formulaire."
+      },
+      "flow-app-format": {
+        "title": "Choisissez un format et un titre",
+        "body": "Choisissez un document, des diapositives ou du HTML. Le titre est facultatif."
+      },
+      "flow-app-submit": {
+        "title": "Ouvrez l’éditeur",
+        "body": "Choisissez Nouvelle application. Le brouillon reste privé tant que vous ne le partagez pas."
       }
     },
     "chooseLanguage": "Langue",

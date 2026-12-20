@@ -1823,7 +1823,8 @@
         "rateLimitedBody": "Za dużo nagrań w ciągu minuty.",
         "keptBody": "Twoje nagranie ({duration}) poczeka, aż ponowisz próbę albo je odrzucisz.",
         "notSetUpTitle": "Dyktowanie nie jest skonfigurowane.",
-        "notSetUpBody": "Provider zamiany mowy na tekst tego agenta nie ma już działającego klucza."
+        "notSetUpBody": "Provider zamiany mowy na tekst tego agenta nie ma już działającego klucza.",
+        "speechDenied": "Zezwól tej aplikacji na rozpoznawanie mowy w ustawieniach iOS i spróbuj ponownie."
       },
       "pill": "Dyktowanie",
       "listening": "Słucham",
@@ -8426,6 +8427,10 @@
       "create-memory": {
         "title": "Dodaj wpis pamięci",
         "body": "Zapisz fakt, preferencję lub decyzję w otwartej bibliotece."
+      },
+      "create-app": {
+        "title": "Utworzyć aplikację z przewodnikiem?",
+        "body": "Zacznij od prywatnego szkicu. Wprowadź zmiany i opublikuj aplikację, gdy będzie gotowa."
       }
     },
     "steps": {
@@ -9890,6 +9895,18 @@
       "org-custom-roles-new": {
         "title": "Zdefiniuj rolę",
         "body": "Nadaj nazwę i wybierz uprawnienia, nigdy szersze niż własne. Przed zapisem edytor pokazuje, ile osób ma rolę i co zyskają albo stracą."
+      },
+      "flow-app-open": {
+        "title": "Zacznij od prywatnego szkicu",
+        "body": "Wybierz Nowa aplikacja, żeby otworzyć formularz."
+      },
+      "flow-app-format": {
+        "title": "Wybierz format i tytuł",
+        "body": "Wybierz dokument, slajdy lub HTML. Tytuł możesz zostawić pusty."
+      },
+      "flow-app-submit": {
+        "title": "Otwórz edytor",
+        "body": "Wybierz Nowa aplikacja. Szkic pozostanie prywatny, dopóki go nie udostępnisz."
       }
     },
     "chooseLanguage": "Język",

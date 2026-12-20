@@ -78,6 +78,37 @@ function mount(editor = false) {
 }
 
 describe("live workspace graph", () => {
+  it("switches between filters, search and one note at a time on phones", async () => {
+    const media = window.matchMedia("(max-width: 767px)");
+    vi.mocked(window.matchMedia).mockImplementation((query) => ({
+      ...media,
+      media: query,
+      matches: query === media.media,
+    }));
+    mount();
+    await screen.findByText("3 notes · 1 link");
+    const user = userEvent.setup();
+    const notes = screen.getByRole("button", { name: "Notes" });
+    const groups = screen.getByRole("button", { name: "Groups" });
+    const search = screen.getByRole("textbox");
+    await user.click(groups);
+    await user.click(notes);
+    expect(groups).toHaveAttribute("aria-pressed", "false");
+    await user.click(screen.getByRole("button", { name: "a.md" }));
+    expect(notes).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("complementary", { name: "Note details" })).toBeVisible();
+
+    await user.type(search, "Beta");
+    expect(screen.queryByRole("complementary", { name: "Note details" })).toBeNull();
+    const results = within(screen.getByRole("complementary", { name: "Notes" }));
+    expect(results.queryByRole("button", { name: "a.md" })).toBeNull();
+    expect(results.getByRole("button", { name: "b.md" })).toBeVisible();
+    await user.click(notes);
+    expect(search).toHaveValue("");
+    expect(screen.queryByRole("complementary", { name: "Notes" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Alpha" })).toBeVisible();
+  });
+
   it("omits dangling edge endpoints instead of crashing navigation", () => {
     const graph = buildWikiGraph([parseWikiPage("a.md", "# A")]);
     graph.edges = [
@@ -121,6 +152,9 @@ describe("live workspace graph", () => {
     await user.clear(screen.getByRole("textbox"));
     await user.type(screen.getByRole("textbox"), "absent");
     expect(screen.getByText("No matching notes")).toBeVisible();
+    await user.clear(screen.getByRole("textbox"));
+    await user.click(screen.getByRole("button", { name: "Notes" }));
+    expect(screen.queryByRole("complementary", { name: "Notes" })).toBeNull();
   });
 
   it("starts fullscreen, keeps navigation available and restores the shell on exit", async () => {
@@ -167,6 +201,9 @@ describe("live workspace graph", () => {
     await user.click(screen.getByRole("button", { name: "Toggle group research" }));
     expect(screen.queryByRole("button", { name: "Alpha" })).not.toBeInTheDocument();
     expect(screen.getByText("2 of 3 notes visible")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Toggle group research" }));
+    expect(screen.getByRole("button", { name: "Alpha" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Toggle group research" }));
     await user.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(screen.getByRole("button", { name: "Alpha" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Notes" }));
@@ -216,8 +253,10 @@ describe("live workspace graph", () => {
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not read this workspace");
     expect(screen.queryByText("3 notes · 1 link")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Notes" }));
+    expect(screen.queryByRole("button", { name: "a.md" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Refresh" }));
-    await screen.findByText("3 notes · 1 link");
+    expect(await screen.findByRole("button", { name: "a.md" })).toBeVisible();
   });
 
   it("distinguishes an empty workspace from a read failure", async () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createRef } from "react";
+import { Activity, createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnswerReader, type Reader } from "./answer-reader";
 import { SpeechPlayer } from "./tool-results/speech-player";
@@ -10,7 +10,10 @@ class LocalUtterance {
   onerror?: () => void;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 function player(local: boolean) {
   const ctl = {
@@ -69,6 +72,8 @@ describe("in-chat playback", () => {
     );
     const audio = container.querySelector("audio")!;
     expect(audio.controls).toBe(true);
+    fireEvent.durationChange(audio);
+    expect(screen.queryByRole("slider")).toBeNull();
     Object.defineProperty(audio, "duration", { value: 12 });
     fireEvent.durationChange(audio);
     expect(audio.controls).toBe(false);
@@ -79,4 +84,68 @@ describe("in-chat playback", () => {
     expect(audio.controls).toBe(true);
     expect(screen.queryByRole("slider")).toBeNull();
   });
+  it("ignores delayed playback commands after the transcript is hidden", () => {
+    const transcript = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <SpeechPlayer text="Audio" url="/clip.mp3" />
+      </Activity>
+    );
+    const view = render(transcript("visible"));
+    const audio = view.container.querySelector("audio")!;
+    const play = vi.spyOn(audio, "play").mockResolvedValue();
+    Object.defineProperty(audio, "duration", { value: 10 });
+    fireEvent.durationChange(audio);
+    const control = screen.getByRole("button", { name: "Play" });
+    const slider = screen.getByRole("slider");
+    view.rerender(transcript("hidden"));
+    expect(control).not.toBeVisible();
+    fireEvent.click(control);
+    fireEvent.change(slider, { target: { value: "7" } });
+    expect(play).not.toHaveBeenCalled();
+    expect(audio.currentTime).toBe(0);
+    view.rerender(transcript("visible"));
+    expect(screen.getByRole("slider")).toHaveValue("0");
+  });
+  it("follows playback events and keeps the last word highlighted at the end", () => {
+    const { container } = render(<SpeechPlayer text="One two three" url="/clip.mp3" />);
+    const audio = container.querySelector("audio")!;
+    Object.defineProperty(audio, "duration", { value: 9 });
+    const play = vi.spyOn(audio, "play").mockResolvedValue();
+    const pause = vi.spyOn(audio, "pause").mockImplementation(() => {});
+    fireEvent.durationChange(audio);
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(play).toHaveBeenCalledOnce();
+    vi.spyOn(audio, "paused", "get").mockReturnValue(false);
+    fireEvent.play(audio);
+    audio.currentTime = 9;
+    fireEvent.timeUpdate(audio);
+    expect(screen.getByRole("slider", { name: "Playback position" })).toHaveAttribute(
+      "aria-valuetext",
+      "0:09",
+    );
+    expect(screen.getByText("three")).toHaveClass("text-foreground");
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    expect(pause).toHaveBeenCalledOnce();
+    fireEvent.pause(audio);
+    expect(screen.getByRole("button", { name: "Play" })).toBeVisible();
+  });
+  it.each([
+    [new DOMException("Interrupted", "AbortError"), false],
+    [new DOMException("Denied", "NotAllowedError"), true],
+    [new Error("Unavailable"), true],
+  ] as const)(
+    "returns to native controls only after a playback failure (%s)",
+    async (error, native) => {
+      const { container } = render(<SpeechPlayer text="Audio" url="/clip.mp3" />);
+      const audio = container.querySelector("audio")!;
+      Object.defineProperty(audio, "duration", { value: 3 });
+      fireEvent.durationChange(audio);
+      vi.spyOn(audio, "play").mockRejectedValue(error);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Play" }));
+      });
+      expect(audio.controls).toBe(native);
+      expect(screen.queryByRole("slider") === null).toBe(native);
+    },
+  );
 });

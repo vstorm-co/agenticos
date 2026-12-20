@@ -865,6 +865,12 @@ export const qk = {
      * belongs to, and the ones not on screen are the ones that would otherwise
      * still be holding it when somebody switches tab.
      */
+    widget: (
+      org: string | null,
+      user: string | undefined,
+      generation: number,
+      muted: readonly string[],
+    ) => ["conversations", "list", "widget", org, user, generation, muted] as const,
     list: (params?: string) =>
       params ? (["conversations", "list", params] as const) : (["conversations", "list"] as const),
     /**

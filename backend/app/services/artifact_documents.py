@@ -68,10 +68,10 @@ def _invalid() -> BadRequestError:
 
 
 def _inline(run: Element) -> str:
+    separators = {_WORD + "br": "\n", _WORD + "tab": " "}
     text = "".join(
-        "\n" if element.tag == _WORD + "br" else element.text or ""
+        (element.text or "") if element.tag == _WORD + "t" else separators.get(element.tag, "")
         for element in run
-        if element.tag in {_WORD + "t", _WORD + "br"}
     )
     if not text.strip():
         return text

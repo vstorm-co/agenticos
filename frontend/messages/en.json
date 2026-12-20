@@ -2879,7 +2879,8 @@
         "rateLimitedBody": "Too many dictations in a minute.",
         "keptBody": "Your {duration} recording is kept until you retry or discard it.",
         "notSetUpTitle": "Dictation isn't set up.",
-        "notSetUpBody": "This agent's speech-to-text provider has no usable key any more."
+        "notSetUpBody": "This agent's speech-to-text provider has no usable key any more.",
+        "speechDenied": "Allow Speech Recognition for this app in iOS Settings, then try dictating again."
       },
       "pill": "Dictation",
       "listening": "Listening",
@@ -6110,6 +6111,10 @@
       "create-memory": {
         "title": "Add a memory",
         "body": "Add a fact, preference or decision to the library you’re viewing."
+      },
+      "create-app": {
+        "title": "Create an app together?",
+        "body": "Start a private draft. Make changes and publish when you’re ready."
       }
     },
     "steps": {
@@ -7574,6 +7579,18 @@
       "org-custom-roles-new": {
         "title": "Define a role",
         "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
+      },
+      "flow-app-open": {
+        "title": "Start a private draft",
+        "body": "Choose New app to open the form."
+      },
+      "flow-app-format": {
+        "title": "Choose a format and title",
+        "body": "Pick a document, slides or HTML. You can leave the title blank."
+      },
+      "flow-app-submit": {
+        "title": "Open the editor",
+        "body": "Choose New app. Your draft stays private until you share it."
       }
     },
     "chooseLanguage": "Language",

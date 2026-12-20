@@ -97,12 +97,13 @@ describe("conversation answer previews", () => {
         conversationAnswer
         streaming
         content={
-          "Hello [![Moon](https://example.test/x)](https://example.test/)\n\n~~~ts\nconst y=1"
+          "Hello `Moon` [![Moon](https://example.test/x)](https://example.test/)\n\n~~~ts\nconst y=1"
         }
       />,
     );
     expect(container.querySelector("a img")).toBeInTheDocument();
-    expect(container.querySelector("a button,pre .stream-word")).toBeNull();
+    expect(container.querySelector("p code")).toHaveTextContent("Moon");
+    expect(container.querySelector("a button,code .stream-word,pre .stream-word")).toBeNull();
     expect(container.querySelector(".stream-word")).toHaveTextContent("Hello");
   });
 });

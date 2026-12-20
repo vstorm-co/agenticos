@@ -51,7 +51,8 @@ describe("AddToAgent", () => {
   it("opens a phone sheet that can be dismissed without changing the draft", async () => {
     vi.mocked(usePhoneLayout).mockReturnValue(true);
     try {
-      renderIt();
+      render(<AddToAgent resource={{ kind: "skill", id: "s1" }} name="refunds" compactOnPhone />);
+      expect(screen.getByText("Add to an agent")).toHaveClass("max-md:sr-only");
       await userEvent.click(screen.getByRole("button", { name: "Add to an agent" }));
       const sheet = screen.getByRole("dialog", { name: /refunds/ });
       expect(sheet).toContainElement(screen.getByRole("button", { name: /Support/ }));

@@ -198,7 +198,7 @@ export function DirectoryMappingList({
           phoneRow={(mapping) => (
             <PhoneResourceDetails
               name={mapping.external_group}
-              subtitle={mapping.role}
+              subtitle={mapping.custom_role_name ?? mapping.role}
               avatar={
                 <PhoneResourceIcon>
                   <Network />

@@ -9,7 +9,7 @@ import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useShellEvent } from "@/hooks/use-desktop";
-import { useCachedConversations } from "@/hooks/use-conversations";
+import { useWidgetConversations } from "@/hooks/use-conversations";
 import { useAgents } from "@/hooks/use-agents";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useApprovals, useRuns, useSpend } from "@/hooks/use-runs";
@@ -70,9 +70,9 @@ export function MobileBridge() {
 // Clear independently of the counts, even when a run/approval read has failed.
 function WidgetChats() {
   const userId = useAuthStore((state) => state.user?.id);
-  const chats = useCachedConversations();
   const { query } = useMobilePreferences();
   const prefs = query.isError ? undefined : query.data;
+  const chats = useWidgetConversations(userId, prefs);
   useEffect(() => {
     updateWidgetChats(widgetChats(chats, prefs, userId)).catch((error: unknown) =>
       reportShellFailure("could not update recent chats", error),

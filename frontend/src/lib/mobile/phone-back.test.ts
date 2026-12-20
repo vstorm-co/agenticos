@@ -5,10 +5,10 @@ import { animatePhoneBack } from "./phone-back";
 const root = document.documentElement;
 const original = Object.getOwnPropertyDescriptor(document, "startViewTransition");
 
-function page() {
+function page(skipped = false) {
   const skip = vi.fn();
   const start = vi.fn((update: () => Promise<void>) => ({
-    ready: Promise.resolve(),
+    ready: skipped ? Promise.reject(new DOMException("Skipped", "AbortError")) : Promise.resolve(),
     finished: Promise.resolve().then(update),
     skipTransition: skip,
   }));
@@ -43,12 +43,34 @@ describe("phone back transition", () => {
     expect(animatePhoneBack(control, release)).toBe(true);
     expect(root.style.getPropertyValue("--phone-pop-start")).toBe("87px");
     expect(click).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(0);
+    document.body.append("Loading");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(root.hasAttribute("data-phone-pop")).toBe(true);
     await vi.advanceTimersByTimeAsync(35);
     expect(click).toHaveBeenCalledOnce();
     expect(release).toHaveBeenCalledOnce();
     expect(skip).not.toHaveBeenCalled();
     expect(root.hasAttribute("data-phone-pop")).toBe(false);
     expect(root.style.getPropertyValue("--phone-pop-start")).toBe("");
+  });
+  it("releases the gesture without clicking a control removed before capture", async () => {
+    const { control, click, release } = page();
+    expect(animatePhoneBack(control, release)).toBe(true);
+    control.remove();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(release).toHaveBeenCalledOnce();
+    expect(click).not.toHaveBeenCalled();
+    expect(root.hasAttribute("data-phone-pop")).toBe(false);
+  });
+  it("handles a skipped animation when navigation replaces the page synchronously", async () => {
+    const { control, click, release, skip } = page(true);
+    control.addEventListener("click", () => control.remove());
+    expect(animatePhoneBack(control, release)).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(click).toHaveBeenCalledOnce();
+    expect(skip).not.toHaveBeenCalled();
+    expect(root.hasAttribute("data-phone-pop")).toBe(false);
   });
   it("skips a stalled capture and never replays the navigation", async () => {
     const { control, click, release, skip } = page();

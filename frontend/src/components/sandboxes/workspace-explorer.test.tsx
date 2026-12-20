@@ -296,6 +296,9 @@ describe("the workspace explorer", () => {
       "aria-current",
       "false",
     );
+    await userEvent.click(screen.getByRole("button", { name: "Folders" }));
+    expect(screen.getByText("Pick a file to read it here.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("searches the whole tree rather than the folder on screen", async () => {
@@ -655,6 +658,10 @@ it("moves a selection by drag, ignores duplicate drops and leaves a refused move
   expect(header).toContainElement(selectAll);
   await userEvent.click(selectAll);
   expect(header).toHaveTextContent("Selected (3)");
+  await userEvent.click(selectAll);
+  expect(selectAll).not.toBeChecked();
+  expect(screen.queryByRole("button", { name: "Move to folder" })).toBeNull();
+  await userEvent.click(selectAll);
   expect(header).toContainElement(screen.getByRole("button", { name: "Move to folder" }));
   await userEvent.click(screen.getByRole("checkbox", { name: "Select c.md" }));
   expect(screen.getByRole("checkbox", { name: "Select all" })).toBePartiallyChecked();
@@ -1025,6 +1032,34 @@ it("opens a selected project file in the full-screen reader on a phone", async (
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: "brief.md" })).toHaveFocus();
   expect(document.body.style.overflow).not.toBe("hidden");
+});
+
+it("keeps the open folder selected when moving it into another directory", async () => {
+  const move = vi.fn().mockResolvedValue(undefined);
+  const props = {
+    source: { kind: "project" as const, id: "p-1" },
+    isLoading: false,
+    error: null,
+    onMove: move,
+  };
+  const before = listing([file("notes", { is_dir: true }), file("archive/doc.md")]);
+  const view = render(<FileExplorer {...props} files={before} />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Project files" }));
+  const [, tile] = screen.getAllByRole("button", { name: "notes" });
+  if (!tile) throw new Error("Missing folder tile");
+  await user.click(tile);
+  expect(screen.getByText("This folder is empty.")).toBeVisible();
+
+  const archive = screen.getByRole("button", { name: "archive" });
+  fireEvent.drop(archive, {
+    dataTransfer: { types: ["application/x-agenticos-project-path"], getData: () => "notes" },
+  });
+  await waitFor(() => expect(move).toHaveBeenCalledExactlyOnceWith("notes", "archive/notes"));
+  const after = listing([file("archive/notes", { is_dir: true }), file("archive/doc.md")]);
+  view.rerender(<FileExplorer {...props} files={after} />);
+  expect(screen.getByRole("button", { name: "notes", current: "location" })).toBeVisible();
+  expect(screen.getByText("This folder is empty.")).toBeVisible();
 });
 
 it("falls back to the top of the files when the folder on screen is moved away", async () => {

@@ -1,6 +1,7 @@
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as phoneBack from "@/lib/mobile/phone-back";
 import { EDGE, SETTLE_MS, SLOP, useEdgeSwipe } from "./use-edge-swipe";
 
 const haptic = vi.hoisted(() => vi.fn());
@@ -61,7 +62,102 @@ describe("useEdgeSwipe", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     haptic.mockClear();
+    document.getSelection()?.removeAllRanges();
     document.body.innerHTML = "";
+  });
+
+  it("intercepts only a trusted, ordinary tap on a local back link that can animate", () => {
+    const animate = vi.spyOn(phoneBack, "animatePhoneBack").mockReturnValue(true);
+    const listeners = vi.spyOn(document, "addEventListener");
+    renderHook(() => useEdgeSwipe());
+    const onTap = listeners.mock.calls.find(
+      ([type, , capture]) => type === "click" && capture === true,
+    )?.[1];
+    if (typeof onTap !== "function") throw new Error("Missing back tap listener");
+    const link = document.createElement("a");
+    link.href = "/pl/agents";
+    link.dataset.phoneBack = "";
+    const icon = document.createElement("span");
+    link.append(icon);
+    document.body.append(link);
+    // jsdom's dispatchEvent always clears isTrusted, so exercise the registered
+    // capture listener with the properties delivered by a physical tap.
+    const tap = (options: MouseEventInit = {}, target: HTMLElement = icon) => {
+      const event = {
+        ...new MouseEvent("click"),
+        button: 0,
+        ...options,
+        target,
+        isTrusted: true,
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      };
+      onTap(event);
+      return event;
+    };
+    const accepted = tap();
+    expect(animate).toHaveBeenCalledExactlyOnceWith(link, expect.any(Function));
+    expect(accepted.preventDefault).toHaveBeenCalledOnce();
+    expect(accepted.stopPropagation).toHaveBeenCalledOnce();
+    animate.mockClear();
+    expect(tap({ ctrlKey: true }).preventDefault).not.toHaveBeenCalled();
+    expect(tap({}, document.body).preventDefault).not.toHaveBeenCalled();
+    link.target = "_blank";
+    expect(tap().preventDefault).not.toHaveBeenCalled();
+    link.removeAttribute("target");
+    link.setAttribute("download", "");
+    expect(tap().preventDefault).not.toHaveBeenCalled();
+    link.removeAttribute("download");
+    link.href = "https://other.example/agents";
+    expect(tap().preventDefault).not.toHaveBeenCalled();
+    expect(animate).not.toHaveBeenCalled();
+    link.href = "/pl/agents";
+    animate.mockReturnValue(false);
+    const declined = tap();
+    expect(animate).toHaveBeenCalledOnce();
+    expect(declined.preventDefault).not.toHaveBeenCalled();
+    expect(declined.stopPropagation).not.toHaveBeenCalled();
+  });
+
+  it("leaves selected text and overflowing tables alone even at the edge", () => {
+    const open = vi.fn();
+    renderHook(() => useEdgeSwipe({ isOpen: false, open, close: vi.fn() }));
+    document.body.innerHTML = `<main data-drawer-page><button data-phone-back></button>
+      <p>Selected text</p><table><tbody><tr><td>Cell</td></tr></tbody></table></main>`;
+    const back = vi.fn();
+    document.querySelector("button")!.addEventListener("click", back);
+    const text = document.querySelector("p")!;
+    const selection = document.getSelection()!;
+    selection.selectAllChildren(text);
+    touch("touchstart", 10, 90, 0, text);
+    touch("touchmove", 180, 90, 60, text);
+    lift(80);
+    selection.removeAllRanges();
+    const table = document.querySelector("table")!;
+    Object.defineProperty(table, "scrollWidth", { value: 800 });
+    touch("touchstart", 10, 90, 100, table);
+    touch("touchmove", 180, 90, 160, table);
+    lift(180);
+    expect(back).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(haptic).not.toHaveBeenCalled();
+  });
+
+  it("hands a short fast swipe to the transition without replaying the back action", () => {
+    const animate = vi.spyOn(phoneBack, "animatePhoneBack").mockReturnValue(true);
+    renderHook(() => useEdgeSwipe());
+    document.body.innerHTML =
+      "<main data-phone-back-surface><button data-phone-back></button></main>";
+    const button = document.querySelector("button")!;
+    const click = vi.spyOn(button, "click");
+    touch("touchstart", 8, 30, 0, button);
+    touch("touchmove", 52, 30, 45, button);
+    lift(55);
+    expect(animate).toHaveBeenCalledExactlyOnceWith(button, expect.any(Function));
+    expect(click).not.toHaveBeenCalled();
+    expect(root.style.getPropertyValue("--edge-back-offset")).toBe("44px");
+    animate.mock.calls[0]?.[1]();
+    expect(root.hasAttribute("data-edge-back")).toBe(false);
   });
 
   it("follows the thumb, resists a long pull and clears the offset on cancellation", () => {

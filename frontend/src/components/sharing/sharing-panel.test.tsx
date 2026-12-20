@@ -503,6 +503,46 @@ describe("SharingPanel", () => {
   });
 });
 
+describe("app discussion access", () => {
+  it.each([
+    ["view", "View with comments", "Comment", "comment"],
+    ["comment", "Comment", "View with comments", "view"],
+  ] as const)(
+    "edits a %s grant without giving write access",
+    async (discussion, current, next, expected) => {
+      sharing = {
+        ...SHARING,
+        resource_type: "artifact",
+        grants: [{ ...GRANT, resource_type: "artifact", discussion }],
+      };
+      render(<SharingPanel resourceType="artifact" resourceId="a1" canManage />);
+      const trigger = screen.getByLabelText("Access for sam@example.com");
+      expect(trigger).toHaveTextContent(current);
+      await choose(trigger, next);
+      expect(share.mutate).toHaveBeenCalledWith({
+        subject_user_id: "u-sam",
+        level: "read",
+        discussion: expected,
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    },
+  );
+
+  it("keeps an existing app use grant legible but excludes it from new grants", async () => {
+    sharing = {
+      ...SHARING,
+      resource_type: "artifact",
+      grants: [{ ...GROUP_GRANT, resource_type: "artifact" }],
+    };
+    render(<SharingPanel resourceType="artifact" resourceId="a1" canManage />);
+    expect(screen.getByLabelText("Access for Finance")).toHaveTextContent("Can use");
+    await userEvent.click(screen.getByLabelText("Access"));
+    expect(await screen.findByRole("option", { name: "Comment" })).toBeVisible();
+    expect(screen.queryByRole("option", { name: "Can use" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Can edit, including data" })).toBeNull();
+  });
+});
+
 describe("including data", () => {
   const PERSON_TEXT =
     "sam@example.com can change the data everyone sees on this page, including new tables " +

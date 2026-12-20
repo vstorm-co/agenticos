@@ -100,6 +100,18 @@ async def test_missing_app_access_cannot_use_converters(client: AsyncClient) -> 
     ).status_code == 403
 
 
+def test_word_tabs_separate_fields_inside_and_between_runs() -> None:
+    document = Document()
+    paragraph = document.add_paragraph()
+    paragraph.add_run("Account\t123")
+    paragraph.add_run().add_tab()
+    paragraph.add_run("Total").bold = True
+    paragraph.add_run("\t456")
+    stream = BytesIO()
+    document.save(stream)
+    assert artifact_documents.import_docx(stream.getvalue()).content == "Account 123 **Total** 456"
+
+
 def _word(xml: bytes) -> bytes:
     buf = BytesIO()
     with ZipFile(buf, "w") as archive:

@@ -2840,7 +2840,8 @@
         "rateLimitedBody": "Quá nhiều lần đọc chính tả trong một phút.",
         "keptBody": "Bản ghi {duration} của bạn được giữ lại cho đến khi bạn thử lại hoặc bỏ nó.",
         "notSetUpTitle": "Chưa thiết lập đọc chính tả.",
-        "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được."
+        "notSetUpBody": "Provider chuyển giọng nói thành văn bản của agent này không còn key dùng được.",
+        "speechDenied": "Cho phép ứng dụng nhận dạng giọng nói trong phần Cài đặt của iOS rồi thử lại."
       },
       "pill": "Đọc chính tả",
       "listening": "Đang nghe",
@@ -6071,6 +6072,10 @@
       "create-memory": {
         "title": "Thêm mục ghi nhớ",
         "body": "Lưu một dữ kiện, sở thích hoặc quyết định vào thư viện đang mở."
+      },
+      "create-app": {
+        "title": "Cùng tạo ứng dụng?",
+        "body": "Bắt đầu bằng một bản nháp riêng tư. Chỉnh sửa rồi xuất bản khi bạn đã sẵn sàng."
       }
     },
     "steps": {
@@ -7535,6 +7540,18 @@
       "org-custom-roles-new": {
         "title": "Định nghĩa vai trò",
         "body": "Đặt tên và chọn các quyền trong phạm vi của bạn. Trước khi lưu, hãy xem số người chịu ảnh hưởng cùng những quyền họ sẽ được thêm hoặc mất."
+      },
+      "flow-app-open": {
+        "title": "Bắt đầu bằng bản nháp riêng tư",
+        "body": "Chọn Ứng dụng mới để mở biểu mẫu."
+      },
+      "flow-app-format": {
+        "title": "Chọn định dạng và tiêu đề",
+        "body": "Chọn tài liệu, trang chiếu hoặc HTML. Bạn có thể để trống tiêu đề."
+      },
+      "flow-app-submit": {
+        "title": "Mở trình chỉnh sửa",
+        "body": "Chọn Ứng dụng mới. Bản nháp vẫn riêng tư cho đến khi bạn chia sẻ."
       }
     },
     "chooseLanguage": "Ngôn ngữ",

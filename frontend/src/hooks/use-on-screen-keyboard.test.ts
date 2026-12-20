@@ -195,6 +195,25 @@ describe("useOnScreenKeyboard", () => {
     }
   });
 
+  it("restores native sizing when the conversation unmounts while the keyboard is open", () => {
+    root.dataset.shell = "ios";
+    try {
+      renderHook(() => useOnScreenKeyboard());
+      document.body.innerHTML = `<div data-chat-scroller></div>
+        <div data-chat-dock><div data-floating-editor><textarea></textarea></div></div>`;
+      const scroller = document.querySelector<HTMLElement>("[data-chat-scroller]")!;
+      document.querySelector("textarea")!.focus();
+      expect(scroller).toHaveAttribute("data-keyboard-underlay");
+      scroller.remove();
+      vi.advanceTimersByTime(16);
+      expect(scroller).not.toHaveAttribute("data-keyboard-underlay");
+      expect(scroller.style.getPropertyValue("--chat-rest-height")).toBe("");
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("100dvh");
+    } finally {
+      delete root.dataset.shell;
+    }
+  });
+
   it("fades Inbox with keyboard travel in both directions", () => {
     renderHook(() => useOnScreenKeyboard());
     const field = focus("<textarea></textarea>");
@@ -449,8 +468,12 @@ describe("useOnScreenKeyboard", () => {
     const { unmount } = renderHook(() => useOnScreenKeyboard());
     expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("");
 
-    focus("<textarea></textarea>");
+    const field = focus("<textarea></textarea>");
     expect(root.hasAttribute(TYPING)).toBe(true);
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(root.hasAttribute(TYPING)).toBe(false);
+    expect(root).not.toHaveAttribute("data-keyboard-returning");
+    field.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
 
     unmount();
     expect(root.hasAttribute(TYPING)).toBe(false);

@@ -275,6 +275,29 @@ describe("useKanbanDrag with a pointer", () => {
     }
   });
 
+  it("stops scheduling scroll frames at the physical end of the board", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    const board = boardAt(0, 390);
+    try {
+      const write = vi.fn();
+      Object.defineProperty(board, "scrollLeft", { get: () => 400, set: write });
+      const drop = vi.fn();
+      const { result } = renderHook(() => useKanbanDrag<{ id: string }>(drop));
+      const item = { id: "r1" };
+      act(() => result.current.cardProps(item).onPointerDown(pointerDown()));
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 389)));
+      act(() => vi.advanceTimersToNextFrame());
+      expect(write).toHaveBeenCalled();
+      write.mockClear();
+      act(() => vi.advanceTimersToNextFrame());
+      expect(write).not.toHaveBeenCalled();
+      expect(drop).not.toHaveBeenCalled();
+    } finally {
+      board.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps scrolling the board while a card is held near either edge, faster nearer it", () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     try {

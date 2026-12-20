@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOnboardingStore } from "@/stores/onboarding-store";
 import { Code2, FileText, Plus, Presentation } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -47,6 +48,9 @@ export function CreateApp() {
         media_type: kind === "document" ? "text/markdown" : "text/html",
         content,
       });
+      // The standalone editor has no dashboard coach. Finish before leaving its layout.
+      const walk = useOnboardingStore.getState();
+      if (walk.isOpen && walk.mode === "flow" && walk.flowId === "create-app") walk.close();
       setOpen(false);
       router.push(ROUTES.ARTIFACT_DETAIL(result.id));
     } catch (error) {
@@ -72,31 +76,38 @@ export function CreateApp() {
               void submit();
             }}
           >
-            <div className="grid grid-cols-3 gap-2">
-              {kinds.map(([key, Icon]) => (
-                <button
-                  type="button"
-                  className="border-border text-muted-foreground hover:bg-muted aria-pressed:border-foreground aria-pressed:text-foreground aria-pressed:bg-muted flex flex-col items-center gap-3 rounded-xl border py-5 text-xs font-medium"
-                  key={key}
-                  aria-pressed={kind === key}
-                  onClick={() => setKind(key)}
-                >
-                  <Icon aria-hidden className="size-6" />
-                  {t(key)}
-                </button>
-              ))}
+            <div className="space-y-5" data-tour="app-create-fields">
+              <div className="grid grid-cols-3 gap-2">
+                {kinds.map(([key, Icon]) => (
+                  <button
+                    type="button"
+                    className="border-border text-muted-foreground hover:bg-muted aria-pressed:border-foreground aria-pressed:text-foreground aria-pressed:bg-muted flex flex-col items-center gap-3 rounded-xl border py-5 text-xs font-medium"
+                    key={key}
+                    aria-pressed={kind === key}
+                    onClick={() => setKind(key)}
+                  >
+                    <Icon aria-hidden className="size-6" />
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="app-title">{t("title")}</Label>
+                <Input
+                  id="app-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder={t(kind)}
+                  maxLength={200}
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="app-title">{t("title")}</Label>
-              <Input
-                id="app-title"
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder={t(kind)}
-                maxLength={200}
-              />
-            </div>
-            <Button className="w-full" disabled={create.isPending} type="submit">
+            <Button
+              className="w-full"
+              data-tour="app-create-submit"
+              disabled={create.isPending}
+              type="submit"
+            >
               {t("create")}
             </Button>
           </form>

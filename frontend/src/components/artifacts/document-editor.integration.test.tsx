@@ -70,10 +70,33 @@ describe("Document editor", () => {
     const { editor, onChange } = edit();
     editor.focus();
     expect(editor).toHaveFocus();
-    fireEvent.click(button("Hide keyboard"));
+    const hideKeyboard = button("Hide keyboard");
+    expect(fireEvent.mouseDown(hideKeyboard)).toBe(false);
+    fireEvent.click(hideKeyboard);
     expect(editor).not.toHaveFocus();
     expect(editor).toHaveTextContent("Hello");
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Hello", "2", "## Hello", "h2"],
+    ["## Hello", "0", "Hello", "p"],
+  ])("converts %s to block style %s and restores focus", async (value, level, markdown, tag) => {
+    const user = userEvent.setup();
+    const { editor, onChange } = edit({ value });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Text style" }), level);
+    expect(editor.querySelector(tag)).toHaveTextContent("Hello");
+    expect(onChange).toHaveBeenLastCalledWith(markdown);
+    expect(editor).toHaveFocus();
+  });
+
+  it("changes typing style at a collapsed cursor without publishing an edit or selection", () => {
+    const { onChange, onCursor, onSelectText } = edit();
+    fireEvent.click(button("Italic"));
+    expect(button("Italic")).toHaveAttribute("aria-pressed", "true");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCursor).not.toHaveBeenCalled();
+    expect(onSelectText).not.toHaveBeenCalled();
   });
 
   it("round trips headings, tables, links and visual snapshots without loading remote content", () => {
@@ -86,12 +109,15 @@ describe("Document editor", () => {
     ].join("\n\n");
     const doc = parseDocument(value);
     expect(parseDocument(asMarkdown(doc)).eq(doc)).toBe(true);
-    const { editor, update } = edit({ value });
+    const { editor, update, onChange, onSelectText } = edit({ value });
     expect(screen.getByRole("heading")).toHaveTextContent("Report");
     expect(screen.getByRole("table")).toHaveTextContent("42");
     expect(editor.querySelector("img[src], a[href], button")).toBeNull();
     expect(editor.querySelector("figure")).toHaveTextContent("Budget");
     expect(editor.querySelector("pre")).toHaveTextContent("not json");
+    fireEvent.keyDown(screen.getByText("Budget"), { key: "a", ctrlKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onSelectText).not.toHaveBeenCalled();
     update({ value: "Another version" });
     expect(editor.querySelector("figure")).toBeNull();
   });
@@ -111,6 +137,7 @@ describe("Document editor", () => {
     fireEvent.keyDown(editor, { key: "a", ctrlKey: true });
     expect(onSelectText).toHaveBeenLastCalledWith("Hello");
     expect(onCursor).toHaveBeenLastCalledWith(5);
+    expect(fireEvent.mouseDown(button("Bold"))).toBe(false);
     fireEvent.click(button("Bold"));
     expect(onChange).toHaveBeenLastCalledWith("**Hello**");
     update({ value: "**Hello**" });
@@ -165,10 +192,14 @@ describe("Document editor", () => {
     const insertField = createRef<(token: string) => void>();
     const { editor, onChange, unmount } = edit({ insertField });
     fireEvent.keyDown(editor, { key: "a", ctrlKey: true });
-    act(() => insertField.current?.(token));
+    const insert = insertField.current;
+    if (!insert) throw new Error("Missing field insertion command");
+    act(() => insert(token));
     expect(onChange).toHaveBeenLastCalledWith(token);
     unmount();
     expect(insertField.current).toBeNull();
+    act(() => insert("Late field"));
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   it("keeps the editor usable without the App permission required by Word conversion", () => {
@@ -229,7 +260,14 @@ describe("Document editor", () => {
       body: { content: "Total &#42;&#42;pending&#42;&#42; &#124; B" },
     });
     await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.anything(), "document.docx"));
-    fireEvent.change(screen.getByLabelText("Insert from DOCX"), { target: { files: [file] } });
+    const picker = screen.getByLabelText("Insert from DOCX");
+    const open = vi.spyOn(picker, "click");
+    await user.click(button("DOCX"));
+    await user.click(screen.getByRole("menuitem", { name: "Insert from DOCX" }));
+    expect(open).toHaveBeenCalledOnce();
+    fireEvent.change(picker, { target: { files: [] } });
+    expect(upload).not.toHaveBeenCalled();
+    fireEvent.change(picker, { target: { files: [file] } });
     await waitFor(() =>
       expect(onChange).toHaveBeenCalledWith(expect.stringContaining("# Imported")),
     );
@@ -244,6 +282,24 @@ describe("Document editor", () => {
     fireEvent.change(screen.getByLabelText("Insert from DOCX"), { target: { files: [file] } });
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(editor).toHaveTextContent("Hello");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the picker open during a retry and distinguishes a failed read from an empty list", async () => {
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce({ items: [] });
+    const user = userEvent.setup();
+    const { onChange } = edit();
+    await user.click(button("Insert a visual"));
+    await user.click(await screen.findByRole("menuitem", { name: "Try again" }));
+    expect(await screen.findByRole("menuitem", { name: "No recent visuals" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenLastCalledWith("/visuals?limit=24");
     expect(onChange).not.toHaveBeenCalled();
   });
 

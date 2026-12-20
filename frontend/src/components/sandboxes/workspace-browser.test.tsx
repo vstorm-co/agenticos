@@ -549,6 +549,18 @@ describe("who put a file in the workspace", () => {
 
     expect(screen.getByText("8b1e-book.pdf")).toBeVisible();
     expect(screen.queryByText("summary.md")).toBeNull();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Who put it there" }));
+    await userEvent.click(screen.getByRole("option", { name: "By the agent" }));
+    expect(screen.getByText("summary.md")).toBeVisible();
+    expect(screen.queryByText("8b1e-book.pdf")).toBeNull();
+  });
+
+  it("sorts an unknown size after a confirmed empty file", () => {
+    const unknown = { ...attached, size: null };
+    const empty = { ...attached, size: 0 };
+    expect(compareFlat("size", unknown, empty)).toBeGreaterThan(0);
+    expect(compareFlat("size", empty, unknown)).toBeLessThan(0);
   });
 
   it("shows both when nobody narrowed it", () => {

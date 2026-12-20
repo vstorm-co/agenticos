@@ -30,8 +30,7 @@ export function readLinks(text: string) {
   const refs = new Map<string, Link>();
   for (const match of text.matchAll(pattern)) {
     const [token, table, record, column] = match;
-    if (!table || !record || !column) continue;
-    refs.set(token, { token, table, record, column });
+    if (table && record && column) refs.set(token, { token, table, record, column });
     if (refs.size > maxLinks) break;
   }
   return [...refs.values()];

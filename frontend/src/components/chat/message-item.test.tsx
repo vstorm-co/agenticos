@@ -508,6 +508,21 @@ describe("the ordered timeline", () => {
       expect(screen.queryByText("Reply to Marta")).toBeNull();
     });
 
+    it("allows correcting a draft only after the conversation turn is saved", () => {
+      const draft = message({
+        conversationId: "c-1",
+        fileSource: { kind: "conversation", id: "c-1" },
+        parts: drafted("Drafted Reply."),
+      });
+      const view = render(<MessageItem message={{ ...draft, isTemporaryId: true }} />);
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      view.rerender(<MessageItem message={{ ...draft, isStreaming: true }} />);
+      expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+      view.rerender(<MessageItem message={draft} />);
+      fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+      expect(screen.getByRole("textbox", { name: "Your version" })).toHaveValue("Hi Marta,");
+    });
+
     it("copies the answer and the draft with the message's own action", async () => {
       item({ content: "Here you go.", toolCalls: [write] });
 
@@ -812,6 +827,16 @@ describe("an app the turn published", () => {
     item({ ...publishing, isStreaming: true });
 
     expect(screen.getByRole("region", { name: "Revenue dashboard" })).toBeVisible();
+  });
+
+  it("opens the published version with a way back to its saved conversation", () => {
+    const conversationId = "866b63c3-92b5-4ac7-82b9-8e97b6f09b9f";
+    item({ ...publishing, conversationId });
+    const link = screen.getByRole("link", { name: /Open the app/ });
+    expect(link).toHaveAttribute(
+      "href",
+      "/apps/app-1?version=v-2&returnTo=" + encodeURIComponent("/chat?id=" + conversationId),
+    );
   });
 });
 
@@ -1118,6 +1143,20 @@ describe("what a person attached", () => {
     expect(screen.getByText("Please attach the file.")).toBeVisible();
   });
 
+  it("puts the quoted request before the assistant's reply, outside the answer text", () => {
+    item({
+      content: "Seven days.",
+      replyTo: { messageId: "source", role: "user", excerpt: "How long?" },
+    });
+    const quote = screen.getByText("How long?");
+    expect(quote.closest("button")).toBeVisible();
+    expect(quote.closest("[data-message-text]")).toBeNull();
+    expect(
+      quote.compareDocumentPosition(screen.getByText("Seven days.")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("draws a turn whose writer has left as a former member, never as You", () => {
     useAuthStore.setState({ user: { id: "u-1", email: "k@example.com" } as never });
 
@@ -1174,14 +1213,14 @@ describe("what can be done with a message", () => {
   });
 
   it("repeats the actions at the end of a long answer, Copy first and the time beside them", async () => {
-    let height = 900;
+    let height: number | undefined = 900;
     vi.stubGlobal(
       "ResizeObserver",
       class {
         constructor(private readonly callback: ResizeObserverCallback) {}
         observe() {
           this.callback(
-            [{ contentRect: { height } } as ResizeObserverEntry],
+            height === undefined ? [] : [{ contentRect: { height } } as ResizeObserverEntry],
             this as unknown as ResizeObserver,
           );
         }
@@ -1203,6 +1242,11 @@ describe("what can be done with a message", () => {
 
       cleanup();
       height = 200;
+      item({ conversationId: "c-1" });
+      expect(document.querySelectorAll("[data-message-toolbar]")).toHaveLength(1);
+
+      cleanup();
+      height = undefined;
       item({ conversationId: "c-1" });
       expect(document.querySelectorAll("[data-message-toolbar]")).toHaveLength(1);
     } finally {
@@ -2153,6 +2197,15 @@ describe("on a phone", () => {
 
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
+
+  it("offers the same actions from a short answer's menu without a long press", () => {
+    item({ conversationId: "c-1" }, { latest: true });
+    const menu = screen.getByRole("button", { name: "Message actions" });
+    expect(menu).toHaveAttribute("data-short-answer-menu");
+    fireEvent.click(menu);
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByRole("button", { name: "Reply" })).toBeVisible();
+  });
 
   it("opens the reactions and the actions on a long press, and closes before acting", async () => {
     const regenerate = vi.fn();

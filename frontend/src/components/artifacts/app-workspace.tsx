@@ -34,7 +34,7 @@ import {
 } from "@/components/ui";
 import { SharingPanel } from "@/components/sharing/sharing-panel";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import { useAppWorkspace } from "@/hooks/use-app-workspace";
+import { type Draft, useAppWorkspace } from "@/hooks/use-app-workspace";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -127,13 +127,12 @@ export function AppWorkspace({
     if (app.current_version) onClose();
     else router.push(backHref);
   }
-  async function copy() {
-    if (!draft) return;
+  async function copy(source: Draft) {
     try {
       const created = await create.mutateAsync({
         title: app.title,
         content: text,
-        media_type: draft.media_type,
+        media_type: source.media_type,
       });
       router.push(ROUTES.ARTIFACT_DETAIL(created.id));
     } catch (error) {
@@ -298,7 +297,7 @@ export function AppWorkspace({
             </Button>
           )}
           {draft && can(Perm.artifactsCreate) && (
-            <Button size="sm" onClick={() => void copy()} disabled={create.isPending}>
+            <Button size="sm" onClick={() => void copy(draft)} disabled={create.isPending}>
               {t("copy")}
             </Button>
           )}

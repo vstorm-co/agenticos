@@ -74,7 +74,7 @@ vi.mock("@/hooks/use-runs", () => ({
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ data: [{ id: "o1", monthly_budget_usd: env.cap }] }),
 }));
-vi.mock("@/hooks/use-conversations", () => ({ useCachedConversations: () => undefined }));
+vi.mock("@/hooks/use-conversations", () => ({ useWidgetConversations: () => undefined }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: env.agents }) }));
 vi.mock("@/stores", () => ({
   useOrgStore: (pick: (state: { activeOrgId: string }) => unknown) => pick({ activeOrgId: "o1" }),
@@ -156,6 +156,14 @@ function mount() {
 }
 
 describe("MobileBridge", () => {
+  it("reports a rejected recent chats update independently of other widget data", async () => {
+    env.shell = { ...PHONE, widgetChats: true };
+    env.recent.mockRejectedValueOnce(new Error("widget extension unavailable"));
+    mount();
+    await waitFor(() =>
+      expect(env.report).toHaveBeenCalledWith("could not update recent chats", expect.any(Error)),
+    );
+  });
   it("revokes chat previews on supported devices even when a counts read fails", () => {
     env.failed = new Error("offline");
     mount().unmount();

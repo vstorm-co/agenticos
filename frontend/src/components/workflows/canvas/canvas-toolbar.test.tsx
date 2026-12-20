@@ -126,7 +126,11 @@ describe("the canvas toolbar", () => {
     const pill = screen
       .getAllByRole("button", { name: /Finish setup/ })
       .find((button) => button.getAttribute("aria-haspopup") === "dialog");
-    await userEvent.click(pill as HTMLElement);
+    if (!pill) throw new Error("Missing setup menu");
+    act(() => store.getState().revealProblems());
+    expect(pill).toHaveAccessibleName(/\d+ problems?/);
+    expect(pill).toHaveClass("text-destructive");
+    await userEvent.click(pill);
     const [first] = await screen.findAllByRole("button", { name: /gone.step/ });
     await userEvent.click(first as HTMLElement);
     expect(store.getState().editingNodeId).toBe("u");

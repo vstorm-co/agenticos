@@ -1,6 +1,7 @@
 """Private drafting, optimistic edits and the boundaries of versioned review."""
 
 import io
+import json
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -138,12 +139,19 @@ def test_suggestions_change_text_without_modifying_code() -> None:
     for quote in ("", "missing", "p"):
         with pytest.raises(ConflictError):
             discussion.apply_suggestion(page, quote, "bad")
-    page.content = '<script id="agenticos-slides" type="application/json">{"text":"Hello"}</script><script>player()</script>'
+    start = '<script id="agenticos-slides" type="application/json">'
+    end = "</script><script>player()</script>"
+    page.content = start + '{"slides":[{"items":[{"kind":"text","text":"Hello"}]}]}' + end
     result = discussion.apply_suggestion(page, "Hello", 'Say "yes" <')
     assert r"Say \"yes\" \u003c" in result
-    with pytest.raises(BadRequestError):
-        discussion.apply_suggestion(page, "player", "bad")
-    page.content = page.content.replace('"text"', '"label"')
+    for unsafe in ("player", "kind"):
+        with pytest.raises(BadRequestError):
+            discussion.apply_suggestion(page, unsafe, "bad")
+    page.content = (
+        start
+        + '{"slides":[{"items":[{"kind":"chart","points":[{"label":"Hello","value":2}]}]}]}'
+        + end
+    )
     for invalid in ("", "line\nbreak", "a" * 129, "💡" * 65):
         with pytest.raises(BadRequestError, match="Invalid slide text"):
             discussion.apply_suggestion(page, "Hello", invalid)
@@ -151,6 +159,50 @@ def test_suggestions_change_text_without_modifying_code() -> None:
     page.content = page.content.replace("Hello", r"\u0041")
     with pytest.raises(BadRequestError, match="Invalid slide text"):
         discussion.apply_suggestion(page, "0041", "broken")
+    page.content = (
+        start + '{"slides":[null,{},{"items":[{"kind":"unknown","text":"Hello"}]}]}' + end
+    )
+    with pytest.raises(BadRequestError):
+        discussion.apply_suggestion(page, "Hello", "bad")
+    for broken in (start + "{}", start + "not-json" + end):
+        page.content = broken
+        with pytest.raises(BadRequestError):
+            discussion.apply_suggestion(page, "A", "B")
+
+
+def test_decoded_slide_quote_is_unique_among_display_fields_and_stays_script_safe() -> None:
+    start = '<script id="agenticos-slides" type="application/json">'
+    end = "</script><script>player()</script>"
+    original = 'A "quote"\n< sales \\'
+    replacement = 'New "quote"\n</script>'
+    items = [
+        {"kind": "text", "text": original, "id": "sales"},
+        {"kind": "image", "alt": "Background", "src": "sales"},
+        {"kind": "chart", "points": [{"label": "Q2", "value": "{{table:source}}"}]},
+    ]
+    deck = {"slides": [{"items": items}]}
+    page = DraftRead(
+        revision=1,
+        base_version_id=None,
+        media_type="text/html",
+        published=False,
+        content=start + json.dumps(deck).replace("<", "\\u003c") + end,
+    )
+    result = discussion.apply_suggestion(page, original, replacement)
+    assert result.startswith(start) and result.endswith(end)
+    body = result[len(start) : -len(end)]
+    assert "<" not in body
+    assert json.loads(body)["slides"][0]["items"] == [{**items[0], "text": replacement}, *items[1:]]
+    assert '"alt":"Backdrop"' in discussion.apply_suggestion(page, "Background", "Backdrop")
+    assert '"text":"A \\"quote\\"\\n\\u003c costs \\\\"' in discussion.apply_suggestion(
+        page, "sales", "costs"
+    )
+    with pytest.raises(ConflictError):
+        discussion.apply_suggestion(page, "absent", "new")
+    for duplicate in ("sales", "aaa"):
+        page.content = start + json.dumps(deck).replace("Background", duplicate) + end
+        with pytest.raises(ConflictError):
+            discussion.apply_suggestion(page, "aa" if duplicate == "aaa" else duplicate, "new")
 
 
 def test_workspace_ddl_round_trip() -> None:

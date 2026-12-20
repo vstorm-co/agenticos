@@ -239,7 +239,8 @@ export function useChatViewport(options: ViewportOptions) {
           stopTravel();
           writtenExtent = extent;
         } else {
-          const bottom = scrolling.scrollHeight - scrolling.clientHeight;
+          const extent = scrolling.scrollHeight;
+          const bottom = extent - scrolling.clientHeight;
           const live = current.current.messages.at(-1)?.isStreaming;
           if (
             phone() &&
@@ -247,6 +248,9 @@ export function useChatViewport(options: ViewportOptions) {
             bottom > scrolling.scrollTop + 1 &&
             !prefersReducedMotion()
           ) {
+            // A scrollbar drag can precede the animation's first write. This
+            // growth has already been measured, so the drag is reader intent.
+            writtenExtent = extent;
             follow(bottom, jump);
           } else {
             stopTravel();

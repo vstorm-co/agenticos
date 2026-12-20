@@ -2868,7 +2868,8 @@
         "rateLimitedBody": "Te veel dictaten in één minuut.",
         "keptBody": "Je opname van {duration} blijft bewaard totdat je het opnieuw probeert of de opname verwijdert.",
         "notSetUpTitle": "Dicteren is niet ingesteld.",
-        "notSetUpBody": "De spraak-naar-tekstprovider van deze agent heeft geen bruikbare sleutel meer."
+        "notSetUpBody": "De spraak-naar-tekstprovider van deze agent heeft geen bruikbare sleutel meer.",
+        "speechDenied": "Sta spraakherkenning voor deze app toe in de iOS-instellingen en probeer het opnieuw."
       },
       "pill": "Dicteren",
       "listening": "Luisteren",
@@ -5994,6 +5995,10 @@
       "create-memory": {
         "title": "Geheugenitem toevoegen",
         "body": "Leg een feit, voorkeur of beslissing vast in de geopende bibliotheek."
+      },
+      "create-app": {
+        "title": "Samen een app maken?",
+        "body": "Begin met een privéconcept. Breng wijzigingen aan en publiceer de app wanneer je klaar bent."
       }
     },
     "steps": {
@@ -7458,6 +7463,18 @@
       "org-custom-roles-new": {
         "title": "Een rol definiëren",
         "body": "Geef hem een naam en kies zijn rechten, nooit ruimer dan je eigen. Voor het opslaan toont de editor hoeveel mensen de rol hebben en wat ze winnen of verliezen."
+      },
+      "flow-app-open": {
+        "title": "Begin met een privéconcept",
+        "body": "Kies Nieuwe app om het formulier te openen."
+      },
+      "flow-app-format": {
+        "title": "Kies een indeling en titel",
+        "body": "Kies een document, dia’s of HTML. Je kunt de titel leeg laten."
+      },
+      "flow-app-submit": {
+        "title": "Open de editor",
+        "body": "Kies Nieuwe app. Het concept blijft privé totdat je het deelt."
       }
     },
     "chooseLanguage": "Taal",

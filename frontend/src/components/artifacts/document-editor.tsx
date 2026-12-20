@@ -32,6 +32,18 @@ interface Props extends DocumentOverlays {
   insertField?: RefObject<((token: string) => void) | null>;
 }
 
+function applyCommand(
+  editor: EditorView | null,
+  command: (view: EditorView) => void,
+  focus = true,
+) {
+  // A field picker can retain the command after the owning editor has been destroyed.
+  if (editor && !editor.isDestroyed) {
+    command(editor);
+    if (focus) editor.focus();
+  }
+}
+
 export function DocumentEditor(props: Props) {
   const t = useTranslations("appDocuments");
   const host = useRef<HTMLDivElement>(null);
@@ -49,9 +61,7 @@ export function DocumentEditor(props: Props) {
     current.current = props;
   });
   useLayoutEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    const editor = new EditorView(el, {
+    const editor = new EditorView(host.current, {
       state: initial,
       attributes: { role: "textbox", "aria-multiline": "true" },
       nodeViews: {
@@ -98,9 +108,12 @@ export function DocumentEditor(props: Props) {
   useLayoutEffect(() => {
     const editor = view.current;
     if (!editor || !insertField) return;
-    insertField.current = (token) => {
-      editor.dispatch(editor.state.tr.insertText(token).scrollIntoView());
-    };
+    insertField.current = (token) =>
+      applyCommand(
+        editor,
+        (active) => active.dispatch(active.state.tr.insertText(token).scrollIntoView()),
+        false,
+      );
     return () => {
       insertField.current = null;
     };
@@ -133,36 +146,28 @@ export function DocumentEditor(props: Props) {
       <DocumentToolbar
         status={status}
         dismissKeyboard={() => view.current?.dom.blur()}
-        execute={(command) => {
-          const editor = view.current;
-          if (editor) {
-            command(editor.state, editor.dispatch, editor);
-            editor.focus();
-          }
-        }}
+        execute={(command) =>
+          applyCommand(view.current, (editor) => command(editor.state, editor.dispatch, editor))
+        }
       >
         <DocumentActions
           content={props.exportSource === undefined ? props.value : props.exportSource}
-          insert={(text) => {
-            const editor = view.current;
-            if (editor) {
+          insert={(text) =>
+            applyCommand(view.current, (editor) =>
               editor.dispatch(
                 editor.state.tr
                   .replaceSelection(new Slice(parseDocument(text).content, 0, 0))
                   .scrollIntoView(),
-              );
-              editor.focus();
-            }
-          }}
-          embed={(visual) => {
-            const editor = view.current;
-            if (editor) {
+              ),
+            )
+          }
+          embed={(visual) =>
+            applyCommand(view.current, (editor) =>
               editor.dispatch(
                 editor.state.tr.replaceSelectionWith(visualNode(visual)).scrollIntoView(),
-              );
-              editor.focus();
-            }
-          }}
+              ),
+            )
+          }
         />
       </DocumentToolbar>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain">

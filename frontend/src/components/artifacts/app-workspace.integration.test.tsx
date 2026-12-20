@@ -11,13 +11,16 @@ import {
 import { type PropsWithChildren } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { levelOptions, shareInput } from "@/components/sharing/grants";
 import { useAppWorkspace, type Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { useAuthStore } from "@/stores";
+import { useOnboardingStore } from "@/stores/onboarding-store";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
+import { CreateApp } from "./create-app";
 import { AppHistory, changedText } from "./app-history";
 import { AppReview, parseSuggestions } from "./app-review";
 import { compileValues, readLinks } from "./app-values";
@@ -119,6 +122,150 @@ describe("Review", () => {
       discussion: "view",
     });
     expect(shareInput({ kind: "user", id }, "edit")).not.toHaveProperty("discussion");
+  });
+  it("retries a failed request and keeps invalid agent output out of the discussion", async () => {
+    const original = useAuthStore.getState().user;
+    useAuthStore.setState({
+      user: {
+        id: "writer",
+        email: "writer@example.test",
+        is_active: true,
+        created_at: "2026-04-04T11:00:00Z",
+      },
+    });
+    const response = {
+      access: "comment",
+      comments: [
+        {
+          ...note,
+          author_id: "writer",
+          agent_id: "editor",
+          request_id: "request",
+          replacement: null,
+        },
+      ],
+    };
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValueOnce(response)
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({
+        status: "completed",
+        result: { status: "completed", output: "No changes" },
+      });
+    const { unmount } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+      await screen.findByText("Couldn’t load the result.");
+      expect(get).toHaveBeenCalledTimes(3);
+      expect(screen.queryByText("Share suggestion")).toBeNull();
+    } finally {
+      unmount();
+      useAuthStore.setState({ user: original });
+    }
+  });
+
+  it("stops a resumed review before reading a transcript after a session change", async () => {
+    const { user, sessionGeneration } = useAuthStore.getState();
+    useAuthStore.setState({
+      user: {
+        id: "writer",
+        email: "writer@example.test",
+        is_active: true,
+        created_at: "2026-04-04T11:00:00Z",
+      },
+    });
+    const response = {
+      access: "comment",
+      comments: [
+        {
+          ...note,
+          author_id: "writer",
+          agent_id: "editor",
+          request_id: "request",
+          replacement: null,
+        },
+      ],
+    };
+    const pending = Promise.withResolvers<{ status: string }>();
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce({
+        status: "completed",
+        conversation_id: "chat",
+        result: { status: "awaiting_answer", run_id: "run" },
+      })
+      .mockImplementationOnce(() => pending.promise);
+    const { unmount } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    try {
+      await waitFor(() => expect(get).toHaveBeenCalledWith("/runs/run", expect.anything()));
+      unmount();
+      useAuthStore.setState({ sessionGeneration: sessionGeneration + 1 });
+      await act(async () => {
+        pending.resolve({ status: "completed" });
+        await pending.promise;
+      });
+      expect(get).toHaveBeenCalledTimes(3);
+    } finally {
+      unmount();
+      useAuthStore.setState({ user, sessionGeneration });
+    }
+  });
+
+  it("ignores an empty submission, deduplicates mentions and refuses completion in another account", async () => {
+    const { sessionGeneration } = useAuthStore.getState();
+    const pending = Promise.withResolvers<unknown>();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockImplementationOnce(() => pending.promise);
+    const clearQuote = vi.fn();
+    const { unmount } = render(<AppReview {...props} clearQuote={clearQuote} />, {
+      wrapper: wrapper(),
+    });
+    try {
+      const input = await screen.findByRole("textbox", { name: "Add a comment" });
+      const form = input.closest("form");
+      if (!form) throw new Error("Missing form");
+      fireEvent.submit(form);
+      expect(post).not.toHaveBeenCalled();
+      for (const value of ["@", "@Mary and @"]) {
+        fireEvent.change(input, { target: { value } });
+        fireEvent.click(await screen.findByText("Mary"));
+      }
+      fireEvent.submit(form);
+      await waitFor(() =>
+        expect(post).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ mentions: ["person"] }),
+          expect.anything(),
+        ),
+      );
+      unmount();
+      useAuthStore.setState({ sessionGeneration: sessionGeneration + 1 });
+      await act(async () => {
+        pending.resolve({});
+        await pending.promise;
+      });
+      expect(clearQuote).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      useAuthStore.setState({ sessionGeneration });
+    }
+  });
+  it("propagates unexpected decoding failures instead of reporting invalid suggestions", () => {
+    const failure = new RangeError("decoder exhausted");
+    vi.spyOn(JSON, "parse").mockImplementationOnce(() => {
+      throw failure;
+    });
+    expect(() => parseSuggestions("[]", "word")).toThrow(failure);
+  });
+  it("reports unexpected renderer failures outside schema validation", () => {
+    const values = new Map([[token, "value"]]);
+    const problem = new Error("failed resolving value");
+    vi.spyOn(values, "get").mockImplementationOnce(() => {
+      throw problem;
+    });
+    expect(() => compileValues(token, false, values)).toThrow(problem);
   });
   it("rejects ambiguous and overlapping agent proposals", () => {
     expect(parseSuggestions("not-json", "word")).toEqual([]);
@@ -265,11 +412,85 @@ describe("Review", () => {
       paused = false;
       await act(() => vi.advanceTimersByTimeAsync(2600));
       expect(screen.getByText("navy")).toBeVisible();
+      const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+      fireEvent.click(screen.getByRole("button", { name: "Share suggestion" }));
+      await act(() => vi.advanceTimersByTimeAsync(5));
+      expect(post).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments",
+        expect.objectContaining({ quote: "blue", replacement: "navy", version_id: "v1" }),
+        expect.anything(),
+      );
     } finally {
       act(() => useAuthStore.setState({ user: original }));
     }
   });
 
+  it("recovers after a failed resolution and keeps replies on the correct discussion", async () => {
+    const toggle = vi.fn(),
+      clearQuote = vi.fn();
+    const user = userEvent.setup();
+    const failed = vi.spyOn(toast, "error");
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "edit", comments: [note] });
+    const patch = vi
+      .spyOn(apiClient, "patch")
+      .mockRejectedValueOnce(new ApiError(403, "revoked"))
+      .mockResolvedValue(null);
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    render(<AppReview {...props} clearQuote={clearQuote} draft={draft} toggle={toggle} />, {
+      wrapper: wrapper(),
+    });
+    const hide = await screen.findByRole("button", { name: "Comments" });
+    await user.click(hide);
+    expect(screen.queryByText(note.body)).toBeNull();
+    await user.click(hide);
+    expect(screen.getByText(note.body)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Published version" }));
+    expect(toggle).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Editors only" }));
+    expect(toggle).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(clearQuote).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Resolve" }));
+    await waitFor(() => expect(failed).toHaveBeenCalledOnce());
+    expect(patch).toHaveBeenCalledWith(
+      "/apps/" + id + "/comments/a",
+      { resolved: true },
+      expect.anything(),
+    );
+    await user.click(screen.getByRole("button", { name: "Reply" }));
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getByRole("button", { name: "Reply" }));
+    const input = screen.getByRole("textbox", { name: "Reply" });
+    await user.click(screen.getByRole("button", { name: "Mention someone" }));
+    await user.click(await screen.findByText("Mary"));
+    await user.clear(input);
+    await user.type(input, "Done");
+    await user.click(screen.getByRole("button", { name: "Post" }));
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments",
+        expect.objectContaining({
+          version_id: "v1",
+          body: "Done",
+          parent_id: "a",
+          mentions: [],
+          quote: "",
+        }),
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("distinguishes a missing revision list from an error and trims the common suffix", async () => {
+    expect(changedText("Red blue", "Red dark blue")).toEqual(["", "dark "]);
+    vi.spyOn(apiClient, "get")
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new ApiError(503, "offline"));
+    const { rerender } = render(<AppHistory id={id} revision={1} />, { wrapper: wrapper() });
+    expect(await screen.findByText("No edits yet")).toBeVisible();
+    rerender(<AppHistory id={id} revision={2} />);
+    expect(await screen.findByRole("alert")).toBeVisible();
+  });
   it("compares adjacent saved revisions and collapses the selected change", async () => {
     const row = { author: "Alex", created_at: "2026-01-02T03:04:05Z", published: false };
     vi.spyOn(apiClient, "get").mockImplementation(async (path) => {
@@ -333,7 +554,132 @@ describe("Review", () => {
   });
 });
 
+describe("Starting a private App", () => {
+  it.each([
+    ["Document", "text/markdown", ""],
+    ["HTML", "text/html", "<!doctype html>"],
+    ["Slides", "text/html", "Review deck"],
+  ])("opens a %s in the editor after creation", async (label, type, content) => {
+    const user = userEvent.setup();
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id });
+    if (label === "Slides") useOnboardingStore.getState().openFlow("create-app");
+    render(<CreateApp />, { wrapper: wrapper() });
+    await user.click(screen.getByRole("button", { name: "New app" }));
+    const form = within(screen.getByRole("dialog"));
+    await user.click(form.getByRole("button", { name: label }));
+    if (label === "Slides") await user.type(form.getByRole("textbox"), " Review deck ");
+    await user.click(form.getByRole("button", { name: "New app" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(useOnboardingStore.getState().isOpen).toBe(false);
+    expect(post).toHaveBeenCalledWith(
+      "/apps/drafts",
+      {
+        title: label === "Slides" ? "Review deck" : label,
+        media_type: type,
+        content: content ? expect.stringContaining(content) : "",
+      },
+      expect.anything(),
+    );
+  });
+  it("keeps a failed draft open and refuses a late creation response after an account switch", async () => {
+    const request = Promise.withResolvers<{ id: string }>();
+    const error = vi.spyOn(toast, "error");
+    const post = vi.spyOn(apiClient, "post").mockImplementationOnce(() => request.promise);
+    const generation = useAuthStore.getState().sessionGeneration;
+    const { unmount } = render(<CreateApp />, { wrapper: wrapper() });
+    try {
+      fireEvent.click(screen.getByRole("button", { name: "New app" }));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "New app" }));
+      await waitFor(() => expect(post).toHaveBeenCalledOnce());
+      act(() => useAuthStore.setState({ sessionGeneration: generation + 1 }));
+      request.resolve({ id });
+      await waitFor(() => expect(error).toHaveBeenCalledOnce());
+      expect(screen.getByRole("dialog")).toBeVisible();
+    } finally {
+      unmount();
+      useAuthStore.setState({ sessionGeneration: generation });
+    }
+  });
+});
+
 describe("Coediting", () => {
+  it("reconnects after an initial failure and reports a refused publication without losing the draft", async () => {
+    const published = vi.fn();
+    const error = vi.spyOn(toast, "error");
+    vi.spyOn(apiClient, "post")
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(poll)
+      .mockRejectedValueOnce(new ApiError(409, "Outdated"));
+    const { result } = renderHook(() => useAppWorkspace(id, published), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.offline).toBe(true));
+    expect(result.current.failure).toBeTruthy();
+    act(() => {
+      result.current.retry();
+      result.current.refresh();
+    });
+    await waitFor(() => expect(result.current.text).toBe(draft.content));
+    expect(result.current.failure).toBeNull();
+    await act(() => result.current.publish());
+    expect(error).toHaveBeenCalledOnce();
+    expect(published).not.toHaveBeenCalled();
+    expect(result.current.text).toBe(draft.content);
+  });
+
+  it("does not adopt an earlier account's poll after sign-out", async () => {
+    const generation = useAuthStore.getState().sessionGeneration;
+    const pending = Promise.withResolvers<typeof poll>();
+    vi.spyOn(apiClient, "post")
+      .mockImplementationOnce(() => pending.promise)
+      .mockResolvedValue({ draft: null, editors: [] });
+    const { result, unmount } = renderHook(() => useAppWorkspace(id, vi.fn()), {
+      wrapper: wrapper(),
+    });
+    try {
+      act(() => useAuthStore.setState({ sessionGeneration: generation + 1 }));
+      await act(async () => {
+        pending.resolve(poll);
+        await pending.promise;
+      });
+      expect(result.current.draft).toBeNull();
+      expect(result.current.text).toBe("");
+    } finally {
+      unmount();
+      useAuthStore.setState({ sessionGeneration: generation });
+    }
+  });
+
+  it("pauses on a server merge when more edits arrive during the request", async () => {
+    vi.useFakeTimers();
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue(poll);
+    const pending = Promise.withResolvers<Draft>();
+    const put = vi.spyOn(apiClient, "put").mockImplementationOnce(() => pending.promise);
+    const { result } = renderHook(() => useAppWorkspace(id, vi.fn()), { wrapper: wrapper() });
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    act(() => result.current.setText("two"));
+    await act(() => vi.advanceTimersByTimeAsync(650));
+    act(() => result.current.setText("three"));
+    await act(() => vi.advanceTimersByTimeAsync(2500));
+    expect(post).toHaveBeenCalledOnce();
+    await act(async () => {
+      pending.resolve({ ...draft, revision: 2, content: "two and another edit" });
+      await pending.promise;
+    });
+    expect(result.current.failure).toContain("changed");
+    expect(result.current.text).toBe("three");
+    expect(put).toHaveBeenCalledOnce();
+  });
+
+  it("does not autosave a stale working copy", async () => {
+    vi.useFakeTimers();
+    vi.spyOn(apiClient, "post").mockResolvedValue({ ...poll, draft: { ...draft, outdated: true } });
+    const put = vi.spyOn(apiClient, "put").mockResolvedValue({});
+    const { result } = renderHook(() => useAppWorkspace(id, vi.fn()), { wrapper: wrapper() });
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    act(() => result.current.setText("offline"));
+    await act(() => vi.advanceTimersByTimeAsync(800));
+    expect(put).not.toHaveBeenCalled();
+    expect(result.current.dirty).toBe(true);
+  });
   it("saves sequentially, retaining new keystrokes while a save is in flight", async () => {
     vi.useFakeTimers();
     vi.spyOn(apiClient, "post").mockResolvedValue(poll);

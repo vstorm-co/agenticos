@@ -10709,6 +10709,10 @@
       "create-memory": {
         "title": "Bellek kaydı ekle",
         "body": "Açık kitaplığa bir olgu, tercih veya karar kaydedin."
+      },
+      "create-app": {
+        "title": "Birlikte uygulama oluşturalım mı?",
+        "body": "Özel bir taslakla başlayın. Değişiklikleri yapın ve hazır olduğunuzda yayımlayın."
       }
     },
     "chooseLanguage": "Dil",
@@ -11720,6 +11724,18 @@
       "org-custom-roles-new": {
         "title": "Rol tanımla",
         "body": "Role ad verin ve kendi izinlerinizi aşmayacak izinler seçin. Kaydetmeden önce kaç kişinin etkileneceğini ve hangi izinlerin ekleneceğini veya kaldırılacağını görebilirsiniz."
+      },
+      "flow-app-open": {
+        "title": "Özel bir taslakla başlayın",
+        "body": "Formu açmak için Yeni uygulama seçeneğini belirleyin."
+      },
+      "flow-app-format": {
+        "title": "Biçim ve başlık seçin",
+        "body": "Belge, slayt veya HTML seçin. Başlığı boş bırakabilirsiniz."
+      },
+      "flow-app-submit": {
+        "title": "Düzenleyiciyi açın",
+        "body": "Yeni uygulama seçeneğini belirleyin. Taslağınız siz paylaşana kadar gizli kalır."
       }
     }
   },
@@ -12963,7 +12979,8 @@
         "rateLimitedBody": "Bir dakikada çok fazla dikte isteği yapıldı.",
         "keptBody": "{duration} uzunluğundaki kaydınız yeniden deneyene veya silene kadar saklanır.",
         "notSetUpTitle": "Dikte ayarlanmamış.",
-        "notSetUpBody": "Bu Agent'ın speech-to-text provider'ında artık kullanılabilir key yok."
+        "notSetUpBody": "Bu Agent'ın speech-to-text provider'ında artık kullanılabilir key yok.",
+        "speechDenied": "iOS ayarlarında bu uygulama için konuşma tanımaya izin verip tekrar deneyin."
       },
       "pill": "Dikte",
       "listening": "Dinleniyor",

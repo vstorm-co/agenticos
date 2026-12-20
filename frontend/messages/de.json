@@ -2875,7 +2875,8 @@
         "rateLimitedBody": "Zu viele Diktate in einer Minute.",
         "keptBody": "Ihre Aufnahme ({duration}) bleibt erhalten, bis Sie sie erneut senden oder verwerfen.",
         "notSetUpTitle": "Diktieren ist nicht eingerichtet.",
-        "notSetUpBody": "Der Speech-to-Text-Provider dieses Agents hat keinen nutzbaren Schlüssel mehr."
+        "notSetUpBody": "Der Speech-to-Text-Provider dieses Agents hat keinen nutzbaren Schlüssel mehr.",
+        "speechDenied": "Erlaube dieser App in den iOS-Einstellungen die Spracherkennung und diktiere erneut."
       },
       "pill": "Diktieren",
       "listening": "Hört zu",
@@ -5918,6 +5919,10 @@
       "create-memory": {
         "title": "Erinnerung hinzufügen",
         "body": "Speichere einen Fakt, eine Präferenz oder eine Entscheidung in der geöffneten Bibliothek."
+      },
+      "create-app": {
+        "title": "Gemeinsam eine App erstellen?",
+        "body": "Beginne mit einem privaten Entwurf. Bearbeite ihn und veröffentliche die App, wenn sie fertig ist."
       }
     },
     "steps": {
@@ -7382,6 +7387,18 @@
       "org-custom-roles-new": {
         "title": "Rolle festlegen",
         "body": "Geben Sie einen Namen ein und wählen Sie Berechtigungen bis zu Ihrem eigenen Umfang. Vor dem Speichern sehen Sie, wie viele Personen betroffen sind und welche Rechte hinzukommen oder wegfallen."
+      },
+      "flow-app-open": {
+        "title": "Mit einem privaten Entwurf beginnen",
+        "body": "Wähle Neue App, um das Formular zu öffnen."
+      },
+      "flow-app-format": {
+        "title": "Format und Titel wählen",
+        "body": "Wähle Dokument, Folien oder HTML. Der Titel ist optional."
+      },
+      "flow-app-submit": {
+        "title": "Editor öffnen",
+        "body": "Wähle Neue App. Dein Entwurf bleibt privat, bis du ihn teilst."
       }
     },
     "chooseLanguage": "Sprache",

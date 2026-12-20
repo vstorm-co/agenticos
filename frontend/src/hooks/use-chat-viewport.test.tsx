@@ -750,6 +750,51 @@ it("says when the newest message is out of view, and goes back to it and follows
   expect(scrolling.scrollTop).toBe(1044);
 });
 
+it("keeps a single animation for repeated phone resizes and stops on first touch", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
+  vi.useFakeTimers();
+  try {
+    const view = render(
+      <Harness mainChat pending={false} messages={[{ ...old, isStreaming: true }]} />,
+    );
+    const scroll = view.getByTestId("scroll");
+    bodyHeight += 600;
+    act(() => resized?.());
+    act(() => resized?.());
+    expect(vi.getTimerCount()).toBe(1);
+    act(() => vi.advanceTimersByTime(48));
+    const top = scroll.scrollTop;
+    expect(top).toBeGreaterThan(744);
+    expect(top).toBeLessThan(1344);
+    fireEvent.touchStart(scroll, { touches: [{ clientY: 100 }] });
+    act(() => vi.advanceTimersByTime(300));
+    expect(scroll.scrollTop).toBe(top);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("stops a pending animation when a scrollbar gesture moves the reader into history", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
+  vi.useFakeTimers();
+  try {
+    const view = render(
+      <Harness mainChat pending={false} messages={[{ ...old, isStreaming: true }]} />,
+    );
+    const scroll = view.getByTestId("scroll");
+    bodyHeight += 300;
+    act(() => resized?.());
+    fireEvent.pointerDown(scroll);
+    scroll.scrollTop = 100;
+    fireEvent.scroll(scroll);
+    fireEvent.pointerUp(window);
+    act(() => vi.advanceTimersByTime(150));
+    expect(scroll.scrollTop).toBe(100);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("follows a growing phone answer until the reader scrolls away, then jumps back", () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: !query.includes("reduced-motion") }));
   vi.useFakeTimers();
@@ -822,12 +867,19 @@ it("finds the visible part of a long turn without measuring every older bubble",
   }
   const answer = row(0, 900);
   answer.dataset.messageId = "answer";
+  const intro = row(0, 150);
+  intro.dataset.chatAnchor = "intro";
   const step = row(380, 330);
   step.dataset.chatAnchor = "tool";
-  answer.append(step);
-  history.append(answer);
+  const conclusion = row(860, 40);
+  conclusion.dataset.chatAnchor = "conclusion";
+  answer.append(intro, step, conclusion);
+  const collapsed = row(0, 0);
+  collapsed.dataset.messageId = "hidden";
+  history.append(answer, collapsed);
   expect(readingAnchor(history, 320, 820)).toEqual({ element: step, offset: 60 });
   expect(measured.mock.calls.length).toBeLessThan(16);
   expect(readingAnchor(history, 420, 820)).toEqual({ element: step, offset: -40 });
+  expect(readingAnchor(history, 720, 820)).toEqual({ element: answer, offset: -720 });
   expect(readingAnchor(history, 990, 1200)).toBeNull();
 });

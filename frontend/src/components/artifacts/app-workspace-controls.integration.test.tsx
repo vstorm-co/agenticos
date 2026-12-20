@@ -1,0 +1,213 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useLayoutEffect, type ComponentProps, type PropsWithChildren } from "react";
+import { toast } from "sonner";
+import { afterEach, expect, it, vi } from "vitest";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { apiClient } from "@/lib/api-client";
+import type { ArtifactVersion } from "@/types/artifact";
+import type { Draft } from "@/hooks/use-app-workspace";
+import type { DocumentEditor } from "./document-editor";
+import type { LinkData } from "./app-values";
+import { AppWorkspace } from "./app-workspace";
+import { createDeck } from "./slide-format";
+
+const push = vi.fn();
+const id = "ce34e203-3849-455e-96b6-6b305278a565";
+const token = "{{table:" + id + ":" + id + ":" + id + "}}";
+const inserted = vi.fn();
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/components/sharing/sharing-panel", () => ({ SharingPanel: () => <p>Grant editor</p> }));
+vi.mock("@/hooks/use-members", () => ({ useMembers: () => ({ members: [] }) }));
+vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [] }) }));
+vi.mock("./document-editor", () => ({
+  DocumentEditor: function Document({
+    insertField,
+    onCursor,
+  }: ComponentProps<typeof DocumentEditor>) {
+    useLayoutEffect(() => {
+      if (insertField) insertField.current = inserted;
+      return () => {
+        if (insertField) insertField.current = null;
+      };
+    }, [insertField]);
+    return <button onClick={() => onCursor?.(3)}>Place caret</button>;
+  },
+}));
+vi.mock("./html-editor", () => ({ HtmlEditor: () => <div>HTML editor</div> }));
+vi.mock("./slide-editor", () => ({ SlideEditor: () => <div>Slide editor</div> }));
+vi.mock("@/lib/tables-api", () => ({
+  getRecord: async () => ({ id, table_id: id, values: { [id]: "Frozen" } }),
+}));
+vi.mock("./app-values", async (actual) => ({
+  ...(await actual<typeof import("./app-values")>()),
+  LinkData: ({ insert, freeze, current }: ComponentProps<typeof LinkData>) => (
+    <>
+      <button onClick={() => insert(token)}>Insert value</button>
+      <button disabled={current.rendered === null} onClick={freeze}>
+        Freeze
+      </button>
+    </>
+  ),
+}));
+
+const version: ArtifactVersion = {
+  id: "version",
+  number: 1,
+  media_type: "text/markdown",
+  size_bytes: 31,
+  run_id: null,
+  restored_from: null,
+  consent_state: "not_needed",
+  created_at: "2026-03-01T10:00:00Z",
+};
+const base: Draft = {
+  revision: 1,
+  base_version_id: null,
+  content: "Red blue",
+  published: false,
+  outdated: false,
+  media_type: "text/markdown",
+};
+function openWorkspace(change: Partial<Draft> = {}, published = false) {
+  const draft = { ...base, ...change };
+  const onClose = vi.fn();
+  const post = vi.spyOn(apiClient, "post").mockResolvedValue({
+    draft,
+    editors: Array.from({ length: 6 }, (_, index) => ({
+      id: String(index),
+      name: "Editor " + index,
+      position: index,
+      avatar_url: index ? null : "/avatar.png",
+    })),
+  });
+  vi.spyOn(apiClient, "put").mockResolvedValue({ ...draft, revision: 2 });
+  vi.spyOn(apiClient, "get").mockImplementation(async (path) =>
+    path.includes("/comments") ? { access: "edit", comments: [] } : [],
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  function Wrapper({ children }: PropsWithChildren) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  }
+  render(
+    <AppWorkspace
+      app={{
+        id,
+        title: "Notebook",
+        current_version: published ? version : null,
+        can_edit: true,
+        may_grant_edit_data: false,
+      }}
+      onClose={onClose}
+      onPublished={vi.fn()}
+      initialQuote=""
+      showDiscussion={false}
+      threadId={null}
+      backHref="/apps"
+    />,
+    { wrapper: Wrapper },
+  );
+  return { post, onClose };
+}
+const button = (name: string) => screen.getByRole("button", { name });
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  vi.mocked(usePhoneLayout).mockReturnValue(false);
+});
+
+it.each([
+  [createDeck("Report"), "Slide editor"],
+  ["<p>Text</p>", "HTML editor"],
+])("chooses the correct editor for HTML variant %#", async (content, label) => {
+  openWorkspace({ media_type: "text/html", content });
+  expect(await screen.findByText(label)).toBeVisible();
+  fireEvent.click(button("Back"));
+  expect(push).toHaveBeenCalledWith("/apps");
+});
+
+it.each([true, false])(
+  "opens history, link, sharing and discussion panels on a phone (%s)",
+  async (phone) => {
+    const user = userEvent.setup();
+    vi.mocked(usePhoneLayout).mockReturnValue(phone);
+    const { onClose } = openWorkspace({}, true);
+    expect(await screen.findByText("+1")).toBeVisible();
+    expect(screen.getByTitle("Editor 0")).toBeInTheDocument();
+    await user.click(await screen.findByText("Place caret"));
+    for (const [name, child] of [
+      ["Edit history", "No edits yet"],
+      ["Share", "Grant editor"],
+      ["Link data", "Insert value"],
+    ] as const) {
+      if (phone) await user.click(button("App controls"));
+      await user.click(phone ? within(screen.getByRole("menu")).getByText(name) : button(name));
+      const dialog = within(await screen.findByRole("dialog"));
+      expect(await dialog.findByText(child)).toBeInTheDocument();
+      if (name === "Link data") {
+        await user.click(dialog.getByText(child));
+        expect(inserted).toHaveBeenCalledWith(token);
+      } else await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    }
+    await user.click(button("Comments"));
+    await user.click(await screen.findByText("Published version"));
+    await waitFor(() =>
+      expect(apiClient.get).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments?version_id=version",
+        expect.anything(),
+      ),
+    );
+    await user.click(button("Close"));
+    await user.click(button("Back"));
+    expect(onClose).toHaveBeenCalledOnce();
+  },
+);
+
+it("inserts a field at the raw selection, freezes its value and cancels publishing", async () => {
+  const user = userEvent.setup();
+  const { post } = openWorkspace();
+  await waitFor(() => expect(button("Publish changes")).toBeEnabled());
+  await user.click(button("Publish changes"));
+  await user.click(button("Cancel"));
+  expect(post).not.toHaveBeenCalledWith(
+    expect.stringContaining("/publish"),
+    expect.anything(),
+    expect.anything(),
+  );
+  await user.click(button("Source"));
+  const input = screen.getByRole("textbox", { name: "Source" });
+  fireEvent.change(input, { target: { value: "Good day" } });
+  fireEvent.select(input, { target: { selectionStart: 5, selectionEnd: 8 } });
+  await user.click(button("Comments"));
+  await user.click(await screen.findByRole("button", { name: "Clear" }));
+  await user.click(button("Close"));
+  await user.click(button("Link data"));
+  await user.click(button("Insert value"));
+  expect(input).toHaveValue("Good " + token);
+  await user.click(button("Link data"));
+  await waitFor(() => expect(button("Freeze")).toBeEnabled());
+  await user.click(button("Freeze"));
+  expect(input).toHaveValue("Good Frozen");
+});
+
+it("offers a private copy on conflict and only leaves the original once creation succeeds", async () => {
+  const user = userEvent.setup();
+  const { post } = openWorkspace({ outdated: true });
+  const copy = await screen.findByRole("button", { name: "Save a copy" });
+  const failed = vi.spyOn(toast, "error");
+  post.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({ id });
+  await user.click(copy);
+  await waitFor(() => expect(failed).toHaveBeenCalledOnce());
+  expect(push).not.toHaveBeenCalled();
+  await user.click(copy);
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/apps/" + id));
+  expect(post).toHaveBeenCalledWith(
+    "/apps/drafts",
+    { title: "Notebook", media_type: "text/markdown", content: base.content },
+    expect.anything(),
+  );
+});

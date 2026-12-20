@@ -91,8 +91,11 @@ export function SpeechPlayer({ url, text }: { url: string; text: string }) {
               value={seconds}
               aria-valuetext={clock(Math.floor(seconds))}
               onChange={(event) => {
-                if (audio.current) audio.current.currentTime = event.currentTarget.valueAsNumber;
-                setSeconds(event.currentTarget.valueAsNumber);
+                if (audio.current) {
+                  const position = event.currentTarget.valueAsNumber;
+                  audio.current.currentTime = position;
+                  setSeconds(position);
+                }
               }}
               className="absolute inset-0 size-full cursor-pointer opacity-0"
             />
