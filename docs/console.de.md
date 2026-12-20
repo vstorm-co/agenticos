@@ -1,5 +1,5 @@
 ---
-source_sha: "e910b6d7c0bf"
+source_sha: "ead9000d38f9"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1418,6 +1418,8 @@ Nur aktuelle Raummitglieder können das Ergebnis eines Runs im Raum einsehen ode
 In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarbeitung schreiben. Die App fragt nach deiner Einwilligung, wenn du einen Agenten erwähnst oder in seinem Thread antwortest. Dein Entwurf bleibt im Eingabefeld.
 
 Für Live-Aktualisierungen stehen jeder Person acht Verbindungen über alle Tabs und API-Schlüssel hinweg zur Verfügung. Pro Organisation sind es 256. Wenn du das Limit erreichst, schließe einen ungenutzten Tab und verbinde dich erneut.
+
+Für den Chat gelten dieselben Verbindungslimits mit eigenem Zähler. Wenn zu viele Nachrichten gleichzeitig eintreffen, warte einige Sekunden und wähle **Erneut senden**. Wenn deine Organisation das [Speicherlimit](configuration.md#rate-limiting) erreicht, wende dich an die Administration.
 
 Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen Agenten hinzufügen, die Mitglieder anzeigen und als Eigentümer die Einstellungen ändern. Bei einer Antwort auf eine ältere Nachricht sehen Sie einen Link zum Thread. Öffnen Sie ihn, um frühere Nachrichten zu laden.
 

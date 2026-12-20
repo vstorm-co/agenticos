@@ -50,6 +50,11 @@ class Conversation(Base, TimestampMixin):
     __tablename__ = "conversations"
     __table_args__ = (
         Index(
+            "conversations_room_storage_idx",
+            "organization_id",
+            postgresql_where=text("room_post_bytes > 0"),
+        ),
+        Index(
             "conversations_fork_storage_idx",
             "organization_id",
             "user_id",
@@ -144,6 +149,10 @@ class Conversation(Base, TimestampMixin):
         index=True,
     )
     """The answer of the source conversation the fork's copied history ends with."""
+    room_post_bytes: Mapped[int] = mapped_column(
+        BigInteger, default=0, server_default="0", nullable=False
+    )
+    """Space reserved for human room posts, held until room deletion."""
     fork_copy_bytes: Mapped[int] = mapped_column(
         BigInteger, default=0, server_default="0", nullable=False
     )

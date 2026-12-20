@@ -8,6 +8,7 @@ answer nor starts one.
 
 import asyncio
 from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -18,6 +19,7 @@ import pytest
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.schemas.conversation import ChatPerson, MessageRead
 from app.schemas.mention import Mentionable, MentionRequest
+from app.services import agent_session, rate_limit
 from app.services.agent_session import AgentSession
 from tests.test_agent_session import _sent_events, _session
 
@@ -256,6 +258,63 @@ async def test_a_revoked_session_writes_nothing() -> None:
         await room.send(_frame())
 
     room.post.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("by_organization", [False, True])
+async def test_room_post_limits_apply_before_authentication_across_tabs_and_rooms(
+    monkeypatch: pytest.MonkeyPatch, by_organization: bool
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    monkeypatch.setattr(
+        agent_session,
+        "_ROOM_POSTS_PER_ORG" if by_organization else "_ROOM_POSTS_PER_USER",
+        rate_limit.Limit(attempts=1),
+    )
+    first, next_tab = _session(), _session()
+    first.organization_id = next_tab.organization_id = uuid4()
+    if not by_organization:
+        next_tab.user = first.user
+    accepted = _Room(first)
+    await accepted.send(_frame())
+    accepted.post.assert_awaited_once()
+    rejected = _Room(next_tab)
+    with patch.object(next_tab, "_reauthorize", AsyncMock(return_value=True)) as auth:
+        await rejected.send(_frame(conversation_id=str(uuid4()), client_message_id="tab-2"))
+    auth.assert_not_awaited()
+    rejected.post.assert_not_awaited()
+    rejected.announced.assert_not_awaited()
+    rejected.told.assert_not_awaited()
+    [(kind, error)] = _sent_events(next_tab)
+    assert kind == "error" and error["code"] == "room_message_refused"
+    assert error["client_message_id"] == "tab-2"
+    assert "Try again" in error["message"]
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("by_organization", [False, True])
+async def test_busy_writers_refuse_before_a_credential_query_and_release_on_exit(
+    monkeypatch: pytest.MonkeyPatch, by_organization: bool
+) -> None:
+    monkeypatch.setattr(rate_limit, "_redis", None)
+    monkeypatch.setattr(rate_limit, "_floor", rate_limit.LocalWindows())
+    monkeypatch.setattr(agent_session, "_PARALLEL_POSTS_PER_USER", 1)
+    monkeypatch.setattr(agent_session, "_PARALLEL_POSTS_PER_ORG", 1 if by_organization else 3)
+    writing, waiting = _session(), _session()
+    writing.organization_id = waiting.organization_id = uuid4()
+    if not by_organization:
+        waiting.user = writing.user
+    room = _Room(waiting)
+    async with AsyncExitStack() as stack:
+        assert await writing._admit_room_post(stack)
+        with patch.object(waiting, "_reauthorize", AsyncMock(return_value=True)) as auth:
+            await room.send(_frame(client_message_id="busy"))
+        auth.assert_not_awaited()
+        room.post.assert_not_awaited()
+        assert _sent_events(waiting)[0][1]["client_message_id"] == "busy"
+    await room.send(_frame(client_message_id="busy"))
+    room.post.assert_awaited_once()
 
 
 class TestHearingTheRoom:

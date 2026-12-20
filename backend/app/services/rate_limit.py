@@ -48,7 +48,7 @@ import logging
 import secrets
 import time
 from collections.abc import AsyncGenerator, Callable
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -458,6 +458,29 @@ async def one_in_flight(
                 _held_here.discard(key)
             if redis is not None:
                 await _release(redis, key, token)
+
+
+async def reserve_slot(stack: AsyncExitStack, surface: str, owner: UUID, slots: int) -> bool:
+    """Reserve one renewable slot across workers, falling back locally with Redis down."""
+    # Spread concurrent opens over the organization budget instead of
+    # probing every occupied slot first on each new connection.
+    start = secrets.randbelow(slots)
+    for offset in range(slots):
+        slot = (start + offset) % slots
+        try:
+            await stack.enter_async_context(
+                one_in_flight(
+                    surface,
+                    f"{owner}:{slot}",
+                    ttl_seconds=90,
+                    renew=True,
+                    message="No free slots",
+                )
+            )
+        except RateLimitError:
+            continue
+        return True
+    return False
 
 
 @asynccontextmanager

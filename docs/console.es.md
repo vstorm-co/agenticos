@@ -1,5 +1,5 @@
 ---
-source_sha: "e910b6d7c0bf"
+source_sha: "ead9000d38f9"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1386,6 +1386,8 @@ Solo los miembros actuales de la sala pueden consultar o cambiar el resultado de
 En la aplicación móvil puedes escribir a otras personas sin dar tu consentimiento para el tratamiento de datos con IA. La aplicación te pide permiso cuando mencionas a un agente o respondes en su hilo. El borrador permanece en el cuadro de texto.
 
 Cada persona dispone de ocho conexiones de actualización en tiempo real entre todas sus pestañas y claves de API. El límite por organización es de 256. Si alcanzas el límite, cierra una pestaña que no uses y vuelve a conectarte.
+
+El chat aplica los mismos límites de conexión con un contador aparte. Si llegan demasiados mensajes a la vez, espera unos segundos y elige **Volver a enviar**. Si tu organización alcanza el [límite de almacenamiento](configuration.md#rate-limiting), contacta con tu administrador.
 
 En el teléfono, la barra superior muestra el nombre de la sala. Abre el menú para añadir un agente, ver los miembros o, si eres propietario, cambiar la configuración. Las respuestas a mensajes antiguos muestran un enlace al hilo. Ábrelo para cargar los mensajes anteriores.
 

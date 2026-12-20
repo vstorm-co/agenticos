@@ -39,6 +39,8 @@ class LockScope(IntEnum):
     CONVERSATION_TASKS = 24
     #: Retained copied transcript bytes, serialized through the clone commit.
     CONVERSATION_FORK_STORAGE_PER_ORG = 31
+    # Room writes take the room row first, then serialize the retained byte total.
+    ROOM_POST_STORAGE_PER_ORG = 48
     CONNECTED_ACCOUNTS = 25
     MCP_OAUTH_CLIENTS_PER_ORG = 39
     #: Resumable transfers serialize request replay and open-operation ceilings.

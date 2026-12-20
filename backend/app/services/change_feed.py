@@ -49,7 +49,6 @@ from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
     NotFoundError,
-    RateLimitError,
 )
 from app.core.permissions import AuthContext, Perm
 from app.core.permissions import Scope as PermScope
@@ -866,31 +865,6 @@ async def _subscriber(
     )
 
 
-async def _reserve_socket(
-    stack: contextlib.AsyncExitStack, surface: str, owner: UUID, slots: int
-) -> bool:
-    """Reserve one renewable slot across workers, falling back locally with Redis down."""
-    # Spread concurrent opens over the organization budget instead of
-    # probing every occupied slot first on each new connection.
-    start = uuid.uuid4().int % slots
-    for offset in range(slots):
-        slot = (start + offset) % slots
-        try:
-            await stack.enter_async_context(
-                rate_limit.one_in_flight(
-                    surface,
-                    f"{owner}:{slot}",
-                    ttl_seconds=90,
-                    renew=True,
-                    message="Too many live update connections",
-                )
-            )
-        except RateLimitError:
-            continue
-        return True
-    return False
-
-
 @contextlib.asynccontextmanager
 async def _subscription(redis: RedisClient, organization_id: UUID) -> AsyncGenerator[PubSub]:
     pubsub = redis.raw.pubsub(ignore_subscribe_messages=True)
@@ -947,9 +921,9 @@ async def stream_changes(
         return
     async with contextlib.AsyncExitStack() as stack:
         # A session and every key its user issued share one allowance.
-        if not await _reserve_socket(
+        if not await rate_limit.reserve_slot(
             stack, "change_feed", ctx.subject_id, _SOCKETS_PER_PRINCIPAL
-        ) or not await _reserve_socket(
+        ) or not await rate_limit.reserve_slot(
             stack, "change_feed_org", ctx.organization_id, _SOCKETS_PER_ORGANIZATION
         ):
             await websocket.close(code=1008, reason="Too many live update connections")

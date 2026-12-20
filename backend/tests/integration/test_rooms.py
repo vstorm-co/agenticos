@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -28,7 +29,7 @@ from app.db.models.conversation_member import ConversationMember
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import room_repo
-from app.schemas.room import RoomCreate, RoomMembersAdd, RoomUpdate
+from app.schemas.room import RoomCreate, RoomMembersAdd, RoomMessagePost, RoomUpdate
 from app.services.room import RoomService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -645,7 +646,7 @@ async def _at_once(
 
         waiting = asyncio.create_task(run_second())
         await asyncio.sleep(0.4)
-        assert not waiting.done()  # waiting for the room the first one holds
+        assert not waiting.done()  # waiting for the lock the first writer holds
 
         await held.commit()
         await waiting
@@ -656,6 +657,32 @@ async def _at_once(
             with contextlib.suppress(asyncio.CancelledError):
                 await waiting
         await held.close()
+
+
+async def test_two_rooms_cannot_spend_the_same_remaining_bytes(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    org, one = await _three_in_a_room(factory)
+    async with factory() as setup:
+        other = await RoomService(setup).create(org.ctx("grace"), RoomCreate(name="Two"))
+        await setup.commit()
+    monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", 1025)
+    post = RoomMessagePost(content="x")
+
+    async def write(service: RoomService) -> None:
+        await service.post_message(org.ctx("ada"), one, post)
+
+    async def refused(service: RoomService) -> None:
+        with pytest.raises(BadRequestError, match="storage limit"):
+            await service.post_message(org.ctx("grace"), other.id, post)
+
+    await _at_once(factory, write, refused)
+    async with factory() as reading:
+        charged = await reading.get(Conversation, one)
+        uncharged = await reading.get(Conversation, other.id)
+        assert charged is not None and charged.room_post_bytes == 1025
+        assert uncharged is not None and uncharged.room_post_bytes == 0
 
 
 async def test_the_owner_and_the_heir_leaving_at_once_still_leave_the_room_an_owner(

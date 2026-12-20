@@ -1,5 +1,5 @@
 ---
-source_sha: "d9b02e784e11"
+source_sha: "bb8de5998008"
 ---
 
 # Konfiguracja { #configuration }
@@ -1402,16 +1402,14 @@ Walidacja produkcyjna: `CORS_ORIGINS` nie może zawierać `"*"` przy
 
 ## Ograniczanie liczby żądań { #rate-limiting }
 
-Stosowane do powierzchni, do których może sięgnąć obcy, i tylko do nich: publicznego
-API runów, skryptu widżetu, jego configu, handshake'u socketu którejkolwiek z tych
-powierzchni, configu i logo hostowanej strony oraz uploadu, dyktowania i rozmowy głosowej odwiedzającego. Własne
-trasy konsoli są za sesją i nie są mierzone, z jednym wyjątkiem: zapisami do
-[Virtual Tables](virtual-tables.md), które przechowują migawkę każdej zmiany. Czy całe
-API powinno nosić sufit, to osobna decyzja, nie ta.
+Limity chronią publiczne API uruchomień, widżet, strony hostowane, nawiązywanie połączeń oraz przesyłanie plików, dyktowanie i połączenia głosowe gości. W konsoli obejmują też wybrane zapisy, w tym [Virtual Tables](virtual-tables.md) i wiadomości w [pokojach](console.md#rooms).
+
+Czat ma osobny limit ośmiu połączeń na osobę i 256 na organizację, niezależny od aktualizacji na żywo. W ciągu dziesięciu sekund jedna osoba może wysłać dziesięć wiadomości, a cała organizacja 100, łącznie we wszystkich pokojach i kartach. Jednocześnie mogą trwać dwa zapisy na osobę i sześć na organizację. Redis współdzieli liczniki między procesami. Gdy jest niedostępny, każdy proces stosuje limity lokalnie.
 
 | Zmienna | Domyślnie | Opis |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, na wołającego |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty zarezerwowane na wiadomości między ludźmi we wszystkich pokojach organizacji. Liczą się tekst, identyfikator klienta i nazwy wspomnianych osób w UTF-8 oraz po 1 KiB za wiadomość i każdą wzmiankę. Ponowienie zapisanego wpisu niczego nie dolicza. Usunięcie pokoju zwalnia miejsce. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Każda trasa z `auth.py` — logowanie, rejestracja, odświeżenie, trasy prośby i weryfikacji dla resetu i magic linku. Liczone **per IP oraz, gdy treść go niesie, per przesłany adres**. Zobacz niżej |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Na adres, i **dwa osobne liczniki tej wielkości**: jeden dla `widget.js`, jeden dla wpuszczenia — `/config` widżetu plus handshake socketu którejkolwiek z powierzchni. Zobacz niżej |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Config hostowanej strony, **na stronę** — oraz jej logo, na osobnym liczniku. [Formularz](workflows.md#from-a-form) workflow jest odczytywany na liczniku tej wielkości, na formularz. Zobacz niżej |

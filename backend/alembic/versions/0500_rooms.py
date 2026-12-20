@@ -83,6 +83,16 @@ def upgrade() -> None:
         "conversations",
         sa.Column("kind", sa.String(length=16), server_default="chat", nullable=False),
     )
+    op.add_column(
+        "conversations",
+        sa.Column("room_post_bytes", sa.BigInteger(), server_default="0", nullable=False),
+    )
+    op.create_index(
+        "conversations_room_storage_idx",
+        "conversations",
+        ["organization_id"],
+        postgresql_where=sa.text("room_post_bytes > 0"),
+    )
     op.add_column("conversations", sa.Column("description", sa.Text(), nullable=True))
     op.add_column("conversations", sa.Column("visibility", sa.String(length=16), nullable=True))
     op.create_check_constraint(
@@ -155,6 +165,8 @@ def downgrade() -> None:
     op.drop_index("uq_conversation_room_name", table_name="conversations")
     op.drop_constraint("ck_conversation_room_shape", "conversations", type_="check")
     op.drop_constraint("ck_conversation_kind", "conversations", type_="check")
+    op.drop_index("conversations_room_storage_idx", table_name="conversations")
+    op.drop_column("conversations", "room_post_bytes")
     op.drop_column("conversations", "visibility")
     op.drop_column("conversations", "description")
     op.drop_column("conversations", "kind")

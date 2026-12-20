@@ -75,7 +75,7 @@ from app.schemas.conversation import (
 )
 from app.schemas.mention import Mentionable, MentionRequest
 from app.schemas.room import RoomMessagePost
-from app.services import chat_room, live_turn, redis_view
+from app.services import chat_room, live_turn, rate_limit, redis_view
 from app.services.agent import (
     PersistedPrompt,
     persist_assistant_turn,
@@ -149,6 +149,13 @@ ROOM_RETRY_SECONDS = 5.0
 """How long a socket whose room subscription failed waits before listening again."""
 
 TYPING_EVERY_SECONDS = 2.0
+
+# A brief burst of queued posts can drain on reconnect. A socket or room
+# switch must not buy another window or occupy the whole database pool.
+_ROOM_POSTS_PER_USER = rate_limit.Limit(attempts=10, window_seconds=10)
+_ROOM_POSTS_PER_ORG = rate_limit.Limit(attempts=100, window_seconds=10)
+_PARALLEL_POSTS_PER_USER = 2
+_PARALLEL_POSTS_PER_ORG = 6
 """The least time between two "typing" announcements from one socket; the console sends one every three."""
 
 
@@ -714,9 +721,15 @@ class AgentSession:
             # Its own path, not a turn's: a person's words for a room's members,
             # answered by nobody, so it neither waits behind this socket's agent
             # turn nor starts one (#3902).
-            if not await self._reauthorize():
-                return
-            await self._post_in_room(data)
+            async with AsyncExitStack() as stack:
+                if not await self._admit_room_post(stack):
+                    await self._refuse_room_post(
+                        data, "Too many room messages. Try again in a few seconds."
+                    )
+                    return
+                if not await self._reauthorize():
+                    return
+                await self._post_in_room(data)
             return
 
         if msg_type is not None:
@@ -1233,6 +1246,36 @@ class AgentSession:
             else:
                 await send_event(self.websocket, "mentions_unreached", unreached)
 
+    async def _admit_room_post(self, stack: AsyncExitStack) -> bool:
+        """Bound all rooms and tabs before even the credential lookup."""
+        for surface, owner, limit in (
+            ("room_post", self.user.id, _ROOM_POSTS_PER_USER),
+            ("room_post_org", self.organization_id, _ROOM_POSTS_PER_ORG),
+        ):
+            decision = await rate_limit.consume_floored(
+                surface=surface, caller=str(owner), limit=limit
+            )
+            if not decision.allowed:
+                return False
+        return await rate_limit.reserve_slot(
+            stack, "room_post", self.user.id, _PARALLEL_POSTS_PER_USER
+        ) and await rate_limit.reserve_slot(
+            stack, "room_post_org", self.organization_id, _PARALLEL_POSTS_PER_ORG
+        )
+
+    async def _refuse_room_post(self, data: dict[str, Any], message: str) -> None:
+        # Only the submitting tab can retry. A turn's followers may be in a different chat.
+        client_id = _wire_text(data.get("client_message_id"))
+        await send_event(
+            self.websocket,
+            "error",
+            {
+                "message": message,
+                "code": "room_message_refused",
+                "client_message_id": client_id if client_id and len(client_id) <= 128 else None,
+            },
+        )
+
     async def _post_in_room(self, data: dict[str, Any]) -> None:
         """Write a person's message into a room, then hand it to the room.
 
@@ -1243,19 +1286,6 @@ class AgentSession:
         room is never shared on the way: it is reached by joining.
         """
         client_message_id = _wire_text(data.get("client_message_id"))
-
-        # Sent to this socket alone, never through `_emit`: a turn this socket is
-        # answering is followed by readers of another conversation.
-        async def refuse(message: str) -> None:
-            await send_event(
-                self.websocket,
-                "error",
-                {
-                    "message": message,
-                    "code": "room_message_refused",
-                    "client_message_id": client_message_id,
-                },
-            )
 
         try:
             room_id = UUID(str(_wire_text(data.get("conversation_id"))))
@@ -1271,15 +1301,17 @@ class AgentSession:
             refs = requested_mentions(data)
         except ValueError:
             # A pydantic refusal is one: blank, too long, or not text at all.
-            await refuse("This message cannot be sent")
+            await self._refuse_room_post(data, "This message cannot be sent")
             return
         except AppException as exc:
-            await refuse(exc.message)
+            await self._refuse_room_post(data, exc.message)
             return
         if any(ref.kind != "member" for ref in refs):
             # The console sends a question to an agent as a turn; this frame carries
             # people's words only, and an agent named in one would go unanswered.
-            await refuse("A message naming an agent is a question to it; ask it again")
+            await self._refuse_room_post(
+                data, "A message naming an agent is a question to it; ask it again"
+            )
             return
         people_refs = [ref.model_copy(update={"share": None}) for ref in refs]
         try:
@@ -1294,7 +1326,7 @@ class AgentSession:
                     ctx, room_id, post, mentions=named
                 )
         except AppException as exc:
-            await refuse(exc.message)
+            await self._refuse_room_post(data, exc.message)
             return
         payload = posted.model_dump(mode="json")
         await send_event(

@@ -1,4 +1,4 @@
-<!-- source_sha: 81a61c63230a -->
+<!-- source_sha: 581cd696e2bf -->
 
 # Bezpieczeństwo
 
@@ -38,12 +38,14 @@ obrazy, i ich licencje — [Licencje](docs/licenses.pl.md).
 - [ ] Ustaw `DEBUG=false` i `ENVIRONMENT=production`.
 - [ ] Ogranicz `CORS_ORIGINS` do swojej domeny (lub domen).
 - [ ] Dostrój `RATE_LIMIT_RUN_PER_MINUTE` / `RATE_LIMIT_EMBED_PER_MINUTE` w `.env`.
-- [ ] Przejrzyj limity zapytań na każdej publicznej powierzchni — limit
-      wiadomości na odwiedzającego w widgecie embed oraz `rate_limit_rpm` na
-      nadawcę w każdym bocie kanału. Własne route'y konsoli nie są mierzone, z wyjątkiem
-      zapisów do Virtual Tables, które liczą się do `RATE_LIMIT_TABLE_WRITES_PER_MINUTE`,
-      oraz komentarzy do rekordów i twierdzeń oraz notatek w pamięci, ograniczonych do
-      20 i 30 na minutę na członka.
+- [ ] Sprawdź limit wiadomości na gościa w widżecie i `rate_limit_rpm` każdego bota.
+      W konsoli sprawdź `RATE_LIMIT_TABLE_WRITES_PER_MINUTE` i uwzględnij limit
+      20 komentarzy do rekordów oraz 30 zapisów w pamięci na osobę na minutę.
+- [ ] Sprawdź `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` i limity czatu.
+      Jedna osoba może otworzyć osiem połączeń i wysłać dziesięć wiadomości
+      w pokojach w ciągu dziesięciu sekund. Dla organizacji limity wynoszą
+      256 połączeń i 100 wiadomości w ciągu dziesięciu sekund.
+      Redis musi działać, żeby procesy współdzieliły liczniki.
 - [ ] Przejrzyj limity Virtual Tables (`TABLES_MAX_PER_ORGANIZATION`,
       `TABLES_MAX_RECORDS_PER_TABLE`, `TABLES_MAX_RECORD_BYTES`) oraz retencję ich
       receipts, outboxa i history (`TABLES_RECEIPT_TTL_HOURS`,

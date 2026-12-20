@@ -1,5 +1,5 @@
 ---
-source_sha: "d9b02e784e11"
+source_sha: "bb8de5998008"
 ---
 
 # Konfiguration { #configuration }
@@ -1487,18 +1487,14 @@ Prüfung für die Produktion: `CORS_ORIGINS` darf bei `ENVIRONMENT=production` k
 
 ## Rate Limiting { #rate-limiting }
 
-Wird auf die Oberflächen angewandt, die eine fremde Person erreichen kann, und
-nur auf diese: die öffentliche Run-API, das Skript des Widgets, dessen Config, den
-Socket-Handshake beider Oberflächen, Config und Logo einer Hosted Page sowie den
-Upload, das Diktat und den Sprachanruf einer besuchenden Person. Die Routen der Konsole selbst liegen hinter einer
-Session und werden nicht gemessen, mit einer Ausnahme: Schreibzugriffe auf
-[Virtual Tables](virtual-tables.md), die je Änderung einen Schnappschuss speichern. Ob
-die ganze API eine Obergrenze tragen sollte, ist eine eigene Entscheidung und nicht
-diese.
+Limits schützen die öffentliche Run-API, das Widget, gehostete Seiten, den Verbindungsaufbau sowie Uploads, Diktat und Sprachanrufe von Gästen. In der Konsole gelten sie auch für bestimmte Schreibvorgänge, darunter [Virtual Tables](virtual-tables.md) und Nachrichten in [Räumen](console.md#rooms).
+
+Für den Chat gelten unabhängig von Live-Aktualisierungen acht Verbindungen pro Person und 256 pro Organisation. Über alle Räume und Tabs hinweg darf eine Person in zehn Sekunden zehn Nachrichten senden, eine Organisation 100. Gleichzeitig sind zwei Schreibvorgänge pro Person und sechs pro Organisation möglich. Redis führt die Zähler aller Worker zusammen. Bei einem Ausfall setzt jeder Worker die Limits lokal durch.
 
 | Variable | Standard | Beschreibung |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 sowie je 1 KiB pro Nachricht und Erwähnung. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

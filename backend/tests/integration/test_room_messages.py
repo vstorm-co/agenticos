@@ -14,9 +14,10 @@ from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.schemas.mention import Mentionable
@@ -120,6 +121,43 @@ async def test_reconnect_returns_the_same_message_only_for_this_writer_in_this_r
     assert (await service.post_message(grace, room.id, text))[1]
     assert (await service.post_message(ada, other.id, text))[1]
     assert len(await _stored(db, room.id)) == 2
+
+
+@pytest.mark.security
+async def test_post_quota_is_shared_across_rooms_and_charged_once_until_deletion(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org = await _org(db, "ada")
+    ctx = org.ctx("ada")
+    service = RoomService(db)
+    one = await service.create(ctx, RoomCreate(name="One"))
+    two = await service.create(ctx, RoomCreate(name="Two"))
+    post = RoomMessagePost(content="Żółw", client_message_id="a")
+    charge = 1024 + len(post.content.encode()) + 1
+    monkeypatch.setattr(settings, "ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION", charge)
+    saved, inserted = await service.post_message(ctx, one.id, post)
+    assert inserted
+    repeated, inserted = await service.post_message(ctx, one.id, post)
+    assert not inserted and repeated.id == saved.id
+    row = await db.get(Conversation, one.id)
+    assert row is not None and row.room_post_bytes == charge
+    with pytest.raises(BadRequestError, match="storage limit"):
+        await service.post_message(ctx, two.id, post)
+    assert await _stored(db, two.id) == []
+    other = await _org(db, "grace")
+    other_room = await service.create(other.ctx("grace"), RoomCreate(name="Other"))
+    await service.post_message(other.ctx("grace"), other_room.id, post)
+    await db.delete(row)
+    await db.flush()
+    with pytest.raises(BadRequestError, match="storage limit"):
+        await service.post_message(
+            ctx,
+            two.id,
+            post,
+            mentions=[Mentionable(kind="member", id=str(ctx.subject_id), name="Ada")],
+        )
+    _, inserted = await service.post_message(ctx, two.id, post)
+    assert inserted
 
 
 async def test_somebody_outside_the_room_cannot_post_in_it(db: AsyncSession) -> None:

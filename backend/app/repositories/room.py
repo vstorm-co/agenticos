@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
@@ -125,6 +126,25 @@ async def case_messages(
     return [*reversed(list(history)), question], [
         turn for turn in turns[1:] if turn.role == "assistant"
     ]
+
+
+async def reserve_post(db: AsyncSession, room: Conversation, *, size: int, limit: int) -> bool:
+    """Charge a locked room atomically with the post, across all rooms in the org.
+
+    The transaction holds the organization lock until commit. A rollback undoes
+    the charge, and deletion removes it even when retention deletes the room.
+    """
+    await hold_subject(db, LockScope.ROOM_POST_STORAGE_PER_ORG, room.organization_id)
+    used = await db.scalar(
+        select(func.sum(Conversation.room_post_bytes)).where(
+            Conversation.organization_id == room.organization_id, Conversation.room_post_bytes > 0
+        )
+    )
+    if int(used or 0) + size > limit:
+        return False
+    room.room_post_bytes += size
+    await db.flush()
+    return True
 
 
 async def post_by_client_id(

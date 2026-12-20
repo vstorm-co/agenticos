@@ -1,5 +1,5 @@
 ---
-source_sha: "d9b02e784e11"
+source_sha: "bb8de5998008"
 ---
 
 # Configuración { #configuration }
@@ -1431,17 +1431,14 @@ Validación en producción: `CORS_ORIGINS` no puede contener `"*"` con
 
 ## Límites de tasa { #rate-limiting }
 
-Se aplican a las superficies que un desconocido puede alcanzar, y solo a ellas: la API
-pública de runs, el script del widget, su configuración, el handshake del socket de
-cualquiera de las dos superficies, la configuración y el logo de una página alojada, y
-la subida, el dictado y la llamada de voz de un visitante. Las rutas propias de la consola están detrás de una sesión
-y no se miden, con una excepción: las escrituras en
-[Virtual Tables](virtual-tables.md), que guardan una instantánea por cambio. Si toda la
-API debería llevar un techo es una decisión aparte, no esta.
+Los límites protegen la API pública de ejecuciones, el widget, las páginas alojadas, la apertura de conexiones y las subidas, el dictado y las llamadas de visitantes. La consola también limita algunas escrituras, incluidas las de [Virtual Tables](virtual-tables.md) y los mensajes en [salas](console.md#rooms).
+
+El chat permite ocho conexiones por persona y 256 por organización, con un contador independiente del de actualizaciones en directo. En diez segundos, una persona puede enviar diez mensajes y una organización 100 entre todas las salas y pestañas. Se admiten dos escrituras simultáneas por persona y seis por organización. Redis comparte los contadores entre procesos. Si no está disponible, cada proceso aplica los límites localmente.
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, por llamante |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reservados para mensajes entre personas en todas las salas de la organización. Cuentan el texto, el ID de cliente y los nombres mencionados en UTF-8, más 1 KiB por mensaje y por mención. Reenviar un mensaje guardado no consume más espacio. Eliminar la sala libera la reserva. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Todas las rutas de `auth.py` — login, registro, refresh y las rutas de petición y verificación del restablecimiento y del enlace mágico. Se cuenta **por IP y, donde el cuerpo lleve una, por dirección enviada**. Ver más abajo |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Por dirección, y **dos contadores separados de este tamaño**: uno para `widget.js`, otro para la admisión — el `/config` del widget más el handshake del socket de cualquiera de las dos superficies. Ver más abajo |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | La configuración de una página alojada, **por página** — y su logo, en un contador propio. El [formulario](workflows.md#from-a-form) de un workflow se lee en un contador de este tamaño por formulario. Ver más abajo |

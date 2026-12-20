@@ -1376,16 +1376,14 @@ Production validation: `CORS_ORIGINS` cannot contain `"*"` in
 
 ## Rate limiting
 
-Applied to the surfaces a stranger can reach, and only those: the public run API,
-the widget's script, its config, either surface's socket handshake, a hosted
-page's config and logo, and a visitor's upload, dictation and voice call. The console's own routes are
-behind a session and are not metered, with one exception: writes to
-[Virtual Tables](virtual-tables.md), which store a snapshot per change. Whether the
-whole API should carry a ceiling is a separate decision, not this one.
+Rate limits protect the public run API, widget, hosted pages, socket handshakes and visitor uploads, dictation and calls. The signed-in console also limits selected writes, including [Virtual Tables](virtual-tables.md) and messages in [rooms](console.md#rooms).
+
+The chat socket allows eight connections per person and 256 per organization, separately from live updates. Across all rooms and tabs, a person can submit ten messages in ten seconds and an organization can submit 100. At most two writes per person and six per organization can run at once. Redis shares these limits across workers. If Redis is unavailable, each worker enforces them locally.
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, per caller |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reserved for human room messages across the organization. Each post counts its text, client ID and mention names in UTF-8, plus 1 KiB for the post and each mention. A saved retry uses no extra space. The charge remains until the room is deleted. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Every `auth.py` route — login, register, refresh, the reset/magic-link request and verify routes. Counted **per IP and, where the body carries one, per submitted address**. See below |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Per address, and **two separate counters of this size**: one for `widget.js`, one for admission — the widget's `/config` plus either surface's socket handshake. See below |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | A hosted page's config, **per page** — and its logo, on a counter of its own. A workflow's [form](workflows.md#from-a-form) is read on a counter of this size per form. See below |

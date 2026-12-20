@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.background import spawn_after_commit
+from app.core.config import settings
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthorizationError,
@@ -55,6 +56,9 @@ from app.services.authz import PrincipalService
 
 OWNER = "owner"
 MEMBER = "member"
+
+# Charge small posts and each mention for row overhead, as for chat forks.
+_POST_ROW_BYTES = 1024
 
 _REQUIRED = {
     "name": "A room needs a name",
@@ -344,8 +348,8 @@ class RoomService:
 
         Raises:
             NotFoundError: The caller is not in the room, or there is no such room.
-            BadRequestError: The room is archived, or the reply is to a message
-                in another conversation.
+            BadRequestError: The room is archived, the reply is invalid, or the
+                organization has reached its room message storage limit.
         """
         await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
         room = await self._room(ctx, room_id)
@@ -377,6 +381,18 @@ class RoomService:
                 if saved.content != data.content or saved.reply_to_message_id != thread:
                     raise refused_field("client_message_id", "This message id is already in use")
                 return await self._posted(saved, ctx.subject_id), False
+        size = (
+            _POST_ROW_BYTES
+            + len(data.content.encode())
+            + len((data.client_message_id or "").encode())
+            + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions or ())
+        )
+        limit = settings.ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION
+        if not await room_repo.reserve_post(self.db, room, size=size, limit=limit):
+            raise BadRequestError(
+                message="Room message storage limit reached. Contact your administrator.",
+                details={"max_bytes": limit},
+            )
         message = await conversation_repo.create_message(
             self.db,
             conversation_id=room.id,
