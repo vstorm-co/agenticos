@@ -49,7 +49,7 @@ export const useThemeStore = create<ThemeState>()(
       // first paint, which is why it is a shared constant and not a literal.
       name: THEME_STORAGE_KEY,
       // The comparison trial wrote "palette" even without a deliberate choice.
-      // Only a selection saved after the switch to Deep should override it.
+      // Only the current "shade" setting overrides the default.
       partialize: ({ theme, look, palette }) => ({ theme, look, shade: palette }),
       merge: (persisted: unknown, current) => {
         const saved = persisted !== null && typeof persisted === "object" ? persisted : {};

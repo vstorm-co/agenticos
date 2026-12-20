@@ -1,5 +1,5 @@
 ---
-source_sha: "bc2281063023"
+source_sha: "62ca4ae0fe52"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -164,7 +164,7 @@ i połączenia kont pozostają pod kontrolkami uprawnień.
 
 Ustawienia chatu mają stały nagłówek i przycisk zamknięcia nad przewijaną zawartością. Ikony informacji objaśniają model, Browser, Work on i tryby uprawnień; opis wybranego trybu pozostaje widoczny. W **Knowledge bases → Integrations** integracje i połączenia usług mają zwarte panele dopasowane do zawartości, z objaśnieniami pod ikonami informacji.
 
-Agenci rozmowy są uporządkowani według ostatniej wiadomości lub uruchomienia głównego agenta, od najnowszego. Zwinięty pasek chatu zachowuje pełny rozmiar avatarów, nakłada maksymalnie trzy i ukrywa starszych uczestników; pełna lista pozostaje dostępna w podpowiedzi.
+Agenci rozmowy są uporządkowani według ostatniej wiadomości lub uruchomienia głównego agenta, od najnowszego. Zwinięty pasek chatu zachowuje pełny rozmiar avatarów, nakłada maksymalnie trzy i ukrywa starszych uczestników; pełna lista pozostaje dostępna w podpowiedzi. Dopóki nie wiadomo, kto odpowiada w rozmowie, w miejscu awatara na pasku bocznym widać neutralne kółko.
 
 Gdy **Approve everything** jest niedostępne, ustawienia chatu rozróżniają brak uprawnienia do zatwierdzania i politykę organizacji wyłączającą stałą zgodę. Osoba z uprawnieniem do zatwierdzania otrzymuje odnośnik do **Budżetu i zatwierdzeń**, gdzie może jawnie zmienić tę politykę. Chat nie zmienia polityki organizacji automatycznie.
 
@@ -1702,7 +1702,7 @@ Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji
 
 Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy czatów i jej sekcja Agenci. Zwinięcie lub rozwinięcie nawigacji albo listy czatów płynnie zmienia jej szerokość, a panel plików, przeglądarki lub komputera w czacie wsuwa się przy otwarciu. Ukryte miejsca nie przyjmują fokusu, a po zwinięciu paska bieżąca strona pozostaje widoczna. Animacje respektują ustawienia Wyglądu; ograniczenie ruchu pozostawia kontrolki nieruchome.
 
-Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Głębokie**. Masz też do wyboru **Łagodne**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
+Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Łagodne**. Masz też do wyboru **Głębokie**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
 
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 

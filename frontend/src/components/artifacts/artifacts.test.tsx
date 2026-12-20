@@ -228,6 +228,37 @@ describe("the frame", () => {
     expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
   });
 
+  it("releases a chat draft only when its replacement loads or becomes unavailable", () => {
+    const settled = vi.fn();
+    const page = () => (
+      <ArtifactFrame
+        previewSkeleton
+        onPreviewSettled={settled}
+        artifactId="a1"
+        versionId="v2"
+        title="Report"
+      />
+    );
+    useArtifactViewMock.mockReturnValue({ isLoading: true, data: undefined });
+    const waiting = renderLive(page());
+    expect(waiting.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    waiting.unmount();
+    useArtifactViewMock.mockReturnValue({
+      isLoading: false,
+      data: { url: "https://x/c/t", nonce: "n", live: false, version: version(2) },
+    });
+    const loaded = renderLive(page());
+    expect(loaded.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    fireEvent.load(screen.getByTitle("Report"));
+    expect(settled).toHaveBeenCalledOnce();
+    loaded.unmount();
+    useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
+    renderLive(page());
+    expect(settled).toHaveBeenCalledTimes(2);
+  });
+
   it("shows a skeleton while the address is minted", () => {
     useArtifactViewMock.mockReturnValue({ isLoading: true, data: undefined });
     const { container } = renderLive(<ArtifactFrame artifactId="a1" versionId={null} title="R" />);

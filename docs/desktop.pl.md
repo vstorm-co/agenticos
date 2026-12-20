@@ -1,5 +1,5 @@
 ---
-source_sha: "c1f4cccbf614"
+source_sha: "0759c1debf16"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -307,7 +307,7 @@ marginesu strony. Okno można przeciągać za nagłówek listy czatów; jego prz
 pozostają klikalne.
 
 W menu konta wybierz **Wygląd → Odcienie**. W trybie jasnym i ciemnym
-domyślne są **Głębokie**. Opcja **Klasyczne** przywraca pierwotne kolory.
+domyślne są **Łagodne**. Opcja **Klasyczne** przywraca pierwotne kolory.
 Aplikacja pamięta wybór na tym urządzeniu. Dostępne style to Standard, Glass,
 Graphite, Midnight i Paper z podglądami. Wiersz menu pokazuje aktualny styl. To te
 same ustawienia co **Ustawienia → Profil → Wygląd**; zmiana stylu zachowuje tryb

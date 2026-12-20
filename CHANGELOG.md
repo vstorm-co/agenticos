@@ -36,10 +36,9 @@ Two things are versioned separately from this file and worth knowing about:
   to edit it or select a numbered slide in a custom presentation.
   Attachments share a limit of 5 GiB and 10,000 files per organization.
   Draft histories share a separate limit of 1 GiB across up to 10,000 Apps.
-- **Deep** is now the default in light and dark modes, including for existing
-  users. Choose **Soft**, **Contrast** or **Classic** under **Appearance → Shades**
-  in the account menu. Your browser or app remembers your choice on this device.
-  Your theme and style stay the same.
+- **Soft** is the default in light and dark modes. Choose **Deep**, **Contrast**
+  or **Classic** under **Appearance → Shades** in the account menu. Your device
+  keeps an existing shade selection, theme and style.
 - Choose an offer or adjust an allocation in chat. Reopen the conversation
   with your choices intact or save them in a private App draft. Chat
   remembers table sorting and the Code or Preview tab on this device.
@@ -99,6 +98,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Stream App attachments in chunks so seeking in a video reads only the
+  requested bytes. Limit downloads to 1 GiB per organization per minute
+  and 16 concurrent transfers per API worker.
+- Chat previews update in place as the agent writes. The cursor follows
+  the text and scrolling up pauses automatic scrolling. Chats without a
+  known participant reserve a neutral circle for the avatar.
 - Cards in Apps and chat show a scriptless preview when the screenshot
   renderer is missing. Loading placeholders disappear as the page opens.
   Draft toolbar buttons stay in place when switching to preview.

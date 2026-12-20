@@ -365,6 +365,8 @@ export function LinkRequestDialog({
 interface ArtifactFrameProps {
   /** Keep a placeholder over the chat preview until the iframe loads. */
   previewSkeleton?: boolean;
+  /** Release the streamed draft on load or when opening this version fails. */
+  onPreviewSettled?: () => void;
   theme?: ArtifactTheme;
   artifactId: string;
   /** A kept version to show, or null for the current one. */
@@ -426,6 +428,7 @@ export function ArtifactFrame({
   title,
   className,
   previewSkeleton,
+  onPreviewSettled,
   onBridge,
   discussion,
   fetchReasons = false,
@@ -558,6 +561,12 @@ export function ArtifactFrame({
     report.current?.(bridge);
   }, [bridge]);
 
+  const settled = !view.isLoading && (!view.data || loadedNonce === nonce);
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
+
+  if (view.isLoading && onPreviewSettled) return null;
   if (view.isLoading && previewSkeleton) return <PreviewSkeleton live className="rounded-none" />;
   if (view.isLoading)
     return (
@@ -585,7 +594,7 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
-      {previewSkeleton && loadedNonce !== nonce && (
+      {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
         <PreviewSkeleton live className="pointer-events-none rounded-none" />
       )}
       {discussion && (

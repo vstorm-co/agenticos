@@ -6,7 +6,6 @@ import { ExternalLink, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { AppIcon } from "@/components/icons/product-icons";
-import { ArtifactThumbnail } from "@/components/artifacts/artifact-thumbnail";
 import { useShell } from "@/hooks/use-shell";
 import { isMobileShell } from "@/lib/desktop/shell";
 import { appLinkFromChat } from "@/lib/app-return";
@@ -84,17 +83,7 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
         inert
         className="bg-muted pointer-events-none relative h-28 w-44 shrink-0 overflow-hidden border-r max-md:w-1/3"
       >
-        {data ? (
-          <ArtifactThumbnail
-            artifactId={data.artifactId}
-            versionId={data.versionId}
-            title={label}
-          />
-        ) : (
-          <div className="absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.333333]">
-            <ChatAppPreview published={null} content={content} format={format} />
-          </div>
-        )}
+        <ChatAppPreview published={data} content={content} format={format} thumbnail />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 max-md:gap-1 max-md:p-2">
         {toggle ? (
@@ -132,10 +121,7 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
             </Link>
           </span>
         ) : (
-          <span
-            aria-hidden
-            className="skeleton-sheen bg-foreground/5 pointer-events-none relative h-8 w-28 max-w-full overflow-hidden rounded-lg max-md:h-11 max-md:rounded-full"
-          />
+          <span aria-hidden className="h-8 max-md:h-11" />
         )}
       </div>
     </section>

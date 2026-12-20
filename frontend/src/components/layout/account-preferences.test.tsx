@@ -38,7 +38,7 @@ beforeEach(() => {
   env.mounted = true;
   env.phone = false;
   env.push.mockClear();
-  useThemeStore.setState({ theme: "system", look: "standard", palette: "deep" });
+  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft" });
 });
 
 describe("AppearanceMenu", () => {
@@ -50,16 +50,16 @@ describe("AppearanceMenu", () => {
       await openSubmenu(/Appearance/);
       const option = (name: string) => screen.getByRole("menuitemradio", { name });
       expect(screen.queryByRole("menuitem", { name: /Compare shades/i })).not.toBeInTheDocument();
-      expect(option("Deep")).toBeChecked();
+      expect(option("Soft")).toBeChecked();
       await userEvent.click(option("Classic"));
       expect(option("Classic")).toBeChecked();
-      await userEvent.click(option("Soft"));
-      await userEvent.click(option("Dark"));
-      expect(option("Soft")).toBeChecked();
       await userEvent.click(option("Deep"));
+      await userEvent.click(option("Dark"));
       expect(option("Deep")).toBeChecked();
+      await userEvent.click(option("Soft"));
+      expect(option("Soft")).toBeChecked();
       expect(useThemeStore.getState()).toMatchObject({
-        palette: "deep",
+        palette: "soft",
         look: "standard",
         theme: "dark",
       });

@@ -44,7 +44,6 @@ import { IconButton } from "@/components/ui";
 import { IconTooltip } from "@/components/ui/tooltip";
 import { useConversationAgentLabel } from "@/hooks/use-conversation-agent-label";
 import { ConversationAgents } from "@/components/agents/conversation-agents";
-import { BrandMark } from "@/components/branding/brand-mark";
 import { cn, setUrlParam, timeAgo } from "@/lib/utils";
 import {
   useAuthStore,
@@ -185,6 +184,18 @@ export function RenameConversationForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+// An empty participant list can also be permanent. Reserve a face without
+// a looping animation or borrowing the current composer's identity.
+function PendingConversationAvatar({ large = false }: { large?: boolean }) {
+  return (
+    <span
+      aria-hidden
+      data-conversation-placeholder
+      className={cn("bg-foreground/5 inline-flex rounded-full", large ? "size-9" : "size-7")}
+    />
   );
 }
 
@@ -332,7 +343,7 @@ function ConversationItem({
             unframed
           />
         ) : (
-          <BrandMark size={inSheet ? 36 : 28} />
+          <PendingConversationAvatar large={inSheet} />
         )}
         {/* An answer arrived while the reader was elsewhere: a badge on the face,
             as a count sits on an app icon - part of the row's own mark rather
@@ -1729,7 +1740,7 @@ function RailFace({
               unframed
             />
           ) : (
-            <BrandMark size={36} />
+            <PendingConversationAvatar large />
           )}
           {unread ? (
             <span

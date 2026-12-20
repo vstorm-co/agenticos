@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, ToolCall } from "@/types";
@@ -10,9 +10,23 @@ import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspac
 
 const details = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-artifacts", () => ({ useArtifactDetail: details }));
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({ ArtifactThumbnail: () => null }));
+vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
+  ArtifactThumbnail: ({ onPreviewSettled }: { onPreviewSettled?: () => void }) =>
+    onPreviewSettled ? <button onClick={onPreviewSettled}>Thumbnail loaded</button> : null,
+}));
 vi.mock("@/components/artifacts/artifact-frame", () => ({
-  ArtifactFrame: ({ versionId }: { versionId: string }) => <div>Published {versionId}</div>,
+  ArtifactFrame: ({
+    versionId,
+    onPreviewSettled,
+  }: {
+    versionId: string;
+    onPreviewSettled?: () => void;
+  }) => (
+    <div>
+      Published {versionId}
+      {onPreviewSettled && <button onClick={onPreviewSettled}>Version loaded</button>}
+    </div>
+  ),
 }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("id=b3b26d97-3bd8-461f-bd19-2f5a5b0e8280"),
@@ -66,6 +80,32 @@ beforeEach(() => {
   details.mockReset().mockReturnValue({ data: undefined });
 });
 
+function connect(frame: HTMLIFrameElement) {
+  const channel = frame.srcdoc.match(/data-channel="([^"]+)"/)?.[1];
+  expect(channel).toBeTruthy();
+  const { port1, port2 } = new MessageChannel();
+  const send = vi.spyOn(port1, "postMessage");
+  const close = vi.spyOn(port1, "close");
+  const handshake = (
+    data: string | undefined,
+    origin = "null",
+    source = frame.contentWindow,
+    ports = [port1],
+  ) => fireEvent(window, new MessageEvent("message", { source, origin, data, ports }));
+  handshake("wrong");
+  handshake(channel, "https://outside.test");
+  handshake(channel, "null", window);
+  handshake(channel, "null", frame.contentWindow, []);
+  expect(send).not.toHaveBeenCalled();
+  handshake(channel);
+  return {
+    send,
+    close,
+    reply: (data: unknown) => port2.postMessage(data),
+    dispose: () => port2.close(),
+  };
+}
+
 describe("Apps in the conversation workspace", () => {
   it("uses the last successful version, skips other tools, failed, hidden or stale calls", () => {
     const apps = conversationApps([
@@ -94,25 +134,37 @@ describe("Apps in the conversation workspace", () => {
       act(() =>
         useVisualStreamStore.setState({ args: { c: { title: "Test", format: "html", content } } }),
       );
-    const position = () => ui.container.querySelector("[data-app-cursor]")?.getAttribute("style");
-    const start = position();
+    const cursor = () => ui.container.querySelector("[data-app-cursor]");
     stream("<head><title>History</title></head><body><style>.hidden{display:none}</style>");
     expect(ui.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
-    expect(position()).toBe(start);
+    expect(cursor()).toBeNull();
     stream("<body><hr>");
-    expect(await screen.findByTitle("Live preview")).toBeVisible();
+    const preview = await screen.findByTitle<HTMLIFrameElement>("Live preview");
+    const bridge = connect(preview);
+    expect(bridge.send).toHaveBeenLastCalledWith([expect.objectContaining({ tag: "hr" })]);
+    expect(cursor()).not.toBeVisible();
+    bridge.reply([111, 82, false]);
+    await waitFor(() => expect(cursor()).toBeVisible());
+    expect(cursor()).toHaveStyle({ transform: "translate3d(111px,82px,0)" });
     expect(ui.container.querySelector("[data-preview-skeleton]")).toBeNull();
     stream("<body><h1>Title</h1><p>Hello");
-    const written = position();
-    expect(written).not.toBe(start);
+    const source = preview.srcdoc;
+    expect(screen.getByTitle("Live preview")).toBe(preview);
     stream(
       "<head><title>Changed</title></head><body><h1>Title</h1><p>Hello<script>other()</script><style>body{color:red}</style>",
     );
-    expect(position()).toBe(written);
+    expect(preview.srcdoc).toBe(source);
+    expect(cursor()).toHaveStyle({ transform: "translate3d(111px,82px,0)" });
+    bridge.reply([400, 201, true]);
+    await waitFor(() => expect(cursor()).toHaveAttribute("data-end"));
+    bridge.reply([Infinity, 0, false]);
+    await waitFor(() => expect(cursor()).not.toBeVisible());
     stream("<head><style>p{color:red}</style></head><body> <script>alert(1)</script>");
     expect(screen.queryByTitle("Live preview")).toBeNull();
     expect(ui.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
-    expect(position()).toBe(start);
+    expect(cursor()).toBeNull();
+    expect(bridge.close).toHaveBeenCalledOnce();
+    bridge.dispose();
   });
   it("opens on the first visible part, draws and then hands off to the published version", async () => {
     const ui = render(view([message([call])]));
@@ -121,12 +173,20 @@ describe("Apps in the conversation workspace", () => {
     act(() =>
       useVisualStreamStore.setState({ args: { c: '{"title":"Polska","content":"# Warszawa' } }),
     );
-    const preview = await screen.findByTitle("Live preview");
+    const preview = await screen.findByTitle<HTMLIFrameElement>("Live preview");
     const cursor = ui.container.querySelector("[data-app-cursor]");
     expect(cursor).toBeInTheDocument();
-    const before = cursor?.getAttribute("style");
-    expect(preview).toHaveAttribute("sandbox", "");
-    expect(preview.getAttribute("srcdoc")).toMatch(/<h1[^>]*>Warszawa<\/h1>/);
+    const source = preview.srcdoc;
+    expect(preview).toHaveAttribute("sandbox", "allow-scripts");
+    expect(source).toMatch(
+      /default-src 'none'.*script-src 'nonce-([^']+)'">[\s\S]*<script nonce="\1"/,
+    );
+    expect(source).not.toContain("Warszawa");
+    const bridge = connect(preview);
+    expect(bridge.send).toHaveBeenLastCalledWith([
+      expect.objectContaining({ tag: "h1", children: ["Warszawa"] }),
+      "\n",
+    ]);
     expect(screen.getByRole("heading")).toHaveTextContent("Polska");
     act(() =>
       useVisualStreamStore.setState({
@@ -139,9 +199,10 @@ describe("Apps in the conversation workspace", () => {
         },
       }),
     );
-    expect(preview.getAttribute("srcdoc")).toContain("Kraków");
-    expect(cursor?.getAttribute("style")).not.toBe(before);
-    expect(preview.getAttribute("srcdoc")).not.toMatch(/external|out\.test|refresh/);
+    expect(preview.srcdoc).toBe(source);
+    const latest = JSON.stringify(bridge.send.mock.calls.at(-1));
+    expect(latest).toContain("Kraków");
+    expect(latest).not.toMatch(/external|out\.test|refresh|onclick/);
     ui.rerender(
       view([
         message([
@@ -154,8 +215,21 @@ describe("Apps in the conversation workspace", () => {
       ]),
     );
     expect(screen.getByRole("status")).toHaveTextContent("Publishing");
-    expect(preview.getAttribute("srcdoc")).toMatch(/<strong[^>]*>Gdańsk<\/strong>/);
+    expect(preview.srcdoc).toBe(source);
+    expect(bridge.send).toHaveBeenLastCalledWith([
+      expect.objectContaining({
+        tag: "p",
+        children: [expect.objectContaining({ tag: "strong", children: ["Gdańsk"] })],
+      }),
+      "\n",
+    ]);
+    bridge.reply([65, 72, false]);
+    await waitFor(() => expect(cursor).toBeVisible());
+    bridge.dispose();
     ui.rerender(view([message([{ ...done(3), id: "c" }], { isStreaming: false })]));
+    expect(screen.getByTitle("Live preview")).toBe(preview);
+    expect(ui.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    fireEvent.click(screen.getByText("Version loaded"));
     expect(screen.getByText("Published v3")).toBeVisible();
     expect(ui.container.querySelector("[data-app-cursor]")).toBeNull();
     expect(screen.getByTitle("Scribe")).toBeVisible();
@@ -230,10 +304,23 @@ it("mounts the card with the sidebar, toggles it while writing and retains the c
   act(() =>
     useVisualStreamStore.setState({ args: { c: { title: "History", content: "# Chapter 1" } } }),
   );
-  expect((await screen.findByTitle("Live preview")).getAttribute("srcdoc")).toContain("Chapter 1");
+  const card = await screen.findByTitle<HTMLIFrameElement>("Live preview");
+  const bridge = connect(card);
+  expect(card.srcdoc).not.toContain("data-panel>");
+  expect(bridge.send).toHaveBeenCalledWith([
+    expect.objectContaining({ tag: "h1", children: ["Chapter 1"] }),
+    "\n",
+  ]);
+  bridge.reply(null);
+  await waitFor(() => expect(region.querySelector("[data-preview-skeleton]")).toBeNull());
+  bridge.dispose();
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("link")).toBeNull();
   ui.rerender(transcript([message([{ ...done(1), id: "c" }])]));
+  expect(screen.getByTitle("Live preview")).toBe(card);
+  expect(region.querySelector("[data-preview-skeleton]")).toBeNull();
+  fireEvent.click(screen.getByText("Thumbnail loaded"));
+  expect(screen.queryByTitle("Live preview")).toBeNull();
   expect(screen.getByRole("region")).toBe(region);
   expect(screen.queryByRole("tabpanel")).toBeNull();
   fireEvent.click(trigger);

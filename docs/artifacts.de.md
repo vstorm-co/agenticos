@@ -1,5 +1,5 @@
 ---
-source_sha: "6c63945ea5a1"
+source_sha: "705f2fedfa91"
 ---
 
 # Apps { #artifacts }
@@ -120,6 +120,12 @@ Uploadlimit der Installation. Eine App fasst 500 MiB einschließlich Vorschaubil
 Für alle Apps einer Organisation zusammen gelten höchstens 5 GiB und 10.000 Dateien.
 Pro Minute sind sechs Upload-Anfragen pro Mitglied und dreißig pro Organisation möglich.
 PDF-Vorschaubilder zählen zum belegten Speicherplatz.
+
+Der Server sendet Anhänge in Blöcken. Jede Organisation kann bis zu 1 GiB
+pro Minute herunterladen. Bei einem Teilabruf zählt nur der angeforderte
+Bereich, auch bei vorzeitigem Abbruch. Jeder API-Prozess bedient bis zu 16
+Downloads gleichzeitig. Ist eines der Limits erreicht, antwortet die API
+mit 429 und dem Header `Retry-After`.
 
 Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
 und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX
@@ -1401,9 +1407,11 @@ sind erst nach der Veröffentlichung aktiv. Bei einem Dateipfad oder einzelnen
 Panel schließen und im Workspace erneut öffnen. Auf dem Smartphone öffnen Sie
 es manuell.
 
-Ein Cursor mit dem Avatar des Agenten folgt dem Text im Panel. Seine Position
-wird aus der Textlänge und den Zeilenumbrüchen geschätzt. Sobald der Agent
-fertig ist, verschwindet der Cursor. Der Avatar bleibt in der Kopfzeile.
+Die Vorschau aktualisiert sich ohne erneutes Laden der Seite. Der Cursor mit
+dem Avatar des Agenten folgt dem letzten sichtbaren Text. Scrollen Sie nach oben,
+um einen Abschnitt in Ruhe zu lesen. Am Seitenende folgt die Ansicht wieder dem
+neuen Text. Die Chatkarte zeigt weiter den Seitenanfang. Nach der Veröffentlichung
+bleibt der Avatar in der Kopfzeile des Panels.
 
 Eine veröffentlichte HTML-Seite wird danach geprüft, und das Ergebnis trägt eine
 `warning` mit einer Zeile für jedes gefundene Problem. Die Seite wird so oder so

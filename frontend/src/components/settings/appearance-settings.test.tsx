@@ -21,7 +21,7 @@ function group(name: string) {
 beforeEach(() => {
   env.reduced = false;
   env.mounted = true;
-  useThemeStore.setState({ theme: "system", look: "standard", palette: "deep" });
+  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft" });
   useVoiceGlowStore.setState({ style: "subtle" });
   useMotionStore.setState({ motion: "system" });
   useWorkflowNodeStyleStore.setState({ style: "colour" });
@@ -40,12 +40,12 @@ describe("AppearanceSettings", () => {
     render(<AppearanceSettings />);
     expect(screen.queryByRole("button", { name: /Compare shades/i })).not.toBeInTheDocument();
     const picker = within(group("Shades"));
-    const initial = picker.getByRole("radio", { name: "Deep" });
+    const initial = picker.getByRole("radio", { name: "Soft" });
     expect(initial).toBeChecked();
     expect(picker.getAllByRole("radio")).toHaveLength(4);
     initial.focus();
     await userEvent.keyboard("{ArrowRight}");
-    expect(picker.getByRole("radio", { name: "Soft" })).toBeChecked();
+    expect(picker.getByRole("radio", { name: "Deep" })).toBeChecked();
     await userEvent.click(picker.getByRole("radio", { name: "Contrast" }));
     expect(useThemeStore.getState()).toMatchObject({
       theme: "system",
@@ -55,7 +55,7 @@ describe("AppearanceSettings", () => {
     await userEvent.click(picker.getByRole("radio", { name: "Classic" }));
     expect(useThemeStore.getState().palette).toBe("classic");
     await userEvent.click(initial);
-    expect(useThemeStore.getState().palette).toBe("deep");
+    expect(useThemeStore.getState().palette).toBe("soft");
   });
 
   it("switches the theme the account menu also switches", async () => {

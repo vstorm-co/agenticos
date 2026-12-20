@@ -1,5 +1,5 @@
 ---
-source_sha: "6c63945ea5a1"
+source_sha: "705f2fedfa91"
 ---
 
 # Aplikacje { #artifacts }
@@ -114,6 +114,12 @@ mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z minia
 Łączny limit dla wszystkich aplikacji w organizacji wynosi 5 GiB i 10 000 plików.
 W ciągu minuty każdy użytkownik może wysłać do sześciu żądań przesłania pliku, a cała organizacja do trzydziestu.
 Miniatury PDF wliczają się do limitów miejsca.
+
+Serwer przesyła załączniki w częściach. Organizacja może pobrać do 1 GiB na
+minutę. Przy pobieraniu fragmentu pliku do limitu wlicza się cały żądany
+fragment, nawet po przerwaniu pobierania. Każdy proces API obsługuje do 16
+pobrań jednocześnie. Po osiągnięciu któregoś z limitów API zwraca kod 429
+z nagłówkiem `Retry-After`.
 
 Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
 nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W
@@ -1287,9 +1293,10 @@ Przy publikacji z pliku lub nanoszeniu poprawek panel pokazuje stan pracy do
 czasu udostępnienia wersji. Panel możesz zamknąć i ponownie otworzyć w obszarze
 roboczym. Na telefonie otwierasz go ręcznie.
 
-Kursor z awatarem agenta podąża za tekstem w panelu. Jego położenie wynika
-z długości tekstu i podziału na wiersze. Po zakończeniu pracy kursor znika,
-a awatar zostaje w nagłówku.
+Podgląd aktualizuje się bez przeładowywania strony. Kursor z awatarem agenta
+wskazuje koniec widocznego tekstu. Przewiń w górę, żeby czytać wybraną sekcję,
+gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta na czacie
+pokazuje początek strony. Po publikacji awatar zostaje w nagłówku panelu.
 
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.

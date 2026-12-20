@@ -33,13 +33,18 @@ function ThumbnailFrame({
   artifactId,
   versionId,
   title,
+  onPreviewSettled,
 }: {
   artifactId: string;
   versionId: string;
   title: string;
+  onPreviewSettled?: () => void;
 }) {
   const view = useThumbnailFrame(artifactId, versionId);
   const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (view.isError || loaded) onPreviewSettled?.();
+  }, [loaded, view.isError, onPreviewSettled]);
   if (view.isError) return <div data-unavailable className="bg-muted h-full" />;
   return (
     <div inert aria-hidden className="pointer-events-none relative h-full overflow-hidden">
@@ -49,6 +54,7 @@ function ThumbnailFrame({
           sandbox=""
           referrerPolicy="no-referrer"
           tabIndex={-1}
+          scrolling="no"
           title={title}
           src={view.data.url}
           onLoad={() => setLoaded(true)}
@@ -56,7 +62,7 @@ function ThumbnailFrame({
           className="absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.333333] border-0 bg-white"
         />
       )}
-      {!loaded && <PreviewSkeleton live className="rounded-none" />}
+      {!loaded && !onPreviewSettled && <PreviewSkeleton live className="rounded-none" />}
     </div>
   );
 }
@@ -66,10 +72,12 @@ export function ArtifactThumbnail({
   artifactId,
   title,
   versionId = null,
+  onPreviewSettled,
 }: {
   artifactId: string;
   title: string;
   versionId?: string | null;
+  onPreviewSettled?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const seen = useSeen(box);
@@ -89,15 +97,28 @@ export function ArtifactThumbnail({
       : null;
   const cover =
     fallback && query.data?.first_slide && slideCover.safeParse(query.data.first_slide).data;
+  const settled = seen && !loading && !fallback;
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
   const line = "bg-muted rounded";
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
       {cover ? (
-        <Suspense fallback={<PreviewSkeleton live className="rounded-none" />}>
+        <Suspense
+          fallback={onPreviewSettled ? null : <PreviewSkeleton live className="rounded-none" />}
+        >
           <SlideThumbnail page={cover} />
+          {onPreviewSettled && <SlideReady onReady={onPreviewSettled} />}
         </Suspense>
       ) : fallback ? (
-        <ThumbnailFrame key={fallback} artifactId={artifactId} versionId={fallback} title={title} />
+        <ThumbnailFrame
+          key={fallback}
+          artifactId={artifactId}
+          versionId={fallback}
+          title={title}
+          onPreviewSettled={onPreviewSettled}
+        />
       ) : image && failedImage !== image ? (
         <Image
           src={image}
@@ -110,7 +131,7 @@ export function ArtifactThumbnail({
           onError={() => setFailedImage(image)}
           className={cn(
             "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ease-out motion-reduce:transition-none",
-            decoded === image ? "opacity-100" : "opacity-0",
+            decoded === image || onPreviewSettled ? "opacity-100" : "opacity-0",
           )}
         />
       ) : (
@@ -133,7 +154,13 @@ export function ArtifactThumbnail({
           </div>
         </div>
       )}
-      {loading && <PreviewSkeleton live className="rounded-none" />}
+      {loading && !onPreviewSettled && <PreviewSkeleton live className="rounded-none" />}
     </div>
   );
+}
+
+// Commit only after the lazy slide canvas has resolved inside Suspense.
+function SlideReady({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady]);
+  return null;
 }

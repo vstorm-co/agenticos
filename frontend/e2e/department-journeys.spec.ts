@@ -84,7 +84,12 @@ for (const device of [
           }),
         );
         await page.goto("/groups");
-        await page.getByRole("button", { name: "New group", exact: true }).first().click();
+        // On a phone the empty state's create button replaces the floating action.
+        await page
+          .getByRole("button", { name: "New group", exact: true })
+          .filter({ visible: true })
+          .first()
+          .click();
         const dialog = page.getByRole("dialog");
         await dialog.getByLabel("Name", { exact: true }).fill(name);
         await dialog

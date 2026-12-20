@@ -14,9 +14,9 @@
 
 import { locales } from "./locales";
 
-/** Deep is the starting palette for both new and existing installations. */
-export const DEFAULT_PALETTE = "deep";
-export const PALETTES = [DEFAULT_PALETTE, "soft", "contrast", "classic"] as const;
+/** Used before first paint and after hydration when no shade is saved. */
+export const DEFAULT_PALETTE = "soft";
+export const PALETTES = [DEFAULT_PALETTE, "deep", "contrast", "classic"] as const;
 export type Palette = (typeof PALETTES)[number];
 export const PALETTE_ATTRIBUTE = "data-palette";
 

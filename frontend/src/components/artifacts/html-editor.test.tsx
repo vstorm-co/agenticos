@@ -32,22 +32,31 @@ function preview() {
 
 describe("HTML visual editor", () => {
   it.each([
-    ["<body><style>.x{color:red}</style><script>hidden()</script></body>", "</body>", ""],
+    ["<body><style>.x{color:red}</style><script>hidden()</script></body>", "</body>", false],
     [
       "<body><main><figure data-app-file='invalid'></figure><img alt='Photo'></main></body>",
       "</main>",
-      "\ufffc",
+      true,
     ],
-    ["<section data-slide><svg><rect/></svg></section>", "</section>", "\ufffc"],
-  ])(
-    "measures a streamed preview without changing insertion offsets in %s",
-    (source, end, text) => {
+    ["<section data-slide><svg><rect/></svg></section>", "</section>", true],
+  ] as const)(
+    "projects streamed content without changing insertion offsets in %s",
+    (source, end, visible) => {
       const page = inspectHtml(source);
-      expect(page.previewText()).toBe(text);
+      expect(page.previewNodes() !== null).toBe(visible);
       expect(page.insertion(undefined, 0)).toBe(source.indexOf(end));
-      expect(page.markup).not.toContain("\ufffc");
     },
   );
+
+  it("keeps dynamic content out of the live frame's tree and handles malformed custom tags", () => {
+    const page = inspectHtml(
+      '<x-! onclick="no()"><style>.card{display:block}</style><p>Text</p><script>no()</script></x-!>',
+    );
+    expect(page.previewNodes()).toMatchObject([
+      { tag: "div", children: [{ tag: "style" }, { tag: "p", children: ["Text"] }] },
+    ]);
+    expect(JSON.stringify(page.previewNodes())).not.toContain("no()");
+  });
 
   it("edits an empty heading in place, encodes new text and forwards selections", () => {
     const { current, onSelect } = edit("<!doctype html>\n<H1 class='intro'></H1>");

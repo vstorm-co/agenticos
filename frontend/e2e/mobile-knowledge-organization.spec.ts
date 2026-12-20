@@ -291,7 +291,16 @@ test("phone organization forms save identity, budget, voice and retention", asyn
   await page.goto(`/orgs/${org.id}/retention`);
   await expect(runs).toHaveValue("30");
   await page.goto(path);
-  await page.getByRole("button", { name: "Invite teammate", exact: true }).tap();
+  // Wait for the member list to replace its empty state before opening the menu.
+  await expect(
+    page
+      .getByRole("region", { name: "Members", exact: true })
+      .getByRole("button", { name: /^Details for / })
+      .first(),
+  ).toBeVisible();
+  const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
+  await expect(invite).toHaveAttribute("aria-haspopup", "menu");
+  await invite.tap();
   const inviteByEmail = page.getByRole("menuitem", { name: "Invite teammate", exact: true });
   await expectTouchTarget(inviteByEmail);
   await inviteByEmail.tap();

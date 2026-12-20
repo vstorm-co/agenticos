@@ -609,3 +609,86 @@ for (const columnWidth of [300, 400]) {
     await expect(controls).toBeFocused();
   });
 }
+
+test("a live App follows the text without reloading or moving a reader", async ({ page }) => {
+  await page.setViewportSize({ width: 1640, height: 940 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/chat?answerer=agenticos");
+  await expect(seededChatAgent(page)).toBeVisible();
+  const created = await page.request.post("/api/conversations", {
+    data: { title: "Live App preview" },
+  });
+  expect(created.ok()).toBe(true);
+  const conversationId = idFrom(await created.json());
+  try {
+    const { send } = await openQuestionConversation(page, conversationId);
+    await expect(
+      page.locator("[data-chat-scroller]").getByText(/^History fixture 6\./),
+    ).toBeVisible();
+    send("model_request_start", {});
+    const opening = {
+      name: "revenue",
+      title: "Revenue report",
+      format: "html",
+      content: "<h1>Revenue</h1><p>Quarter</p>",
+    };
+    send("part_start", {
+      index: 0,
+      part_type: "ToolCallPart",
+      tool_call_id: "preview-10",
+      tool_name: "publish_artifact",
+      tool_id: "publish_artifact",
+      presentation_kind: "platform",
+      args_delta: JSON.stringify(opening).slice(0, -2),
+    });
+    const panel = page.locator("[data-workspace-panel=apps]:visible");
+    const frame = panel.frameLocator("iframe");
+    const card = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("button", { name: /Preview · Revenue report · Writing/ }),
+      })
+      .last();
+    const thumbnail = card.frameLocator("iframe");
+    await expect(thumbnail.getByText("Quarter")).toBeVisible();
+    const lastWord = frame.getByText("Quarter");
+    await expect(lastWord).toBeVisible();
+    const cursor = panel.locator("[data-app-cursor]");
+    await expect(cursor).toBeVisible();
+    const end = await lastWord.evaluate((node) => {
+      const range = node.ownerDocument.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      return [Math.round(rect.right), Math.round(rect.top + rect.height / 2)];
+    });
+    await expect
+      .poll(() =>
+        cursor.evaluate((node) => {
+          const matrix = new DOMMatrix(getComputedStyle(node).transform);
+          return [Math.round(matrix.m41), Math.round(matrix.m42)];
+        }),
+      )
+      .toEqual(end);
+    const navigations: string[] = [];
+    page.on("framenavigated", (f) => {
+      if (f.url() === "about:srcdoc") navigations.push(f.url());
+    });
+    const more = (part: string) =>
+      send("tool_call_delta", { index: 0, args_delta: JSON.stringify(part).slice(1, -1) });
+    more("<p>Row</p>".repeat(45) + "<p>Last row</p>");
+    await expect(frame.getByText("Last row")).toBeInViewport();
+    await frame.locator("body").evaluate(() => window.scrollTo(0, 120));
+    await expect(cursor).toBeHidden();
+    more("<p>Next quarter</p>");
+    await expect(frame.getByText("Next quarter")).toBeAttached();
+    await expect(thumbnail.getByText("Next quarter")).toBeAttached();
+    expect(await frame.locator("html").evaluate((n) => n.scrollTop)).toBe(120);
+    expect(await thumbnail.locator("html").evaluate((n) => n.scrollTop)).toBe(0);
+    await expect(panel.locator("[data-preview-skeleton]")).toHaveCount(0);
+    await expect(card.locator("[data-preview-skeleton]")).toHaveCount(0);
+    expect(navigations).toEqual([]);
+  } finally {
+    const removed = await page.request.delete(`/api/conversations/${conversationId}`);
+    expect(removed.ok()).toBe(true);
+  }
+});

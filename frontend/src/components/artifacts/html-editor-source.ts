@@ -215,26 +215,45 @@ document.addEventListener("click",event=>{
 });
 `;
 
-// Measure only the nodes retained for display. A partial head or stylesheet
-// can precede the first visible content by several streamed chunks.
-function previewText(page: Nodes.ParentNode): string {
-  const parts: string[] = [];
-  function read(parent: Nodes.ParentNode) {
+// The live frame receives the filtered tree as data. No streamed string is
+// interpolated into its bootstrap or interpreted as HTML a second time.
+type PreviewNode =
+  | string
+  | {
+      tag: string;
+      svg: boolean;
+      attrs: [string, string][];
+      children: PreviewNode[];
+    };
+
+function previewNodes(page: Nodes.ParentNode): PreviewNode[] | null {
+  let visible = false;
+  function collect(parent: Nodes.ParentNode, inStyle = false): PreviewNode[] {
+    const children: PreviewNode[] = [];
     for (const node of parent.childNodes) {
       if (tree.isTextNode(node)) {
-        parts.push(node.value);
+        if (!inStyle && node.value.trim()) visible = true;
+        children.push(node.value);
       } else if (tree.isElementNode(node)) {
         const tag = node.tagName;
-        if (tag === "head" || tag === "style") continue;
-        // An object replacement character also counts an image-only page.
-        if (tag === "img" || tag === "svg" || tag === "hr") parts.push("\ufffc");
-        read(node);
-        if (/^(p|h[1-6]|li|div|tr|section|br)$/.test(tag)) parts.push("\n");
+        if (tag === "html" || tag === "head" || tag === "body") {
+          for (const child of collect(node)) children.push(child);
+          continue;
+        }
+        if (tag === "img" || tag === "svg" || tag === "hr") visible = true;
+        children.push({
+          // HTML parsing accepts names that createElement would reject.
+          tag: /^[a-z][a-z0-9._-]*$/i.test(tag) ? tag : "div",
+          svg: node.namespaceURI === html.NS.SVG,
+          attrs: node.attrs.map(({ name, value }) => [name, value]),
+          children: collect(node, tag === "style"),
+        });
       }
     }
+    return children;
   }
-  read(page);
-  return parts.join("").trim();
+  const nodes = collect(page);
+  return visible ? nodes : null;
 }
 
 /** Only the disposable preview is serialized. Source edits use the original offsets. */
@@ -339,7 +358,6 @@ export function inspectHtml(source: string) {
     });
   }
   visit(page, 0, null);
-  const markup = serialize(page);
   function preview(activeSlide: number, nonce: string, channel: string) {
     const policy =
       `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; script-src 'nonce-` +
@@ -370,7 +388,7 @@ export function inspectHtml(source: string) {
       '">' +
       bridge +
       "</script>" +
-      markup
+      serialize(page)
     );
   }
   function insertion(active: Block | undefined, index: number) {
@@ -381,7 +399,7 @@ export function inspectHtml(source: string) {
       return active.after;
     return slides[index] ?? mainEnd ?? bodyEnd;
   }
-  return { blocks, preview, slides, insertion, markup, previewText: () => previewText(page) };
+  return { blocks, preview, slides, insertion, previewNodes: () => previewNodes(page) };
 }
 
 function escapeText(text: string): string {

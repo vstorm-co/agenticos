@@ -1,5 +1,5 @@
 ---
-source_sha: "6c63945ea5a1"
+source_sha: "705f2fedfa91"
 ---
 
 # Aplicaciones { #artifacts }
@@ -115,6 +115,12 @@ instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas.
 En conjunto, las aplicaciones de una organización admiten hasta 5 GiB y 10 000 archivos.
 Se admiten seis solicitudes de subida por miembro y treinta por organización cada minuto.
 Las miniaturas de PDF cuentan para los límites de espacio.
+
+El servidor envía los adjuntos por bloques. Cada organización puede descargar
+hasta 1 GiB por minuto. En una solicitud parcial cuenta solo el intervalo
+solicitado, incluso si se interrumpe la descarga. Cada proceso de la API admite
+hasta 16 descargas simultáneas. Al alcanzar cualquiera de los límites, la API
+responde con el código 429 y la cabecera `Retry-After`.
 
 Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
 libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX
@@ -1300,9 +1306,11 @@ cambios parciales, el panel muestra el estado hasta que la versión esté
 disponible. Puedes cerrarlo y volver a abrirlo desde el espacio de trabajo.
 En el móvil se abre manualmente.
 
-Un cursor con el avatar del agente sigue el texto en el panel. Su posición
-se calcula a partir de la longitud del texto y los saltos de línea. Cuando
-el agente termina, el cursor desaparece y el avatar queda en la cabecera.
+La vista previa se actualiza sin recargar la página. El cursor con el avatar del
+agente sigue el último texto visible. Desplázate hacia arriba para leer una
+sección mientras el agente escribe. Vuelve al final para seguir el texto nuevo.
+La tarjeta del chat muestra el inicio de la página. Tras la publicación, el
+avatar permanece en la cabecera del panel.
 
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier

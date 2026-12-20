@@ -1,5 +1,5 @@
 ---
-source_sha: "c1f4cccbf614"
+source_sha: "0759c1debf16"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -319,7 +319,7 @@ Seitenabstand. Das Fenster lässt sich am Kopf der Chatliste ziehen; die Schaltf
 bleiben anklickbar.
 
 Öffnen Sie im Kontomenü **Erscheinungsbild → Graustufen**. Im hellen und
-dunklen Modus ist **Tief** voreingestellt. **Klassisch** stellt die ursprünglichen
+dunklen Modus ist **Sanft** voreingestellt. **Klassisch** stellt die ursprünglichen
 Farben wieder her. Die App speichert die Auswahl auf diesem Gerät. Zur Wahl stehen Standard,
 Glass, Graphite, Midnight und Paper mit Vorschauen. Der Menüeintrag nennt den
 aktuellen Stil. Es sind dieselben Einstellungen wie unter

@@ -299,7 +299,7 @@ leaving the corner free for card actions and native Blobby.
 Chat fills the content area from the top, without the reserved drag row or page
 padding. Drag the window from the chat-list header; its buttons remain clickable.
 
-In the account menu, open **Appearance → Shades**. **Deep** is the default in
+In the account menu, open **Appearance → Shades**. **Soft** is the default in
 light and dark modes. Choose **Classic** for the original colors. The app
 remembers your choice on this device. The available styles are Standard,
 Glass, Graphite, Midnight and Paper, with previews. The trigger names the current

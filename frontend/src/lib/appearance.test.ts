@@ -64,28 +64,28 @@ describe("the appearance bootstrap", () => {
       );
       boot();
       expect(root().getAttribute(PALETTE_ATTRIBUTE)).toBe(
-        palette === "classic" ? null : PALETTES.some((name) => palette === name) ? palette : "deep",
+        palette === "classic" ? null : PALETTES.some((name) => palette === name) ? palette : "soft",
       );
       expect(root().getAttribute(LOOK_ATTRIBUTE)).toBe("glass");
     },
   );
 
   it.each(["default", "soft", "deep", "contrast", "clay"])(
-    "starts former %s users in Deep before hydration",
+    "starts former %s users in Soft before hydration",
     (palette) => {
       localStorage.setItem(
         THEME_STORAGE_KEY,
         JSON.stringify({ state: { palette, look: "paper", theme: "dark" }, version: 0 }),
       );
       boot();
-      expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
+      expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "soft");
       expect(root()).toHaveAttribute(LOOK_ATTRIBUTE, "paper");
     },
   );
 
-  it("paints Deep on the first visit without writing a preference", () => {
+  it("paints Soft on the first visit without writing a preference", () => {
     boot();
-    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
+    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "soft");
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe("the appearance bootstrap", () => {
   it("survives a store that does not parse", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "{not json");
     expect(boot).not.toThrow();
-    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
+    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "soft");
     expect(root().hasAttribute(LOOK_ATTRIBUTE)).toBe(false);
   });
 

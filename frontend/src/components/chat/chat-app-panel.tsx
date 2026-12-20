@@ -1,14 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  ExternalLink,
-  MousePointer2,
-  Pencil,
-  MessageSquare,
-  Share2,
-  type LucideIcon,
-} from "lucide-react";
+import { ExternalLink, Pencil, MessageSquare, Share2, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -98,35 +91,17 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
         published={published}
         content={content}
         format={format}
-        cursor={(text) => (
-          <span
-            data-app-cursor
-            aria-hidden
-            className="pointer-events-none absolute z-10 size-12 drop-shadow-md motion-safe:transition-[left,top] motion-safe:duration-300 motion-safe:ease-out motion-reduce:hidden"
-            style={writingPosition(text, call.status === "running")}
-          >
-            <MousePointer2 className="size-5 fill-indigo-600 text-white" strokeWidth={1.5} />
-            <span className="absolute top-3.5 left-3.5 rounded-full bg-white p-0.5 shadow-sm">
-              <AgentAvatar {...avatar} size="sm" mood="working" />
+        cursor={
+          <span className="absolute -top-3 left-0.5 flex h-6 items-center gap-1">
+            <span className="h-5 w-0.5 rounded-full bg-indigo-500 shadow-[0_0_0_1px_#fff9]" />
+            <span className="flex rounded-full bg-white shadow-sm ring-1 ring-black/10 group-data-end/cursor:absolute group-data-end/cursor:right-1 group-data-end/cursor:bottom-full">
+              <AgentAvatar {...avatar} size="sm" className="size-5" />
             </span>
           </span>
-        )}
+        }
       />
     </>
   );
-}
-
-/** A visual cue for streamed work. The sandbox exposes no DOM coordinates,
- * so estimate the pen position from line breaks and the current line length. */
-function writingPosition(content: string, publishing: boolean) {
-  if (!content) return publishing ? { left: "55%", top: "32%" } : { left: "12%", top: "8%" };
-  const lines = content.split(/\n+/);
-  const last = lines.at(-1)?.length ?? 0;
-  const rows = lines.length - 1 + Math.floor(last / 66);
-  return {
-    left: `min(100% - 52px, ${7 + (last % 66) * 1.14}%)`,
-    top: `min(100% - 52px, ${48 + Math.min(rows, 22) * 37}px)`,
-  };
 }
 
 /** Resolve permissions only for the open panel, never once per transcript card. */

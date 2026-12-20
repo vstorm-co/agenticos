@@ -1,7 +1,8 @@
 "use client";
 
-import { lazy, Suspense, useMemo, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ArtifactThumbnail } from "@/components/artifacts/artifact-thumbnail";
 import { ArtifactFrame } from "@/components/artifacts/artifact-frame";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { partialArgs } from "@/lib/partial-args";
@@ -35,43 +36,66 @@ export function ChatAppPreview({
   content,
   format,
   cursor,
+  thumbnail = false,
 }: Pick<ChatApp, "published"> & {
   content: string;
   format: string;
-  cursor?: (text: string) => ReactNode;
+  cursor?: ReactNode;
+  thumbnail?: boolean;
 }) {
   const t = useTranslations("chat.workspace");
-  const loading = (
-    <>
-      <PreviewSkeleton live className="rounded-none" />
-      {cursor?.("")}
-    </>
-  );
+  // Keep the already painted draft in front until the published document
+  // or thumbnail has loaded. A historical card never starts a live frame.
+  const [painted, setPainted] = useState(false);
+  const release = useCallback(() => setPainted(false), []);
+  const loading = <PreviewSkeleton live className="rounded-none" />;
+  const ready = published && {
+    artifactId: published.artifactId,
+    versionId: published.versionId,
+    title: published.title,
+    onPreviewSettled: painted ? release : undefined,
+  };
   return (
     <div
       className="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
-      aria-busy={!published && !content}
+      aria-busy={!published && !painted}
     >
-      {published ? (
-        <ArtifactFrame
-          artifactId={published.artifactId}
-          versionId={published.versionId}
-          title={published.title}
-          previewSkeleton
-          className="min-h-0 flex-1 rounded-none border-0"
-        />
-      ) : content ? (
-        <Suspense fallback={loading}>
-          <LiveAppPreview
-            content={content}
-            format={format}
-            title={t("livePreview")}
-            cursor={cursor}
-          />
-        </Suspense>
-      ) : (
-        loading
+      {(!published || painted) && (
+        <div
+          aria-hidden={published ? true : undefined}
+          inert={!!published}
+          className={
+            thumbnail
+              ? "absolute top-0 left-0 z-10 flex h-[300%] w-[300%] origin-top-left scale-[0.333333] flex-col"
+              : "absolute inset-0 z-10 flex flex-col"
+          }
+        >
+          {content || painted ? (
+            <Suspense fallback={loading}>
+              <LiveAppPreview
+                content={content}
+                format={format}
+                title={t("livePreview")}
+                cursor={published ? undefined : cursor}
+                painted={painted}
+                onPaint={setPainted}
+              />
+            </Suspense>
+          ) : (
+            loading
+          )}
+        </div>
       )}
+      {ready &&
+        (thumbnail ? (
+          <ArtifactThumbnail {...ready} />
+        ) : (
+          <ArtifactFrame
+            {...ready}
+            previewSkeleton
+            className="min-h-0 flex-1 rounded-none border-0"
+          />
+        ))}
     </div>
   );
 }

@@ -50,7 +50,7 @@ it("keeps a local palette across reloads without requesting an account update", 
 });
 
 it.each([undefined, "default", "soft", "deep", "contrast", "clay", false])(
-  "resets the trial shade %s to Deep only once",
+  "resets the trial shade %s to Soft only once",
   async (palette) => {
     localStorage.setItem(
       THEME_STORAGE_KEY,
@@ -58,24 +58,24 @@ it.each([undefined, "default", "soft", "deep", "contrast", "clay", false])(
     );
     await useThemeStore.persist.rehydrate();
     expect(useThemeStore.getState()).toMatchObject({
-      palette: "deep",
+      palette: "soft",
       theme: "light",
       look: "paper",
     });
-    useThemeStore.getState().setPalette("soft");
+    useThemeStore.getState().setPalette("deep");
     await useThemeStore.persist.rehydrate();
     expect(useThemeStore.getState()).toMatchObject({
-      palette: "soft",
+      palette: "deep",
       theme: "light",
       look: "paper",
     });
   },
 );
 
-it("uses Deep for invalid saved shades", async () => {
+it("uses Soft for invalid saved shades", async () => {
   localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ state: { shade: "bad" } }));
   await useThemeStore.persist.rehydrate();
-  expect(useThemeStore.getState().palette).toBe("deep");
+  expect(useThemeStore.getState().palette).toBe("soft");
 });
 
 it.each(["deep", "soft", "contrast", "classic"] as const)(

@@ -98,6 +98,11 @@ Across all Apps, one organization can store up to 5 GiB and 10,000 files.
 Upload requests are limited to six per member and thirty per organization per minute.
 PDF previews count toward the byte limits.
 
+App attachments stream in chunks. Each organization can download up to 1 GiB
+a minute. A range request counts only the requested bytes, even if the transfer
+stops early. Each API worker serves up to 16 downloads at once. If either limit
+is reached, the API returns 429 with a `Retry-After` header.
+
 Versions share the same files. Removing a block leaves earlier versions intact and
 does not free storage. Files stay with the original App. Reinsert them in a copy.
 DOCX and PPTX exports use the file name as a caption.
@@ -1230,9 +1235,10 @@ or a patch, the panel shows progress until the version is available. You can
 close the panel at any time and reopen it from the workspace. On a phone,
 open it manually.
 
-A cursor with the agent's avatar follows the incoming text in the panel.
-Its movement is an estimate based on text length and line breaks. It stops
-when the agent finishes. The avatar stays in the header.
+The live preview updates in place. The cursor and agent avatar follow the last
+visible text. Scroll up to keep reading a section as the agent writes. Scroll
+back to the bottom to follow new text again. The chat card keeps showing the top
+of the page. After publication the avatar stays in the panel header.
 
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:
