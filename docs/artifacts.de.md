@@ -1,5 +1,5 @@
 ---
-source_sha: "d174e47b033c"
+source_sha: "ff8e99531196"
 ---
 
 # Apps { #artifacts }
@@ -129,9 +129,12 @@ Entwurfsbearbeiter oder ein signiertes Zugriffstoken sechs. Für öffentliche
 Links gelten höchstens zehn Plätze pro Prozess und acht pro Organisation.
 Ist ein Limit erreicht, antwortet die API mit 429 und dem Header `Retry-After`.
 
-Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
-und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX
-und PPTX enthalten die Dateinamen als Beschriftung.
+Die Versionen teilen sich Dateien. Das Entfernen eines Blocks erhält frühere Versionen
+und gibt keinen Speicher frei. **Als Vorlage verwenden** kopiert jede Datei aus der
+veröffentlichten Fassung einmal. Eine private Kopie nach einem Bearbeitungskonflikt
+enthält die im eigenen Entwurf verwendeten Dateien. Dateien und PDF-Vorschaubilder
+zählen zum Speicherplatz der neuen App und der Organisation. DOCX und PPTX enthalten
+die Dateinamen als Beschriftung.
 
 ### Tabellenwerte im Entwurf { #table-values-in-a-draft }
 

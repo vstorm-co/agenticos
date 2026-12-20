@@ -98,6 +98,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Keep attachments when using a published App as a template or saving a
+  private copy after an edit conflict. The new App stores its own files.
 - Stream App attachments in chunks so seeking in a video reads only the
   requested bytes. Limit downloads to 1 GiB per organization per minute
   and 16 concurrent transfers per API worker. Reserve capacity for other

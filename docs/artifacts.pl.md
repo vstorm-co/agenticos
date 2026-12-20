@@ -1,5 +1,5 @@
 ---
-source_sha: "d174e47b033c"
+source_sha: "ff8e99531196"
 ---
 
 # Aplikacje { #artifacts }
@@ -123,9 +123,11 @@ użytkownicy jednego podpisanego tokenu do sześciu. Linki publiczne mogą zają
 łącznie do 10 miejsc w procesie i do ośmiu w jednej organizacji. Po osiągnięciu
 limitu API zwraca kod 429 z nagłówkiem `Retry-After`.
 
-Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
-nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W
-DOCX i PPTX nazwy plików pojawiają się jako podpisy.
+Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje
+i nie zwalnia miejsca. Opcja **Użyj jako szablonu** kopiuje każdy plik z opublikowanej
+treści tylko raz. Jeśli po konflikcie edycji zapiszesz prywatną kopię, trafią do niej
+pliki z Twojego szkicu. Pliki i miniatury PDF wliczają się do limitów miejsca nowej
+aplikacji i organizacji. W plikach DOCX i PPTX nazwy plików pojawiają się jako podpisy.
 
 ### Wartości z Tabel w szkicu { #table-values-in-a-draft }
 

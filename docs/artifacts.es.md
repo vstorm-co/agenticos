@@ -1,5 +1,5 @@
 ---
-source_sha: "d174e47b033c"
+source_sha: "ff8e99531196"
 ---
 
 # Aplicaciones { #artifacts }
@@ -125,9 +125,12 @@ ocupar seis. Los enlaces públicos comparten diez plazas por proceso y ocho
 por organización. Si se alcanza un límite, la API responde con el código 429
 y la cabecera `Retry-After`.
 
-Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
-libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX
-y PPTX incluyen el nombre del archivo como título.
+Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y
+no libera espacio. **Usar como plantilla** copia una vez cada archivo de la versión
+publicada. Si guardas una copia privada tras un conflicto de edición, esta incluye los
+archivos que usa tu borrador. Los archivos y las miniaturas de PDF cuentan para los
+límites de la nueva aplicación y de la organización. Las exportaciones DOCX y PPTX
+incluyen el nombre del archivo como título.
 
 ### Valores de tablas en un borrador { #table-values-in-a-draft }
 

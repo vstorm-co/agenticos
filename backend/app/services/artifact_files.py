@@ -1,5 +1,6 @@
 """Validate and store immutable, App-scoped attachments distinct from draft source."""
 
+import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from io import BytesIO
@@ -17,7 +18,7 @@ from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import ArtifactFile
 from app.db.session import get_db_context
 from app.repositories import artifact_workspace as repo
-from app.schemas.artifact_workspace import AppFileRead
+from app.schemas.artifact_workspace import APP_FILE_SOURCE, AppFileRead
 from app.services import rate_limit
 
 MAX_APP_BYTES = 500 * 1024 * 1024
@@ -99,24 +100,57 @@ async def prepare(name: str, data: bytes) -> tuple[str, bytes | None]:
         raise BadRequestError(message="Unsupported or damaged App file", details={}) from exc
 
 
-async def store(
-    db: AsyncSession, app: Artifact, name: str, data: bytes, mime: str, cover: bytes | None
-) -> AppFileRead:
-    """Admit the bytes and preview together while holding the tenant's file lock."""
-    usage = await repo.locked_file_usage(db, app)
-    size = len(data) + len(cover or b"")
+def _check_quota(usage: repo.FileUsage, size: int, count: int) -> None:
     if usage.app_bytes + size > MAX_APP_BYTES:
         raise BadRequestError(
             message="App file storage limit exceeded", details={"reason": "app_file_quota"}
         )
     if (
         usage.organization_bytes + size > MAX_ORGANIZATION_BYTES
-        or usage.organization_files >= MAX_ORGANIZATION_FILES
+        or usage.organization_files + count > MAX_ORGANIZATION_FILES
     ):
         raise BadRequestError(
             message="Organization App file storage limit exceeded",
             details={"reason": "organization_file_quota"},
         )
+
+
+_REFERENCE = re.compile(APP_FILE_SOURCE)
+
+
+async def copy_references(
+    db: AsyncSession, source_id: UUID, destination: Artifact, content: str
+) -> str:
+    """Clone each referenced file once, in the same transaction as the first revision."""
+    ids = {UUID(match[0].removeprefix("app-file:")) for match in _REFERENCE.finditer(content)}
+    if not ids:
+        return content
+
+    usage = await repo.locked_file_usage(db, destination)
+    # Bound SQL parameters before looking up a user-supplied set of IDs.
+    _check_quota(usage, 0, len(ids))
+    count, size = await repo.referenced_file_usage(db, destination.organization_id, source_id, ids)
+    if count != len(ids):
+        raise NotFoundError(message="App file not found", details={})
+    _check_quota(usage, size, count)
+    replacements = {old: uuid4() for old in ids}
+    if await repo.copy_files(db, source_id, destination, replacements) != count:
+        raise NotFoundError(message="App file no longer available", details={})
+
+    def remap(match: re.Match[str]) -> str:
+        old = UUID(match[0].removeprefix("app-file:"))
+        return f"app-file:{replacements[old]}"
+
+    return _REFERENCE.sub(remap, content)
+
+
+async def store(
+    db: AsyncSession, app: Artifact, name: str, data: bytes, mime: str, cover: bytes | None
+) -> AppFileRead:
+    """Admit the bytes and preview together while holding the tenant's file lock."""
+    usage = await repo.locked_file_usage(db, app)
+    size = len(data) + len(cover or b"")
+    _check_quota(usage, size, 1)
     file = ArtifactFile(
         id=uuid4(),
         organization_id=app.organization_id,

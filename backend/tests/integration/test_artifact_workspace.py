@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from unittest.mock import patch
+from uuid import UUID
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -19,6 +20,7 @@ from app.schemas.artifact_workspace import (
     DraftWrite,
     PresenceInput,
     PublishDraft,
+    TemplateCreate,
 )
 from app.services import artifact_files, artifact_workspace
 from app.services.artifact_discussion import ArtifactDiscussion
@@ -145,6 +147,55 @@ async def test_two_editors_one_publication_and_separate_review(
         await db.flush()
         with pytest.raises(NotFoundError):
             await review.list_comments(reader, app.id, version)
+
+
+@pytest.mark.security
+async def test_template_copies_only_published_files_into_the_new_app(
+    db: AsyncSession, tmp_path: Path
+) -> None:
+    owner = await make_user(db)
+    ctx = ctx_for(owner, await make_org(db, owner=owner))
+    foreign = ctx_for(owner, await make_org(db, owner=owner))
+    workspace = ArtifactWorkspace(db)
+    original = await workspace.create(
+        ctx, DraftCreate(title="Report", media_type="text/markdown", content="Start")
+    )
+    app = await workspace.editable(ctx, original.id, lock=True)
+    file = await artifact_files.store(db, app, "report.pdf", b"report", "application/pdf", b"cover")
+    other = await artifact_files.store(db, app, "chart.png", b"chart", "image/png", None)
+    draft = await workspace.save(
+        ctx,
+        app.id,
+        DraftWrite(revision=1, base_version_id=None, content=f"{file.src} {other.src} {file.src}"),
+    )
+    with patch("app.services.artifact.get_file_storage", return_value=LocalFileStorage(tmp_path)):
+        await workspace.publish(
+            ctx, app.id, PublishDraft(revision=draft.revision, base_version_id=None)
+        )
+        await artifact_files.store(db, app, "unpublished.png", b"private", "image/png", None)
+        request = TemplateCreate(template_id=app.id)
+        with pytest.raises(NotFoundError):
+            await workspace.create(foreign, request)
+        clone = await workspace.create(ctx, request)
+    assert clone.visibility == "private" and clone.current_version is None
+    copied = await workspace.editable(ctx, clone.id)
+    revision = await repo.revision(db, copied)
+    assert revision is not None
+    first, second, repeat = revision.content.split()
+    assert first == repeat and first != second
+    assert {first, second}.isdisjoint({file.src, other.src})
+    usage = await repo.locked_file_usage(db, copied)
+    assert usage.app_bytes == len(b"reportcoverchart") and usage.organization_files == 5
+    key = repo.FileKey(ctx.organization_id, copied.id, UUID(first.removeprefix("app-file:")), False)
+    assert await repo.file_chunk(db, key, 0, 20) == b"report"
+    assert await repo.file_chunk(db, key._replace(cover=True), 0, 20) == b"cover"
+    assert (
+        await repo.file_chunk(
+            db, key._replace(file_id=UUID(second.removeprefix("app-file:"))), 0, 20
+        )
+        == b"chart"
+    )
+    assert await repo.file_metadata(db, key._replace(artifact_id=app.id)) is None
 
 
 async def test_app_files_share_capacity_only_within_their_organization(

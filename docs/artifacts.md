@@ -106,7 +106,10 @@ use six. Public links share 10 slots across the worker and eight per organizatio
 The API returns 429 with `Retry-After` when a limit is reached.
 
 Versions share the same files. Removing a block leaves earlier versions intact and
-does not free storage. Files stay with the original App. Reinsert them in a copy.
+does not free storage. **Use as template** copies each file in the published
+source once. When you save a private copy after an editing conflict, the copy
+includes the files referenced by your working draft. These files and their PDF
+previews count toward the new App's and the organization's storage limits.
 DOCX and PPTX exports use the file name as a caption.
 
 ### Table values in a draft { #table-values-in-a-draft }

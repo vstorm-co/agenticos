@@ -32,6 +32,7 @@ from app.schemas.artifact_workspace import (
     PublishDraft,
     ResolveComment,
     RevisionRef,
+    TemplateCreate,
 )
 from app.services import artifact_discussion as discussion
 from app.services import artifact_workspace as workspace
@@ -382,6 +383,47 @@ async def test_republish_rechecks_standalone_form_before_writing() -> None:
             ctx, page, latest, ArtifactMediaType.MARKDOWN, "Draft"
         )
     current_spec.assert_awaited_once_with(page)
+
+
+@pytest.mark.security
+async def test_copy_uses_readable_template_or_requires_edit_for_local_source() -> None:
+    ctx = _person()
+    original, destination = _page(ctx), _page(ctx)
+    db = MagicMock(spec=AsyncSession)
+    source = DraftCreate(title="Copy", media_type="text/markdown", content=f"app-file:{uuid4()}")
+    template = TemplateCreate(template_id=original.id)
+    with pytest.raises(ValidationError):
+        TemplateCreate.model_validate({"template_id": original.id, "content": "unpublished"})
+    with (
+        patch.object(workspace.ArtifactWorkspace, "template", return_value=source) as read,
+        patch.object(workspace.ArtifactWorkspace, "editable", return_value=original) as edit,
+        patch.object(artifact_repo, "create", return_value=destination) as create,
+        patch.object(repo, "locked_draft_usage", return_value=repo.DraftUsage(1, 44, None)),
+        patch.object(repo, "append") as append,
+        patch.object(ArtifactService, "detail", return_value=SimpleNamespace(id=destination.id)),
+        patch.object(workspace.artifact_files, "copy_references", return_value="remapped") as copy,
+    ):
+        result = await routes.create_draft(ctx, db, template)
+        assert result.id == destination.id
+        read.assert_awaited_once_with(ctx, original.id)
+        edit.assert_not_awaited()
+        copy.assert_awaited_once_with(db, original.id, destination, source.content)
+        assert append.await_args is not None
+        assert append.await_args.args[1].content == "remapped"
+        assert append.await_args.args[1].base_version_id is None
+        local = source.model_copy(
+            update={"copy_files_from": original.id, "content": "working copy"}
+        )
+        await routes.create_draft(ctx, db, local)
+        edit.assert_awaited_once_with(ctx, original.id)
+        copy.assert_awaited_with(db, original.id, destination, "working copy")
+        edit.side_effect = AuthorizationError(message="Denied", details={})
+        with pytest.raises(AuthorizationError):
+            await routes.create_draft(ctx, db, local)
+        read.side_effect = NotFoundError(message="App not found", details={})
+        with pytest.raises(NotFoundError):
+            await routes.create_draft(ctx, db, template)
+        assert create.await_count == copy.await_count == append.await_count == 2
 
 
 async def test_save_poll_publish_and_template() -> None:

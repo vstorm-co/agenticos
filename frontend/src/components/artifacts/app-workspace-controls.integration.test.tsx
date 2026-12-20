@@ -249,6 +249,26 @@ it("offers a private copy on conflict and only leaves the original once creation
   );
 });
 
+it("copies attachments from the original App when saving a conflicting draft", async () => {
+  const content = "app-file:7d2ef158-4eab-436f-87fd-71cff2ff423d";
+  const { post } = openWorkspace({ outdated: true, content });
+  const copy = await screen.findByRole("button", { name: "Save a copy" });
+  post.mockResolvedValueOnce({ id });
+  await userEvent.click(copy);
+  await waitFor(() =>
+    expect(post).toHaveBeenCalledWith(
+      "/apps/drafts",
+      {
+        title: "Notebook",
+        media_type: "text/markdown",
+        content,
+        copy_files_from: id,
+      },
+      expect.anything(),
+    ),
+  );
+});
+
 it("keeps actions visible when typing and gates the exact revision in the publish dialog", async () => {
   const user = userEvent.setup();
   const { post } = openWorkspace({}, true);

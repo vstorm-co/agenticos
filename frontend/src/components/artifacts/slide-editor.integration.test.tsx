@@ -708,10 +708,7 @@ describe("Slide editor", () => {
 describe("Shared App templates", () => {
   it("creates a fresh private draft from the published source without copying other metadata", async () => {
     const user = userEvent.setup();
-    const source = { title: "Team deck", media_type: "text/html", content: createDeck("Demo") };
-    const read = vi
-      .spyOn(apiClient, "get")
-      .mockResolvedValue({ ...source, public_url: "redacted" });
+    const read = vi.spyOn(apiClient, "get");
     const create = vi
       .spyOn(apiClient, "post")
       .mockResolvedValue({ id: "99adbf88-c7b2-4c48-8656-7259bc579921" });
@@ -725,8 +722,12 @@ describe("Shared App templates", () => {
     );
     await user.click(button("Options"));
     await user.click(screen.getByRole("menuitem", { name: "Use as template" }));
-    expect(read).toHaveBeenCalledWith("/apps/source/template");
-    expect(create).toHaveBeenCalledWith("/apps/drafts", source, expect.anything());
+    expect(read).not.toHaveBeenCalledWith("/apps/source/template");
+    expect(create).toHaveBeenCalledWith(
+      "/apps/drafts",
+      { template_id: "source" },
+      expect.anything(),
+    );
     await waitFor(() =>
       expect(state.push).toHaveBeenCalledWith("/apps/99adbf88-c7b2-4c48-8656-7259bc579921"),
     );
@@ -738,14 +739,14 @@ describe("Shared App templates", () => {
     expect(screen.queryByText("Use as template")).toBeNull();
     unmount();
     state.canEdit = true;
-    vi.spyOn(apiClient, "get").mockRejectedValue(new Error("Revoked"));
-    const write = vi.spyOn(apiClient, "post");
+    const write = vi.spyOn(apiClient, "post").mockRejectedValue(new Error("Revoked"));
     mount(<UseTemplateButton artifactId="source" />);
     fireEvent.click(button("Use as template"));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not create a private copy."),
     );
-    expect(write).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledOnce();
+    expect(state.push).not.toHaveBeenCalled();
   });
 });
 

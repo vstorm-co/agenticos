@@ -9,11 +9,16 @@ import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
 import type { ArtifactMediaType } from "@/types/artifact";
 
-interface CreateAppDraft {
+interface DraftSource {
   title: string;
   media_type: ArtifactMediaType;
   content: string;
+  copy_files_from?: string;
+  template_id?: never;
 }
+
+// Template contents come exclusively from the version the server authorizes.
+type CreateAppDraft = DraftSource | { template_id: string; content?: never };
 
 const createdDraft = z.object({ id: z.uuid() });
 

@@ -17,10 +17,13 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+APP_FILE_SOURCE = r"app-file:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+
+
 class AppFileRead(Input):
     """The portable metadata saved in a document, page or presentation."""
 
-    src: str = Field(pattern=r"^app-file:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$")
+    src: str = Field(pattern=f"^{APP_FILE_SOURCE}$")
     name: str = Field(min_length=1, max_length=255)
     mime: str = Field(
         pattern=r"^(image/(png|jpeg|gif|webp)|audio/(mpeg|mp4|wav|ogg)|video/(mp4|webm)|application/pdf)$"
@@ -37,6 +40,16 @@ class DraftCreate(Input):
     title: Title
     media_type: ArtifactMediaTypeLiteral
     content: str
+    copy_files_from: UUID | None = Field(
+        default=None,
+        description="Source App the caller can edit when saving a conflicting draft as a copy.",
+    )
+
+
+class TemplateCreate(Input):
+    """Use only the published source this member may read, never client-supplied content."""
+
+    template_id: UUID
 
 
 class RevisionRef(Input):

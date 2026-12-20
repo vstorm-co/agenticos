@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import Integer, LargeBinary, delete, func, select
+from sqlalchemy import Integer, LargeBinary, Uuid, column, delete, func, literal, select, values
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -244,6 +244,59 @@ async def locked_file_usage(db: AsyncSession, app: Artifact) -> FileUsage:
     )
     app_bytes, org_bytes, count = result.one()
     return FileUsage(app_bytes, org_bytes, count)
+
+
+async def referenced_file_usage(
+    db: AsyncSession, organization_id: UUID, source_id: UUID, ids: set[UUID]
+) -> tuple[int, int]:
+    """Count immutable attachments and their covers without fetching the payloads."""
+    size = func.octet_length(ArtifactFile.data) + func.coalesce(
+        func.octet_length(ArtifactFile.cover), 0
+    )
+    row = (
+        await db.execute(
+            select(func.count(), func.coalesce(func.sum(size), 0)).where(
+                ArtifactFile.organization_id == organization_id,
+                ArtifactFile.artifact_id == source_id,
+                ArtifactFile.id.in_(ids),
+            )
+        )
+    ).one()
+    return row[0], row[1]
+
+
+async def copy_files(
+    db: AsyncSession, source_id: UUID, destination: Artifact, replacements: dict[UUID, UUID]
+) -> int:
+    """Copy the selected rows entirely within PostgreSQL, including PDF covers."""
+    pairs = values(column("old_id", Uuid), column("new_id", Uuid), name="refs").data(
+        list(replacements.items())
+    )
+    rows = (
+        select(
+            ArtifactFile.organization_id,
+            literal(destination.id),
+            pairs.c.new_id,
+            ArtifactFile.name,
+            ArtifactFile.mime,
+            ArtifactFile.data,
+            ArtifactFile.cover,
+        )
+        .select_from(ArtifactFile)
+        .join(pairs, ArtifactFile.id == pairs.c.old_id)
+        .where(
+            ArtifactFile.organization_id == destination.organization_id,
+            ArtifactFile.artifact_id == source_id,
+        )
+    )
+    result = await db.scalars(
+        insert(ArtifactFile)
+        .from_select(
+            ["organization_id", "artifact_id", "id", "name", "mime", "data", "cover"], rows
+        )
+        .returning(ArtifactFile.id)
+    )
+    return len(result.all())
 
 
 async def add_file(db: AsyncSession, file: ArtifactFile) -> None:

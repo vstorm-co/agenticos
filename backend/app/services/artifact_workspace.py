@@ -21,6 +21,7 @@ from app.schemas.artifact_workspace import (
     PresenceInput,
     PublishDraft,
     RevisionRef,
+    TemplateCreate,
     WorkspaceRead,
 )
 from app.services import artifact_files
@@ -134,8 +135,16 @@ class ArtifactWorkspace:
         cutoff = await self._admit_revision(item.organization_id, item.artifact_id, item.content)
         await repo.append(self.db, item, prune_through=cutoff)
 
-    async def create(self, ctx: AuthContext, data: DraftCreate) -> ArtifactDetail:
+    async def create(self, ctx: AuthContext, data: DraftCreate | TemplateCreate) -> ArtifactDetail:
         user = editor_id(ctx)
+        if isinstance(data, TemplateCreate):
+            source_id = data.template_id
+            data = await self.template(ctx, source_id)
+        else:
+            source_id = data.copy_files_from
+            if source_id is not None:
+                # A reader must never be able to request unpublished file IDs.
+                await self.editable(ctx, source_id)
         validate_source(data.content)
         cutoff = await self._admit_revision(ctx.organization_id, None, data.content)
         app = await artifact_repo.create(
@@ -147,6 +156,10 @@ class ArtifactWorkspace:
             name=f"app-{uuid4().hex}",
             title=data.title,
         )
+        # The replacement UUIDs have the same encoded length as the originals.
+        content = data.content
+        if source_id is not None:
+            content = await artifact_files.copy_references(self.db, source_id, app, content)
         await repo.append(
             self.db,
             ArtifactRevision(
@@ -155,7 +168,7 @@ class ArtifactWorkspace:
                 revision=1,
                 author_id=user,
                 base_version_id=None,
-                content=data.content,
+                content=content,
                 media_type=data.media_type,
             ),
             prune_through=cutoff,

@@ -33,6 +33,7 @@ from app.schemas.artifact_workspace import (
     PresenceInput,
     PublishDraft,
     ResolveComment,
+    TemplateCreate,
     WorkspaceRead,
 )
 from app.services.artifact_discussion import ArtifactDiscussion
@@ -48,12 +49,16 @@ router = APIRouter()
     dependencies=[Depends(require(Perm.ARTIFACTS_CREATE))],
     status_code=201,
 )
-async def create_draft(ctx: Auth, db: DBSession, data: DraftCreate) -> Any:
-    """Create a private App with its first working copy and no public version."""
+async def create_draft(ctx: Auth, db: DBSession, data: DraftCreate | TemplateCreate) -> Any:
+    """Create a private draft from supplied source or a readable published template.
+
+    A template copies only referenced attachments. Copying attachments from
+    an editor's local working copy requires edit access to the source App.
+    """
     return await ArtifactWorkspace(db).create(ctx, data)
 
 
-@router.get("/{artifact_id}/template", response_model=DraftCreate)
+@router.get("/{artifact_id}/template", response_model=DraftCreate, response_model_exclude_none=True)
 async def template(ctx: Auth, db: DBSession, artifact_id: UUID) -> Any:
     """Copy the reader's served version without copying access or live connections."""
     return await ArtifactWorkspace(db).template(ctx, artifact_id)

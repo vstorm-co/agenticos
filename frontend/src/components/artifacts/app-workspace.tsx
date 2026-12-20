@@ -184,6 +184,7 @@ export function AppWorkspace({
         title: app.title,
         content: text,
         media_type: source.media_type,
+        ...(text.includes("app-file:") ? { copy_files_from: app.id } : {}),
       });
       router.push(ROUTES.ARTIFACT_DETAIL(created.id));
     } catch (error) {

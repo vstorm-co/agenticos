@@ -9,7 +9,6 @@ import { DropdownMenuItem } from "@/components/ui";
 import { useCreateAppDraft } from "@/hooks/use-create-app-draft";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { usePermissions } from "@/hooks/use-permissions";
-import { publishedTemplate } from "@/lib/artifact-slides-api";
 import { ROUTES } from "@/lib/constants";
 import { useRouter } from "@/lib/locale-navigation";
 import { Perm } from "@/types/permissions";
@@ -19,7 +18,7 @@ function useTemplate(artifactId: string) {
   const router = useRouter();
   const draft = useCreateAppDraft();
   return useMutation({
-    mutationFn: async () => draft.mutateAsync(await publishedTemplate(artifactId)),
+    mutationFn: () => draft.mutateAsync({ template_id: artifactId }),
     onSuccess: ({ id }) => router.push(ROUTES.ARTIFACT_DETAIL(id)),
     onError: () => toast.error(t("copyFailed")),
     retry: false,

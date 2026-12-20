@@ -169,6 +169,48 @@ async def test_pdf_cover_and_authority() -> None:
             await files.read(db, page, row.id, cover=missing_cover, public=False)
 
 
+@pytest.mark.security
+async def test_copy_references_accounts_for_covers_and_rolls_back_missing_files() -> None:
+    db = MagicMock(spec=AsyncSession)
+    page = Artifact(id=uuid4(), organization_id=uuid4())
+    source_id, file_id, other_id = uuid4(), uuid4(), uuid4()
+    content = f'<figure data-app-file="app-file:{file_id}"></figure> app-file:{file_id} app-file:{other_id}'
+    assert await files.copy_references(db, source_id, page, "plain text") == "plain text"
+    db.execute.assert_not_awaited()
+    db.execute.return_value = MagicMock()
+    db.scalars.return_value = MagicMock()
+    db.scalars.return_value.all.return_value = [uuid4(), uuid4()]
+    with patch.object(
+        files.repo, "locked_file_usage", return_value=files.repo.FileUsage(0, 0, 0)
+    ) as usage:
+        db.execute.return_value.one.return_value = (2, 34)
+        copied = await files.copy_references(db, source_id, page, content)
+        found = files._REFERENCE.findall(copied)
+        assert len(found) == 3 and found[0] == found[1] and found[1] != found[2]
+        assert not any(token in content for token in found)
+        query = db.execute.await_args.args[0]
+        assert "octet_length(artifact_files.cover)" in str(query)
+        assert "artifact_files.organization_id =" in str(query)
+        assert "artifact_files.artifact_id =" in str(query)
+        assert "INSERT INTO artifact_files" in str(db.scalars.await_args.args[0])
+        usage.return_value = files.repo.FileUsage(0, 0, files.MAX_ORGANIZATION_FILES - 1)
+        with pytest.raises(BadRequestError, match="Organization App file storage"):
+            await files.copy_references(db, source_id, page, content)
+        db.execute.assert_awaited_once()
+        usage.return_value = files.repo.FileUsage(0, files.MAX_ORGANIZATION_BYTES - 33, 0)
+        with pytest.raises(BadRequestError, match="Organization App file storage"):
+            await files.copy_references(db, source_id, page, content)
+        usage.return_value = files.repo.FileUsage(0, 0, 0)
+        db.execute.return_value.one.return_value = (1, 20)
+        with pytest.raises(NotFoundError):
+            await files.copy_references(db, source_id, page, content)
+        db.scalars.assert_awaited_once()
+        db.execute.return_value.one.return_value = (2, 34)
+        db.scalars.return_value.all.return_value = [uuid4()]
+        with pytest.raises(NotFoundError):
+            await files.copy_references(db, source_id, page, content)
+
+
 async def _body(response: Response, db: AsyncSession) -> bytes:
     assert isinstance(response, StreamingResponse)
     body = bytearray()
