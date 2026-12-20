@@ -170,6 +170,51 @@ def test_suggestions_change_text_without_modifying_code() -> None:
             discussion.apply_suggestion(page, "A", "B")
 
 
+def test_html_suggestions_match_only_one_decoded_text_node() -> None:
+    prefix = '<script>const name = "R&D"</script>\r\n<!-- R&D -->\n<p title="R&D">'
+    suffix = "</p><p>Another &amp; untouched</p>"
+    page = DraftRead(
+        revision=1,
+        base_version_id=None,
+        media_type="text/html",
+        content=prefix + "🧪 Research: R&amp;D 2026" + suffix,
+        published=False,
+    )
+    assert discussion.apply_suggestion(page, "R&D", "A & <B>") == (
+        prefix + "🧪 Research: A &amp; &lt;B&gt; 2026" + suffix
+    )
+    page.content = "<span>Before</span>R&#38;D\r\nteams"
+    assert discussion.apply_suggestion(page, "R&D\nteams", "Research") == (
+        "<span>Before</span>Research"
+    )
+    for content in ("<p>R&amp;D</p><p>R&D</p>", "<p>R&#x26;D R&amp;D</p>"):
+        page.content = content
+        with pytest.raises(ConflictError):
+            discussion.apply_suggestion(page, "R&D", "new")
+    page.content = "<p>R&amp;D</p>"
+    with pytest.raises(BadRequestError):
+        discussion.apply_suggestion(page, "amp", "new")
+    with pytest.raises(ConflictError):
+        discussion.apply_suggestion(page, "other", "new")
+
+
+def test_suggestions_refuse_incomplete_markup_and_ambiguous_markdown() -> None:
+    page = DraftRead(
+        revision=1,
+        base_version_id=None,
+        media_type="text/html",
+        content="<p>1 < 2</p>",
+        published=False,
+    )
+    with pytest.raises(BadRequestError, match="source editor"):
+        discussion.apply_suggestion(page, "<", "more")
+    page.media_type = "text/markdown"
+    page.content = "aaa"
+    for quote in ("aa", "gone"):
+        with pytest.raises(ConflictError):
+            discussion.apply_suggestion(page, quote, "new")
+
+
 def test_decoded_slide_quote_is_unique_among_display_fields_and_stays_script_safe() -> None:
     start = '<script id="agenticos-slides" type="application/json">'
     end = "</script><script>player()</script>"

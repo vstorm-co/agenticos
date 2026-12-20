@@ -3,7 +3,7 @@
 import json
 import unicodedata
 from collections.abc import Iterator
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 from typing import Literal
 from uuid import UUID
@@ -37,17 +37,53 @@ from app.services.notifications import NotificationService
 Access = Literal["hidden", "view", "comment", "edit"]
 
 
+def _missing_selection() -> ConflictError:
+    return ConflictError(message="The original selection is missing or ambiguous", details={})
+
+
+def _editor_text(data: str) -> str:
+    """HTML textareas expose line breaks as LF, including in selections."""
+    return data.replace("\r\n", "\n").replace("\r", "\n")
+
+
 class _PageText(HTMLParser):
-    """Match only visible text, never an attribute, script, style or tag name."""
+    """Match the editor's decoded text, never an attribute, script, style or tag name."""
 
     def __init__(self, quote: str) -> None:
-        super().__init__(convert_charrefs=False)
+        super().__init__(convert_charrefs=True)
         self.quote = quote
-        self.found = False
+        self.match: tuple[int, int, str] | None = None
 
     def handle_data(self, data: str) -> None:
-        if self.cdata_elem is None and self.quote in data:
-            self.found = True
+        if self.cdata_elem is not None:
+            return
+        text = _editor_text(data)
+        if self.quote in text:
+            if self.match is not None or text.find(self.quote) != text.rfind(self.quote):
+                raise _missing_selection()
+            self.match = (*self.getpos(), data)
+
+    def replace(self, source: str, replacement: str) -> str:
+        self.feed(source)
+        self.close()
+        if self.match is None:
+            if self.quote not in source or source.find(self.quote) != source.rfind(self.quote):
+                raise _missing_selection()
+            raise BadRequestError(message="Markup changes require the source editor", details={})
+        # Parser positions refer to the raw source. A decoded selection's length
+        # cannot be used to slice it, so replace only the matched text node.
+        line, column, data = self.match
+        start = 0
+        for _ in range(1, line):
+            start = source.index("\n", start) + 1
+        start += column
+        end = source.find("<", start)
+        if end == -1:
+            end = len(source)
+        if unescape(source[start:end]) != data:
+            raise BadRequestError(message="Markup changes require the source editor", details={})
+        edited = _editor_text(data).replace(self.quote, replacement, 1)
+        return source[:start] + escape(edited, quote=False) + source[end:]
 
 
 _DECK = TypeAdapter(dict[str, JsonValue], config=ConfigDict(allow_inf_nan=False))
@@ -87,14 +123,12 @@ def _edit_slide(source: str, quote: str, replacement: str, player: str) -> str:
         if not isinstance(value, str) or quote not in value:
             continue
         if selected is not None or value.find(quote) != value.rfind(quote):
-            raise ConflictError(
-                message="The original selection is missing or ambiguous", details={}
-            )
+            raise _missing_selection()
         selected = target, field, value
     if selected is None:
         if quote in source or quote in player:
             raise BadRequestError(message="Invalid slide text", details={})
-        raise ConflictError(message="The original selection is missing or ambiguous", details={})
+        raise _missing_selection()
     target, field, value = selected
     edited = value.replace(quote, replacement, 1)
     # Match the player's UTF-16 limits, including emoji and non-BMP characters.
@@ -111,25 +145,21 @@ def _edit_slide(source: str, quote: str, replacement: str, player: str) -> str:
 
 def apply_suggestion(draft: DraftRead, quote: str, replacement: str) -> str:
     source = draft.content
+    if not quote:
+        raise _missing_selection()
+    if draft.media_type == "text/markdown":
+        if quote not in source or source.find(quote) != source.rfind(quote):
+            raise _missing_selection()
+        return source.replace(quote, replacement, 1)
     prefix, marker, rest = source.partition(
         '<script id="agenticos-slides" type="application/json">'
     )
-    if quote and draft.media_type == "text/html" and marker:
-        deck, closing, player = rest.partition("</script>")
-        if not closing:
-            raise BadRequestError(message="Markup changes require the source editor", details={})
-        return prefix + marker + _edit_slide(deck, quote, replacement, player) + closing + player
-
-    if not quote or source.find(quote) < 0 or source.find(quote) != source.rfind(quote):
-        raise ConflictError(message="The original selection is missing or ambiguous", details={})
-    if draft.media_type == "text/markdown":
-        return source.replace(quote, replacement, 1)
-    page = _PageText(quote)
-    page.feed(source)
-    page.close()
-    if page.found:
-        return source.replace(quote, escape(replacement, quote=False), 1)
-    raise BadRequestError(message="Markup changes require the source editor", details={})
+    if not marker:
+        return _PageText(quote).replace(source, replacement)
+    deck, closing, player = rest.partition("</script>")
+    if not closing:
+        raise BadRequestError(message="Markup changes require the source editor", details={})
+    return prefix + marker + _edit_slide(deck, quote, replacement, player) + closing + player
 
 
 class ArtifactDiscussion:
