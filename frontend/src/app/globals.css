@@ -4505,7 +4505,7 @@ button[data-press-feedback="surface"]:active {
     border-radius: 999px;
     background: var(--color-control);
     box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
-    transition: inset-inline-end var(--duration-base) var(--ease-out);
+    transition: none;
   }
   [data-phone-search] > div:has(> [data-search-input]) {
     flex: 1;
@@ -4544,6 +4544,8 @@ button[data-press-feedback="surface"]:active {
     bottom: auto;
     top: calc(var(--app-top, 0px) + var(--app-height, 100dvh) - var(--phone-dock-height) - 0.75rem);
     inset-inline-end: max(1rem, env(safe-area-inset-right));
+    /* Expand while Create is hidden. On blur it returns in the same frame and needs its space. */
+    transition: inset-inline-end var(--duration-base) var(--ease-out);
   }
   :root[data-typing] [data-phone-search]:not(:focus-within) {
     visibility: hidden;

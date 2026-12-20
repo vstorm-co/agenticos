@@ -220,33 +220,38 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await expect(row.getByRole("img").last()).toHaveAccessibleName(/.+/);
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
+    const add = page.locator("[data-phone-create]");
+    await expect(add).toBeVisible();
     const count = page.locator('[data-list-toolbar] [data-slot="list-count"]');
     await expect(count).toBeHidden();
     if (path === "/skills") {
       await search.fill(seed);
+      await expect(add).toBeHidden();
       await expect(count).toBeVisible();
       await search.clear();
       await expect(count).toBeHidden();
       await search.blur();
+      await expect(add).toBeVisible();
     }
     const filters = page.getByRole("button", { name: /^Filters/ }).first();
     const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
       await expectTouchTarget(filters);
-      const box = await filters.boundingBox();
-      const input = await search.boundingBox();
+      const [box, input, target] = await Promise.all([
+        filters.boundingBox(),
+        search.boundingBox(),
+        add.boundingBox(),
+      ]);
+      await expectTouchTarget(add);
       expect(input?.height).toBeCloseTo(box!.height, 0);
       expect(input!.y).toBeCloseTo(box!.y, 0);
       expect(input!.width).toBeGreaterThan(120);
+      expect(input!.x + input!.width).toBeLessThanOrEqual(box!.x);
       expect(input!.y).toBeGreaterThan(844 - 150);
       expect(input!.y + input!.height).toBeLessThanOrEqual(844);
-      const add = page.locator("[data-phone-create]:visible").first();
-      if (await add.isVisible()) {
-        const target = await add.boundingBox();
-        expect(box!.x + box!.width).toBeLessThan(target!.x);
-        expect(target!.y + target!.height / 2).toBeCloseTo(input!.y + input!.height / 2, 0);
-      }
+      expect(box!.x + box!.width).toBeLessThanOrEqual(target!.x - 8);
+      expect(target!.y + target!.height / 2).toBeCloseTo(input!.y + input!.height / 2, 0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
