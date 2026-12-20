@@ -946,7 +946,7 @@ export function TableDetail({
                   <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
                     <SelectTrigger
                       aria-label={t("formatLabel")}
-                      className="w-[7.75rem] gap-1 px-2.5 text-[13px]"
+                      className="w-[7.75rem] gap-1 px-2.5 text-[13px] max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"
                     >
                       <SelectValue />
                     </SelectTrigger>

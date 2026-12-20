@@ -11,7 +11,7 @@ test.use({ storageState: AUTH_STATE, viewport: { width: 390, height: 844 } });
 
 // Controls viewport measurements, not a real OS keyboard. This regression checks
 // the product's layout when Safari's measurements change without timely events.
-test("keeps the focused composer and header in a panned visual viewport before typing", async ({
+test("keeps the focused composer in a panned viewport and restores the header on blur", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -33,6 +33,9 @@ test("keeps the focused composer and header in a panned visual viewport before t
   const composer = page.locator(".composer-box");
   const editor = composer.getByRole("textbox");
   await expect(editor).toBeEditable();
+  const header = page.locator("[data-phone-chat-top]");
+  const menu = header.getByRole("button", { name: "Toggle menu", exact: true });
+  await expect(menu).toBeVisible();
   await editor.focus();
   await page.evaluate(() => window.keyboardViewportFixture.setGeometry(420, 70));
   const shell = page.locator('[class*="top-[var(--app-top"]');
@@ -45,9 +48,9 @@ test("keeps the focused composer and header in a panned visual viewport before t
   if (!box) throw new Error("The focused composer must have visible bounds");
   expect(box.y).toBeGreaterThanOrEqual(70);
   expect(box.y + box.height).toBeLessThanOrEqual(490);
-  expect(
-    (await page.getByRole("button", { name: "Toggle menu", exact: true }).boundingBox())?.y,
-  ).toBeGreaterThanOrEqual(70);
+  // The floating controls move away while the keyboard occupies the viewport.
+  await expect(header).toHaveCSS("visibility", "hidden");
+  await expect(menu).toBeHidden();
   await expect(editor).toBeEmpty();
   await editor.fill("An unsent draft");
   await expect.poll(async () => (await composer.boundingBox())?.y).toBeCloseTo(box.y, 0);
@@ -55,6 +58,9 @@ test("keeps the focused composer and header in a panned visual viewport before t
   await page.evaluate(() => window.keyboardViewportFixture.setGeometry(844, 0));
   await expect.poll(async () => (await shell.boundingBox())?.y).toBe(0);
   await expect.poll(async () => (await shell.boundingBox())?.height).toBe(844);
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await expect(menu).toBeVisible();
+  await expect(editor).toHaveText("An unsent draft");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -114,17 +120,17 @@ test("reveals the phone menu from the greeting and remembers Developer", async (
     expect(clipped).toBeCloseTo(width - distance, 0);
   }
   await drag("touchend", 352);
-  await expect(drawer.getByRole("button", { name: "Chat", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const developer = drawer.getByRole("button", { name: "Developer", exact: true });
+  await expect(developer).toBeVisible();
   await expect(drawer.locator("[data-drawer-chats]")).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Guided setup" })).toBeVisible();
   await expect(drawer.getByRole("link", { name: "Chat", exact: true })).toHaveCount(0);
   const agents = drawer.getByRole("link", { name: "Agents", exact: true });
   await expect(agents).toHaveCount(0);
   await expect(drawer.getByRole("link", { name: /^Inbox/ })).toBeVisible();
-  await drawer.getByRole("button", { name: "Developer" }).tap();
+  await developer.tap();
+  await expect(drawer.getByRole("button", { name: "Chat", exact: true })).toBeVisible();
+  await expect(drawer.locator("[data-drawer-chats]")).toHaveCount(0);
   await expect(agents).toBeVisible();
   await drawer.getByRole("button", { name: "Close", exact: true }).tap();
   await expect(drawer).toHaveCount(0);
@@ -144,10 +150,12 @@ test("swipes back to the previous settings section without opening the drawer", 
     "href",
     /\/settings\/profile$/,
   );
-  await index.getByRole("link", { name: "Account", exact: true }).tap();
+  const account = index.getByRole("link").filter({ hasText: "Account & security" });
+  await expect(account).toHaveAttribute("href", /\/settings\/account$/);
+  await account.tap();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(index).toHaveCount(0);
-  await expect(section).toHaveAccessibleName("Section: Account");
+  await expect(section).toHaveAccessibleName("Section: Account & security");
   await page.getByRole("main").evaluate((target) => {
     for (const [type, clientX] of [
       ["touchstart", 20],

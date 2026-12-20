@@ -29,6 +29,10 @@ test("phone knowledge base shows every section without scrolling the tabs", asyn
     const bounds = await sections.boundingBox();
     expect(bounds).not.toBeNull();
     for (const tab of await tabs.all()) {
+      await expect(tab).toBeInViewport({ ratio: 1 });
+      expect(await tab.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
       const box = await tab.boundingBox();
       expect(box).not.toBeNull();
       expect(box!.x).toBeGreaterThanOrEqual(bounds!.x - 1);
@@ -247,16 +251,17 @@ test("phone catalog filters leave room for search and keep their accessible stat
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
     }
-    const panelId = await filters.getAttribute("aria-controls");
-    expect(panelId).toBeTruthy();
-    await filters.click();
+    await expect(filters).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    await filters.tap();
     const panel = page.getByRole("dialog", { name: "Filters", exact: true });
-    await expect(panel).toHaveAttribute("id", panelId!);
-    // Opening the modal hides the page behind it from the accessibility tree.
-    await expect(page.locator(`[aria-controls="${panelId}"]`)).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(panel).toBeVisible();
+    // Radix links the trigger only while the dialog exists and hides the background from AT.
+    const panelId = await panel.getAttribute("id");
+    expect(panelId).toBeTruthy();
+    const trigger = page.locator(`button[aria-controls="${panelId}"]`);
+    await expect(trigger).toHaveText("Filters");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
     if (path === "/agents") {
       await panel.getByRole("combobox", { name: "Filter by status" }).click();
       const published = page.getByRole("option", { name: "published", exact: true });
