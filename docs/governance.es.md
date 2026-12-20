@@ -1,5 +1,5 @@
 ---
-source_sha: "7308167c277e"
+source_sha: "1945ee93073e"
 ---
 
 # Governance { #governance }
@@ -2494,6 +2494,8 @@ El correo de budget abre el agent, y ese es el destino correcto para él: el top
 que informa se edita ahí.
 
 ### La alerta de aprobación son dos correos { #the-approval-alert-is-two-emails }
+
+Para una llamada en una [sala](console.md#rooms), la plataforma limita los destinatarios a los miembros actuales de la sala. Esto incluye a quien hizo la petición y a los administradores de la organización y del despliegue. La plataforma vuelve a comprobar la pertenencia al abrir la bandeja de entrada y antes del envío. Quien haya salido de la sala no recibirá el aviso ni fragmentos de los argumentos.
 
 `approvals:decide` pertenece a `owner`, `admin` y `operator`. La audiencia por defecto
 de una llamada aparcada incluye a quien inició el run, y un builder que inicia su

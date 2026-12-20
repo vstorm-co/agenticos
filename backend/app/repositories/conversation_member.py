@@ -117,6 +117,21 @@ async def add(
     )
 
 
+async def room_recipients(
+    db: AsyncSession, *, organization_id: UUID, room_id: UUID, recipients: Collection[UUID]
+) -> set[UUID]:
+    """Intersect the configured notification audience with live room membership."""
+    return set(
+        await db.scalars(
+            select(ConversationMember.user_id).where(
+                ConversationMember.organization_id == organization_id,
+                ConversationMember.conversation_id == room_id,
+                ConversationMember.user_id.in_(recipients),
+            )
+        )
+    )
+
+
 async def in_organization(
     db: AsyncSession, *, organization_id: UUID, user_id: UUID
 ) -> list[tuple[ConversationMember, Conversation]]:

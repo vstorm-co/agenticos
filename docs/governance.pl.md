@@ -1,5 +1,5 @@
 ---
-source_sha: "7308167c277e"
+source_sha: "1945ee93073e"
 ---
 
 # Governance { #governance }
@@ -2474,6 +2474,8 @@ Mail budżetowy otwiera agenta i to jest dla niego właściwy cel: limit, o któ
 raportuje, edytuje się właśnie tam.
 
 ### Alert o zatwierdzeniu to dwa e-maile { #the-approval-alert-is-two-emails }
+
+Dla wywołania w [pokoju](console.md#rooms) platforma zawęża grono odbiorców do aktualnych członków pokoju. Dotyczy to również osoby, która zadała pytanie, oraz administratorów organizacji i wdrożenia. System ponownie sprawdza członkostwo przy wyświetlaniu skrzynki i przed wysyłką. Jeśli ktoś opuścił pokój, nie otrzyma powiadomienia ani fragmentów argumentów.
 
 `approvals:decide` należy do `owner`, `admin` i `operator`. Domyślni odbiorcy
 zaparkowanego wywołania obejmują tego, kto uruchomił run, a builder uruchamiający

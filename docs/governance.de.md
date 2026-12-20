@@ -1,5 +1,5 @@
 ---
-source_sha: "7308167c277e"
+source_sha: "1945ee93073e"
 ---
 
 # Governance { #governance }
@@ -2631,6 +2631,8 @@ Budget-Post öffnet den Agent, und das ist das richtige Ziel dafür: Das Cap, ü
 das sie berichtet, wird dort bearbeitet.
 
 ### Der Freigabe-Alert sind zwei E-Mails { #the-approval-alert-is-two-emails }
+
+Bei einem Aufruf in einem [Raum](console.md#rooms) beschränkt die Plattform den Empfängerkreis auf aktuelle Raummitglieder. Das gilt auch für die anfragende Person und die Administratoren der Organisation und der Bereitstellung. Beim Öffnen des Posteingangs und vor dem Versand prüft die Plattform die Mitgliedschaft erneut. Wer den Raum verlassen hat, erhält weder die Benachrichtigung noch Auszüge aus den Argumenten.
 
 `approvals:decide` gehört zu `owner`, `admin` und `operator`. Das voreingestellte
 Publikum für einen geparkten Aufruf schließt ein, wer den Run gestartet hat, und

@@ -2332,6 +2332,8 @@ it reports is edited there.
 
 ### The approval alert is two emails
 
+For a call in a [room](console.md#rooms), the platform first limits the audience to current room members. This includes the person who asked, organization administrators and deployment administrators. The inbox and the delivery worker check membership again. If someone leaves before delivery, the worker skips the notification, including the argument excerpts.
+
 `approvals:decide` belongs to `owner`, `admin` and `operator`. The default
 audience for a parked call includes whoever started the run, and a builder
 starting their own agent from the chat is the ordinary initiator - so the alert
