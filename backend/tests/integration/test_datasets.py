@@ -42,6 +42,7 @@ from app.db.models.agent import Agent, AgentVersion
 from app.db.models.agent_run import AgentRun
 from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.conversation import Conversation, Message, ToolCall
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.message_rating import MessageRating
 from app.db.models.organization import Organization, OrganizationMember
@@ -650,6 +651,67 @@ async def test_a_credential_in_a_case_is_redacted_before_it_is_stored(db) -> Non
     )
     assert details is not None
     assert details["redacted_secrets"] == 9
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("threaded", [True, False])
+async def test_room_cases_require_membership_and_keep_the_actual_exchange(
+    db: AsyncSession, threaded: bool
+) -> None:
+    ctx = await _owner(db)
+    service = DatasetService(db)
+    dataset = await service.create(ctx, DatasetCreate(name="Room examples"))
+    run, answer = await _rated_down_turn(db, ctx)
+    room = await db.get(Conversation, run.conversation_id)
+    assert room is not None
+    room.kind, room.visibility, room.user_id = "room", "private", None
+    await db.flush()
+    request = DatasetCaseFromMessage(message_id=answer.id, with_history=True)
+    with pytest.raises(NotFoundError):
+        await service.source_privacy(ctx, answer.id)
+    with pytest.raises(NotFoundError):
+        await service.add_from_message(ctx, dataset.id, request)
+    db.add(
+        ConversationMember(
+            conversation_id=room.id, user_id=ctx.user_id, organization_id=ctx.organization_id
+        )
+    )
+    await db.flush()
+    assert not (await service.source_privacy(ctx, answer.id)).private_to_other
+    rows = list(
+        await db.scalars(
+            select(Message).where(Message.conversation_id == room.id).order_by(Message.ordinal)
+        )
+    )
+    root, prompt = rows[0], rows[-2]
+    prompt.author_user_id = ctx.user_id
+    if threaded:
+        prompt.reply_to_message_id = answer.reply_to_message_id = root.id
+    answer.run_id = None
+    await db.flush()
+    with pytest.raises(BadRequestError, match="no recorded run"):
+        await service.add_from_message(ctx, dataset.id, request)
+    answer.run_id = run.id
+    prompt.run_id = None
+    await db.flush()
+    with pytest.raises(BadRequestError, match="matching room question"):
+        await service.add_from_message(ctx, dataset.id, request)
+    prompt.run_id = run.id
+    # Another member talks on the main line while the model is working.
+    answer.ordinal += 2
+    await db.flush()
+    db.add(
+        Message(
+            conversation_id=room.id, role="user", content="Unrelated", ordinal=answer.ordinal - 1
+        )
+    )
+    await db.flush()
+    case = await service.add_from_message(ctx, dataset.id, request)
+    assert case.input == prompt.content
+    assert case.counter_example == answer.content
+    assert [turn.content for turn in case.history] == (
+        [root.content] if threaded else [root.content, rows[1].content]
+    )
 
 
 async def test_a_rated_down_answer_becomes_a_case_linked_to_its_run(db) -> None:

@@ -7029,6 +7029,35 @@ describe("useChat - the outbox (#2097)", () => {
     vi.useRealTimers();
   });
 
+  it("waits for room access before draining an offline human message", async () => {
+    vi.useFakeTimers();
+    keptOutbox.mockResolvedValueOnce([{ id: "q-1", content: "from the train" }]);
+    const { rerender, result } = renderHook(
+      ({ ready }) => useChat({ conversationId: "c-1", inRoom: ready, outboxReady: ready }),
+      { initialProps: { ready: false }, wrapper },
+    );
+    await act(async () => {});
+    await act(async () => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(result.current.queuedMessages).toHaveLength(1);
+    rerender({ ready: true });
+    await act(async () => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(
+      sent.mock.calls.map(([packet]) => packet).filter((packet) => packet.type !== "attach"),
+    ).toEqual([
+      {
+        type: "room_message",
+        conversation_id: "c-1",
+        client_message_id: "q-1",
+        message: "from the train",
+      },
+    ]);
+    expect(result.current.queuedMessages).toHaveLength(0);
+  });
+
   it("holds an outbox restored after Stop and preserves pause through Retry", async () => {
     vi.useFakeTimers();
     try {
@@ -9379,6 +9408,10 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     const { result } = room();
     await waitFor(() => expect(Object.keys(result.current.roomWaiting)).toHaveLength(3));
     expect(result.current.pendingApproval?.runId).toBe("run-3");
+    await act(async () =>
+      result.current.sendResumeDecisions([{ type: "approve" }], undefined, "run-1"),
+    );
+    expect(post).not.toHaveBeenCalled();
     await act(async () =>
       result.current.sendResumeDecisions([{ type: "approve" }], undefined, "run-2"),
     );

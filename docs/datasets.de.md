@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "4c60621a0ab4"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -804,6 +804,8 @@ gefunden“, gleich was seine Rolle anderswo erlaubt - ob ein privates Dataset
 existiert, ist selbst etwas, das es nicht erfahren darf. Ein Grant erweitert den
 Zugriff auf ein Dataset und ändert nie eine Rolle. Wie Scopes und Grants
 zusammenwirken, steht unter [Berechtigungen](permissions.md).
+
+Um eine Antwort aus einem Raum zu kopieren, müssen Sie Mitglied sein, auch wenn Sie alle Runs einsehen dürfen. Der Fall verwendet die Frage, die den Run gestartet hat. Beiträge anderer Personen während der Antwort ersetzen diese Frage nicht. In einem Thread enthält der optionale Verlauf nur die Ausgangsnachricht und frühere Antworten im selben Thread.
 
 Den Text eines aus einer Unterhaltung kopierten Falls sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
 

@@ -65,6 +65,7 @@ from app.repositories import (
     message_rating_repo,
     personal_data_repo,
     project_repo,
+    room_repo,
     user_repo,
 )
 from app.schemas.conversation import (
@@ -1603,8 +1604,19 @@ class ConversationService:
             # share (#3902), while it is not archived. Everything else is nobody's
             # through these routes: a room is renamed, archived and deleted through
             # `RoomService`, which knows its owners and its name's uniqueness.
+            if not turn:
+                return False
+            # A removal or archive may have committed since the initial read.
+            # Hold the same lock as a plain post through prompt and agent reservation.
+            await room_repo.lock(
+                self.db, conversation.id, organization_id=conversation.organization_id
+            )
             return (
-                turn and not conversation.is_archived and await self._in_room(conversation, user_id)
+                not conversation.is_archived
+                and await conversation_member_repo.current(
+                    self.db, conversation_id=conversation.id, user_id=user_id
+                )
+                is not None
             )
 
         owner = getattr(conversation, "user_id", None)

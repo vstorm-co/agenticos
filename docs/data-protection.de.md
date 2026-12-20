@@ -1,5 +1,5 @@
 ---
-source_sha: "8e7dca19abe4"
+source_sha: "292d888bf83f"
 ---
 
 # Datenschutz { #data-protection }
@@ -22,6 +22,8 @@ und dem, was ein Deployment tatsächlich entschieden hat.
     beschaffen und zu prüfen ist, nie als etwas Angenommenes.
 
 Das Capability-Inventar enthält auch den pro Konversation auswählbaren lokalen Coding-Agent, selbst wenn der veröffentlichte Spec keinen solchen Binding enthält oder eine Sandbox nutzt. Diese Zeile beschreibt einen möglichen Weg, keinen Nachweis seiner Nutzung.
+
+Der Export Ihrer personenbezogenen Daten enthält Ihre Nachrichten aus Räumen. Nachrichten anderer Personen und Agenten in diesen Räumen bleiben außen vor. Wenn die Aufbewahrungsfrist endet und das System den Raum entfernt, sehen Prüfer weiterhin Zeiten und Konfiguration des Runs. Die aufgezeichnete Unterhaltung bleibt verborgen.
 
 Personendatenexporte enthalten Dateinamen und Patches der Coding-Aufgaben aus den exportierten Unterhaltungen; deren JSON zählt zur vorab geprüften Größenbegrenzung. Das Ende einer Organisationsmitgliedschaft entfernt die persönlichen Coding-Verbindungen in derselben Transaktion. Ein erneuter Beitritt erfordert eine neue Verbindung und Zustimmung; die bisherige Freigabe lebt nicht wieder auf.
 

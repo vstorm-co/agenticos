@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "4c60621a0ab4"
 title: "Datasets"
 description: "Los datasets guardan las preguntas con las que se prueba un agent: casos versionados escritos a mano, importados de CSV o JSONL o tomados de una respuesta valorada."
 ---
@@ -766,6 +766,8 @@ que sea lo que su rol permita en otros sitios: si un dataset privado existe es
 algo que no debe saber. Un grant amplía el acceso a un dataset y nunca cambia un
 rol. Consulta [Permisos](permissions.md) para ver cómo se combinan los ámbitos y
 los grants.
+
+Para copiar una respuesta de una sala debes ser miembro, incluso si puedes revisar todos los runs. El caso usa la pregunta que inició el run. Los mensajes de otras personas mientras responde el agente no sustituyen esa pregunta. En un hilo, el historial opcional incluye solo el mensaje inicial y las respuestas anteriores del mismo hilo.
 
 El texto de un caso copiado de una conversación solo es visible para lectores con `runs:view` o acceso a la conversación original. Los demás ven metadatos y un marcador, tanto en versiones actuales e históricas como en exportaciones CSV/JSONL. Si falta la fuente, el texto sigue oculto, también en un caso generado a partir de un chat. La comprobación de preguntas duplicadas (`cases/twins`) nunca coincide con un caso oculto, y la **Cobertura de claves** omite las etiquetas de claves que solo tienen casos ocultos. No se puede editar texto oculto ni revelarlo al cambiar metadatos. Las evaluaciones siguen ejecutando la revisión completa almacenada.
 

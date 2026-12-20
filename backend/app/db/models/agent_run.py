@@ -321,6 +321,10 @@ class AgentRun(Base, TimestampMixin):
         DateTime(timezone=True), nullable=True
     )
     routine_policy: Mapped[dict[str, object] | None] = mapped_column(JSONB, nullable=True)
+    # The room's history stays private when retention clears the conversation link.
+    was_in_room: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(
         PG_UUID(as_uuid=True),
         ForeignKey("conversations.id", ondelete="SET NULL", deferrable=True, initially="DEFERRED"),

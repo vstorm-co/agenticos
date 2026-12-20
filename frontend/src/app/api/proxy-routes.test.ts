@@ -370,15 +370,17 @@ describe("the proxied route mounts", () => {
     expect(response.status).toBe(401);
   });
 
-  it("mounts the caller's status as set and clear only, refusing an unauthenticated request", async () => {
+  it("requires authentication to read, set or clear the caller's status", async () => {
     const { NextRequest } = await import("next/server");
 
-    expect(Object.keys(myStatus).sort()).toEqual(["DELETE", "PUT"]);
-    for (const handler of [myStatus.PUT, myStatus.DELETE]) {
+    expect(Object.keys(myStatus).sort()).toEqual(["DELETE", "GET", "PUT"]);
+    for (const [method, handler] of Object.entries(myStatus)) {
       const response = await handler(
-        new NextRequest("http://localhost:3000/api/me/status", { method: "PUT", body: "{}" }),
+        new NextRequest("http://localhost:3000/api/me/status", {
+          method,
+          body: method === "PUT" ? "{}" : undefined,
+        }),
       );
-
       expect(response.status).toBe(401);
     }
   });

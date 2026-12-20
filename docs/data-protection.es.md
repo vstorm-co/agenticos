@@ -1,5 +1,5 @@
 ---
-source_sha: "8e7dca19abe4"
+source_sha: "292d888bf83f"
 ---
 
 # Protección de datos { #data-protection }
@@ -21,6 +21,8 @@ que el software puede hacer y lo que un deployment ha decidido de verdad.
     como algo que se da por supuesto.
 
 El inventario de capabilities incluye también el coding agent local seleccionable por conversación, aunque el spec publicado no tenga ese binding o use un sandbox. Esa fila describe una ruta posible, no demuestra que se haya utilizado.
+
+La exportación de datos personales incluye los mensajes que escribiste en las salas. Omite los mensajes de otras personas y agentes de esas salas. Cuando el sistema elimina una sala al vencer el plazo de conservación, los revisores aún pueden ver los tiempos y la configuración del run. La conversación grabada permanece oculta.
 
 Las exportaciones de datos personales incluyen nombres de archivo y parches de tareas de programación de las conversaciones exportadas; su JSON cuenta para el límite de tamaño comprobado previamente. Al terminar la pertenencia a una organización se eliminan las conexiones personales de programación en la misma transacción. Volver a unirse requiere una conexión nueva y consentimiento nuevo; no reactiva el permiso anterior.
 

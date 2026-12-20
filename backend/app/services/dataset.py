@@ -43,7 +43,7 @@ from app.core.permissions import AuthContext, Perm, Scope
 from app.core.redaction import redact_secrets
 from app.db.locks import LockScope, hold_subject
 from app.db.models.case_generation import CaseOrigin
-from app.db.models.conversation import Message
+from app.db.models.conversation import Conversation, Message
 from app.db.models.dataset import CaseSource, Dataset, DatasetCase, DatasetChange, DatasetVersion
 from app.db.updates import writable
 from app.repositories import (
@@ -51,6 +51,7 @@ from app.repositories import (
     agent_run_repo,
     case_generation_repo,
     case_key_draft_repo,
+    conversation_member_repo,
     conversation_repo,
     credential_repo,
     dataset_repo,
@@ -58,6 +59,7 @@ from app.repositories import (
     personal_data_repo,
     promotion_gate_repo,
     resource_grant_repo,
+    room_repo,
     run_outcome_repo,
     user_repo,
 )
@@ -878,6 +880,34 @@ class DatasetService:
             and case.source_conversation_id not in readable
         }
 
+    async def _case_conversation(
+        self, ctx: AuthContext, message: Message, *, reads_runs: bool
+    ) -> Conversation | None:
+        """A run reviewer still needs membership to copy anything out of a room."""
+        try:
+            conversation = await ConversationService(self.db).get_conversation(
+                message.conversation_id,
+                organization_id=ctx.organization_id,
+                user_id=None if reads_runs else ctx.subject_id,
+                ctx=ctx,
+                include_favourite=False,
+            )
+        except NotFoundError:
+            return None
+        if (
+            conversation.kind == "room"
+            and reads_runs
+            and (
+                ctx.user_id is None
+                or await conversation_member_repo.current(
+                    self.db, conversation_id=conversation.id, user_id=ctx.user_id
+                )
+                is None
+            )
+        ):
+            return None
+        return conversation
+
     async def source_privacy(self, ctx: AuthContext, message_id: UUID) -> DatasetSourcePrivacy:
         """Warn before a curator copies another person's private conversation.
 
@@ -892,16 +922,11 @@ class DatasetService:
             not PrincipalService.holds(ctx, Perm.RUNS_VIEW) and ctx.user_id is None
         ):
             raise NotFoundError(message="Message not found")
-        try:
-            conversation = await ConversationService(self.db).get_conversation(
-                message.conversation_id,
-                organization_id=ctx.organization_id,
-                user_id=None if PrincipalService.holds(ctx, Perm.RUNS_VIEW) else ctx.subject_id,
-                ctx=ctx,
-                include_favourite=False,
-            )
-        except NotFoundError:
-            raise NotFoundError(message="Message not found") from None
+        conversation = await self._case_conversation(
+            ctx, message, reads_runs=PrincipalService.holds(ctx, Perm.RUNS_VIEW)
+        )
+        if conversation is None:
+            raise NotFoundError(message="Message not found")
         private = (
             conversation.project_id is None
             and conversation.user_id is not None
@@ -1541,6 +1566,7 @@ class DatasetService:
         The source is checked like any read of a transcript: it must be in the
         caller's organization, and the caller must hold `runs:view` (which reads
         every run in it, as Activity does) or be able to open the conversation.
+        Copying an answer from a room always requires membership in the room.
 
         Raises:
             NotFoundError: For a message that is not there, is in another
@@ -1581,43 +1607,50 @@ class DatasetService:
         message = await conversation_repo.get_message_by_id(self.db, message_id)
         if message is None:
             raise missing
-        reads_every_run = PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
-        try:
-            conversation = await ConversationService(self.db).get_conversation(
-                message.conversation_id,
-                organization_id=ctx.organization_id,
-                user_id=None if reads_every_run else ctx.subject_id,
-                include_favourite=False,
-                ctx=ctx,
-            )
-        except NotFoundError:
-            # One answer for a message that is not there and one the caller may
-            # not reach, so the refusal cannot tell them which.
-            raise missing from None
+        conversation = await self._case_conversation(
+            ctx, message, reads_runs=PrincipalService.scope_for(ctx, Perm.RUNS_VIEW) >= Scope.ALL
+        )
+        if conversation is None:
+            raise missing
         if message.role != "assistant":
             raise refused_field("message_id", "Only an agent's answer can be added to a dataset")
-        before = await conversation_repo.get_messages_before(
-            self.db,
-            conversation.id,
-            organization_id=ctx.organization_id,
-            ordinal=message.ordinal,
-            limit=MAX_HISTORY_TURNS + _MAX_REPLY_STEPS + 1,
-        )
-        after = await conversation_repo.get_messages_following(
-            self.db,
-            conversation.id,
-            organization_id=ctx.organization_id,
-            ordinal=message.ordinal,
-            limit=_MAX_REPLY_STEPS,
-        )
-        asking = len(before)
-        while asking > 0 and before[asking - 1].role == "assistant":
-            asking -= 1
-        reply = [
-            *before[asking:],
-            message,
-            *takewhile(lambda turn: turn.role == "assistant", after),
-        ]
+        if conversation.kind == "room":
+            if message.run_id is None:
+                raise refused_field("message_id", "This room answer has no recorded run")
+            before, reply = await room_repo.case_messages(
+                self.db,
+                room_id=conversation.id,
+                run_id=message.run_id,
+                root_id=message.reply_to_message_id,
+                history_limit=MAX_HISTORY_TURNS if with_history else 0,
+                reply_limit=_MAX_REPLY_STEPS,
+            )
+            if not any(step.id == message.id for step in reply):
+                raise refused_field("message_id", "The matching room question or answer is missing")
+            asking = len(before)
+        else:
+            before = await conversation_repo.get_messages_before(
+                self.db,
+                conversation.id,
+                organization_id=ctx.organization_id,
+                ordinal=message.ordinal,
+                limit=MAX_HISTORY_TURNS + _MAX_REPLY_STEPS + 1,
+            )
+            after = await conversation_repo.get_messages_following(
+                self.db,
+                conversation.id,
+                organization_id=ctx.organization_id,
+                ordinal=message.ordinal,
+                limit=_MAX_REPLY_STEPS,
+            )
+            asking = len(before)
+            while asking > 0 and before[asking - 1].role == "assistant":
+                asking -= 1
+            reply = [
+                *before[asking:],
+                message,
+                *takewhile(lambda turn: turn.role == "assistant", after),
+            ]
         last = reply[-1]
         answer = "\n\n".join(turn.content.strip() for turn in reply if turn.content.strip())
         keeps_good = answer_as == "reference_answer"

@@ -32,6 +32,8 @@ const ANNA: Card = {
 
 function answer(card: Card | Error, presence: Record<string, unknown> = { state: "available" }) {
   http.get.mockImplementation(async (path: string) => {
+    if (path === "/me/permissions")
+      return { permissions: [{ permission: "members:view", scope: "all" }] };
     if (path === "/presence") return { items: [{ user_id: "anna", ...presence }] };
     if (card instanceof Error) throw card;
     return card;

@@ -345,29 +345,6 @@ export function ChatContainer({
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
   const readOnly = isArchived || viewOnly || !accessKnown;
-  // A page can consist entirely of replies. Load their roots so that each
-  // thread has a link. A failed page must not start a tight retry loop.
-  const lastRootPage = useRef<string | null>(null);
-  useEffect(() => {
-    if (!inRoom || !hasEarlierMessages || isLoadingEarlier || isConversationLoading) return;
-    const cursor = currentMessages[0]?.id;
-    if (!cursor || lastRootPage.current === cursor) return;
-    const ids = new Set(currentMessages.map((message) => message.id));
-    if (
-      currentMessages.some((message) => message.reply_to && !ids.has(message.reply_to.message_id))
-    ) {
-      lastRootPage.current = cursor;
-      void loadEarlierMessages();
-    }
-  }, [
-    inRoom,
-    currentMessages,
-    hasEarlierMessages,
-    isLoadingEarlier,
-    isConversationLoading,
-    loadEarlierMessages,
-  ]);
-
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
   const conversationAgents = [
@@ -617,6 +594,7 @@ export function ChatContainer({
     workspaceTarget: executionTarget,
     page,
     inRoom,
+    outboxReady: !readOnly,
     // A room is in nobody's chat list, so no listing calls it unread: a
     // teammate's message landing in the open room is read as it lands.
     onRoomMessageHeard: markRead,
@@ -1630,6 +1608,43 @@ function ChatUIContent({
     inRoom && openThread?.conversationId === conversationId
       ? messages.find((message) => message.id === openThread.rootId)
       : undefined;
+  // Keep old threads reachable without fetching a room's entire history just
+  // because a recent reply points outside the current page. Linked replies are
+  // already handled by useLinkedMessage. Only an explicit click pages back here.
+  const earlierThreads = useMemo(() => {
+    if (!threads || !hasEarlierMessages) return [];
+    const loaded = new Set(shownMessages.map((message) => message.id));
+    return [...threads].filter(([id]) => !loaded.has(id));
+  }, [threads, hasEarlierMessages, shownMessages]);
+  const lastRootPage = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !inRoom ||
+      !openThread ||
+      openThread.conversationId !== conversationId ||
+      threadRoot ||
+      linkedRoot === openThread.rootId ||
+      isLoadingEarlier ||
+      isLoadingConversation ||
+      !hasEarlierMessages
+    )
+      return;
+    const cursor = messages[0]?.id;
+    if (!cursor || lastRootPage.current === cursor) return;
+    lastRootPage.current = cursor;
+    void loadEarlierMessages();
+  }, [
+    inRoom,
+    openThread,
+    conversationId,
+    threadRoot,
+    linkedRoot,
+    isLoadingEarlier,
+    isLoadingConversation,
+    hasEarlierMessages,
+    messages,
+    loadEarlierMessages,
+  ]);
   // The room's own record - its name, what it is for, who may change it - and
   // Add an agent's request for an `@` in the composer.
   const { rooms } = useRooms({ enabled: inRoom });
@@ -1813,7 +1828,8 @@ function ChatUIContent({
   // row in it: the folder button stays mounted, hidden, as the one that opens it.
   const barSlot = usePhoneChatBarSlot();
   usePhoneChatBarTitle(
-    conversationActions && !accessState ? conversationActions.title || t("newChat") : null,
+    room?.name ??
+      (conversationActions && !accessState ? conversationActions.title || t("newChat") : null),
   );
   const menuInBar = mainChat && phoneLayout && barSlot !== null;
   const hasWorkspace = conversationId !== null && messages.length > 0;
@@ -1954,6 +1970,7 @@ function ChatUIContent({
           <BrowserPanelAutoOpen browses={browses} />
           {room && !compact && (
             <RoomHeader
+              phoneBar={menuInBar ? barSlot : null}
               room={room}
               present={present}
               agents={roomAgents(messages, knownAgents, roomParticipants)}
@@ -2040,6 +2057,20 @@ function ChatUIContent({
                         {t("loadEarlierMessages")}
                       </button>
                     )}
+                    {earlierThreads.map(([id, replies]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="text-muted-foreground hover:text-foreground hover:bg-muted/60 mb-2 block w-full truncate rounded-lg px-3 py-2 text-left text-sm"
+                        disabled={isLoadingEarlier}
+                        onClick={() => {
+                          lastRootPage.current = null;
+                          setOpenThread({ conversationId, rootId: id });
+                        }}
+                      >
+                        {t("thread.title")} · {replies[0]?.replyTo?.excerpt}
+                      </button>
+                    ))}
                     {forkedFrom && onOpenForkSource && (
                       <ForkedFrom origin={forkedFrom} onOpen={onOpenForkSource} />
                     )}

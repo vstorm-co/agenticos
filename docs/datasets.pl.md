@@ -1,5 +1,5 @@
 ---
-source_sha: "1b298106d572"
+source_sha: "4c60621a0ab4"
 title: "Datasety"
 description: "Datasety trzymają pytania, na których testujesz agenta: wersjonowane przypadki pisane ręcznie, importowane z CSV lub JSONL albo wzięte z ocenionej odpowiedzi."
 ---
@@ -756,6 +756,8 @@ niezależnie od tego, na co pozwala mu rola gdzie indziej - samo istnienie
 prywatnego datasetu jest czymś, czego nie może się dowiedzieć. Grant poszerza
 dostęp do jednego datasetu i nigdy nie zmienia roli. Jak łączą się zakresy i
 granty, opisuje strona [Uprawnienia](permissions.md).
+
+Aby skopiować odpowiedź z pokoju, musisz do niego należeć, nawet jeśli możesz przeglądać wszystkie uruchomienia. Przypadek używa pytania, które rozpoczęło uruchomienie. Wiadomości innych osób wysłane podczas pracy agenta nie zastąpią tego pytania. W wątku opcjonalna historia obejmuje tylko wiadomość początkową i wcześniejsze odpowiedzi z tego wątku.
 
 Tekst przypadku skopiowanego z rozmowy widzą tylko czytelnicy z `runs:view` lub dostępem do rozmowy źródłowej. Pozostali widzą metadane i placeholder, zarówno w najnowszej i historycznych wersjach, jak i eksportach CSV/JSONL. Brak źródła nie odsłania tekstu, także w przypadku wygenerowanym z czatu. Sprawdzenie zduplikowanych pytań (`cases/twins`) nigdy nie dopasowuje ukrytego przypadku, a **Pokrycie kluczy** pomija etykiety kluczy, które mają tylko ukryte przypadki. Czytelnik nie może edytować ukrytej treści, a zmiana metadanych jej nie ujawnia. Ewaluacje nadal wykonują pełną zapisaną rewizję.
 

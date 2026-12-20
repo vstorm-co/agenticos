@@ -1,5 +1,5 @@
 ---
-source_sha: "f5a49d43b90e"
+source_sha: "ba3336089a60"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1321,6 +1321,8 @@ Osoby w pokoju piszą w nim do siebie. Wiadomość trafia od razu do wszystkich 
 Wskazanie agenta przez `@` zadaje mu pytanie. Możesz wskazać każdego agenta, z którego korzystasz, a wszyscy w pokoju czytają jego odpowiedź na bieżąco. Agent działa jako ty i jego koszt wlicza się do twoich budżetów. Zapamiętuje pokój, a nie ciebie: nie korzysta z twojej pamięci, twoich osobistych kont ani przeglądarki, w której jesteś zalogowany. Każda zmiana, którą chciałby wprowadzić na platformie, czeka na twoje zatwierdzenie, a jego workspace istnieje tylko na czas tej jednej odpowiedzi.
 
 Gdy agent zapytany w pokoju czeka na [zatwierdzenie](governance.md#approvals), wywołanie, które chce wykonać, pojawia się pod jego wiadomością dla wszystkich w pokoju. Kto może na nie odpowiedzieć, się nie zmienia: zmiana na platformie czeka na osobę, która zapytała agenta, a każde inne wywołanie na kogoś, kto może rozstrzygać zatwierdzenia. Pozostali widzą wywołanie i to, na kogo czeka, bez przycisków. Gdy ktoś odpowie, wszyscy w pokoju od razu widzą, że wywołanie zatwierdzono albo odrzucono i kto to zrobił, a agent odpowiada dalej tam, gdzie go zapytano: w pokoju albo w wątku.
+
+Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać agenta, wyświetlić członków, a jako właściciel również zmienić ustawienia. Przy odpowiedzi na starszą wiadomość zobaczysz link do wątku. Otwórz go, aby wczytać wcześniejsze wiadomości.
 
 **Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
 

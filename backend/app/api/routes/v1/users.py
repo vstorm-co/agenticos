@@ -120,6 +120,8 @@ async def update_current_user(
     to move the account to their mailbox. The notice to the old address carries
     a link that cancels the change without signing in.
     """
+    if user_in.calendar_presence is not None and current_impersonation() is not None:
+        raise AuthorizationError(message="Only the account holder can change calendar sharing")
     if user_in.email is not None and user_in.email != current_user.email:
         await require_recent_sign_in(current_user, payload, sessions)
     updated, token = await user_service.update_current(

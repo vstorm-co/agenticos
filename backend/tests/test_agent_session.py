@@ -5739,6 +5739,25 @@ class TestAskingAnAgentInARoom:
         run.assert_not_awaited()
         assert "error" in _frame_types(session)
 
+    async def test_a_personal_computer_is_refused_before_saving_a_room_turn(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        run = AsyncMock()
+        with _chat(run) as chat:
+            await session.process_message(
+                _message(
+                    "read it",
+                    conversation_id=_CONVERSATION,
+                    mentions=[{"kind": "participant", "id": str(uuid4())}],
+                    local={"folder": "/work", "mode": "full_access"},
+                )
+            )
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+
     async def test_the_test_panel_does_not_run_in_a_room(self, not_in_a_room: AsyncMock) -> None:
         not_in_a_room.return_value = True
         session = _session()
@@ -5968,6 +5987,20 @@ class TestAnsweringInARoomsThread:
 class TestTellingARoomFromAChat:
     """Which conversation a turn is asked in, read before anything is written."""
 
+    @pytest.mark.parametrize("invalid", ["", "nope", 0, False, [], {}])
+    async def test_a_bad_destination_cannot_continue_the_sockets_room(
+        self, invalid: object
+    ) -> None:
+        session = _session()
+        session.current_conversation_id = _CONVERSATION
+        run = AsyncMock()
+        with _chat(run) as chat:
+            await session.process_message({**_message(), "conversation_id": invalid})
+        chat.prompt.assert_not_awaited()
+        run.assert_not_awaited()
+        assert "error" in _frame_types(session)
+        assert session.current_conversation_id == _CONVERSATION
+
     @pytest.mark.parametrize(
         ("frame", "current", "asked"),
         [
@@ -5976,8 +6009,6 @@ class TestTellingARoomFromAChat:
             # New chat: nothing is a room yet.
             ({"conversation_id": None}, _CONVERSATION, None),
             ({}, None, None),
-            # Not an id: the write refuses it, in its own words.
-            ({"conversation_id": "nope"}, None, None),
         ],
     )
     async def test_the_conversation_named_or_the_sockets_own(

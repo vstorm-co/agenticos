@@ -80,6 +80,16 @@ describe("the link under a message heading a thread (#3902)", () => {
     expect(screen.getByRole("button", { name: "1 reply" })).toBeVisible();
   });
 
+  it("distinguishes a former member from the reader", () => {
+    const { container } = link({
+      open: vi.fn(),
+      replies: () => [message({ id: "gone", senderGone: true }), message({ id: "mine" })],
+    });
+    const faces = container.querySelectorAll("[data-thread-face]");
+    expect(faces).toHaveLength(2);
+    expect(faces[0]?.querySelector("svg")).not.toBeNull();
+  });
+
   it("is absent with no replies, and inside the thread already open", () => {
     const { container, unmount } = link({ open: vi.fn(), replies: () => [] });
     expect(container).toBeEmptyDOMElement();

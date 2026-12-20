@@ -15,6 +15,8 @@ import { qk } from "@/lib/query-keys";
 import { useOrgStore } from "@/stores";
 import { useAuthStore } from "@/stores/auth-store";
 
+const can = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can }) }));
 const http = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: http }));
 
@@ -33,6 +35,7 @@ const KACPER: PersonPresence = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  can.mockReturnValue(true);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   useOrgStore.setState({ activeOrgId: "org-1" });
   useAuthStore.setState({ sessionOwnerId: "me" });
@@ -59,11 +62,32 @@ describe("usePresence", () => {
   });
 
   it("reads my status without directory access", async () => {
+    can.mockReturnValue(false);
     http.get.mockResolvedValueOnce({ items: [{ user_id: "me", state: "available" }] });
     const { result } = renderHook(() => usePresence("me"), { wrapper });
     await waitFor(() => expect(result.current?.state).toBe("available"));
     expect(http.get).toHaveBeenCalledWith("/me/status");
     expect(http.get).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops cached colleagues and stops polling after losing directory access", async () => {
+    client.setQueryData(qk.presence.person("org-1", "anna", "me"), ANNA);
+    can.mockReturnValue(false);
+    const { result } = renderHook(
+      () => ({
+        one: usePresence("anna"),
+        many: usePeoplePresence(["anna"]),
+        read: usePeoplePresenceRead(["anna"]),
+      }),
+      { wrapper },
+    );
+    expect(can).toHaveBeenCalledWith("members:view");
+    expect(result.current.one).toBeNull();
+    expect(result.current.many.size).toBe(0);
+    expect(result.current.read.presence.size).toBe(0);
+    expect(result.current.read.pending).toBe(false);
+    await client.invalidateQueries();
+    expect(http.get).not.toHaveBeenCalled();
   });
 
   it("asks nothing before an organization is chosen", async () => {

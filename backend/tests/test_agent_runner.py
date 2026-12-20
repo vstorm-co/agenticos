@@ -1406,7 +1406,7 @@ class TestPrepare:
             patch(
                 "app.services.agent_runner.agent_run_repo.create_run",
                 new=AsyncMock(return_value=MagicMock(id=uuid.uuid4())),
-            ),
+            ) as create_run,
             patch(
                 "app.services.agent_runner.conversation_repo.get_conversation_by_id",
                 new=AsyncMock(return_value=room),
@@ -1418,10 +1418,22 @@ class TestPrepare:
             patch("app.services.agent_runner.build_agent") as built,
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=None)) as opened,
         ):
+            from app.schemas.local_target import LocalTarget
+
+            with pytest.raises(BadRequestError, match="personal computer"):
+                await service.prepare(
+                    ctx,
+                    agent.id,
+                    surface=RunSurface.WEB,
+                    conversation_id=room_id,
+                    local=LocalTarget(folder="/work"),
+                )
+            create_run.assert_not_awaited()
             await service.prepare(
                 ctx, agent.id, surface=RunSurface.WEB, conversation_id=room_id, acts_for_sender=True
             )
 
+        assert create_run.await_args.kwargs["was_in_room"] is True
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert opened.await_args.kwargs["scope_override"] == "run"
         assert toolsets.await_args.kwargs["quotes_others"] is True
@@ -5551,6 +5563,7 @@ class TestResume:
         paused_state: dict,
         run_limit_usd: Decimal | None = None,
         orphaned: bool = False,
+        was_in_room: bool = False,
         surface: RunSurface = RunSurface.API,
         parent_run_id: uuid.UUID | None = None,
         stream_receipt: bool = False,
@@ -5581,6 +5594,7 @@ class TestResume:
             surface=surface.value,
             parent_run_id=parent_run_id,
             conversation_id=conversation_id,
+            was_in_room=was_in_room,
             started_at=started_at or datetime.now(UTC),
             key_scopes=run_key_scopes,
         )
@@ -6456,9 +6470,33 @@ class TestResume:
         assert toolsets.await_args.kwargs["sender_user_id"] is None
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize("reason", ["deleted", "removed", "orphaned"])
+    async def test_a_room_resume_requires_the_original_writer(self, reason: str) -> None:
+        with (
+            patch.object(
+                AgentRunnerService, "_in_room", new=AsyncMock(return_value=reason != "deleted")
+            ),
+            patch.object(
+                ConversationService,
+                "get_conversation",
+                new=AsyncMock(side_effect=NotFoundError(message="No longer a member")),
+            ) as access,
+            pytest.raises(NotFoundError if reason == "removed" else AuthorizationError),
+        ):
+            await self._resumed(
+                paused_state={"messages": [], "tool_call_ids": {}},
+                surface=RunSurface.WEB,
+                conversation_id=None if reason == "deleted" else uuid.uuid4(),
+                was_in_room=True,
+                orphaned=reason == "orphaned",
+            )
+        assert access.await_count == int(reason == "removed")
+
+    @pytest.mark.anyio
     async def test_a_web_room_resume_never_reaches_a_personal_mcp_account(self) -> None:
         conversation_id = uuid.uuid4()
         with (
+            patch.object(ConversationService, "get_conversation", new=AsyncMock()) as access,
             patch.object(AgentRunnerService, "_in_room", new=AsyncMock(return_value=True)) as room,
             patch(
                 "app.services.agent_runner.build_toolsets_for_agent",
@@ -6475,6 +6513,9 @@ class TestResume:
                 conversation_id=conversation_id,
             )
 
+        assert access.await_args.args == (conversation_id,)
+        assert access.await_args.kwargs["user_id"] == self.resumed_run.user_id
+        assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
         assert room.await_args.args[1] == conversation_id
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert toolsets.await_args.kwargs["quotes_others"] is True

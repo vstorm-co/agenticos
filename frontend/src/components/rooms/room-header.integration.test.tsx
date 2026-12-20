@@ -78,6 +78,43 @@ describe("a room's header (#3902)", () => {
     expect(screen.queryByRole("button", { name: "Add an agent" })).toBeNull();
   });
 
+  it("puts the room controls in the phone bar above the transcript", async () => {
+    const phoneBar = document.createElement("span");
+    document.body.append(phoneBar);
+    const onAddAgent = vi.fn();
+    try {
+      render(
+        <RoomHeader
+          phoneBar={phoneBar}
+          room={room()}
+          present={[]}
+          agents={[]}
+          onAddAgent={onAddAgent}
+        />,
+        { wrapper },
+      );
+      expect(screen.queryByRole("heading", { name: "Launch" })).toBeNull();
+      const options = screen.getByRole("button", { name: "Options for Launch" });
+      expect(phoneBar).toContainElement(options);
+      await userEvent.click(options);
+      expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
+      await userEvent.click(screen.getByRole("menuitem", { name: "Add an agent" }));
+      expect(onAddAgent).toHaveBeenCalledOnce();
+    } finally {
+      phoneBar.remove();
+    }
+  });
+
+  it("lets a member retry a failed room roster", async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new Error("offline"));
+    render(<RoomHeader room={room()} present={[]} agents={[]} />, { wrapper });
+    await userEvent.click(screen.getByRole("button", { name: "People in Launch" }));
+    const retry = await screen.findByRole("button", { name: /retry|try again/i });
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [member(ME, "Ada Lovelace")], total: 1 });
+    await userEvent.click(retry);
+    expect(await screen.findByText("Ada Lovelace")).toBeVisible();
+  });
+
   it("offers a room's settings to its owner alone", async () => {
     const { unmount } = render(
       <RoomHeader

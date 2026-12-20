@@ -43,6 +43,11 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # Retention clears agent_runs.conversation_id without removing the model input.
+    op.add_column(
+        "agent_runs",
+        sa.Column("was_in_room", sa.Boolean(), server_default=sa.false(), nullable=False),
+    )
     op.add_column(
         "conversations",
         sa.Column("kind", sa.String(length=16), server_default="chat", nullable=False),
@@ -99,6 +104,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.drop_column("agent_runs", "was_in_room")
     op.drop_index("ix_conversation_members_user_org", table_name="conversation_members")
     op.drop_table("conversation_members")
     op.execute("DELETE FROM conversations WHERE kind <> 'chat'")

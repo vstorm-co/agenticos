@@ -130,7 +130,7 @@ from app.repositories import run_outcome as run_outcome_repo
 
 
 async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation]:
-    """The threads this person started, and the project chats they typed in, newest first.
+    """The threads started and shared chats or rooms written in by this person.
 
     A project's chat is several people's, so whoever started it is not the only
     one with turns there: typing in one makes it part of this person's export
@@ -147,7 +147,9 @@ async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation
         .where(
             or_(
                 Conversation.user_id == user_id,
-                and_(Conversation.project_id.is_not(None), typed_in),
+                and_(
+                    or_(Conversation.project_id.is_not(None), Conversation.kind == "room"), typed_in
+                ),
             )
         )
         .order_by(Conversation.created_at.desc())
@@ -160,7 +162,7 @@ async def messages_in(
 ) -> list[Message]:
     """This person's turns of those threads, in the order they happened.
 
-    Outside a project, every turn: a thread's answers are part of what the
+    A room exports only what they wrote. Outside a project or room, every turn: a thread's answers are part of what the
     person is asking to see, and a transcript with every second turn removed
     answers nothing. In a project's chat the other members' turns are theirs,
     not this person's, so it holds what this person typed and the turns that
@@ -171,7 +173,10 @@ async def messages_in(
     result = await db.execute(
         select(Message, Conversation.project_id)
         .join(Conversation, Conversation.id == Message.conversation_id)
-        .where(Message.conversation_id.in_(conversation_ids))
+        .where(
+            Message.conversation_id.in_(conversation_ids),
+            or_(Conversation.kind != "room", Message.author_user_id == user_id),
+        )
         .order_by(Message.conversation_id, Message.ordinal)
     )
     kept: list[Message] = []

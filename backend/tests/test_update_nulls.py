@@ -148,7 +148,7 @@ from app.schemas.sync_source import SyncSourceUpdate
 from app.schemas.system_agent import SystemAgentUpdate
 from app.schemas.table_view import TableViewUpdate
 from app.schemas.task import TaskUpdate
-from app.schemas.user import AdminAddressConfirmationUpdate, UserUpdate
+from app.schemas.user import AdminAddressConfirmationUpdate, CurrentUserUpdate, UserUpdate
 from app.schemas.user_slash_command import UserSlashCommandUpdate
 from app.schemas.virtual_table import (
     RecordCommentUpdate,
@@ -276,6 +276,7 @@ UPDATE_TARGETS: dict[type[BaseModel], type[DeclarativeBase] | None] = {
     TriggerUpdate: AgentTrigger,
     UserSlashCommandUpdate: UserSlashCommand,
     UserUpdate: User,
+    CurrentUserUpdate: User,
     # Sets or clears `email_verified_at` from `confirmed`.
     AdminAddressConfirmationUpdate: User,
     VisibilityUpdate: None,

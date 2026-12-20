@@ -182,6 +182,8 @@ interface UseChatOptions {
    * starts no turn and waits for none.
    */
   inRoom?: boolean;
+  /** Wait for the restored conversation’s kind and write access before sending queued posts. */
+  outboxReady?: boolean;
   /** A teammate's message landed in the open room: it is being read as it arrives. */
   onRoomMessageHeard?: (conversationId: string) => void;
 }
@@ -340,6 +342,7 @@ export function useChat(options: UseChatOptions = {}) {
     workspaceTarget = "agent",
     page = null,
     inRoom = false,
+    outboxReady = true,
     onRoomMessageHeard,
   } = options;
   const onRoomMessageHeardRef = useRef(onRoomMessageHeard);
@@ -4722,7 +4725,7 @@ export function useChat(options: UseChatOptions = {}) {
   // A refused message at the head holds the rest: the queue is the order they go
   // in, and the person decides whether it goes again or not at all.
   useEffect(() => {
-    if (interruptedFor !== null) return;
+    if (!outboxReady || interruptedFor !== null) return;
     if (
       !isConnected ||
       isProcessing ||
@@ -4789,6 +4792,7 @@ export function useChat(options: UseChatOptions = {}) {
     pendingQuestions,
     setQueue,
     drainTick,
+    outboxReady,
     tenantId,
     queueAccountId,
     activeConversationId,

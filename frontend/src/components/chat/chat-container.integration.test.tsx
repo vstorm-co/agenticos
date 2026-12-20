@@ -2646,7 +2646,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(within(thread).getByText("Friday works.")).toBeVisible();
   });
 
-  it("reads back for the message a linked reply's thread starts from", async () => {
+  it.each([true, false])("loads an older thread only on request (linked %s)", async (linked) => {
     // The reply is on the latest page and its thread began before it: the thread
     // cannot open until its first message is read too.
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -2683,10 +2683,22 @@ describe("the chat container - a conversation shared with the reader", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <ChatContainer requestedConversationId="c-theirs" requestedMessageId="m-3" />
+        <ChatContainer
+          requestedConversationId="c-theirs"
+          requestedMessageId={linked ? "m-3" : null}
+        />
       </QueryClientProvider>,
     );
 
+    if (!linked) {
+      const earlier = await screen.findByRole(
+        "button",
+        { name: /Thread .*Shipping Friday/ },
+        SETTLE,
+      );
+      expect(get.mock.calls.some(([url]) => String(url).includes("before=m-3"))).toBe(false);
+      await userEvent.click(earlier);
+    }
     const thread = await screen.findByRole("complementary", { name: "Thread" }, SETTLE);
     expect(within(thread).getByText("Friday works.")).toBeVisible();
     expect(within(thread).getByText("Shipping Friday?")).toBeVisible();

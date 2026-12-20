@@ -5435,7 +5435,24 @@ class AgentRunnerService:
         # room keeps none for its members to share. Read on a resume too, from the
         # conversation, so a parked run comes back as it was admitted.
         in_room = await self._in_room(ctx, conversation_id)
+        if existing_run is not None and existing_run.was_in_room is True and not in_room:
+            raise AuthorizationError(message="The original room is no longer available")
         if in_room:
+            if local is not None:
+                raise BadRequestError(message="Rooms cannot use a personal computer")
+            if existing_run is not None:
+                # The approver may be a reviewer outside the room. It is the
+                # original speaker who must still be allowed to write here.
+                if existing_run.user_id is None or conversation_id is None:
+                    raise AuthorizationError(message="The original room speaker is unavailable")
+                await ConversationService(self.db).get_conversation(
+                    conversation_id,
+                    organization_id=ctx.organization_id,
+                    user_id=existing_run.user_id,
+                    for_write=True,
+                    turn=True,
+                    include_favourite=False,
+                )
             memory_room_key = room_owner_key("web", str(conversation_id))
             quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
@@ -6209,6 +6226,7 @@ class AgentRunnerService:
                     else sorted(scope.value for scope in ctx.key_scopes)
                 ),
                 conversation_id=conversation_id,
+                was_in_room=in_room,
                 environment_id=environment_id,
                 exposure_id=exposure.id if exposure else None,
                 channel_identity_id=ctx.channel_identity_id,
@@ -11849,7 +11867,11 @@ class AgentRunnerService:
         hidden = await self._case_text(ctx, run)
         # What the model read in a room is the room's history: outside it, the
         # reader keeps the configuration and the timings, not the talk (#3902).
-        if run.conversation_id is not None and await self._outside_room(ctx, run.conversation_id):
+        if (
+            run.was_in_room is True
+            if run.conversation_id is None
+            else await self._outside_room(ctx, run.conversation_id)
+        ):
             hidden = {**hidden, "messages": [], "transcript": []}
         if not hidden:
             return manifest

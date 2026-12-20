@@ -511,3 +511,14 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
     assert outside.payload["messages"] == []
     assert outside.payload["instructions"] == "Be brief."
     assert inside.payload["messages"] == [{"content": "Salaries are in the sheet"}]
+
+    # Retention removes the conversation and the FK, while the run survives.
+    run.was_in_room = True
+    await db.flush()
+    await db.delete(room)
+    await db.flush()
+    await db.refresh(run)
+    assert run.conversation_id is None
+    retained = await service.get_run_manifest(admin(outsider), run.id)
+    assert retained.payload["messages"] == retained.payload["transcript"] == []
+    assert retained.payload["instructions"] == "Be brief."

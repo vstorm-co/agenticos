@@ -1296,16 +1296,15 @@ class AgentSession:
     async def _turn_in_room(self, data: dict[str, Any]) -> bool:
         """Whether this turn is asked in a room: the conversation it names, or the socket's own.
 
-        `conversation_id: null` starts a chat, which is nobody's room. An id that is
-        not one is left to the write, which refuses it in its own words.
+        A null starts a new chat. Only omission continues the socket's conversation.
         """
         raw = data.get("conversation_id", self.current_conversation_id)
         if raw is None:
             return False
-        try:
-            conversation_id = UUID(str(raw))
-        except ValueError:
-            return False
+        canonical = _conversation_id(raw)
+        if canonical is None:
+            raise BadRequestError(message="Not a conversation id")
+        conversation_id = UUID(canonical)
         async with get_db_context() as db:
             return await RoomService(db).is_room(self.organization_id, conversation_id)
 
@@ -1390,8 +1389,15 @@ class AgentSession:
             return
         # In a room only an agent named with `@` answers (#3902). The test panel
         # and the setup reply belong to a person's own chat, so neither runs here.
-        in_room = await self._turn_in_room(data)
+        try:
+            in_room = await self._turn_in_room(data)
+        except BadRequestError as exc:
+            await self._emit("error", {"message": exc.message})
+            return
         self._turn_room = in_room
+        if in_room and data.get("local") is not None:
+            await self._emit("error", {"message": "Rooms cannot use a personal computer"})
+            return
         if in_room and file_ids:
             await self._emit("error", {"message": "Rooms accept text messages only"})
             return

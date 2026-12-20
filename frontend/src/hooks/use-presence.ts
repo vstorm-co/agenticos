@@ -2,6 +2,8 @@
 
 import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query";
 
+import { usePermissions } from "@/hooks/use-permissions";
+import { Perm } from "@/types/permissions";
 import { fetchMyPresence, type PersonPresence } from "@/lib/presence-api";
 import { loadPresence } from "@/lib/presence-batch";
 import { qk } from "@/lib/query-keys";
@@ -15,13 +17,27 @@ import { useAuthStore } from "@/stores/auth-store";
  */
 export const PRESENCE_REFRESH_MS = 60_000;
 
-function presenceQuery(organizationId: string | null, subjectId: string | null, userId: string) {
+function usePresenceScope() {
+  const organizationId = useOrgStore((state) => state.activeOrgId);
+  const subjectId = useAuthStore((state) => state.sessionOwnerId);
+  const directory = usePermissions().can(Perm.membersView);
+  return { organizationId, subjectId, directory };
+}
+
+function presenceQuery(scope: ReturnType<typeof usePresenceScope>, userId: string) {
+  const { organizationId, subjectId, directory } = scope;
   return {
     queryKey: qk.presence.person(organizationId, userId, subjectId),
     queryFn: () => (userId === subjectId ? fetchMyPresence() : loadPresence(userId)),
-    enabled: organizationId !== null,
+    enabled: organizationId !== null && (directory || userId === subjectId),
     refetchInterval: PRESENCE_REFRESH_MS,
   };
+}
+
+function usePresenceQueries(userIds: string[]) {
+  const scope = usePresenceScope();
+  // Omit disallowed keys altogether. A disabled observer still returns cached data.
+  return userIds.map((id) => presenceQuery(scope, id)).filter((query) => query.enabled);
 }
 
 /**
@@ -29,9 +45,9 @@ function presenceQuery(organizationId: string | null, subjectId: string | null, 
  * and for somebody outside it. Faces asking in the same render share a request.
  */
 export function usePresence(userId: string): PersonPresence | null {
-  const organizationId = useOrgStore((state) => state.activeOrgId);
-  const subjectId = useAuthStore((state) => state.sessionOwnerId);
-  return useQuery(presenceQuery(organizationId, subjectId, userId)).data ?? null;
+  const query = presenceQuery(usePresenceScope(), userId);
+  const result = useQuery(query);
+  return query.enabled ? (result.data ?? null) : null;
 }
 
 function byPerson(results: UseQueryResult<PersonPresence | null>[]): Map<string, PersonPresence> {
@@ -42,10 +58,9 @@ function byPerson(results: UseQueryResult<PersonPresence | null>[]): Map<string,
 
 /** Several people's presence by id, for a list that orders them by it. */
 export function usePeoplePresence(userIds: string[]): Map<string, PersonPresence> {
-  const organizationId = useOrgStore((state) => state.activeOrgId);
-  const subjectId = useAuthStore((state) => state.sessionOwnerId);
+  const queries = usePresenceQueries(userIds);
   return useQueries({
-    queries: userIds.map((userId) => presenceQuery(organizationId, subjectId, userId)),
+    queries,
     combine: byPerson,
   });
 }
@@ -61,10 +76,9 @@ export interface PeoplePresenceRead {
 
 /** `usePeoplePresence` for a view that draws its own loading and failure, such as a card. */
 export function usePeoplePresenceRead(userIds: string[]): PeoplePresenceRead {
-  const organizationId = useOrgStore((state) => state.activeOrgId);
-  const subjectId = useAuthStore((state) => state.sessionOwnerId);
+  const queries = usePresenceQueries(userIds);
   return useQueries({
-    queries: userIds.map((userId) => presenceQuery(organizationId, subjectId, userId)),
+    queries,
     combine: (results) => ({
       presence: byPerson(results),
       pending: results.some((result) => result.isPending),

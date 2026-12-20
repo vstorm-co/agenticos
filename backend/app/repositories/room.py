@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.db.models.conversation import Conversation, Message
 from app.db.models.conversation_last_read import ConversationLastRead
@@ -75,12 +76,54 @@ async def update(db: AsyncSession, room: Conversation, *, values: dict[str, Any]
     return room
 
 
+async def case_messages(
+    db: AsyncSession,
+    *,
+    room_id: UUID,
+    run_id: UUID,
+    root_id: UUID | None,
+    history_limit: int,
+    reply_limit: int,
+) -> tuple[list[Message], list[Message]]:
+    """Read the exact run and only the history on its line in an authorized room.
+
+    Human posts can arrive between any two steps of the same agent turn.
+    A thread includes its root but no adjacent main-line posts or sibling threads.
+    """
+    line = Message.reply_to_message_id == root_id
+    turns = list(
+        await db.scalars(
+            select(Message)
+            .where(Message.conversation_id == room_id, Message.run_id == run_id, line)
+            .order_by(Message.ordinal)
+            .limit(reply_limit + 1)
+        )
+    )
+    if not turns or turns[0].role != "user":
+        return [], []
+    question = turns[0]
+    history = await db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id == room_id,
+            Message.ordinal < question.ordinal,
+            or_(line, Message.id == root_id) if root_id is not None else line,
+        )
+        .order_by(Message.ordinal.desc())
+        .limit(history_limit)
+    )
+    return [*reversed(list(history)), question], [
+        turn for turn in turns[1:] if turn.role == "assistant"
+    ]
+
+
 async def post_by_client_id(
     db: AsyncSession, *, room_id: UUID, author_id: UUID, client_id: str
 ) -> Message | None:
     """Find a retry under the room lock, scoped to this writer's plain posts."""
     return await db.scalar(
         select(Message)
+        .options(selectinload(Message.tool_calls), selectinload(Message.files))
         .where(
             Message.conversation_id == room_id,
             Message.author_user_id == author_id,

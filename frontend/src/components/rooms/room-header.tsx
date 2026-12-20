@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Hash, Lock, MoreHorizontal, Plus } from "lucide-react";
 
@@ -38,17 +39,52 @@ export function RoomHeader({
   present,
   agents,
   onAddAgent,
+  phoneBar,
 }: {
   room: Room;
   present: ChatPerson[];
   agents: Agent[];
   onAddAgent?: () => void;
+  phoneBar?: HTMLElement | null;
 }) {
   const t = useTranslations("rooms");
   const { members } = useRoomMembers(room.id);
   const [dialog, setDialog] = useState<"members" | "settings" | null>(null);
   const close = () => setDialog(null);
   const here = new Set(present.map((person) => person.user_id));
+
+  const actions = (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t("options", { name: room.name })}
+            className="text-muted-foreground size-8 shrink-0 p-0"
+          >
+            <MoreHorizontal className="size-4" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-max min-w-40">
+          {phoneBar && onAddAgent && (
+            <DropdownMenuItem onSelect={() => onAddAgent()}>
+              {t("header.addAgent")}
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem onSelect={() => setDialog("members")}>{t("members")}</DropdownMenuItem>
+          {room.my_role === "owner" && (
+            <DropdownMenuItem onSelect={() => setDialog("settings")}>
+              {t("settings")}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
+      {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
+    </>
+  );
+  if (phoneBar) return createPortal(actions, phoneBar);
 
   return (
     <header className="border-border flex shrink-0 items-center gap-3 border-b px-4 py-2.5">
@@ -112,28 +148,7 @@ export function RoomHeader({
           <span className="sr-only sm:not-sr-only">{t("header.addAgent")}</span>
         </Button>
       )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t("options", { name: room.name })}
-            className="text-muted-foreground size-8 shrink-0 p-0"
-          >
-            <MoreHorizontal className="size-4" aria-hidden />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-max min-w-40">
-          <DropdownMenuItem onSelect={() => setDialog("members")}>{t("members")}</DropdownMenuItem>
-          {room.my_role === "owner" && (
-            <DropdownMenuItem onSelect={() => setDialog("settings")}>
-              {t("settings")}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {dialog === "members" && <RoomMembersDialog room={room} open onOpenChange={close} />}
-      {dialog === "settings" && <RoomSettingsDialog room={room} open onOpenChange={close} />}
+      {actions}
     </header>
   );
 }
