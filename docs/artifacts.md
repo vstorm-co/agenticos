@@ -28,6 +28,10 @@ in a private draft before reloading. The history keeps up to 50 saves,
 with a 16 MiB limit that can shorten the list.
 Select a save in the history to compare it with the previous one.
 
+One organization can keep draft history for up to 10,000 Apps. The saved
+revisions share 1 GiB, including those in unpublished Apps. A save that exceeds
+either limit leaves the previous history unchanged.
+
 Wait for **Saved**, review the draft and confirm **Publish changes**.
 If the draft changes in the meantime, publication stops. Readers see the
 previous version until you publish and any required [data consent](#consent-the-owner-decides-who-reads-the-data)

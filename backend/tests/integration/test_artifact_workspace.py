@@ -10,6 +10,7 @@ from app.core.exceptions import AuthorizationError, BadRequestError, ConflictErr
 from app.db.locks import LockScope, try_hold_subject
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel
+from app.repositories import artifact_workspace as repo
 from app.repositories import resource_grant_repo
 from app.schemas.artifact_workspace import (
     CommentCreate,
@@ -19,7 +20,7 @@ from app.schemas.artifact_workspace import (
     PresenceInput,
     PublishDraft,
 )
-from app.services import artifact_files
+from app.services import artifact_files, artifact_workspace
 from app.services.artifact_discussion import ArtifactDiscussion
 from app.services.artifact_workspace import ArtifactWorkspace
 from app.services.file_storage import LocalFileStorage
@@ -174,3 +175,36 @@ async def test_app_files_share_capacity_only_within_their_organization(
         target = await parallel.editable(ctx, second.id, lock=True)
         with pytest.raises(BadRequestError, match="Organization App file storage limit"):
             await artifact_files.store(other, target, "new.png", b"hi", "image/png", None)
+
+
+async def test_draft_quota_covers_new_apps_and_retained_saves_across_sessions(
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await make_user(db)
+    ctx = ctx_for(owner, await make_org(db, owner=owner))
+    foreign = ctx_for(owner, await make_org(db, owner=owner))
+    await db.commit()
+    monkeypatch.setattr(artifact_workspace, "MAX_DRAFT_APPS_PER_ORG", 2)
+    monkeypatch.setattr(artifact_workspace, "MAX_DRAFT_BYTES_PER_ORG", 8)
+    workspace = ArtifactWorkspace(db)
+    source = DraftCreate(title="Plan", media_type="text/markdown", content="ąą")
+    first = await workspace.create(ctx, source)
+    async with AsyncSession(engine) as other:
+        assert not await try_hold_subject(
+            other, LockScope.ARTIFACT_DRAFTS_PER_ORG, ctx.organization_id
+        )
+        parallel = ArtifactWorkspace(other)
+        await parallel.create(foreign, source)
+        await db.commit()
+        second = await parallel.create(ctx, source.model_copy(update={"title": "Notes"}))
+        with pytest.raises(BadRequestError, match="draft storage limit"):
+            await parallel.create(ctx, source.model_copy(update={"content": ""}))
+        change = DraftWrite(revision=1, base_version_id=None, content="abc")
+        with pytest.raises(BadRequestError, match="draft storage limit"):
+            await parallel.save(ctx, first.id, change)
+        assert len(await parallel.history(ctx, first.id)) == 1
+        # The next save replaces the full history. Only the retained bytes count.
+        monkeypatch.setattr(repo, "HISTORY_BYTES", 4)
+        assert (await parallel.save(ctx, first.id, change)).revision == 2
+        assert [row.revision for row in await parallel.history(ctx, first.id)] == [2]
+        assert [row.revision for row in await parallel.history(ctx, second.id)] == [1]

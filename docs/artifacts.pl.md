@@ -1,5 +1,5 @@
 ---
-source_sha: "dd780fc9e12c"
+source_sha: "43e81527d599"
 ---
 
 # Aplikacje { #artifacts }
@@ -35,6 +35,10 @@ zapis. Przed ponownym wczytaniem strony wybierz **Zapisz kopię (Save a copy)**,
 aby zachować własne zmiany w prywatnym szkicu. Historia obejmuje do 50 zapisów.
 Po przekroczeniu 16 MiB lista może być krótsza.
 Wybierz zapis w historii, aby porównać go z poprzednim.
+
+Organizacja może przechowywać historię szkiców do 10 000 aplikacji. Łącznie
+wszystkie zapisane rewizje, także w nieopublikowanych aplikacjach, mogą zajmować
+1 GiB. Jeśli zapis przekroczyłby któryś z limitów, historia pozostaje bez zmian.
 
 Poczekaj na komunikat **Zapisano (Saved)**, przejrzyj szkic i potwierdź
 **Opublikuj zmiany (Publish changes)**. Jeśli szkic zmieni się w międzyczasie,

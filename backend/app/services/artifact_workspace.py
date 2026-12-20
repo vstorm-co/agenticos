@@ -27,6 +27,9 @@ from app.services import artifact_files
 from app.services.artifact import ArtifactService, version_source_text
 from app.services.authz import PrincipalService
 
+MAX_DRAFT_APPS_PER_ORG = 10_000
+MAX_DRAFT_BYTES_PER_ORG = 1024 * 1024 * 1024
+
 
 def editor_id(ctx: AuthContext) -> UUID:
     if ctx.user_id is None or ctx.api_key_id is not None:
@@ -114,9 +117,27 @@ class ArtifactWorkspace:
         app = await self.editable(ctx, artifact_id)
         return await artifact_files.read(self.db, app, file_id, cover=cover)
 
+    async def _admit_revision(
+        self, organization_id: UUID, artifact_id: UUID | None, content: str
+    ) -> int | None:
+        usage = await repo.locked_draft_usage(
+            self.db, organization_id, artifact_id, len(content.encode())
+        )
+        if usage.apps > MAX_DRAFT_APPS_PER_ORG or usage.size > MAX_DRAFT_BYTES_PER_ORG:
+            raise BadRequestError(
+                message="Organization App draft storage limit exceeded",
+                details={"reason": "organization_draft_quota"},
+            )
+        return usage.prune_through
+
+    async def _append_existing(self, item: ArtifactRevision) -> None:
+        cutoff = await self._admit_revision(item.organization_id, item.artifact_id, item.content)
+        await repo.append(self.db, item, prune_through=cutoff)
+
     async def create(self, ctx: AuthContext, data: DraftCreate) -> ArtifactDetail:
         user = editor_id(ctx)
         validate_source(data.content)
+        cutoff = await self._admit_revision(ctx.organization_id, None, data.content)
         app = await artifact_repo.create(
             self.db,
             organization_id=ctx.organization_id,
@@ -137,6 +158,7 @@ class ArtifactWorkspace:
                 content=data.content,
                 media_type=data.media_type,
             ),
+            prune_through=cutoff,
         )
         return await self.apps.detail(ctx, app)
 
@@ -231,7 +253,7 @@ class ArtifactWorkspace:
             content=text,
             base_version_id=data.base_version_id,
         )
-        await repo.append(self.db, item)
+        await self._append_existing(item)
         return _snapshot(item, data.base_version_id)
 
     async def publish(
@@ -262,7 +284,7 @@ class ArtifactWorkspace:
                 content=item.content,
                 base_version_id=latest.id,
             )
-            await repo.append(self.db, item)
+            await self._append_existing(item)
         published = await self.apps.publish_draft(
             ctx, app, latest, ArtifactMediaType(item.media_type), source
         )

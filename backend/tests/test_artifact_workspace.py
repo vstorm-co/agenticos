@@ -279,17 +279,30 @@ async def test_history_and_limits() -> None:
         user_id=ctx.user_id, organization_id=page.organization_id, artifact_id=page.id
     )
     assert "Red" not in repr(row) + repr(note) + repr(presence)
+    counts = MagicMock()
+    counts.one.return_value = (2, 128)
     db.execute.side_effect = [
-        [(2, repo.HISTORY_BYTES), (1, 1)],
+        None,
+        [(2, 4), (1, repo.HISTORY_BYTES)],
+        counts,
+        None,
+        None,
+        [(n, 1) for n in range(50, 0, -1)],
+        counts,
         None,
         [],
-        None,
-        None,
-        [(uuid4(), None, "editor@example.com", None, 6)],
+        counts,
     ]
-    await repo.append(db, row)
+    usage = await repo.locked_draft_usage(db, page.organization_id, page.id, 8)
+    assert usage == repo.DraftUsage(3, 140, 1)
+    await repo.append(db, row, prune_through=usage.prune_through)
     assert "DELETE FROM artifact_revisions" in str(db.execute.call_args.args[0])
-    await repo.append(db, row)
+    usage = await repo.locked_draft_usage(db, page.organization_id, page.id, 8)
+    assert usage == repo.DraftUsage(3, 128 + 49 + 8, 1)
+    usage = await repo.locked_draft_usage(db, page.organization_id, page.id, 8)
+    assert usage == repo.DraftUsage(3, 136, None)
+    await repo.append(db, row, prune_through=usage.prune_through)
+    db.execute.side_effect = [None, None, [(uuid4(), None, "editor@example.com", None, 6)]]
     people = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0, show_members=True)
     assert people[0].name == "editor@example.com" and people[0].position == 6
     db.execute.side_effect = [None, None, [(uuid4(), None, "private@example.com", "face", 5)]]
@@ -315,6 +328,28 @@ async def test_history_and_limits() -> None:
     assert await repo.comment(db, page, note.id) == note
     await repo.add_comment(db, note)
     db.refresh.assert_awaited_once_with(note)
+
+
+async def test_draft_capacity_precedes_both_inserts_and_counts_utf8_bytes() -> None:
+    db = MagicMock(spec=AsyncSession)
+    ctx = _person()
+    editor = workspace.ArtifactWorkspace(db)
+    counts = MagicMock()
+    counts.one.side_effect = [
+        (workspace.MAX_DRAFT_APPS_PER_ORG, 0),
+        (0, workspace.MAX_DRAFT_BYTES_PER_ORG - 1),
+        (workspace.MAX_DRAFT_APPS_PER_ORG - 1, workspace.MAX_DRAFT_BYTES_PER_ORG - 2),
+    ]
+    db.execute.return_value = counts
+    data = DraftCreate(title="Quota", media_type="text/markdown", content="ą")
+    with patch.object(artifact_repo, "create") as create, patch.object(repo, "append") as append:
+        for _ in range(2):
+            with pytest.raises(BadRequestError, match="draft storage limit") as exc:
+                await editor.create(ctx, data)
+            assert exc.value.details == {"reason": "organization_draft_quota"}
+        create.assert_not_awaited()
+        append.assert_not_awaited()
+        assert await editor._admit_revision(ctx.organization_id, None, data.content) is None
 
 
 async def test_blank_draft_cannot_create_a_published_version() -> None:
@@ -364,6 +399,7 @@ async def test_save_poll_publish_and_template() -> None:
         patch.object(ArtifactService, "kept", return_value=version),
         patch.object(ArtifactService, "detail", return_value=detail),
         patch.object(ArtifactService, "publish_draft", return_value=version) as publish,
+        patch.object(repo, "locked_draft_usage", return_value=repo.DraftUsage(1, 8, None)),
         patch.object(repo, "append") as append,
         patch.object(repo, "heartbeat", return_value=[]),
         patch.object(repo, "head_number", return_value=1) as head,
@@ -435,6 +471,7 @@ async def test_external_publish_keeps_old_revision_and_allows_editing_latest() -
         patch.object(artifact_repo, "latest_version", return_value=latest),
         patch.object(repo, "revision", return_value=previous) as read,
         patch.object(repo, "head_number", return_value=0),
+        patch.object(repo, "locked_draft_usage", return_value=repo.DraftUsage(1, 8, None)),
         patch.object(repo, "append") as append,
         patch.object(workspace, "version_source_text", return_value="New publication"),
     ):
@@ -467,6 +504,7 @@ async def test_concurrent_rebase_requires_same_publication_and_kept_base() -> No
     with (
         patch.object(artifact_repo, "latest_version", return_value=None) as latest,
         patch.object(repo, "revision", return_value=current) as read,
+        patch.object(repo, "locked_draft_usage", return_value=repo.DraftUsage(1, 8, None)),
         patch.object(repo, "append"),
         patch.object(workspace, "version_source_text", return_value=first.content),
     ):
@@ -530,6 +568,7 @@ async def test_private_proposal_approval_and_thread_lifecycle() -> None:
         patch.object(artifact_repo, "lock", return_value=True),
         patch.object(artifact_repo, "latest_version", return_value=None),
         patch.object(repo, "revision", return_value=row),
+        patch.object(repo, "locked_draft_usage", return_value=repo.DraftUsage(1, 8, None)),
         patch.object(repo, "append"),
         patch.object(discussion.PrincipalService, "for_member", return_value=ctx),
         patch.object(discussion.NotificationService, "mentioned_in_app") as notify,

@@ -25,6 +25,7 @@ Two things are versioned separately from this file and worth knowing about:
   Choose a preview, a file card or a link. In the HTML editor, click text
   to edit it or select a numbered slide in a custom presentation.
   Attachments share a limit of 5 GiB and 10,000 files per organization.
+  Draft histories share a separate limit of 1 GiB across up to 10,000 Apps.
 - **Deep** is now the default in light and dark modes, including for existing
   users. Choose **Soft**, **Contrast** or **Classic** under **Appearance → Shades**
   in the account menu. Your browser or app remembers your choice on this device.

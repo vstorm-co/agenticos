@@ -1,5 +1,5 @@
 ---
-source_sha: "dd780fc9e12c"
+source_sha: "43e81527d599"
 ---
 
 # Apps { #artifacts }
@@ -36,6 +36,11 @@ Neuladen mit **Kopie speichern (Save a copy)** in einem privaten Entwurf.
 Der Verlauf umfasst bis zu 50 Speicherstände. Die Grenze von 16 MiB kann
 die Liste verkürzen.
 Wählen Sie einen Speicherstand, um ihn mit dem vorigen zu vergleichen.
+
+Eine Organisation kann den Entwurfsverlauf von bis zu 10.000 Apps speichern.
+Alle gespeicherten Stände zusammen dürfen 1 GiB belegen. Dazu zählen auch
+unveröffentlichte Apps. Würde ein Speichervorgang eine Grenze überschreiten,
+bleibt der bisherige Verlauf erhalten.
 
 Warten Sie auf **Gespeichert (Saved)**, prüfen Sie den Entwurf und bestätigen
 Sie **Änderungen veröffentlichen (Publish changes)**. Hat sich der Entwurf

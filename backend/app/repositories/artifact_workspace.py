@@ -76,27 +76,56 @@ async def history(db: AsyncSession, app: Artifact) -> list[ArtifactRevision]:
     return list(result)
 
 
-async def append(db: AsyncSession, item: ArtifactRevision) -> None:
-    """The service holds the parent row lock through revision numbering and eviction."""
-    from sqlalchemy import func
+class DraftUsage(NamedTuple):
+    apps: int
+    size: int
+    prune_through: int | None
 
+
+async def locked_draft_usage(
+    db: AsyncSession, organization_id: UUID, artifact_id: UUID | None, incoming_bytes: int
+) -> DraftUsage:
+    """Project the retained history before creating an App or changing its draft.
+
+    Count a first edit of a published App too. The organization lock covers all
+    draft writes through commit. Updates already hold the individual App lock.
+    """
+    await hold_subject(db, LockScope.ARTIFACT_DRAFTS_PER_ORG, organization_id)
+    tenant = ArtifactRevision.organization_id == organization_id
+    size = func.octet_length(ArtifactRevision.content)
+    other_apps = select(
+        func.count(ArtifactRevision.artifact_id.distinct()), func.coalesce(func.sum(size), 0)
+    ).where(tenant)
+    retained = incoming_bytes
+    prune_through = None
+    if artifact_id is not None:
+        other_apps = other_apps.where(ArtifactRevision.artifact_id != artifact_id)
+        history = await db.execute(
+            select(ArtifactRevision.revision, size)
+            .where(tenant, ArtifactRevision.artifact_id == artifact_id)
+            .order_by(ArtifactRevision.revision.desc())
+        )
+        for rank, (number, length) in enumerate(history, start=2):
+            if rank > MAX_REVISIONS or retained + length > HISTORY_BYTES:
+                prune_through = number
+                break
+            retained += length
+    count, used = (await db.execute(other_apps)).one()
+    return DraftUsage(count + 1, used + retained, prune_through)
+
+
+async def append(db: AsyncSession, item: ArtifactRevision, *, prune_through: int | None) -> None:
+    """Apply the admitted revision and its planned eviction in one transaction."""
+    if prune_through is not None:
+        await db.execute(
+            delete(ArtifactRevision).where(
+                ArtifactRevision.organization_id == item.organization_id,
+                ArtifactRevision.artifact_id == item.artifact_id,
+                ArtifactRevision.revision <= prune_through,
+            )
+        )
     db.add(item)
     await db.flush()
-    scope = (
-        ArtifactRevision.organization_id == item.organization_id,
-        ArtifactRevision.artifact_id == item.artifact_id,
-    )
-    sizes = await db.execute(
-        select(ArtifactRevision.revision, func.octet_length(ArtifactRevision.content))
-        .where(*scope)
-        .order_by(ArtifactRevision.revision.desc())
-    )
-    total = 0
-    for i, (n, size) in enumerate(sizes):
-        total += size
-        if i >= MAX_REVISIONS or (i > 0 and total > HISTORY_BYTES):
-            await db.execute(delete(ArtifactRevision).where(*scope, ArtifactRevision.revision <= n))
-            break
 
 
 async def heartbeat(

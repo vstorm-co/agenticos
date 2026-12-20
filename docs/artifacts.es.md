@@ -1,5 +1,5 @@
 ---
-source_sha: "dd780fc9e12c"
+source_sha: "43e81527d599"
 ---
 
 # Aplicaciones { #artifacts }
@@ -35,6 +35,10 @@ guardado en conflicto. Antes de volver a cargar la página, usa **Save a copy**
 para conservar tu trabajo en un borrador privado. El historial conserva hasta
 50 revisiones. El límite de 16 MiB puede acortar la lista.
 Elige una revisión del historial para compararla con la anterior.
+
+Cada organización puede conservar el historial de borradores de hasta 10 000
+aplicaciones. Las revisiones guardadas comparten 1 GiB, incluidas las de las
+aplicaciones sin publicar. Si se supera un límite, el historial no cambia.
 
 Espera a que aparezca **Saved**, revisa el borrador y confirma
 **Publish changes**. Si el borrador ha cambiado mientras tanto, la publicación
