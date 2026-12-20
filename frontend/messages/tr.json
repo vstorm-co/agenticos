@@ -103,6 +103,8 @@
     "tooLarge": "100 MB’a kadar boş olmayan bir dosya seçin.",
     "processing": "Dosya işleniyor…",
     "failed": "Dosya açılamadı. Biçimi ve boyutu kontrol edip yeniden deneyin.",
+    "appQuota": "Bu dosya uygulamanın depolama sınırını aşıyor.",
+    "orgQuota": "Bu dosya kuruluşunuzun uygulamalar için depolama veya dosya sayısı sınırını aşıyor.",
     "display": "Görüntüleme biçimi",
     "embed": "Önizleme",
     "card": "Dosya kartı",

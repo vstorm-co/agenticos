@@ -16,6 +16,10 @@ from app.db.models.artifact_workspace import ArtifactFile
 from app.repositories import artifact_workspace as repo
 from app.schemas.artifact_workspace import AppFileRead
 
+MAX_APP_BYTES = 500 * 1024 * 1024
+MAX_ORGANIZATION_BYTES = 5 * 1024 * 1024 * 1024
+MAX_ORGANIZATION_FILES = 10_000
+
 _IMAGES = {".png": "PNG", ".jpeg": "JPEG", ".jpg": "JPEG", ".webp": "WEBP", ".gif": "GIF"}
 _MEDIA = {
     ".mp4": "video/mp4",
@@ -94,9 +98,21 @@ async def prepare(name: str, data: bytes) -> tuple[str, bytes | None]:
 async def store(
     db: AsyncSession, app: Artifact, name: str, data: bytes, mime: str, cover: bytes | None
 ) -> AppFileRead:
-    """The publication lock serializes quota checks across the App's editors."""
-    if await repo.file_usage(db, app) + len(data) + len(cover or b"") > 500 * 1024 * 1024:
-        raise BadRequestError(message="App file storage limit exceeded", details={})
+    """Admit the bytes and preview together while holding the tenant's file lock."""
+    usage = await repo.locked_file_usage(db, app)
+    size = len(data) + len(cover or b"")
+    if usage.app_bytes + size > MAX_APP_BYTES:
+        raise BadRequestError(
+            message="App file storage limit exceeded", details={"reason": "app_file_quota"}
+        )
+    if (
+        usage.organization_bytes + size > MAX_ORGANIZATION_BYTES
+        or usage.organization_files >= MAX_ORGANIZATION_FILES
+    ):
+        raise BadRequestError(
+            message="Organization App file storage limit exceeded",
+            details={"reason": "organization_file_quota"},
+        )
     file = ArtifactFile(
         id=uuid4(),
         organization_id=app.organization_id,

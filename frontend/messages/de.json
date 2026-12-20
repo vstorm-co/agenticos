@@ -103,6 +103,8 @@
     "tooLarge": "Wähle eine nicht leere Datei bis 100 MB.",
     "processing": "Datei wird verarbeitet…",
     "failed": "Datei konnte nicht geöffnet werden. Prüfe Format und Größe und versuche es erneut.",
+    "appQuota": "Diese Datei überschreitet das Speicherlimit dieser App.",
+    "orgQuota": "Diese Datei überschreitet das Speicher- oder Dateianzahllimit für Apps in deiner Organisation.",
     "display": "Anzeigen als",
     "embed": "Vorschau",
     "card": "Dateikarte",

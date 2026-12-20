@@ -103,6 +103,8 @@
     "tooLarge": "Wybierz niepusty plik do 100 MB.",
     "processing": "Przetwarzanie pliku…",
     "failed": "Nie udało się otworzyć pliku. Sprawdź jego format i rozmiar, a potem spróbuj ponownie.",
+    "appQuota": "Ten plik przekracza limit miejsca w tej aplikacji.",
+    "orgQuota": "Ten plik przekracza limit miejsca lub liczby plików w Apps dla Twojej organizacji.",
     "display": "Wyświetl jako",
     "embed": "Podgląd",
     "card": "Karta pliku",

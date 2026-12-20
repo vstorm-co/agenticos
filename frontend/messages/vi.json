@@ -103,6 +103,8 @@
     "tooLarge": "Chọn tệp không trống tối đa 100 MB.",
     "processing": "Đang xử lý tệp…",
     "failed": "Không thể mở tệp. Hãy kiểm tra định dạng và kích thước rồi thử lại.",
+    "appQuota": "Tệp này vượt quá giới hạn lưu trữ của ứng dụng này.",
+    "orgQuota": "Tệp này vượt quá giới hạn dung lượng hoặc số lượng tệp của tổ chức bạn trong Apps.",
     "display": "Hiển thị dưới dạng",
     "embed": "Xem trước",
     "card": "Thẻ tệp",

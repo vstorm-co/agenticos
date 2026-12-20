@@ -103,6 +103,8 @@
     "tooLarge": "Choisissez un fichier non vide de 100 Mo maximum.",
     "processing": "Traitement du fichier…",
     "failed": "Impossible d’ouvrir ce fichier. Vérifiez le format et la taille, puis réessayez.",
+    "appQuota": "Ce fichier dépasse la limite de stockage de cette application.",
+    "orgQuota": "Ce fichier dépasse la limite de stockage ou de nombre de fichiers de votre organisation pour les applications.",
     "display": "Afficher sous forme de",
     "embed": "Aperçu",
     "card": "Fiche",

@@ -113,10 +113,22 @@ async def test_pdf_cover_and_authority() -> None:
     assert mime == "application/pdf" and cover and cover.startswith(b"\x89PNG")
     db = MagicMock(spec=AsyncSession)
     page = Artifact(id=uuid4(), organization_id=uuid4())
-    db.scalar.return_value = 500 * 1024 * 1024
-    with pytest.raises(BadRequestError, match="storage limit"):
-        await files.store(db, page, "a.pdf", data, mime, cover)
-    db.scalar.return_value = None
+    size = len(data) + len(cover)
+    app_max = files.MAX_APP_BYTES
+    org_max = files.MAX_ORGANIZATION_BYTES
+    count_max = files.MAX_ORGANIZATION_FILES
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.one.side_effect = [
+        (app_max - size + 1, app_max, 10),
+        (0, org_max - size + 1, 100),
+        (0, 100_000, count_max),
+        (app_max - size, org_max - size, count_max - 1),
+    ]
+    for reason in ("app_file_quota", "organization_file_quota", "organization_file_quota"):
+        with pytest.raises(BadRequestError, match="storage limit") as exc:
+            await files.store(db, page, "a.pdf", data, mime, cover)
+        assert exc.value.details == {"reason": reason}
+        db.add.assert_not_called()
     meta = await files.store(db, page, "a.pdf", data, mime, cover)
     db.add.assert_called_once()
     db.flush.assert_awaited_once()
@@ -139,7 +151,8 @@ async def test_draft_file_needs_edit_and_rechecks_after_validation() -> None:
     ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
     page = Artifact(id=uuid4(), organization_id=ctx.organization_id)
     db = MagicMock(spec=AsyncSession)
-    db.scalar.return_value = 0
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.one.return_value = (0, 0, 0)
     data = _png()
     with patch.object(ArtifactWorkspace, "editable", new=AsyncMock(return_value=page)) as edit:
         upload = UploadFile(filename="a.PNG", file=BytesIO(data))

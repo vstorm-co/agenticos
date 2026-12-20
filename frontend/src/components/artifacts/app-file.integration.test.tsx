@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useOrgStore } from "@/stores";
 import * as office from "@/lib/artifact-slides-api";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { saveBlob } from "@/lib/file-access";
 import { appFile, parseAppFile } from "@/types/app-file";
 import { FileApp, InsertFile, FilePreview } from "./app-file";
@@ -69,6 +69,26 @@ it("rejects unsupported, empty and oversized files, handles processing errors an
   expect(send).toHaveBeenCalledWith("/apps/" + id + "/files", valid, expect.anything());
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+it.each([
+  ["app_file_quota", "this App"],
+  ["organization_file_quota", "organization"],
+])("explains %s without inserting the file", async (reason, scope) => {
+  const user = userEvent.setup();
+  const insert = vi.fn();
+  vi.spyOn(apiClient, "upload").mockRejectedValueOnce(
+    new ApiError(400, "capacity", {
+      error: { code: "BAD_REQUEST", message: "capacity", details: { reason } },
+    }),
+  );
+  mount(<InsertFile onInsert={insert} />);
+  await user.click(button("Insert file"));
+  drop(valid);
+  await user.click(button("Insert"));
+  expect(await screen.findByRole("alert")).toHaveTextContent(scope);
+  expect(insert).not.toHaveBeenCalled();
+  expect(button("Insert")).toBeEnabled();
+});
+
 it("shows progress, then aborts without applying an outdated result", async () => {
   const user = userEvent.setup();
   const insert = vi.fn();

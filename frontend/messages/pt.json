@@ -103,6 +103,8 @@
     "tooLarge": "Escolha um arquivo não vazio de até 100 MB.",
     "processing": "Processando arquivo…",
     "failed": "Não foi possível abrir o arquivo. Verifique o formato e o tamanho e tente novamente.",
+    "appQuota": "Este arquivo excede o limite de armazenamento deste aplicativo.",
+    "orgQuota": "Este arquivo excede o limite de espaço ou de arquivos do Apps para sua organização.",
     "display": "Mostrar como",
     "embed": "Prévia",
     "card": "Cartão de arquivo",

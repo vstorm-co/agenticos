@@ -1,5 +1,5 @@
 ---
-source_sha: "544526263bcf"
+source_sha: "dd780fc9e12c"
 ---
 
 # Aplikacje { #artifacts }
@@ -93,6 +93,8 @@ link do oryginału.
 Obsługiwane formaty to PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus i
 WAV. Odtwarzanie zależy od przeglądarki. Limit jednego pliku wynosi 100 MiB lub
 mniej, jeśli tak ustawił administrator. Aplikacja mieści 500 MiB wraz z miniaturami.
+Łączny limit dla wszystkich aplikacji w organizacji wynosi 5 GiB i 10 000 plików.
+Miniatury PDF wliczają się do limitów miejsca.
 Wersje korzystają z tych samych plików. Usunięcie bloku zachowuje poprzednie wersje i
 nie zwalnia miejsca. Pliki są przypisane do oryginału. Do kopii dodaj je ponownie. W
 DOCX i PPTX nazwy plików pojawiają się jako podpisy.

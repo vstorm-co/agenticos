@@ -103,6 +103,8 @@
     "tooLarge": "Kies een niet-leeg bestand van maximaal 100 MB.",
     "processing": "Bestand verwerken…",
     "failed": "Kan bestand niet openen. Controleer het formaat en de grootte en probeer het opnieuw.",
+    "appQuota": "Dit bestand overschrijdt de opslaglimiet van deze app.",
+    "orgQuota": "Dit bestand overschrijdt de opslaglimiet of het maximale aantal bestanden voor Apps van je organisatie.",
     "display": "Tonen als",
     "embed": "Voorbeeld",
     "card": "Bestandskaart",

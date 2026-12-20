@@ -1,5 +1,5 @@
 ---
-source_sha: "544526263bcf"
+source_sha: "dd780fc9e12c"
 ---
 
 # Aplicaciones { #artifacts }
@@ -94,8 +94,10 @@ PDF muestran la primera página y un enlace al original.
 
 Se admiten PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus y WAV. La
 reproducción depende del navegador. El límite es de 100 MiB por archivo o el de la
-instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas. Las
-versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
+instalación si es menor. Cada aplicación admite 500 MiB con las miniaturas.
+En conjunto, las aplicaciones de una organización admiten hasta 5 GiB y 10 000 archivos.
+Las miniaturas de PDF cuentan para los límites de espacio.
+Las versiones comparten archivos. Quitar un bloque conserva las versiones anteriores y no
 libera espacio. Vuelve a insertar los archivos en las copias. Las exportaciones DOCX
 y PPTX incluyen el nombre del archivo como título.
 

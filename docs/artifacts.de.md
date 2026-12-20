@@ -1,5 +1,5 @@
 ---
-source_sha: "544526263bcf"
+source_sha: "dd780fc9e12c"
 ---
 
 # Apps { #artifacts }
@@ -98,6 +98,8 @@ die Größe ändern. Bei PDFs sehen Sie die erste Seite und einen Link zum Origi
 Unterstützt werden PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus und WAV.
 Die Wiedergabe hängt vom Browser ab. Pro Datei gelten 100 MiB oder das niedrigere
 Uploadlimit der Installation. Eine App fasst 500 MiB einschließlich Vorschaubildern.
+Für alle Apps einer Organisation zusammen gelten höchstens 5 GiB und 10.000 Dateien.
+PDF-Vorschaubilder zählen zum belegten Speicherplatz.
 Die Versionen teilen sich Dateien. Entfernen eines Blocks erhält frühere Versionen
 und gibt keinen Speicher frei. Fügen Sie die Dateien in einer Kopie erneut ein. DOCX
 und PPTX enthalten die Dateinamen als Beschriftung.

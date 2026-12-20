@@ -103,6 +103,8 @@
     "tooLarge": "Choose a non-empty file up to 100 MB.",
     "processing": "Processing file…",
     "failed": "Could not open the file. Check its format and size, then try again.",
+    "appQuota": "This file exceeds the storage limit for this App.",
+    "orgQuota": "This file exceeds your organization’s storage or file count limit for Apps.",
     "display": "Display as",
     "embed": "Preview",
     "card": "File card",

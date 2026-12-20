@@ -77,6 +77,8 @@ on a slide. A PDF shows its first page and a link to the original.
 Supported files include PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus and
 WAV. Playback depends on your browser. The limit is 100 MiB per file or the
 deployment upload limit if lower. Each App can store 500 MiB including covers.
+Across all Apps, one organization can store up to 5 GiB and 10,000 files.
+PDF previews count toward the byte limits.
 Versions share the same files. Removing a block leaves earlier versions intact and
 does not free storage. Files stay with the original App. Reinsert them in a copy.
 DOCX and PPTX exports use the file name as a caption.

@@ -1,12 +1,14 @@
 """Working copies, presence and reviews scoped to a verified App and its tenant."""
 
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.locks import LockScope, hold_subject
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import (
     ArtifactComment,
@@ -188,20 +190,31 @@ async def add_comment(db: AsyncSession, item: ArtifactComment) -> None:
     await db.refresh(item)
 
 
-async def file_usage(db: AsyncSession, app: Artifact) -> int:
-    """The caller holds the App lock while admitting a new file."""
-    total = await db.scalar(
-        select(
-            func.sum(
-                func.octet_length(ArtifactFile.data)
-                + func.coalesce(func.octet_length(ArtifactFile.cover), 0)
-            )
-        ).where(
-            ArtifactFile.organization_id == app.organization_id,
-            ArtifactFile.artifact_id == app.id,
-        )
+class FileUsage(NamedTuple):
+    app_bytes: int
+    organization_bytes: int
+    organization_files: int
+
+
+async def locked_file_usage(db: AsyncSession, app: Artifact) -> FileUsage:
+    """Serialize admissions across Apps until the inserting transaction commits.
+
+    Take the lock in a separate statement so the usage query sees the previous
+    uploader's commit under READ COMMITTED. No payload leaves PostgreSQL here.
+    """
+    await hold_subject(db, LockScope.ARTIFACT_FILES_PER_ORG, app.organization_id)
+    size = func.octet_length(ArtifactFile.data) + func.coalesce(
+        func.octet_length(ArtifactFile.cover), 0
     )
-    return int(total or 0)
+    result = await db.execute(
+        select(
+            func.coalesce(func.sum(size).filter(ArtifactFile.artifact_id == app.id), 0),
+            func.coalesce(func.sum(size), 0),
+            func.count(),
+        ).where(ArtifactFile.organization_id == app.organization_id)
+    )
+    app_bytes, org_bytes, count = result.one()
+    return FileUsage(app_bytes, org_bytes, count)
 
 
 async def add_file(db: AsyncSession, file: ArtifactFile) -> None:

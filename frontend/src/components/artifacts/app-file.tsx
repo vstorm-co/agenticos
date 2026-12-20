@@ -31,7 +31,7 @@ import {
   DialogHeader,
   NativeSelect,
 } from "@/components/ui";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, ApiError } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { saveBlob } from "@/lib/file-access";
 import { useAuthStore, useOrgStore } from "@/stores";
@@ -136,8 +136,12 @@ function FileDialog({ app, onInsert, disabled }: InsertProps & { app: string }) 
           onInsert({ ...result, display });
           close();
         },
-        onError: () => {
-          if (!transfer.signal.aborted) setError(t("failed"));
+        onError: (cause) => {
+          if (transfer.signal.aborted) return;
+          const reason = cause instanceof ApiError ? cause.details?.reason : undefined;
+          if (reason === "app_file_quota") setError(t("appQuota"));
+          else if (reason === "organization_file_quota") setError(t("orgQuota"));
+          else setError(t("failed"));
         },
       },
     );

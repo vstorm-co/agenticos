@@ -4,9 +4,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
+from app.db.locks import LockScope, try_hold_subject
 from app.db.models.organization import OrganizationMember
 from app.db.models.resource_grant import GrantLevel
 from app.repositories import resource_grant_repo
@@ -18,6 +19,7 @@ from app.schemas.artifact_workspace import (
     PresenceInput,
     PublishDraft,
 )
+from app.services import artifact_files
 from app.services.artifact_discussion import ArtifactDiscussion
 from app.services.artifact_workspace import ArtifactWorkspace
 from app.services.file_storage import LocalFileStorage
@@ -142,3 +144,33 @@ async def test_two_editors_one_publication_and_separate_review(
         await db.flush()
         with pytest.raises(NotFoundError):
             await review.list_comments(reader, app.id, version)
+
+
+async def test_app_files_share_capacity_only_within_their_organization(
+    db: AsyncSession, engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner = await make_user(db)
+    ctx = ctx_for(owner, await make_org(db, owner=owner))
+    foreign = ctx_for(owner, await make_org(db, owner=owner))
+    workspace = ArtifactWorkspace(db)
+    source = DraftCreate(title="Plan", media_type="text/markdown", content="One.")
+    first = await workspace.create(ctx, source)
+    second = await workspace.create(ctx, source.model_copy(update={"title": "Notes"}))
+    external = await workspace.create(foreign, source)
+    await db.commit()
+
+    monkeypatch.setattr(artifact_files, "MAX_ORGANIZATION_BYTES", 7)
+    page = await workspace.editable(ctx, first.id, lock=True)
+    await artifact_files.store(db, page, "plan.pdf", b"data", "application/pdf", b"png")
+    async with AsyncSession(engine) as other:
+        # A concurrent admission to another App must wait for these bytes to commit.
+        assert not await try_hold_subject(
+            other, LockScope.ARTIFACT_FILES_PER_ORG, ctx.organization_id
+        )
+        parallel = ArtifactWorkspace(other)
+        independent = await parallel.editable(foreign, external.id, lock=True)
+        await artifact_files.store(other, independent, "file.png", b"data", "image/png", None)
+        await db.commit()
+        target = await parallel.editable(ctx, second.id, lock=True)
+        with pytest.raises(BadRequestError, match="Organization App file storage limit"):
+            await artifact_files.store(other, target, "new.png", b"hi", "image/png", None)
