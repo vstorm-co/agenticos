@@ -77,7 +77,10 @@ test("keeps the chat edge untinted above the rounded iOS keyboard", async ({ pag
     root.classList.remove("light");
     root.classList.add("dark");
   });
-  await page.locator(".composer-box").getByRole("textbox").focus();
+  const editor = page.locator(".composer-box").getByRole("textbox");
+  await expect(editor).toBeEditable();
+  await editor.focus();
+  await expect(editor).toBeFocused();
   await page.setViewportSize({ width: 390, height: 509 });
   const dock = page.locator('html.dark[data-shell="ios"][data-typing] [data-chat-dock]');
   await expect(dock).toBeVisible();

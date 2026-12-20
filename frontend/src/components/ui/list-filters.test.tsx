@@ -92,14 +92,17 @@ describe("ListFilters", () => {
       const user = userEvent.setup();
       const { unmount } = render(
         <NextIntlClientProvider locale="en" messages={messages}>
-          <ListFilters
-            active={1}
-            compact
-            mobilePopover
-            desktopInline={{ active: 1, controls: <button>Projects</button> }}
-          >
-            <select aria-label="Status" />
-          </ListFilters>
+          <div data-phone-search>
+            <input aria-label="Search" data-search-input />
+            <ListFilters
+              active={1}
+              compact
+              mobilePopover
+              desktopInline={{ active: 1, controls: <button>Projects</button> }}
+            >
+              <select aria-label="Status" />
+            </ListFilters>
+          </div>
         </NextIntlClientProvider>,
       );
       const trigger = screen.getByRole("button", { name: "Filters 2" });
@@ -112,6 +115,13 @@ describe("ListFilters", () => {
       await user.click(within(panel).getByRole("button", { name: messages.common.done }));
       await waitFor(() => expect(trigger).toHaveFocus());
       expect(panel).not.toBeInTheDocument();
+
+      const input = screen.getByRole("textbox", { name: "Search" });
+      await user.click(input);
+      await user.pointer({ target: trigger, keys: "[MouseLeft>]" });
+      expect(input).toHaveFocus();
+      await user.pointer("[/MouseLeft]");
+      expect(await screen.findByRole("dialog", { name: "Filters" })).toBeVisible();
       unmount();
     } finally {
       vi.unstubAllGlobals();

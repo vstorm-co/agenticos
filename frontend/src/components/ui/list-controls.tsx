@@ -168,6 +168,8 @@ export function SearchInput({
         <button
           type="button"
           aria-label={t("clearSearch")}
+          // Blurring on press moves the dock before the click reaches Clear.
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             onChange("");
             input.current?.focus();

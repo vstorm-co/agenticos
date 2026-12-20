@@ -50,7 +50,16 @@ export function PhoneFilters({
   const t = useTranslations("common");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogTrigger
+        asChild
+        onMouseDown={(event) => {
+          // The dock shrinks on blur. Let the sheet take focus after the click.
+          if (event.currentTarget.closest("[data-phone-search]")?.contains(document.activeElement))
+            event.preventDefault();
+        }}
+      >
+        {trigger}
+      </DialogTrigger>
       <DialogContent
         className="grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden px-4"
         aria-describedby={undefined}
