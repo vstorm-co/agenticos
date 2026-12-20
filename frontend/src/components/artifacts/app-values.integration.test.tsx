@@ -107,6 +107,25 @@ it("searches records, skips system fields and inserts or copies a reference with
   expect(screen.queryByRole("button", { name: "Insert" })).toBeNull();
 });
 
+it("only lets a slide copy references to available cells, including zero", async () => {
+  const user = userEvent.setup();
+  render(<Linked text="" slide />, { wrapper });
+  await user.selectOptions(screen.getByRole("combobox", { name: "Table" }), table);
+  await screen.findByRole("option", { name: "empty" });
+  const records = screen.getByRole("combobox", { name: "Record" });
+  await user.selectOptions(records, "empty");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Column" }), column);
+  expect(screen.getByRole("alert")).toHaveTextContent("Some values could not be loaded.");
+  expect(screen.queryByRole("button", { name: "Insert" })).toBeNull();
+  const copy = screen.getByRole("button", { name: "Copy" });
+  expect(copy).toBeDisabled();
+  await user.selectOptions(records, record);
+  expect(screen.queryByRole("alert")).toBeNull();
+  await user.click(copy);
+  expect(await navigator.clipboard.readText()).toBe(token);
+  expect(insert).not.toHaveBeenCalled();
+});
+
 it("keeps a failed or excessive reference set unpublishable without reading beyond the limit", async () => {
   read.mockRejectedValueOnce(new Error("unavailable"));
   const { rerender } = render(<Linked slide />, { wrapper });

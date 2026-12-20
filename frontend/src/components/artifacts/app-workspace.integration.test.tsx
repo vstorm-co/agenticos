@@ -101,6 +101,44 @@ describe("Linked values", () => {
 });
 
 describe("Review", () => {
+  const props = {
+    id,
+    version: "v1",
+    quote: "blue",
+    clearQuote: vi.fn(),
+    close: vi.fn(),
+    threadId: null,
+  };
+  const note = {
+    id: "a",
+    author: "Mark",
+    body: "Suggest green",
+    quote: "blue",
+    replacement: "green",
+    resolved: false,
+    parent_id: null,
+    agent_id: null,
+    decision: null,
+  };
+  const writer = {
+    id: "writer",
+    email: "writer@example.test",
+    is_active: true,
+    created_at: "2026-04-04T11:00:00Z",
+  };
+  const requestDiscussion = {
+    access: "comment",
+    comments: [
+      {
+        ...note,
+        author_id: writer.id,
+        agent_id: "editor",
+        request_id: "request",
+        replacement: null,
+      },
+    ],
+  };
+
   it("only offers comment access for Apps and sends it separately from the grant level", () => {
     expect(levelOptions("artifact", { mayGrantEditData: false }).map((o) => o.value)).toEqual([
       "read",
@@ -125,29 +163,10 @@ describe("Review", () => {
   });
   it("retries a failed request and keeps invalid agent output out of the discussion", async () => {
     const original = useAuthStore.getState().user;
-    useAuthStore.setState({
-      user: {
-        id: "writer",
-        email: "writer@example.test",
-        is_active: true,
-        created_at: "2026-04-04T11:00:00Z",
-      },
-    });
-    const response = {
-      access: "comment",
-      comments: [
-        {
-          ...note,
-          author_id: "writer",
-          agent_id: "editor",
-          request_id: "request",
-          replacement: null,
-        },
-      ],
-    };
+    useAuthStore.setState({ user: writer });
     const get = vi
       .spyOn(apiClient, "get")
-      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(requestDiscussion)
       .mockRejectedValueOnce(new Error("network"))
       .mockResolvedValueOnce({
         status: "completed",
@@ -165,32 +184,47 @@ describe("Review", () => {
     }
   });
 
+  it("retries the resumed run after a transcript outage without submitting a second request", async () => {
+    const original = useAuthStore.getState().user;
+    useAuthStore.setState({ user: writer });
+    const output = JSON.stringify([{ before: "blue", after: "navy" }]);
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({});
+    const get = vi
+      .spyOn(apiClient, "get")
+      .mockResolvedValueOnce(requestDiscussion)
+      .mockResolvedValueOnce({
+        status: "completed",
+        conversation_id: "chat",
+        result: { status: "awaiting_answer", run_id: "run" },
+      })
+      .mockResolvedValueOnce({ status: "completed" })
+      .mockRejectedValueOnce(new Error("transcript unavailable"))
+      .mockResolvedValueOnce({ status: "completed" })
+      .mockResolvedValueOnce({ items: [{ role: "assistant", run_id: "run", content: output }] });
+    const { unmount } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    try {
+      fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+      expect(await screen.findByText("navy")).toBeVisible();
+      expect(get.mock.calls.map(([path]) => path).slice(2)).toEqual([
+        "/runs/run",
+        "/runs/run/transcript",
+        "/runs/run",
+        "/runs/run/transcript",
+      ]);
+      expect(post).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      useAuthStore.setState({ user: original });
+    }
+  });
+
   it("stops a resumed review before reading a transcript after a session change", async () => {
     const { user, sessionGeneration } = useAuthStore.getState();
-    useAuthStore.setState({
-      user: {
-        id: "writer",
-        email: "writer@example.test",
-        is_active: true,
-        created_at: "2026-04-04T11:00:00Z",
-      },
-    });
-    const response = {
-      access: "comment",
-      comments: [
-        {
-          ...note,
-          author_id: "writer",
-          agent_id: "editor",
-          request_id: "request",
-          replacement: null,
-        },
-      ],
-    };
+    useAuthStore.setState({ user: writer });
     const pending = Promise.withResolvers<{ status: string }>();
     const get = vi
       .spyOn(apiClient, "get")
-      .mockResolvedValueOnce(response)
+      .mockResolvedValueOnce(requestDiscussion)
       .mockResolvedValueOnce({
         status: "completed",
         conversation_id: "chat",
@@ -287,25 +321,6 @@ describe("Review", () => {
     ).toEqual([first, second]);
     expect(changedText("Red blue", "Red violet")).toEqual(["blue", "violet"]);
   });
-  const props = {
-    id,
-    version: "v1",
-    quote: "blue",
-    clearQuote: vi.fn(),
-    close: vi.fn(),
-    threadId: null,
-  };
-  const note = {
-    id: "a",
-    author: "Mark",
-    body: "Suggest green",
-    quote: "blue",
-    replacement: "green",
-    resolved: false,
-    parent_id: null,
-    agent_id: null,
-    decision: null,
-  };
   it("shows a linked reply’s thread first on a phone without changing the saved order", async () => {
     const notes = [
       note,
@@ -331,6 +346,40 @@ describe("Review", () => {
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument();
   });
+  it("reopens the original thread without repeating a past decision or exposing former members", async () => {
+    const user = userEvent.setup();
+    const patch = vi.spyOn(apiClient, "patch").mockResolvedValue(null);
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      access: "edit",
+      comments: [
+        { ...note, resolved: true, author: "", decision: "accepted" },
+        { ...note, id: "b", parent_id: note.id, author: "", body: "Done", replacement: null },
+      ],
+    });
+    render(<AppReview {...props} draft={draft} refresh={vi.fn()} />, { wrapper: wrapper() });
+    expect(await screen.findByText("Accepted")).toBeVisible();
+    expect(screen.getAllByText("Former member")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reply" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Reopen" }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments/" + note.id,
+        { resolved: false },
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("takes an editor to the draft to review a published suggestion", async () => {
+    const edit = vi.fn();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "edit", comments: [note] });
+    render(<AppReview {...props} edit={edit} />, { wrapper: wrapper() });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit draft" }));
+    expect(edit).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+
   it("keeps typed comments across an outage and removes them on access loss", async () => {
     vi.useFakeTimers();
     const response = { access: "comment", comments: [] };
@@ -360,31 +409,12 @@ describe("Review", () => {
 
   it("follows a parked suggestion through approval to the final turn in its own run", async () => {
     const original = useAuthStore.getState().user;
-    useAuthStore.setState({
-      user: {
-        id: "writer",
-        email: "writer@example.test",
-        is_active: true,
-        created_at: "2026-04-04T11:00:00Z",
-      },
-    });
+    useAuthStore.setState({ user: writer });
     vi.useFakeTimers();
     const completed = JSON.stringify([{ before: "blue", after: "navy" }]);
     let paused = true;
     vi.spyOn(apiClient, "get").mockImplementation(async (path) => {
-      if (path.includes("/comments"))
-        return {
-          access: "comment",
-          comments: [
-            {
-              ...note,
-              author_id: "writer",
-              agent_id: "editor",
-              request_id: "request",
-              replacement: null,
-            },
-          ],
-        };
+      if (path.includes("/comments")) return requestDiscussion;
       if (path === "/run-requests/request")
         return {
           status: "completed",

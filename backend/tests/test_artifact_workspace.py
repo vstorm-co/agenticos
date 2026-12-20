@@ -272,6 +272,20 @@ async def test_history_and_limits() -> None:
     db.refresh.assert_awaited_once_with(note)
 
 
+async def test_blank_draft_cannot_create_a_published_version() -> None:
+    ctx = _person()
+    db = MagicMock(spec=AsyncSession)
+    with (
+        patch("app.services.artifact.get_file_storage") as storage,
+        pytest.raises(BadRequestError, match="The page is empty"),
+    ):
+        await ArtifactService(db).publish_draft(
+            ctx, _page(ctx), None, ArtifactMediaType.MARKDOWN, " \n\t"
+        )
+    storage.assert_not_called()
+    db.flush.assert_not_awaited()
+
+
 async def test_republish_rechecks_standalone_form_before_writing() -> None:
     ctx = _person()
     page = _page(ctx)

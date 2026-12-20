@@ -164,12 +164,14 @@ function AgentChanges({
         : false,
   });
   const latest = resumeId ? (resumed.data ?? result) : result;
-  if (query.isError)
+  if (query.isError || resumed.isError) {
+    const retry = query.isError ? query.refetch : resumed.refetch;
     return (
-      <Button variant="ghost" size="sm" onClick={() => void query.refetch()}>
+      <Button variant="ghost" size="sm" onClick={() => void retry()}>
         {t("retry")}
       </Button>
     );
+  }
   if (!run || run.status === "queued" || run.status === "running" || latest?.status === "running")
     return (
       <div className="text-muted-foreground flex items-center gap-2 text-xs" role="status">
