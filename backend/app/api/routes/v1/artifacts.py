@@ -34,6 +34,7 @@ from app.api.deps import (
     limit_artifact_content,
     limit_artifact_data,
     limit_artifact_file,
+    limit_artifact_stream,
     limit_map_tiles,
     limit_mcp_app_page,
     limit_public_artifact,
@@ -693,7 +694,7 @@ async def get_mcp_app_page(token: str, service: McpAppSvc) -> Response:
     "/{token}/files/{file_id}",
     response_class=Response,
     response_model=None,
-    dependencies=[Depends(limit_artifact_file)],
+    dependencies=[Depends(limit_artifact_file), Depends(limit_artifact_stream, scope="request")],
 )
 async def get_app_file(
     token: str,
@@ -703,8 +704,8 @@ async def get_app_file(
     range_header: str | None = Header(default=None, alias="Range"),
 ) -> Any:
     """Serve only a referenced file of this signed, still-accessible version."""
-    name, data = await service.view_file(token, file_id, cover=cover)
-    return app_file_response(name, data, range_header)
+    file = await service.view_file(token, file_id, cover=cover)
+    return await app_file_response(file, range_header)
 
 
 @content_router.get(

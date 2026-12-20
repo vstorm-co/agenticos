@@ -151,8 +151,8 @@ def _bounded(caller: str) -> str:
     return f"h:{hashlib.sha256(caller.encode()).hexdigest()}"
 
 
-async def consume(*, surface: str, caller: str, limit: Limit) -> Decision:
-    """Count one attempt by `caller` against `surface`, and say whether it may.
+async def consume(*, surface: str, caller: str, limit: Limit, amount: int = 1) -> Decision:
+    """Count units consumed by `caller` against `surface`, and say whether it may.
 
     Allowed when the limiter cannot count - see the module docstring. The log
     line is the only thing that distinguishes "under the limit" from "not
@@ -167,7 +167,10 @@ async def consume(*, surface: str, caller: str, limit: Limit) -> Decision:
 
     key = f"ratelimit:{surface}:{_bounded(caller)}"
     try:
-        used = await _redis.count_in_window(key, ttl=limit.window_seconds)
+        if amount == 1:
+            used = await _redis.count_in_window(key, ttl=limit.window_seconds)
+        else:
+            used = await _redis.count_in_window(key, ttl=limit.window_seconds, amount=amount)
     except Exception:
         logger.warning("rate_limit_redis_unavailable", exc_info=True)
         return Decision(allowed=True, retry_after_seconds=0, metered=False)
@@ -202,15 +205,15 @@ class LocalWindows:
     def __len__(self) -> int:
         return len(self._windows)
 
-    def consume(self, caller: str, *, attempts: int, window_seconds: int) -> bool:
+    def consume(self, caller: str, *, attempts: int, window_seconds: int, amount: int = 1) -> bool:
         now = self._clock()
         for key in [
             k for k, (_n, opened) in self._windows.items() if now - opened >= window_seconds
         ]:
             del self._windows[key]
         count, opened = self._windows.get(caller, (0, now))
-        self._windows[caller] = (count + 1, opened)
-        return count < attempts
+        self._windows[caller] = (count + amount, opened)
+        return count + amount <= attempts
 
 
 _floor = LocalWindows()
@@ -649,6 +652,36 @@ async def artifact_content_allowed(token: str) -> Decision:
 
 ARTIFACT_FILE_LOADS_PER_MINUTE = 360
 """One frame can contain 300 slide objects plus range and preview requests."""
+
+
+ARTIFACT_BYTES_PER_MINUTE = 1024 * 1024 * 1024
+_artifact_bytes = LocalWindows()
+
+
+async def reserve_artifact_bytes(organization_id: UUID, amount: int) -> None:
+    """Charge the requested span before reading, even if the reader disconnects.
+
+    New signed URLs share the same organization budget. Also count locally
+    during healthy periods so a Redis outage cannot reset a worker's window.
+    """
+    caller = f"org:{organization_id}"
+    if not _artifact_bytes.consume(
+        caller, attempts=ARTIFACT_BYTES_PER_MINUTE, window_seconds=60, amount=amount
+    ):
+        raise RateLimitError(
+            message="App download limit exceeded", details={"retry_after_seconds": 60}
+        )
+    decision = await consume(
+        surface="artifact_bytes",
+        caller=caller,
+        limit=Limit(attempts=ARTIFACT_BYTES_PER_MINUTE),
+        amount=amount,
+    )
+    if not decision.allowed:
+        raise RateLimitError(
+            message="App download limit exceeded",
+            details={"retry_after_seconds": decision.retry_after_seconds},
+        )
 
 
 async def artifact_file_allowed(token: str) -> Decision:

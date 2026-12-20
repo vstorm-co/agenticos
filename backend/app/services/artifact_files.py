@@ -1,5 +1,7 @@
 """Validate and store immutable, App-scoped attachments distinct from draft source."""
 
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePosixPath
 from uuid import UUID, uuid4
@@ -13,8 +15,10 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError, NotFoundError
 from app.db.models.artifact import Artifact
 from app.db.models.artifact_workspace import ArtifactFile
+from app.db.session import get_db_context
 from app.repositories import artifact_workspace as repo
 from app.schemas.artifact_workspace import AppFileRead
+from app.services import rate_limit
 
 MAX_APP_BYTES = 500 * 1024 * 1024
 MAX_ORGANIZATION_BYTES = 5 * 1024 * 1024 * 1024
@@ -126,12 +130,37 @@ async def store(
     return AppFileRead(src=f"app-file:{file.id}", name=name, mime=mime, size=len(data))
 
 
-async def read(db: AsyncSession, app: Artifact, file_id: UUID, *, cover: bool) -> tuple[str, bytes]:
-    file = await repo.get_file(db, app, file_id)
-    if file is None:
+CHUNK_BYTES = 512 * 1024
+
+
+@dataclass(frozen=True, slots=True)
+class Download:
+    """An authorized immutable attachment. No session survives into the response body."""
+
+    key: repo.FileKey
+    name: str
+    size: int
+
+    async def open_range(self, start: int, end: int) -> AsyncIterator[bytes]:
+        """Reserve the inclusive span before the response headers are sent."""
+        await rate_limit.reserve_artifact_bytes(self.key.organization_id, end - start + 1)
+        return self._chunks(start, end)
+
+    async def _chunks(self, start: int, end: int) -> AsyncIterator[bytes]:
+        for offset in range(start, end + 1, CHUNK_BYTES):
+            length = min(CHUNK_BYTES, end - offset + 1)
+            # Do not keep a transaction or pooled connection while waiting on a reader.
+            async with get_db_context() as db:
+                chunk = await repo.file_chunk(db, self.key, offset, length)
+            if chunk is None or len(chunk) != length:
+                raise NotFoundError(message="App file no longer available", details={})
+            yield chunk
+
+
+async def read(db: AsyncSession, app: Artifact, file_id: UUID, *, cover: bool) -> Download:
+    key = repo.FileKey(app.organization_id, app.id, file_id, cover)
+    info = await repo.file_metadata(db, key)
+    if info is None:
         raise NotFoundError(message="App file not found", details={})
-    if cover:
-        if not file.cover:
-            raise NotFoundError(message="App file not found", details={})
-        return "preview.png", file.cover
-    return file.name, file.data
+    name, size = info
+    return Download(key, "preview.png" if cover else name, size)

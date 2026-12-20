@@ -4974,7 +4974,7 @@ class ArtifactService:
             file_path=" " + content_address(f"{token}/files/") if b"app-file:" in data else "",
         )
 
-    async def view_file(self, token: str, file_id: UUID, *, cover: bool) -> tuple[str, bytes]:
+    async def view_file(self, token: str, file_id: UUID, *, cover: bool) -> artifact_files.Download:
         """Only files explicitly referenced by this exact served version are visible."""
         _, _, app, source = await self._view_source(token)
         if f"app-file:{file_id}".encode() not in source:

@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from typing import NamedTuple
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Integer, LargeBinary, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -251,5 +251,32 @@ async def add_file(db: AsyncSession, file: ArtifactFile) -> None:
     await db.flush()
 
 
-async def get_file(db: AsyncSession, app: Artifact, file_id: UUID) -> ArtifactFile | None:
-    return await db.get(ArtifactFile, (app.organization_id, app.id, file_id))
+class FileKey(NamedTuple):
+    organization_id: UUID
+    artifact_id: UUID
+    file_id: UUID
+    cover: bool
+
+
+async def file_metadata(db: AsyncSession, key: FileKey) -> tuple[str, int] | None:
+    """Check the exact attachment without fetching either binary payload."""
+    field = ArtifactFile.cover if key.cover else ArtifactFile.data
+    query = select(ArtifactFile.name, func.octet_length(field, type_=Integer())).where(
+        ArtifactFile.organization_id == key.organization_id,
+        ArtifactFile.artifact_id == key.artifact_id,
+        ArtifactFile.id == key.file_id,
+        field.is_not(None),
+    )
+    row = (await db.execute(query)).one_or_none()
+    return None if row is None else (row[0], row[1])
+
+
+async def file_chunk(db: AsyncSession, key: FileKey, offset: int, length: int) -> bytes | None:
+    """PostgreSQL bytea offsets start at one. Only the requested span crosses the wire."""
+    field = ArtifactFile.cover if key.cover else ArtifactFile.data
+    query = select(func.substr(field, offset + 1, length, type_=LargeBinary())).where(
+        ArtifactFile.organization_id == key.organization_id,
+        ArtifactFile.artifact_id == key.artifact_id,
+        ArtifactFile.id == key.file_id,
+    )
+    return await db.scalar(query)

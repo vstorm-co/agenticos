@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from io import BytesIO, StringIO
+from threading import BoundedSemaphore
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
@@ -12,16 +13,19 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from docx import Document
-from fastapi import Request
+from fastapi import Request, Response
+from fastapi.responses import StreamingResponse
 from PIL import Image
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import UploadFile
 
 from app.api import deps
 from app.api.routes.v1 import artifact_workspace as routes
+from app.api.routes.v1._artifact_bytes import app_file_response
 from app.api.routes.v1.artifacts import get_app_file
+from app.clients.redis import RedisClient
 from app.core.config import settings
-from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError, RateLimitError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.core.security import create_artifact_view_token
 from app.db.models.artifact import Artifact, ArtifactVersion
@@ -140,16 +144,117 @@ async def test_pdf_cover_and_authority() -> None:
     row = db.add.call_args.args[0]
     assert repr(row) == f"<ArtifactFile({page.id}, {row.id})>"
     assert meta.src == f"app-file:{row.id}" and meta.size == len(data)
-    db.get.return_value = row
-    assert await files.read(db, page, row.id, cover=True) == ("preview.png", cover)
-    db.get.assert_awaited_once_with(ArtifactFile, (page.organization_id, page.id, row.id))
-    assert await files.read(db, page, row.id, cover=False) == ("a.pdf", data)
-    row.cover = None
+    db.execute.return_value.one_or_none.side_effect = [
+        ("a.pdf", len(cover)),
+        ("a.pdf", len(data)),
+        None,
+        None,
+    ]
+    preview = await files.read(db, page, row.id, cover=True)
+    assert (preview.name, preview.size) == ("preview.png", len(cover))
+    assert preview.key == (page.organization_id, page.id, row.id, True)
+    original = await files.read(db, page, row.id, cover=False)
+    assert (original.name, original.size) == ("a.pdf", len(data))
+    assert original.key == (page.organization_id, page.id, row.id, False)
+    db.get.assert_not_awaited()
+    for missing_cover in (True, False):
+        with pytest.raises(NotFoundError):
+            await files.read(db, page, row.id, cover=missing_cover)
+
+
+async def _body(response: Response, db: AsyncSession) -> bytes:
+    assert isinstance(response, StreamingResponse)
+    body = bytearray()
+    with patch.object(files, "get_db_context") as context:
+        context.return_value.__aenter__.return_value = db
+        async for part in response.body_iterator:
+            assert isinstance(part, bytes)
+            body.extend(part)
+    return bytes(body)
+
+
+async def test_range_reads_only_the_requested_bytes_in_short_sessions() -> None:
+    db = MagicMock(spec=AsyncSession)
+    page = Artifact(id=uuid4(), organization_id=uuid4())
+    file_id = uuid4()
+    size = 100 * 1024 * 1024
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.one_or_none.return_value = ("clip.mp4", size)
+    download = await files.read(db, page, file_id, cover=False)
+    stmt = db.execute.await_args.args[0]
+    assert "octet_length(artifact_files.data)" in str(stmt)
+    assert set(stmt.compile().params.values()) == {page.organization_id, page.id, file_id}
+    invalid = await app_file_response(download, f"bytes={size}-")
+    assert invalid.status_code == 416 and invalid.headers["content-range"] == f"bytes */{size}"
+    db.scalar.assert_not_awaited()
+    response = await app_file_response(download, "bytes=-1")
+    assert response.status_code == 206 and response.headers["content-length"] == "1"
+    assert response.headers["content-range"] == f"bytes {size - 1}-{size - 1}/{size}"
+    db.scalar.assert_not_awaited()
+    db.scalar.return_value = b"z"
+    assert await _body(response, db) == b"z"
+    stmt = db.scalar.await_args.args[0]
+    assert "substr(artifact_files.data" in str(stmt)
+    assert set(stmt.compile().params.values()) == {page.organization_id, page.id, file_id, size, 1}
+
+    db.scalar.side_effect = [b"x" * files.CHUNK_BYTES, b"y"]
+    with patch.object(files, "get_db_context") as context:
+        context.return_value.__aenter__.return_value = db
+        stream = await download.open_range(1, files.CHUNK_BYTES + 1)
+        assert len(await anext(stream)) == files.CHUNK_BYTES
+        context.return_value.__aexit__.assert_awaited_once()
+        assert await anext(stream) == b"y"
+        with pytest.raises(StopAsyncIteration):
+            await anext(stream)
+        assert context.return_value.__aexit__.await_count == 2
+
+
+@pytest.mark.parametrize("chunk", [None, b"x"])
+async def test_a_missing_or_truncated_cover_fails_instead_of_switching_to_the_file(
+    chunk: bytes | None,
+) -> None:
+    db = MagicMock(spec=AsyncSession)
+    db.scalar.return_value = chunk
+    file = files.Download(files.repo.FileKey(uuid4(), uuid4(), uuid4(), True), "preview.png", 2)
+    response = await app_file_response(file, None)
     with pytest.raises(NotFoundError):
-        await files.read(db, page, row.id, cover=True)
-    db.get.return_value = None
-    with pytest.raises(NotFoundError):
-        await files.read(db, page, row.id, cover=False)
+        await _body(response, db)
+    assert "substr(artifact_files.cover" in str(db.scalar.await_args.args[0])
+
+
+async def test_download_slots_are_returned_even_when_a_reader_disconnects() -> None:
+    with patch.object(deps, "_artifact_streams", BoundedSemaphore(1)):
+        active = deps.limit_artifact_stream()
+        await anext(active)
+        with pytest.raises(RateLimitError):
+            await anext(deps.limit_artifact_stream())
+        await active.aclose()
+        assert [item async for item in deps.limit_artifact_stream()] == [None]
+
+
+async def test_download_budget_counts_the_span_across_urls_and_redis_outages() -> None:
+    redis = RedisClient()
+    client = MagicMock()
+    redis.client = client
+    pipeline = client.pipeline.return_value
+    pipeline.execute = AsyncMock(side_effect=[[4, True], [6, False]])
+    org = uuid4()
+    with (
+        patch.object(rate_limit, "_redis", redis),
+        patch.object(rate_limit, "ARTIFACT_BYTES_PER_MINUTE", 5),
+        patch.object(rate_limit, "_artifact_bytes", rate_limit.LocalWindows()),
+    ):
+        file = files.Download(files.repo.FileKey(org, uuid4(), uuid4(), False), "clip.mp4", 1000)
+        await app_file_response(file, "bytes=10-13")
+        pipeline.incrby.assert_called_once_with(f"ratelimit:artifact_bytes:org:{org}", 4)
+        other = files.Download(files.repo.FileKey(uuid4(), uuid4(), uuid4(), False), "other.mp4", 2)
+        with pytest.raises(RateLimitError):
+            await app_file_response(other, None)
+        with patch.object(rate_limit, "_redis", None):
+            await rate_limit.reserve_artifact_bytes(org, 1)
+            with pytest.raises(RateLimitError):
+                await rate_limit.reserve_artifact_bytes(org, 1)
+            await rate_limit.reserve_artifact_bytes(uuid4(), 5)
 
 
 def _upload(data: bytes, field: str = "file") -> Request:
@@ -240,9 +345,10 @@ async def test_draft_file_needs_edit_and_rechecks_after_validation() -> None:
         meta = await routes.upload_app_file(page.id, ctx, db, upload)
         assert meta.mime == "image/png"
         edit.assert_awaited_with(ctx, page.id, lock=True)
-        db.get.return_value = db.add.call_args.args[0]
+        db.execute.return_value.one_or_none.return_value = ("image.png", len(data))
+        db.scalar.return_value = data[:5]
         res = await routes.get_draft_file(page.id, UUID(meta.src[9:]), ctx, db, False, "bytes=0-4")
-        assert res.status_code == 206 and res.body == data[:5]
+        assert res.status_code == 206 and await _body(res, db) == data[:5]
         assert res.headers["content-type"] == "image/png"
         assert res.headers["cache-control"] == "private, no-store"
         edit.side_effect = AuthorizationError(message="Denied", details={})
@@ -269,7 +375,9 @@ async def test_published_version_can_only_serve_its_own_files() -> None:
         audience="public",
         public_key="key",
     )
-    db.get.return_value = ArtifactFile(id=file_id, name="demo.mp4", data=b"demo")
+    db.execute.return_value = MagicMock()
+    db.execute.return_value.one_or_none.return_value = ("demo.mp4", 4)
+    db.scalar.return_value = b"demo"
     with (
         patch.object(
             artifact.artifact_repo,
@@ -282,9 +390,11 @@ async def test_published_version_can_only_serve_its_own_files() -> None:
     ):
         with pytest.raises(NotFoundError):
             await service.view_file(token, uuid4(), cover=False)
-        db.get.assert_not_awaited()
+        db.execute.assert_not_awaited()
         response = await get_app_file(token, file_id, service, False, None)
-        assert response.body == b"demo" and response.headers["content-type"] == "video/mp4"
+        assert (
+            await _body(response, db) == b"demo" and response.headers["content-type"] == "video/mp4"
+        )
         served = await service.content(token)
         assert served.file_path.strip() == artifact.content_address(f"{token}/files/")
         assert (

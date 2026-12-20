@@ -223,10 +223,10 @@ class RedisClient:
             raise RuntimeError("Redis client not connected")
         return bool(await self.client.set(key, value, ex=ttl, nx=nx))
 
-    async def count_in_window(self, key: str, ttl: int) -> int:
-        """Count one hit in a fixed window, and answer how many it now holds.
+    async def count_in_window(self, key: str, ttl: int, *, amount: int = 1) -> int:
+        """Add `amount` to a fixed window and return the new total.
 
-        `INCR` then `EXPIRE … NX`, pipelined: the increment creates the key when
+        `INCRBY` then `EXPIRE … NX`, pipelined: the increment creates the key when
         the window is new and the conditional expiry gives it a lifetime without
         ever extending an existing one. `NX` is what makes it a *fixed* window -
         a plain `EXPIRE` on every hit would push the deadline out with each call,
@@ -238,7 +238,10 @@ class RedisClient:
         if not self.client:
             raise RuntimeError("Redis client not connected")
         pipe = self.client.pipeline()
-        pipe.incr(key)
+        if amount == 1:
+            pipe.incr(key)
+        else:
+            pipe.incrby(key, amount)
         pipe.expire(key, ttl, nx=True)
         used, _expired = await pipe.execute()
         return int(used)

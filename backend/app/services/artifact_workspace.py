@@ -113,7 +113,7 @@ class ArtifactWorkspace:
 
     async def file(
         self, ctx: AuthContext, artifact_id: UUID, file_id: UUID, *, cover: bool
-    ) -> tuple[str, bytes]:
+    ) -> artifact_files.Download:
         app = await self.editable(ctx, artifact_id)
         return await artifact_files.read(self.db, app, file_id, cover=cover)
 

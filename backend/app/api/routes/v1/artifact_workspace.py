@@ -8,7 +8,14 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from app.api.deps import Auth, DBSession, limit_app_upload, limit_record_comment, require
+from app.api.deps import (
+    Auth,
+    DBSession,
+    limit_app_upload,
+    limit_artifact_stream,
+    limit_record_comment,
+    require,
+)
 from app.api.routes.v1._artifact_bytes import app_file_response
 from app.core.exceptions import BadRequestError
 from app.core.permissions import Perm
@@ -185,7 +192,12 @@ async def upload_app_file(artifact_id: UUID, ctx: Auth, db: DBSession, request: 
     return await workspace.add_file(ctx, artifact_id, name, data)
 
 
-@router.get("/{artifact_id}/files/{file_id}", response_class=Response, response_model=None)
+@router.get(
+    "/{artifact_id}/files/{file_id}",
+    response_class=Response,
+    response_model=None,
+    dependencies=[Depends(limit_artifact_stream, scope="request")],
+)
 async def get_draft_file(
     artifact_id: UUID,
     file_id: UUID,
@@ -195,5 +207,5 @@ async def get_draft_file(
     range_header: str | None = Header(default=None, alias="Range"),
 ) -> Any:
     """Preview a working-copy file as an editor, optionally just the PDF cover."""
-    name, data = await ArtifactWorkspace(db).file(ctx, artifact_id, file_id, cover=cover)
-    return app_file_response(name, data, range_header)
+    file = await ArtifactWorkspace(db).file(ctx, artifact_id, file_id, cover=cover)
+    return await app_file_response(file, range_header)

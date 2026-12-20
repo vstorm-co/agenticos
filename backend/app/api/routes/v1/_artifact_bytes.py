@@ -9,8 +9,9 @@ the source list keeps it self-contained.
 
 from fastapi import Response, status
 
-from app.api.routes.v1._workspace_bytes import file_response
+from app.api.routes.v1._workspace_bytes import ranged_file_response
 from app.services.artifact import EmbedDocument, ServedArtifact, content_security_policy
+from app.services.artifact_files import Download
 
 
 def artifact_response(served: ServedArtifact) -> Response:
@@ -138,10 +139,10 @@ def visual_image_response(data: bytes, media_type: str) -> Response:
     )
 
 
-def app_file_response(name: str, data: bytes, byte_range: str | None) -> Response:
-    """Use the same inert media allowlist and media seek behavior as workspace files."""
-    response = file_response(
-        data, path=name, download=False, byte_range=byte_range, serves_ranges=True
+async def app_file_response(file: Download, byte_range: str | None) -> Response:
+    """Stream a single authorized file using the workspace media and range policies."""
+    response = await ranged_file_response(
+        file.open_range, size=file.size, path=file.name, download=False, byte_range=byte_range
     )
     response.headers.update(
         {
