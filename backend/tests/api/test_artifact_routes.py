@@ -1963,6 +1963,8 @@ class TestTheOldPaths:
             "/{artifact_id}/tasks",
             "/{artifact_id}/template",
             "/{artifact_id}/workspace",
+            "/{artifact_id}/files",
+            "/{artifact_id}/files/{file_id}",
             "/{artifact_id}/draft",
             "/{artifact_id}/draft/publish",
             "/{artifact_id}/revisions",
@@ -1973,9 +1975,9 @@ class TestTheOldPaths:
         }
 
         assert old
-        assert {p.removeprefix(legacy) for p in old} == {
-            p.removeprefix(current) for p in new
-        } - apps_only
+        current_paths = {p.removeprefix(current) for p in new}
+        assert apps_only <= current_paths
+        assert {p.removeprefix(legacy) for p in old} == current_paths - apps_only
         for path in old:
             assert paths[path].keys() == paths[current + path.removeprefix(legacy)].keys()
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
