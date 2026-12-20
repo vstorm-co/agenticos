@@ -207,6 +207,7 @@ async def list_runs(
     links = await evals.case_links(ctx, evaluated)
     origins = await service.origins(ctx, evaluated)
     previews = await service.previews(
+        ctx,
         [run.id for run in items],
         questions={run_id: link.case_input for run_id, link in links.items()},
     )
@@ -471,7 +472,8 @@ async def get_run_transcript(
     a member appended by hand through `POST /conversations/{id}/messages`, which
     carries `run_id: null`. That reach is deliberate: the run's model read those
     turns as its context, so a reviewer of the run must be able to read them too,
-    and `runs:view` is the wider lens that authorizes it.
+    and `runs:view` is the wider lens that authorizes it. In a room both
+    scopes return an empty page to anyone outside its current membership.
 
     No `require(...)` gate, on purpose: reading a run is authorized rather than
     owned, so the decision belongs to the service, which resolves the run against
@@ -568,8 +570,8 @@ async def get_run_attachment(
     No `require(...)` gate, for the reason the transcript route has none: the
     decision belongs to the service, which resolves the run against the caller's
     organization, checks `runs:view`, and then admits the file only where it hangs
-    on a turn of the run's own conversation - the same reach the transcript
-    grants, and no wider.
+    on a turn of the run's own conversation. Room files, including those
+    produced by the run, return 404 outside the room's current membership.
     """
     chat_file = await service.get_run_attachment(ctx, run_id, file_id)
     return await chat_file_response(chat_file, disposition=disposition)

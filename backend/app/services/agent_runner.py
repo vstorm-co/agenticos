@@ -11583,7 +11583,7 @@ class AgentRunnerService:
         }
 
     async def previews(
-        self, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
+        self, ctx: AuthContext, run_ids: Sequence[UUID], *, questions: Mapping[UUID, str]
     ) -> dict[UUID, str]:
         """What each of these runs was asked, as a list shows it beside the run.
 
@@ -11591,12 +11591,15 @@ class AgentRunnerService:
         question, for a run that answered or graded one. The rest show the first
         user turn they recorded - the transcript's own text, read under the
         `runs:view` the transcript is. A run that kept no conversation has none.
-        The ids come from a listing already narrowed to the caller's organization.
+        The listing is scoped to the organization. A preview of a room message
+        also requires current membership, just like its transcript.
         """
         turns = await conversation_repo.first_user_turns(
             self.db,
             [run_id for run_id in run_ids if run_id not in questions],
             chars=_PREVIEW_CHARS * 4,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
         )
         return {run_id: _preview(text) for run_id, text in {**turns, **questions}.items()}
 
@@ -11661,9 +11664,8 @@ class AgentRunnerService:
         so a reviewer of the run must be able to read them, and `runs:view` is
         the wider lens that authorizes it - which is exactly why the whole-thread
         read lives on this route and not on the owner-scoped conversation one.
-        A room is the exception (#3902): people talk to each other there, and
-        only its members read that. A reviewer outside the room gets the run's
-        own turns, as though `whole_conversation` were not asked.
+        Only current members read a room transcript, including turns tagged
+        with the run. Other reviewers see no messages or counts in either scope.
 
         Reading a run is the organization's right rather than its starter's: a
         colleague holding `runs:view` reads a run somebody else began, which is
@@ -11711,9 +11713,9 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        if run.conversation_id is None:
+        if run.conversation_id is None or await self._hidden_room_input(ctx, run):
             return run, [], 0
-        if whole_conversation and not await self._outside_room(ctx, run.conversation_id):
+        if whole_conversation:
             messages = await conversation_repo.get_messages_by_conversation(
                 self.db,
                 run.conversation_id,
@@ -11749,8 +11751,8 @@ class AgentRunnerService:
         somebody else's transcript and every preview answered 404. This route
         replaces ownership with the turn, and grants exactly what the transcript
         already grants - the file has to hang on a message of the run's own
-        conversation. In a room the caller is not in, that narrows to a
-        message of the run itself, as the transcript does.
+        conversation. For a room, even files attached to the run itself
+        require current membership.
 
         The refusals are ordered as they are wherever a run is read: existence is
         resolved against the caller's organization first, so a run in another
@@ -11774,10 +11776,8 @@ class AgentRunnerService:
                 message="Insufficient permissions",
                 details={"required": [Perm.RUNS_VIEW.value], "run_id": str(run_id)},
             )
-        if run.conversation_id is None:
+        if run.conversation_id is None or await self._hidden_room_input(ctx, run):
             file = None
-        elif await self._outside_room(ctx, run.conversation_id):
-            file = await chat_file_repo.get_in_run(self.db, file_id, run_id=run.id)
         else:
             file = await chat_file_repo.get_in_conversation(
                 self.db, file_id, conversation_id=run.conversation_id
@@ -11785,18 +11785,6 @@ class AgentRunnerService:
         if file is None:
             raise NotFoundError(message="File not found", details={"file_id": str(file_id)})
         return file
-
-    async def _outside_room(self, ctx: AuthContext, conversation_id: UUID) -> bool:
-        """Whether a run's conversation is a room the caller is not in.
-
-        `runs:view` reviews a run; it does not make its reader one of the room
-        the run happened in (#3902). Outside it, a read narrows to the run's own
-        turns and files, so what people said and shared there stays with them.
-        """
-        rooms = RoomService(self.db)
-        if not await rooms.is_room(ctx.organization_id, conversation_id):
-            return False
-        return not await rooms.has_member(ctx.organization_id, conversation_id, ctx.subject_id)
 
     async def get_run_manifest(self, ctx: AuthContext, run_id: UUID) -> RunManifest:
         """Recorded model input, with configuration visible only to configuration readers.
@@ -11910,7 +11898,12 @@ class AgentRunnerService:
             return True
         if run.conversation_id is None:
             return run.was_in_room is True
-        return await self._outside_room(ctx, run.conversation_id)
+        return not await conversation_repo.may_review_transcript(
+            self.db,
+            run.conversation_id,
+            organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
+        )
 
     async def _case_text(self, ctx: AuthContext, run: AgentRun) -> dict[str, Any]:
         """The parts of this run's record sent from datasets, emptied, for a reader who may

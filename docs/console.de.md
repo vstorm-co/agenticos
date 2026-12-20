@@ -1,5 +1,5 @@
 ---
-source_sha: "0d0319343373"
+source_sha: "a5b1995e2291"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1397,7 +1397,7 @@ Offene Räume haben innerhalb der Organisation eindeutige Namen. Private Räume 
 
 Einen Raum lesen nur die Personen darin, unabhängig von ihrer Rolle; ein Administrator, der nicht in einem privaten Raum ist, sieht ihn also nicht. Verlässt der Eigentümer den Raum, wird die Person Eigentümer, die nach ihm als Erste beigetreten ist; verlässt ihn die letzte Person, wird er archiviert. Wer die Organisation verlässt oder sein Konto löscht, verlässt auch ihre Räume.
 
-Verlässt das letzte Mitglied den Raum, wird das Archiv privat und der Name wieder frei. Außenstehende sehen im Laufprotokoll nur Betriebsdaten wie Dauer und Verbrauch. Fehlt nach dem erneuten Verbinden die Zustellbestätigung, prüfen Sie vor dem erneuten Senden den Raum. Die Nachricht behält dabei ihre ursprüngliche ID.
+Verlässt das letzte Mitglied den Raum, wird das Archiv privat und der Name wieder frei. Außenstehende sehen im Laufprotokoll nur Betriebsdaten wie Dauer und Verbrauch. Nur aktuelle Raummitglieder können die Vorschau der Frage sehen, das Gespräch lesen und Dateien aus dem Lauf öffnen. Fehlt nach dem erneuten Verbinden die Zustellbestätigung, prüfen Sie vor dem erneuten Senden den Raum. Die Nachricht behält dabei ihre ursprüngliche ID.
 
 Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
 

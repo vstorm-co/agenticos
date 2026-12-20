@@ -1,5 +1,5 @@
 ---
-source_sha: "0d0319343373"
+source_sha: "a5b1995e2291"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1316,7 +1316,7 @@ Nazwy otwartych pokoi są unikalne w organizacji. Prywatne pokoje mogą mieć ta
 
 Pokój czytają tylko osoby, które w nim są, niezależnie od roli, więc administrator spoza prywatnego pokoju go nie widzi. Gdy właściciel wychodzi, właścicielem zostaje osoba, która dołączyła najwcześniej po nim; gdy wychodzi ostatnia osoba, pokój jest archiwizowany. Kto opuszcza organizację albo usuwa swoje konto, opuszcza też jej pokoje.
 
-Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
+Po wyjściu ostatniej osoby archiwum staje się prywatne, a nazwę można ponownie wykorzystać. W zapisie uruchomienia osoby spoza pokoju widzą tylko dane operacyjne, takie jak czas i zużycie tokenów. Tylko obecni członkowie pokoju widzą podgląd pytania, mogą przeczytać rozmowę i otworzyć pliki z tego uruchomienia. Jeśli po ponownym połączeniu brakuje potwierdzenia dostarczenia, sprawdź pokój przed ponownym wysłaniem wiadomości. Ponowienie zachowuje jej pierwotny identyfikator.
 
 Otwarty pokój ma nagłówek z nazwą, opisem i liczbą osób i agentów, przy czym agenci to ci, którzy w nim odpowiadali. Twarze otwierają okno **Członkowie**, a **Dodaj agenta** wstawia `@` w pole wiadomości, żebyś mógł wskazać agenta, którego chcesz zapytać.
 

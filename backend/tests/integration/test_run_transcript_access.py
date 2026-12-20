@@ -18,6 +18,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import delete
 
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
@@ -329,8 +330,9 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
     silent = await _run(db, organization, agent, conversation=None)
     graded = await _run(db, organization, agent, conversation=None)
 
+    ctx = _operator(organization, owner.id)
     previews = await AgentRunnerService(db).previews(
-        [asked.id, silent.id, graded.id], questions={graded.id: "Can I return it?"}
+        ctx, [asked.id, silent.id, graded.id], questions={graded.id: "Can I return it?"}
     )
 
     assert previews == {
@@ -338,7 +340,7 @@ async def test_a_listing_previews_what_each_run_was_asked(db) -> None:
         graded.id: "Can I return it?",
     }
     assert len(previews[asked.id]) == 80
-    assert await AgentRunnerService(db).previews([], questions={}) == {}
+    assert await AgentRunnerService(db).previews(ctx, [], questions={}) == {}
 
 
 @pytest.mark.security
@@ -432,29 +434,79 @@ async def _attached(db, person: User, message: Message) -> ChatFile:
 
 
 @pytest.mark.security
-async def test_a_run_in_a_private_room_is_read_in_context_only_by_its_members(db) -> None:
-    """`runs:view` reviews a run in a room; it does not make its reader one of
-    the room. Outside it, the in-context read narrows to the run's own turns, so
-    what people said to each other there stays with them."""
+@pytest.mark.parametrize("whole", [False, True])
+@pytest.mark.parametrize("for_model", [False, True])
+async def test_room_transcripts_require_current_membership_even_for_run_turns(
+    db, whole: bool, for_model: bool
+) -> None:
     organization, member = await _org(db)
     outsider = await _user(db)
     agent = await _agent(db, organization)
     room = await _private_room(db, organization, member)
     run = await _run(db, organization, agent, conversation=room)
-    await _said(db, room, member, "Salaries are in the sheet")
-    await _turn(db, room, run, role="assistant", content="Summarised.", at=_START + timedelta(1))
+    run.was_in_room = True
+    await _said(db, room, member, "The sheet")
+    await _turn(
+        db, room, run, role="user", content="Summarise salaries", at=_START + timedelta(seconds=1)
+    )
+    await _turn(
+        db, room, run, role="assistant", content="Summarised.", at=_START + timedelta(seconds=2)
+    )
     service = AgentRunnerService(db)
-
-    _, outside, outside_total = await service.get_run_transcript(
-        _operator(organization, outsider.id), run.id, whole_conversation=True
+    for reader in (
+        _operator(organization, outsider.id),
+        AuthContext(
+            user_id=outsider.id, organization_id=organization.id, role=OrgRoleName.BUILDER.value
+        ),
+    ):
+        _, outside, total = await service.get_run_transcript(
+            reader, run.id, whole_conversation=whole, for_model=for_model
+        )
+        assert (outside, total) == ([], 0)
+    _, inside, total = await service.get_run_transcript(
+        _operator(organization, member.id), run.id, whole_conversation=whole, for_model=for_model
     )
-    _, inside, inside_total = await service.get_run_transcript(
-        _operator(organization, member.id), run.id, whole_conversation=True
-    )
+    expected = ["Summarise salaries", "Summarised."]
+    assert [turn.content for turn in inside] == (["The sheet", *expected] if whole else expected)
+    assert total == len(inside)
 
-    assert ([turn.content for turn in outside], outside_total) == (["Summarised."], 1)
-    assert [turn.content for turn in inside] == ["Salaries are in the sheet", "Summarised."]
-    assert inside_total == 2
+
+@pytest.mark.security
+async def test_room_previews_and_content_disappear_when_the_reader_leaves(db) -> None:
+    organization, member = await _org(db)
+    other = await _user(db)
+    agent = await _agent(db, organization)
+    room = await _private_room(db, organization, member)
+    conversation = await _conversation(db, organization, other)
+    run = await _run(db, organization, agent, conversation=room)
+    ordinary = await _run(db, organization, agent, conversation=conversation)
+    question = await _turn(db, room, run, role="user", content="Payroll", at=_START)
+    file = await _attached(db, other, question)
+    await _turn(db, conversation, ordinary, role="user", content="Schedule", at=_START)
+    service = AgentRunnerService(db)
+    reader = _operator(organization, member.id)
+    ids = [ordinary.id, run.id]
+    public = {ordinary.id: "Schedule"}
+    assert await service.previews(reader, ids, questions={}) == {**public, run.id: "Payroll"}
+    assert await service.previews(_operator(organization, other.id), ids, questions={}) == public
+    no_person = AuthContext(
+        user_id=None, organization_id=organization.id, role=OrgRoleName.OWNER.value
+    )
+    assert await service.previews(no_person, ids, questions={}) == public
+    # Keep a stale membership in the identity map, as a session can do
+    # after another request has removed the reader.
+    cached = await db.get(ConversationMember, (room.id, member.id))
+    await db.execute(
+        delete(ConversationMember)
+        .where(ConversationMember.conversation_id == room.id)
+        .execution_options(synchronize_session=False)
+    )
+    assert cached is not None and cached.user_id == reader.user_id
+    assert await service.previews(reader, ids, questions={}) == public
+    _, turns, total = await service.get_run_transcript(reader, run.id)
+    assert (turns, total) == ([], 0)
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(reader, run.id, file.id)
 
 
 @pytest.mark.security
@@ -472,7 +524,11 @@ async def test_a_file_shared_in_a_private_room_is_not_reached_through_a_run_in_i
 
     with pytest.raises(NotFoundError):
         await service.get_run_attachment(outside, run.id, shared.id)
-    assert (await service.get_run_attachment(outside, run.id, produced.id)).id == produced.id
+    with pytest.raises(NotFoundError):
+        await service.get_run_attachment(outside, run.id, produced.id)
+    assert (
+        await service.get_run_attachment(_operator(organization, member.id), run.id, produced.id)
+    ).id == produced.id
     inside = await service.get_run_attachment(_operator(organization, member.id), run.id, shared.id)
     assert inside.id == shared.id
 

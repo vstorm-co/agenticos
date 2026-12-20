@@ -87,21 +87,6 @@ async def get_in_conversation(
     return result.scalar_one_or_none()
 
 
-async def get_in_run(db: AsyncSession, file_id: UUID, *, run_id: UUID) -> ChatFile | None:
-    """One attachment, scoped to the turns of one run.
-
-    Narrower than `get_in_conversation`, for a reader who reviews the run but is
-    not in the room it ran in: a file a person shared there, or one another run
-    produced, is not this run's.
-    """
-    result = await db.execute(
-        select(ChatFile)
-        .join(Message, Message.id == ChatFile.message_id)
-        .where(ChatFile.id == file_id, Message.run_id == run_id)
-    )
-    return result.scalar_one_or_none()
-
-
 async def settled_since_sent(db: AsyncSession, message_ids: Iterable[UUID]) -> list[ChatFile]:
     """The files of these messages whose document parser connection has finished with
     them - read, or failed - in the order they were attached (#3986)."""

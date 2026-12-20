@@ -58,6 +58,7 @@ from app.db.models.conversation_share import ConversationShare
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
+from app.repositories.conversation_member import is_member
 from app.schemas.conversation import HistoryCheckpointFrontier, WorkStatusFilter
 
 # What `MessageFileRead` serializes, plus the key selectin groups rows by. A
@@ -2772,15 +2773,49 @@ async def get_messages_by_run(
     return list(reversed(rows)) if newest else rows
 
 
+def _visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
+    """Run reviewers need current membership for room turns, including their own."""
+    ordinary = Conversation.kind != "room"
+    return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
+
+
+async def may_review_transcript(
+    db: AsyncSession, conversation_id: UUID, *, organization_id: UUID, reader_id: UUID | None
+) -> bool:
+    """Check the same live membership as list previews, even in a long-lived session."""
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    Conversation.id == conversation_id,
+                    Conversation.organization_id == organization_id,
+                    _visible_to_run_reviewer(reader_id),
+                )
+            )
+        )
+    )
+
+
 async def first_user_turns(
-    db: AsyncSession, run_ids: Collection[UUID], *, chars: int
+    db: AsyncSession,
+    run_ids: Collection[UUID],
+    *,
+    chars: int,
+    organization_id: UUID,
+    reader_id: UUID | None,
 ) -> dict[UUID, str]:
-    """The first user turn each of these runs recorded, cut to `chars` characters."""
+    """The first user turn per run, excluding room text the reader cannot see."""
     if not run_ids:
         return {}
     result = await db.execute(
         select(Message.run_id, func.left(Message.content, chars))
-        .where(Message.run_id.in_(run_ids), Message.role == "user")
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(
+            Message.run_id.in_(run_ids),
+            Message.role == "user",
+            Conversation.organization_id == organization_id,
+            _visible_to_run_reviewer(reader_id),
+        )
         .distinct(Message.run_id)
         .order_by(Message.run_id, Message.ordinal)
     )
