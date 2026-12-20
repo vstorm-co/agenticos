@@ -5,7 +5,6 @@ import { useLayoutEffect, type ComponentProps, type PropsWithChildren } from "re
 import { toast } from "sonner";
 import { afterEach, expect, it, vi } from "vitest";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
-import * as office from "@/lib/artifact-slides-api";
 import { apiClient } from "@/lib/api-client";
 import type { ArtifactVersion } from "@/types/artifact";
 import type { Draft } from "@/hooks/use-app-workspace";
@@ -87,7 +86,7 @@ const base: Draft = {
 };
 function openWorkspace(
   change: Partial<Draft> = {},
-  published = false,
+  published: boolean | { content: string } = false,
   backHref = "/apps",
   comments: {
     id: string;
@@ -119,9 +118,12 @@ function openWorkspace(
     draft = { ...draft, revision: draft.revision + 1, content: body.content };
     return draft;
   });
-  vi.spyOn(apiClient, "get").mockImplementation(async (path) =>
-    path.includes("/comments") ? { access: "edit", comments } : [],
-  );
+  vi.spyOn(apiClient, "get").mockImplementation(async (path) => {
+    if (path === "/apps/" + id + "/template" && typeof published === "object") {
+      return { title: "Report", media_type: "text/markdown", content: published.content };
+    }
+    return path.includes("/comments") ? { access: "edit", comments } : [];
+  });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   function Wrapper({ children }: PropsWithChildren) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -323,11 +325,8 @@ it("keeps the panel closed until an open thread in the document margin is clicke
 it.each(["Frozen", "Previous"])(
   "only offers to republish changed linked values (published %s)",
   async (content) => {
-    const read = vi
-      .spyOn(office, "publishedTemplate")
-      .mockResolvedValue({ title: "Report", media_type: "text/markdown", content });
-    openWorkspace({ published: true, content: token, base_version_id: version.id }, true);
-    await waitFor(() => expect(read).toHaveBeenCalledWith(id));
+    openWorkspace({ published: true, content: token, base_version_id: version.id }, { content });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalledWith("/apps/" + id + "/template"));
     const publish = button("Publish changes");
     if (content === "Frozen") {
       await userEvent.click(button("Link data"));
