@@ -97,7 +97,11 @@ test("phone table controls fit, switch formats and persist a default view", asyn
   const path = new URL(page.url()).pathname;
   await page.setViewportSize({ width: 320, height: 844 });
   const format = page.getByRole("combobox", { name: "Format", exact: true });
-  await expect(format).toHaveText("List");
+  // The phone starts in the table format with one card per record.
+  await expect(format).toHaveText("Table");
+  const actions = page.locator("[data-table-view-toolbar]");
+  await actions.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(actions.getByRole("button", { name: "Cards", exact: true })).toBeVisible();
   await page.goto(`${path}?view=table`);
   await expect(format).toHaveText("Table");
   for (const width of [320, 390]) {
@@ -124,17 +128,21 @@ test("phone table controls fit, switch formats and persist a default view", asyn
         .first()
         .evaluate((element) => element.scrollWidth <= element.clientWidth),
     ).toBe(true);
-    const actions = page.locator("[data-table-view-toolbar]");
-    const buttons = ["Filter", "Sort", "View settings"].map((action) =>
+    const buttons = ["Table", "Search records", "Filter", "Sort", "View settings"].map((action) =>
       actions.getByRole("button", { name: action, exact: true }),
     );
     for (const button of buttons) await expectTouchTarget(button);
     const row = await Promise.all(buttons.map((button) => button.boundingBox()));
-    const search = actions.getByRole("textbox");
+    const toggle = actions.getByRole("button", { name: "Search records", exact: true });
+    await toggle.click();
+    const search = page.getByPlaceholder("Search records", { exact: true });
+    await expect(search).toBeFocused();
     const field = await search.boundingBox();
     expect(field!.height).toBeGreaterThanOrEqual(44);
     expect(field!.width).toBeGreaterThan(width - 80);
-    expect(field!.y + field!.height).toBeLessThan(row[0]!.y);
+    await expect(search).toBeInViewport({ ratio: 1 });
+    await toggle.click();
+    await expect(search).toHaveCount(0);
     for (const box of row) {
       expect(box).not.toBeNull();
       expect(box?.y).toBeCloseTo(row[0]!.y, 0);
@@ -239,13 +247,25 @@ test("phone catalog filters leave room for search and keep their accessible stat
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
     }
+    const panelId = await filters.getAttribute("aria-controls");
+    expect(panelId).toBeTruthy();
     await filters.click();
-    await expect(filters).toHaveAttribute("aria-expanded", "true");
+    const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+    await expect(panel).toHaveAttribute("id", panelId!);
+    // Opening the modal hides the page behind it from the accessibility tree.
+    await expect(page.locator(`[aria-controls="${panelId}"]`)).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     if (path === "/agents") {
-      const panel = page.getByRole("dialog", { name: "Filters" });
       await panel.getByRole("combobox", { name: "Filter by status" }).click();
       const published = page.getByRole("option", { name: "published", exact: true });
       await published.click();
+    }
+    await panel.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(panel).toHaveCount(0);
+    await expect(filters).toHaveAttribute("aria-expanded", "false");
+    if (path === "/agents") {
       await expect(filters).toHaveAccessibleName("Filters 1");
       const [buttonBox, iconBox, countBox] = await Promise.all([
         filters.boundingBox(),
@@ -256,11 +276,6 @@ test("phone catalog filters leave room for search and keep their accessible stat
       expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(centerY, 0);
       expect(countBox!.y + countBox!.height / 2).toBeCloseTo(centerY, 0);
     }
-    const panelId = await filters.getAttribute("aria-controls");
-    expect(panelId).toBeTruthy();
-    await expect(page.locator(`[id="${panelId}"]`)).not.toHaveAttribute("hidden");
-    await filters.click();
-    await expect(filters).toHaveAttribute("aria-expanded", "false");
   }
 });
 

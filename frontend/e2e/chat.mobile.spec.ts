@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -24,9 +24,7 @@ test.describe("Chat on a phone", () => {
     const size = await input.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
 
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const hints = page.locator("[data-chat-welcome-hints]");
     await expect(hints).toBeVisible();
     await input.tap();
@@ -73,9 +71,7 @@ test.describe("Chat on a phone", () => {
       );
     });
     await page.goto("/chat");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const add = page.getByRole("button", { name: "Add to message" });
     await add.hover();
     await page.mouse.down();
@@ -100,20 +96,15 @@ test.describe("Chat on a phone", () => {
       route.fulfill({ json: { available: true, transport: "webrtc", unavailable: null } }),
     );
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     const composer = page.locator(".composer-box");
     const call = composer.getByRole("button", { name: "Start a voice call" });
     const microphone = composer.getByRole("button", { name: "Voice input" });
     const checkModelInSettings = async () => {
       await expect(composer.locator("[data-chat-model]")).toBeHidden();
-      await page
-        .locator("[data-phone-chat-bar]")
-        .getByRole("button", { name: "Chat controls", exact: true })
-        .tap();
-      const settings = page.getByRole("dialog", { name: "Chat controls", exact: true });
-      await settings.getByText("Settings", { exact: true }).tap();
+      await composer.getByRole("button", { name: "Add to message", exact: true }).tap();
+      const settings = page.getByRole("dialog", { name: "Add to message", exact: true });
+      await expect(settings.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
       await settings.getByRole("button", { name: "Model", exact: true }).tap();
       const model = page.getByRole("dialog", { name: "Model", exact: true });
       await expect(model).toBeVisible();

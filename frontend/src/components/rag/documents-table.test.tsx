@@ -103,6 +103,18 @@ describe("stored knowledge content", () => {
     await waitFor(() => expect(index).toBeEnabled());
   });
 
+  it("opens the preview from either line of the document without changing its accessible name", async () => {
+    const doc = { ...stored, status: "done" as const, chunk_count: 1 };
+    const { onPreview } = show({ documents: [doc] });
+    const preview = screen.getByRole("button", { name: doc.filename });
+    expect(preview).toHaveAccessibleDescription("pdf · 100 B · 1 chunk");
+    const user = userEvent.setup();
+    await user.click(within(preview).getByText("pdf · 100 B · 1 chunk"));
+    await user.click(within(preview).getByText(doc.filename));
+    expect(onPreview).toHaveBeenCalledTimes(2);
+    expect(onPreview).toHaveBeenCalledWith(doc);
+  });
+
   it("previews a parsed-only snapshot without offering a missing original or indexing", async () => {
     const props = show({ documents: [{ ...stored, has_file: false }] });
     await userEvent.click(screen.getByRole("button", { name: "handbook.pdf" }));
@@ -121,14 +133,41 @@ describe("stored knowledge content", () => {
 
   it("uses the same download and remove actions from the compact menu", async () => {
     download.mockClear();
-    const { onRemove } = show();
+    const { onRemove, onPreview } = show();
     const menu = screen.getByRole("button", { name: "More actions for handbook.pdf" });
+    await userEvent.click(menu);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Preview file" }));
+    expect(onPreview).toHaveBeenCalledExactlyOnceWith(stored);
     await userEvent.click(menu);
     await userEvent.click(screen.getByRole("menuitem", { name: "Download file" }));
     expect(download).toHaveBeenCalledOnce();
     await userEvent.click(menu);
     await userEvent.click(screen.getByRole("menuitem", { name: "Remove document" }));
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(stored);
+  });
+
+  it("allows another download after the first request was refused", async () => {
+    download.mockClear().mockRejectedValueOnce(new ApiError(403, "Download refused"));
+    show();
+    const user = userEvent.setup();
+    const menu = screen.getByRole("button", { name: "More actions for handbook.pdf" });
+    const request = async () => {
+      await user.click(menu);
+      await user.click(screen.getByRole("menuitem", { name: "Download file" }));
+    };
+    await request();
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Download refused"));
+    await request();
+    expect(download).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers no actions to a viewer when both the file and preview are unavailable", () => {
+    show({
+      mayEdit: false,
+      documents: [{ ...stored, has_file: false, has_parsed_content: false }],
+    });
+    expect(screen.getByText(stored.filename)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /handbook.pdf/ })).toBeNull();
   });
 
   it("only offers download in the compact menu for a viewer", async () => {

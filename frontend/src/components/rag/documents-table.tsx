@@ -1,7 +1,6 @@
 "use client";
-import { cn } from "@/lib/utils";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   Download,
   Eye,
@@ -36,8 +35,53 @@ import type { KBDocumentQuery } from "@/types/knowledge-base";
 import { DocumentProvenance } from "@/components/rag/document-cells";
 import { PictureWarning, RagStatusBadge } from "@/components/rag/rag-status-badge";
 import { kbDocumentAccess } from "@/lib/rag-api";
-import { formatBytes } from "@/lib/utils";
+import { cn, formatBytes } from "@/lib/utils";
 import type { KBDocument } from "@/types";
+
+function DocumentName({
+  doc,
+  onPreview,
+}: {
+  doc: KBDocument;
+  onPreview: (doc: KBDocument) => void;
+}) {
+  const t = useTranslations("pages.kb");
+  const metadataId = useId();
+  const content = (
+    <>
+      <span className="block truncate font-medium group-hover/preview:underline">
+        {doc.filename}
+      </span>
+      <span id={metadataId} className="text-muted-foreground block truncate text-xs">
+        {[
+          doc.filetype,
+          doc.filesize !== null && formatBytes(doc.filesize),
+          doc.chunk_count > 0 && t("chunkCount", { count: doc.chunk_count }),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    </>
+  );
+  if (!doc.has_file && !doc.has_parsed_content)
+    return (
+      <div className="min-w-0" title={doc.filename}>
+        {content}
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      className="group/preview touch:min-h-11 touch:min-w-11 min-w-0 rounded-sm text-start"
+      aria-label={doc.filename}
+      aria-describedby={metadataId}
+      title={doc.filename}
+      onClick={() => onPreview(doc)}
+    >
+      {content}
+    </button>
+  );
+}
 
 /**
  * What a collection holds, one page at a time.
@@ -183,31 +227,7 @@ export function DocumentsTable({
             mimeType={doc.filetype}
             className={cn("size-5 shrink-0", eligible.includes(doc) && "@max-md/table:hidden")}
           />
-          <div className="relative min-w-0">
-            {doc.has_file || doc.has_parsed_content ? (
-              <button
-                type="button"
-                className="touch:min-h-11 touch:min-w-11 @max-md/table:touch:min-h-0 block max-w-full truncate rounded-sm text-start font-medium hover:underline @max-md/table:after:absolute @max-md/table:after:inset-0"
-                title={doc.filename}
-                onClick={() => onPreview(doc)}
-              >
-                {doc.filename}
-              </button>
-            ) : (
-              <span className="block truncate font-medium" title={doc.filename}>
-                {doc.filename}
-              </span>
-            )}
-            <span className="text-muted-foreground block truncate text-xs">
-              {[
-                doc.filetype,
-                doc.filesize !== null && formatBytes(doc.filesize),
-                doc.chunk_count > 0 && t("chunkCount", { count: doc.chunk_count }),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          </div>
+          <DocumentName doc={doc} onPreview={onPreview} />
         </div>
       ),
     },

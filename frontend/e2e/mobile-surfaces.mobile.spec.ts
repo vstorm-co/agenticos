@@ -6,6 +6,7 @@ import type { AgentRun, CostSummary, ToolApproval } from "../src/types/runs";
 import { expect, test } from "./fixtures";
 import {
   AUTH_STATE,
+  DRAFT_AGENT_NAME,
   OWNER_EMAIL,
   SEEDED_AGENT_NAME,
   SEEDED_CONTEXT_NAME,
@@ -13,6 +14,7 @@ import {
   SEEDED_PROJECT_NAME,
   SEEDED_SKILL_NAME,
   openPermissionMatrix,
+  seededChatAgent,
 } from "./helpers";
 import { contentFits, expectTouchTarget } from "./touch-hit";
 
@@ -109,7 +111,7 @@ for (const platform of ["ios", "android"] as const) {
       await expect(sheet).toBeHidden();
     });
 
-    test("keeps notifications inside the phone from the header, not the navigation drawer", async ({
+    test("opens notifications from the drawer and keeps the inbox inside the phone", async ({
       page,
     }) => {
       await page.route("**/api/notifications/unread-count", async (route) =>
@@ -135,28 +137,30 @@ for (const platform of ["ios", "android"] as const) {
       );
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        // The drawer leaves the bell to the top bar: one bell, always in reach.
+        await expect(
+          page.getByRole("banner").getByRole("button", { name: /^Notifications/ }),
+        ).toHaveCount(0);
         await page.getByRole("button", { name: "Toggle menu" }).tap();
-        const drawer = page.getByRole("dialog");
-        await expect(drawer.getByRole("navigation").first()).toBeVisible();
-        await expect(drawer.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
-        await drawer.getByRole("button", { name: "Close", exact: true }).tap();
-        await expect(drawer).toHaveCount(0);
-        await page
-          .locator("header")
-          .getByRole("button", { name: /^Notifications/ })
-          .tap();
+        const drawer = page
+          .getByRole("dialog")
+          .filter({ has: page.getByRole("navigation", { name: "Primary" }) });
+        const bell = drawer.getByRole("button", { name: "Notifications, 30 unread", exact: true });
+        await expectTouchTarget(bell);
+        await bell.tap();
         const panel = page.getByRole("dialog", { name: "Notifications", exact: true });
         await expect(panel).toBeVisible();
         await expect(
           panel.getByText("Notification 1: an agent finished its work", { exact: true }),
         ).toBeVisible();
-        const box = await panel.boundingBox();
-        if (!box) throw new Error("Notifications has no bounds");
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-        expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
-        expect(box.y + box.height).toBeLessThanOrEqual(844);
+        // The inbox can finish loading while its sheet is still sliding up.
+        await expect(async () => {
+          const box = await panel.boundingBox();
+          if (!box) throw new Error("Notifications has no bounds");
+          expect(box.x).toBeGreaterThanOrEqual(0);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+          expect(box.y).toBeGreaterThanOrEqual(platform === "ios" ? 54 : 28);
+          expect(box.y + box.height).toBeLessThanOrEqual(844);
+        }).toPass({ timeout: 2000 });
         const list = panel.locator(".overflow-y-auto");
         expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
           true,
@@ -166,19 +170,25 @@ for (const platform of ["ios", "android"] as const) {
         });
         await expect(
           panel.getByText("Notification 30: an agent finished its work", { exact: true }),
-        ).toBeVisible();
+        ).toBeInViewport();
         if (width === 320)
-          await page.screenshot({ path: test.info().outputPath("notifications-header-320.png") });
+          await page.screenshot({ path: test.info().outputPath("notifications-drawer-320.png") });
         const close = panel.getByRole("button", { name: "Close", exact: true });
         await expectTouchTarget(close);
         await close.tap();
         await expect(panel).toHaveCount(0);
+        await expect(bell).toHaveAttribute("aria-expanded", "false");
+        await drawer.getByRole("button", { name: "Close", exact: true }).tap();
+        await expect(drawer).toHaveCount(0);
       }
     });
 
     test("keeps core navigation, menus and phone actions reachable", async ({ page }) => {
       test.setTimeout(60_000);
-      await expectTouchTarget(page.getByRole("button", { name: "Me", exact: true }));
+      const views = page.getByRole("group", { name: "Dashboard view" });
+      for (const name of ["Me", "Organization", "Deployment"]) {
+        await expectTouchTarget(views.getByRole("button", { name, exact: true }));
+      }
       const dismiss = page.getByRole("button", { name: /^Hide the tip/ }).first();
       if (await dismiss.count()) {
         // The dashboard can redraw the tip between finding and measuring its button.
@@ -188,19 +198,25 @@ for (const platform of ["ios", "android"] as const) {
         }).toPass({ timeout: 5000 });
       }
       await page.goto("/agents");
-      const more = page.getByRole("button", { name: /^More actions for/ }).first();
-      await expectTouchTarget(more);
+      const draft = page.getByRole("link", { name: `Open ${DRAFT_AGENT_NAME}`, exact: true });
+      await expectTouchTarget(draft);
       const clones: string[] = [];
       page.on("request", (request) => {
         if (request.method() === "POST" && /\/api\/agents\/[^/]+\/clone$/.test(request.url())) {
           clones.push(request.url());
         }
       });
+      await draft.tap();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(DRAFT_AGENT_NAME);
+      const more = page.getByRole("button", { name: "More page actions", exact: true });
+      await expectTouchTarget(more);
       await more.tap();
-      await expect(page.getByRole("menu")).toBeVisible();
-      expect(clones).toEqual([]);
+      const actions = page.getByRole("dialog", { name: "More page actions", exact: true });
+      await expectTouchTarget(actions.getByRole("button", { name: "Duplicate", exact: true }));
       await page.keyboard.press("Escape");
-      await expect(page.getByRole("menu")).toBeHidden();
+      await expect(actions).toBeHidden();
+      expect(clones).toEqual([]);
+      await page.goto("/agents");
       await page.getByRole("button", { name: "New agent", exact: true }).tap();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
@@ -209,11 +225,13 @@ for (const platform of ["ios", "android"] as const) {
       await expect(dialog).toBeHidden();
 
       await page.goto("/chat");
-      const picker = page.getByRole("button", { name: /^Agent:/ });
+      const picker = seededChatAgent(page);
       await expectTouchTarget(picker);
       await picker.tap();
-      await expect(page.getByRole("radiogroup")).toBeVisible();
+      const agents = page.getByRole("radiogroup", { name: "Agent", exact: true });
+      await expect(agents.getByRole("radio", { name: SEEDED_AGENT_NAME })).toBeChecked();
       await page.keyboard.press("Escape");
+      await expect(agents).toBeHidden();
       await page.getByRole("button", { name: "Add to message", exact: true }).tap();
       // On a phone the main chat's `+` is an action sheet from the bottom edge.
       const attachmentMenu = page.getByRole("dialog", { name: "Add to message", exact: true });
@@ -299,8 +317,12 @@ for (const platform of ["ios", "android"] as const) {
         await page.goto("/agents");
         // The toolbar mounts before the catalog query settles. Interact with
         // the loaded seeded page, including after the viewport/navigation change.
-        const title = page.getByRole("heading", { name: SEEDED_AGENT_NAME, exact: true, level: 3 });
+        const agent = page.getByRole("link", { name: `Open ${SEEDED_AGENT_NAME}`, exact: true });
+        const draft = page.getByRole("link", { name: `Open ${DRAFT_AGENT_NAME}`, exact: true });
+        const title = agent.getByText(SEEDED_AGENT_NAME, { exact: true });
         await expect(title).toBeVisible();
+        await expect(draft).toBeVisible();
+        await expectTouchTarget(agent);
         const search = page.getByRole("textbox", { name: "Search agents" });
         const filters = page.getByRole("button", { name: /^Filters(?: \d+)?$/ });
         await expectTouchTarget(search);
@@ -322,9 +344,10 @@ for (const platform of ["ios", "android"] as const) {
         await status.tap();
         await page.getByRole("option", { name: "published", exact: true }).tap();
         await expect(status).toContainText("published");
-        await expect(filters).toHaveAccessibleName("Filters 1");
-        await filters.tap();
+        await panel.getByRole("button", { name: "Done", exact: true }).tap();
         await expect(panel).toBeHidden();
+        await expect(filters).toHaveAccessibleName("Filters 1");
+        await expect(draft).toHaveCount(0);
         await expect(title).toBeVisible();
         expect(await title.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
           true,
@@ -380,17 +403,18 @@ for (const platform of ["ios", "android"] as const) {
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(href);
-        // The owner also sees their own sign-ins in the members' account activity
-        // below, so the email is matched in the member list.
-        await expect(
-          page.locator('[data-tour="org-members"]').getByText(OWNER_EMAIL, { exact: true }),
-        ).toBeVisible();
+        const members = page.getByRole("region", { name: "Members", exact: true });
+        const owner = members
+          .getByRole("button", { name: /^Details for / })
+          .filter({ hasText: "(you)" });
+        await expectTouchTarget(owner);
+        await owner.tap();
+        const details = page.getByRole("dialog").filter({ hasText: OWNER_EMAIL });
+        await expect(details.getByText(OWNER_EMAIL, { exact: true })).toBeVisible();
+        await details.getByRole("button", { name: "Close", exact: true }).tap();
+        await expect(details).toBeHidden();
         const edit = page.getByRole("button", { name: "Edit workspace", exact: true });
-        const invite = page.getByRole("button", { name: "Invite teammate", exact: true });
-        // One primary action on a phone: the invite link folds into the menu beside it.
-        const more = page
-          .locator('[data-tour="org-members"]')
-          .getByRole("button", { name: "More", exact: true });
+        const invite = members.getByRole("button", { name: "Invite teammate", exact: true });
         const roles = page
           .getByRole("navigation", { name: "Organizations", exact: true })
           .getByRole("link", { name: "Roles", exact: true });
@@ -409,12 +433,11 @@ for (const platform of ["ios", "android"] as const) {
         await expect(sheet).toBeHidden();
         await expect(actions).toHaveAttribute("aria-expanded", "false");
         await expectTouchTarget(invite);
-        await expectTouchTarget(more);
         await expect(page.getByRole("button", { name: "Invite link", exact: true })).toBeHidden();
-        await more.tap();
-        await expect(
-          page.getByRole("menuitem", { name: "Invite link", exact: true }),
-        ).toBeVisible();
+        await invite.tap();
+        for (const name of ["Invite teammate", "Invite link"]) {
+          await expectTouchTarget(page.getByRole("menuitem", { name, exact: true }));
+        }
         await page.keyboard.press("Escape");
         await expect(page.getByRole("menu")).toHaveCount(0);
         await expect(roles).toBeVisible();
@@ -787,12 +810,11 @@ for (const platform of ["ios", "android"] as const) {
       }
     });
 
-    test("keeps Skills filters folded and resource actions below the card content", async ({
+    test("keeps resource filters folded and opens Add to an agent from each phone detail", async ({
       page,
     }) => {
       for (const [width, path] of [
-        // The plain grid, where the seeded card is on the first page whatever
-        // section it would fall into.
+        // The ungrouped catalog keeps the seeded skill on the first page.
         [320, "/skills?arrange=none"],
         [390, "/skills?arrange=none"],
         [320, "/context"],
@@ -802,10 +824,16 @@ for (const platform of ["ios", "android"] as const) {
         await page.goto(path);
         // The static toolbar arrives before the catalog; native scroll restoration
         // can still move it while the skeleton is replaced by the seeded rows.
-        const seeded = page.locator("main .peek-card").filter({
-          hasText: path.startsWith("/skills") ? SEEDED_SKILL_NAME : SEEDED_CONTEXT_NAME,
-        });
-        await expect(seeded).toBeVisible();
+        const skill = path.startsWith("/skills");
+        const name = skill ? SEEDED_SKILL_NAME : SEEDED_CONTEXT_NAME;
+        const seeded = page
+          .getByRole("main")
+          .getByRole(skill ? "link" : "button", { name, exact: true });
+        await expectTouchTarget(seeded);
+        await expect(seeded.getByText(name, { exact: true })).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: "Add to an agent", exact: true }),
+        ).toHaveCount(0);
         const filters = page.getByRole("button", { name: /^Filters/ });
         await filters.scrollIntoViewIfNeeded();
         await expectTouchTarget(filters);
@@ -813,22 +841,35 @@ for (const platform of ["ios", "android"] as const) {
         await expect(filters).toHaveAttribute("aria-expanded", "false");
         await expect(sort).toBeHidden();
         await filters.tap();
-        await expect(filters).toHaveAttribute("aria-expanded", "true");
+        const panel = page.getByRole("dialog", { name: "Filters", exact: true });
+        await expect(panel).toBeVisible();
         await expect(sort).toBeVisible();
-        await filters.tap();
+        await panel.getByRole("button", { name: "Done", exact: true }).tap();
+        await expect(panel).toBeHidden();
         await expect(filters).toHaveAttribute("aria-expanded", "false");
-        const card = page.locator("main .peek-card").first();
-        await expect(card).toBeVisible();
-        const add = card.getByRole("button", { name: "Add to an agent", exact: true });
-        await expectTouchTarget(add);
-        // A skill's card is a link to its page; a context file's opens it in place.
-        const content = await card.locator(":scope > a, :scope > button").first().boundingBox();
-        const action = await add.boundingBox();
-        if (!content || !action) throw new Error("Expected the resource card's bounds");
-        expect(action.y).toBeGreaterThanOrEqual(content.y + content.height);
+        await expect(sort).toBeHidden();
         await expectContained(page);
         const shot = new URL(path, "http://console").pathname.slice(1);
         await page.screenshot({ path: test.info().outputPath(`${shot}-${width}.png`) });
+
+        await seeded.tap();
+        await expect(page.getByRole("heading", { name, level: 1, exact: true })).toBeVisible();
+        await expectContained(page);
+        if (!skill) {
+          await page.getByRole("button", { name: "More page actions", exact: true }).tap();
+        }
+        const surface = skill
+          ? page.getByRole("tabpanel", { name: "Agents", exact: true })
+          : page.getByRole("dialog", { name: "More page actions", exact: true });
+        const add = surface.getByRole("button", { name: "Add to an agent", exact: true });
+        await expectTouchTarget(add);
+        await add.tap();
+        const choices = page.getByRole("dialog", { name: `Add ${name} to an agent`, exact: true });
+        await expectTouchTarget(
+          choices.getByRole("button", { name: DRAFT_AGENT_NAME, exact: true }),
+        );
+        await page.keyboard.press("Escape");
+        await expect(choices).toBeHidden();
       }
     });
 

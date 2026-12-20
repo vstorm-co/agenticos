@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME } from "./helpers";
+import { AUTH_STATE, seededChatAgent } from "./helpers";
 
 declare global {
   interface Window {
@@ -29,9 +29,7 @@ test("keeps the focused composer and header in a panned visual viewport before t
     };
   });
   await page.goto("/chat?answerer=agenticos");
-  await expect(
-    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-  ).toBeVisible();
+  await expect(seededChatAgent(page)).toBeVisible();
   const composer = page.locator(".composer-box");
   const editor = composer.getByRole("textbox");
   await expect(editor).toBeEditable();
@@ -66,9 +64,7 @@ test("keeps the focused composer and header in a panned visual viewport before t
 
 test("keeps the chat edge untinted above the rounded iOS keyboard", async ({ page }) => {
   await page.goto("/chat?answerer=agenticos");
-  await expect(
-    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-  ).toBeVisible();
+  await expect(seededChatAgent(page)).toBeVisible();
   await page.evaluate(() => {
     const root = document.documentElement;
     root.dataset.shell = "ios";
@@ -86,9 +82,7 @@ test("keeps the chat edge untinted above the rounded iOS keyboard", async ({ pag
 
 test("reveals the phone menu from the greeting and remembers Developer", async ({ page }) => {
   await page.goto("/chat?answerer=agenticos");
-  await expect(
-    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-  ).toBeVisible();
+  await expect(seededChatAgent(page)).toBeVisible();
   const greeting = page.locator("[data-chat-welcome-heading]");
   await expect(greeting).toBeVisible();
   const drag = (type: "touchstart" | "touchmove" | "touchend", x: number) =>
@@ -139,10 +133,21 @@ test("reveals the phone menu from the greeting and remembers Developer", async (
   await expect(agents).toBeVisible();
 });
 
-test("swipes back to the settings sections without opening the drawer", async ({ page }) => {
+test("swipes back to the previous settings section without opening the drawer", async ({
+  page,
+}) => {
   await page.goto("/settings/profile");
   const section = page.locator("[data-phone-index]");
-  await expect(section).toBeVisible();
+  await section.tap();
+  const index = page.getByRole("dialog").getByRole("navigation");
+  await expect(index.locator('a[aria-current="page"]')).toHaveAttribute(
+    "href",
+    /\/settings\/profile$/,
+  );
+  await index.getByRole("link", { name: "Account", exact: true }).tap();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+  await expect(index).toHaveCount(0);
+  await expect(section).toHaveAccessibleName("Section: Account");
   await page.getByRole("main").evaluate((target) => {
     for (const [type, clientX] of [
       ["touchstart", 20],
@@ -159,9 +164,7 @@ test("swipes back to the settings sections without opening the drawer", async ({
       );
     }
   });
-  const index = page.getByRole("dialog").getByRole("navigation");
-  await expect(index.locator('a[aria-current="page"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await expect(section).toHaveAccessibleName("Section: Profile");
   await expect(page.locator("[data-edge-drawer-panel]")).toHaveCount(0);
-  await index.locator('a[href$="/settings/account"]').tap();
-  await expect(page).toHaveURL(/\/settings\/account$/);
 });

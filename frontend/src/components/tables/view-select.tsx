@@ -201,7 +201,7 @@ export function ViewSelect({
       <span className="sr-only">{t("label")}</span>
       <div className="flex min-w-0 flex-wrap items-center gap-1">
         {/* The view and saving the screen as a new one read as one control. */}
-        <div className="border-input bg-field touch:min-h-10 flex h-10 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
+        <div className="border-input bg-field touch:min-h-10 flex h-11 min-w-0 flex-1 items-stretch rounded-lg sm:h-9 sm:flex-none">
           <Select
             value={activeViewId ?? "__default__"}
             onValueChange={(id) => onSelect(id === "__default__" ? null : id)}

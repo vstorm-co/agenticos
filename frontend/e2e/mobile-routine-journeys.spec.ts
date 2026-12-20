@@ -78,13 +78,19 @@ test("phone schedule search, refusal, edit, reload and deletion keep the action 
     await expect(row).toBeVisible();
     await page.getByPlaceholder("Search routines").fill("nothing-matches-ui-review");
     await expect(page.getByText("No routine matches that.", { exact: true })).toBeVisible();
-    await page
-      .getByRole("button", { name: "Clear search", exact: true })
-
-      .click();
+    await page.getByRole("button", { name: "Clear search", exact: true }).click();
     await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Edit", exact: true }).click();
-    const dialog = page.getByRole("dialog");
+    const openDetails = async (title: string) => {
+      const routine = row.getByRole("button", { name: title, exact: true });
+      await expect(routine.getByText("Paused", { exact: true })).toBeVisible();
+      await routine.tap();
+      const details = page.getByRole("dialog", { name: `Details — ${title}`, exact: true });
+      await expect(details.getByText(title, { exact: true })).toBeVisible();
+      return details;
+    };
+    const details = await openDetails(name);
+    await details.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit schedule", exact: true });
     await dialog.getByLabel(/^Name/).fill(`${name} updated`);
     await dialog
       .getByRole("textbox", { name: "Message", exact: true })
@@ -139,19 +145,23 @@ test("phone schedule search, refusal, edit, reload and deletion keep the action 
     expect(saved.is_active).toBe(false);
     await page.reload();
     await page.getByPlaceholder("Search routines").fill(`${name} updated`);
-    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    const updated = await openDetails(`${name} updated`);
+    await updated.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(dialog.getByRole("textbox", { name: "Message", exact: true })).toHaveValue(
       "Include the customer, blocker and next owner for every open question.",
     );
     await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-    await row.getByRole("button", { name: "Delete", exact: true }).click();
+    await updated.getByRole("button", { name: "Delete", exact: true }).click();
+    const confirmation = page.getByRole("dialog", { name: "Delete this trigger?", exact: true });
     await submitDialog(page, {
-      dialog: page.getByRole("dialog"),
-      submit: page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }),
+      dialog: confirmation,
+      submit: confirmation.getByRole("button", { name: "Delete", exact: true }),
       path,
       method: "DELETE",
     });
     id = undefined;
+    await expect(updated).toBeHidden();
+    await expect(page.getByRole("main")).toBeVisible();
     await expect(row).toHaveCount(0);
   } finally {
     release?.();

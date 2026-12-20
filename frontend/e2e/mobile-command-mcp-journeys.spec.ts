@@ -246,16 +246,26 @@ test("phone MCP form freezes a refused write, retries and persists configuration
     expect(saved.label).toBe("Company workspace");
     expect(saved.url).toBe(SEEDED_ORG_MCP_URL);
     await page.reload();
-    await page.getByRole("textbox", { name: "Search integrations…", exact: true }).fill(prefix);
-    const card = page.getByRole("group", { name: prefix, exact: true });
-    await expect(card).toBeVisible();
-    await card.getByRole("button", { name: /^Manage / }).click();
-    await page
-      .getByRole("dialog")
+    const connections = page.getByRole("dialog", { name: prefix, exact: true });
+    const openConnections = async (): Promise<void> => {
+      await page.getByRole("textbox", { name: "Search integrations…", exact: true }).fill(prefix);
+      const row = page.getByRole("main").getByRole("button", { name: prefix, exact: true });
+      await expectTouchTarget(row);
+      await row.tap();
+      const details = page.getByRole("dialog", { name: `Details — ${prefix}`, exact: true });
+      await details
+        .getByRole("button", { name: `Manage 1 connection on ${prefix}`, exact: true })
+        .tap();
+      await expect(connections).toBeVisible();
+    };
+    await openConnections();
+    await connections
       .getByRole("button", { name: "More for Company workspace", exact: true })
       .click();
     await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
     await expect(editor.getByLabel("Name", { exact: true })).toHaveValue("Company workspace");
+    await expect(editor.getByLabel("Tool prefix", { exact: true })).toHaveValue(prefix);
+    await expect(editor.getByLabel("Server URL", { exact: true })).toHaveValue(SEEDED_ORG_MCP_URL);
     await editor.getByLabel("Name", { exact: true }).fill("Reviewed workspace");
     await submitDialog(page, {
       dialog: editor,
@@ -271,6 +281,11 @@ test("phone MCP form freezes a refused write, retries and persists configuration
       "updated workspace",
     );
     expect(reread.name).toBe(prefix);
+    expect(reread.url).toBe(SEEDED_ORG_MCP_URL);
+    await openConnections();
+    await expect(
+      connections.getByRole("button", { name: "More for Reviewed workspace", exact: true }),
+    ).toBeVisible();
   } finally {
     if (id) expect((await page.request.delete(`/api/mcp-connections/${id}`)).ok()).toBe(true);
   }

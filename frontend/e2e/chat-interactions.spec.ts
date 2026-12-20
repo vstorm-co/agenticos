@@ -1,6 +1,6 @@
 import type { Locator, Page, WebSocketRoute } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs } from "./helpers";
+import { AUTH_STATE, SEEDED_AGENT_NAME, readAppearanceAs, seededChatAgent } from "./helpers";
 
 test.use({ storageState: AUTH_STATE });
 
@@ -103,9 +103,7 @@ for (const theme of ["light", "dark"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await readAppearanceAs(page, theme);
       await page.goto("/chat?answerer=agenticos");
-      await expect(
-        page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-      ).toBeVisible();
+      await expect(seededChatAgent(page)).toBeVisible();
       const created = await page.request.post("/api/conversations", {
         data: { title: `Question geometry ${theme} ${width}` },
       });
@@ -118,11 +116,14 @@ for (const theme of ["light", "dark"] as const) {
         if (width === 390) {
           const actions = composer.locator(".chat-input-actions");
           const bar = page.locator("[data-phone-chat-bar]");
-          const controls = bar.getByRole("button", { name: "Chat controls", exact: true });
+          const controls = bar.getByRole("button", { name: / · Chat controls$/ });
+          const add = actions.getByRole("button", { name: "Add to message", exact: true });
           await expect(bar.getByRole("button", { name: "Open conversations" })).toHaveCount(0);
           const requiredControls = [
-            actions.getByRole("button", { name: "Add to message", exact: true }),
-            actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+            add,
+            page
+              .locator("[data-phone-chat-top]")
+              .getByRole("button", { name: "Inbox", exact: true }),
             page
               .locator("[data-phone-chat-top]")
               .getByRole("button", { name: "Toggle menu", exact: true }),
@@ -150,8 +151,13 @@ for (const theme of ["light", "dark"] as const) {
               }),
             )
             .toBe(true);
-          // Approvals stay in sight in the composer's row, never behind the menu.
-          await expect(actions.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+          // Message options share the add sheet, separately from conversation actions.
+          await add.click();
+          const options = page.getByRole("dialog", { name: "Add to message", exact: true });
+          await expect(options.getByRole("button", { name: /^Permission mode:/ })).toBeVisible();
+          await expect(options.getByRole("button", { name: "Model", exact: true })).toBeVisible();
+          await options.getByRole("button", { name: "Close", exact: true }).click();
+          await expect(options).toHaveCount(0);
           await controls.click();
           const settings = page.locator("[data-chat-settings-panel]");
           // The open conversation's less frequent actions are folded on phones.
@@ -285,9 +291,7 @@ test("tall question review scrolls clear of the composer", async ({ page }) => {
   await page.setViewportSize({ width: 696, height: 640 });
   await readAppearanceAs(page, "light");
   await page.goto("/chat?answerer=agenticos");
-  await expect(
-    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-  ).toBeVisible();
+  await expect(seededChatAgent(page)).toBeVisible();
   const created = await page.request.post("/api/conversations", {
     data: { title: "Tall question review" },
   });
@@ -481,9 +485,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(firstFinding).not.toBeInViewport();
     await track.evaluate((list) => list.scrollTo({ left: 0, behavior: "instant" }));
     await expect(firstFinding).toBeInViewport();
-    const controls = page
-      .locator("[data-phone-chat-bar]")
-      .getByRole("button", { name: "Chat controls", exact: true });
+    const controls = seededChatAgent(page);
     await expect(controls).toBeInViewport();
     const composer = page.locator(".composer-box");
     await expect
@@ -538,7 +540,7 @@ for (const columnWidth of [481, 640]) {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/chat?answerer=agenticos");
-    const agent = page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true });
+    const agent = seededChatAgent(page);
     await expect(agent).toBeVisible();
     await page.locator(".chat-layout-content").evaluate((element, width) => {
       if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
@@ -574,9 +576,7 @@ for (const columnWidth of [300, 400]) {
   }) => {
     await page.setViewportSize({ width: 854, height: 900 });
     await page.goto("/chat?answerer=agenticos");
-    await expect(
-      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-    ).toBeVisible();
+    await expect(seededChatAgent(page)).toBeVisible();
     await page.locator(".chat-layout-content").evaluate((element, width) => {
       if (!(element instanceof HTMLElement)) throw new Error("Expected the chat layout element");
       element.style.maxWidth = `${width}px`;
