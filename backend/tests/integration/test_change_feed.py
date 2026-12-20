@@ -765,6 +765,36 @@ class TestStream:
         assert other.closed is None and replacement.closed is None
         assert len(bus.pubsubs) == 3 and all(sub.closed for sub in bus.pubsubs)
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("by_org", [False, True])
+    async def test_live_feed_caps_keys_by_issuer_and_organization(
+        self, db: AsyncSession, bus: _Bus, monkeypatch: pytest.MonkeyPatch, by_org: bool
+    ) -> None:
+        monkeypatch.setattr(change_feed, "_SOCKETS_PER_PRINCIPAL", 1)
+        monkeypatch.setattr(change_feed, "_SOCKETS_PER_ORGANIZATION", 1 if by_org else 3)
+        owner = await _person(db)
+        org = await _organization(db, owner)
+        second = await _join(db, org, "member")
+        first_key = await _key(db, org, owner)
+        other_key = await _key(db, org, owner, Perm.AGENTS_VIEW)
+        await db.commit()
+        first = _Socket()
+        other = create_access_token(str(second.id)) if by_org else other_key
+        async with anyio.create_task_group() as tasks:
+            tasks.start_soon(_stream, first, org, first_key)
+            await _settled(bus.listening)
+            for credential in (other, create_access_token(str(owner.id))):
+                blocked = _Socket()
+                with anyio.fail_after(5):
+                    await _stream(blocked, org, credential)
+                assert blocked.closed == (1008, "Too many live update connections")
+            assert len(bus.pubsubs) == 1
+            await first.frame({"type": "websocket.disconnect"})
+        replacement = _Socket()
+        await replacement.frame({"type": "websocket.disconnect"})
+        await _stream(replacement, org, other)
+        assert replacement.closed is None and len(bus.pubsubs) == 2
+
     async def test_a_key_holder_is_judged_by_the_key(self, db: AsyncSession, bus: _Bus) -> None:
         owner = await _person(db)
         organization = await _organization(db, owner)

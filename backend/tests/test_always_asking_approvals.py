@@ -241,6 +241,8 @@ class TestRemembering:
         run = MagicMock(
             status=RunStatus.AWAITING_APPROVAL.value,
             paused_state={},
+            conversation_id=None,
+            was_in_room=False,
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())
@@ -269,6 +271,8 @@ class TestRemembering:
         run = MagicMock(
             status=RunStatus.AWAITING_APPROVAL.value,
             paused_state={},
+            conversation_id=None,
+            was_in_room=False,
             organization_id=ctx.organization_id,
         )
         service = AgentRunnerService(MagicMock())

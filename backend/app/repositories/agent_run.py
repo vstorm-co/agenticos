@@ -70,7 +70,7 @@ from app.db.models.system_agent_profile import DAILY_BRIEFING
 from app.db.models.user import User
 from app.db.models.voice_call import VoiceCall
 from app.repositories.background_job import ACTIVE_STATUSES
-from app.repositories.conversation import mark_run_messages_refused
+from app.repositories.conversation import mark_run_messages_refused, visible_to_run_reviewer
 
 
 async def create_run(
@@ -3090,6 +3090,7 @@ async def list_approvals(
     db: AsyncSession,
     *,
     organization_id: UUID,
+    reader_id: UUID | None = None,
     filters: ApprovalFilters | None = None,
     oldest_first: bool = True,
     skip: int = 0,
@@ -3130,7 +3131,22 @@ async def list_approvals(
         & AgentRun.initiated_by_publisher_fallback
         & AgentRun.channel_identity_id.is_not(None)
     )
-    clauses: list[ColumnElement[bool]] = [ToolApproval.organization_id == organization_id]
+    # Apply membership before counting and paging, including the CSV export.
+    # A retained run with a deleted room must stay private.
+    clauses: list[ColumnElement[bool]] = [
+        ToolApproval.organization_id == organization_id,
+        AgentRun.organization_id == organization_id,
+        or_(
+            and_(AgentRun.conversation_id.is_(None), AgentRun.was_in_room.is_(False)),
+            select(Conversation.id)
+            .where(
+                Conversation.id == AgentRun.conversation_id,
+                Conversation.organization_id == organization_id,
+                visible_to_run_reviewer(reader_id),
+            )
+            .exists(),
+        ),
+    ]
     clauses.append(
         ToolApproval.status.in_(list(narrowing.statuses))
         if narrowing.statuses

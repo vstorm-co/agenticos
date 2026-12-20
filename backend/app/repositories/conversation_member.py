@@ -3,13 +3,52 @@
 from collections.abc import Collection, Mapping
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.db.models.conversation import Conversation
 from app.db.models.conversation_member import ConversationMember
 from app.db.models.user import User
+
+
+def sources_visible(
+    column: InstrumentedAttribute[list[UUID | None] | None],
+    organization_id: UUID,
+    user_id: UUID | None,
+) -> ColumnElement[bool]:
+    """Filter before pagination or aggregation. A missing room never matches."""
+    rooms = (
+        select(func.array_agg(ConversationMember.conversation_id))
+        .where(
+            ConversationMember.organization_id == organization_id,
+            ConversationMember.user_id == user_id,
+        )
+        .scalar_subquery()
+    )
+    return or_(column.is_(None), column.contained_by(rooms).is_(True))
+
+
+async def missing_source_room(
+    db: AsyncSession,
+    *,
+    organization_id: UUID,
+    user_id: UUID | None,
+    room_ids: Collection[UUID | None],
+) -> bool:
+    """Check all prompt sources against live memberships, including uncited examples."""
+    required = set(room_ids)
+    memberships = await db.scalar(
+        select(func.count())
+        .select_from(ConversationMember)
+        .where(
+            ConversationMember.organization_id == organization_id,
+            ConversationMember.user_id == user_id,
+            ConversationMember.conversation_id.in_(required),
+        )
+    )
+    return memberships != len(required)
 
 
 async def get(

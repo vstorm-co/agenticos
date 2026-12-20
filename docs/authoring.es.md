@@ -1,5 +1,5 @@
 ---
-source_sha: "687510422f79"
+source_sha: "bcc33d74477a"
 title: "Asistente de autoría"
 description: "El asistente de autoría lee lo que la gente valoró negativamente y cómo acabaron los runs, y sugiere cambios a las instrucciones, las herramientas, la configuración, los skills y los archivos de contexto de un agent. Una persona decide cada uno."
 ---
@@ -31,6 +31,8 @@ En Agent Builder, **Build** contiene la configuración y **Test** abre el panel 
 **Improve** abre una sesión de mejora. El modelo y las posibles orientaciones del dataset pertenecen a **Settings** del dataset elegido; las orientaciones se añaden bajo las reglas de la plataforma para el ayudante y nunca las sustituyen; los ayudantes tienen valores definidos en código y no tienen página editable en el catálogo. El diálogo para mejorar un archivo de contexto elige un modelo directamente. Se conservan controles de budget y registros en Activity.
 
 ## Qué lee { #what-it-reads }
+
+El asistente puede usar varias [salas](console.md#rooms) en una misma solicitud. Para leer un informe guardado o decidir sobre una sugerencia, debes seguir siendo miembro de todas las salas que usó, incluso las que no cita. Esto también se aplica a las habilidades y los archivos de contexto. Al salir de una sala, pierdes el acceso a esos resultados.
 
 Lo que lee el asistente se reúne para él, de los runs del
 agent de los últimos 30 días:

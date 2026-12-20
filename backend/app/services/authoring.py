@@ -136,6 +136,7 @@ from app.services.dataset import redact_credentials, redact_json
 from app.services.eval_run import Admission, EvalRunService, spec_hash
 from app.services.eval_suite import EvalSuiteService
 from app.services.model_profile import ModelProfileService
+from app.services.room import hidden_room_sources
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
 from app.services.skills import SkillService, improver_skill_chars
 from app.services.spend import month_start, organization_monthly_spend
@@ -807,7 +808,7 @@ class AuthoringService:
     async def waiting(self, ctx: AuthContext) -> AuthoringWaiting:
         """The suggestions waiting on agents the caller may edit, for the dashboard."""
         rows = await authoring_repo.agents_with_pending(
-            self.db, organization_id=ctx.organization_id
+            self.db, organization_id=ctx.organization_id, reader_id=ctx.user_id
         )
         editable = await accessible_ids(
             self.db, ctx, [agent for agent, _ in rows], Perm.AGENTS_EDIT, resource_type=AGENT
@@ -818,20 +819,20 @@ class AuthoringService:
             skill_files = await self._editable_files(
                 ctx,
                 await authoring_repo.skills_with_pending(
-                    self.db, organization_id=ctx.organization_id
+                    self.db, organization_id=ctx.organization_id, reader_id=ctx.user_id
                 ),
                 SKILL,
             )
         if PrincipalService.holds(ctx, Perm.SKILLS_CREATE):
             new_skills = await authoring_repo.count_pending_new_skills(
-                self.db, organization_id=ctx.organization_id
+                self.db, organization_id=ctx.organization_id, reader_id=ctx.user_id
             )
         context_files: list[FileWaiting] = []
         if PrincipalService.holds(ctx, Perm.CONTEXT_EDIT):
             context_files = await self._editable_files(
                 ctx,
                 await context_proposal_repo.files_with_pending(
-                    self.db, organization_id=ctx.organization_id
+                    self.db, organization_id=ctx.organization_id, reader_id=ctx.user_id
                 ),
                 CONTEXT,
             )
@@ -882,7 +883,11 @@ class AuthoringService:
         requests = [
             await self.settled(request)
             for request in await authoring_repo.list_requests(
-                self.db, organization_id=ctx.organization_id, skill_id=skill.id, sessions=False
+                self.db,
+                organization_id=ctx.organization_id,
+                reader_id=ctx.user_id,
+                skill_id=skill.id,
+                sessions=False,
             )
         ]
         cited = {
@@ -911,7 +916,10 @@ class AuthoringService:
         return [
             AuthoringRequestRead.model_validate(await self.settled(request))
             for request in await authoring_repo.list_requests(
-                self.db, organization_id=ctx.organization_id, context_id=file.id
+                self.db,
+                organization_id=ctx.organization_id,
+                reader_id=ctx.user_id,
+                context_id=file.id,
             )
         ]
 
@@ -933,7 +941,10 @@ class AuthoringService:
             for request in [
                 await self.settled(request)
                 for request in await authoring_repo.list_requests(
-                    self.db, organization_id=ctx.organization_id, agent_id=agent.id
+                    self.db,
+                    organization_id=ctx.organization_id,
+                    reader_id=ctx.user_id,
+                    agent_id=agent.id,
                 )
             ]
             if _in_cycle(request, since)
@@ -944,7 +955,8 @@ class AuthoringService:
             self.db, organization_id=ctx.organization_id, agent_id=agent.id
         )
         if batch is not None and (
-            batch.status == BatchStatus.PUBLISHED.value
+            await hidden_room_sources(self.db, ctx, batch.source_room_ids)
+            or batch.status == BatchStatus.PUBLISHED.value
             or (
                 batch.status != BatchStatus.OPEN.value
                 and since is not None
@@ -1082,6 +1094,7 @@ class AuthoringService:
     ) -> list[HunkRead]:
         """Some of one batch's changes as the Builder reads them, open or long closed."""
         self._require_runs_view(ctx)
+        await self._readable_batch(ctx, agent, batch_id)
         hunks = [
             hunk
             for hunk in await authoring_repo.list_hunks(
@@ -1217,14 +1230,24 @@ class AuthoringService:
             raise NotFoundError(message="Agent not found", details={"agent_id": agent.id})
         return locked
 
+    async def _readable_batch(
+        self, ctx: AuthContext, agent: Agent, batch_id: UUID, *, lock: bool = False
+    ) -> SpecProposalBatch:
+        batch = await authoring_repo.get_batch(
+            self.db, batch_id, organization_id=ctx.organization_id, lock=lock
+        )
+        if (
+            batch is None
+            or batch.agent_id != agent.id
+            or await hidden_room_sources(self.db, ctx, batch.source_room_ids)
+        ):
+            raise NotFoundError(message="Suggestion not found", details={"batch_id": batch_id})
+        return batch
+
     async def _open_batch_of(
         self, ctx: AuthContext, agent: Agent, batch_id: UUID
     ) -> SpecProposalBatch:
-        batch = await authoring_repo.get_batch(
-            self.db, batch_id, organization_id=ctx.organization_id, lock=True
-        )
-        if batch is None or batch.agent_id != agent.id:
-            raise NotFoundError(message="Suggestion not found", details={"batch_id": batch_id})
+        batch = await self._readable_batch(ctx, agent, batch_id, lock=True)
         if batch.status != BatchStatus.OPEN.value:
             raise ConcurrentChangeError(
                 message=(
@@ -1458,7 +1481,11 @@ class AuthoringService:
         request = await authoring_repo.get_request(
             self.db, request_id, organization_id=ctx.organization_id
         )
-        if request is None or request.agent_id != agent.id:
+        if (
+            request is None
+            or request.agent_id != agent.id
+            or await hidden_room_sources(self.db, ctx, request.source_room_ids)
+        ):
             raise NotFoundError(
                 message="Suggestions request not found", details={"request_id": request_id}
             )
@@ -1634,7 +1661,7 @@ class AuthoringService:
         batch = await authoring_repo.get_open_batch(
             self.db, organization_id=ctx.organization_id, agent_id=agent.id, lock=True
         )
-        if batch is not None:
+        if batch is not None and not await hidden_room_sources(self.db, ctx, batch.source_room_ids):
             for hunk in await authoring_repo.list_hunks(
                 self.db, organization_id=ctx.organization_id, batch_id=batch.id
             ):
@@ -1670,7 +1697,7 @@ class AuthoringService:
         )
         hunks = (
             []
-            if batch is None
+            if batch is None or await hidden_room_sources(self.db, ctx, batch.source_room_ids)
             else await authoring_repo.list_hunks(
                 self.db, organization_id=ctx.organization_id, batch_id=batch.id
             )
@@ -1850,6 +1877,7 @@ class AuthoringService:
             proposal is None
             or proposal.skill_id != skill.id
             or proposal.status != ProposalStatus.PENDING.value
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
         ):
             raise NotFoundError(
                 message="No change to this skill is waiting", details={"skill_id": skill.id}
@@ -1978,6 +2006,7 @@ class AuthoringService:
             proposal is None
             or proposal.context_id != file.id
             or proposal.status != ProposalStatus.PENDING.value
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
         ):
             raise NotFoundError(
                 message="No change to this context file is waiting",

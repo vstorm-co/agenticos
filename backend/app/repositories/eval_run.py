@@ -19,7 +19,6 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import HunkStatus, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.case_score import CaseScore
-from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import (
     ArmRole,
@@ -31,6 +30,7 @@ from app.db.models.eval_run import (
     EvalRunCaseJudgeRun,
     EvalRunStatus,
 )
+from app.repositories.conversation_member import missing_source_room
 from app.repositories.dataset import room_sources_visible
 
 _LIVE = (EvalRunStatus.QUEUED.value, EvalRunStatus.RUNNING.value)
@@ -440,17 +440,9 @@ async def hidden_room_source(
     matches a membership. Keep the case links for runs recorded without ids.
     """
     if source_room_ids:
-        required = set(source_room_ids)
-        memberships = await db.scalar(
-            select(func.count())
-            .select_from(ConversationMember)
-            .where(
-                ConversationMember.organization_id == organization_id,
-                ConversationMember.user_id == user_id,
-                ConversationMember.conversation_id.in_(required),
-            )
+        return await missing_source_room(
+            db, organization_id=organization_id, user_id=user_id, room_ids=source_room_ids
         )
-        return memberships != len(required)
     sources = (
         select(EvalRunCase.case_revision_id)
         .where(

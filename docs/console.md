@@ -1299,6 +1299,12 @@ Naming an agent with `@` asks it a question. Choose an agent you can run with an
 
 When an agent asked in a room waits for an [approval](governance.md#approvals), the call it wants to make shows under its message for everybody in the room. Only the person who asked the agent can approve a platform tool call. Other MCP calls require someone with permission to decide approvals. Everybody else sees the call and whom it waits for, with no buttons. Once somebody answers, everybody in the room sees at once that it was approved or rejected, and by whom, and the agent goes on answering where it was asked, in the room or in its thread.
 
+Only current members can see or decide on a room call, including through the approvals queue and its CSV export. An approver outside the room cannot act on the call.
+
+In the mobile app you can write to people without agreeing to AI processing. The app asks for consent when you name an agent or reply in an agent’s thread. Your draft stays in the message box while you decide.
+
+The live update feed allows eight connections per person across all tabs and API keys, and 256 per organization. Close an unused tab before reconnecting if you reach the limit.
+
 On a phone, the top bar shows the room name. Open its menu to add an agent, see the members or, as the owner, change the settings. A reply to an older message shows a link to the thread. Open it to load the earlier messages.
 
 **Reply** on a message in a room opens its thread beside the room, where you can keep writing in the room while the thread is open. The message shows how many replies are under it, who wrote them and when the last one came. A reply to a reply stays in the same thread. In the thread under an agent's answer, every reply asks that agent again, with no need to name it. In a thread a person started, people write to each other and name an agent with `@` to ask it. An agent answering in a thread reads that thread and the room up to the message that started it, never another thread.

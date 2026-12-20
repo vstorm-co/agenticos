@@ -53,6 +53,7 @@ const shell = vi.hoisted(() => ({
   phone: false,
   local: vi.fn(),
   consented: true,
+  consentFailed: false,
 }));
 vi.mock("@/hooks/use-shell", () => ({
   useShell: () =>
@@ -65,7 +66,9 @@ vi.mock("@/hooks/use-shell", () => ({
 vi.mock("@/hooks/use-moderation", async (original) => ({
   ...(await original<typeof import("@/hooks/use-moderation")>()),
   useAiProcessing: () => ({
-    data: { consented_at: shell.consented ? "2026-11-01T00:00:00Z" : null, providers: [] },
+    data: shell.consentFailed
+      ? undefined
+      : { consented_at: shell.consented ? "2026-11-01T00:00:00Z" : null, providers: [] },
   }),
 }));
 vi.mock("@/lib/desktop/commands", async (original) => ({
@@ -3019,6 +3022,34 @@ describe("the chat container - a conversation shared with the reader", () => {
     await waitFor(() => expect(screen.queryByRole("complementary", { name: "Thread" })).toBeNull());
   });
 
+  it.each([false, true])(
+    "sends a human room post on a phone before AI consent (lookup failed: %s)",
+    async (failed) => {
+      shell.phone = true;
+      shell.consented = false;
+      shell.consentFailed = failed;
+      const user = userEvent.setup();
+      openShared({ user_id: null, kind: "room", is_archived: false });
+      try {
+        mount();
+        const box = await screen.findByRole("textbox", undefined, SETTLE);
+        await user.type(box, "Team lunch?{Enter}");
+        await waitFor(() =>
+          expect(socket.send).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "room_message", message: "Team lunch?" }),
+          ),
+        );
+        expect(
+          screen.queryByRole("button", { name: "Agree and continue" }),
+        ).not.toBeInTheDocument();
+      } finally {
+        shell.phone = false;
+        shell.consented = true;
+        shell.consentFailed = false;
+      }
+    },
+  );
+
   it("keeps a thread's question to its agent behind consent to AI processing on a phone", async () => {
     // On a phone nothing reaches a provider before its reader agrees; a reply under
     // an agent's message asks that agent, so it is held like the main composer.
@@ -3050,7 +3081,10 @@ describe("the chat container - a conversation shared with the reader", () => {
 
       await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
       const thread = await screen.findByRole("complementary", { name: "Thread" });
-      await user.type(within(thread).getByRole("textbox"), "And Monday?{Enter}");
+      const box = within(thread).getByRole("textbox");
+      await user.type(box, "And Monday?{Enter}");
+      expect(box).toHaveTextContent("And Monday?");
+      expect(within(thread).getByRole("button", { name: "Agree and continue" })).toBeVisible();
 
       await waitFor(() =>
         expect(toast.error).toHaveBeenCalledWith("Agree to AI processing below before sending."),
@@ -3064,8 +3098,7 @@ describe("the chat container - a conversation shared with the reader", () => {
     }
   });
 
-  it.each([null, "a-1"])("opens Add an agent even with global selection %s", async (selection) => {
-    const user = userEvent.setup();
+  function openRoomWithAgent(selection: string | null) {
     openShared({ user_id: null, kind: "room", is_archived: false });
     const read = get.getMockImplementation()!;
     get.mockImplementation((url: string) =>
@@ -3083,7 +3116,11 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     useAgentSelectionStore.setState({ selectedAgentId: selection });
     mount();
+  }
 
+  it.each([null, "a-1"])("opens Add an agent even with global selection %s", async (selection) => {
+    const user = userEvent.setup();
+    openRoomWithAgent(selection);
     expect(await screen.findByRole("heading", { name: "Launch" }, SETTLE)).toBeVisible();
     const editor = await screen.findByRole("textbox", { name: "Message #Launch" }, SETTLE);
     await waitFor(() => expect(editor).not.toHaveAttribute("aria-disabled", "true"), SETTLE);
@@ -3091,6 +3128,27 @@ describe("the chat container - a conversation shared with the reader", () => {
 
     expect(await screen.findByRole("option", { name: /AgenticOS/ })).toBeVisible();
     expect(editor).toHaveTextContent("@");
+  });
+
+  it("keeps a phone draft when an explicit room mention needs consent", async () => {
+    shell.phone = true;
+    shell.consented = false;
+    try {
+      openRoomWithAgent(null);
+      const box = await screen.findByRole("textbox", { name: "Message #Launch" }, SETTLE);
+      await userEvent.type(box, "Ask @age");
+      fireEvent.mouseDown(await screen.findByRole("option", { name: /AgenticOS/ }));
+      await userEvent.type(box, "about lunch");
+      fireEvent.submit(box.closest("form")!);
+      expect(messageOf(box)).toBe("Ask @AgenticOS about lunch");
+      expect(screen.getByRole("button", { name: "Agree and continue" })).toBeVisible();
+      expect(socket.send).not.toHaveBeenCalledWith(
+        expect.objectContaining({ message: "Ask @AgenticOS about lunch" }),
+      );
+    } finally {
+      shell.phone = false;
+      shell.consented = true;
+    }
   });
 
   it("asks for the first message in an empty room, not for a question to an agent", async () => {

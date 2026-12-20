@@ -51,7 +51,14 @@ def upgrade() -> None:
     op.add_column(
         "dataset_cases", sa.Column("generated_room_ids", postgresql.ARRAY(sa.Uuid()), nullable=True)
     )
-    for table in ("agent_runs", "case_proposals"):
+    for table in (
+        "agent_runs",
+        "case_proposals",
+        "authoring_requests",
+        "spec_proposal_batches",
+        "skill_proposals",
+        "context_proposals",
+    ):
         op.add_column(
             table,
             sa.Column("source_room_ids", postgresql.ARRAY(sa.Uuid()), nullable=True),
@@ -129,6 +136,10 @@ def downgrade() -> None:
     op.drop_column("agent_runs", "room_prompt_id")
     op.drop_column("dataset_cases", "from_room")
     op.drop_column("dataset_cases", "generated_room_ids")
+    op.drop_column("context_proposals", "source_room_ids")
+    op.drop_column("skill_proposals", "source_room_ids")
+    op.drop_column("spec_proposal_batches", "source_room_ids")
+    op.drop_column("authoring_requests", "source_room_ids")
     op.drop_column("case_proposals", "source_room_ids")
     op.drop_column("agent_runs", "source_room_ids")
     op.drop_column("agent_runs", "was_in_room")

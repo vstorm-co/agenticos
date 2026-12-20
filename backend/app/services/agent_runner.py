@@ -426,7 +426,12 @@ from app.services.approval_policy import (
     may_decide,
     runs_as_its_person,
 )
-from app.services.approvals import ApprovalService, run_redacts_question_secrets, withhold
+from app.services.approvals import (
+    ApprovalService,
+    room_input_hidden,
+    run_redacts_question_secrets,
+    withhold,
+)
 from app.services.attachment_reading import turn_files
 from app.services.attachments import (
     UPLOAD_DIR,
@@ -9792,7 +9797,9 @@ class AgentRunnerService:
                 message="Reading what a run waits on needs approvals:decide",
                 details={"permission": Perm.APPROVALS_DECIDE.value},
             )
-        if run.status != RunStatus.AWAITING_APPROVAL.value:
+        if run.status != RunStatus.AWAITING_APPROVAL.value or await self._hidden_room_input(
+            ctx, run
+        ):
             return []
         approvals = await agent_run_repo.list_approvals_for_run(
             self.db, run_id=run.id, organization_id=ctx.organization_id
@@ -11896,14 +11903,7 @@ class AgentRunnerService:
             source_room_ids=run.source_room_ids,
         ):
             return True
-        if run.conversation_id is None:
-            return run.was_in_room is True
-        return not await conversation_repo.may_review_transcript(
-            self.db,
-            run.conversation_id,
-            organization_id=ctx.organization_id,
-            reader_id=ctx.user_id,
-        )
+        return await room_input_hidden(self.db, ctx, run)
 
     async def _case_text(self, ctx: AuthContext, run: AgentRun) -> dict[str, Any]:
         """The parts of this run's record sent from datasets, emptied, for a reader who may

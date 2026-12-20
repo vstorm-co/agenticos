@@ -621,7 +621,8 @@ async def get_parked_calls(run_id: UUID, service: AgentRunnerSvc, ctx: Auth) -> 
     exists only for whoever was watching: reloading the conversation lost the
     panel, and the only way to finish the run was the approvals queue on another
     page (#601). Empty for a run that is not parked - including one whose calls
-    were all decided and which is now waiting to be resumed.
+    were all decided and which is now waiting to be resumed. A room run
+    also returns an empty list to anyone outside that room, including approvers.
 
     Needs `approvals:decide`, like the resume and the queue, because the rows are
     offered here to be decided - or to be the run's own person, signed in as

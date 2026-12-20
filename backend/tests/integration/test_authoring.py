@@ -48,6 +48,7 @@ from app.db.models.audit_log import AppAdminAuditLog
 from app.db.models.authoring import AuthoringRequest, SpecProposalBatch, SpecProposalHunk
 from app.db.models.case_score import CaseScore
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase
 from app.db.models.eval_suite import EvalSuite, EvalSuiteResult
@@ -83,6 +84,7 @@ from app.services.eval_run_worker import EvalRunWorker
 from app.services.eval_suite import EvalSuiteService
 from app.services.model_profile import ModelProfileService
 from app.services.scoring import ScoringService
+from app.services.skill_proposal import SkillProposalService
 from app.services.system_agent_runner import SystemAgentRunner
 from tests.integration._keys import provider_key
 
@@ -397,29 +399,71 @@ async def _setup(db: AsyncSession, **owner: Any) -> tuple[AuthContext, Agent, Ag
     return ctx, agent, run
 
 
-async def test_chat_evidence_requires_room_membership_and_pins_its_source(db: AsyncSession) -> None:
-    from app.db.models.conversation_member import ConversationMember
-    from app.services.authoring_evidence import EvidenceService
-
-    owner, agent, run = await _setup(db)
+async def _room_source(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> ConversationMember:
     conversation = await db.get(Conversation, run.conversation_id)
     assert conversation is not None
     conversation.kind, conversation.visibility, conversation.title = "room", "private", "Team"
     conversation.user_id = None
     run.was_in_room = True
-    await db.flush()
-    evidence = EvidenceService(db)
-    assert not (await evidence.for_agent(owner, agent.id, window_days=30)).runs
-    db.add(
-        ConversationMember(
-            organization_id=owner.organization_id,
-            user_id=owner.user_id,
-            conversation_id=conversation.id,
-        )
+    member = ConversationMember(
+        organization_id=ctx.organization_id, user_id=ctx.user_id, conversation_id=conversation.id
     )
+    db.add(member)
     await db.flush()
+    return member
+
+
+async def test_chat_evidence_requires_room_membership_and_pins_its_source(db: AsyncSession) -> None:
+    from app.services.authoring_evidence import EvidenceService
+
+    owner, agent, run = await _setup(db)
+    membership = await _room_source(db, owner, run)
+    evidence = EvidenceService(db)
     pack = await evidence.for_agent(owner, agent.id, window_days=30)
-    assert len(pack.runs) == 1 and pack.runs[0].source_room_ids == (conversation.id,)
+    assert len(pack.runs) == 1 and pack.runs[0].source_room_ids == (run.conversation_id,)
+    await db.delete(membership)
+    await db.flush()
+    assert not (await evidence.for_agent(owner, agent.id, window_days=30)).runs
+
+
+@pytest.mark.security
+async def test_suggestions_require_every_room_even_when_only_one_was_quoted(
+    db: AsyncSession,
+) -> None:
+    owner, agent, first = await _setup(db)
+    second = await _rated(db, owner, agent)
+    await _room_source(db, owner, first)
+    lost = await _room_source(db, owner, second)
+    request = await _improve(db, owner, agent, Improver(db))
+    assert request.status == "completed", request.error
+    assert set(request.source_room_ids or []) == {first.conversation_id, second.conversation_id}
+    service = AuthoringService(db)
+    visible = await service.for_agent(owner, agent.id)
+    assert visible.latest is not None and visible.batch is not None
+    batch = visible.batch
+    [quote] = batch.hunks[0].evidence
+    assert quote.quote == COMMENT
+    assert (await service.waiting(owner)).agents
+    assert await service.changes_of(owner, agent, batch.id, None)
+
+    admin = await _member(db, owner, OrgRoleName.ADMIN)
+    await db.delete(lost)
+    await db.flush()
+    for reader in (admin, owner):
+        hidden = await service.for_agent(reader, agent.id)
+        assert hidden.latest is None and hidden.batch is None
+        assert not (await service.waiting(reader)).agents
+        with pytest.raises(NotFoundError):
+            await service.changes_of(reader, agent, batch.id, None)
+        with pytest.raises(NotFoundError):
+            await service.decide(reader, agent.id, batch.hunks[0].id, HunkDecision(action="accept"))
+        assert (await service.dismiss_all(reader, agent.id)).batch is None
+        with pytest.raises(BadRequestError, match="No suggestion"):
+            await service.estimate_check(reader, agent.id, ProposalCheck(dataset_id=uuid.uuid4()))
+
+    await _room_source(db, owner, second)
+    recovered = await service.for_agent(owner, agent.id)
+    assert recovered.batch is not None and recovered.batch.hunks[0].status == "pending"
 
 
 class TestImprove:
@@ -1290,6 +1334,7 @@ class TestCheck:
 class TestSkills:
     async def test_a_skill_gets_one_evidence_backed_proposal_per_improver(self, db):
         ctx, agent, run = await _setup(db)
+        membership = await _room_source(db, ctx, run)
         skill = Skill(
             organization_id=ctx.organization_id,
             owner_user_id=ctx.user_id,
@@ -1332,6 +1377,17 @@ class TestSkills:
         assert len(listed) == 2 and listed[0].status == "completed"
         with pytest.raises(BadRequestError, match="no draft to verify"):
             await service.estimate_skill(ctx, skill.id, AuthoringStart(kind="verify"))
+
+        review = SkillProposalService(db)
+        assert (await review.read(ctx, proposal.id)).id == proposal.id
+        assert len(await review.list_read(ctx)) == 1
+        await db.delete(membership)
+        await db.flush()
+        assert await service.for_skill(ctx, skill.id) == []
+        assert (await service.waiting(ctx)).skills == 0
+        assert await review.list_read(ctx) == []
+        with pytest.raises(NotFoundError):
+            await review.read(ctx, proposal.id)
 
     @pytest.mark.security
     async def test_a_skill_body_with_characters_nobody_can_see_is_never_recorded_or_applied(

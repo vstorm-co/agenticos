@@ -51,6 +51,7 @@ import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
 import { MentionPalette } from "./mention-palette";
+import { AiConsentGate } from "./ai-consent-gate";
 import { useMentionables } from "@/hooks/use-mentionables";
 import {
   MAX_MENTIONS,
@@ -164,6 +165,8 @@ interface ChatInputProps {
   mentionRequest?: number;
   /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
   mentionButton?: boolean;
+  /** A phone can post to people before it may send a question to an agent. */
+  roomConsentRequired?: (mentions: Mentionable[]) => boolean;
   /** A draft can be written while the picker has no runnable recipient. */
   missingRecipient?: boolean;
   undoScope?: string;
@@ -332,6 +335,7 @@ export function ChatInput({
   focusRequest = 0,
   mentionRequest = 0,
   mentionButton = false,
+  roomConsentRequired,
   missingRecipient = false,
   undoScope,
   onSend,
@@ -380,6 +384,7 @@ export function ChatInput({
   const minimal = useMinimalComposer();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat.input");
+  const consent = useTranslations("chat.aiConsent");
   // The message this turn will answer, chosen with Reply on it.
   const replyTo = useChatStore((state) => state.replyTo);
   const setReplyTo = useChatStore((state) => state.setReplyTo);
@@ -663,6 +668,7 @@ export function ChatInput({
     if (text.trim()) onTyping?.();
   };
 
+  const needsConsent = roomConsentRequired?.(mentions);
   const needsRecipient = missingRecipient && !mentions.some((item) => item.kind === "participant");
   const full = mentions.length >= MAX_MENTIONS;
   const pickMention = (item: Mentionable) => {
@@ -752,6 +758,10 @@ export function ChatInput({
       minimal && isListening ? message.replaceAll("\u200B", "").trim() : message.trim();
     if (!trimmed && attachedFiles.length === 0) return;
     if (needsRecipient || disabled || isUploading || isReading) return;
+    if (needsConsent) {
+      toast.error(consent("required"));
+      return;
+    }
 
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
@@ -1278,6 +1288,7 @@ export function ChatInput({
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
       </span>
+      {needsConsent && <AiConsentGate>{null}</AiConsentGate>}
       {failedPicker && (
         <div
           role="alert"

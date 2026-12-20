@@ -3,13 +3,12 @@
 Everybody in the room reads the agent's answer, so everybody reads what it is
 waiting on and who may answer it. Who may answer is today's rule and no wider:
 a platform call that always asks is approved by the person who asked the agent
-alone, and any other call by somebody holding `approvals:decide`. Somebody
-outside the room learns nothing from it they could not learn before.
+alone, and any other call by an approver who is still in the room.
 """
 
 import uuid
 from collections.abc import Coroutine
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -17,7 +16,7 @@ import pytest
 from pydantic_ai.messages import ModelMessagesTypeAdapter, ModelRequest, ModelResponse, ToolCallPart
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import AuthorizationError
+from app.core.exceptions import AuthorizationError, NotFoundError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent
 from app.db.models.agent_run import AgentRun, ApprovalStatus, RunStatus, RunSurface, ToolApproval
@@ -25,12 +24,14 @@ from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
 from app.repositories import conversation_repo
+from app.repositories.agent_run import ApprovalFilters
 from app.schemas.conversation import HistoryProvenance
 from app.schemas.room import RoomCreate
 from app.services import approvals as approvals_module
 from app.services.agent_runner import AgentRunnerService, PausedRunState
 from app.services.approvals import ApprovalService
 from app.services.room import RoomService
+from app.services.run_export import RunExportService
 from app.services.transcript import TranscriptService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -224,6 +225,33 @@ class TestReadingWhatARoomRunWaitsOn:
         assert asked.may_decide is False
         [decided] = await service.parked_calls(linus, run, for_decision=True)
         assert (decided.may_decide, decided.may_approve) == (True, True)
+
+    async def test_approvers_lose_room_arguments_everywhere_when_they_leave(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        operator = await org.person(db, "Operator", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada", "Operator")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        approvals = ApprovalService(db)
+        filters = ApprovalFilters(
+            created_from=_NOW - timedelta(hours=1), created_to=_NOW + timedelta(hours=1)
+        )
+        [row], total = await approvals.list_approvals(operator, filters=filters)
+        assert total == 1 and row.tool_args == {"title": "Friday's release"}
+        exporter = RunExportService(db)
+        before = await exporter.export_approvals(operator, filters=filters, oldest_first=True)
+        assert before.row_count == 1 and "Friday's release" in before.content
+        await RoomService(db).leave(operator, room_id)
+        assert await approvals.list_approvals(operator, filters=filters) == ([], 0)
+        after = await exporter.export_approvals(operator, filters=filters, oldest_first=True)
+        assert after.row_count == 0 and "Friday's release" not in after.content
+        assert await AgentRunnerService(db).parked_calls(operator, run, for_decision=True) == []
+        with pytest.raises(NotFoundError):
+            await approvals.decide(operator, row.id, approved=True)
 
     async def test_nobody_outside_the_room_reads_it_without_approvals_decide(
         self, db: AsyncSession

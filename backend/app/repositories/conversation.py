@@ -2773,7 +2773,7 @@ async def get_messages_by_run(
     return list(reversed(rows)) if newest else rows
 
 
-def _visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
+def visible_to_run_reviewer(reader_id: UUID | None) -> ColumnElement[bool]:
     """Run reviewers need current membership for room turns, including their own."""
     ordinary = Conversation.kind != "room"
     return ordinary if reader_id is None else or_(ordinary, is_member(reader_id))
@@ -2789,7 +2789,7 @@ async def may_review_transcript(
                 exists().where(
                     Conversation.id == conversation_id,
                     Conversation.organization_id == organization_id,
-                    _visible_to_run_reviewer(reader_id),
+                    visible_to_run_reviewer(reader_id),
                 )
             )
         )
@@ -2814,7 +2814,7 @@ async def first_user_turns(
             Message.run_id.in_(run_ids),
             Message.role == "user",
             Conversation.organization_id == organization_id,
-            _visible_to_run_reviewer(reader_id),
+            visible_to_run_reviewer(reader_id),
         )
         .distinct(Message.run_id)
         .order_by(Message.run_id, Message.ordinal)

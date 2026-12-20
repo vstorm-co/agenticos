@@ -163,6 +163,7 @@ from app.services.improvement_data import CaseIdentity, measurable, measurement
 from app.services.improvement_states import NOISY_SPREAD_QUESTIONS, NOISY_UNSTABLE_SHARE
 from app.services.model_profile import ModelProfileService
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.scorers import JUDGE_PROMPT_VERSION
 from app.services.scoring import readable_bases, ungraded, with_readable_knowledge
 from app.services.spend import month_start, organization_monthly_spend
@@ -2174,7 +2175,7 @@ class EvalRunService:
         """The draft with every suggestion still waiting on it made - what a check measures."""
         org = ctx.organization_id
         batch = await authoring_repo.get_open_batch(self.db, organization_id=org, agent_id=agent.id)
-        if batch is None:
+        if batch is None or await hidden_room_sources(self.db, ctx, batch.source_room_ids):
             return draft
         hunks = await authoring_repo.list_hunks(self.db, organization_id=org, batch_id=batch.id)
         return authoring_hunks.projection(draft, hunks)[0]

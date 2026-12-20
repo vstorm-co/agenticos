@@ -494,6 +494,22 @@ def table_viewers_event(organization_id: UUID, table_id: UUID, user_id: UUID) ->
 
 
 _SOCKETS_PER_PRINCIPAL = 8
+_SOCKETS_PER_ORGANIZATION = 256
+# One broadcast wakes every tab. Leave pool capacity for ordinary requests
+# when their access is checked concurrently on this worker.
+_FEED_READERS = anyio.CapacityLimiter(max(1, settings.DB_POOL_SIZE // 2))
+
+
+@contextlib.asynccontextmanager
+async def _feed_reader() -> AsyncGenerator[AsyncSession]:
+    # Waiting for a slot is cancellable. Once a session starts, shield its
+    # closing query from disconnects so a cancelled connection cannot leak.
+    async with _FEED_READERS:
+        with anyio.CancelScope(shield=True):
+            async with get_db_context() as db:
+                yield db
+
+
 # Every tab can renew its 20-second heartbeat together. A move can announce
 # both a departure and an arrival, so charge all tabs to the same budget.
 _VIEWING_LIMIT = rate_limit.Limit(attempts=_SOCKETS_PER_PRINCIPAL, window_seconds=10)
@@ -538,23 +554,20 @@ class _TableWatch:
             return
         from app.services.virtual_tables import VirtualTableService
 
-        # Shielded for the reason `stream_changes` gives: a disconnect mid-query
-        # must not hand a cancelled connection back to the pool.
-        with anyio.CancelScope(shield=True):
-            async with get_db_context() as db:
-                ctx = await _subscriber(db, self.auth_token, self.organization_id)
-                if ctx is None:
-                    return
-                try:
-                    news = await VirtualTableService(db).view_table(
-                        ctx,
-                        frame.table_id,
-                        self.socket,
-                        record_id=frame.record_id,
-                        column_id=frame.column_id,
-                    )
-                except NotFoundError, AuthorizationError:
-                    return
+        async with _feed_reader() as db:
+            ctx = await _subscriber(db, self.auth_token, self.organization_id)
+            if ctx is None:
+                return
+            try:
+                news = await VirtualTableService(db).view_table(
+                    ctx,
+                    frame.table_id,
+                    self.socket,
+                    record_id=frame.record_id,
+                    column_id=frame.column_id,
+                )
+            except NotFoundError, AuthorizationError:
+                return
         self.table_id = frame.table_id
         if news:
             await _publish_live(
@@ -853,14 +866,20 @@ async def _subscriber(
     )
 
 
-async def _reserve_socket(stack: contextlib.AsyncExitStack, principal_id: UUID) -> bool:
+async def _reserve_socket(
+    stack: contextlib.AsyncExitStack, surface: str, owner: UUID, slots: int
+) -> bool:
     """Reserve one renewable slot across workers, falling back locally with Redis down."""
-    for slot in range(_SOCKETS_PER_PRINCIPAL):
+    # Spread concurrent opens over the organization budget instead of
+    # probing every occupied slot first on each new connection.
+    start = uuid.uuid4().int % slots
+    for offset in range(slots):
+        slot = (start + offset) % slots
         try:
             await stack.enter_async_context(
                 rate_limit.one_in_flight(
-                    "change_feed",
-                    f"{principal_id}:{slot}",
+                    surface,
+                    f"{owner}:{slot}",
                     ttl_seconds=90,
                     renew=True,
                     message="Too many live update connections",
@@ -921,13 +940,18 @@ async def stream_changes(
     if _redis is None:
         await websocket.close(code=1011, reason="Live updates are unavailable")
         return
-    async with get_db_context() as db:
+    async with _feed_reader() as db:
         ctx = await _subscriber(db, auth_token, organization_id)
     if ctx is None:
         await websocket.close(code=_REVOKED_CLOSE_CODE, reason="Access revoked")
         return
     async with contextlib.AsyncExitStack() as stack:
-        if not await _reserve_socket(stack, ctx.api_key_id or ctx.subject_id):
+        # A session and every key its user issued share one allowance.
+        if not await _reserve_socket(
+            stack, "change_feed", ctx.subject_id, _SOCKETS_PER_PRINCIPAL
+        ) or not await _reserve_socket(
+            stack, "change_feed_org", ctx.organization_id, _SOCKETS_PER_ORGANIZATION
+        ):
             await websocket.close(code=1008, reason="Too many live update connections")
             return
         # A key consuming the feed does not put its owner at their desk.
@@ -976,19 +1000,13 @@ async def _stream(
         async for event in events:
             if event.resource in ("conversation", "room") and not conversation_events:
                 continue
-            # Shielded from the disconnect (#2241): cancelled mid-query, asyncpg's
-            # connection was cancelled while it closed too, and the pool handed
-            # the dead connection to the next request on this worker, a 500. The
-            # session finishes and goes back whole; the socket is written only
-            # outside the shield, and only while the client is still there.
-            with anyio.CancelScope(shield=True):
-                async with get_db_context() as db:
-                    ctx = await _subscriber(db, auth_token, organization_id)
-                    heard = (
-                        as_heard(ctx, event).model_dump_json()
-                        if ctx is not None and await visible(db, ctx, event)
-                        else None
-                    )
+            async with _feed_reader() as db:
+                ctx = await _subscriber(db, auth_token, organization_id)
+                heard = (
+                    as_heard(ctx, event).model_dump_json()
+                    if ctx is not None and await visible(db, ctx, event)
+                    else None
+                )
             if tasks.cancel_scope.cancel_called:
                 return
             if ctx is None:

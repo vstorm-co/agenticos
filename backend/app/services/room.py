@@ -11,6 +11,7 @@ A room nobody may see answers as missing, in every call here: "you may not see
 this" would tell somebody outside a private room that it exists.
 """
 
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -58,6 +59,15 @@ _REQUIRED = {
     "visibility": "A room is open or private",
     "is_archived": "A room is archived or it is not",
 }
+
+
+async def hidden_room_sources(
+    db: AsyncSession, ctx: AuthContext, ids: Collection[UUID | None] | None
+) -> bool:
+    """Generated text can include any part of a room used in its prompt."""
+    return ids is not None and await conversation_member_repo.missing_source_room(
+        db, organization_id=ctx.organization_id, user_id=ctx.user_id, room_ids=ids
+    )
 
 
 class RoomService:

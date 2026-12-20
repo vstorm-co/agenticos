@@ -127,6 +127,7 @@ from app.services.eval_run import EvalRunService, family_move
 from app.services.improvement_data import MIN_HOLDOUT_CASES, input_hash
 from app.services.improvement_states import criterion_details, family_details
 from app.services.notifications import NotificationService
+from app.services.room import hidden_room_sources
 from app.services.scoring import ScoringService
 from app.services.skill_agents import LineAgent, SkillAgentService
 from app.services.skill_proposal import PROPOSAL_QUOTES_CREDENTIAL, proposal_quotes_credential
@@ -319,6 +320,7 @@ class SkillCheckService:
             proposal is None
             or proposal.skill_id != skill.id
             or proposal.status != ProposalStatus.PENDING.value
+            or await hidden_room_sources(self.db, ctx, proposal.source_room_ids)
         ):
             raise NotFoundError(
                 message="No change to this skill is waiting", details={"skill_id": skill.id}

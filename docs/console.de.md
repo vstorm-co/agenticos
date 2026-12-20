@@ -1,5 +1,5 @@
 ---
-source_sha: "a5b1995e2291"
+source_sha: "27734ec467ec"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1408,6 +1408,12 @@ Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erre
 Wer einen Agenten mit `@` nennt, stellt ihm eine Frage. Wählen Sie einen Agenten, den Sie mit einem Modell der Organisation ausführen dürfen. Agenten, die einen persönlichen Modellschlüssel benötigen, sind im Raum nicht verfügbar. Alle im Raum sehen die Antwort, während sie entsteht. Der Agent läuft als Sie und zählt zu Ihren Budgets. Er merkt sich den Raum statt Ihrer Person: Ihr eigenes Gedächtnis, Ihre persönlichen Konten und Ihr angemeldeter Browser werden nicht verwendet. Jeder MCP-Aufruf erfordert eine eigene Freigabe, auch beim Lesen. Prüfen Sie vor der Freigabe, was der Agent lesen möchte, denn der ganze Raum sieht seine Antwort. Der Arbeitsbereich besteht nur für eine Antwort.
 
 Wartet ein in einem Raum gefragter Agent auf eine [Freigabe](governance.md#approvals), erscheint der Aufruf, den er ausführen will, für alle im Raum unter seiner Nachricht. Nur die Person, die den Agenten gefragt hat, kann den Aufruf eines Plattformwerkzeugs freigeben. Andere MCP-Aufrufe erfordern eine Person mit Freigaberecht. Alle anderen sehen den Aufruf und auf wen er wartet, ohne Schaltflächen. Sobald jemand antwortet, sehen alle im Raum sofort, ob er freigegeben oder abgelehnt wurde und von wem, und der Agent antwortet dort weiter, wo er gefragt wurde: im Raum oder in seinem Thread.
+
+Nur aktuelle Raummitglieder sehen den Aufruf und können darüber entscheiden. Das gilt auch für die Freigabeliste und ihren CSV-Export. Wer Freigaben erteilen darf, dem Raum aber nicht angehört, kann den Aufruf nicht freigeben.
+
+In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarbeitung schreiben. Die App fragt nach deiner Einwilligung, wenn du einen Agenten erwähnst oder in seinem Thread antwortest. Dein Entwurf bleibt im Eingabefeld.
+
+Für Live-Aktualisierungen stehen jeder Person acht Verbindungen über alle Tabs und API-Schlüssel hinweg zur Verfügung. Pro Organisation sind es 256. Wenn du das Limit erreichst, schließe einen ungenutzten Tab und verbinde dich erneut.
 
 Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen Agenten hinzufügen, die Mitglieder anzeigen und als Eigentümer die Einstellungen ändern. Bei einer Antwort auf eine ältere Nachricht sehen Sie einen Link zum Thread. Öffnen Sie ihn, um frühere Nachrichten zu laden.
 

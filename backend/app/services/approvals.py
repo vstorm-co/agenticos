@@ -43,6 +43,7 @@ from app.repositories import (
     agent_repo,
     agent_run_repo,
     channel_prompt_repo,
+    conversation_repo,
     organization_repo,
     user_repo,
     voice_call_repo,
@@ -96,6 +97,18 @@ STRANDED_WEB_AFTER: Final = timedelta(minutes=15)
 # Past this the chat is not told: a decision this old predates the safety net, and
 # announcing it would be noise nobody can act on.
 STRANDED_NOTICE_WITHIN: Final = timedelta(days=7)
+
+
+async def room_input_hidden(db: AsyncSession, ctx: AuthContext, run: AgentRun) -> bool:
+    """Room calls can quote the transcript even after the room is deleted."""
+    if run.conversation_id is None:
+        return run.was_in_room is True
+    return not await conversation_repo.may_review_transcript(
+        db,
+        run.conversation_id,
+        organization_id=ctx.organization_id,
+        reader_id=ctx.user_id,
+    )
 
 
 async def run_redacts_question_secrets(db: AsyncSession, run: AgentRun) -> bool:
@@ -337,6 +350,7 @@ class ApprovalService:
         rows, total = await agent_run_repo.list_approvals(
             self.db,
             organization_id=ctx.organization_id,
+            reader_id=ctx.user_id,
             filters=filters,
             oldest_first=oldest_first,
             skip=skip,
@@ -557,6 +571,13 @@ class ApprovalService:
             raise NotFoundError(
                 message="Approval not found", details={"approval_id": str(approval_id)}
             )
+        run = await agent_run_repo.get_run(
+            self.db, approval.run_id, organization_id=ctx.organization_id
+        )
+        if run is not None and await room_input_hidden(self.db, ctx, run):
+            raise NotFoundError(
+                message="Approval not found", details={"approval_id": str(approval_id)}
+            )
         if approval.mcp_app_tool_call_id is not None and approval.created_at + timedelta(
             hours=settings.APPROVAL_EXPIRY_HOURS
         ) <= datetime.now(UTC):
@@ -576,9 +597,6 @@ class ApprovalService:
                 details={"approval_id": str(approval_id)},
             )
 
-        run = await agent_run_repo.get_run(
-            self.db, approval.run_id, organization_id=ctx.organization_id
-        )
         person_id = None if run is None else run.user_id
         # A rejection's note reaches the model as the call's result.
         if (

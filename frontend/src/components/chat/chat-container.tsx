@@ -9,7 +9,7 @@ import { useId, useEffect, useEffectEvent, useRef, useCallback, useMemo, useStat
 import { createPortal } from "react-dom";
 import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { AiConsentGate, useAiConsentGuard } from "./ai-consent-gate";
+import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
 import { answering, roomAgents, roomLine, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
@@ -1736,6 +1736,7 @@ function ChatUIContent({
   const callButtonRef = useRef<HTMLSpanElement>(null);
   const continueInText = useRef(false);
   const phoneLayout = usePhoneLayout();
+  const needsRoomConsent = useAiConsentRequired() && inRoom;
   useFocusAfterCall(onCall, (lost) => {
     if (continueInText.current) {
       dockRef.current?.querySelector<HTMLElement>('[role="textbox"]')?.focus();
@@ -2415,7 +2416,7 @@ function ChatUIContent({
                           files, settings, the microphone and send on the right. A
                           limit near its end changes an icon's colour and never
                           costs the row a button. */}
-                            <AiConsentGate>
+                            <AiConsentGate inRoom={inRoom}>
                               <ChatInput
                                 containerProjectId={
                                   chatProject?.backend === "service" ? chatProject.id : null
@@ -2447,6 +2448,11 @@ function ChatUIContent({
                                     : undefined
                                 }
                                 mentionButton={inRoom}
+                                roomConsentRequired={
+                                  needsRoomConsent
+                                    ? (mentions) => askedAgent(mentions, undefined) !== undefined
+                                    : undefined
+                                }
                                 mentionRequest={mentionRequest}
                                 textOnly={inRoom}
                                 disabled={
@@ -2729,6 +2735,9 @@ function ChatUIContent({
                 sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot)),
               textOnly: true,
               mentionButton: true,
+              roomConsentRequired: needsRoomConsent
+                ? (mentions) => askedAgent(mentions, roomThread(threadRoot)) !== undefined
+                : undefined,
               undoScope: threadKey,
               threadDraft: threadDrafts.byRoot[threadRoot.id],
               onThreadClose: (draft) =>
