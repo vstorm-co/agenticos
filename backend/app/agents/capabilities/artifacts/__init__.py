@@ -47,10 +47,7 @@ class ArtifactsConfig(BaseModel):
     tools=(
         CapabilityToolInfo(
             id="publish_artifact",
-            description=(
-                "Publish a report, page or deck as an App. Pass Markdown or HTML content "
-                "directly for a live preview. Reuse the name for updates. No skill required."
-            ),
+            description="Publish a report, page or deck as an App without loading a skill.",
         ),
         CapabilityToolInfo(
             id="read_artifact",

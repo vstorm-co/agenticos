@@ -309,7 +309,7 @@ def build_artifacts_toolset(
         actions: list[ActionRequest] | None = None,
         form: str | None = None,
     ) -> str:
-        """Publish an App under a stable link. Write the page directly without loading a skill.
+        """Publish a report, page or deck as an App without loading a skill.
 
         Use `format="markdown"` for an editable report and `format="html"` for
         a standalone page, dashboard or slide deck. For a new App, send `name`,
