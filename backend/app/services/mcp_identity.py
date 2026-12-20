@@ -14,6 +14,7 @@ import jwt
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastmcp.mcp_config import infer_transport_type_from_url
+from jwt.algorithms import ECAlgorithm
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import current_impersonator, record_audit
@@ -43,7 +44,10 @@ class McpIdentityError(ExternalServiceError):
 
 
 def supported_endpoint(url: str) -> bool:
-    return urlsplit(url).scheme == "https" and infer_transport_type_from_url(url) == "http"
+    return urlsplit(url).scheme == "https" and infer_transport_type_from_url(url) in {
+        "http",
+        "sse",
+    }
 
 
 def _new_key(activate_at: datetime) -> McpIdentityKey:
@@ -55,7 +59,7 @@ def _new_key(activate_at: datetime) -> McpIdentityKey:
     ).decode("ascii")
     sealed = seal(pem, scope=VaultScope.deployment(), key_version=current_key_version())
     kid = uuid4()
-    public = json.loads(jwt.algorithms.ECAlgorithm.to_jwk(private.public_key()))
+    public = json.loads(ECAlgorithm.to_jwk(private.public_key()))
     return McpIdentityKey(
         id=kid,
         public_jwk={**public, "kid": str(kid), "alg": "ES256", "use": "sig"},
@@ -201,6 +205,11 @@ class McpIdentityDispatch:
             db, organization_id=subject.organization_id, user_id=subject.user_id
         )
         user = await user_repo.get_by_id(db, subject.user_id) if member is not None else None
+        if member is None:
+            # Not a member of the organization, such as an app admin running an
+            # agent there: there is no member to vouch for, so the request goes
+            # with the shared credential alone, as the issue asks (#4267).
+            return None
         if user is None or not user.is_active:
             raise McpIdentityError(message="The MCP member is no longer active")
         if user.email_verified_at is None:

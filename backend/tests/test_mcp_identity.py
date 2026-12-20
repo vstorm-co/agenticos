@@ -12,6 +12,7 @@ import httpx
 import httpx2
 import jwt
 import pytest
+from fastmcp.client.transports import SSETransport
 from pydantic_ai.mcp import MCPToolset
 
 from app.agents import mcp_apps
@@ -212,3 +213,175 @@ def test_rotate_identity_command_publishes_key_before_activation(monkeypatch):
     assert result.exit_code == 1
     assert "already waiting to activate" in result.output
     add.assert_awaited_once()
+
+
+def _connection(url: str = "https://identity.example/mcp") -> SimpleNamespace:
+    return SimpleNamespace(
+        id=uuid4(),
+        url=url,
+        scope="org",
+        purpose="mcp",
+        organization_id=uuid4(),
+        send_identity=True,
+        is_enabled=True,
+        authorization_generation=uuid4(),
+    )
+
+
+def _signing(monkeypatch, connection, *, member, user, linked=None):
+    @asynccontextmanager
+    async def signing_session():
+        yield object()
+
+    monkeypatch.setattr(identity, "get_independent_db_context", signing_session)
+    monkeypatch.setattr(
+        identity.mcp_connection_repo, "get_org_scoped_by_id", AsyncMock(return_value=connection)
+    )
+    monkeypatch.setattr(identity.member_repo, "get_active", AsyncMock(return_value=member))
+    monkeypatch.setattr(identity.user_repo, "get_by_id", AsyncMock(return_value=user))
+    monkeypatch.setattr(identity.channel_identity_repo, "get_by_id", AsyncMock(return_value=linked))
+    key = identity._new_key(datetime.now(UTC))
+    monkeypatch.setattr(identity.McpIdentityKeys, "signing_key", AsyncMock(return_value=key))
+    monkeypatch.setattr(identity.repo, "lock", AsyncMock())
+    monkeypatch.setattr(identity.repo, "dispatched", AsyncMock(return_value=False))
+    audit = AsyncMock()
+    monkeypatch.setattr(identity, "record_audit", audit)
+    return key, audit
+
+
+def _verified_user(user_id):
+    return SimpleNamespace(
+        id=user_id,
+        is_active=True,
+        email_verified_at=datetime.now(UTC),
+        email="member@example.com",
+        full_name="Member",
+    )
+
+
+def _claims(token, key, connection):
+    return jwt.decode(
+        token,
+        jwt.PyJWK.from_dict(key.public_jwk).key,
+        algorithms=["ES256"],
+        issuer=settings.PUBLIC_BASE_URL,
+        audience=connection.url,
+    )
+
+
+async def test_a_caller_who_is_not_a_member_gets_the_shared_credential_only(monkeypatch):
+    """An app admin may run an agent in an organization they do not belong to: there is
+    no member to vouch for, so the MCP request goes unsigned instead of failing (#4267)."""
+    connection = _connection()
+    _key, audit = _signing(monkeypatch, connection, member=None, user=None)
+    dispatch = identity.McpIdentityDispatch.bind(
+        connection,
+        identity.McpIdentitySubject(uuid4(), connection.organization_id, uuid4(), "dashboard"),
+        agent_id=uuid4(),
+        agent_name="Ops",
+    )
+    assert dispatch is not None
+    assert await dispatch.issue() is None
+    audit.assert_not_awaited()
+
+
+async def test_a_linked_channel_sender_is_named_on_the_channel_surface(monkeypatch):
+    connection = _connection()
+    sender = uuid4()
+    link_id = uuid4()
+    key, audit = _signing(
+        monkeypatch,
+        connection,
+        member=object(),
+        user=_verified_user(sender),
+        linked=SimpleNamespace(is_active=True, user_id=sender),
+    )
+    dispatch = identity.McpIdentityDispatch.bind(
+        connection,
+        identity.McpIdentitySubject(
+            sender, connection.organization_id, uuid4(), "channel", channel_identity_id=link_id
+        ),
+        agent_id=uuid4(),
+        agent_name="Ops",
+    )
+    assert dispatch is not None
+    token = await dispatch.issue()
+    assert token is not None
+    claims = _claims(token, key, connection)
+    assert claims["sub"] == str(sender)
+    assert claims["surface"] == "channel"
+    audit.assert_awaited_once()
+
+    identity.channel_identity_repo.get_by_id.return_value = SimpleNamespace(
+        is_active=False, user_id=sender
+    )
+    with pytest.raises(identity.McpIdentityError):
+        await dispatch.issue()
+
+
+async def test_a_delegated_api_run_rechecks_its_delegation_before_signing(monkeypatch):
+    connection = _connection()
+    issuer = uuid4()
+    key, _audit = _signing(monkeypatch, connection, member=object(), user=_verified_user(issuer))
+    check = AsyncMock()
+    dispatch = identity.McpIdentityDispatch.bind(
+        connection,
+        identity.McpIdentitySubject(
+            issuer, connection.organization_id, uuid4(), "api", check_delegation=check
+        ),
+        agent_id=uuid4(),
+        agent_name="Ops",
+    )
+    assert dispatch is not None
+    token = await dispatch.issue()
+    assert token is not None
+    check.assert_awaited_once()
+    claims = _claims(token, key, connection)
+    assert claims["sub"] == str(issuer)
+    assert claims["surface"] == "api"
+
+    check.side_effect = identity.McpIdentityError(message="delegation revoked")
+    with pytest.raises(identity.McpIdentityError):
+        await dispatch.issue()
+
+
+def test_https_sse_endpoints_may_receive_member_identity():
+    assert identity.supported_endpoint("https://identity.example/mcp")
+    assert identity.supported_endpoint("https://identity.example/sse")
+    assert not identity.supported_endpoint("http://identity.example/sse")
+
+
+async def test_an_sse_connection_signs_its_stream_and_its_message_posts(monkeypatch):
+    """An HTTPS SSE connection can opt in: the SSE GET and the POSTs to the message
+    endpoint the server names on the same origin carry the assertion (#4267)."""
+    connection = _connection("https://identity.example/sse")
+    sender = uuid4()
+    key, _audit = _signing(monkeypatch, connection, member=object(), user=_verified_user(sender))
+    dispatch = identity.McpIdentityDispatch.bind(
+        connection,
+        identity.McpIdentitySubject(sender, connection.organization_id, uuid4(), "dashboard"),
+        agent_id=uuid4(),
+        agent_name="Ops",
+    )
+    assert dispatch is not None
+    seen: list[httpx2.Request] = []
+
+    async def server(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200)
+
+    client = mcp_apps._app_http_client(identity=dispatch)
+    client._transport = httpx2.MockTransport(server)
+    async with client:
+        await client.get(connection.url)
+        await client.post("https://identity.example/messages?sessionId=abc")
+        with pytest.raises(httpx2.RequestError):
+            await client.post("https://elsewhere.example/messages?sessionId=abc")
+    assert [request.url.path for request in seen] == ["/sse", "/messages"]
+    tokens = [request.headers[identity.IDENTITY_HEADER] for request in seen]
+    assert tokens[0] != tokens[1]
+    assert all(_claims(token, key, connection)["sub"] == str(sender) for token in tokens)
+    assert isinstance(
+        mcp_apps.app_client(connection.url, {}, init_timeout=1, identity=dispatch).transport,
+        SSETransport,
+    )

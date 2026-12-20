@@ -612,6 +612,134 @@ before the OAuth flow existed has that same row re-authorized in place — found
 its catalog key, whatever it was named — rather than refused or duplicated, and the
 bearer token keeps working until the new consent lands.
 
+### Verify member identity { #verify-member-identity }
+
+In an organization connection's settings, enable **Tell the server who is
+asking** to send the optional `X-AgenticOS-Identity` header. This setting starts
+off and applies to the exact configured HTTPS URL, over
+Streamable HTTP or SSE. Changing
+that URL requires fresh consent. The header accompanies the connection's
+normal authentication and carries a fresh ES256 JWT on each request.
+
+The assertion identifies a member with a verified email address. It carries
+the member's stable ID (`sub`), verified `email`, optional display `name`,
+organization ID (`org`), agent ID and name (`agent`), root run ID (`run`), and
+`surface` (`dashboard`, `channel`, `api`, or `page`). A linked channel uses
+the message author. API runs use the signed-in member or the issuer of an API
+key with `mcp:personal:use` delegation. MCP Apps requests use the current viewer. Requests
+without eligible member identity carry only the usual connection authentication.
+
+Authenticate the connection's credential on every request. Check the JWT
+against the public JWKS at
+`<PUBLIC_BASE_URL>/.well-known/agenticos/identity-jwks.json`. Configure the trusted
+issuer (`PUBLIC_BASE_URL`), the exact endpoint URL as audience, and the
+organization for the authenticated connection. Pin the algorithm to ES256,
+require `typ=agenticos-identity+jwt`, select the key by `kid`, and validate
+`iat`, `nbf`, and `exp`.
+
+Allow up to 30 seconds of clock skew and reject
+lifetimes longer than five minutes. After validation, atomically reserve
+`(iss, jti)` in a shared replay store through expiration plus clock skew.
+Reject repeats and fail closed if verification or the replay store fails.
+Associate local accounts by the verified `(iss, org, sub)` and apply the
+server's own authorization. When a tool requires member identity, refuse
+requests without an assertion.
+
+The examples use PyJWT with its cryptography extra, or jose, and a shared
+Redis instance. Implement `authenticate_connection` / `authenticateConnection`
+with your server's bearer or OAuth credential validation and bind the
+configured issuer and organization to that credential.
+
+```python
+import time
+import jwt
+ISSUER = "https://agenticos.example.com"
+AUDIENCE = "https://mcp.example.com/mcp"
+ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
+SKEW = 30
+jwks = jwt.PyJWKClient(
+    f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
+)
+def verify_identity(headers, redis):
+    authenticate_connection(headers)  # Application code. Raises on failure.
+    token = headers["X-AgenticOS-Identity"]
+    header = jwt.get_unverified_header(token)
+    if header.get("typ") != "agenticos-identity+jwt" or header.get("alg") != "ES256":
+        raise ValueError("Unexpected assertion type or algorithm")
+    if not isinstance(header.get("kid"), str) or not header["kid"]:
+        raise ValueError("Missing key ID")
+    claims = jwt.decode(
+        token,
+        jwks.get_signing_key(header["kid"]),
+        algorithms=["ES256"],
+        issuer=ISSUER,
+        audience=AUDIENCE,
+        leeway=SKEW,
+        options={
+            "strict_aud": True,
+            "require": ["iss", "aud", "sub", "org", "iat", "nbf", "exp", "jti"],
+        },
+    )
+    if (
+        claims["org"] != ORG
+        or not claims["sub"]
+        or not claims["jti"]
+        or not all(type(claims[k]) is int for k in ("iat", "nbf", "exp"))
+        or not claims["iat"] <= claims["nbf"] < claims["exp"] <= claims["iat"] + 300
+    ):
+        raise ValueError("Invalid member assertion")
+    ttl = max(1, claims["exp"] + SKEW - int(time.time()) + 1)
+    if not redis.set(f"mcp:identity:{ISSUER}:{claims['jti']}", "1", nx=True, ex=ttl):
+        raise ValueError("Replayed member assertion")
+    return claims
+```
+
+```typescript
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import type { RedisClientType } from "redis";
+const issuer = "https://agenticos.example.com";
+const audience = "https://mcp.example.com/mcp";
+const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
+const skew = 30;
+const jwks = createRemoteJWKSet(
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
+  { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
+);
+async function verifyIdentity(headers: Headers, redis: RedisClientType) {
+  await authenticateConnection(headers); // Application code. Throws on failure.
+  const token = headers.get("X-AgenticOS-Identity");
+  if (!token) throw new Error("Missing member assertion");
+  const { payload, protectedHeader } = await jwtVerify(token, jwks, {
+    algorithms: ["ES256"],
+    typ: "agenticos-identity+jwt",
+    issuer,
+    audience,
+    clockTolerance: skew,
+    maxTokenAge: 300,
+    requiredClaims: ["sub", "org", "iat", "nbf", "exp", "jti"],
+  });
+  const { aud, sub, iat, nbf, exp, jti } = payload;
+  if (
+    !protectedHeader.kid || aud !== audience || payload.org !== org ||
+    typeof sub !== "string" || !sub || typeof jti !== "string" || !jti ||
+    typeof iat !== "number" || typeof nbf !== "number" || typeof exp !== "number" ||
+    ![iat, nbf, exp].every(Number.isInteger) || iat > nbf || nbf >= exp || exp - iat > 300
+  ) {
+    throw new Error("Invalid member assertion");
+  }
+  const ttl = Math.max(1, exp + skew - Math.floor(Date.now() / 1000) + 1);
+  if (!(await redis.set(`mcp:identity:${issuer}:${jti}`, "1", { NX: true, EX: ttl }))) {
+    throw new Error("Replayed member assertion");
+  }
+  return payload;
+}
+```
+
+Run `agenticos keys rotate-identity` on the deployment to rotate the signing
+key. The first key activates immediately. Later keys are published an hour
+before activation so verifiers can refresh their caches. Keep the JWKS cache
+at one hour or less. The previous key remains published through the overlap.
+
 ## What happens on a turn
 
 Each server is probed with a short `tools/list` handshake before the turn starts,

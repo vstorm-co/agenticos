@@ -5573,7 +5573,7 @@
     "googleOAuthClientHint": "Maak een OAuth-client voor een webapplicatie, kies “Use this client for an AI-powered agent” en voeg de exacte redirect-URL hieronder toe.",
     "showServerPages": "De eigen pagina's van de server in de chat tonen",
     "sendMemberIdentity": "Laat de server weten wie het verzoek doet",
-    "sendMemberIdentityHint": "Stuur de ID, het geverifieerde e-mailadres en de weergavenaam van het lid in een ondertekende verklaring. Hiervoor is een Streamable HTTP-eindpunt via HTTPS vereist.",
+    "sendMemberIdentityHint": "Stuur de ID, het geverifieerde e-mailadres en de weergavenaam van het lid in een ondertekende verklaring. Hiervoor is een Streamable HTTP- of SSE-eindpunt via HTTPS vereist.",
     "showServerPagesHint": "Sommige tools hebben een interactieve pagina (MCP Apps), zoals een grafiek of een dashboard. Aan verschijnt die onder het antwoord in de webchat en kan die de tools van deze server gebruiken, binnen de tools en goedkeuringen van de agent. Standaard uit: de pagina is code van de serverbeheerder.",
     "serverPageDomains": "Toegestane pagina-origins",
     "serverPageDomainsHint": "Eén HTTPS-origin per regel, bijv. https://viewer.diagrams.net. Goedgekeurde origins kunnen paginagegevens ontvangen; laat leeg om externe bronnen te blokkeren."

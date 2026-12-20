@@ -1,5 +1,5 @@
 ---
-source_sha: "f195ab71bb46"
+source_sha: "d579ad03325f"
 ---
 
 # MCP — narzędzia, których nikt tutaj nie musi pisać { #mcp-the-tools-nobody-here-has-to-write }
@@ -647,7 +647,8 @@ wyląduje nowa zgoda.
 W ustawieniach połączenia organizacji włącz **Informuj serwer, kto pyta**,
 aby wysyłać opcjonalny nagłówek `X-AgenticOS-Identity`. Ustawienie jest
 domyślnie wyłączone i dotyczy dokładnie skonfigurowanego adresu HTTPS z
-transportem Streamable HTTP. Zmiana adresu wymaga ponownej zgody. Nagłówek
+transportem
+Streamable HTTP lub SSE. Zmiana adresu wymaga ponownej zgody. Nagłówek
 uzupełnia zwykłe uwierzytelnianie połączenia i zawiera nowy JWT ES256 w
 każdym żądaniu.
 
@@ -681,9 +682,7 @@ z nim skonfigurowanego wystawcę i organizację.
 
 ```python
 import time
-
 import jwt
-
 ISSUER = "https://agenticos.example.com"
 AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
@@ -691,8 +690,6 @@ SKEW = 30
 jwks = jwt.PyJWKClient(
     f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
-
-
 def verify_identity(headers, redis):
     authenticate_connection(headers)  # Application code. Raises on failure.
     token = headers["X-AgenticOS-Identity"]
@@ -730,21 +727,18 @@ def verify_identity(headers, redis):
 ```typescript
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { RedisClientType } from "redis";
-
 const issuer = "https://agenticos.example.com";
 const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
-
 async function verifyIdentity(headers: Headers, redis: RedisClientType) {
   await authenticateConnection(headers); // Application code. Throws on failure.
   const token = headers.get("X-AgenticOS-Identity");
   if (!token) throw new Error("Missing member assertion");
-
   const { payload, protectedHeader } = await jwtVerify(token, jwks, {
     algorithms: ["ES256"],
     typ: "agenticos-identity+jwt",

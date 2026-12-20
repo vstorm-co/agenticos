@@ -1,5 +1,5 @@
 ---
-source_sha: "f195ab71bb46"
+source_sha: "d579ad03325f"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }
@@ -668,7 +668,8 @@ bearer token sigue funcionando hasta que llega el nuevo consentimiento.
 En los ajustes de la conexión de la organización, activa la opción para
 indicar al servidor quién hace la solicitud. Esta opción envía la cabecera
 `X-AgenticOS-Identity`. Está desactivada por defecto y se aplica a la URL
-HTTPS exacta configurada con Streamable HTTP. Cambiar la URL requiere un
+HTTPS exacta configurada con
+Streamable HTTP o SSE. Cambiar la URL requiere un
 nuevo consentimiento. La cabecera acompaña a la autenticación habitual de
 la conexión y contiene un JWT ES256 nuevo en cada solicitud.
 
@@ -687,7 +688,9 @@ el JWKS público de
 emisor de confianza (`PUBLIC_BASE_URL`), la URL exacta del endpoint como
 audiencia y la organización de la conexión autenticada. Acepta solo ES256,
 exige `typ=agenticos-identity+jwt`, elige la clave por `kid` y valida
-`iat`, `nbf` y `exp`. Permite hasta 30 segundos de desfase de reloj y
+`iat`, `nbf` y `exp`.
+
+Permite hasta 30 segundos de desfase de reloj y
 rechaza vigencias superiores a cinco minutos. Tras validar, reserva
 `(iss, jti)` de forma atómica en un almacén compartido hasta la caducidad
 más el desfase. Rechaza las repeticiones y los fallos de verificación o del
@@ -702,9 +705,7 @@ servidor y vincular a ella el emisor y la organización configurados.
 
 ```python
 import time
-
 import jwt
-
 ISSUER = "https://agenticos.example.com"
 AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
@@ -712,8 +713,6 @@ SKEW = 30
 jwks = jwt.PyJWKClient(
     f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
-
-
 def verify_identity(headers, redis):
     authenticate_connection(headers)  # Application code. Raises on failure.
     token = headers["X-AgenticOS-Identity"]
@@ -751,21 +750,18 @@ def verify_identity(headers, redis):
 ```typescript
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { RedisClientType } from "redis";
-
 const issuer = "https://agenticos.example.com";
 const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
-
 async function verifyIdentity(headers: Headers, redis: RedisClientType) {
   await authenticateConnection(headers); // Application code. Throws on failure.
   const token = headers.get("X-AgenticOS-Identity");
   if (!token) throw new Error("Missing member assertion");
-
   const { payload, protectedHeader } = await jwtVerify(token, jwks, {
     algorithms: ["ES256"],
     typ: "agenticos-identity+jwt",

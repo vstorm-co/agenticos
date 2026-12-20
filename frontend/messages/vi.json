@@ -5650,7 +5650,7 @@
     },
     "showServerPages": "Hiển thị trang riêng của máy chủ trong cuộc trò chuyện",
     "sendMemberIdentity": "Cho máy chủ biết ai đang yêu cầu",
-    "sendMemberIdentityHint": "Gửi ID, địa chỉ email đã xác minh và tên hiển thị của thành viên trong một xác nhận có chữ ký. Cần điểm cuối Streamable HTTP dùng HTTPS.",
+    "sendMemberIdentityHint": "Gửi ID, địa chỉ email đã xác minh và tên hiển thị của thành viên trong một xác nhận có chữ ký. Cần điểm cuối Streamable HTTP hoặc SSE dùng HTTPS.",
     "showServerPagesHint": "Một số công cụ đi kèm trang tương tác (MCP Apps), như biểu đồ hoặc bảng điều khiển. Khi bật, trang xuất hiện dưới câu trả lời trong trò chuyện web và có thể sử dụng công cụ của máy chủ này trong phạm vi công cụ và phê duyệt của agent. Mặc định tắt: trang chạy mã do bên vận hành máy chủ cung cấp.",
     "serverPageDomains": "Origin được phép của trang",
     "serverPageDomainsHint": "Mỗi dòng một origin HTTPS, ví dụ https://viewer.diagrams.net. Origin được duyệt có thể nhận dữ liệu trang; để trống để chặn tài nguyên bên ngoài."

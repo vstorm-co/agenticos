@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agents.deps import AgentDeps
 from app.agents.factory import redacts_question_secrets
 from app.agents.steering import SteeringInbox
+from app.core.audit import current_impersonator
 from app.core.exceptions import (
     AlreadyExistsError,
     AuthenticationError,
@@ -178,6 +179,9 @@ class ApiRunService:
                     app_submission_id=None if app is None else app.submission_id,
                     parks_questions=app is not None,
                     quotes_others=quotes_others,
+                    # The worker runs later, outside this request: keep whether an
+                    # administrator asked while impersonating the member (#4267).
+                    impersonated=current_impersonator() is not None,
                 )
                 if request.steer:
                     target = await background_job_repo.api_steering_target(self.db, job=payload)
@@ -250,6 +254,7 @@ class ApiRunService:
             # people with less access than the asker may have written.
             quotes_others=job.quotes_others or job.reply is not None,
             parks_questions=job.parks_questions,
+            impersonated=job.impersonated,
             steering=(
                 SteeringInbox(poll=partial(self._steering, job, ctx), transcript={})
                 if job.execution_token is not None

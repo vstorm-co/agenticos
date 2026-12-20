@@ -29,6 +29,7 @@ import time
 from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import TYPE_CHECKING, Any, Self
 from uuid import UUID
 
@@ -54,6 +55,7 @@ from pydantic_ai.tools import RunContext, ToolDefinition, ToolUIVisibility
 from pydantic_ai.toolsets import AbstractToolset, WrapperToolset
 from pydantic_ai.toolsets.abstract import ToolsetTool
 
+from app.agents import mcp_apps
 from app.agents.deps import AgentDeps
 from app.agents.instruction_authority import InstructionSource, lowered_text
 from app.agents.mcp_apps import (
@@ -441,7 +443,14 @@ async def _mcp_transport(
     if infer_transport_type_from_url(url) == "sse":
         from mcp.client.sse import sse_client
 
-        async with sse_client(url, headers=headers or None, timeout=CONNECT_TIMEOUT_SECS) as (
+        sse_options: dict[str, Any] = {}
+        if identity is not None:
+            sse_options["httpx_client_factory"] = partial(
+                mcp_apps._app_http_client, identity=identity
+            )
+        async with sse_client(
+            url, headers=headers or None, timeout=CONNECT_TIMEOUT_SECS, **sse_options
+        ) as (
             read,
             write,
         ):

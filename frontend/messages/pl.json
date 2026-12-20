@@ -10023,7 +10023,7 @@
     "googleOAuthClientHint": "Utwórz klienta OAuth typu Web application, zaznacz „Use this client for an AI-powered agent” i dodaj dokładny adres przekierowania poniżej.",
     "showServerPages": "Pokazuj w czacie własne strony serwera",
     "sendMemberIdentity": "Informuj serwer, kto pyta",
-    "sendMemberIdentityHint": "Wysyła identyfikator członka, zweryfikowany adres e-mail i nazwę wyświetlaną w podpisanym poświadczeniu. Wymaga punktu końcowego HTTPS z transportem Streamable HTTP.",
+    "sendMemberIdentityHint": "Wysyła identyfikator członka, zweryfikowany adres e-mail i nazwę wyświetlaną w podpisanym poświadczeniu. Wymaga punktu końcowego HTTPS z transportem Streamable HTTP lub SSE.",
     "showServerPagesHint": "Niektóre narzędzia mają interaktywną stronę (MCP Apps), na przykład wykres lub dashboard. Po włączeniu pojawia się ona pod odpowiedzią w czacie i może korzystać z narzędzi tego serwera w granicach narzędzi i zatwierdzeń agenta. Domyślnie wyłączone: strona to kod operatora serwera.",
     "serverPageDomains": "Dozwolone originy stron",
     "serverPageDomainsHint": "Jeden origin HTTPS na wiersz, np. https://viewer.diagrams.net. Zatwierdzone originy mogą otrzymać dane strony; zostaw puste, aby blokować zewnętrzne zasoby."

@@ -5207,6 +5207,8 @@ class TestMcpConnectionService:
     async def test_oauth_callback_exchanges_and_clears_state(
         self, service, repo, monkeypatch, endpoint
     ):
+        audit = AsyncMock()
+        monkeypatch.setattr(mcp_connection_service, "record_audit", audit)
         pending = _connection(
             auth_type="oauth",
             url="https://srv/mcp",
@@ -5247,6 +5249,20 @@ class TestMcpConnectionService:
         # The URL the tokens were issued for is applied together with them.
         assert update_data["url"] == endpoint
         assert update_data.get("send_identity", pending.send_identity) is (endpoint == pending.url)
+        consent_audits = [
+            call
+            for call in audit.await_args_list
+            if "send_identity" in call.kwargs.get("details", {}).get("fields", [])
+        ]
+        if endpoint == pending.url:
+            assert consent_audits == []
+        else:
+            # Clearing identity consent on an endpoint change is audited, as a
+            # change made in the connection's settings is (#4267).
+            (cleared,) = consent_audits
+            assert cleared.kwargs["action"] == "mcp_connection.updated"
+            assert cleared.kwargs["organization_id"] == pending.organization_id
+            assert cleared.kwargs["details"]["send_identity"] is False
         payload = McpOAuthPayload.model_validate_json(
             _open_from(pending, update_data["oauth_payload"])
         )
@@ -7252,6 +7268,13 @@ class TestGithubPortalOAuth:
         mock_repo.create_org_scoped = AsyncMock()
         mock_repo.update = AsyncMock()
         mock_repo.get_by_oauth_state = AsyncMock()
+
+        async def locked_row(*_args, **_kwargs):
+            # The callback re-reads an organization MCP row under a lock; the row
+            # staged for the state is the one it finds.
+            return mock_repo.get_by_oauth_state.return_value
+
+        mock_repo.get_org_scoped_by_id = AsyncMock(side_effect=locked_row)
         monkeypatch.setattr(mcp_connection_service, "mcp_connection_repo", mock_repo)
         return mock_repo
 

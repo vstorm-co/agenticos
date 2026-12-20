@@ -35,9 +35,16 @@ def upgrade() -> None:
         sa.Column("publish_until", sa.DateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("id"),
     )
+    op.create_index(
+        "app_admin_audit_logs_mcp_identity_run_idx",
+        "app_admin_audit_logs",
+        ["organization_id", "target_id", sa.text("(details ->> 'run')")],
+        postgresql_where=sa.text("action = 'mcp_connection.identity_sent'"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("app_admin_audit_logs_mcp_identity_run_idx", table_name="app_admin_audit_logs")
     op.drop_table("mcp_identity_keys")
     op.drop_constraint("ck_mcp_connections_send_identity_scope", "mcp_connections", type_="check")
     op.drop_column("mcp_connections", "send_identity")

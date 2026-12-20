@@ -5689,7 +5689,7 @@
     "googleOAuthClientHint": "Create a Web application OAuth client, select “Use this client for an AI-powered agent”, and add the exact redirect URL below.",
     "showServerPages": "Show the server's own pages in the chat",
     "sendMemberIdentity": "Tell the server who is asking",
-    "sendMemberIdentityHint": "Send the member’s ID, verified email address and display name in a signed assertion. Requires an HTTPS Streamable HTTP endpoint.",
+    "sendMemberIdentityHint": "Send the member’s ID, verified email address and display name in a signed assertion. Requires an HTTPS Streamable HTTP or SSE endpoint.",
     "showServerPagesHint": "Some tools come with an interactive page (MCP Apps), such as a chart or a dashboard. On, it shows under the answer in web chat and can use this server's tools, within the agent's tools and approvals. Off by default: the page is the server operator's code.",
     "serverPageDomains": "Allowed page origins",
     "serverPageDomainsHint": "One HTTPS origin per line, e.g. https://viewer.diagrams.net. Approved origins may receive page data; leave empty to block external resources."

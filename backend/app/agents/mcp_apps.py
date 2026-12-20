@@ -24,7 +24,8 @@ from uuid import UUID
 
 import httpx2
 from fastmcp import Client
-from fastmcp.client.transports import StreamableHttpTransport
+from fastmcp.client.transports import SSETransport, StreamableHttpTransport
+from fastmcp.mcp_config import infer_transport_type_from_url
 from mcp.client.extension import advertise
 from pydantic import TypeAdapter, ValidationError
 from pydantic_ai import RunContext
@@ -230,10 +231,20 @@ def personal_headers(headers: Mapping[str, str] | None) -> bool:
 
 
 def pin_endpoint(client: httpx2.AsyncClient, url: str) -> None:
-    """The MCP SDK can follow same-origin redirects. A field grant covers one exact path."""
+    """The MCP SDK can follow same-origin redirects. A field grant covers one exact path.
+
+    An SSE connection posts its messages to the endpoint the server names on the
+    same origin, so there the grant covers that origin rather than one path.
+    """
+    expected = httpx2.URL(url)
+    sse = infer_transport_type_from_url(url) == "sse"
 
     async def check(request: httpx2.Request) -> None:
-        if request.url != httpx2.URL(url):
+        if sse:
+            origin = (request.url.scheme, request.url.host, request.url.port)
+            if origin != (expected.scheme, expected.host, expected.port):
+                raise httpx2.RequestError("MCP credentials cannot leave the consented origin")
+        elif request.url != expected:
             raise httpx2.RequestError("MCP credentials cannot follow a redirect")
 
     client.event_hooks["request"].append(check)
@@ -286,17 +297,22 @@ def app_client(
 ) -> Client[Any]:
     """A client for a server with pages on: it says it shows them, and reads a whole page.
 
-    Streamable HTTP only, which is what MCP Apps servers speak; `MCPToolset` takes
+    Streamable HTTP, or SSE for a connection whose URL selects it; `MCPToolset` takes
     the client as it is, so the headers go on the transport here.
     """
-    transport = StreamableHttpTransport(
-        url,
-        headers=headers,
-        max_sse_event_size=MAX_PAGE_EVENT_BYTES,
-        httpx_client_factory=partial(
-            _app_http_client, endpoint=url if personal_headers(headers) else None, identity=identity
-        ),
+    factory = partial(
+        _app_http_client, endpoint=url if personal_headers(headers) else None, identity=identity
     )
+    transport: SSETransport | StreamableHttpTransport
+    if infer_transport_type_from_url(url) == "sse":
+        transport = SSETransport(url, headers=headers, httpx_client_factory=factory)
+    else:
+        transport = StreamableHttpTransport(
+            url,
+            headers=headers,
+            max_sse_event_size=MAX_PAGE_EVENT_BYTES,
+            httpx_client_factory=factory,
+        )
     if not pages:
         return Client(transport, init_timeout=init_timeout)
     return Client(

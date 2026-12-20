@@ -5458,7 +5458,7 @@
     "googleOAuthClientHint": "创建 Web 应用类型的 OAuth 客户端，选择“Use this client for an AI-powered agent”，并添加下方准确的重定向 URL。",
     "showServerPages": "在聊天中显示服务器自带的页面",
     "sendMemberIdentity": "告知服务器请求者的身份",
-    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 端点。",
+    "sendMemberIdentityHint": "通过签名断言发送成员的 ID、已验证的电子邮件地址和显示名称。需要使用 HTTPS 的 Streamable HTTP 或 SSE 端点。",
     "showServerPagesHint": "部分工具附带交互式页面（MCP Apps），例如图表或仪表盘。开启后，页面会显示在网页聊天的回答下方，并可使用此服务器的工具，且仍受 agent 的工具和审批约束。默认关闭：页面是服务器运营方的代码。",
     "serverPageDomains": "允许的页面来源",
     "serverPageDomainsHint": "每行一个 HTTPS 来源，例如 https://viewer.diagrams.net。已批准的来源可以接收页面数据；留空则阻止外部资源。"

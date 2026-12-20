@@ -450,6 +450,10 @@ class RunAgent(Payload):
     quotes_others: bool = Field(default=False, exclude_if=lambda quotes: not quotes)
     """The prompt quotes what other people wrote - a record's document asked to be
     drafted into - so the run reaches nothing personal and every write waits."""
+    impersonated: bool = Field(default=False, exclude_if=lambda flag: not flag)
+    """An administrator was impersonating the asker when the request was queued. The
+    worker runs outside that request, so it is kept here and the run is admitted as
+    impersonated, as the synchronous call is (#4267)."""
 
 
 class AdvanceImprovement(Payload):

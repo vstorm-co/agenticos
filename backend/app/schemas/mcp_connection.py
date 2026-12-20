@@ -371,7 +371,7 @@ class OrgMcpConnectionUpdate(BaseSchema):
     )
     send_identity: bool | None = Field(
         default=None,
-        description="Send a signed member assertion to this HTTPS Streamable HTTP server.",
+        description="Send a signed member assertion to this HTTPS Streamable HTTP or SSE server.",
     )
     label: str | None = Field(
         default=None,

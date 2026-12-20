@@ -3,7 +3,7 @@
 import uuid
 from typing import Any
 
-from sqlalchemy import BigInteger, Identity, Index, String
+from sqlalchemy import BigInteger, Identity, Index, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -17,7 +17,18 @@ class AppAdminAuditLog(Base, TimestampMixin):
     # The chain is read and verified per organization in `seq` order, so that pair
     # is the index the head-read (`ORDER BY seq DESC LIMIT 1`) and `audit-verify`
     # both walk.
-    __table_args__ = (Index("app_admin_audit_logs_org_seq_idx", "organization_id", "seq"),)
+    __table_args__ = (
+        Index("app_admin_audit_logs_org_seq_idx", "organization_id", "seq"),
+        # MCP identity dispatch looks up whether a run already sent its assertion
+        # to a connection; only those few audit rows are indexed (#4267).
+        Index(
+            "app_admin_audit_logs_mcp_identity_run_idx",
+            "organization_id",
+            "target_id",
+            text("(details ->> 'run')"),
+            postgresql_where=text("action = 'mcp_connection.identity_sent'"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # Null is "no session behind it", which three writers can mean: the approval

@@ -616,7 +616,8 @@ bearer token keeps working until the new consent lands.
 
 In an organization connection's settings, enable **Tell the server who is
 asking** to send the optional `X-AgenticOS-Identity` header. This setting starts
-off and applies to the exact configured HTTPS Streamable HTTP URL. Changing
+off and applies to the exact configured HTTPS URL, over
+Streamable HTTP or SSE. Changing
 that URL requires fresh consent. The header accompanies the connection's
 normal authentication and carries a fresh ES256 JWT on each request.
 
@@ -634,7 +635,9 @@ against the public JWKS at
 issuer (`PUBLIC_BASE_URL`), the exact endpoint URL as audience, and the
 organization for the authenticated connection. Pin the algorithm to ES256,
 require `typ=agenticos-identity+jwt`, select the key by `kid`, and validate
-`iat`, `nbf`, and `exp`. Allow up to 30 seconds of clock skew and reject
+`iat`, `nbf`, and `exp`.
+
+Allow up to 30 seconds of clock skew and reject
 lifetimes longer than five minutes. After validation, atomically reserve
 `(iss, jti)` in a shared replay store through expiration plus clock skew.
 Reject repeats and fail closed if verification or the replay store fails.
@@ -649,9 +652,7 @@ configured issuer and organization to that credential.
 
 ```python
 import time
-
 import jwt
-
 ISSUER = "https://agenticos.example.com"
 AUDIENCE = "https://mcp.example.com/mcp"
 ORG = "27d291dd-b5ab-489d-be27-f72eba90aac0"
@@ -659,8 +660,6 @@ SKEW = 30
 jwks = jwt.PyJWKClient(
     f"{ISSUER}/.well-known/agenticos/identity-jwks.json", lifespan=3600, timeout=5
 )
-
-
 def verify_identity(headers, redis):
     authenticate_connection(headers)  # Application code. Raises on failure.
     token = headers["X-AgenticOS-Identity"]
@@ -698,21 +697,18 @@ def verify_identity(headers, redis):
 ```typescript
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import type { RedisClientType } from "redis";
-
 const issuer = "https://agenticos.example.com";
 const audience = "https://mcp.example.com/mcp";
 const org = "27d291dd-b5ab-489d-be27-f72eba90aac0";
 const skew = 30;
 const jwks = createRemoteJWKSet(
-  new URL("/.well-known/agenticos/identity-jwks.json", issuer),
+  new URL(`${issuer.replace(/\/+$/, "")}/.well-known/agenticos/identity-jwks.json`),
   { cacheMaxAge: 3_600_000, timeoutDuration: 5_000 },
 );
-
 async function verifyIdentity(headers: Headers, redis: RedisClientType) {
   await authenticateConnection(headers); // Application code. Throws on failure.
   const token = headers.get("X-AgenticOS-Identity");
   if (!token) throw new Error("Missing member assertion");
-
   const { payload, protectedHeader } = await jwtVerify(token, jwks, {
     algorithms: ["ES256"],
     typ: "agenticos-identity+jwt",

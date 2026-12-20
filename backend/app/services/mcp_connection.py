@@ -3723,6 +3723,8 @@ class McpConnectionService:
                 poll_cursor = fresh
         if previous_refresh:
             payload = payload.model_copy(update={"refresh_token": previous_refresh})
+        identity_consent_cleared = False
+        identity_consent_actor = payload.mcp_initiator_id
         if (
             connection.scope == "org"
             and connection.purpose == "mcp"
@@ -3738,6 +3740,9 @@ class McpConnectionService:
             if locked is None or locked.oauth_state != state:
                 raise NotFoundError(message="OAuth session not found or already completed")
             connection = locked
+            identity_consent_cleared = bool(
+                connection.send_identity and connection.url != payload.server_url
+            )
         connection = await mcp_connection_repo.update(
             self.db,
             db_connection=connection,
@@ -3747,11 +3752,7 @@ class McpConnectionService:
                 "last_tools": None,
                 # The URL moves together with the tokens issued for it.
                 "url": payload.server_url,
-                **(
-                    {"send_identity": False}
-                    if connection.send_identity and connection.url != payload.server_url
-                    else {}
-                ),
+                **({"send_identity": False} if identity_consent_cleared else {}),
                 # A row staged as an upgrade (a pre-OAuth bearer connection to a
                 # catalog entry) is promoted only now, with the consent in hand:
                 # the OAuth token takes over and the static one is dropped, so a
@@ -3781,6 +3782,18 @@ class McpConnectionService:
                 "last_checked_at": datetime.now(UTC),
             },
         )
+        if identity_consent_cleared and connection.organization_id is not None:
+            # The setting change is audited like one made in the connection's
+            # settings, attributed to whoever started the OAuth flow (#4267).
+            await record_audit(
+                self.db,
+                actor_user_id=identity_consent_actor,
+                organization_id=connection.organization_id,
+                action="mcp_connection.updated",
+                target_type="mcp_connection",
+                target_id=str(connection.id),
+                details={"fields": ["send_identity", "url"], "send_identity": False},
+            )
         if connection.purpose == "portal":
             return connection
         if connection.purpose == "account":
@@ -4074,7 +4087,7 @@ class McpConnectionService:
             refuse_binding_while_impersonating("Sharing member identity with an MCP server")
             if not supported_endpoint(url):
                 raise BadRequestError(
-                    message="Member identity requires an HTTPS Streamable HTTP MCP endpoint",
+                    message="Member identity requires an HTTPS Streamable HTTP or SSE MCP endpoint",
                     details={"field": "send_identity"},
                 )
         if not moved and update_data.get("send_identity") == db_connection.send_identity:
