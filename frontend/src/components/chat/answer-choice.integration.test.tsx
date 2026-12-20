@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,7 +7,7 @@ import { apiClient } from "@/lib/api-client";
 import { qk } from "@/lib/query-keys";
 import { useAuthStore, useOrgStore } from "@/stores";
 import { Perm } from "@/types/permissions";
-import { AnswerContext } from "./answer-context";
+import { AnswerContext, type AnswerInfo } from "./answer-context";
 import { initialValues, choice, redistribute } from "./answer-choice-model";
 import { MarkdownContent } from "./markdown-content.impl";
 
@@ -63,12 +63,15 @@ function fixture({ canCreate = true } = {}) {
     });
   return function message(
     content: string,
-    choiceScope: { conversationId: string; renderId: string; savedId?: string } = scope,
+    choiceScope: NonNullable<AnswerInfo["choiceScope"]> = scope,
+    publishedApps?: AnswerInfo["publishedApps"],
   ) {
     return (
       <QueryClientProvider client={client}>
-        <AnswerContext value={{ sources: [], messageId: choiceScope.renderId, choiceScope }}>
-          <MarkdownContent conversationAnswer content={content} />
+        <AnswerContext
+          value={{ sources: [], messageId: choiceScope.renderId, choiceScope, publishedApps }}
+        >
+          <MarkdownContent conversationAnswer streaming={!choiceScope.savedId} content={content} />
         </AnswerContext>
       </QueryClientProvider>
     );
@@ -80,7 +83,9 @@ beforeEach(() => {
   useAuthStore.setState({ user, isAuthenticated: true });
 });
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   useAuthStore.setState({ user: null, isAuthenticated: false });
   useOrgStore.setState({ activeOrgId: null });
 });
@@ -151,6 +156,56 @@ describe("choices in a conversation", () => {
     expect(slider("Design")).toHaveValue("27");
     expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
   });
+
+  it.each(["web", "ios", "android"] as const)(
+    "keeps an unsaved offer selected as text and published apps change on %s",
+    (platform) => {
+      if (platform !== "web")
+        vi.stubGlobal("__AGENTICOS_SHELL__", {
+          platform,
+          version: "1",
+          window: "main",
+          vibrancy: false,
+        });
+      const message = fixture();
+      const write = vi.spyOn(localStorage, "setItem");
+      const pending = { conversationId, renderId: scope.renderId };
+      const replacementId = "7b41bada-7fb7-43ce-b175-f6375bbf0d7b";
+      const original = `/apps/${id}?version=2`;
+      const replacement = `/apps/${replacementId}`;
+      const host = "http://localhost:3000";
+      const content = fence(offers) + `\n\n[Dashboard](${host}${original})`;
+      const offer = () => screen.getByRole("radio", { name: /Plus/ });
+      const link = (name: string) => screen.getByRole("link", { name });
+      const view = render(message(content, pending, [{ artifactId: id }]));
+      expect(link("Dashboard")).toHaveAttribute(
+        "href",
+        platform === "web" ? host + original : original,
+      );
+      fireEvent.click(offer());
+      expect(offer()).toBeChecked();
+
+      // Each text delta rebuilds the list of apps published by this turn.
+      const updated = content + `\n\n[Report](${host}${replacement})`;
+      view.rerender(message(updated, pending, [{ artifactId: id }]));
+      expect(link("Report")).toHaveAttribute("href", host + replacement);
+      expect(offer()).toBeChecked();
+      expect(write).not.toHaveBeenCalled();
+
+      // Only the newly confirmed app should open locally, even without more text.
+      const apps = [{ artifactId: replacementId }];
+      view.rerender(message(updated, pending, apps));
+      expect(link("Dashboard")).toHaveAttribute("href", host + original);
+      expect(link("Report")).toHaveAttribute(
+        "href",
+        platform === "web" ? host + replacement : replacement,
+      );
+      expect(offer()).toBeChecked();
+      expect(write).not.toHaveBeenCalled();
+      view.rerender(message(updated, scope, apps));
+      expect(write).toHaveBeenCalledWith(expect.stringContaining(scope.savedId), "[1]");
+    },
+  );
 
   it("remembers a table's order per message and resets it on the third click", () => {
     const message = fixture();

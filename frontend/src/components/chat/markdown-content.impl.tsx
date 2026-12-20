@@ -229,7 +229,6 @@ export const MarkdownContent = memo(function MarkdownContent({
   const t = useTranslations("chat");
   const organizationId = useOrgStore((state) => state.activeOrgId);
   const surface = useMediaSurface();
-  const answer = useAnswerInfo();
   const phone = isMobileShell(useShell());
   const rich = Boolean(
     conversationAnswer &&
@@ -240,14 +239,6 @@ export const MarkdownContent = memo(function MarkdownContent({
     !bareCode &&
     surface.kind !== "hosted",
   );
-  const apps = answer?.publishedApps;
-  // Read through a ref for the same reason as `cite`: a new value must not hand
-  // ReactMarkdown new components and remount the answer. It is read when a
-  // citation renders, which every new frame of the text does.
-  const sources = useRef(answer?.sources ?? []);
-  useLayoutEffect(() => {
-    sources.current = answer?.sources ?? [];
-  }, [answer]);
   const processed = onCiteClick ? preprocessCitations(content) : content;
   const citable = onCiteClick !== undefined;
   // Read through a ref so a caller passing a fresh handler each render does not
@@ -374,7 +365,10 @@ export const MarkdownContent = memo(function MarkdownContent({
           </a>
         );
       },
-      a({ href: written, children, node: _node, ...props }) {
+      a: function MarkdownLink({ href: written, children, node: _node, ...props }) {
+        // Read changing metadata here so each delta keeps the same renderer types.
+        const answer = useAnswerInfo();
+        const apps = answer?.publishedApps;
         if (inertLinks) return <InertReference label={children} address={written} />;
         const href = phone && written && apps ? publishedAppPath(written, apps) : written;
         if (
@@ -402,7 +396,7 @@ export const MarkdownContent = memo(function MarkdownContent({
             return (
               <CitationMark
                 n={n}
-                source={sources.current.find((source) => source.index === n)}
+                source={answer?.sources.find((source) => source.index === n)}
                 onOpen={() => cite.current?.(n)}
                 title={t("sourceNumber", { marker: `[${n}]` })}
               >
@@ -622,7 +616,6 @@ export const MarkdownContent = memo(function MarkdownContent({
       fences,
       phone,
       rich,
-      apps,
     ],
   );
 
