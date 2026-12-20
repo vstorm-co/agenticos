@@ -1,5 +1,5 @@
 ---
-source_sha: "a5269fa83583"
+source_sha: "9c043589b39b"
 title: "Datasets"
 description: "Datasets enthalten die Fragen, an denen ein Agent getestet wird: versionierte Fälle, von Hand geschrieben, aus CSV oder JSONL importiert oder aus einer bewerteten Antwort übernommen."
 ---
@@ -808,6 +808,8 @@ zusammenwirken, steht unter [Berechtigungen](permissions.md).
 Um eine Antwort aus einem Raum zu kopieren, müssen Sie Mitglied sein, auch wenn Sie alle Runs einsehen dürfen. Der Fall verwendet die Frage, die den Run gestartet hat. Beiträge anderer Personen während der Antwort ersetzen diese Frage nicht. In einem Thread enthält der optionale Verlauf nur die Ausgangsnachricht und frühere Antworten im selben Thread.
 
 Nur aktuelle Raummitglieder können den kopierten Text lesen. Das gilt auch für ältere Versionen und Exporte. Nach dem Löschen des Raums bleibt der Text für alle verborgen.
+
+Das gilt auch für Evaluationsergebnisse. Andere Leser sehen zusammengefasste Kennzahlen. Sie können weder den Fall und seine Versuche öffnen noch die Modelleingabe einsehen oder die Antwort bewerten. Andere Fälle desselben Laufs bleiben verfügbar.
 
 Bei anderen Chats sehen nur Leser mit `runs:view` oder Zugriff auf die Quellunterhaltung den Text eines kopierten Falls. Andere sehen Metadaten und einen Platzhalter, sowohl in aktuellen und historischen Versionen als auch in CSV/JSONL-Exporten. Eine fehlende Quelle gibt den Text nicht frei, auch bei einem aus einem Chat generierten Fall. Die Prüfung auf doppelte Fragen (`cases/twins`) findet nie einen verborgenen Fall, und die **Schlüsselabdeckung** lässt Schlüsselbezeichnungen aus, die nur verborgene Fälle enthalten. Verborgener Text kann nicht bearbeitet und durch Metadatenänderungen nicht offengelegt werden. Evals führen weiterhin die vollständige gespeicherte Revision aus.
 

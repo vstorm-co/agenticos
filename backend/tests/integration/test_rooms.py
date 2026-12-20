@@ -335,10 +335,31 @@ async def test_restoring_an_open_room_requires_a_remaining_member(db: AsyncSessi
     await service.update(admin, room.id, RoomUpdate(is_archived=True))
     assert not (await service.update(admin, room.id, RoomUpdate(is_archived=False))).is_archived
     await service.leave(org.ctx("ada"), room.id)
-    with pytest.raises(BadRequestError):
+    with pytest.raises(NotFoundError):
         await service.update(admin, room.id, RoomUpdate(is_archived=False))
     with pytest.raises(NotFoundError):
         await service.join(admin, room.id)
+    replacement = await service.create(admin, RoomCreate(name="OPEN"))
+    assert replacement.id != room.id
+    assert [
+        member.person.user_id for member in (await service.members(admin, replacement.id)).items
+    ] == [org.id("boss")]
+
+
+async def test_an_archive_that_lost_its_members_to_a_cascade_stays_closed(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "boss")
+    service = RoomService(db)
+    room = await service.create(org.ctx("ada"), RoomCreate(name="Open"))
+    admin = org.ctx("boss", role="admin")
+    await service.update(admin, room.id, RoomUpdate(is_archived=True))
+    member = await db.scalar(
+        select(ConversationMember).where(ConversationMember.conversation_id == room.id)
+    )
+    assert member is not None
+    await db.delete(member)
+    await db.flush()
+    with pytest.raises(BadRequestError, match="empty room"):
+        await service.update(admin, room.id, RoomUpdate(is_archived=False))
 
 
 async def test_the_owner_leaving_hands_the_room_to_whoever_joined_first(

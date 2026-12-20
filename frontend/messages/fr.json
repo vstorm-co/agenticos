@@ -2870,6 +2870,7 @@
     "browserResize": "Redimensionner le panneau latéral",
     "computerLineUsed": "A utilisé un ordinateur",
     "queuedWaitingForNetwork": "En attente du réseau",
+    "roomUnconfirmed": "Envoi non confirmé. Vérifiez le salon avant de renvoyer le message.",
     "queuedNotSent": "Non envoyé : {reason}",
     "queuedRetry": "Renvoyer",
     "browserResume": "Reprendre la session",

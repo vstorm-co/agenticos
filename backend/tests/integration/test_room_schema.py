@@ -108,7 +108,7 @@ async def test_a_room_needs_a_name_and_a_visibility_and_a_chat_has_none(
     await _refused(db, Conversation(organization_id=organization.id, kind="channel"))
 
 
-async def test_a_room_name_is_taken_once_per_organization_whatever_its_case(
+async def test_an_open_room_name_is_taken_once_per_organization_whatever_its_case(
     db: AsyncSession,
 ) -> None:
     organization = await _org(db)
@@ -118,9 +118,12 @@ async def test_a_room_name_is_taken_once_per_organization_whatever_its_case(
     await _refused(
         db,
         Conversation(
-            organization_id=organization.id, kind="room", title="LAUNCH", visibility="private"
+            organization_id=organization.id, kind="room", title="LAUNCH", visibility="open"
         ),
     )
+    # A conflict with an invisible room would reveal its name.
+    assert (await _room(db, organization, title="LAUNCH", visibility="private")).id
+    assert (await _room(db, organization, title="launch", visibility="private")).id
     # The same name in another organization is somebody else's room.
     assert (await _room(db, other, title="Launch")).id
 

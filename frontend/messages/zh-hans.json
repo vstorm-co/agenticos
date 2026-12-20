@@ -2933,6 +2933,7 @@
     "browserResize": "调整侧边栏大小",
     "computerLineUsed": "使用了电脑",
     "queuedWaitingForNetwork": "正在等待网络",
+    "roomUnconfirmed": "暂时无法确认是否已送达。请先查看房间，再决定是否重新发送。",
     "queuedNotSent": "未发送：{reason}",
     "queuedRetry": "重新发送",
     "browserResume": "恢复会话",

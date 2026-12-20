@@ -375,7 +375,9 @@ class PersonalDataService:
             await personal_data_repo.conversations_of(self.db, user_id)
         )
         conversation_ids = [conversation.id for conversation in conversations]
-        await self._refuse_if_too_large(conversation_ids, user_id=user_id)
+        # A patch belongs to a conversation and has no author to filter on.
+        coding_ids = [chat.id for chat in conversations if chat.kind != "room"]
+        await self._refuse_if_too_large(conversation_ids, coding_ids, user_id=user_id)
         messages = await personal_data_repo.messages_in(self.db, conversation_ids, user_id=user_id)
         profile = personal_data_repo.as_rows([user], _PROFILE_FIELDS)[0]
         profile["id"] = str(user.id)
@@ -421,7 +423,7 @@ class PersonalDataService:
             coding_task_changes=[
                 CodingTaskChangeExport.model_validate(row)
                 for row in await content_mfa.rows(
-                    await personal_data_repo.coding_changes_in(self.db, conversation_ids)
+                    await personal_data_repo.coding_changes_in(self.db, coding_ids)
                 )
             ],
             outcomes=[
@@ -631,7 +633,9 @@ class PersonalDataService:
         )
         return export
 
-    async def _refuse_if_too_large(self, conversation_ids: list[UUID], *, user_id: UUID) -> None:
+    async def _refuse_if_too_large(
+        self, conversation_ids: list[UUID], coding_ids: list[UUID], *, user_id: UUID
+    ) -> None:
         """Refuse an export this process would have to hold in memory whole.
 
         The document is assembled and serialized in one response and
@@ -651,8 +655,8 @@ class PersonalDataService:
                 `PERSONAL_DATA_EXPORT_MAX_CHARS`, naming both numbers so an
                 operator can act on it.
         """
-        size = await personal_data_repo.export_size(self.db, conversation_ids)
-        size += await personal_data_repo.coding_change_export_size(self.db, conversation_ids)
+        size = await personal_data_repo.export_size(self.db, conversation_ids, user_id=user_id)
+        size += await personal_data_repo.coding_change_export_size(self.db, coding_ids)
         size += await personal_data_repo.routine_answer_export_size(self.db, user_id)
         size += await personal_data_repo.routine_device_wait_export_size(self.db, user_id)
         size += await personal_data_repo.routine_health_export_size(self.db, user_id)

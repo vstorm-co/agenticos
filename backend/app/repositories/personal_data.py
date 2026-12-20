@@ -157,6 +157,10 @@ async def conversations_of(db: AsyncSession, user_id: UUID) -> list[Conversation
     return list(result.scalars().all())
 
 
+def _exportable_message(user_id: UUID) -> ColumnElement[bool]:
+    return or_(Conversation.kind != "room", Message.author_user_id == user_id)
+
+
 async def messages_in(
     db: AsyncSession, conversation_ids: list[UUID], *, user_id: UUID
 ) -> list[Message]:
@@ -175,7 +179,7 @@ async def messages_in(
         .join(Conversation, Conversation.id == Message.conversation_id)
         .where(
             Message.conversation_id.in_(conversation_ids),
-            or_(Conversation.kind != "room", Message.author_user_id == user_id),
+            _exportable_message(user_id),
         )
         .order_by(Message.conversation_id, Message.ordinal)
     )
@@ -1820,7 +1824,7 @@ async def attachment_paths_in(db: AsyncSession, conversation_id: UUID) -> list[s
     return [path for path in result.scalars().all() if path]
 
 
-async def export_size(db: AsyncSession, conversation_ids: list[UUID]) -> int:
+async def export_size(db: AsyncSession, conversation_ids: list[UUID], *, user_id: UUID) -> int:
     """How many characters of message content one export would carry.
 
     The export is assembled in memory and serialized in one response, and
@@ -1832,9 +1836,9 @@ async def export_size(db: AsyncSession, conversation_ids: list[UUID]) -> int:
     if not conversation_ids:
         return 0
     total = await db.scalar(
-        select(func.coalesce(func.sum(func.length(Message.content)), 0)).where(
-            Message.conversation_id.in_(conversation_ids)
-        )
+        select(func.coalesce(func.sum(func.length(Message.content)), 0))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .where(Message.conversation_id.in_(conversation_ids), _exportable_message(user_id))
     )
     return int(total or 0)
 

@@ -435,7 +435,11 @@ class RoomService:
         if heir is not None:
             await conversation_member_repo.set_role(self.db, heir, role=OWNER)
         else:
-            await room_repo.update(self.db, room, values={"is_archived": True})
+            # No owner can rename an empty room. Keep its history closed and
+            # release its public name without modifying any messages.
+            await room_repo.update(
+                self.db, room, values={"is_archived": True, "visibility": "private"}
+            )
 
     async def is_room(self, organization_id: UUID, conversation_id: UUID) -> bool:
         """Whether this organization's conversation is a room.

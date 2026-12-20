@@ -381,6 +381,7 @@ from app.repositories import (
     chat_file_repo,
     conversation_repo,
     conversation_share_repo,
+    eval_run_repo,
     external_agent_repo,
     group_repo,
     intercepted_tool_call_repo,
@@ -9867,6 +9868,11 @@ class AgentRunnerService:
             yield None
             return
         conversation_id = str(run.conversation_id)
+        reply = (
+            await ConversationService(self.db).thread_quote(run.conversation_id, run.id)
+            if run.was_in_room is True
+            else None
+        )
         # HTTP continuations have no socket sink, but still belong to the run's starter.
         owner = (
             live_turn.TurnOwner(run.organization_id, run.user_id)
@@ -9903,6 +9909,11 @@ class AgentRunnerService:
                     "conversation_id": conversation_id,
                     "agent_id": str(run.agent_id),
                     "resumed_run_id": str(run.id),
+                    **(
+                        {"reply_to": reply.model_dump(mode="json") if reply else None}
+                        if run.was_in_room is True
+                        else {}
+                    ),
                 },
             )
             if run.user_id is not None:
@@ -11806,8 +11817,8 @@ class AgentRunnerService:
         `messages`, `transcript`, `code_runs` and `reviews`, and a platform agent's
         without its prompt too.
 
-        A run in a room the reader is not in was sent the room's history, so that
-        reader gets its record without `messages` and `transcript` either.
+        A run in a room the reader is not in, or an eval of a case from that
+        room, exposes only the operational projection. That excludes `messages` and `transcript` as well as code, prompts and reviews.
 
         Raises:
             NotFoundError: The run is not in the caller's organization, or
@@ -11835,7 +11846,9 @@ class AgentRunnerService:
             else ctx.user_id is not None
             and PrincipalService.scope_for(ctx, Perm.AGENTS_CONFIGURATION) is Scope.ALL
         )
-        if not configuration_allowed:
+        # Prompts, generated code, nested argument previews and review notes can
+        # all quote the room. Keep the same allowlist for future manifest fields.
+        if not configuration_allowed or await self._hidden_room_input(ctx, run):
             return RunManifest(
                 id=manifest.id,
                 run_id=manifest.run_id,
@@ -11869,14 +11882,6 @@ class AgentRunnerService:
                 created_at=manifest.created_at,
             )
         hidden = await self._case_text(ctx, run)
-        # What the model read in a room is the room's history: outside it, the
-        # reader keeps the configuration and the timings, not the talk (#3902).
-        if (
-            run.was_in_room is True
-            if run.conversation_id is None
-            else await self._outside_room(ctx, run.conversation_id)
-        ):
-            hidden = {**hidden, "messages": [], "transcript": []}
         if not hidden:
             return manifest
         return RunManifest(
@@ -11888,6 +11893,15 @@ class AgentRunnerService:
             created_at=manifest.created_at,
         )
 
+    async def _hidden_room_input(self, ctx: AuthContext, run: AgentRun) -> bool:
+        if run.surface == RunSurface.EVAL.value and await eval_run_repo.hidden_room_source(
+            self.db, run.id, organization_id=ctx.organization_id, user_id=ctx.user_id
+        ):
+            return True
+        if run.conversation_id is None:
+            return run.was_in_room is True
+        return await self._outside_room(ctx, run.conversation_id)
+
     async def _case_text(self, ctx: AuthContext, run: AgentRun) -> dict[str, Any]:
         """The parts of this run's record sent from datasets, emptied, for a reader who may
         not view every dataset; nothing when the reader may read them.
@@ -11897,9 +11911,9 @@ class AgentRunnerService:
         and their prompts carry a dataset's name, guidance and knowledge. A run records
         no dataset, so reading any of it needs view access to every dataset.
         """
+        sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         if PrincipalService.scope_for(ctx, Perm.DATASETS_VIEW) is Scope.ALL:
             return {}
-        sent: dict[str, Any] = {"messages": [], "transcript": [], "code_runs": [], "reviews": []}
         agent = await agent_repo.get(self.db, run.agent_id, organization_id=ctx.organization_id)
         if agent is None or agent.kind != AgentKind.AGENT.value:
             return {**sent, "instructions": None, "system_prompts": []}

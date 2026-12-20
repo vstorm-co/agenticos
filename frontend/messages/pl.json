@@ -1876,6 +1876,7 @@
     "browserResize": "Zmień szerokość panelu bocznego",
     "computerLineUsed": "Korzystał z komputera",
     "queuedWaitingForNetwork": "Czeka na sieć",
+    "roomUnconfirmed": "Nie udało się potwierdzić dostarczenia. Sprawdź pokój przed ponownym wysłaniem.",
     "queuedNotSent": "Nie wysłano: {reason}",
     "queuedRetry": "Wyślij ponownie",
     "browserResume": "Wznów sesję",

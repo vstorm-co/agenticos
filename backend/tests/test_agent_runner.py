@@ -13674,6 +13674,48 @@ async def test_web_resume_trace_is_closed_on_success_failure_and_cancellation(
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("where", ["main", "elsewhere", "author", "agent"])
+async def test_resumed_room_frames_quote_the_persisted_thread(where: str) -> None:
+    from app.db.models.conversation import Message
+    from app.repositories import conversation_repo
+    from app.services import chat_room, live_turn
+
+    prepared = _prepared()
+    run = prepared.run
+    run.surface, run.was_in_room, run.conversation_id = "web", True, uuid.uuid4()
+    root = Message(
+        id=uuid.uuid4(),
+        role="user" if where == "author" else "assistant",
+        conversation_id=uuid.uuid4() if where == "elsewhere" else run.conversation_id,
+        author_user_id=uuid.uuid4() if where == "author" else None,
+        content="Last year?",
+    )
+    turn = live_turn.Turn(str(run.conversation_id), "continuation")
+    with (
+        patch.object(
+            conversation_repo,
+            "thread_of_run",
+            new=AsyncMock(return_value=None if where == "main" else root.id),
+        ) as thread,
+        patch.object(conversation_repo, "get_message_by_id", new=AsyncMock(return_value=root)),
+        patch.object(conversation_repo, "users_by_id", new=AsyncMock(return_value={})),
+        patch.object(live_turn, "begin", new=AsyncMock(return_value=turn)),
+        patch.object(live_turn, "publish", new=AsyncMock()) as publish,
+        patch.object(live_turn, "end", new=AsyncMock()),
+        patch.object(chat_room, "turn_begun", new=AsyncMock()),
+    ):
+        db = _db()
+        async with AgentRunnerService(db)._resume_stream(prepared):
+            thread.assert_awaited_once_with(db, run.id)
+            reply = publish.await_args_list[0].args[2]["reply_to"]
+            if where in {"main", "elsewhere"}:
+                assert reply is None
+            else:
+                assert reply["message_id"] == str(root.id)
+                assert reply["excerpt"] == "Last year?"
+
+
+@pytest.mark.anyio
 async def test_a_server_continuation_publishes_its_delegations_to_the_trace() -> None:
     """No response carries a background continuation's delegations, so the trace must."""
     from app.services import chat_room, live_turn

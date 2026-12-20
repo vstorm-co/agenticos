@@ -2929,6 +2929,7 @@
     "browserResize": "Breite des Seitenbereichs ändern",
     "computerLineUsed": "Hat einen Computer bedient",
     "queuedWaitingForNetwork": "Wartet auf das Netz",
+    "roomUnconfirmed": "Zustellung unbestätigt. Prüfe vor dem erneuten Senden den Raum.",
     "queuedNotSent": "Nicht gesendet: {reason}",
     "queuedRetry": "Erneut senden",
     "browserResume": "Sitzung fortsetzen",

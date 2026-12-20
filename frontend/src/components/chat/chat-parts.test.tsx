@@ -324,6 +324,22 @@ describe("the queue above the composer", () => {
     expect(onRetry).toHaveBeenCalledWith("q-1");
   });
 
+  it("keeps a room post with unknown delivery out of the running agent's steering inbox", async () => {
+    const onRetry = vi.fn();
+    render(
+      <PendingMessages
+        messages={[{ id: "q", content: "Anyone here?", roomUnconfirmed: true }]}
+        onCancel={vi.fn()}
+        onRetry={onRetry}
+        onSendNow={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Delivery unconfirmed/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Send now" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Send again" }));
+    expect(onRetry).toHaveBeenCalledWith("q");
+  });
+
   it("offers no retry for a message nobody refused", () => {
     render(<PendingMessages messages={queued} onCancel={vi.fn()} onRetry={vi.fn()} />);
 

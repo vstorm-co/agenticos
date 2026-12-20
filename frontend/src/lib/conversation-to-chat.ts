@@ -278,6 +278,14 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     agentId: msg.agent_id ?? undefined,
     agentVersion: msg.agent_version ?? undefined,
     runId: msg.run_id ?? undefined,
+    runFinished: [
+      "completed",
+      "failed",
+      "cancelled",
+      "guardrail_blocked",
+      "budget_exceeded",
+      "loop_stopped",
+    ].includes(msg.run_status ?? ""),
     runStartedAt: msg.run_started_at ? new Date(msg.run_started_at) : undefined,
     runWaitingFor:
       msg.run_status === "awaiting_approval"

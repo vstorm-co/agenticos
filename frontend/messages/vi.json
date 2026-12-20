@@ -2894,6 +2894,7 @@
     "browserResize": "Đổi kích thước bảng bên",
     "computerLineUsed": "Đã dùng máy tính",
     "queuedWaitingForNetwork": "Đang chờ mạng",
+    "roomUnconfirmed": "Chưa xác nhận được việc gửi tin. Hãy kiểm tra phòng trước khi gửi lại.",
     "queuedNotSent": "Chưa gửi: {reason}",
     "queuedRetry": "Gửi lại",
     "browserResume": "Tiếp tục phiên",

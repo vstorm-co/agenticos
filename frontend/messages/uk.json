@@ -2895,6 +2895,7 @@
     "browserResize": "Змінити розмір бічної панелі",
     "computerLineUsed": "Використано комп’ютер",
     "queuedWaitingForNetwork": "Очікування на мережу",
+    "roomUnconfirmed": "Доставку не підтверджено. Перевірте кімнату, перш ніж надсилати знову.",
     "queuedNotSent": "Не надіслано: {reason}",
     "queuedRetry": "Надіслати ще раз",
     "browserResume": "Поновити сеанс",

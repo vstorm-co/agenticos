@@ -805,7 +805,11 @@ class TestTheExport:
         assert [row["content"] for row in theirs.messages] == ["Theirs?", "Answer to theirs."]
 
     @pytest.mark.security
-    async def test_a_room_only_exports_what_this_person_wrote(self, db: AsyncSession) -> None:
+    async def test_a_room_only_exports_what_this_person_wrote(
+        self, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.db.models.coding_task_change import CodingTaskChange
+
         writer = await _person(db, "room-writer@example.com")
         other = await _person(db, "room-other@example.com")
         organization, _ = await _org_and_agent(db)
@@ -814,11 +818,22 @@ class TestTheExport:
         )
         db.add(room)
         await db.flush()
-        for person, content in [(other, "Theirs"), (writer, "Mine"), (other, "Reply")]:
+        db.add(
+            CodingTaskChange(
+                organization_id=organization.id,
+                conversation_id=room.id,
+                harness="codex",
+                files=[{"path": "hidden.py", "patch": "x" * 80000}],
+            )
+        )
+        monkeypatch.setattr(settings, "PERSONAL_DATA_EXPORT_MAX_CHARS", 40000)
+        for person, content in [(other, "Theirs" * 10000), (writer, "Mine"), (other, "Reply")]:
             await conversation_repo.create_message(
                 db, conversation_id=room.id, role="user", content=content, author_user_id=person.id
             )
         export = await PersonalDataService(db).export(writer.id, actor_user_id=writer.id)
+        assert export.coding_task_changes == []
+        assert await personal_data_repo.export_size(db, [room.id], user_id=writer.id) == len("Mine")
         assert [row["title"] for row in export.conversations] == ["Team"]
         assert [row["content"] for row in export.messages] == ["Mine"]
 

@@ -2201,19 +2201,23 @@ async def get_message_by_id(db: AsyncSession, message_id: UUID) -> Message | Non
 
 
 async def last_answer_before(
-    db: AsyncSession, conversation_id: UUID, ordinal: int
+    db: AsyncSession,
+    conversation_id: UUID,
+    ordinal: int,
+    *,
+    in_room: bool = False,
+    root_id: UUID | None = None,
 ) -> Message | None:
-    """The newest agent answer written before the turn holding `ordinal`."""
-    return await db.scalar(
-        select(Message)
-        .where(
-            Message.conversation_id == conversation_id,
-            Message.role == "assistant",
-            Message.ordinal < ordinal,
-        )
-        .order_by(Message.ordinal.desc())
-        .limit(1)
+    """The latest answer on this line. A thread can start at an agent's answer."""
+    query = select(Message).where(
+        Message.conversation_id == conversation_id,
+        Message.role == "assistant",
+        Message.ordinal < ordinal,
     )
+    if in_room:
+        line = Message.reply_to_message_id == root_id
+        query = query.where(or_(line, Message.id == root_id) if root_id is not None else line)
+    return await db.scalar(query.order_by(Message.ordinal.desc()).limit(1))
 
 
 async def get_messages_by_conversation(

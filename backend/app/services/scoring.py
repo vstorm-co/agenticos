@@ -1228,7 +1228,9 @@ class ScoringService:
         named = []
         for read in reads:
             agent = None if read.agent_id is None else access.agents.get(read.agent_id)
-            shown = access.shows(read.agent_id, answered=read.answer is not None)
+            shown = not read.case_masked and access.shows(
+                read.agent_id, answered=read.answer is not None
+            )
             read = with_readable_knowledge(read, bases) if shown else _without_answer(read)
             version = None if read.agent_version_id is None else versions.get(read.agent_version_id)
             judged_on = (
@@ -1295,10 +1297,14 @@ class ScoringService:
         if not evaluated:
             return
         access = await self._answer_access(ctx, {score.agent_id for score in evaluated})
+        masked = await self.datasets.masked_case_ids(
+            ctx, [score.case_revision for score in evaluated]
+        )
         refused = [
             score.id
             for score in evaluated
-            if not access.shows(score.agent_id, answered=score.answer is not None)
+            if score.case_revision_id in masked
+            or not access.shows(score.agent_id, answered=score.answer is not None)
         ]
         if refused:
             raise AuthorizationError(

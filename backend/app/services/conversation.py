@@ -863,10 +863,10 @@ class ConversationService:
         hears that its answer drew a 😕 the way somebody in the room would see it.
         """
         text = (await self._spoken([message], conversation)).get(message.id, message.content)
-        reacted = await self._reactions_heard(message)
+        reacted = await self._reactions_heard(message, in_room=conversation.kind == "room")
         return f"{reacted}\n\n{text}" if reacted else text
 
-    async def _reactions_heard(self, message: Message) -> str | None:
+    async def _reactions_heard(self, message: Message, *, in_room: bool) -> str | None:
         """The reactions on the answer before this turn, as data, or `None`.
 
         Each emoji with how many added it and who. The emoji come from a closed
@@ -876,7 +876,11 @@ class ConversationService:
         or asks (Codex on #3959).
         """
         answer = await conversation_repo.last_answer_before(
-            self.db, message.conversation_id, message.ordinal
+            self.db,
+            message.conversation_id,
+            message.ordinal,
+            in_room=in_room,
+            root_id=message.reply_to_message_id if in_room else None,
         )
         if answer is None:
             return None
@@ -1720,6 +1724,22 @@ class ConversationService:
             else:
                 msg.sender = ChatPerson.of(author)  # ty: ignore[missing-attribute]
 
+    async def thread_quote(self, conversation_id: UUID, run_id: UUID) -> MessageReplyRef | None:
+        """Resolve a parked run's thread even when it predates the client's history page."""
+        root = await conversation_repo.thread_of_run(self.db, run_id)
+        if root is None:
+            return None
+        message = await conversation_repo.get_message_by_id(self.db, root)
+        if message is None or message.conversation_id != conversation_id:
+            return None
+        author_id = message.author_user_id
+        author = (
+            (await conversation_repo.users_by_id(self.db, {author_id})).get(author_id)
+            if author_id
+            else None
+        )
+        return _quote(message, author)
+
     async def reply_quoted(self, message: Message) -> MessageReplyRef | None:
         """The quote one turn carries of the message it answers, or `None`."""
         await self._attach_replies([message])
@@ -1754,13 +1774,7 @@ class ConversationService:
             if answered is None:
                 continue
             author = people.get(answered.author_user_id) if answered.author_user_id else None
-            msg.reply_to = MessageReplyRef(  # ty: ignore[missing-attribute]
-                message_id=answered.id,
-                role=answered.role,
-                excerpt=_excerpt(answered.content),
-                sender=ChatPerson.of(author) if author is not None else None,
-                agent_id=answered.agent_id,
-            )
+            msg.reply_to = _quote(answered, author)  # ty: ignore[missing-attribute]
 
     async def list_project_chats(
         self,
@@ -3194,6 +3208,16 @@ def _a_persons_turn(message: Message) -> bool:
 
 _EXCERPT_CHARS = 280
 """How much of a replied-to message is quoted to the model and above the reply."""
+
+
+def _quote(answered: Message, author: User | None) -> MessageReplyRef:
+    return MessageReplyRef(
+        message_id=answered.id,
+        role=answered.role,
+        excerpt=_excerpt(answered.content),
+        sender=ChatPerson.of(author) if author is not None else None,
+        agent_id=answered.agent_id,
+    )
 
 
 def _excerpt(text: str) -> str:

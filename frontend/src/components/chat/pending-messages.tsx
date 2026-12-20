@@ -133,6 +133,7 @@ export function PendingMessages({
           <ol>
             {messages.map((message, index) => {
               const fileCount = message.files?.length ?? 0;
+              const held = message.refused !== undefined || message.roomUnconfirmed;
               const pointsAt = message.mentions?.length ?? 0;
               return (
                 <li
@@ -172,9 +173,11 @@ export function PendingMessages({
                     <span className="text-foreground block truncate text-[13px]">
                       {message.content}
                     </span>
-                    {message.refused !== undefined && (
+                    {held && (
                       <span className="text-destructive block truncate text-xs">
-                        {t("queuedNotSent", { reason: message.refused })}
+                        {message.refused !== undefined
+                          ? t("queuedNotSent", { reason: message.refused })
+                          : t("roomUnconfirmed")}
                       </span>
                     )}
                   </span>
@@ -190,7 +193,7 @@ export function PendingMessages({
                     className={cn(
                       "touch:opacity-100 flex shrink-0 items-center opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100",
                       // A refused message waits on the person: its choices stay out.
-                      message.refused !== undefined && "opacity-100",
+                      held && "opacity-100",
                     )}
                   >
                     {onMove && (
@@ -217,7 +220,7 @@ export function PendingMessages({
                         </button>
                       </>
                     )}
-                    {message.refused !== undefined && onRetry && (
+                    {held && onRetry && (
                       <button
                         type="button"
                         onClick={() => onRetry(message.id)}
@@ -228,7 +231,7 @@ export function PendingMessages({
                         {t("queuedRetry")}
                       </button>
                     )}
-                    {onSendNow && !paused && !message.retryOf && (
+                    {onSendNow && !message.roomUnconfirmed && !paused && !message.retryOf && (
                       <button
                         type="button"
                         onClick={() => onSendNow(message.id)}

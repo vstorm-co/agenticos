@@ -19,6 +19,7 @@ from app.db.models.agent_run import AgentRun
 from app.db.models.authoring import HunkStatus, SpecProposalBatch, SpecProposalHunk
 from app.db.models.background_job import BackgroundJob
 from app.db.models.case_score import CaseScore
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.dataset import Dataset, DatasetCase, DatasetVersion
 from app.db.models.eval_run import (
     ArmRole,
@@ -422,6 +423,45 @@ async def case_of_agent_run(
         )
     )
     return result.scalar_one_or_none()
+
+
+async def hidden_room_source(
+    db: AsyncSession, agent_run_id: UUID, *, organization_id: UUID, user_id: UUID | None
+) -> bool:
+    """An answer or judge run can carry a room's text without a conversation id.
+
+    Match every source, including revisions whose room has since been deleted.
+    """
+    sources = (
+        select(EvalRunCase.case_revision_id)
+        .where(
+            EvalRunCase.organization_id == organization_id,
+            EvalRunCase.agent_run_id == agent_run_id,
+        )
+        .union_all(
+            select(CaseScore.case_revision_id).where(
+                CaseScore.organization_id == organization_id,
+                CaseScore.results.contains([{"judge_run_id": str(agent_run_id)}]),
+            )
+        )
+    )
+    member = exists().where(
+        ConversationMember.organization_id == organization_id,
+        ConversationMember.conversation_id == DatasetCase.source_conversation_id,
+        ConversationMember.user_id == user_id,
+    )
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    DatasetCase.organization_id == organization_id,
+                    DatasetCase.id.in_(sources),
+                    DatasetCase.from_room.is_(True),
+                    ~member,
+                )
+            )
+        )
+    )
 
 
 async def score_graded_by(

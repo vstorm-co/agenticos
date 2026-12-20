@@ -2922,6 +2922,7 @@
     "browserResize": "Zijpaneel van grootte veranderen",
     "computerLineUsed": "Een computer gebruikt",
     "queuedWaitingForNetwork": "Wachten op het netwerk",
+    "roomUnconfirmed": "Bezorging niet bevestigd. Controleer de ruimte voordat je het bericht opnieuw verstuurt.",
     "queuedNotSent": "Niet verstuurd: {reason}",
     "queuedRetry": "Opnieuw versturen",
     "browserResume": "Sessie hervatten",

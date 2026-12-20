@@ -2922,6 +2922,7 @@
     "browserResize": "Redimensionar painel lateral",
     "computerLineUsed": "Usou um computador",
     "queuedWaitingForNetwork": "Aguardando a rede",
+    "roomUnconfirmed": "Entrega não confirmada. Confira a sala antes de enviar novamente.",
     "queuedNotSent": "Não enviado: {reason}",
     "queuedRetry": "Enviar novamente",
     "browserResume": "Retomar sessão",

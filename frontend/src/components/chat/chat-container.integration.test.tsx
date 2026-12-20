@@ -10,7 +10,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -2529,6 +2529,112 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.getByText("Hold for Monday")).toBeVisible();
   });
 
+  it.each(["thread", "room", "unavailable"])(
+    "keeps a drawing's confirmed follow-up with its room agent (%s)",
+    async (where) => {
+      const user = userEvent.setup();
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class extends IntersectionObserver {
+          constructor(
+            visible: (entries: { target: Element; isIntersecting: boolean }[]) => void,
+            options?: IntersectionObserverInit,
+          ) {
+            super(() => {}, options);
+            // The test viewport includes the drawing. Other observers stay idle.
+            if (options?.rootMargin === "320px")
+              this.observe = (target: Element) => visible([{ target, isIntersecting: true }]);
+          }
+        },
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      openShared({ user_id: null, kind: "room", is_archived: false });
+      const read = get.getMockImplementation()!;
+      get.mockImplementation((url: string) =>
+        url === "/agents"
+          ? Promise.resolve({
+              items: [{ id: "artist", name: "Artist", slug: "artist", status: "published" }],
+              total: 1,
+            })
+          : read(url),
+      );
+      mount();
+      await screen.findByRole("textbox", undefined, SETTLE);
+      act(() => {
+        useChatStore
+          .getState()
+          .addMessage({ id: "topic", role: "user", content: "Update it", timestamp: new Date() });
+        useChatStore.getState().addMessage({
+          id: "drawing",
+          role: "assistant",
+          content: "Plan",
+          timestamp: new Date(),
+          agentId: where === "unavailable" ? "missing" : "artist",
+          replyTo:
+            where === "thread"
+              ? { messageId: "topic", role: "user", excerpt: "Update it" }
+              : undefined,
+          toolCalls: [
+            {
+              id: "room-drawing",
+              name: "draw",
+              status: "completed",
+              args: {
+                title: "Rollout diagram",
+                kind: "svg",
+                height: 400,
+                content: '<svg viewBox="0 0 10 10"><rect/></svg>',
+              },
+            },
+          ],
+        });
+      });
+      if (where === "thread")
+        await user.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+      const figure = await screen.findByRole("figure", { name: "Rollout diagram" }, SETTLE);
+      const frame = await waitFor(() => {
+        const node = figure.querySelector("iframe");
+        if (!node?.contentWindow) throw new Error("Drawing has not mounted");
+        return node;
+      });
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            source: frame.contentWindow,
+            data: {
+              type: "agenticos:follow-up",
+              text: "Adjust it",
+              agent_id: "other",
+              reply_to: "other",
+            },
+          }),
+        );
+      });
+      if (where === "unavailable") {
+        expect(screen.queryByTestId("follow-up-text")).toBeNull();
+        return;
+      }
+      const request = await screen.findByTestId("follow-up-text");
+      expect(request).toHaveTextContent("Adjust it");
+      await user.click(within(figure).getByRole("button", { name: "Send" }));
+      await waitFor(() =>
+        expect(socket.send).toHaveBeenCalledWith(
+          expect.objectContaining({
+            agent_id: "artist",
+            message: "Adjust it",
+            mentions: [{ kind: "participant", id: "artist" }],
+          }),
+        ),
+      );
+      const post = socket.send.mock.calls
+        .map(([item]) => item)
+        .find((item) => item.message === "Adjust it");
+      expect(post.reply_to).toBe(where === "thread" ? "topic" : undefined);
+    },
+  );
+
   it("resolves a visual revision in the thread against its drawing on the room line", async () => {
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -3005,6 +3111,17 @@ describe("the chat container - a conversation shared with the reader", () => {
 
     expect(await screen.findByText("Approved by Ada")).toBeVisible();
     expect(screen.queryByText("Waiting for Ada to answer this.")).toBeNull();
+  });
+
+  it("reads the same room again after a visit to New chat", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    const read = "/conversations/c-theirs/read";
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
+    act(() => useConversationStore.getState().setCurrentConversationId(null));
+    vi.mocked(apiClient.post).mockClear();
+    act(() => useConversationStore.getState().setCurrentConversationId("c-theirs"));
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledWith(read, {}));
   });
 
   it("reads a teammate's room message as it arrives in the open room", async () => {

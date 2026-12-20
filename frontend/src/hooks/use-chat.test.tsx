@@ -9394,6 +9394,54 @@ describe("useChat - an agent's call waiting in a room (#3902)", () => {
     expect(result.current.roomWaiting["run-ada"]?.actionRequests[0]?.id).toBe("ar-1");
   });
 
+  it("retires only the room panel whose refreshed transcript proves it finished", async () => {
+    get.mockImplementation(async (url: string) =>
+      url.endsWith("/parked") ? [{ ...waiting, may_decide: true }] : [],
+    );
+    for (const runId of ["older", "newer"]) {
+      useChatStore
+        .getState()
+        .addMessage({ ...parkedTurn(), conversationId: "r-1", id: "m-" + runId, runId });
+    }
+    const { result } = room();
+    await waitFor(() => expect(Object.keys(result.current.roomWaiting)).toHaveLength(2));
+    act(() =>
+      useChatStore.getState().updateMessage("m-newer", (message) => ({
+        ...message,
+        runFinished: true,
+        toolCalls: [],
+      })),
+    );
+    expect(Object.keys(result.current.roomWaiting)).toEqual(["older"]);
+    expect(result.current.pendingApproval?.runId).toBe("older");
+  });
+
+  it.each(["decided", "forbidden", "changed"])(
+    "refreshes a missed room approval after reconnect (%s)",
+    async (outcome) => {
+      let reconnect = false;
+      get.mockImplementation(async (url: string) => {
+        if (!url.endsWith("/parked")) return [];
+        if (!reconnect) return [{ ...waiting, may_decide: true }];
+        if (outcome === "forbidden") throw new ApiError(403, "No access");
+        return outcome === "decided" ? [] : [{ ...waiting, id: "replacement", may_decide: true }];
+      });
+      useChatStore.getState().addMessage({ ...parkedTurn(), conversationId: "r-1" });
+      const { result } = room();
+      await waitFor(() =>
+        expect(result.current.pendingApproval?.actionRequests[0]?.id).toBe("ar-1"),
+      );
+      reconnect = true;
+      act(() => socket.onOpen?.());
+      await waitFor(() =>
+        expect(result.current.roomWaiting["r-1"]?.actionRequests[0]?.id).toBe(
+          outcome === "changed" ? "replacement" : undefined,
+        ),
+      );
+      expect(post).not.toHaveBeenCalled();
+    },
+  );
+
   it("restores every parked room run and sends the decision for the selected one", async () => {
     get.mockImplementation(async (url: string) => {
       const match = url.match(/^\/runs\/(run-\d)\/parked$/);
@@ -9894,7 +9942,10 @@ describe("useChat - people writing in a room (#3902)", () => {
     get.mockRejectedValueOnce(new ApiError(403, "No access"));
     await act(async () => socket.onOpen?.());
     expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(1);
-    expect(result.current.queuedMessages).toEqual([]);
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ roomUnconfirmed: true }),
+    ]);
+    expect(roomFrames()).toHaveLength(1);
   });
 
   it("checks a stranded post again after a transient transcript error", async () => {
@@ -9990,24 +10041,77 @@ describe("useChat - people writing in a room (#3902)", () => {
     await act(async () => socket.onOpen?.());
 
     expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(20);
-    expect(useChatStore.getState().messages).toEqual([
-      expect.objectContaining({ content: "Friday?", isTemporaryId: true }),
+    expect(result.current.queuedMessages).toEqual([
+      expect.objectContaining({ content: "Friday?", roomUnconfirmed: true }),
     ]);
-    expect(result.current.queuedMessages).toEqual([]);
+    expect(roomFrames()).toHaveLength(1);
   });
 
-  it("keeps waiting for a message when the lookup after a reconnect fails", async () => {
+  it("keeps an unconfirmed post for a deliberate retry with the original id", async () => {
     const { result } = room();
     act(() => result.current.sendMessage("Friday?"));
+    const id = roomFrames()[0]!.client_message_id;
+    expect(keepOutbox).toHaveBeenLastCalledWith("r-1", [
+      expect.objectContaining({ id, content: "Friday?", roomUnconfirmed: true }),
+    ]);
     get.mockRejectedValue(new Error("offline"));
-
     act(() => socket.onClose?.());
     await act(async () => socket.onOpen?.());
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(roomFrames()).toHaveLength(1);
+    const held = result.current.queuedMessages[0]!;
+    expect(held).toMatchObject({ id, roomUnconfirmed: true });
+    act(() => result.current.retryQueued(held.id));
+    await waitFor(() => expect(roomFrames()).toHaveLength(2));
+    expect(roomFrames()[1]!.client_message_id).toBe(id);
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({ client_message_id: id, sender: { ...anna, user_id: "u-1" } }),
+    });
+    expect(keepOutbox).toHaveBeenLastCalledWith("r-1", []);
+  });
 
-    expect(useChatStore.getState().messages).toEqual([
-      expect.objectContaining({ content: "Friday?", isTemporaryId: true }),
-    ]);
+  it("matches an unconfirmed post restored from the device only to its author's echo", async () => {
+    const held = { id: "q", content: "Friday?", roomUnconfirmed: true };
+    keptOutbox.mockResolvedValueOnce([held]);
+    const { result } = room();
+    await waitFor(() => expect(result.current.queuedMessages).toEqual([held]));
+    receive("room_message", { conversation_id: "r-1", message: saved({ client_message_id: "q" }) });
+    expect(result.current.queuedMessages).toEqual([held]);
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({ id: "m-2", client_message_id: "q", sender: { ...anna, user_id: "u-1" } }),
+    });
     expect(result.current.queuedMessages).toEqual([]);
+    expect(roomFrames()).toHaveLength(0);
+  });
+
+  it("does not restore a second copy while the live socket is still sending the same room post", async () => {
+    let restore!: (rows: unknown[]) => void;
+    keptOutbox.mockReturnValueOnce(new Promise((resolve) => (restore = resolve)));
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const id = roomFrames()[0]!.client_message_id;
+    await act(async () => restore([{ id, content: "Friday?", roomUnconfirmed: true }]));
+    expect(result.current.queuedMessages).toEqual([]);
+    expect(roomFrames()).toHaveLength(1);
+  });
+
+  it("stops a failed retry lookup after its room post was confirmed", async () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const id = roomFrames()[0]!.client_message_id;
+    let reject!: (error: Error) => void;
+    get.mockImplementationOnce(() => new Promise((_, no) => (reject = no)));
+    act(() => socket.onClose?.());
+    act(() => socket.onOpen?.());
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({ client_message_id: id, sender: { ...anna, user_id: "u-1" } }),
+    });
+    await act(async () => reject(new Error("timed out")));
+    expect(result.current.queuedMessages).toEqual([]);
+    expect(get.mock.calls.filter(([url]) => String(url).includes("/messages"))).toHaveLength(1);
   });
 
   it("leaves a message alone whose echo arrives while the lookup is out", async () => {
@@ -10164,6 +10268,23 @@ describe("useChat - people writing in a room (#3902)", () => {
     );
   }
 
+  it("routes resumed answers to a thread older than the loaded page", () => {
+    room();
+    receive("turn_attached", { conversation_id: "r-1" });
+    receive("background_task_turn", {
+      conversation_id: "r-1",
+      agent_id: "agent-scout",
+      resumed_run_id: "r-9",
+      reply_to: { message_id: "m-older", role: "user", excerpt: "Last year?" },
+    });
+    receive("model_request_start", {});
+    receive("text_delta", { content: "Sent." });
+    expect(useChatStore.getState().messages.find((m) => m.isStreaming)).toMatchObject({
+      runId: "r-9",
+      replyTo: { messageId: "m-older", excerpt: "Last year?" },
+    });
+  });
+
   it("streams a resumed run's answer into the thread it was parked in", () => {
     room();
     parkedInThread();
@@ -10192,6 +10313,7 @@ describe("useChat - people writing in a room (#3902)", () => {
 
   it("streams a resumed run asked in the room's own line into that line", () => {
     room();
+    parkedInThread();
     receive("turn_attached", { conversation_id: "r-1" });
     receive("turn_prompt", {
       conversation_id: "r-1",

@@ -384,7 +384,10 @@ export function ChatContainer({
   const openIsUnread = listed?.unread === true || sharedConversation?.unread === true;
   const readOnOpen = useRef<string | null>(null);
   useEffect(() => {
-    if (!currentConversationId) return;
+    if (!currentConversationId) {
+      readOnOpen.current = null;
+      return;
+    }
     if (!openIsUnread && readOnOpen.current === currentConversationId) return;
     readOnOpen.current = currentConversationId;
     void markRead(currentConversationId);
@@ -2763,7 +2766,24 @@ function ChatUIContent({
       conversationId={conversationId}
       onReport={onVisualReport}
       onCompose={(text) => setIncoming({ id: Date.now(), files: [], text })}
-      onSend={readOnly ? undefined : (text) => sendMessage(text)}
+      onSend={readOnly || inRoom ? undefined : (text) => sendMessage(text)}
+      roomSendFor={
+        !inRoom || readOnly
+          ? undefined
+          : (call) => {
+              // Tool ids can recur. Resolve the actual drawing's message, never a
+              // recipient or thread named by the embedded document.
+              const origin = messages.find(
+                (message) => message.role === "assistant" && message.toolCalls?.includes(call),
+              );
+              const agent = participants.find((item) => item.id === origin?.agentId);
+              if (!origin || !agent) return undefined;
+              const thread = origin.replyTo
+                ? { root: origin.replyTo, agentId: origin.replyTo.agentId }
+                : undefined;
+              return (text) => sendMessage(text, undefined, undefined, [agent], thread);
+            }
+      }
     >
       {surface}
     </ConversationVisualsProvider>

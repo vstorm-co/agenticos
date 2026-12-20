@@ -2933,6 +2933,7 @@
     "browserResize": "調整側邊欄大小",
     "computerLineUsed": "使用了電腦",
     "queuedWaitingForNetwork": "正在等待網路",
+    "roomUnconfirmed": "暫時無法確認是否已送達。請先查看房間，再決定是否重新傳送。",
     "queuedNotSent": "未傳送：{reason}",
     "queuedRetry": "重新傳送",
     "browserResume": "恢復會話",

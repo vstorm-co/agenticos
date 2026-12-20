@@ -18,10 +18,12 @@ from app.agents.spec import AgentSpec
 from app.core.exceptions import BadRequestError
 from app.core.permissions import AuthContext
 from app.db.models.agent import Agent
+from app.db.models.conversation import Conversation
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import conversation as conversation_repo
+from app.repositories import message_reaction
 from app.schemas.conversation import ConversationCreate, MessageCreate
 from app.schemas.room import RoomCreate, RoomMessagePost
 from app.services.conversation import ConversationService
@@ -248,3 +250,32 @@ async def test_an_agent_in_a_thread_reads_it_and_the_room_before_it(db: AsyncSes
 
     assert _said(in_thread) == ["ada: Hello all", "ada: Friday?", "grace: Monday"]
     assert _said(in_room) == ["ada: Hello all", "ada: Friday?", "grace: Lunch?", "ada: Later news"]
+
+
+async def test_reactions_follow_the_answer_on_the_same_room_line(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    room_id = await _room(db, org, "grace")
+    room = await db.get(Conversation, room_id)
+    assert room is not None
+    root = await conversation_repo.create_message(
+        db, conversation_id=room.id, role="assistant", content="Original"
+    )
+    other = await conversation_repo.create_message(
+        db, conversation_id=room.id, role="user", content="Other"
+    )
+    sibling = await conversation_repo.create_message(
+        db,
+        conversation_id=room.id,
+        role="assistant",
+        content="Unrelated",
+        reply_to_message_id=other.id,
+    )
+    await message_reaction.add(db, message_id=root.id, user_id=org.id("ada"), emoji="👍")
+    await message_reaction.add(db, message_id=sibling.id, user_id=org.id("grace"), emoji="👎")
+    for line in (None, root.id):
+        prompt = await conversation_repo.create_message(
+            db, conversation_id=room.id, role="user", content="Continue", reply_to_message_id=line
+        )
+        text = await ConversationService(db).model_text(prompt, room)
+        assert "👍" in text
+        assert "👎" not in text

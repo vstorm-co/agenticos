@@ -480,7 +480,7 @@ async def test_a_file_shared_in_a_private_room_is_not_reached_through_a_run_in_i
 @pytest.mark.security
 async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_members(db) -> None:
     """The recorded model input holds the room's history, so an administrator
-    outside the room reads the run's configuration and timings, not that."""
+    outside the room reads only the operational details."""
     organization, member = await _org(db)
     outsider = await _user(db)
     agent = await _agent(db, organization)
@@ -493,7 +493,10 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
             payload={
                 "instructions": "Be brief.",
                 "messages": [{"content": "Salaries are in the sheet"}],
-                "requests": [],
+                "code_runs": [{"code": "lookup('salaries')", "calls": [{"args": "salary"}]}],
+                "reviews": [{"steer": "Use the salary sheet"}],
+                "future_field": "salaries",
+                "requests": [{"index": 0, "duration_ms": 42, "future_field": "salaries"}],
             },
         )
     )
@@ -508,8 +511,12 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
     outside = await service.get_run_manifest(admin(outsider), run.id)
     inside = await service.get_run_manifest(admin(member), run.id)
 
-    assert outside.payload["messages"] == []
-    assert outside.payload["instructions"] == "Be brief."
+    assert set(outside.payload) == {"configuration_redacted", "requests"}
+    assert outside.payload["configuration_redacted"] is True
+    assert outside.payload["requests"][0]["duration_ms"] == 42
+    assert "salar" not in str(outside.payload).lower()
+    assert inside.payload["code_runs"][0]["code"] == "lookup('salaries')"
+    assert inside.payload["reviews"][0]["steer"] == "Use the salary sheet"
     assert inside.payload["messages"] == [{"content": "Salaries are in the sheet"}]
 
     # Retention removes the conversation and the FK, while the run survives.
@@ -520,5 +527,4 @@ async def test_a_run_in_a_private_room_shows_what_its_model_read_only_to_its_mem
     await db.refresh(run)
     assert run.conversation_id is None
     retained = await service.get_run_manifest(admin(outsider), run.id)
-    assert retained.payload["messages"] == retained.payload["transcript"] == []
-    assert retained.payload["instructions"] == "Be brief."
+    assert retained.payload == outside.payload

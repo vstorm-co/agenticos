@@ -50,6 +50,7 @@ from app.db.models.api_key import ApiKey
 from app.db.models.case_score import CaseScore
 from app.db.models.context import ContextFile
 from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation_member import ConversationMember
 from app.db.models.credential import ModelProfile
 from app.db.models.dataset import Dataset, DatasetCase
 from app.db.models.eval_run import EvalRun, EvalRunArm, EvalRunCase, EvalRunPurpose, EvalRunStatus
@@ -3196,6 +3197,80 @@ async def test_an_eval_run_names_its_case_to_who_may_see_the_dataset(db) -> None
     member = await _member(db, owner, OrgRoleName.MEMBER)
     assert await service.case_link(member, attempt.agent_run_id) is None
     assert await service.case_link(owner, uuid.uuid4()) is None
+
+
+@pytest.mark.security
+async def test_room_text_in_eval_attempts_scores_links_and_manifests_follows_membership(
+    db: AsyncSession,
+) -> None:
+    owner = await _owner(db)
+    agent, _ = await _agent(db, owner)
+    dataset = await _dataset(db, owner, cases=2)
+    room = Conversation(
+        organization_id=owner.organization_id, kind="room", visibility="private", title="Support"
+    )
+    db.add(room)
+    await db.flush()
+    revision = await db.scalar(
+        select(DatasetCase).where(
+            DatasetCase.dataset_id == dataset.id, DatasetCase.input == "Question 0"
+        )
+    )
+    assert revision is not None
+    revision.from_room = revision.from_conversation = True
+    revision.source_conversation_id = room.id
+    revision.history = [{"role": "user", "content": "Room history"}]
+    revision.history_author_ids = [owner.user_id]
+    membership = ConversationMember(
+        organization_id=owner.organization_id, user_id=owner.user_id, conversation_id=room.id
+    )
+    db.add(membership)
+    await db.flush()
+
+    service = EvalRunService(db)
+    runner = AgentRunnerService(db)
+    scoring = ScoringService(db)
+    run = await service.start(owner, agent.id, EvalRunRequest(dataset_id=dataset.id))
+    await _run_to_end(db, Model(db, manifest=True), run.id, owner)
+    attempt = await db.scalar(
+        select(EvalRunCase).where(
+            EvalRunCase.eval_run_id == run.id, EvalRunCase.case_revision_id == revision.id
+        )
+    )
+    assert attempt is not None and attempt.agent_run_id and attempt.case_score_id
+    answered = attempt.agent_run_id
+    assert (await service.cases(owner, run.id)).total == 2
+    assert await service.case_link(owner, answered) is not None
+    assert (await runner.get_run_manifest(owner, answered)).payload["messages"] == [
+        {"content": "Question 0"}
+    ]
+    assert (await scoring.list_scores(owner, dataset.id, case_id=revision.case_id)).items[
+        0
+    ].answer is not None
+
+    await db.delete(membership)
+    await db.flush()
+    for deleted in (False, True):
+        if deleted:
+            await db.delete(room)
+            await db.flush()
+            await db.refresh(revision)
+            assert revision.source_conversation_id is None and revision.from_room
+        cases = await service.cases(owner, run.id)
+        assert [case.input for case in cases.items] == ["Question 1"]
+        assert cases.total == 1
+        assert await service.case_link(owner, answered) is None
+        assert await service.case_links(owner, [answered]) == {}
+        assert await service._inputs(owner, [attempt]) == {}
+        assert (await service.cases(owner, run.id, tag="refunds")).items == []
+        manifest = await runner.get_run_manifest(owner, answered)
+        assert manifest.payload == {"configuration_redacted": True, "requests": []}
+        read = (await scoring.list_scores(owner, dataset.id, case_id=revision.case_id)).items[0]
+        assert read.case_masked and read.answer_hidden and read.answer is None
+        with pytest.raises(AuthorizationError):
+            await scoring.set_verdict(
+                owner, dataset.id, attempt.case_score_id, CaseVerdict(passed=True)
+            )
 
 
 async def test_an_eval_run_puts_nothing_in_the_review_queue_itself(db) -> None:

@@ -79,6 +79,8 @@ interface ConversationVisualsValue {
    * a shared thread, the widget. Without it a drawing offers no follow-ups.
    */
   onSend?: (text: string) => void;
+  /** A room has no default recipient. Only the drawing's own agent may answer. */
+  roomSendFor?: (call: ToolCall) => ((text: string) => void) | undefined;
 }
 
 const ConversationVisuals = createContext<ConversationVisualsValue>({
@@ -92,6 +94,7 @@ export function ConversationVisualsProvider({
   onReport,
   onCompose,
   onSend,
+  roomSendFor,
   children,
 }: {
   messages: readonly ChatMessage[];
@@ -99,6 +102,7 @@ export function ConversationVisualsProvider({
   onReport?: (callId: string, errors: string[]) => void;
   onCompose?: (text: string) => void;
   onSend?: (text: string) => void;
+  roomSendFor?: ConversationVisualsValue["roomSendFor"];
   children: React.ReactNode;
 }) {
   const known = useMemo(() => {
@@ -111,8 +115,8 @@ export function ConversationVisualsProvider({
     return calls;
   }, [messages]);
   const value = useMemo(
-    () => ({ known, conversationId, onReport, onCompose, onSend }),
-    [known, conversationId, onReport, onCompose, onSend],
+    () => ({ known, conversationId, onReport, onCompose, onSend, roomSendFor }),
+    [known, conversationId, onReport, onCompose, onSend, roomSendFor],
   );
   // Another thread on screen: the visual stores are keyed by the provider's call
   // id, which that thread may reuse. Not on a new thread learning its id
@@ -347,7 +351,15 @@ function SaveToApps({ update, onSave }: { update: boolean; onSave: () => void })
 
 function VisualPanel({ call }: { call: ToolCall }) {
   const t = useTranslations("chat.visuals");
-  const { known, conversationId, onReport, onCompose, onSend } = useContext(ConversationVisuals);
+  const {
+    known,
+    conversationId,
+    onReport,
+    onCompose,
+    onSend: send,
+    roomSendFor,
+  } = useContext(ConversationVisuals);
+  const onSend = roomSendFor ? roomSendFor(call) : send;
   const shown = useShown(call, known);
   const nested = useSyncExternalStore(subscribeToNothing, framedElsewhere, () => false);
   const pictures = useVisualImages(
@@ -641,11 +653,11 @@ function VisualPanel({ call }: { call: ToolCall }) {
           {!workspace.open && bar}
         </div>
       )}
-      {followUp !== null && (
+      {followUp !== null && onSend && (
         <FollowUpRequest
           text={followUp}
           onSend={() => {
-            onSend?.(followUp);
+            onSend(followUp);
             setFollowUp(null);
           }}
           onEdit={

@@ -13045,6 +13045,7 @@
     "browserResize": "Yan paneli yeniden boyutlandır",
     "computerLineUsed": "Bilgisayar kullandı",
     "queuedWaitingForNetwork": "Ağ bekleniyor",
+    "roomUnconfirmed": "Teslimat doğrulanamadı. Tekrar göndermeden önce odayı kontrol edin.",
     "queuedNotSent": "Gönderilmedi: {reason}",
     "queuedRetry": "Yeniden gönder",
     "browserResume": "Oturumu sürdür",

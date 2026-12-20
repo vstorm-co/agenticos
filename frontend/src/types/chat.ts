@@ -41,6 +41,8 @@ export interface QueuedMessage {
    * held, marked, until the person sends it again or drops it.
    */
   refused?: string;
+  /** A dropped room post needs an echo or an explicit retry with the same id. */
+  roomUnconfirmed?: boolean;
   /** Stop holds follow-ups, including a sealed native outbox, until Resume queue. */
   paused?: boolean;
   /** The room's thread it was written in, kept while it waits. */
@@ -100,6 +102,8 @@ export interface ChatMessage {
   animateSetupReply?: boolean;
   /** Run-level pause, including gated delegate tools absent from this message. */
   runWaitingFor?: "approval" | "answer";
+  /** A terminal run status confirmed by the saved transcript, independent of live frames. */
+  runFinished?: boolean;
   runStartedAt?: Date;
   runFailed?: boolean;
   runStepNames?: string[];
