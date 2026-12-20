@@ -27,6 +27,7 @@ from pydantic import AwareDatetime
 
 from app.api.deps import Auth, MemorySvc, limit_memory_write, require
 from app.core.permissions import Perm
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.dataset import DatasetCaseRead
 from app.schemas.decision_episode import ImproveCaseReview
 from app.schemas.memory import (
@@ -421,6 +422,15 @@ async def set_my_note_auto_update(
 ) -> Any:
     """Allow or stop maintenance updates for a note in the caller's own store."""
     return await service.set_note_auto_update(ctx, file_id, data)
+
+
+@router.get("/mine/{file_id}/scan", response_model=ArtifactScanRead)
+async def scan_my_note(file_id: UUID, service: MemorySvc, ctx: Auth) -> Any:
+    """Text in one of the caller's own notes that matches an attack pattern - a warning only.
+
+    Read when the note is opened, before it is published: nothing is refused or stored.
+    """
+    return await service.note_scan(ctx, file_id)
 
 
 @router.get("/mine/{file_id}/revisions", response_model=MemoryNoteRevisionList)

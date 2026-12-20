@@ -558,7 +558,9 @@ there is nothing for the agent to get wrong.
 Use [context files](../context.md) for authored standing instructions. Agents keep
 their working notes in the person or room store. A member with organization-wide
 `context:edit` can publish a reviewed copy of a personal note or claim to the
-organization or one of its groups from Settings.
+organization or one of its groups from Settings. A note's or a claim's details warn
+the person it belongs to of text that matches a known attack pattern, before they
+publish it; see [pattern warnings](../security.md#pattern-warnings).
 
 ### Business objects and history { #memory-business-objects }
 

@@ -8,6 +8,7 @@
  * Owner is not the party a subject-access request reaches (#1594).
  */
 
+import type { ArtifactScan } from "@/types/artifact-scan";
 import type { DatasetCase } from "@/types/datasets";
 import { apiClient } from "./api-client";
 
@@ -61,6 +62,10 @@ export interface NoteRevision {
   changed_by: "agent" | "person" | "maintenance" | "restore";
   replaced_at: string;
   source_conversation_id?: string | null;
+}
+
+export function getMemoryNoteScan(id: string) {
+  return apiClient.get<ArtifactScan>(`${ROOT}/mine/${id}/scan`);
 }
 
 export function getNoteRevisions(id: string, skip: number) {
@@ -232,6 +237,8 @@ export interface MemoryClaimDetail extends MemoryClaim {
   superseded: MemoryClaim | null;
   withheld: number;
   conflicts: MemoryClaim[];
+  /** Set only on the caller's own claim. */
+  scan?: ArtifactScan | null;
 }
 
 export interface SharedMemoryNote {

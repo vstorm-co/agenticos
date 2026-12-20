@@ -45,7 +45,7 @@ export function ClaimSources({
   const t = useTranslations("pages.memory.library");
   const org = useOrgStore((state) => state.activeOrgId) ?? "current";
   const { data, isPending, error } = useQuery({
-    queryKey: [...qk.memory.all(org), "detail", library, claimId],
+    queryKey: qk.memory.claimDetail(org, library, claimId),
     queryFn: () => getMemoryClaimDetail(library, claimId),
   });
   if (isPending) return <p className="text-muted-foreground text-sm">{t("loadingEvidence")}</p>;

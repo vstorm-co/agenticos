@@ -172,6 +172,11 @@ export const qk = {
     ) => ["memory", orgId, "merge-candidates", library, id, q, cursor] as const,
     noteRevisions: (orgId: string, noteId: string, skip: number) =>
       ["memory", orgId, "note-revisions", noteId, skip] as const,
+    /** What one of the caller's own notes matches, as saved. */
+    noteScan: (orgId: string, noteId: string) => ["memory", orgId, "note-scan", noteId] as const,
+    /** One claim with its ancestry, read from a library. */
+    claimDetail: (orgId: string, library: string, claimId: string) =>
+      ["memory", orgId, "detail", library, claimId] as const,
     /** The claims recorded about the caller; history adds what they replaced. */
     claims: (
       orgId: string,

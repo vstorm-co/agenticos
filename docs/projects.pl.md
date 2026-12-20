@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "d621dc13fb56"
+source_sha: "190d087f406e"
 ---
 
 # Projekty { #projects }
@@ -246,7 +246,9 @@ który otwiera Markdown, PDF-y, obrazy, arkusze i kod na miejscu.
   przeczytać; ścieżka nad listą prowadzi z powrotem w górę.
 - **Edytuj plik** otwiera cały plik tekstowy UTF-8 do 1 MiB. Zapisz zmiany lub
   potwierdź ich odrzucenie przed zamknięciem. Zapis odrzuca wersję zmienioną od
-  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję.
+  otwarcia edytora; otwórz plik ponownie, aby sprawdzić nowszą wersję. Edytor
+  ostrzega przed tekstem pasującym do znanego wzorca ataku i niczego nie blokuje;
+  zobacz [ostrzeżenia o wzorcach](security.md#pattern-warnings).
 
 Katalog `.agenticos` i własne foldery platformy nie są stąd zapisywalne; ścieżka
 poza projektem jest odrzucana, zanim cokolwiek zostanie zapisane.

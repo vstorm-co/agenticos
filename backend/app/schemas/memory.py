@@ -24,6 +24,7 @@ from pydantic import (
     StringConstraints,
 )
 
+from app.schemas.artifact_scan import ArtifactScanRead
 from app.schemas.base import BaseSchema
 from app.schemas.decision_episode import DecisionEpisode
 
@@ -203,6 +204,13 @@ class MemoryClaimDetail(MemoryClaimRead):
 
     superseded: MemoryClaimRead | None = None
     conflicts: list[MemoryClaimRead] = Field(default_factory=list)
+    scan: ArtifactScanRead | None = Field(
+        default=None,
+        description=(
+            "Text in the claim that matches an attack pattern - a warning for the person it "
+            "belongs to, and None on a shared claim. It changes nothing about how agents read it"
+        ),
+    )
 
 
 MAX_CONFLICT_CANDIDATES = 100

@@ -1,5 +1,5 @@
 ---
-source_sha: "3d7844df4547"
+source_sha: "e8f73fd4ea76"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -582,7 +582,10 @@ wynika po stronie serwera z tego, kto usłyszy odpowiedź, a nigdy z modelu — 
 [Pliki kontekstu](../context.md) służą do pisania stałych instrukcji. Agent
 przechowuje notatki robocze w zakresie osoby lub pokoju. Osoba z uprawnieniem
 `context:edit` dla całej organizacji może w ustawieniach udostępnić sprawdzoną
-kopię własnej notatki lub twierdzenia organizacji albo grupie.
+kopię własnej notatki lub twierdzenia organizacji albo grupie. Szczegóły notatki albo
+twierdzenia ostrzegają osobę, do której należą, przed tekstem pasującym do znanego
+wzorca ataku, zanim je opublikuje; zobacz
+[ostrzeżenia o wzorcach](../security.md#pattern-warnings).
 
 ### Obiekty biznesowe i historia { #memory-business-objects }
 
