@@ -100,6 +100,23 @@ async def test_missing_app_access_cannot_use_converters(client: AsyncClient) -> 
     ).status_code == 403
 
 
+def test_word_character_references_remain_literal_through_publication_and_export() -> None:
+    document = Document()
+    paragraph = document.add_paragraph("R&D &copy; &amp; &#169; ")
+    paragraph.add_run("&")
+    paragraph.add_run("lt;")
+    document.add_table(rows=1, cols=1).cell(0, 0).text = "&reg;"
+    stream = BytesIO()
+    document.save(stream)
+    markdown = artifact_documents.import_docx(stream.getvalue()).content
+    rendered = _render(markdown)
+    assert "R&amp;D &amp;copy; &amp;amp; &amp;#169; &amp;lt;" in rendered
+    assert "&amp;reg;" in rendered
+    exported = Document(BytesIO(artifact_documents.export_docx(markdown)))
+    assert exported.paragraphs[0].text == paragraph.text
+    assert exported.tables[0].cell(0, 0).text == "&reg;"
+
+
 def test_word_tabs_separate_fields_inside_and_between_runs() -> None:
     document = Document()
     paragraph = document.add_paragraph()

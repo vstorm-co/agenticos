@@ -31,7 +31,7 @@ _MAX_BODY = 5 * 1024 * 1024
 _MAX_CELLS = 5000
 _MAX_TOKENS = 25000
 _WORD = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_ESCAPE = re.compile(r"([\\`*_[\]{}<>()#+.!|>~-])")
+_ESCAPE = re.compile(r"([\\`*_[\]{}<>()#+.!|>&~-])")
 _INVALID_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 
 
@@ -75,7 +75,8 @@ def _inline(run: Element) -> str:
     )
     if not text.strip():
         return text
-    # An uploaded paragraph must never turn into an executable Visual fence.
+    # Escape each run before joining. Even a character reference such as &copy;
+    # can span several runs, and a paragraph must never become a Visual fence.
     result = _ESCAPE.sub(r"\\\1", text.strip())
     for name, marker in (("i", "*"), ("b", "**")):
         flag = run.find(f"{_WORD}rPr/{_WORD}{name}")

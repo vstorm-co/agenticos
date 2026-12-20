@@ -99,6 +99,13 @@ describe("Document editor", () => {
     expect(onSelectText).not.toHaveBeenCalled();
   });
 
+  it("preserves literal character references when the visual editor rewrites Markdown", () => {
+    const doc = parseDocument("R\\&D \\&copy; \\&amp; \\&\\#169; **\\&lt;**");
+    expect(doc.textContent).toBe("R&D &copy; &amp; &#169; &lt;");
+    expect(parseDocument(asMarkdown(doc)).eq(doc)).toBe(true);
+    expect(parseDocument("&copy;").textContent).toBe("©");
+  });
+
   it("round trips headings, tables, links and visual snapshots without loading remote content", () => {
     const value = [
       "# Report",

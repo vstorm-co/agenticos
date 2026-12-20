@@ -147,7 +147,8 @@ const serializer = new MarkdownSerializer(
     },
   },
   defaultMarkdownSerializer.marks,
-  { escapeExtraCharacters: /\|/g },
+  // Preserve literal character references when the edited document is parsed again.
+  { escapeExtraCharacters: /[|&]/g },
 );
 
 export function parseDocument(text: string): DocNode {
