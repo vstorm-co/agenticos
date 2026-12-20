@@ -73,9 +73,9 @@ const base: Draft = {
   media_type: "text/markdown",
 };
 function openWorkspace(change: Partial<Draft> = {}, published = false) {
-  const draft = { ...base, ...change };
+  let draft = { ...base, ...change };
   const onClose = vi.fn();
-  const post = vi.spyOn(apiClient, "post").mockResolvedValue({
+  const post = vi.spyOn(apiClient, "post").mockImplementation(async () => ({
     draft,
     editors: Array.from({ length: 6 }, (_, index) => ({
       id: String(index),
@@ -83,8 +83,18 @@ function openWorkspace(change: Partial<Draft> = {}, published = false) {
       position: index,
       avatar_url: index ? null : "/avatar.png",
     })),
+  }));
+  vi.spyOn(apiClient, "put").mockImplementation(async (_path, body) => {
+    if (
+      !body ||
+      typeof body !== "object" ||
+      !("content" in body) ||
+      typeof body.content !== "string"
+    )
+      throw new Error("Expected draft content");
+    draft = { ...draft, revision: draft.revision + 1, content: body.content };
+    return draft;
   });
-  vi.spyOn(apiClient, "put").mockResolvedValue({ ...draft, revision: 2 });
   vi.spyOn(apiClient, "get").mockImplementation(async (path) =>
     path.includes("/comments") ? { access: "edit", comments: [] } : [],
   );
@@ -182,6 +192,9 @@ it("inserts a field at the raw selection, freezes its value and cancels publishi
   const input = screen.getByRole("textbox", { name: "Source" });
   fireEvent.change(input, { target: { value: "Good day" } });
   fireEvent.select(input, { target: { selectionStart: 5, selectionEnd: 8 } });
+  // Exercise selection across an actual autosave, independent of runner speed.
+  await waitFor(() => expect(button("Publish changes")).toBeEnabled(), { timeout: 3000 });
+  expect(input).toHaveValue("Good day");
   await user.click(button("Comments"));
   await user.click(await screen.findByRole("button", { name: "Clear" }));
   await user.click(button("Close"));
