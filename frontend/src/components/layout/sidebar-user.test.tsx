@@ -14,8 +14,7 @@ vi.mock("@/hooks/use-desktop", () => ({
   useChangeServer: () => ({ mutate: desktop.change, isPending: false }),
 }));
 vi.mock("@/components/layout/account-preferences", () => ({
-  AppearanceMenu: () => null,
-  LanguageMenu: () => null,
+  AccountPreferences: () => null,
 }));
 vi.mock("@/components/teams", () => ({
   OrganizationMenuItems: () => <div role="menuitem">organization selection</div>,
@@ -52,6 +51,20 @@ describe("SidebarUser", () => {
     if (admin) expect(item).toHaveAttribute("href", "/admin");
     else expect(item).not.toBeInTheDocument();
   });
+
+  it.each(["profileAndSettings", "adminOverview"])(
+    "closes the drawer before navigating to %s",
+    async (name) => {
+      currentUser.mockReturnValue({ ...OWNER, is_app_admin: true });
+      const close = vi.fn();
+      render(<SidebarUser onNavigate={close} />);
+      await userEvent.click(screen.getByRole("button"));
+      const link = screen.getByRole("menuitem", { name });
+      link.addEventListener("click", (event) => event.preventDefault());
+      await userEvent.click(link);
+      expect(close).toHaveBeenCalledOnce();
+    },
+  );
 
   it("says which account is signed in without being opened", () => {
     // On a platform where the account decides what every request is allowed to

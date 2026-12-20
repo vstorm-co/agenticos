@@ -1127,6 +1127,19 @@ describe("what a person attached", () => {
     expect(screen.queryByText("You")).toBeNull();
   });
 
+  it("confirms a phone copy on the button below the answer", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    try {
+      item({ content: "Short answer." }, { latest: true });
+      const button = screen.getByRole("button", { name: "Copy" });
+      await userEvent.click(button);
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("Short answer.");
+      expect(button).toHaveAccessibleName("Copied!");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("draws the agent's face mid-thought while the turn is still streaming", () => {
     // The one picture in the product that says an agent is still working, which
     // is why it is worth the inline SVG the motion costs.
@@ -1995,36 +2008,53 @@ describe("the work before an answer", () => {
     expect(screen.getByText("The board already exists.")).toBe(prose);
   });
 
-  it("uses identical chronological disclosures while live and after settlement", async () => {
-    const reduced = vi.spyOn(motion, "prefersReducedMotion").mockReturnValue(true);
+  it("keeps the answer outside one disclosure across streaming and settlement", async () => {
     const parts = [
       text("first", "I will check Poland first."),
       call("poland"),
       text("second", "Now I will compare Norway and Australia."),
       call("norway"),
       call("australia"),
-      text("final", "Here is the final comparison."),
     ];
     const view = item({ parts, isStreaming: true });
-    const first = screen.getByText("I will check Poland first.");
-    expect(first).toBeVisible();
+    expect(screen.queryByText("I will check Poland first.")).toBeNull();
     expect(screen.getByText("Now I will compare Norway and Australia.")).toBeVisible();
-    expect(screen.queryByTestId("tool-tc-poland")).toBeNull();
-    expect(screen.getAllByRole("button", { name: /Worked/ })).toHaveLength(2);
-    view.rerender(<MessageItem message={message({ parts, isStreaming: false })} />);
-    expect(screen.getByText("I will check Poland first.")).toBe(first);
-    expect(first).toBeVisible();
-    expect(screen.getByText("Here is the final comparison.")).toBeVisible();
-    const toggles = screen.getAllByRole("button", { name: /Worked/ });
-    expect(toggles).toHaveLength(2);
-    for (const toggle of toggles) {
-      expect(toggle).toHaveAttribute("aria-expanded", "false");
-      await userEvent.click(toggle);
-    }
+    const final = "Here is the final comparison.";
+    view.rerender(
+      <MessageItem
+        message={message({
+          parts: [...parts, { ...text("final", final), phase: "final" }],
+          content: final,
+          isStreaming: false,
+        })}
+      />,
+    );
+    expect(screen.getByText(final)).toBeVisible();
+    expect(screen.queryByText("Now I will compare Norway and Australia.")).toBeNull();
+    const toggle = screen.getByRole("button", { name: /Worked.*3 steps/ });
+    await userEvent.click(toggle);
+    expect(screen.getByText("I will check Poland first.")).toBeVisible();
     expect(screen.getByTestId("tool-tc-poland")).toBeVisible();
     expect(screen.getByTestId("tool-tc-norway")).toBeVisible();
-    expect(screen.getByText("Here is the final comparison.").closest('[role="region"]')).toBeNull();
-    reduced.mockRestore();
+    expect(screen.getByText(final).closest('[role="region"]')).toBeNull();
+  });
+
+  it("groups a stopped timeline even when every tool succeeded", () => {
+    item({
+      parts: [
+        text("one", "Looking."),
+        call("a"),
+        text("two", "Still looking."),
+        call("b"),
+        text("last", "Unfinished."),
+      ],
+      wasStopped: true,
+      runDurationMs: 12400,
+    });
+    expect(screen.getByRole("button", { name: "Stopped after 12s · 2 steps" })).toBeVisible();
+    expect(screen.getByText("Last update · No final answer")).toBeVisible();
+    expect(screen.getByText("Unfinished.")).toBeVisible();
+    expect(screen.queryByText("Looking.")).toBeNull();
   });
 
   it("does not interpret headings in reasoning as process steps", async () => {
@@ -2139,6 +2169,28 @@ describe("on a phone", () => {
     expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
+  it("previews only the interrupted fragment in the action sheet", () => {
+    item({
+      conversationId: "c-1",
+      wasStopped: true,
+      content: "Checking.Partial.",
+      parts: [
+        { type: "text", id: "start", content: "Checking." },
+        {
+          type: "tool",
+          id: "a",
+          toolCall: { id: "a", name: "lookup", args: {}, status: "completed" },
+        },
+        { type: "text", id: "end", content: "Partial." },
+      ],
+    });
+    fireEvent.touchStart(row(), touchAt(110));
+    act(() => vi.advanceTimersByTime(450));
+    const sheet = screen.getByRole("dialog", { name: "Message actions" });
+    expect(within(sheet).getByText("Partial.")).toBeVisible();
+    expect(sheet).not.toHaveTextContent("Checking.");
+  });
+
   it("takes a finger that moves for scrolling, not for a press", () => {
     item({ conversationId: "c-1" });
 
@@ -2149,35 +2201,17 @@ describe("on a phone", () => {
     expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
   });
 
-  it("replies to a message pulled right past the threshold, and not to a short pull", () => {
-    item({ conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(40));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchMove(row(), touchAt(90));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
-  });
-
-  it("pulls the reader's own message the other way", () => {
-    item({ role: "user", content: "Refunds?", conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(200));
-    fireEvent.touchMove(row(), touchAt(260));
-    fireEvent.touchMove(row(), touchAt(300));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
-
-    fireEvent.touchStart(row(), touchAt(200));
-    fireEvent.touchMove(row(), touchAt(170));
-    fireEvent.touchMove(row(), touchAt(120));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toMatchObject({ messageId: "m-1" });
+  it.each(["user", "assistant"] as const)("never quotes a %s message by dragging", (role) => {
+    item({ role, conversationId: "c-1" });
+    for (const dx of [90, -90]) {
+      fireEvent.touchStart(row(), touchAt(150));
+      fireEvent.touchMove(row(), touchAt(150 + dx));
+      act(() => vi.advanceTimersByTime(600));
+      expect(row()).not.toHaveAttribute("data-gesture");
+      fireEvent.touchEnd(row());
+      expect(useChatStore.getState().replyTo).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "Message actions" })).toBeNull();
+    }
   });
 
   it("leaves a two-finger touch, a stray move and a tremble alone", () => {
@@ -2196,21 +2230,11 @@ describe("on a phone", () => {
     fireEvent.touchMove(row(), touchAt(90));
     fireEvent.touchStart(row(), touchAt(10));
     fireEvent.touchMove(row(), { touches: [] });
+    fireEvent.touchStart(row(), touchAt(10));
     // A finger trembling within a few pixels is still a press.
     fireEvent.touchMove(row(), touchAt(12, 102));
     act(() => vi.advanceTimersByTime(500));
     expect(screen.getByRole("dialog", { name: "Message actions" })).toBeInTheDocument();
-  });
-
-  it("lets go of a pull brought back under the threshold before the finger lifts", () => {
-    item({ conversationId: "c-1" });
-
-    fireEvent.touchStart(row(), touchAt(10));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchMove(row(), touchAt(90));
-    fireEvent.touchMove(row(), touchAt(30));
-    fireEvent.touchEnd(row());
-    expect(useChatStore.getState().replyTo).toBeNull();
   });
 
   it("offers nothing before the streamed turn finishes", () => {

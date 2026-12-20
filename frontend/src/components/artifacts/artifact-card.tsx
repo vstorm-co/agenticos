@@ -1,13 +1,24 @@
 "use client";
 
+import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { IconTooltip } from "@/components/ui/tooltip";
 import Link from "next/link";
-import { Archive, ArchiveRestore, Globe, MoreHorizontal, Trash2, Users } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  AppWindow,
+  Globe,
+  MoreHorizontal,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { ArtifactThumbnail } from "@/components/artifacts/artifact-thumbnail";
 import { LiveBadge } from "@/components/artifacts/live-badge";
-import { groupsLabel } from "@/components/sharing/audience-chip";
+import { groupsLabel, useAudienceAccess } from "@/components/sharing/audience-chip";
 import {
   Badge,
   ResourceCard,
@@ -54,6 +65,7 @@ export function ArtifactCard({
   busy?: boolean;
 }) {
   const t = useTranslations("artifacts");
+  const edit = useTranslations("appWorkspace");
   const ta = useTranslations("agents");
   const tc = useTranslations("common");
   const format = useFormatter();
@@ -61,6 +73,29 @@ export function ArtifactCard({
   const groups = artifact.shared_groups ?? [];
   const version = artifact.current_version?.number ?? 0;
   const archived = artifact.archived_at !== null;
+  const access = useAudienceAccess(artifact.visibility, groups);
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={artifact.title}
+        href={ROUTES.ARTIFACT_DETAIL(artifact.id)}
+        busy={busy}
+        label={tc("openNamed", { name: artifact.title })}
+        avatar={
+          <StatusRing
+            tone={archived ? "off" : "live"}
+            label={archived ? t("archivedBadge") : version ? t("statusPublished") : edit("draft")}
+            shape="tile"
+          >
+            <PhoneResourceIcon>
+              <AppWindow />
+            </PhoneResourceIcon>
+          </StatusRing>
+        }
+        access={artifact.public_url ? { icon: Globe, label: t("publicBadge") } : access}
+      />
+    );
+  }
   return (
     <ResourceCard
       className={cn(
@@ -76,13 +111,13 @@ export function ArtifactCard({
       {/* Drawn inside the page's edge: the card clips anything outside it. */}
       <StatusRing
         tone={archived ? "off" : "live"}
-        label={archived ? t("archivedBadge") : t("statusPublished")}
+        label={archived ? t("archivedBadge") : version ? t("statusPublished") : edit("draft")}
         shape="tile"
         className="pointer-events-none flex w-full rounded-t-2xl rounded-b-none -outline-offset-2"
       >
         <DocPeek
           sheets={version - 1}
-          badge={version > 0 ? t("versionBadge", { version }) : undefined}
+          badge={version > 0 ? t("versionBadge", { version }) : edit("draft")}
           className="h-40 w-full"
           paperClassName="p-0"
         >

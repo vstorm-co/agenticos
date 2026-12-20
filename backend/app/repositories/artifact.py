@@ -348,7 +348,7 @@ async def create(
     *,
     organization_id: UUID,
     owner_user_id: UUID | None,
-    agent_id: UUID,
+    agent_id: UUID | None,
     environment_id: UUID | None,
     name: str,
     title: str,

@@ -30,7 +30,7 @@ import type { Trigger } from "@/types/triggers";
  * source's mark from the shared lookup, so the row and the "Fires on" picker
  * never disagree.
  */
-function TriggerMark({ trigger, className }: { trigger: Trigger; className?: string }) {
+export function TriggerMark({ trigger, className }: { trigger: Trigger; className?: string }) {
   if (trigger.trigger_type !== "event") {
     return <CalendarClock aria-hidden className={className} />;
   }

@@ -19,6 +19,115 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- **Deep** is now the default in light and dark modes, including for existing
+  users. Choose **Soft**, **Contrast** or **Classic** under **Appearance → Shades**
+  in the account menu. Your browser or app remembers your choice on this device.
+  Your theme and style stay the same.
+- Choose an offer or adjust an allocation in chat. Reopen the conversation
+  with your choices intact or save them in a private App draft. Chat
+  remembers table sorting and the Code or Preview tab on this device.
+  Charts can include a source and retrieval time for each value.
+- Write Markdown documents and edit slides in Apps. Embed interactive
+  Visuals, use a shared App as a template and import or export DOCX and
+  PPTX files. Link values from Tables and freeze them for a report.
+- Edit drafts together and publish changes when ready. Share with readers,
+  commenters and editors. Discuss a selection, mention people or ask an
+  agent for suggestions, then review each change separately.
+
+- In the main chat, agents can choose a sortable table, an adjustable
+  split or an expandable preview without a format request. They also get
+  guidance on when to use their chart, drawing and app tools.
+
+- On iPhone, start a chat, dictate, call or open Inbox and Agents from a Home
+  Screen widget. Reopen either of your two recent chats from a second widget.
+  Hiding notification previews also hides this list.
+
+- On phones, follow a streaming reply or scroll up to pause. Listen to a
+  reply with an installed voice and minimize a live call without hanging up.
+  Main chat also shows images beside their captions and previews simple
+  HTML and interactive time or budget splits inside answers.
+
+- Phone buttons and menu rows respond to a press with a soft tint.
+  A check marks the current model and the open page in the sidebar.
+
+- On phones, close a sheet from the right and go back from the left.
+  Drag a panel down by its handle or title to close it. When you
+  go back from a detail page, the list brings the row you opened back into
+  view. An agent's public profile puts **Open in chat** within thumb reach.
+
+- On phones, swipe through prompt suggestions, read long replies from the
+  beginning and open recent conversations from any screen. Creation moves to
+  the lower corner and dialog actions have larger touch targets.
+
+- On phones, swipe through Explore, open settings and workflow steps from
+  a bottom sheet, and browse agents, projects, workflows and knowledge bases
+  in compact lists. Run history cards show duration and cost. Expand log
+  messages and API fields individually.
+
+- On phones, browse tables, documents, background work, evaluations and
+  workflow runs in compact lists. Expand Recent in Documents to see the
+  latest files.
+
+- On phones, tables open as record cards unless a saved view or link selects
+  another format. Switch to the grid for inline edits. Open search from the toolbar and add records
+  with the floating button. Details, filters and sorting open from below.
+
+- Chat groups progress updates with their tool calls. Expand the work line
+  to review them in order. Stopped runs label unfinished text separately.
+
+- On phones, the menu starts in **Chat** mode. Choose **Developer** to see
+  the full navigation. The app and mobile browser each remember the choice.
+  Open the menu to see your conversations, notifications and
+  guided setup. On iPhone, Photos and Files open at half height.
+
+### Fixed
+
+- On iPhone, the Files picker follows the system appearance so filenames
+  stay legible when the console uses a different theme. Copying a reply
+  on a phone shows a checkmark in place of the copy button.
+
+- On phones, tap the chat title to choose who answers. Search long lists by
+  agent or workflow name and description. Open model and approval settings
+  from `+` and return to your attachments without losing the draft.
+  Overview and Activity show one month at a time for custom date ranges.
+  Inbox shows the next action on each suggestion. Swipe back between settings
+  and admin sections. App controls use labelled actions and guided setup
+  shows answers without a typing delay.
+
+- On iPhone, the microphone uses iOS speech recognition when the agent
+  has no server dictation provider. The composer keeps attachments available
+  while typing. The model and approval controls return with the keyboard down.
+
+- On phones, return to a list from the top bar. Project folders start closed,
+  graph groups can be dismissed, and document actions fit beside their status.
+
+- On phones, swipe right from a free area on any page to open the menu.
+  The Inbox filter uses the full width and the page loading bar stays
+  hidden. The area behind the iPhone keyboard follows the active theme.
+
+- On phones, collapsing a long update keeps it in view. Reply gestures
+  stay on the message, account options fit the screen and guided setup
+  respects the status bar. The iPhone keyboard and Inbox move together.
+
+- On phones, use the floating menu to switch chats. Inbox fades as the
+  keyboard rises. Swipe a message to reply or hold it for the action sheet.
+
+- Swipe right from the greeting to reveal the phone menu. The page follows
+  your finger even on a slow drag. The greeting and composer now move with
+  the keyboard, and plain typing avoids copying the draft to read the caret.
+  Appearance and language choices open inside the account menu on phones.
+  If the app cannot confirm AI consent, you can retry after ten seconds.
+
+- Agents with **Date and time** enabled now receive the weekday alongside
+  the date and time in their configured time zone.
+
+### Upgrading
+
+- Apply `0492_artifact_workspace.py` before using the new Apps editor.
+  Existing read grants keep discussions hidden.
+
 ## [1.129.0] - 2026-12-19
 
 ### Security

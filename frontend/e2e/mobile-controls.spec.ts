@@ -202,8 +202,21 @@ test("phone catalog filters leave room for search and keep their accessible stat
     await page.goto(path);
     // Measure after the page has replaced the loading state with the catalog rows.
     await expect(page.getByRole("main").getByText(seed, { exact: true })).toBeVisible();
+    const row = page.locator('[data-slot="phone-resource-row"]').filter({ hasText: seed }).first();
+    await expectTouchTarget(row);
+    await expect(row.locator("svg.lucide-chevron-right")).toBeVisible();
+    await expect(row.getByRole("img").last()).toHaveAccessibleName(/.+/);
     const search = page.locator("[data-search-input]").first();
     await expect(search).toBeVisible();
+    const count = page.locator('[data-list-toolbar] [data-slot="list-count"]');
+    await expect(count).toBeHidden();
+    if (path === "/skills") {
+      await search.fill(seed);
+      await expect(count).toBeVisible();
+      await search.clear();
+      await expect(count).toBeHidden();
+      await search.blur();
+    }
     const filters = page.getByRole("button", { name: /^Filters/ }).first();
     const icon = filters.locator("svg").first();
     for (const width of [320, 390]) {
@@ -214,6 +227,14 @@ test("phone catalog filters leave room for search and keep their accessible stat
       expect(input?.height).toBeCloseTo(box!.height, 0);
       expect(input!.y).toBeCloseTo(box!.y, 0);
       expect(input!.width).toBeGreaterThan(120);
+      expect(input!.y).toBeGreaterThan(844 - 150);
+      expect(input!.y + input!.height).toBeLessThanOrEqual(844);
+      const add = page.locator("[data-phone-create]:visible").first();
+      if (await add.isVisible()) {
+        const target = await add.boundingBox();
+        expect(box!.x + box!.width).toBeLessThan(target!.x);
+        expect(target!.y + target!.height / 2).toBeCloseTo(input!.y + input!.height / 2, 0);
+      }
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 12);
       const mark = await icon.boundingBox();
       expect(mark!.y + mark!.height / 2).toBeCloseTo(box!.y + box!.height / 2, 0);
@@ -243,12 +264,34 @@ test("phone catalog filters leave room for search and keep their accessible stat
   }
 });
 
+test("a context file opens on its own phone screen and returns to the list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/context");
+  const file = page
+    .locator('[data-slot="phone-resource-row"]')
+    .filter({ hasText: SEEDED_CONTEXT_NAME })
+    .first();
+  await file.tap();
+  await expect(page).toHaveURL(/[?&]file=.+/);
+  await expect(page.getByRole("heading", { name: SEEDED_CONTEXT_NAME, exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("[data-phone-back]").tap();
+  await expect(file).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]file=.+/);
+});
+
 test("phone workflow cards and canvas give actions separate touch targets", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/workflows");
-  const card = page
-    .locator('[data-slot="resource-card"]')
-    .filter({ has: page.getByRole("heading", { name: PYTHON_EDITOR_WORKFLOW, exact: true }) });
+  const open = page.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true });
+  const card = page.locator("[data-row-shortcuts]").filter({ has: open });
+  await expectTouchTarget(open);
+  await expect(open.locator("svg.lucide-chevron-right")).toBeVisible();
+  await expect(card.getByRole("button").first()).not.toBeInViewport();
+  await card.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await expect(card.getByRole("button").last()).toBeInViewport();
   const actions = [
     card.getByRole("link", { name: `Runs of ${PYTHON_EDITOR_WORKFLOW}` }),
     card.getByRole("button", { name: `Duplicate ${PYTHON_EDITOR_WORKFLOW}` }),
@@ -258,7 +301,10 @@ test("phone workflow cards and canvas give actions separate touch targets", asyn
   const [runs, duplicate, more] = await Promise.all(actions.map((action) => action.boundingBox()));
   expect(runs!.x + runs!.width).toBeLessThanOrEqual(duplicate!.x);
   expect(duplicate!.x + duplicate!.width).toBeLessThanOrEqual(more!.x);
-  await card.getByRole("link", { name: `Open ${PYTHON_EDITOR_WORKFLOW}`, exact: true }).click();
+  await card.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  await open.tap();
   await expectTouchTarget(page.locator('[data-tour="workflow-add-step"]'));
   await expectTouchTarget(page.getByRole("button", { name: "Canvas options", exact: true }));
 });

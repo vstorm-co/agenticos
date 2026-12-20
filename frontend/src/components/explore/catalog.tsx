@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useTabIndicator } from "@/components/ui/use-tab-indicator";
+import { ListFilters } from "@/components/ui/list-filters";
+import { PageNavigation } from "@/components/ui/pagination-bar";
+import { glideOrJump } from "@/lib/motion";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Pin, PinOff, UsersRound } from "lucide-react";
+import { ArrowUpRight, Check, Pin, PinOff, UsersRound } from "lucide-react";
 import { AppIcon } from "@/components/icons/product-icons";
 import { AgentAvatar } from "@/components/agents/agent-avatar";
 import { SearchInput } from "@/components/ui";
@@ -64,6 +69,41 @@ function Filter({
   );
 }
 
+function CatalogDeck({ children, count }: { children: ReactNode; count: number }) {
+  const track = useRef<HTMLDivElement>(null);
+  const phone = usePhoneLayout();
+  const [index, setIndex] = useState(0);
+  const page = Math.min(index, count - 1);
+  return (
+    <>
+      <div
+        ref={track}
+        className="grid min-w-0 max-md:snap-x max-md:snap-mandatory max-md:[scrollbar-width:none] max-md:auto-cols-[100%] max-md:grid-flow-col max-md:overflow-x-auto max-md:overscroll-x-contain md:grid-cols-2 md:gap-4 xl:grid-cols-3 2xl:grid-cols-4 max-md:[&>article]:snap-start"
+        onScroll={({ currentTarget: el }) => {
+          if (phone && el.clientWidth)
+            setIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
+        }}
+      >
+        {children}
+      </div>
+      {phone && count > 1 && (
+        <div className="phone-deck-pager">
+          <PageNavigation
+            page={page}
+            pageCount={count}
+            hasNext={page + 1 < count}
+            onPage={(next) =>
+              track.current?.children
+                .item(next)
+                ?.scrollIntoView({ block: "nearest", inline: "start", behavior: glideOrJump() })
+            }
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 export function ExploreCatalog() {
   const t = useTranslations("explore");
   const common = useTranslations("common");
@@ -73,10 +113,41 @@ export function ExploreCatalog() {
   const [department, setDepartment] = useState("");
   const [category, setCategory] = useState("");
   const [tag, setTag] = useState("");
+  const strip = useRef<HTMLDivElement>(null);
+  useTabIndicator(strip);
   const [section, setSection] = useState("all");
   const departments = choices(items.flatMap((item) => item.departments));
   const categories = choices(items.flatMap((item) => item.agent?.categories ?? []));
   const tags = choices(items.flatMap((item) => item.agent?.tags ?? []));
+  const phone = usePhoneLayout();
+  const activeFilters = [department, category, tag].filter(Boolean).length;
+  const moreFilters = (
+    <>
+      <Filter
+        label={t("department")}
+        values={departments}
+        value={department}
+        onChange={setDepartment}
+      />
+      <Filter label={t("category")} values={categories} value={category} onChange={setCategory} />
+      <Filter label={t("tag")} values={tags} value={tag} onChange={setTag} />
+      {(query || type || department || category || tag) && (
+        <button
+          type="button"
+          className="text-muted-foreground px-2 text-sm hover:underline"
+          onClick={() => {
+            search("");
+            setType("");
+            setDepartment("");
+            setCategory("");
+            setTag("");
+          }}
+        >
+          {t("clear")}
+        </button>
+      )}
+    </>
+  );
   const visible = items
     .filter((item) => {
       if (type && (item.agent ? "agent" : "app") !== type) return false;
@@ -102,10 +173,16 @@ export function ExploreCatalog() {
         : quickRank(a.key, shortcuts) - quickRank(b.key, shortcuts) || a.name.localeCompare(b.name),
     );
   return (
-    <div className="flex flex-1 flex-col gap-5">
+    <div className="flex min-w-0 flex-1 flex-col gap-5 max-md:gap-3 max-md:pb-20 max-md:has-[.phone-deck-pager]:pb-36">
       <PageHeader title={t("title")} description={t("description")} />
       <div data-tour="explore" className="space-y-4">
-        <div className="border-border flex gap-5 overflow-x-auto border-b">
+        <div
+          ref={strip}
+          data-tab-indicator="line"
+          role="group"
+          aria-label={t("title")}
+          className="border-border flex gap-5 overflow-x-auto border-b"
+        >
           {(["all", "pinned", "recent", "mine", "organization"] as const).map((key) => (
             <button
               type="button"
@@ -123,50 +200,47 @@ export function ExploreCatalog() {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-phone-search className="flex flex-wrap items-center gap-2">
           <SearchInput
-            className="w-full sm:w-72"
-            placeholder={t("search")}
+            className="min-w-0 flex-1 md:w-72 md:flex-none max-md:[&_input]:h-11"
+            placeholder={phone ? common("search") : t("search")}
+            label={t("search")}
             value={query}
             onChange={search}
           />
-          <NativeSelect
-            className="h-(--field-height) w-auto"
-            aria-label={t("types")}
-            value={type}
-            onChange={(event) => setType(event.target.value)}
-          >
-            <option value="">{t("types")}</option>
-            <option value="agent">{t("agents")}</option>
-            <option value="app">{t("apps")}</option>
-          </NativeSelect>
-          <Filter
-            label={t("department")}
-            values={departments}
-            value={department}
-            onChange={setDepartment}
-          />
-          <Filter
-            label={t("category")}
-            values={categories}
-            value={category}
-            onChange={setCategory}
-          />
-          <Filter label={t("tag")} values={tags} value={tag} onChange={setTag} />
-          {(query || type || department || category || tag) && (
-            <button
-              type="button"
-              className="text-muted-foreground px-2 text-sm hover:underline"
-              onClick={() => {
-                search("");
-                setType("");
-                setDepartment("");
-                setCategory("");
-                setTag("");
-              }}
-            >
-              {t("clear")}
-            </button>
+          {phone ? (
+            <ListFilters compact active={activeFilters + Number(Boolean(type))}>
+              <fieldset className="grid gap-1.5">
+                <legend className="sr-only">{t("types")}</legend>
+                {(["", "agent", "app"] as const).map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    aria-pressed={type === value}
+                    onClick={() => setType(value)}
+                    className="aria-pressed:bg-control flex min-h-11 items-center gap-2 rounded-xl px-3 text-start text-sm"
+                  >
+                    {t(value === "agent" ? "agents" : value === "app" ? "apps" : "types")}
+                    {type === value && <Check className="ms-auto size-4" aria-hidden />}
+                  </button>
+                ))}
+              </fieldset>
+              {moreFilters}
+            </ListFilters>
+          ) : (
+            <>
+              <NativeSelect
+                className="h-(--field-height) w-auto"
+                aria-label={t("types")}
+                value={type}
+                onChange={(event) => setType(event.target.value)}
+              >
+                <option value="">{t("types")}</option>
+                <option value="agent">{t("agents")}</option>
+                <option value="app">{t("apps")}</option>
+              </NativeSelect>
+              {moreFilters}
+            </>
           )}
         </div>
       </div>
@@ -185,7 +259,10 @@ export function ExploreCatalog() {
           {t(section === "pinned" ? "noPins" : "empty")}
         </p>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <CatalogDeck
+        key={JSON.stringify([section, query, type, department, category, tag])}
+        count={visible.length}
+      >
         {visible.map((item) => {
           const pinned = shortcuts.pinned.includes(item.key);
           const teams = item.departments.length ? item.departments : item.groups;
@@ -208,7 +285,7 @@ export function ExploreCatalog() {
                   title={t(pinned ? "unpin" : "pin", { name: item.name })}
                   aria-label={t(pinned ? "unpin" : "pin", { name: item.name })}
                   onClick={() => shortcuts.pin(item.key)}
-                  className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg"
+                  className="hover:bg-foreground/5 flex size-8 shrink-0 items-center justify-center rounded-lg max-md:size-11"
                 >
                   <Pin
                     aria-hidden
@@ -227,7 +304,7 @@ export function ExploreCatalog() {
                   </span>
                 </span>
                 <Link
-                  className="inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline"
+                  className="max-md:bg-primary max-md:text-primary-foreground inline-flex shrink-0 items-center gap-1 text-sm font-medium hover:underline max-md:min-h-11 max-md:rounded-xl max-md:px-4"
                   href={item.href}
                   onClick={() => shortcuts.visit(item.key)}
                 >
@@ -238,7 +315,7 @@ export function ExploreCatalog() {
             </article>
           );
         })}
-      </div>
+      </CatalogDeck>
     </div>
   );
 }

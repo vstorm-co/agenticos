@@ -1,5 +1,5 @@
 ---
-source_sha: "3d7844df4547"
+source_sha: "db0edf411cda"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -171,7 +171,7 @@ Der Code-Modus erhält diese Stopps über die Sandbox-Grenze hinweg.
 | `follow_ups` | Nächste Schritte | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | nicht verfügbar |
 
 Sieben davon haben absichtlich keine Tools. `thinking` verändert, wie das Modell
-arbeitet, statt was es erreichen kann, `clock` schreibt das Datum in die
+arbeitet, statt was es erreichen kann, `clock` schreibt Wochentag, Datum und Uhrzeit in die
 Instruktionen, `tool_search` steuert seine Suchfunktion erst bei, sobald es ein
 Toolset umschließt, das zurückgestellte Tools enthält — für sich allein deklariert
 es nichts —, `guardrails` prüft und überschreibt den Text, der durch einen Run
@@ -1837,6 +1837,13 @@ der Nutzer sie sehen kann._
 Stellt Zahlen dar, die das Modell bereits hat. Es ruft nichts ab, rechnet nichts
 und aggregiert nichts — paaren Sie es dafür mit `code_execution` oder `knowledge`.
 Keine Konfiguration.
+
+Der Agent kann jeder Reihe `sources` hinzufügen. Geben Sie eine Quelle
+für die ganze Reihe oder je eine pro Wert an. Nutzen Sie `null` für
+unbekannte Quellen. Jede Quelle hat einen Namen (`name`) und, sofern
+bekannt, einen Abrufzeitpunkt (`retrieved_at`) mit UTC-Offset. Klicken Sie
+im Chat auf einen Punkt oder wählen Sie ihn unter **Datenquellen** aus,
+um diese Angaben zu sehen.
 
 Die Zahlen kommen als **Spalten** an — eine `x_values`-Liste für die Achse, eine
 `values`-Liste pro Reihe —, denn ein freiformatiges `data`-Argument ist nichts, was

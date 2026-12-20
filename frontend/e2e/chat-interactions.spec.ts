@@ -117,14 +117,15 @@ for (const theme of ["light", "dark"] as const) {
         const composer = page.locator(".composer-box");
         if (width === 390) {
           const actions = composer.locator(".chat-input-actions");
-          // The chat's ⋯ sits in the phone's top pill beside the conversations;
-          // the workspace is a row in it rather than a button of its own.
           const bar = page.locator("[data-phone-chat-bar]");
           const controls = bar.getByRole("button", { name: "Chat controls", exact: true });
+          await expect(bar.getByRole("button", { name: "Open conversations" })).toHaveCount(0);
           const requiredControls = [
             actions.getByRole("button", { name: "Add to message", exact: true }),
             actions.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
-            bar.getByRole("button", { name: "Open conversations", exact: true }),
+            page
+              .locator("[data-phone-chat-top]")
+              .getByRole("button", { name: "Toggle menu", exact: true }),
             controls,
           ];
           // Resolve each required control through hydration rather than taking a

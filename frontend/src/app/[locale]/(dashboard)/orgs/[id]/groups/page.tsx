@@ -44,9 +44,9 @@ export default function GroupsPage({ params }: PageProps) {
       <GroupList
         action={
           canManage && (
-            <Button onClick={() => setEditing("new")} data-tour="org-groups-new">
+            <Button data-phone-create onClick={() => setEditing("new")} data-tour="org-groups-new">
               <Plus aria-hidden />
-              {t("newGroup")}
+              <span className="max-md:sr-only">{t("newGroup")}</span>
             </Button>
           )
         }

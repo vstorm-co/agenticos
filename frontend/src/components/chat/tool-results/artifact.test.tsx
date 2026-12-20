@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import * as shell from "@/hooks/use-shell";
 import { PublishedArtifactResult, parsePublishedArtifact, publishedApps } from "./artifact";
 
 let seen = true;
@@ -75,6 +76,25 @@ describe("PublishedArtifactResult", () => {
     // and inert, a picture to recognise rather than a window to use in the chat.
     expect(screen.getByTestId("app-frame")).toHaveTextContent("a1@v 3");
     expect(screen.getByTestId("app-frame").closest("[inert]")).not.toBeNull();
+  });
+
+  it("keeps the app card in the phone webview", () => {
+    const phone = vi
+      .spyOn(shell, "useShell")
+      .mockReturnValue({ platform: "ios", version: "1", window: "main", vibrancy: false });
+    try {
+      render(
+        <PublishedArtifactResult
+          data={DATA}
+          returnTo="/chat?id=866b63c3-92b5-4ac7-82b9-8e97b6f09b9f"
+        />,
+      );
+      const link = screen.getByRole("link", { name: /Open the app/ });
+      expect(link).not.toHaveAttribute("target");
+      expect(link.getAttribute("href")).toContain("returnTo=");
+    } finally {
+      phone.mockRestore();
+    }
   });
 
   it("runs no page before the card comes near the screen", () => {

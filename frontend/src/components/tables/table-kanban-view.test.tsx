@@ -316,6 +316,44 @@ describe("TableKanbanView", () => {
     expect(await screen.findAllByText("No records")).toHaveLength(3);
   });
 
+  it("scrolls on the body of a card and drags from its touch handle", async () => {
+    mockLanes({ o1: [record("r1", "o1")] });
+    const { container } = render(
+      <TableKanbanView
+        tableId="t1"
+        columns={COLUMNS}
+        groupByColumnId="status"
+        baseFilters={[]}
+        sort={{ by: "created_at", direction: "asc" }}
+        onOpenRecord={vi.fn()}
+        canEdit
+      />,
+      { wrapper },
+    );
+    const title = await screen.findByRole("button", { name: "Record r1" });
+    const grip = container.querySelector("[data-kanban-handle]");
+    if (!(grip instanceof HTMLElement)) throw new Error("Missing drag handle");
+    expect(grip).toHaveClass("touch-none");
+    for (const target of [title, grip]) {
+      fireEvent.pointerDown(target, {
+        pointerType: "touch",
+        pointerId: 6,
+        button: 0,
+        clientX: 32,
+        clientY: 120,
+      });
+      fireEvent.pointerMove(target, {
+        pointerType: "touch",
+        pointerId: 6,
+        clientX: 124,
+        clientY: 160,
+      });
+      expect(!!document.querySelector("[data-kanban-drag-preview]")).toBe(target === grip);
+      fireEvent.pointerCancel(target, { pointerId: 6 });
+      expect(document.querySelector("[data-kanban-drag-preview]")).toBeNull();
+    }
+  });
+
   it("drags the full card fields at their original width and pointer grab position", async () => {
     const note: ColumnDef = { ...TITLE, id: "note", label: "Note" };
     const hidden: ColumnDef = { ...TITLE, id: "hidden", label: "Hidden column" };

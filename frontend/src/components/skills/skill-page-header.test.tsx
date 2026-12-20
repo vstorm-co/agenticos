@@ -17,11 +17,20 @@ vi.mock("@/hooks/use-permissions", () => ({
 vi.mock("@/components/dashboard/page-header", async () => {
   const { PageMenuDropdown, presentEntries } = await import("@/components/dashboard/page-menu");
   return {
-    PageHeader: ({ actions, menu }: { actions: ReactNode; menu?: PageMenuEntries }) => {
+    PageHeader: ({
+      actions,
+      secondaryActions,
+      menu,
+    }: {
+      actions: ReactNode;
+      secondaryActions?: ReactNode;
+      menu?: PageMenuEntries;
+    }) => {
       state.menu = menu;
       const entries = presentEntries(menu);
       return (
         <div>
+          {secondaryActions}
           {actions}
           {entries.length > 0 && <PageMenuDropdown entries={entries} />}
         </div>

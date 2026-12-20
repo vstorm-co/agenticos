@@ -1,5 +1,7 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -16,6 +18,7 @@ import { RecordSourceBadge } from "@/components/tables/record-source-badge";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
 import { ResourceIcon } from "@/components/ui/resource-icon";
 import { ResourceCard, ResourceCardFooter, ResourceCardHeader, Skeleton } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import type { TableBelonging, TableListItem } from "@/types/tables";
@@ -33,7 +36,7 @@ const BELONGING_ICON: Record<TableBelonging["kind"], LucideIcon> = {
  * What a table belongs to: an icon for the kind and the name, as the runs
  * list draws a surface - the kind spelled out for a screen reader and on hover.
  */
-function BelongsTo({ belonging }: { belonging: TableBelonging }) {
+function useBelonging(belonging: TableBelonging) {
   const t = useTranslations("pages.tables.home.belongs");
   const Icon = BELONGING_ICON[belonging.kind];
   const named =
@@ -42,6 +45,11 @@ function BelongsTo({ belonging }: { belonging: TableBelonging }) {
       : belonging.kind === "person"
         ? (belonging.name ?? t("someone"))
         : t(belonging.kind, { name: belonging.name ?? "" });
+  return { icon: Icon, label: named };
+}
+
+function BelongsTo({ belonging }: { belonging: TableBelonging }) {
+  const { icon: Icon, label: named } = useBelonging(belonging);
   const shown =
     belonging.kind === "group" || belonging.kind === "agent" || belonging.kind === "project"
       ? (belonging.name ?? named)
@@ -54,6 +62,28 @@ function BelongsTo({ belonging }: { belonging: TableBelonging }) {
         {shown}
       </span>
     </span>
+  );
+}
+
+function TableRow({ table }: { table: TableListItem }) {
+  const tc = useTranslations("common");
+  const tt = useTranslations("pages.tables");
+  const access = useBelonging(table.belongs_to);
+  return (
+    <PhoneResourceRow
+      name={table.name}
+      href={ROUTES.TABLE_DETAIL(table.id)}
+      label={tc("openNamed", { name: table.name })}
+      access={access}
+      avatar={
+        <ResourceIcon
+          kind="table"
+          icon={table.icon}
+          className="size-10 border-0 bg-(--domain-knowledge-subtle) text-(--domain-knowledge)"
+        />
+      }
+      archived={table.archived_at ? tt("archivedBadge") : undefined}
+    />
   );
 }
 
@@ -90,7 +120,7 @@ function LastChange({ change }: { change: NonNullable<TableListItem["last_change
   );
 }
 
-const CARD = "min-h-44 min-w-0 gap-4 max-sm:min-h-0 max-sm:p-3.5";
+const CARD = "min-h-44 min-w-0 gap-4";
 
 export function RecentTables({
   tables,
@@ -102,6 +132,28 @@ export function RecentTables({
   const t = useTranslations("pages.tables.home");
   const tt = useTranslations("pages.tables");
   const tc = useTranslations("common");
+  const onPhone = usePhoneLayout();
+  if (onPhone) {
+    return (
+      <ul className="phone-catalog grid" aria-label={t("recent")} aria-busy={loading}>
+        {loading
+          ? [0, 1, 2].map((key) => (
+              <li key={key} aria-hidden className="flex items-center gap-3 py-3">
+                <Skeleton className="size-9 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/3" />
+                </div>
+              </li>
+            ))
+          : tables.map((table) => (
+              <li key={table.id}>
+                <TableRow table={table} />
+              </li>
+            ))}
+      </ul>
+    );
+  }
   return (
     <ul
       className="grid auto-rows-fr grid-cols-1 gap-4 pb-2 sm:grid-cols-2 md:min-h-0 md:overflow-y-auto lg:grid-cols-3"

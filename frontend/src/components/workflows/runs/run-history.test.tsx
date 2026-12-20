@@ -81,7 +81,11 @@ function run(overrides: Partial<WorkflowRunRead> = {}): WorkflowRunRead {
   };
 }
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
+
 beforeEach(() => {
+  viewport.phone = false;
   url.values = {};
   url.set.mockReset();
   push.mockReset();
@@ -92,6 +96,30 @@ beforeEach(() => {
 });
 
 describe("RunHistory", () => {
+  it("uses compact links for all workflows on a phone and cards for an individual history", async () => {
+    viewport.phone = true;
+    const id = "12345678-1234-4321-afed-123456789abc";
+    history.runs = [run({ id })];
+    history.total = 1;
+    const user = userEvent.setup();
+    const view = renderRaw(<RunHistory />);
+    expect(screen.getByRole("link", { name: /Lead intake/ })).toHaveAttribute(
+      "href",
+      "/workflows/wf/runs/" + id,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy full ID for run 12345678" }));
+    expect(await navigator.clipboard.readText()).toBe(id);
+    expect(push).not.toHaveBeenCalled();
+    view.rerender(<RunHistory workflowId="wf" />);
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    expect(screen.queryByText("Lead intake")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copied to clipboard" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /12345678.*Failed/i })).toHaveAttribute(
+      "href",
+      "/workflows/wf/runs/" + id,
+    );
+  });
+
   it("lists every workflow's runs with the workflow each belongs to, and opens one", async () => {
     history.runs = [run(), run({ id: "r2", retry_of_run_id: "r1", status: "succeeded" })];
     history.total = 2;

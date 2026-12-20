@@ -1,5 +1,5 @@
 ---
-source_sha: "2c72e247f6e2"
+source_sha: "c1f4cccbf614"
 ---
 
 # Die Desktop-App { #the-desktop-app }
@@ -318,7 +318,9 @@ Der Chat füllt den Inhaltsbereich ab der Oberkante, ohne eigene Ziehleiste oder
 Seitenabstand. Das Fenster lässt sich am Kopf der Chatliste ziehen; die Schaltflächen
 bleiben anklickbar.
 
-**Erscheinungsbild** im Kontomenü bietet den Hell-/Dunkelmodus sowie Standard,
+Öffnen Sie im Kontomenü **Erscheinungsbild → Graustufen**. Im hellen und
+dunklen Modus ist **Tief** voreingestellt. **Klassisch** stellt die ursprünglichen
+Farben wieder her. Die App speichert die Auswahl auf diesem Gerät. Zur Wahl stehen Standard,
 Glass, Graphite, Midnight und Paper mit Vorschauen. Der Menüeintrag nennt den
 aktuellen Stil. Es sind dieselben Einstellungen wie unter
 **Einstellungen → Profil → Erscheinungsbild**; ein Stilwechsel behält den

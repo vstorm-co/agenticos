@@ -40,7 +40,8 @@ test("keeps the focused composer and header in a panned visual viewport before t
   const shell = page.locator('[class*="top-[var(--app-top"]');
   await expect.poll(async () => (await shell.boundingBox())?.y).toBe(70);
   await expect.poll(async () => (await shell.boundingBox())?.height).toBe(420);
-  // Measure after the gap above the keyboard has finished opening.
+  // The keyboard, rather than a second CSS animation, provides the motion.
+  await expect(page.locator("[data-chat-composer-region]")).toHaveCSS("transition-duration", "0s");
   await expect(page.locator("[data-chat-composer-region]")).toHaveCSS("padding-block-end", "8px");
   const box = await composer.boundingBox();
   if (!box) throw new Error("The focused composer must have visible bounds");
@@ -61,4 +62,106 @@ test("keeps the focused composer and header in a panned visual viewport before t
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     ),
   ).toBe(0);
+});
+
+test("keeps the chat edge untinted above the rounded iOS keyboard", async ({ page }) => {
+  await page.goto("/chat?answerer=agenticos");
+  await expect(
+    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    root.dataset.shell = "ios";
+    root.classList.remove("light");
+    root.classList.add("dark");
+  });
+  await page.locator(".composer-box").getByRole("textbox").focus();
+  await page.setViewportSize({ width: 390, height: 509 });
+  const dock = page.locator('html.dark[data-shell="ios"][data-typing] [data-chat-dock]');
+  await expect(dock).toBeVisible();
+  // The host continues the page colour around the keyboard. A gradient at
+  // the bottom of the web view would introduce a seam at that boundary.
+  expect(await dock.evaluate((el) => getComputedStyle(el, "::after").backgroundImage)).toBe("none");
+});
+
+test("reveals the phone menu from the greeting and remembers Developer", async ({ page }) => {
+  await page.goto("/chat?answerer=agenticos");
+  await expect(
+    page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+  ).toBeVisible();
+  const greeting = page.locator("[data-chat-welcome-heading]");
+  await expect(greeting).toBeVisible();
+  const drag = (type: "touchstart" | "touchmove" | "touchend", x: number) =>
+    greeting.evaluate(
+      (target, { type, x }) => {
+        const touch = new Touch({ identifier: 1, target, clientX: x, clientY: 300 });
+        target.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            changedTouches: [touch],
+            touches: type === "touchend" ? [] : [touch],
+          }),
+        );
+      },
+      { type, x },
+    );
+  await drag("touchstart", 160);
+  const drawer = page.locator("[data-edge-drawer-panel]");
+  const content = page.locator("[data-drawer-page]");
+  for (const distance of [120, 65, 192]) {
+    await drag("touchmove", 160 + distance);
+    await expect(drawer).toBeVisible();
+    expect((await content.boundingBox())?.x).toBeCloseTo(distance, 0);
+    const width = await drawer.evaluate((el) => el.getBoundingClientRect().width);
+    expect(width).toBeCloseTo(390 * 0.86, 0);
+    const clipped = await drawer.evaluate((el) =>
+      parseFloat(getComputedStyle(el).clipPath.split(" ")[1] ?? ""),
+    );
+    expect(clipped).toBeCloseTo(width - distance, 0);
+  }
+  await drag("touchend", 352);
+  await expect(drawer.getByRole("button", { name: "Chat", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(drawer.locator("[data-drawer-chats]")).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Guided setup" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Chat", exact: true })).toHaveCount(0);
+  const agents = drawer.getByRole("link", { name: "Agents", exact: true });
+  await expect(agents).toHaveCount(0);
+  await expect(drawer.getByRole("link", { name: /^Inbox/ })).toBeVisible();
+  await drawer.getByRole("button", { name: "Developer" }).tap();
+  await expect(agents).toBeVisible();
+  await drawer.getByRole("button", { name: "Close", exact: true }).tap();
+  await expect(drawer).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "Toggle menu" }).tap();
+  await expect(agents).toBeVisible();
+});
+
+test("swipes back to the settings sections without opening the drawer", async ({ page }) => {
+  await page.goto("/settings/profile");
+  const section = page.locator("[data-phone-index]");
+  await expect(section).toBeVisible();
+  await page.getByRole("main").evaluate((target) => {
+    for (const [type, clientX] of [
+      ["touchstart", 20],
+      ["touchmove", 205],
+      ["touchend", 205],
+    ] as const) {
+      const touch = new Touch({ identifier: 1, target, clientX, clientY: 240 });
+      target.dispatchEvent(
+        new TouchEvent(type, {
+          bubbles: true,
+          changedTouches: [touch],
+          touches: type === "touchend" ? [] : [touch],
+        }),
+      );
+    }
+  });
+  const index = page.getByRole("dialog").getByRole("navigation");
+  await expect(index.locator('a[aria-current="page"]')).toBeVisible();
+  await expect(page.locator("[data-edge-drawer-panel]")).toHaveCount(0);
+  await index.locator('a[href$="/settings/account"]').tap();
+  await expect(page).toHaveURL(/\/settings\/account$/);
 });

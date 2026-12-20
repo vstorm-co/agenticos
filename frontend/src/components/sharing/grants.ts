@@ -6,7 +6,12 @@ import type {
   SharingResourceType,
 } from "@/types/sharing";
 
-type LevelOption = { value: GrantLevel; words: string };
+export type AccessChoice = GrantLevel | "read_discussion" | "comment";
+type LevelOption = { value: AccessChoice; words: string };
+const APP_COMMENTS: LevelOption[] = [
+  { value: "read_discussion", words: "appReadComments" },
+  { value: "comment", words: "appComment" },
+];
 const USE_ONLY_OPTION: LevelOption = { value: "use_only", words: "levelUse" };
 
 /** Each level's word is in the `sharing` catalog; `words` names the key. */
@@ -42,6 +47,15 @@ export function levelOptions(
   resourceType: SharingResourceType,
   { mayGrantEditData, held }: { mayGrantEditData: boolean; held?: GrantLevel },
 ): LevelOption[] {
+  if (resourceType === "artifact") {
+    return [
+      { value: "read", words: "levelRead" },
+      ...APP_COMMENTS,
+      ...(held === "use" ? LEVEL_OPTIONS.filter((option) => option.value === "use") : []),
+      { value: "edit", words: "levelEdit" },
+      ...(mayGrantEditData || held === "edit_data" ? [EDIT_DATA_OPTION] : []),
+    ];
+  }
   const retired = RETIRED[resourceType];
   const base: LevelOption[] =
     resourceType === "agent"
@@ -55,8 +69,7 @@ export function levelOptions(
         ]
       : LEVEL_OPTIONS.filter((option) => option.value !== retired?.value);
   const withRetired = retired !== undefined && held === retired.value ? [...base, retired] : base;
-  const offered = resourceType === "artifact" && (mayGrantEditData || held === "edit_data");
-  return offered ? [...withRetired, EDIT_DATA_OPTION] : withRetired;
+  return withRetired;
 }
 
 /**
@@ -70,7 +83,8 @@ export const EDIT_DATA_WORDING = {
   group: "edit_data.group.v2",
 } as const;
 /** Radix hands back a plain string; a level the catalog does not know is a bug, not a default. */
-export function toLevel(value: string): GrantLevel {
+export function toLevel(value: string): AccessChoice {
+  if (value === "comment" || value === "read_discussion") return value;
   const option = [...LEVEL_OPTIONS, EDIT_DATA_OPTION, USE_ONLY_OPTION].find(
     (candidate) => candidate.value === value,
   );
@@ -127,7 +141,14 @@ export function parseSubject(value: string): GrantSubject {
  * "Data included" carries the id of the text for this kind of subject: it is only
  * ever sent from the confirmation that shows that text.
  */
-export function shareInput(subject: GrantSubject, level: GrantLevel): ShareInput {
+export function shareInput(subject: GrantSubject, choice: AccessChoice): ShareInput {
+  if (choice === "comment" || choice === "read_discussion") {
+    return {
+      ...shareInput(subject, "read"),
+      discussion: choice === "comment" ? "comment" : "view",
+    };
+  }
+  const level = choice;
   const confirmed = level === "edit_data" ? { confirmed: EDIT_DATA_WORDING[subject.kind] } : {};
   return subject.kind === "group"
     ? { subject_group_id: subject.id, level, ...confirmed }

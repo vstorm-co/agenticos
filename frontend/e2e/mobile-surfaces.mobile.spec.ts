@@ -62,6 +62,53 @@ for (const platform of ["ios", "android"] as const) {
       expect((await page.request.post("/api/users/me/ai-processing/consent")).ok()).toBe(true);
     });
 
+    test("leaves room for close next to a sheet title with an icon and help", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 660 });
+      await page.goto("/datasets");
+      await page.getByRole("button", { name: "New dataset", exact: true }).tap();
+      const sheet = page.getByRole("dialog");
+      const title = sheet.getByRole("heading", { name: "New dataset" });
+      await expect(title).toBeVisible();
+      const close = sheet.locator('[data-slot="dialog-close"]');
+      const [headingBox, closeBox] = await Promise.all([title.boundingBox(), close.boundingBox()]);
+      if (!headingBox || !closeBox) throw new Error("Missing dataset sheet controls");
+      expect(closeBox.x).toBeGreaterThanOrEqual(headingBox.x + headingBox.width);
+      await expectTouchTarget(close);
+      await close.tap();
+      await expect(sheet).toBeHidden();
+    });
+
+    test("keeps a short form usable when the phone keyboard takes half the screen", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 660 });
+      await page.goto("/agents");
+      await page.getByRole("button", { name: "New agent", exact: true }).tap();
+      const sheet = page.getByRole("dialog");
+      const name = sheet.getByRole("textbox").first();
+      await name.tap();
+      await page.setViewportSize({ width: 320, height: 373 });
+      await name.fill("Test assistant");
+      await expect(name).toBeFocused();
+      // A pinned footer can cover the input even when its bounding box fits.
+      await expect
+        .poll(() =>
+          name.evaluate((field) => {
+            const box = field.getBoundingClientRect();
+            return [box.top + 2, box.bottom - 2].every(
+              (y) => document.elementFromPoint(box.left + box.width / 2, y) === field,
+            );
+          }),
+        )
+        .toBe(true);
+      await sheet.getByRole("button", { name: "More options" }).tap();
+      const cancel = sheet.getByRole("button", { name: "Cancel", exact: true });
+      await cancel.scrollIntoViewIfNeeded();
+      await expect(cancel).toBeInViewport({ ratio: 1 });
+      await cancel.tap();
+      await expect(sheet).toBeHidden();
+    });
+
     test("keeps notifications inside the phone from the header, not the navigation drawer", async ({
       page,
     }) => {
@@ -175,7 +222,12 @@ for (const platform of ["ios", "android"] as const) {
       for (const name of attachmentActions) {
         await expect(attachmentMenu.getByRole("button", { name, exact: true })).toBeVisible();
       }
-      await page.keyboard.press("Escape");
+      const close = attachmentMenu.getByRole("button", { name: "Close", exact: true });
+      await expectTouchTarget(close);
+      const bounds = await close.boundingBox();
+      if (!bounds) throw new Error("Missing attachment sheet close button");
+      expect(bounds.x).toBeGreaterThan((page.viewportSize()?.width ?? 390) / 2);
+      await close.tap();
       await expect(attachmentMenu).toHaveCount(0);
       await expectContained(page);
     });
@@ -195,8 +247,14 @@ for (const platform of ["ios", "android"] as const) {
       await page.setViewportSize({ width: 320, height: 844 });
       const section = page.getByRole("button", { name: "Section: Profile" });
       await expectTouchTarget(section);
+      // Only the section picker should be visible. The desktop strip must
+      // not reappear when the phone indicator styles load.
+      const desktopTabs = page.locator('[data-tour="settings-tabs"] nav');
+      await expect(desktopTabs).toBeHidden();
       await section.tap();
-      const notifications = page.getByRole("menuitem", { name: "Notifications", exact: true });
+      const notifications = page
+        .getByRole("dialog")
+        .getByRole("link", { name: "Notifications", exact: true });
       await expectTouchTarget(notifications);
       await notifications.tap();
       await expect(page).toHaveURL(/\/settings\/notifications$/);
@@ -217,6 +275,21 @@ for (const platform of ["ios", "android"] as const) {
       await expectTouchTarget(browser);
       const copy = page.getByRole("button", { name: "Copy", exact: true }).first();
       await expectTouchTarget(copy);
+      await expect(desktopTabs).toBeHidden();
+      const main = page.getByRole("main");
+      await expect(main.getByRole("combobox").filter({ hasText: "Claude Code" })).toBeVisible();
+      await expect(main.getByRole("tab", { name: "Claude Code", exact: true })).toHaveCount(0);
+      await copy.scrollIntoViewIfNeeded();
+      await expect(copy).toBeInViewport({ ratio: 1 });
+      // The invisible touch ring must not intercept text selection in the URL.
+      const serverUrl = page.getByRole("main").locator("pre").first();
+      await expect(serverUrl).toBeInViewport({ ratio: 1 });
+      expect(
+        await serverUrl.evaluate((element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          return element.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+        }),
+      ).toBe(true);
       await expectContained(page);
     });
 
@@ -321,7 +394,20 @@ for (const platform of ["ios", "android"] as const) {
         const roles = page
           .getByRole("navigation", { name: "Organizations", exact: true })
           .getByRole("link", { name: "Roles", exact: true });
+        const actions = page.getByRole("button", { name: "More page actions", exact: true });
+        await expectTouchTarget(actions);
+        await actions.tap();
+        const sheet = page.getByRole("dialog", { name: "More page actions" });
+        await expect(sheet).toBeVisible();
+        await expect(async () => {
+          const bounds = await sheet.boundingBox();
+          expect(bounds?.width).toBe(width);
+          if (bounds) expect(bounds.y + bounds.height).toBeCloseTo(844, 0);
+        }).toPass({ timeout: 2000 });
         await expectTouchTarget(edit);
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+        await expect(actions).toHaveAttribute("aria-expanded", "false");
         await expectTouchTarget(invite);
         await expectTouchTarget(more);
         await expect(page.getByRole("button", { name: "Invite link", exact: true })).toBeHidden();
@@ -404,6 +490,28 @@ for (const platform of ["ios", "android"] as const) {
         await page.keyboard.press("Escape");
         await expectContained(page);
       }
+    });
+
+    test("keeps the project resource list and both actions inside a small sheet", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 660 });
+      await page.goto("/projects");
+      await page.locator("main a[href*='/projects/']").first().tap();
+      await page.getByRole("tab", { name: "Resources", exact: true }).tap();
+      // The empty state replaces the toolbar action as soon as the list loads.
+      const resources = page.locator('[data-tour="project-resources"]');
+      await expect(resources.locator('[data-empty="none"], ul').first()).toBeVisible();
+      await resources.getByRole("button", { name: "Add existing resources" }).tap();
+      const sheet = page.getByRole("dialog", { name: "Add existing resources" });
+      await expect(sheet.locator("[data-resource-candidates]")).toBeInViewport({ ratio: 1 });
+      await expect(sheet.getByRole("button", { name: /^Add selected/ })).toBeInViewport({
+        ratio: 1,
+      });
+      const cancel = sheet.getByRole("button", { name: "Cancel", exact: true });
+      await expect(cancel).toBeInViewport({ ratio: 1 });
+      await cancel.tap();
+      await expect(sheet).toBeHidden();
     });
 
     test("keeps the project phone actions on one row with secondary actions in More", async ({
@@ -561,7 +669,7 @@ for (const platform of ["ios", "android"] as const) {
       await expectContained(page);
     });
 
-    test("floats app controls above the preview and discloses sharing actions", async ({
+    test("keeps app controls clear of the preview and discloses sharing actions", async ({
       page,
     }) => {
       // This is a toolbar-layout contract. Publishing apps requires an agent
@@ -645,17 +753,25 @@ for (const platform of ["ios", "android"] as const) {
         await page.goto(href);
         const controls = page.getByRole("button", { name: "App controls", exact: true });
         await expectTouchTarget(controls);
-        const floating = await controls.boundingBox();
-        if (!floating) throw new Error("Expected the floating app controls");
-        expect(floating.y).toBeGreaterThanOrEqual((platform === "ios" ? 54 : 28) + 12);
+        const toolbar = await controls.boundingBox();
+        if (!toolbar) throw new Error("Expected the app controls");
+        expect(toolbar.y).toBeGreaterThanOrEqual((platform === "ios" ? 54 : 28) + 12);
+        const frame = page.locator("iframe[title='Layout report']");
+        await expect(frame).toBeVisible();
+        const preview = await frame.boundingBox();
+        if (!preview) throw new Error("Expected an app preview");
+        expect(preview.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height);
+        expect(preview.y + preview.height).toBeLessThanOrEqual(844);
         const share = page.getByRole("button", { name: "Share", exact: true });
         await expect(share).toBeHidden();
         await controls.tap();
-        await expect(controls).toHaveAttribute("aria-expanded", "true");
+        await expect(page.locator('[aria-label="App controls"][aria-expanded="true"]')).toHaveCount(
+          1,
+        );
         await expectTouchTarget(share);
         const follow = page.getByRole("button", { name: /^(Follow|Unfollow)$/ });
         await expectTouchTarget(follow);
-        const bar = page.locator("header > div[id]").filter({ has: share });
+        const bar = page.getByRole("dialog", { name: "App controls", exact: true });
         const bounds = await bar.boundingBox();
         const action = await share.boundingBox();
         if (!bounds || !action) throw new Error("Expected the app toolbar bounds");
@@ -664,6 +780,7 @@ for (const platform of ["ios", "android"] as const) {
         expect((await follow.boundingBox())?.height).toBe(action.height);
         await page.screenshot({ path: test.info().outputPath(`app-toolbar-${width}.png`) });
         await share.tap();
+        await expect(bar).toBeHidden();
         await expect(page.getByRole("dialog")).toBeVisible();
         await page.keyboard.press("Escape");
         await expectContained(page);

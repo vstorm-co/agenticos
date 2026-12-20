@@ -604,6 +604,18 @@ describe("useChat - the streamed answer", () => {
     expect(useChatStore.getState().messages).toEqual([]);
   });
 
+  it("copies only the settled answer and keeps the preamble in the timeline", () => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Checking." });
+    receive("tool_call", { tool_call_id: "tc-1", tool_name: "lookup", args: {} });
+    receive("tool_result", { tool_call_id: "tc-1", content: "{}" });
+    receive("model_request_start", {});
+    receive("final_result", { output: "Result." });
+    expect(streaming()?.content).toBe("Result.");
+    expect(streaming()?.parts?.map((p) => p.phase)).toEqual(["progress", undefined, "final"]);
+  });
+
   it("takes the answer from the final frame when nothing was streamed", () => {
     // A model that answers in one piece sends no deltas at all.
     renderHook(() => useChat(), { wrapper });

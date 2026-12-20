@@ -64,6 +64,20 @@ describe("RecordFiltersPopover", () => {
     expect(onChange).toHaveBeenCalledWith([{ column_id: "name", op: "contains", value: null }]);
   });
 
+  it("keeps the add action in view only when the list grows", () => {
+    const row: RecordFilter = { column_id: "name", op: "contains", value: null };
+    const props = { columns, onChange: vi.fn() };
+    const { rerender } = render(<RecordFiltersPopover {...props} filters={[row]} />);
+    fireEvent.click(screen.getByRole("button", { name: /filter/i }));
+    const add = screen.getByRole("button", { name: "Add condition" });
+    const scroll = vi.spyOn(add, "scrollIntoView");
+    rerender(<RecordFiltersPopover {...props} filters={[row, row]} />);
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    rerender(<RecordFiltersPopover {...props} filters={[row, { ...row, value: "A" }]} />);
+    rerender(<RecordFiltersPopover {...props} filters={[row]} />);
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("cannot add a condition to a table with no live column", () => {
     open([], vi.fn(), []);
     expect(screen.getByRole("button", { name: "Add condition" })).toBeDisabled();

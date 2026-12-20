@@ -1132,3 +1132,23 @@ it("keeps project uploads closed by default and respects folder choices across t
   expect(screen.queryByText("image.png")).toBeNull();
   expect(screen.queryByText("guide.md")).toBeNull();
 });
+it("starts phone trees collapsed and keeps the reader's own expansion", async () => {
+  const media = window.matchMedia("(max-width: 767px)");
+  const match = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => ({ ...media, media: query, matches: query === media.media }));
+  try {
+    render(<WorkspaceExplorer workspaceId="w-1" />);
+    const folder = screen.getByRole("treeitem", { name: /skills/ });
+    expect(folder).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByText("skills"));
+    expect(screen.getByText("code-review").closest('[role="treeitem"]')).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    await userEvent.click(screen.getByText("code-review"));
+    expect(screen.getByText("SKILL.md")).toBeVisible();
+  } finally {
+    match.mockRestore();
+  }
+});

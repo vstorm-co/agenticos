@@ -115,6 +115,21 @@ describe("isActive", () => {
 });
 
 describe("SidebarNav", () => {
+  it("limits the phone chat menu to conversations and inbox until Developer is selected", () => {
+    can.mockReturnValue(true);
+    const { rerender } = render(<SidebarNav chatOnly />);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/chat",
+      "/inbox",
+    ]);
+    rerender(<SidebarNav chatOnly embeddedChats />);
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/inbox",
+    ]);
+    rerender(<SidebarNav chatOnly={false} />);
+    expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
+  });
+
   it("shows every destination the caller is entitled to", () => {
     can.mockReturnValue(true);
     sidebar.openGroups = ["knowledge", "monitoring"];

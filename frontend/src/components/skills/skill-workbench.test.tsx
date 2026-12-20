@@ -511,3 +511,21 @@ it("discards all skill metadata and instructions before leaving", async () => {
   expect(await content()).toHaveValue(SKILL.content);
   expect(onSave).not.toHaveBeenCalled();
 });
+it("keeps the editor footer compact on a phone without losing share or full view", async () => {
+  const media = window.matchMedia("(max-width: 767px)");
+  const match = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => ({ ...media, media: query, matches: query === media.media }));
+  try {
+    const open = vi.fn();
+    renderWorkbench({ onOpenFull: open, canEdit: false });
+    expect(screen.queryByRole("button", { name: "Open full view" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Actions for/i }));
+    expect(screen.getByRole("menuitem", { name: "Share" })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: /Delete/ })).toBeNull();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Open full view" }));
+    expect(open).toHaveBeenCalledOnce();
+  } finally {
+    match.mockRestore();
+  }
+});

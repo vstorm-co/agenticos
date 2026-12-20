@@ -15,9 +15,16 @@ import {
 } from "@/components/ui";
 import type { Group } from "@/types/groups";
 import type { OrganizationMember } from "@/types";
-import type { GrantLevel, ShareInput, SharingResourceType } from "@/types/sharing";
+import type { ShareInput, SharingResourceType } from "@/types/sharing";
 import { EditDataConfirm } from "./edit-data-confirm";
-import { encodeSubject, levelOptions, parseSubject, shareInput, toLevel } from "./grants";
+import {
+  type AccessChoice,
+  encodeSubject,
+  levelOptions,
+  parseSubject,
+  shareInput,
+  toLevel,
+} from "./grants";
 import { SubjectPicker } from "./subject-picker";
 
 interface AddShareProps {
@@ -51,7 +58,7 @@ export function AddShare({
 }: AddShareProps) {
   const t = useTranslations("sharing");
   const [subject, setSubject] = useState("");
-  const [level, setLevel] = useState<GrantLevel>(resourceType === "agent" ? "use_only" : "read");
+  const [level, setLevel] = useState<AccessChoice>(resourceType === "agent" ? "use_only" : "read");
   const [asking, setAsking] = useState(false);
   const empty = members.length === 0 && groups.length === 0;
 

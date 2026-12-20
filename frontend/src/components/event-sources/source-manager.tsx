@@ -42,9 +42,13 @@ export function SourceManager() {
           description={t("description")}
           actions={
             canCreate ? (
-              <Button data-tour="event-sources-create" onClick={() => setEditing("new")}>
+              <Button
+                data-phone-create
+                data-tour="event-sources-create"
+                onClick={() => setEditing("new")}
+              >
                 <Plus className="size-4" aria-hidden />
-                {t("createNew")}
+                <span className="max-md:sr-only">{t("createNew")}</span>
               </Button>
             ) : undefined
           }
@@ -74,7 +78,11 @@ export function SourceManager() {
             // An empty list leads to its first source rather than pointing up.
             cta={
               canView && canCreate
-                ? { label: t("createNew"), onClick: () => setEditing("new") }
+                ? {
+                    repeatsPageCreate: true,
+                    label: t("createNew"),
+                    onClick: () => setEditing("new"),
+                  }
                 : undefined
             }
           />

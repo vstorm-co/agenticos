@@ -196,6 +196,25 @@ beforeEach(() => {
   serve([conversation("c-1", "Quarterly numbers")]);
 });
 
+it("offers the same conversations away from chat without opening the page's id", async () => {
+  urlParams = new URLSearchParams("id=admin-item&view=archived&agent=unrelated");
+  window.history.replaceState({}, "", "/admin?" + urlParams);
+  const visit = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ConversationSidebar drawerVisit={visit} />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByText("Quarterly numbers"));
+  expect(visit).toHaveBeenCalledWith("id", "c-1");
+  expect(useConversationStore.getState().currentConversationId).toBeNull();
+  expect(window.location.pathname + window.location.search).toBe("/admin?" + urlParams);
+  expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path.includes("/admin-item/"))).toBe(
+    false,
+  );
+});
+
 describe("the list the URL asks for", () => {
   it("opens a routine run log supplied by the authorized chat listing", async () => {
     serve([conversation("routine-log", "Weekly routine report")]);

@@ -235,6 +235,46 @@ describe("useKanbanDrag with a pointer", () => {
     board.remove();
   });
 
+  it("keeps a held grip visible and tracks the lane moving under a stationary finger", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+    const board = boardAt(0, 390);
+    const original = document.elementFromPoint;
+    const lane = document.createElement("div");
+    lane.dataset.kanbanAccepts = "true";
+    lane.dataset.kanbanLane = "planned";
+    document.elementFromPoint = () => lane;
+    try {
+      const dropped = vi.fn();
+      const { result } = renderHook(() => useKanbanDrag(dropped));
+      const card = document.createElement("div");
+      card.setAttribute("data-touch-drag-handle", "");
+      card.getBoundingClientRect = () => new DOMRect(30, 40, 296, 120);
+      const grip = card.appendChild(document.createElement("span"));
+      grip.setAttribute("data-kanban-handle", "");
+      const down = pointerDown(42, 80);
+      const item = { id: "r1" };
+      act(() =>
+        result.current
+          .cardProps(item)
+          .onPointerDown({ ...down, currentTarget: card, target: grip, pointerType: "touch" }),
+      );
+      act(() => result.current.cardProps(item).onPointerMove(pointerMove(board, 389)));
+      expect(result.current.preview).toMatchObject({ lifted: true, width: 248, offsetX: 124 });
+      expect(result.current.laneProps("planned", true)["data-drag-over"]).toBe(true);
+      lane.dataset.kanbanLane = "active";
+      act(() => vi.advanceTimersToNextFrame());
+      expect(board.scrollLeft).toBeGreaterThan(0);
+      expect(board.scrollLeft).toBeLessThan(12);
+      expect(result.current.laneProps("active", true)["data-drag-over"]).toBe(true);
+      act(() => result.current.cardProps(item).onPointerUp(pointerMove(board, 389)));
+      expect(dropped).toHaveBeenCalledWith(item, "active");
+    } finally {
+      document.elementFromPoint = original;
+      board.remove();
+      vi.useRealTimers();
+    }
+  });
+
   it("keeps scrolling the board while a card is held near either edge, faster nearer it", () => {
     vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
     try {

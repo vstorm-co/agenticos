@@ -79,7 +79,7 @@ export function McpConnect() {
         }
         contentClassName="space-y-5"
       >
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
             <h3 className="text-sm font-medium">{t("serverUrl")}</h3>
             <CopyCode code={url} />
@@ -91,7 +91,7 @@ export function McpConnect() {
             <div
               role="radiogroup"
               aria-labelledby="mcp-auth"
-              className="bg-muted inline-flex rounded-lg p-0.5"
+              className="bg-muted inline-flex rounded-lg p-0.5 max-md:w-full max-md:[&>button]:flex-1"
             >
               {(["browser", "key"] as const).map((choice) => (
                 <button

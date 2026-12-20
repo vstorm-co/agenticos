@@ -11,6 +11,7 @@ import type { PropsWithChildren, ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ApiError } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
@@ -54,6 +55,7 @@ const sharingPanel = vi.fn();
 
 const useArtifactDisclosureMock = vi.fn();
 const usePublicDataDisclosureMock = vi.fn();
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-artifacts", () => ({
   useArtifact: (...args: unknown[]) => useArtifactMock(...args),
   useArtifactView: (...args: unknown[]) => useArtifactViewMock(...args),
@@ -304,6 +306,39 @@ describe("ArtifactViewer", () => {
     expect(sharingPanel).not.toHaveBeenCalled();
   });
 
+  it("offers a single edit shortcut on a phone and keeps renaming in the menu", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    try {
+      useArtifactMock.mockReturnValue(state(detail({ can_edit: true, discussion: "edit" })));
+      render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+      expect(screen.getByRole("button", { name: "Edit draft" })).toBeVisible();
+      expect(screen.queryByTitle("Rename")).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "App controls" }));
+      const menu = within(screen.getByRole("dialog", { name: "App controls" }));
+      expect(menu.queryByText("Edit draft")).toBeNull();
+      await userEvent.click(menu.getByText("Rename"));
+      expect(await screen.findByDisplayValue("Weekly report")).toBeVisible();
+    } finally {
+      vi.mocked(usePhoneLayout).mockReturnValue(false);
+    }
+  });
+
+  it("opens a labelled phone sheet without a nested page walkthrough", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    try {
+      useArtifactMock.mockReturnValue(state(detail()));
+      render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
+      await userEvent.click(screen.getByRole("button", { name: "App controls" }));
+      const sheet = screen.getByRole("dialog", { name: "App controls" });
+      expect(sheet).toHaveAttribute("data-mobile-presentation", "sheet");
+      expect(within(sheet).getByText("Use dark app theme")).toBeInTheDocument();
+      expect(within(sheet).queryByRole("button", { name: "Show tips for this page" })).toBeNull();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: "App controls" })).toBeNull();
+    } finally {
+      vi.mocked(usePhoneLayout).mockReturnValue(false);
+    }
+  });
   it("opens floating controls and returns focus when Escape closes them", async () => {
     useArtifactMock.mockReturnValue(state(detail()));
     render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);

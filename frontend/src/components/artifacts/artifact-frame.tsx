@@ -372,6 +372,7 @@ interface ArtifactFrameProps {
    * same object until one does, so a caller may keep it in state.
    */
   onBridge?: (bridge: DataBridge) => void;
+  onQuote?: (quote: string) => void;
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -421,6 +422,7 @@ export function ArtifactFrame({
   title,
   className,
   onBridge,
+  onQuote,
   fetchReasons = false,
   theme,
   task = null,
@@ -430,6 +432,26 @@ export function ArtifactFrame({
   const t = useTranslations("artifacts");
   const ts = useTranslations("states");
   const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (!onQuote) return;
+    const selected = (event: MessageEvent<unknown>) => {
+      const data = event.data;
+      if (
+        !frame.current?.contentWindow ||
+        event.source !== frame.current.contentWindow ||
+        !data ||
+        typeof data !== "object" ||
+        !("type" in data) ||
+        data.type !== "agenticos:quote" ||
+        !("quote" in data) ||
+        typeof data.quote !== "string"
+      )
+        return;
+      onQuote(data.quote.slice(0, 8000));
+    };
+    window.addEventListener("message", selected);
+    return () => window.removeEventListener("message", selected);
+  }, [onQuote]);
   const asking = useAskingGate();
   // Only the page the viewer is served is opened with its data; a version picked from
   // the history is a preview of the past and carries none.

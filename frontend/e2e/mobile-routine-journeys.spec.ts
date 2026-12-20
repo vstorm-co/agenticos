@@ -170,8 +170,14 @@ test("phone event wizard preserves back navigation and a refused draft before cr
   let release: (() => void) | undefined;
   try {
     await page.goto("/routines");
-    await page.getByRole("button", { name: "New routine", exact: true }).click();
-    await page.getByRole("menuitem", { name: "Run when an event arrives", exact: true }).click();
+    await page.getByRole("button", { name: "New routine", exact: true }).tap();
+    const menu = page.getByRole("menu");
+    // Chromium can redirect a touch just below the handle to the first
+    // command. Tapping the grab area must leave the choices open.
+    await menu.locator("[data-sheet-grip]").tap({ position: { x: 40, y: 12 } });
+    const event = menu.getByRole("menuitem", { name: "Run when an event arrives", exact: true });
+    await expect(event).toBeVisible();
+    await event.tap();
     await page
       .getByRole("group", { name: "Webhook or API trigger", exact: true })
       .getByRole("button", { name: "Create trigger", exact: true })

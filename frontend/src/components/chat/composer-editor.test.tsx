@@ -55,6 +55,21 @@ const chips = (kind: string) =>
   );
 
 describe("the composer's editor", () => {
+  it("reads a plain caret without cloning the draft on every input", () => {
+    const onCaret = vi.fn();
+    render(<Harness initial="A😀 B" onCaret={onCaret} />);
+    const editor = box();
+    window.getSelection()?.collapse(editor.firstChild, 3);
+    const clone = vi.spyOn(Range.prototype, "cloneContents");
+    try {
+      fireEvent.input(editor);
+      expect(onCaret).toHaveBeenLastCalledWith(3);
+      expect(clone).not.toHaveBeenCalled();
+    } finally {
+      clone.mockRestore();
+    }
+  });
+
   it("shows its placeholder only while empty", async () => {
     render(<Harness />);
     expect(screen.getByText("Type a message...")).toBeInTheDocument();

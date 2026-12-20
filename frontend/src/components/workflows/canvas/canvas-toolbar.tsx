@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ListChecks,
+  ListTree,
   Keyboard,
   Map as MapIcon,
   Palette,
@@ -18,6 +19,8 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogTrigger,
+  DialogClose,
   DialogHeader,
   DialogTitle,
   DropdownMenu,
@@ -33,7 +36,7 @@ import { isAddableInScope } from "@/components/workflows/palette/scope";
 import { NodePicker } from "@/components/workflows/picker";
 import { ProblemsFooter, nodeNames } from "@/components/workflows/property-panel/problems";
 import type { ValidationProblem } from "@/components/workflows/validation";
-import type { NodeDefinition, Uuid } from "@/lib/workflows/types";
+import type { NodeDefinition, NodeInstance, Uuid } from "@/lib/workflows/types";
 import { cn } from "@/lib/utils";
 import { useWorkflowNodeStyleStore } from "@/stores/workflow-node-style-store";
 import { useNarrowScreen } from "@/hooks/use-narrow-screen";
@@ -46,7 +49,7 @@ interface CanvasToolbarProps {
   problems: readonly ValidationProblem[];
   readOnly: boolean;
   /** Whether the graph in view has no steps - the picker then opens from its middle. */
-  empty: boolean;
+  steps: readonly NodeInstance[];
   onAdd: (definition: NodeDefinition, config?: Record<string, unknown>) => void;
 }
 
@@ -60,7 +63,8 @@ interface CanvasToolbarProps {
  * graph's way; the step picker and the problem list open from them rather than
  * sitting beside the graph.
  */
-export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: CanvasToolbarProps) {
+export function CanvasToolbar({ catalog, problems, readOnly, steps, onAdd }: CanvasToolbarProps) {
+  const empty = steps.length === 0;
   const t = useTranslations("workflows");
   const problemsRevealed = useWorkflowEditorStore((state) => state.problemsRevealed);
   const graph = useWorkflowEditorStore((state) => state.graph);
@@ -100,7 +104,7 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
     <PopoverContent
       align="start"
       sideOffset={8}
-      className="w-[22rem] p-0"
+      className="w-[min(22rem,calc(100vw-1.5rem))] p-0 max-md:flex max-md:flex-col"
       onCloseAutoFocus={(event) => event.preventDefault()}
     >
       <NodePicker
@@ -132,11 +136,51 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
                   className="touch:min-h-11 h-8 rounded-lg"
                 >
                   <Plus className="h-4 w-4" />
-                  {t("toolbarAddStep")}
+                  <span className="max-sm:sr-only">{t("toolbarAddStep")}</span>
                 </Button>
               </PopoverTrigger>
               {picker}
             </Popover>
+          )}
+          {onPhone && !empty && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="size-11"
+                  aria-label={t("summarySteps")}
+                >
+                  <ListTree aria-hidden className="size-4" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent aria-describedby={undefined}>
+                <DialogHeader>
+                  <DialogTitle>{t("summarySteps")}</DialogTitle>
+                </DialogHeader>
+                <ul className="divide-border min-h-0 divide-y overflow-y-auto">
+                  {steps.map((step) => (
+                    <li key={step.id}>
+                      <DialogClose asChild>
+                        <button
+                          type="button"
+                          className="active:bg-accent flex min-h-12 w-full items-center gap-3 text-start text-sm font-medium wrap-anywhere"
+                          onClick={() => {
+                            focusNode(step.id);
+                            editNode(step.id);
+                          }}
+                        >
+                          <span className="flex-1">{names.get(step.id) ?? step.definition_id}</span>
+                          {selected.includes(step.id) && (
+                            <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+                          )}
+                        </button>
+                      </DialogClose>
+                    </li>
+                  ))}
+                </ul>
+              </DialogContent>
+            </Dialog>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -201,7 +245,11 @@ export function CanvasToolbar({ catalog, problems, readOnly, empty, onAdd }: Can
                     })}
                   </button>
                 </PopoverTrigger>
-                <PopoverContent align="end" sideOffset={8} className="w-96 p-3">
+                <PopoverContent
+                  align="end"
+                  sideOffset={8}
+                  className="w-[min(24rem,calc(100vw-1.5rem))] p-3"
+                >
                   <p className="text-muted-foreground mb-2 text-xs">{t("toolbarProblemsHint")}</p>
                   {tableDrift.length > 0 && (
                     // One click for every step whose table changed under it, rather

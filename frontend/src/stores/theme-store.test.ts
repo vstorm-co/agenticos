@@ -38,6 +38,55 @@ it("preserves an explicit user choice in desktop", async () => {
   expect(useThemeStore.getState()).toMatchObject({ theme: "dark", look: "standard" });
 });
 
+it("keeps a local palette across reloads without requesting an account update", async () => {
+  const revision = useThemeStore.getState().editRevision;
+  useThemeStore.getState().setPalette("contrast");
+  expect(useThemeStore.getState().editRevision).toBe(revision);
+  const saved = localStorage.getItem(THEME_STORAGE_KEY);
+  useThemeStore.getState().setPalette("classic");
+  localStorage.setItem(THEME_STORAGE_KEY, saved ?? "");
+  await useThemeStore.persist.rehydrate();
+  expect(useThemeStore.getState().palette).toBe("contrast");
+});
+
+it.each([undefined, "default", "soft", "deep", "contrast", "clay", false])(
+  "resets the trial shade %s to Deep only once",
+  async (palette) => {
+    localStorage.setItem(
+      THEME_STORAGE_KEY,
+      JSON.stringify({ state: { theme: "light", look: "paper", palette }, version: 0 }),
+    );
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState()).toMatchObject({
+      palette: "deep",
+      theme: "light",
+      look: "paper",
+    });
+    useThemeStore.getState().setPalette("soft");
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState()).toMatchObject({
+      palette: "soft",
+      theme: "light",
+      look: "paper",
+    });
+  },
+);
+
+it("uses Deep for invalid saved shades", async () => {
+  localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify({ state: { shade: "bad" } }));
+  await useThemeStore.persist.rehydrate();
+  expect(useThemeStore.getState().palette).toBe("deep");
+});
+
+it.each(["deep", "soft", "contrast", "classic"] as const)(
+  "keeps an explicit %s selection",
+  async (palette) => {
+    useThemeStore.getState().setPalette(palette);
+    await useThemeStore.persist.rehydrate();
+    expect(useThemeStore.getState().palette).toBe(palette);
+  },
+);
+
 it("keeps browser defaults and rejects invalid saved values", async () => {
   localStorage.setItem(
     THEME_STORAGE_KEY,

@@ -171,6 +171,20 @@ describe("ListCard's content padding", () => {
 });
 
 describe("ListCardEmpty", () => {
+  it("only replaces the phone create action while the matching button is visible", () => {
+    const create = { label: "New skill", onClick: vi.fn(), repeatsPageCreate: true };
+    const { container, rerender } = render(
+      <ListCardEmpty icon={BookOpen} title="No skills yet" cta={create} />,
+    );
+    expect(container.firstElementChild).toHaveAttribute("data-empty-create", "true");
+    rerender(
+      <ListCardEmpty icon={BookOpen} title="No matches" cta={create} onClearFilters={vi.fn()} />,
+    );
+    expect(container.firstElementChild).not.toHaveAttribute("data-empty-create");
+    rerender(<ListCardEmpty error={new Error("Offline")} onRetry={vi.fn()} />);
+    expect(container.firstElementChild).not.toHaveAttribute("data-empty-create");
+  });
+
   it("says what is missing and offers the way out", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

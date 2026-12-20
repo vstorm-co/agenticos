@@ -63,6 +63,36 @@ test.describe("Chat on a phone", () => {
     await expect(menu.getByRole("button", { name: "Voice input", exact: true })).toHaveCount(0);
   });
 
+  test("presses the attachment button and rows softly and respects reduced motion", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "motion-storage",
+        JSON.stringify({ state: { motion: "system" }, version: 0 }),
+      );
+    });
+    await page.goto("/chat");
+    await expect(
+      page.getByRole("button", { name: `Agent: ${SEEDED_AGENT_NAME}`, exact: true }),
+    ).toBeVisible();
+    const add = page.getByRole("button", { name: "Add to message" });
+    await add.hover();
+    await page.mouse.down();
+    await expect(add).toHaveCSS("scale", "0.91");
+    await page.mouse.up();
+    const menu = page.getByRole("dialog", { name: "Add to message" });
+    const file = menu.getByRole("button", { name: "Attach file", exact: true });
+    await file.hover();
+    await page.mouse.down();
+    await expect(file).toHaveCSS("scale", "0.982");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(file).toHaveCSS("scale", "none");
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await expect(menu).toBeVisible();
+  });
+
   test("keeps dictation and model selection available with either Call or Send", async ({
     page,
   }) => {
@@ -87,7 +117,7 @@ test.describe("Chat on a phone", () => {
       await settings.getByRole("button", { name: "Model", exact: true }).tap();
       const model = page.getByRole("dialog", { name: "Model", exact: true });
       await expect(model).toBeVisible();
-      await model.getByRole("button", { name: "Close", exact: true }).tap();
+      await model.getByRole("button", { name: "Back", exact: true }).tap();
       await settings.getByRole("button", { name: "Close", exact: true }).tap();
     };
     await expect(call).toBeVisible();

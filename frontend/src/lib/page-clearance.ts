@@ -25,4 +25,4 @@ export const PAGE_CLEARANCE = "pb-[calc(1rem+var(--safe-bottom))]";
  * space below the box. Only the safe-area inset: there is no bar under it.
  */
 export const SAFE_AREA_CLEARANCE =
-  "pb-[var(--safe-bottom)] [:root[data-typing]_&]:pb-0 lg:pb-0 motion-safe:transition-[padding-bottom] motion-safe:duration-(--duration-base) motion-safe:ease-out";
+  "pb-[max(0px,calc(var(--safe-bottom)-var(--keyboard-lift,0px)/6))] lg:pb-0";

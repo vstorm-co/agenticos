@@ -1,21 +1,163 @@
 ---
-source_sha: "64c8c88cc936"
+source_sha: "1710c8cefe57"
 ---
 
 # Apps { #artifacts }
 
-Eine **App** ist eine Seite, die ein Agent veröffentlicht hat: ein Bericht,
-ein kleines Dashboard, eine einseitige Zusammenfassung, die jemand im Browser
-öffnet. Sie hat einen Link, der gleich bleibt, wenn der Agent sie erneut
-veröffentlicht, sodass „veröffentliche jeden Montag die Zahlen der Woche auf
-dieser Seite“ ein Link ist, den man sich als Lesezeichen speichert, statt jede
-Woche einen neuen.
+Eine **App** ist eine Seite, die Sie selbst oder ein Agent veröffentlichen
+können, etwa ein Wochenbericht, ein Dashboard oder eine Präsentation. Leser
+erreichen die nächste veröffentlichte Version über denselben Link. Sie
+entscheiden, [wer die Seite öffnen darf](#who-can-open-it).
 
-Eine App ist keine Datei. Ein Diagramm, ein erzeugtes PDF und eine Datei im
-Workspace haben bereits ein Zuhause im Chat und im [Workspace](sandbox.md). Eine
-App ist das, was *ausgeliefert* wird: Sie hat einen Besitzer, eine
-Sichtbarkeit und Grants wie ein Agent oder ein Skill, und sie kann einen
-öffentlichen Link für jemanden ohne Konto bekommen.
+## Eine App erstellen und bearbeiten { #create-and-edit-an-app }
+
+Wählen Sie unter **Apps → Neue App (New app)** die Option **Dokument (Document)**,
+**Folien (Slides)** oder **HTML**. Zum Erstellen brauchen Sie ein Mitgliedskonto
+mit `artifacts:edit`. Sie sind der Besitzer der neuen App. Sie ist zunächst
+privat und enthält nur einen Entwurf.
+
+Sie können auch mit vorhandenen Inhalten beginnen.
+
+- **Entwurf bearbeiten (Edit draft)** öffnet bei einer veröffentlichten App
+  die gemeinsame Arbeitskopie aller Bearbeiter. **Als Vorlage verwenden
+  (Use as template)** erstellt aus dem veröffentlichten Quelltext, den Sie
+  lesen dürfen, einen eigenen privaten Entwurf. Kommentare, Grants, Live-Abfragen
+  und Aktionen bleiben bei der ursprünglichen App.
+- Passen Sie im Chat eine Aufteilung an oder wählen Sie ein Angebot aus.
+  Mit **In Apps speichern (Save to Apps)** übernehmen Sie die Auswahl in
+  einen privaten Markdown-Entwurf. Der Agent erfährt Ihre Auswahl dabei nicht.
+
+Nur Bearbeiter sehen den Entwurf, die anderen aktiven Bearbeiter und den
+**Änderungsverlauf (Edit history)**. Der Editor speichert automatisch und
+kann Änderungen an verschiedenen Textstellen zusammenführen. Überschneiden
+sich Änderungen oder veröffentlicht jemand eine neuere Version, stoppt der
+Editor den betroffenen Speichervorgang. Sichern Sie Ihre Änderungen vor dem
+Neuladen mit **Kopie speichern (Save a copy)** in einem privaten Entwurf.
+Der Verlauf umfasst bis zu 50 Speicherstände. Die Grenze von 16 MiB kann
+die Liste verkürzen.
+Wählen Sie einen Speicherstand, um ihn mit dem vorigen zu vergleichen.
+
+Warten Sie auf **Gespeichert (Saved)**, prüfen Sie den Entwurf und bestätigen
+Sie **Änderungen veröffentlichen (Publish changes)**. Hat sich der Entwurf
+inzwischen geändert, wird die Veröffentlichung abgelehnt. Die Leser sehen
+weiterhin die vorige Version, bis Sie die Änderungen veröffentlichen und
+die gegebenenfalls nötige [Einwilligung](#consent-the-owner-decides-who-reads-the-data)
+vorliegt. Den Leserkreis ändern Sie separat über **Teilen (Share)**. Ein
+öffentlicher Link zu einer bestimmten älteren Version öffnet weiterhin diese
+Version.
+
+### Dokumente und Folien { #documents-and-slides }
+
+**Dokument** speichert den Text als Markdown. Formatieren Sie Überschriften,
+Listen, Zitate und Text im visuellen Editor oder bearbeiten Sie den Quelltext.
+**Visualisierung einfügen (Insert a visual)** kopiert eine Ihrer letzten
+[Visualisierungen](#visuals) in das Dokument. Alle Leser der veröffentlichten
+Version sehen die Kopie. Sie bleibt auch bei Änderungen am Original erhalten.
+
+Über **DOCX** fügen Sie Text und Tabellen aus dem Hauptteil am Ort der Auswahl
+ein oder exportieren bearbeitbare Absätze und Tabellen. Der Import akzeptiert
+Dateien bis 10 MiB. Prüfen Sie die Formatierung nach der Konvertierung.
+Seitenlayout und eingebettete Medien gehen verloren. In Word erscheint zu
+jeder Visualisierung die Beschriftung.
+
+**Folien** öffnet eine Arbeitsfläche im Format 16:9. Sie können Folien
+hinzufügen, duplizieren und umsortieren. Textfelder, PNG- und JPEG-Bilder
+und Diagramme mit einer Datenreihe lassen sich verschieben und in der
+Größe ändern. Eine Präsentation umfasst bis zu 50 Folien mit je 50 Objekten
+und insgesamt bis zu 300 Objekten. Pro Diagramm sind 24 Datenpunkte möglich.
+Verwenden Sie Bilder unter 3 MB mit bis zu 16 Megapixeln. Sie zählen zum
+[Größenlimit der App](#supported-formats).
+
+Prüfen Sie unter **Präsentationsdateien (Presentation files)** die Zahl der
+übersprungenen Objekte, bevor Sie den PPTX-Import bestätigen. Der Import
+ersetzt die Folien des Entwurfs. **PPTX exportieren (Export PPTX)** erzeugt
+bearbeitbare PowerPoint-Objekte. Diagramme werden zu Säulendiagrammen.
+Schriftarten und Layout können abweichen. Bewahren Sie das Original auf,
+wenn Sie nicht unterstützte Objekte benötigen.
+
+**HTML-Vorlage herunterladen (Download HTML template)** speichert die
+bearbeitbare Präsentation mit dem Code für die Wiedergabe. Lassen Sie
+einen Agenten bei Anpassungen nur die JSON-Daten in `agenticos-slides`
+ändern. Für andere HTML-Seiten, darunter eigene Browserpräsentationen,
+gibt es keinen PPTX-Export.
+
+Wählen Sie im visuellen Editor einer **HTML**-Seite eine Überschrift,
+einen Absatz oder eine Tabellenzelle aus der Liste aus. Die Vorschau
+umrahmt das ausgewählte Element. Sie können Text, Farbe und Schriftgröße
+ändern. Die Liste enthält nur Elemente mit einem schließenden Tag und ohne
+verschachtelte Tags. Für Änderungen an der Struktur, an Stylesheets oder
+Skripten wählen Sie **Quelltext (Source)**.
+
+Die Vorschau des HTML-Entwurfs blockiert Skripte und Netzwerkanfragen.
+Prüfen Sie interaktive Elemente vor der Freigabe in einer privat
+veröffentlichten Version. Für den Import und Export von DOCX- und
+PPTX-Dateien benötigen Sie `artifacts:view`.
+
+### Tabellenwerte im Entwurf { #table-values-in-a-draft }
+
+Um eine Zahl aus [Virtual Tables](virtual-tables.md) einzufügen, klicken Sie
+auf **Daten verknüpfen (Link data)** und wählen Tabelle, Datensatz und
+Spalte. Der Verweis hat die Form `{{table:<tableUUID>:<recordUUID>:<columnUUID>}}`.
+Fügen Sie ihn im Dokument in normalen Markdown-Text ein. Für Folien kopieren
+Sie den Verweis und fügen ihn in ein Textfeld oder als numerischen
+Diagrammwert ein.
+
+Ein Entwurf unterstützt bis zu 20 verschiedene Verweise. Wählen Sie eine
+Zelle mit einem einzelnen Wert von höchstens 2.000 Zeichen. Verweise
+funktionieren weder in URLs oder Code noch in eingebetteten Visualisierungen
+oder beliebigem HTML.
+
+Jeder Bearbeiter lädt die Werte mit seinen eigenen Tabellenrechten.
+**Werte einfrieren (Freeze values)** ersetzt die Verweise im Entwurf durch
+die angezeigten Werte. Damit können alle Bearbeiter diese Werte lesen.
+
+Der Editor prüft verknüpfte Zellen alle 10 Sekunden. Kann er einen Verweis
+nicht auflösen, korrigieren oder entfernen Sie ihn vor der Veröffentlichung.
+Das Bestätigungsfenster zeigt genau die Werte an, die veröffentlicht werden.
+Bleiben die Verweise im Entwurf, können Sie die Seite bei geänderten Zahlen
+erneut veröffentlichen.
+
+!!! warning "Prüfen Sie vor der Veröffentlichung den Leserkreis"
+
+    Mit Ihrer Bestätigung übernimmt die veröffentlichte Version die angezeigten
+    Werte. Alle Leser dieser Version können sie auch ohne Zugriff auf die Tabelle
+    lesen. Spätere Änderungen an der Tabelle wirken sich auf diese Version
+    nicht aus. Soll ein Dashboard beim Öffnen die Daten aktualisieren, verwenden
+    Sie [Live-Daten](#live-data). Dafür gelten eigene Regeln zur Einwilligung
+    des Besitzers.
+
+### Kommentare und Vorschläge { #comments-and-suggestions }
+
+Legen Sie unter **Teilen (Share)** den Zugriff für ein Mitglied oder eine
+Gruppe fest. Persönliche Grants und Gruppen-Grants ergänzen die Rechte aus
+der Rolle. Ein öffentlicher Link gewährt keinen Zugriff auf die Diskussion.
+
+| Zugriff | Was er erlaubt |
+|---|---|
+| **Darf ansehen (Can view)** | Die veröffentlichte Seite ohne Kommentare öffnen. |
+| **Mit Kommentaren ansehen (View with comments)** | Zusätzlich die Diskussion zu der Version lesen, die Sie sehen. |
+| **Kommentieren (Comment)** | Diskussionen beginnen, antworten, Personen erwähnen oder Änderungen an markiertem Text vorschlagen. |
+| **Darf bearbeiten (Can edit)** | Zusätzlich den Entwurf öffnen, Vorschläge prüfen und veröffentlichen. [Datenbearbeiter](#data-editors) haben diese Rechte ebenfalls. |
+
+Kommentare bleiben bei ihrer veröffentlichten Version. Notizen unter
+**Nur für Personen mit Bearbeitungsrechten (Editors only)** bleiben nach
+der Veröffentlichung in der Arbeitskopie. Nur Personen mit Zugriff auf die
+Diskussion werden bei einer Erwähnung benachrichtigt. Der Autor einer
+Diskussion mit Kommentarrecht oder ein Bearbeiter kann sie unabhängig vom
+Änderungsvorschlag schließen und erneut öffnen.
+
+Markieren Sie Text und geben Sie in einem neuen Kommentar `@` ein. Wählen
+Sie einen Agenten, den Sie ausführen dürfen, beschreiben Sie die Änderung
+und klicken Sie auf **Einen Agenten fragen (Ask an agent)**. Die Anweisung
+und die Auswahl erscheinen in der Diskussion und gehen an den Agenten.
+Prüfen Sie das Ergebnis zunächst privat. Wählen Sie **Vorschlag teilen
+(Share suggestion)** für jeden Vorschlag, den Sie zeigen möchten.
+
+Ein Bearbeiter nimmt jeden Vorschlag einzeln an oder lehnt ihn ab.
+Die Annahme ändert nur den Entwurf. Die ursprüngliche Textstelle muss im
+aktuellen Quelltext genau einmal vorkommen. Hat sich der Text geändert
+oder kommt er mehrfach vor, nehmen Sie die Änderung von Hand vor.
+HTML-Markup bearbeiten Sie im Quelltexteditor.
 
 ## Kennzeichnung geteilter Seiten { #shared-page-attribution }
 
@@ -36,15 +178,15 @@ Den Kontrast bestimmt weiterhin die Seite. In den mitgelieferten Stilen ist
 oder die Klasse `.ao-muted`. Ein Hintergrundwert als Textfarbe kann in beiden
 Modi unlesbar sein.
 
-## Eine veröffentlichen { #publishing-one }
+## Mit einem Agenten veröffentlichen { #publishing-one }
 
-Schalten Sie für den Agent die Capability **Apps** ein. Sie fügt fünf Tools
-hinzu: `publish_artifact`, das das Modell aufruft, wenn das Ergebnis etwas ist,
-das eine Person öffnen sollte, statt es einmal im Chat zu lesen; `read_artifact`,
-das eine veröffentlichte Seite zurückliest; `list_artifacts`, das die Seiten
-nennt, die ein Run öffnen darf; `preview_artifact`, das eine Seite zeichnet
-und sagt, was darin schiefgegangen ist; und `share_artifact`, das darum bittet,
-eine Seite zu teilen.
+Aktivieren Sie für den Agenten die Capability **Apps**. Er kann Seiten
+veröffentlichen (`publish_artifact`), finden (`list_artifacts`), lesen
+(`read_artifact`) und in der Vorschau prüfen (`preview_artifact`).
+Außerdem kann er die Freigabe beantragen (`share_artifact`) oder eine PDF-Datei
+in seinen [Workspace](sandbox.md) exportieren (`export_artifact`). Diese Tools
+arbeiten mit veröffentlichten Versionen. Ein Agent kann eine Seite direkt
+veröffentlichen, während Sie den Entwurf geöffnet haben.
 
 Die Seite kommt von einer von drei Stellen:
 
@@ -428,11 +570,11 @@ jeden `edit_data`-Grant auf `edit` fallen.
 
 ### Wem eine Seite gehört { #who-owns-a-page }
 
-Der Besitzer einer Seite ist die Person, für die der erste veröffentlichende Run
-gehandelt hat. Er ändert sich nie von selbst und ist der einzige Datenbesitzer der
-Seite: die Person, deren Zugriff die Daten liest und deren Einwilligung sie teilt.
-Wird der Besitzer gelöscht, hat die Seite keinen. Niemand kann eine Seite für sich
-beanspruchen.
+Der erste Besitzer ist der Ersteller des Entwurfs oder die Person, in deren
+Namen der erste Run die Seite veröffentlicht hat. Für Live-Abfragen gelten
+die Zugriffsrechte des Besitzers. Er erteilt die Einwilligung zur Freigabe
+der Ergebnisse. Der Besitzer wechselt nie automatisch. Wenn Sie sein Konto
+löschen, hat die Seite keinen Besitzer mehr.
 
 Der Besitzer übergibt sie mit **Change owner** im Menü der Seitenanzeige an ein
 anderes aktives Mitglied der Organisation, und ein Owner oder Admin darf jede Seite
@@ -657,15 +799,19 @@ Seite oder beim Wiederherstellen einer Version. Wird eines von beiden später
 entzogen, hält das bereits veröffentlichte Seiten nicht an; der Zugriff des
 Besitzers wird bei jedem Laden erneut geprüft.
 
-Eine gebundene Seite kann nur ein Run **ändern**, der für ein Mitglied handelt (eine
-unveränderte erneute Veröffentlichung, mit denselben Bytes und Abfragen, braucht
-keine Person): das angemeldete Mitglied (Web-Chat, HTTP-API), ein verknüpfter
-Absender in einem Kanal oder der Ersteller eines Zeitplans. Der Besucher eines
-Widgets, eines Embeds oder einer gehosteten Seite, ein nicht verknüpfter Absender
-in einem Kanal und die Zustellung eines Ereignis-Triggers eines Agents (GitHub,
-E-Mail, Webhook-Relay) zählen nicht, ebenso wenig ein Workflow-Run, den ein
-öffentlicher Eingang zugelassen hat, oder irgendein Run in der Kette eines solchen
-Runs.
+Beim Veröffentlichen eines Entwurfs prüft die Konsole die vorhandenen
+Abfragen und Aktionen erneut. Ändert ein Agent eine Seite mit Live-Daten,
+muss der Run im Namen eines Mitglieds handeln. Das kann ein angemeldetes
+Mitglied im Chat oder über die HTTP-API sein, ein verknüpfter Absender in
+einem Kanal oder der Ersteller eines Zeitplans. Die unveränderte erneute
+Veröffentlichung erfordert keine Person.
+
+Besucher eines Widgets, eines Embeds oder einer gehosteten Seite, nicht
+verknüpfte Kanalabsender und Ereignisse, die einen Agenten auslösen
+(GitHub, E-Mail oder Webhook-Relay), erfüllen diese Voraussetzung nicht.
+Das gilt auch für die gesamte Kette von Workflow-Runs, die über einen
+öffentlichen Zugang gestartet wurde.
+
 ## Eine App kopieren { #copy-an-app }
 
 Wähle im Projektexport die App aus und prüfe die Abhängigkeiten. Die Kopie enthält
@@ -1079,12 +1225,12 @@ hier nichts: Die Seite kannte ihn nie.
 
 ## Ein Name, ein Link { #one-name-one-link }
 
-Die Identität einer App ist ihr **Name innerhalb des Agents** —
-`weekly-report`, `churn-dashboard`. Wer unter demselben Namen veröffentlicht,
-aktualisiert dieselbe App, von jeder Oberfläche aus: dem Chat, der API,
-einem [Trigger](triggers.md) oder einem Workflow. Ein neuer Name ergibt eine neue
-Seite. Der Name besteht aus Kleinbuchstaben, Ziffern und Bindestrichen, bis zu
-64 Zeichen.
+Eine im Editor erstellte App erhält automatisch einen eindeutigen Namen.
+Ein Agent erkennt eine App an ihrem **Namen innerhalb des Agenten**,
+etwa `weekly-report` oder `churn-dashboard`. Eine Veröffentlichung mit diesem
+Namen im Chat, über die API, einen [Trigger](triggers.md) oder einen Workflow
+aktualisiert dieselbe App. Ein neuer Name erzeugt eine neue Seite.
+Namen bestehen aus bis zu 64 Kleinbuchstaben, Ziffern und Bindestrichen.
 
 Der Name gilt auch **innerhalb der Umgebung**, aus der der Run geantwortet hat.
 Ein Run in einer benannten [Umgebung](environments.md) — `staging`, `dev` —
@@ -1101,14 +1247,12 @@ Run jeder anderen Person erfährt, dass der Name vergeben ist, und veröffentlic
 unter einem anderen. Eine Kollegin, die denselben geteilten Agent um einen
 `weekly-report` bittet, kann die Seite hinter Ihrem Link also nicht ersetzen.
 
-Jede Veröffentlichung ist eine neue **Version**. Nichts wird überschrieben, daher
-ist die Versionsliste auf der Seite der App die Geschichte der Seite. Zwei
-Dinge halten diese Geschichte begrenzt:
+Die Versionsliste erfasst Veröffentlichungen getrennt vom
+[Änderungsverlauf](#create-and-edit-an-app) des Entwurfs.
 
-- Wer genau die Bytes veröffentlicht, die die aktuelle Version enthält, fügt
-  keine Version hinzu. Das Ergebnis lautet `unchanged`, und ein Zeitplan, der
-  nichts Neues gefunden hat, lässt die Geschichte in Ruhe. Es zählt trotzdem als
-  Veröffentlichung, die Uhr der Aufbewahrung beginnt also von vorn.
+- Veröffentlicht ein Agent dieselben Inhalte, Abfragen und Aktionen erneut,
+  lautet das Ergebnis `unchanged`. Die Aufbewahrungsfrist beginnt von vorn,
+  ohne dass eine neue Version entsteht.
 - Nur die neuesten Versionen werden behalten, `ARTIFACT_MAX_VERSIONS` davon
   (standardmäßig 20). Eine ältere Version wird entfernt, wenn eine neue
   hinzukommt — außer einer, an die der öffentliche Link angeheftet ist. Eine
@@ -1128,8 +1272,8 @@ bei einer Veröffentlichung leer bleibt.
 
 | Format | Was gespeichert wird | Was ausgeliefert wird |
 |---|---|---|
-| HTML (`.html`, `.htm` oder `format: html`) | Das Dokument, wie der Agent es geschrieben hat | Dasselbe Dokument, hinter einem kurzen Plattform-Skript (siehe [Wie die Seite isoliert wird](#how-the-page-is-isolated)) |
-| Markdown (`.md`, `.markdown` oder `format: markdown`) | Die Markdown-Quelle | Die Quelle, gerendert zu einer schlichten Seite, Tabellen eingeschlossen. Rohes HTML darin wird maskiert |
+| HTML (`.html`, `.htm` oder `format: html`) | Veröffentlichtes HTML, bei Präsentationen samt Foliendaten und Wiedergabecode | Das Dokument mit einem kurzen [Plattformskript](#how-the-page-is-isolated) |
+| Markdown (`.md`, `.markdown` oder `format: markdown`) | Veröffentlichtes Markdown | Eine Seite mit Tabellen und isolierten Kopien von Visualisierungen. Rohes HTML erscheint als Text. |
 
 Eine Version ist ein in sich geschlossenes Dokument von höchstens
 `ARTIFACT_MAX_BYTES` (standardmäßig 5 MiB). Es gibt keine Bündel aus mehreren
@@ -1288,7 +1432,7 @@ Schalten Sie **Preview screenshot** in den Einstellungen der Capability für ein
 Modell aus, das keine Bilder lesen kann; der Bericht kommt weiterhin zurück.
 `agenticos cmd doctor` sagt, ob der Renderer antwortet.
 
-Drei weitere mitgelieferte Skills bauen eine **Präsentation** als App: `presentation-decks` (die abwechslungsreiche 16:9-HTML-Präsentation aus `artifact-pages`, mit Tastaturnavigation, Übersicht, Palettenauswahl und einer Folie pro Druckseite), `deck-storyline` (Publikum, Entscheidung und eine Linie aus Aussagen, bevor eine Folie entsteht) und `deck-review` (Titel, die sich als Argument lesen, eine Aussage pro Folie, jede Zahl belegt, aus der Ferne lesbar). Sie bringen keine Bibliothek und keinen PowerPoint-Export mit.
+Drei weitere mitgelieferte Skills bauen eine **Präsentation** als App: `presentation-decks` (die abwechslungsreiche 16:9-HTML-Präsentation aus `artifact-pages`, mit Tastaturnavigation, Übersicht, Palettenauswahl und einer Folie pro Druckseite), `deck-storyline` (Publikum, Entscheidung und eine Linie aus Aussagen, bevor eine Folie entsteht) und `deck-review` (Titel, die sich als Argument lesen, eine Aussage pro Folie, jede Zahl belegt, aus der Ferne lesbar). Verwenden Sie [Folien](#documents-and-slides) für bearbeitbare PowerPoint-Dateien.
 
 ## Visuals { #visuals }
 
@@ -1407,14 +1551,13 @@ er arbeitet, es im Gespräch zeichnet.
 
 ## Wer sie öffnen kann { #who-can-open-it }
 
-Ein neues Artefakt ist **privat** für die Person, für die der veröffentlichende
-Run gehandelt hat: die Person im Chat oder der Ersteller eines Triggers. Eine
-private Seite sehen außerdem die Rollen Owner, Admin, Builder und Operator: Ihr
-`artifacts:view` gilt im Scope `ALL`, sie öffnen also jede Seite der Organisation,
-gleich welche Sichtbarkeit und welche Grants sie hat (siehe
-[Scopes](permissions.md#scope)). Ein Member oder Viewer öffnet nur, was mit ihm
-geteilt ist. Diese vier Rollen gehören immer zur Zielgruppe einer Seite, und jede
-Offenlegung nennt sie.
+Jede neue App ist zunächst **privat**. Auch die Rollen Owner, Admin, Builder
+und Operator können private veröffentlichte Seiten lesen, weil ihr
+`artifacts:view` den [Scope](permissions.md#scope) `ALL` hat. Member und
+Viewer öffnen ihre eigenen und für sie freigegebene Seiten. Leserechte
+allein gewähren keinen Zugriff auf den Entwurf. Mitglieder mit
+organisationsweiten Bearbeitungsrechten, darunter Owner und Admins,
+können private Entwürfe bearbeiten.
 
 Sein Link - der, auf den die Karte im Chat und die Antwort des Agents zeigen -
 öffnet die Seite selbst (von der Karte im Chat aus in einem neuen Tab),
@@ -1423,17 +1566,17 @@ ein angemeldetes Mitglied, das die Regeln unten bereits hereinlassen. Er nennt
 die Organisation, in der die App liegt (`?org=`), sodass ein Mitglied
 mehrerer Organisationen in der richtigen landet.
 
-Wer die App bearbeiten darf, benennt sie in dieser Leiste um: Ein Klick auf ihren
-Titel oder **Rename** unter **More actions** öffnet den Titel als Feld, in dem Enter oder
-ein Klick daneben speichert und Escape ihn lässt, wie er war. Nur der Titel ändert sich;
-die Seite selbst ändert sich, wenn der Agent sie erneut veröffentlicht.
+Wenn Sie die App bearbeiten dürfen, klicken Sie zum Umbenennen auf den Titel
+oder wählen Sie **Weitere Aktionen → Umbenennen (More actions → Rename)**.
+Mit Enter oder einem Klick außerhalb des Felds speichern Sie, mit Escape
+brechen Sie ab. Inhalt und Link bleiben beim Umbenennen erhalten.
 
 Unter **Share**
 kann jeder, der sie verwalten darf, sie auf drei Wegen teilen:
 
 | Reichweite | Wie | Wer |
 |---|---|---|
-| Bestimmte Personen | Ein Grant, mit `read`, `edit` oder, für eine Seite, `edit_data` („Can edit, including data“) | Diese Mitglieder, in dieser Organisation |
+| Mitglieder oder Gruppen | `read` mit optionalem [Diskussionszugriff](#comments-and-suggestions), `edit` oder `edit_data` | Mitglieder dieser Organisation |
 | Die Organisation | Sichtbarkeit auf die ganze Organisation gesetzt | Jedes Mitglied, dessen Rolle geteilte Artefakte erreicht |
 | Jeder mit dem Link | **Create a public link** | Jeder, der die Adresse hat, ohne Konto |
 
@@ -1444,16 +1587,12 @@ Version wiederherzustellen, sie zu löschen — erfordert `artifacts:edit` auf d
 App, aus der Rolle oder aus einem `edit`-Grant. Sie zu öffnen, erfordert
 `artifacts:view`.
 
-Der Agent kann nicht erweitern, wer eine Seite liest. Er veröffentlicht, und
-`share_artifact` stellt nur eine Anfrage; eine Person entscheidet, wer sie sieht.
-Deshalb verlangt die Capability standardmäßig keine Genehmigung: Eine erste
-Veröffentlichung ist privat, und was eine gebundene Seite zeigt, regelt die
-[Einwilligung](#consent-the-owner-decides-who-reads-the-data) ihres Besitzers. Ein
-Autor, der möchte, dass eine Person jede erneute Veröffentlichung einer bereits
-geteilten Seite oder einer gebundenen Seite genehmigt, setzt im Spec
-`tool_approval` auf `publish_artifact`. Eine gebundene Seite kann nur ein Run
-erneut veröffentlichen, der für ein Mitglied handelt (siehe
-[Live-Daten](#live-data)).
+Mit `share_artifact` stellt der Agent eine Anfrage. Eine Person entscheidet
+über die Freigabe. Die erste Veröffentlichung durch einen Agenten ist privat.
+[Live-Daten](#live-data) erfordern eine
+[Einwilligung](#consent-the-owner-decides-who-reads-the-data). Soll jede
+Veröffentlichung durch den Agenten eine menschliche Genehmigung erfordern,
+setzen Sie `tool_approval` für `publish_artifact` im Spec.
 
 ### Eine Live-Seite teilen { #sharing-a-live-page }
 
@@ -1626,9 +1765,8 @@ Lesevorgang braucht, für diesen Besucher als `unavailable` zurück.
 
 ## Wie die Seite isoliert wird { #how-the-page-is-isolated }
 
-Eine App ist HTML mit Skript darin, geschrieben von einem Modell, das
-möglicherweise etwas Feindseliges gelesen hat. Sie wird so ausgeliefert, dass
-nichts, was sie tut, die Konsole oder die Person erreichen kann, die sie ansieht:
+Der HTML-Code einer App kann Skripte von Personen oder Agenten enthalten.
+Die Plattform isoliert die Seite von der Konsole und der Sitzung des Lesers.
 
 - Die Bytes kommen von einer separaten Route,
   `/api/v1/artifact-content/<token>`, die kein Cookie und keine Session liest.
@@ -1796,22 +1934,20 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 - **Ein in sich geschlossenes Dokument pro Version.** Keine Bündel und kein
   Netzwerk aus der Seite heraus außer dem ausgelieferten Bibliothekssatz und den
   [Live-Daten](#live-data), die die Konsole ihr übergibt.
-- **Live-Daten sind begrenzt.** Fünf Bindings, je 1.000 Datensätze und etwa 5 s
-  pro Ladevorgang; siehe die [Grenzen](#limits). Nicht gebundene Daten sind die
-  Seite, wie sie veröffentlicht wurde, und ändern sich, wenn der Agent erneut
-  veröffentlicht.
-- **Alle lesen die Sicht des Besitzers auf die Daten.** Eine Seitenabfrage wird mit
-  dem Zugriff des Besitzers gelesen, eine Seite ist also für Daten gedacht, die
-  jeder sehen darf, der sie öffnen kann. Eine Seitenabfrage hat keine
-  Freitextsuche, keinen Filter pro Betrachter wie „ich“ oder „heute“ und keine
-  Begrenzung auf Zeilen- oder Spaltenebene über die Abfrage selbst hinaus.
-- **Ein öffentlicher Link oder ein Embed bekommt Daten erst nach zwei
-  Bestätigungen.** Die Organisation muss es erlauben, und der Besitzer der Seite muss
-  es für den Link bestätigen; bis dahin zeigt eine gebundene Seite dort
-  „unavailable“. Was sie zeigt, gilt zum Zeitpunkt des Ladens, ohne Refresh, bis zu 30
-  Sekunden alt, und wird mit dem Zugriff des Besitzers für Personen gelesen, die der
-  Besitzer nicht kennt. Ein Deployment, das das nicht akzeptieren kann, lässt den
-  Schalter aus. Siehe [Live-Daten auf einem öffentlichen Link](#live-data-on-a-public-link).
+- **Live-Daten sind begrenzt.** Pro Seite sind fünf Bindings mit jeweils
+  1.000 Datensätzen und rund 5 s Ladezeit möglich. Siehe die [Grenzen](#limits).
+  [Bei der Veröffentlichung kopierte Werte](#table-values-in-a-draft) bleiben
+  in dieser Version unverändert.
+- **Live-Abfragen nutzen die Rechte des Besitzers.** Alle Leser der Seite
+  sehen dieselben Datensätze. Seitenabfragen bieten keine Freitextsuche,
+  keine Filter je Leser wie „ich“ oder „heute“ und keine Begrenzung auf
+  Zeilen- oder Spaltenebene über die Abfrage hinaus.
+- **Öffentliche Links und Embeds benötigen zwei Bestätigungen für Live-Daten.**
+  Die Organisation muss es erlauben, und der Besitzer muss es für den Link
+  bestätigen. Bis dahin zeigt die Seite „unavailable“. Die Daten werden beim
+  Laden mit den Rechten des Besitzers abgerufen, können bis zu 30 Sekunden
+  alt sein und werden danach nicht aktualisiert. Siehe
+  [Live-Daten auf einem öffentlichen Link](#live-data-on-a-public-link).
 - **Eine Seite handelt nur über ihre deklarierten Aktionen.** Ein Formular oder ein Knopf
   hat keinen Ort, an den es senden könnte, was es sammelt, außer um einen von bis zu
   fünf Workflows zu starten, die ihr Veröffentlichender deklariert hat, die die Person
@@ -1844,14 +1980,11 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 
 ## Zusammenfassung { #recap }
 
-- Eine Capability, fünf Tools: `publish_artifact`, aus einer Workspace-Datei,
-  inline oder als Änderungen; `read_artifact`, um eine Seite zurückzulesen;
-  `list_artifacts`, um eine zu finden; `preview_artifact`, um sie gezeichnet zu
-  sehen, mit ihren Fehlern; und `share_artifact`, um darum zu bitten, dass eine
-  Seite geteilt wird.
-- Der Agent, die Umgebung und der Name sind die Identität; erneutes
-  Veröffentlichen behält den Link und fügt eine Version hinzu, und jede
-  aufbewahrte Version lässt sich wiederherstellen.
+- Bearbeiter arbeiten an einem gemeinsamen Entwurf, prüfen Vorschläge und
+  veröffentlichen einen gespeicherten Stand. Leser sehen veröffentlichte Versionen.
+- Ein Agent veröffentlicht mit `publish_artifact`. Die Umgebung und der
+  Seitenname bestimmen, welche seiner Apps er aktualisiert. Der Link bleibt
+  gleich, und jede aufbewahrte Version lässt sich wiederherstellen.
 - Standardmäßig privat; geteilt mit Grants, der Organisation oder einem
   öffentlichen Link, durch eine Person. Der öffentliche Link kann ablaufen, eine
   Version anheften, nach einem Passwort fragen und auf aufgeführten Websites
@@ -1890,7 +2023,7 @@ Visual-Vorschauen reservieren Platz, während der Renderer lädt, und werden nac
 
 Vorübergehende Renderer-Fehler und Zeitüberschreitungen werden höchstens zweimal mit zunehmender Verzögerung erneut versucht. Bei einem nicht konfigurierten Renderer oder verweigertem Zugriff gibt es keine Wiederholung. Die Rückkehr zu einer Karte oder eine Änderung ihrer Sichtbarkeit startet ausgeschöpfte Versuche nicht neu. Erfolgreiche Bilder bleiben für die autorisierte Version zwischengespeichert.
 
-Der Apps-Skill enthält interaktive HTML-Präsentationen, PDF-Druckstile und wiederverwendbare Komponentenbeispiele. PDF-Export benötigt den konfigurierten Renderer; reine Validierung beweist keine erfolgreiche Skriptausführung. Diagramme, Tabellen und interaktive Inhalte müssen in der gerenderten Vorschau geprüft werden. PowerPoint-Export ist nicht enthalten.
+Der Apps-Skill enthält interaktive HTML-Präsentationen, PDF-Druckstile und wiederverwendbare Komponentenbeispiele. PDF-Export benötigt den konfigurierten Renderer; reine Validierung beweist keine erfolgreiche Skriptausführung. Diagramme, Tabellen und interaktive Inhalte müssen in der gerenderten Vorschau geprüft werden. Öffnen Sie für den PPTX-Export eine Präsentation im [Folieneditor](#documents-and-slides).
 
 Das Plattform-MCP-Tool `create_app_public_link` benötigt Bearbeitungszugriff und die ausdrückliche Bestätigung der öffentlichen Freigabe. Es verwendet vorhandene Links weiter und erhält Passwort, Ablaufdatum und festgelegte Version. Live-Daten benötigen eine separate Zustimmung des Eigentümers. Ein Aufruf ist erst erfolgreich, wenn die API die öffentliche URL bestätigt.
 

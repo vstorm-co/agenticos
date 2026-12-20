@@ -861,6 +861,7 @@ class ArtifactDetail(ArtifactRead):
     everyone else - null when none is available to them yet.
     """
 
+    discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
     can_edit: bool = Field(
         description=(
             "Whether the caller may retitle, share, link, restore or delete it - the role "

@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/lib/utils";
 
 import { useState } from "react";
 import {
@@ -155,12 +156,13 @@ export function DocumentsTable({
       header: header("filename", t("name")),
       stackedLabel: t("name"),
       className:
-        "min-w-0 ps-4 @max-md/table:w-full @max-md/table:pb-1 [&>[data-slot=stacked-column-label]]:sr-only",
+        "min-w-0 ps-4 @max-md/table:w-auto @max-md/table:pb-0 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
         <div className="flex min-w-0 items-center gap-2.5 py-1.5">
           {eligible.length > 0 &&
             (eligible.includes(doc) ? (
               <Checkbox
+                className="@max-md/table:mx-0.5"
                 checked={checked.has(doc.id)}
                 aria-label={tf("selectNamed", { name: doc.filename })}
                 disabled={parsing || retryingId !== null}
@@ -174,14 +176,18 @@ export function DocumentsTable({
                 }
               />
             ) : (
-              <span className="size-4 shrink-0" />
+              <span className="size-4 shrink-0 @max-md/table:hidden" />
             ))}
-          <FileIcon name={doc.filename} mimeType={doc.filetype} className="size-5 shrink-0" />
-          <div className="min-w-0">
+          <FileIcon
+            name={doc.filename}
+            mimeType={doc.filetype}
+            className={cn("size-5 shrink-0", eligible.includes(doc) && "@max-md/table:hidden")}
+          />
+          <div className="relative min-w-0">
             {doc.has_file || doc.has_parsed_content ? (
               <button
                 type="button"
-                className="touch:min-h-11 touch:min-w-11 block max-w-full truncate rounded-sm text-start font-medium hover:underline"
+                className="touch:min-h-11 touch:min-w-11 @max-md/table:touch:min-h-0 block max-w-full truncate rounded-sm text-start font-medium hover:underline @max-md/table:after:absolute @max-md/table:after:inset-0"
                 title={doc.filename}
                 onClick={() => onPreview(doc)}
               >
@@ -218,9 +224,9 @@ export function DocumentsTable({
       header: header("status", t("status2")),
       stackedLabel: t("status2"),
       className:
-        "w-[37%] @3xl/table:w-[30%] @max-md/table:min-w-0 @max-md/table:flex-1 @max-md/table:ps-4 [&>[data-slot=stacked-column-label]]:sr-only",
+        "w-[37%] @3xl/table:w-[30%] @max-md/table:w-auto @max-md/table:min-w-0 @max-md/table:pt-0 @max-md/table:ps-[2.875rem] @max-md/table:pe-2 [&>[data-slot=stacked-column-label]]:sr-only",
       cell: (doc) => (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 @max-md/table:flex-nowrap @max-md/table:gap-x-1.5">
           <div className="flex min-w-0 flex-col items-start gap-1 text-xs wrap-anywhere whitespace-normal [&_span]:max-w-full [&_span]:whitespace-normal">
             {doc.parse_state === "parsing" ? (
               <span className="flex items-center gap-1">
@@ -251,7 +257,7 @@ export function DocumentsTable({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal"
+                className="h-auto min-h-7 max-w-full shrink-0 gap-1 px-2 py-1 text-xs whitespace-normal @max-md/table:min-h-9 @max-md/table:max-w-[45%]"
                 onClick={() => void handleRetry(doc)}
                 disabled={retryingId !== null || parsing}
                 aria-label={
@@ -286,7 +292,8 @@ export function DocumentsTable({
       key: "actions",
       header: "",
       align: "right",
-      className: "w-16 pe-4 @max-md/table:ms-auto @max-md/table:w-auto",
+      className:
+        "w-16 pe-4 @max-md/table:ms-auto @max-md/table:w-auto @max-md/table:ps-0 @max-md/table:pe-1",
       cell: (doc) => {
         const previewable = doc.has_file || doc.has_parsed_content;
         if (!previewable && !mayEdit) return null;
@@ -306,7 +313,11 @@ export function DocumentsTable({
                 )}
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="touch:[&_[role=menuitem]]:min-h-11">
+            <DropdownMenuContent
+              data-phone-actions
+              align="end"
+              className="touch:[&_[role=menuitem]]:min-h-11"
+            >
               {previewable && (
                 <DropdownMenuItem onSelect={() => onPreview(doc)}>
                   <Eye aria-hidden />
@@ -341,10 +352,10 @@ export function DocumentsTable({
       namedByPage
       data-tour="kb-documents"
       title={t("documents")}
-      contentClassName="@container/documents p-0"
+      contentClassName="kb-document-list @container/documents p-0"
     >
       {onQuery && documents.length > 0 && (
-        <div className="flex flex-wrap gap-4 border-b px-4 py-1 @3xl/documents:hidden">
+        <div className="flex scrollbar-none items-center gap-4 overflow-x-auto border-b px-4 py-1 whitespace-nowrap @3xl/documents:hidden">
           <div className="@md/documents:hidden">{header("filename", t("name"))}</div>
           {header("parser", t("parsedWith"))}
           <div className="@md/documents:hidden">{header("status", t("status2"))}</div>

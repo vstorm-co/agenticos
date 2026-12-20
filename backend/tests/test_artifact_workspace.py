@@ -1,0 +1,498 @@
+"""Private drafting, optimistic edits and the boundaries of versioned review."""
+
+import io
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+from uuid import uuid4
+
+import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
+from pydantic import ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.routes.v1 import artifact_workspace as routes
+from app.core.exceptions import AuthorizationError, BadRequestError, ConflictError, NotFoundError
+from app.core.permissions import AuthContext
+from app.db.models.artifact import Artifact, ArtifactVersion
+from app.db.models.artifact_workspace import ArtifactComment, ArtifactPresence, ArtifactRevision
+from app.db.models.notification import Notification, NotificationEventType
+from app.repositories import artifact_repo, member_repo
+from app.repositories import artifact_workspace as repo
+from app.schemas.artifact_workspace import (
+    CommentCreate,
+    DecideSuggestion,
+    DraftCreate,
+    DraftRead,
+    DraftWrite,
+    PresenceInput,
+    PublishDraft,
+    ResolveComment,
+    RevisionRef,
+)
+from app.services import artifact_discussion as discussion
+from app.services import artifact_workspace as workspace
+from app.services.artifact import ArtifactService
+from app.services.notification_center import NotificationCenterService
+from app.services.notifications import NotificationService
+
+pytestmark = pytest.mark.anyio
+
+
+def _person() -> AuthContext:
+    return AuthContext(user_id=uuid4(), organization_id=uuid4(), role="owner")
+
+
+def _page(ctx: AuthContext) -> Artifact:
+    return Artifact(
+        id=uuid4(),
+        organization_id=ctx.organization_id,
+        owner_user_id=ctx.user_id,
+        title="Shared document",
+        name="shared",
+        visibility="private",
+    )
+
+
+def _draft(page: Artifact) -> ArtifactRevision:
+    return ArtifactRevision(
+        organization_id=page.organization_id,
+        artifact_id=page.id,
+        author_id=page.owner_user_id,
+        revision=1,
+        base_version_id=None,
+        media_type="text/markdown",
+        content="Red blue",
+        published=False,
+        created_at=datetime.now(UTC),
+    )
+
+
+def _comment(page: Artifact) -> ArtifactComment:
+    return ArtifactComment(
+        id=uuid4(),
+        organization_id=page.organization_id,
+        artifact_id=page.id,
+        author_id=page.owner_user_id,
+        quote="Red",
+        body="Change",
+        replacement="Green",
+        resolved=False,
+        created_at=datetime.now(UTC),
+    )
+
+
+@pytest.mark.parametrize(
+    ("current", "proposed", "expected"),
+    [
+        ("blue!", "blue!", "blue!"),
+        ("blue!", "blue", "blue!"),
+        ("blue", "blue!", "blue!"),
+        ("blue!", "sky blue", "sky blue!"),
+        ("sky blue", "blue!", "sky blue!"),
+        ("lue", "blu", "lu"),
+        ("blu!", "b!ue", "b!u!"),
+    ],
+)
+def test_rebase_preserves_independent_edits(current: str, proposed: str, expected: str) -> None:
+    assert workspace.merge_edits("blue", current, proposed) == expected
+
+
+@pytest.mark.parametrize(("current", "proposed"), [("a", "b"), ("bXue", "bYue"), ("b", "blZ")])
+def test_overlap_needs_a_decision(current: str, proposed: str) -> None:
+    with pytest.raises(ConflictError):
+        workspace.merge_edits("blue", current, proposed)
+
+
+def test_refuse_invalid_requests() -> None:
+    with pytest.raises(AuthorizationError):
+        workspace.editor_id(
+            AuthContext(user_id=uuid4(), api_key_id=uuid4(), organization_id=uuid4(), role="owner")
+        )
+    with pytest.raises(BadRequestError):
+        workspace.validate_source("x\\y\x00")
+    with pytest.raises(ValidationError):
+        CommentCreate(version_id=None, body="Review", agent_id=uuid4())
+    with pytest.raises(ValidationError):
+        CommentCreate(version_id=None, body="Review", parent_id=uuid4(), quote="Other")
+    with pytest.raises(ValidationError):
+        CommentCreate.model_validate({"version_id": None, "body": "Review", "author_id": uuid4()})
+
+
+def test_suggestions_change_text_without_modifying_code() -> None:
+    page = DraftRead(
+        revision=1,
+        base_version_id=None,
+        media_type="text/html",
+        content='<p title="tag">Hello</p><script>doWork()</script>',
+        published=False,
+    )
+    assert discussion.apply_suggestion(page, "Hello", "Tea & coffee").startswith(
+        '<p title="tag">Tea &amp; coffee'
+    )
+    for quote in ("tag", "doWork"):
+        with pytest.raises(BadRequestError):
+            discussion.apply_suggestion(page, quote, "bad")
+    for quote in ("", "missing", "p"):
+        with pytest.raises(ConflictError):
+            discussion.apply_suggestion(page, quote, "bad")
+    page.content = '<script id="agenticos-slides" type="application/json">{"text":"Hello"}</script><script>player()</script>'
+    result = discussion.apply_suggestion(page, "Hello", 'Say "yes" <')
+    assert r"Say \"yes\" \u003c" in result
+    with pytest.raises(BadRequestError):
+        discussion.apply_suggestion(page, "player", "bad")
+
+
+def test_workspace_ddl_round_trip() -> None:
+    revision = ScriptDirectory("alembic").get_revision("0492_artifact_workspace")
+    assert revision is not None
+    output = io.StringIO()
+    ctx = MigrationContext.configure(
+        dialect_name="postgresql", opts={"as_sql": True, "output_buffer": output}
+    )
+    with Operations.context(ctx):
+        revision.module.upgrade()
+        revision.module.downgrade()
+    sql = output.getvalue()
+    for model in (ArtifactRevision, ArtifactPresence, ArtifactComment):
+        table = model.__tablename__
+        assert "CREATE TABLE " + table in sql and "DROP TABLE " + table in sql
+        for column in model.__table__.columns:
+            assert column.name in sql.split("CREATE TABLE " + table + " (", 1)[1].split(";", 1)[0]
+    assert "ADD COLUMN discussion" in sql and "DROP COLUMN discussion" in sql
+
+
+async def test_history_and_limits() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    db = MagicMock(spec=AsyncSession)
+    row = _draft(page)
+    note = _comment(page)
+    presence = ArtifactPresence(
+        user_id=ctx.user_id, organization_id=page.organization_id, artifact_id=page.id
+    )
+    assert "Red" not in repr(row) + repr(note) + repr(presence)
+    db.execute.side_effect = [
+        [(2, repo.HISTORY_BYTES), (1, 1)],
+        None,
+        [],
+        None,
+        None,
+        [(uuid4(), None, "editor@example.com", None, 6)],
+    ]
+    await repo.append(db, row)
+    assert "DELETE FROM artifact_revisions" in str(db.execute.call_args.args[0])
+    await repo.append(db, row)
+    people = await repo.heartbeat(db, page, workspace.editor_id(ctx), 0)
+    assert people[0].name == "editor@example.com" and people[0].position == 6
+    db.scalars.side_effect = [[row], [note]]
+    assert await repo.history(db, page) == [row]
+    assert await repo.thread(db, page, None) == [note]
+    db.scalar.side_effect = [row, row, note]
+    assert await repo.revision(db, page) == await repo.revision(db, page, 1) == row
+    assert await repo.comment(db, page, note.id) == note
+    await repo.add_comment(db, note)
+    db.refresh.assert_awaited_once_with(note)
+
+
+async def test_republish_rechecks_standalone_form_before_writing() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    db = MagicMock(spec=AsyncSession)
+    latest = ArtifactVersion(
+        actions=[{"form_workflow_id": str(uuid4()), "node_id": str(uuid4())}],
+        bindings=[],
+    )
+    with (
+        patch.object(ArtifactService, "_publishing_spec", return_value=None) as current_spec,
+        pytest.raises(AuthorizationError, match="agent is gone"),
+    ):
+        await ArtifactService(db).publish_draft(ctx, page, latest, "text/markdown", "Draft")
+    current_spec.assert_awaited_once_with(page)
+
+
+async def test_save_poll_publish_and_template() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    db = MagicMock(spec=AsyncSession)
+    row = _draft(page)
+    version = ArtifactVersion(id=uuid4(), artifact_id=page.id, media_type="text/markdown")
+    detail = SimpleNamespace(current_version=None)
+    with (
+        patch.object(ArtifactService, "get", return_value=page),
+        patch.object(artifact_repo, "lock", return_value=True) as lock,
+        patch.object(artifact_repo, "create", return_value=page) as create,
+        patch.object(artifact_repo, "latest_version", return_value=None) as latest,
+        patch.object(ArtifactService, "kept", return_value=version),
+        patch.object(ArtifactService, "detail", return_value=detail),
+        patch.object(ArtifactService, "publish_draft", return_value=version) as publish,
+        patch.object(repo, "append") as append,
+        patch.object(repo, "heartbeat", return_value=[]),
+        patch.object(repo, "revision", return_value=row) as revision,
+        patch.object(repo, "history", return_value=[row]),
+        patch.object(member_repo, "get_names_for_users", return_value={ctx.user_id: "Alex"}),
+        patch.object(workspace, "version_source_text", return_value="Red blue"),
+    ):
+        result = await routes.create_draft(
+            ctx, db, DraftCreate(title="Test", media_type="text/markdown", content=row.content)
+        )
+        assert result == detail and create.call_args.kwargs["owner_user_id"] == ctx.user_id
+        assert append.call_count == 1 and append.call_args.args[1].content == "Red blue"
+        with pytest.raises(NotFoundError):
+            await routes.template(ctx, db, page.id)
+        assert (await routes.history(ctx, db, page.id))[0].author == "Alex"
+        assert (await routes.revision(ctx, db, page.id, 1)).content == "Red blue"
+        poll = await routes.poll(ctx, db, page.id, PresenceInput())
+        assert poll.draft.revision == 1
+        known = RevisionRef(revision=1, base_version_id=None)
+        assert (await routes.poll(ctx, db, page.id, PresenceInput(known=known))).draft is None
+        save = DraftWrite(revision=1, base_version_id=None, content=row.content)
+        assert (await routes.save(ctx, db, page.id, save)).revision == 1
+        save.content = "Green"
+        assert (await routes.save(ctx, db, page.id, save)).revision == 2
+        lock.return_value = False
+        with pytest.raises(NotFoundError):
+            await routes.save(ctx, db, page.id, save)
+        lock.return_value = True
+        with pytest.raises(ConflictError):
+            await routes.publish(ctx, db, page.id, PublishDraft(revision=2, base_version_id=None))
+        await routes.publish(ctx, db, page.id, PublishDraft(revision=1, base_version_id=None))
+        assert publish.call_args.args[-1] == "Red blue" and row.published
+        latest.return_value = version
+        detail.current_version = version
+        assert (await routes.template(ctx, db, page.id)).content == "Red blue"
+        repeat = PublishDraft(revision=1, base_version_id=version.id, rendered="Red blue")
+        with pytest.raises(ConflictError):
+            await routes.publish(ctx, db, page.id, repeat)
+        repeat.rendered = "New value"
+        await routes.publish(ctx, db, page.id, repeat)
+        assert publish.call_args.args[-1] == "New value" and append.call_args.args[1].revision == 2
+        with pytest.raises(ConflictError):
+            await routes.save(ctx, db, page.id, save)
+        save.revision = 0
+        save.base_version_id = version.id
+        with pytest.raises(ConflictError):
+            await routes.save(ctx, db, page.id, save)
+        revision.return_value = None
+        assert (await routes.poll(ctx, db, page.id, PresenceInput())).draft.content == "Red blue"
+        old = RevisionRef(revision=0, base_version_id=version.id)
+        assert (await routes.poll(ctx, db, page.id, PresenceInput(known=old))).draft is None
+        assert (await routes.save(ctx, db, page.id, save)).revision == 1
+        with pytest.raises(NotFoundError):
+            await routes.revision(ctx, db, page.id, 1)
+        latest.return_value = None
+        with pytest.raises(NotFoundError):
+            await routes.poll(ctx, db, page.id, PresenceInput())
+
+
+async def test_concurrent_rebase_requires_same_publication_and_kept_base() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    editor = workspace.ArtifactWorkspace(MagicMock(spec=AsyncSession))
+    first = _draft(page)
+    current = _draft(page)
+    current.revision = 2
+    current.content = "Red blue!"
+    save = DraftWrite(revision=1, base_version_id=None, content="Green blue")
+    with (
+        patch.object(artifact_repo, "latest_version", return_value=None) as latest,
+        patch.object(repo, "revision", return_value=current) as read,
+        patch.object(repo, "append"),
+        patch.object(workspace, "version_source_text", return_value=first.content),
+    ):
+        read.side_effect = [current, first, current]
+        assert (await editor.save_locked(ctx, page, save)).content == "Green blue!"
+        read.side_effect = [current, None]
+        with pytest.raises(ConflictError):
+            await editor.save_locked(ctx, page, save)
+        save.revision = 0
+        read.side_effect = None
+        with pytest.raises(ConflictError):
+            await editor.save_locked(ctx, page, save)
+        version = ArtifactVersion(id=uuid4())
+        latest.return_value = version
+        save.base_version_id = current.base_version_id = version.id
+        assert (await editor.save_locked(ctx, page, save)).content == "Green blue!"
+
+
+@pytest.mark.security
+async def test_discussion_access_never_follows_a_read_grant_into_a_draft() -> None:
+    ctx = _person()
+    page = _page(ctx)
+    review = discussion.ArtifactDiscussion(MagicMock(spec=AsyncSession))
+    version = uuid4()
+    with (
+        patch.object(discussion, "resolve_access", return_value=False) as allowed,
+        patch.object(artifact_repo, "get_version", return_value=None),
+        patch.object(
+            discussion, "served", return_value=SimpleNamespace(version=SimpleNamespace(id=version))
+        ),
+        patch.object(
+            discussion.resource_grant_repo, "discussion_access", return_value={"comment"}
+        ) as levels,
+    ):
+        assert await review.access(ctx, page, version) == "hidden"
+        allowed.return_value = True
+        assert await review.access(ctx, page, version) == "hidden"
+        assert await review.access(ctx, page, None) == "edit"
+        allowed.side_effect = [True, False] * 6
+        assert await review.access(ctx, page, None) == "hidden"
+        assert await review.access(ctx, page, uuid4()) == "hidden"
+        assert await review.access(ctx, page, version) == "comment"
+        levels.return_value = {"view"}
+        assert await review.access(ctx, page, version) == "view"
+        levels.return_value = set()
+        assert await review.access(ctx, page, version) == "hidden"
+
+
+@pytest.mark.security
+async def test_private_proposal_approval_and_thread_lifecycle() -> None:
+    from app.services.api_runs import ApiRunService
+
+    ctx = _person()
+    page = _page(ctx)
+    db = MagicMock(spec=AsyncSession)
+    note = _comment(page)
+    row = _draft(page)
+    recipient, agent, request = uuid4(), uuid4(), uuid4()
+    with (
+        patch.object(ArtifactService, "get", return_value=page),
+        patch.object(artifact_repo, "lock", return_value=True),
+        patch.object(artifact_repo, "latest_version", return_value=None),
+        patch.object(repo, "revision", return_value=row),
+        patch.object(repo, "append"),
+        patch.object(discussion.PrincipalService, "for_member", return_value=ctx),
+        patch.object(discussion.NotificationService, "mentioned_in_app") as notify,
+        patch.object(discussion.ArtifactDiscussion, "access", return_value="hidden") as access,
+        patch.object(ApiRunService, "queue", return_value=SimpleNamespace(id=request)) as queue,
+        patch.object(repo, "thread", return_value=[note]),
+        patch.object(repo, "comment", return_value=note) as find,
+        patch.object(member_repo, "get_names_for_users", return_value={ctx.user_id: "Alex"}),
+    ):
+
+        def allocate(item: ArtifactComment) -> None:
+            item.id = uuid4()
+
+        db.refresh.side_effect = allocate
+        query = CommentCreate(
+            body="Improve",
+            version_id=None,
+            quote="Red",
+            mentions=[recipient, recipient],
+            agent_id=agent,
+        )
+        with pytest.raises(AuthorizationError):
+            await routes.post_comment(ctx, db, page.id, query)
+        assert not (await routes.comments(ctx, db, page.id)).comments
+        with pytest.raises(NotFoundError):
+            await routes.resolve_comment(ctx, db, page.id, note.id, ResolveComment(resolved=True))
+        access.return_value = "edit"
+        queue.side_effect = NotFoundError(message="Unknown agent", details={})
+        with pytest.raises(NotFoundError):
+            await routes.post_comment(ctx, db, page.id, query)
+        db.add.assert_not_called()
+        queue.side_effect = None
+        posted = await routes.post_comment(ctx, db, page.id, query)
+        assert posted.request_id == request
+        assert "Red" in queue.call_args.args[2].prompt and queue.call_args.kwargs["quotes_others"]
+        notify.assert_awaited_once()
+        access.side_effect = ["edit", "hidden"]
+        await routes.post_comment(ctx, db, page.id, query)
+        notify.assert_awaited_once()
+        access.side_effect = None
+        note.request_id = request
+        assert (await routes.comments(ctx, db, page.id)).comments[0].request_id == request
+        assert (await routes.comments(_person(), db, page.id)).comments[0].request_id is None
+        reply = CommentCreate(body="Okay", version_id=None, parent_id=note.id)
+        assert (await routes.post_comment(ctx, db, page.id, reply)).request_id is None
+        await routes.resolve_comment(ctx, db, page.id, note.id, ResolveComment(resolved=True))
+        assert note.resolved
+        with pytest.raises(ConflictError):
+            await routes.post_comment(ctx, db, page.id, reply)
+        access.return_value = "comment"
+        with pytest.raises(AuthorizationError):
+            await routes.resolve_comment(
+                _person(), db, page.id, note.id, ResolveComment(resolved=False)
+            )
+        await routes.resolve_comment(ctx, db, page.id, note.id, ResolveComment(resolved=False))
+        assert not note.resolved
+        access.return_value = "edit"
+        action = DecideSuggestion(revision=1, base_version_id=None, accept=True)
+        changed = await routes.decide_suggestion(ctx, db, page.id, note.id, action)
+        assert changed.content == "Green blue" and note.decision == "accepted"
+        with pytest.raises(ConflictError):
+            await routes.decide_suggestion(ctx, db, page.id, note.id, action)
+        other = _comment(page)
+        find.return_value = other
+        action.accept = False
+        assert (
+            await routes.decide_suggestion(ctx, db, page.id, other.id, action)
+        ).content == row.content
+        assert other.decision == "rejected"
+        find.return_value = None
+        with pytest.raises(NotFoundError):
+            await routes.post_comment(ctx, db, page.id, reply)
+        with pytest.raises(NotFoundError):
+            await routes.resolve_comment(ctx, db, page.id, note.id, ResolveComment(resolved=True))
+        with pytest.raises(NotFoundError):
+            await routes.decide_suggestion(ctx, db, page.id, note.id, action)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("published", [True, False])
+async def test_mention_links_only_open_while_the_thread_is_visible(published: bool) -> None:
+    ctx = _person()
+    assert ctx.user_id
+    db = MagicMock(spec=AsyncSession)
+    page = _page(ctx)
+    version = uuid4() if published else None
+    thread = uuid4()
+    write = AsyncMock()
+    with patch.object(NotificationCenterService, "write", new=write):
+        await NotificationService(db).mentioned_in_app(
+            recipient=ctx.user_id, app=page, comment=thread, version_id=version, author=uuid4()
+        )
+    write.assert_awaited_once()
+    assert write.await_args
+    kwargs = write.await_args.kwargs
+    assert kwargs["event_type"] is NotificationEventType.MENTIONED
+    assert f"/apps/{page.id}?comment={thread}" in kwargs["context_url"]
+    assert (f"&version={version}" if published else "&draft=1") in kwargs["context_url"]
+    assert kwargs["render_context"] == {
+        "resource_kind": "app_comment",
+        "artifact_id": str(page.id),
+        "version_id": str(version) if version else None,
+        "comment_id": str(thread),
+    }
+    notices = [
+        Notification(
+            id=uuid4(),
+            recipient_user_id=ctx.user_id,
+            organization_id=ctx.organization_id,
+            event_type=NotificationEventType.MENTIONED.value,
+            render_context=kwargs["render_context"],
+        )
+        for _ in range(2)
+    ]
+    center = NotificationCenterService(db)
+    with (
+        patch.object(artifact_repo, "get_by_ids", return_value=[page]) as pages,
+        patch.object(discussion.ArtifactDiscussion, "access", return_value="view") as access,
+    ):
+        cache = await center._build_gate_cache(ctx, notices)
+        for notice in notices:
+            assert (await center.gate_for(ctx, notice, cache)).visible
+        pages.assert_awaited_once_with(db, [page.id], organization_id=ctx.organization_id)
+        access.assert_awaited_once_with(ctx, page, version)
+        access.return_value = "hidden"
+        assert not (await center.gate_for(ctx, notices[0])).visible
+        access.reset_mock()
+        page.archived_at = datetime.now(UTC)
+        assert not (await center.gate_for(ctx, notices[0])).visible
+        pages.return_value = []
+        assert not (await center.gate_for(ctx, notices[0])).visible
+        notices[0].organization_id = uuid4()
+        assert not (await center.gate_for(ctx, notices[0])).visible
+        access.assert_not_awaited()

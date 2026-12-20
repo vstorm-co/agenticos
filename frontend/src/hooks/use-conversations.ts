@@ -2,7 +2,7 @@
 
 import { useWorkOnStore } from "@/stores/work-on-store";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ApiError, getErrorMessage } from "@/lib/api-error";
@@ -161,6 +161,15 @@ function listParams(query: ConversationQuery): string {
 
 /** What a transcript read answers when the conversation is gone, not the caller's, or no id at all. */
 const UNREADABLE: ReadonlySet<number> = new Set([403, 404, 422]);
+
+/** Observe the unfiltered sidebar cache without fetching conversations on other screens. */
+export function useCachedConversations() {
+  const { data, isError } = useQuery<ConversationListResponse>({
+    queryKey: qk.conversations.list(listParams(DEFAULT_QUERY)),
+    queryFn: skipToken,
+  });
+  return isError ? undefined : data?.items;
+}
 
 export function useConversations(query: Partial<ConversationQuery> = {}, enabled = true) {
   const tErrors = useTranslations("errors");

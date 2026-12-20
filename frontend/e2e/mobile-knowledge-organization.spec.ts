@@ -52,9 +52,13 @@ test("phone knowledge forms preserve a refused save, then index and search a fil
   const kb = await nowMatching(page.request, "/api/kb", (row) => row.name === name, name);
   const kbId = String(kb.id);
   await page.goto(`/rag/${kbId}`);
-  // On a phone the header's secondary actions, Edit among them, fold under ⋯.
+  // Keep the upload shortcut and put its one-off settings in the same sheet as Edit.
+  await expectTouchTarget(page.getByRole("button", { name: "Upload", exact: true }));
+  await expect(page.getByRole("button", { name: "Upload options", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "More page actions", exact: true }).click();
+  await expectTouchTarget(page.getByRole("button", { name: /Upload with different settings/ }));
   await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "More page actions" })).toBeHidden();
   const ingestion = page.getByRole("dialog");
   await ingestion.getByRole("button", { name: "Chunking and parsing details" }).click();
   await ingestion.getByLabel("Chunk size", { exact: true }).fill("1200");

@@ -1,5 +1,5 @@
 ---
-source_sha: "76f2a27835c6"
+source_sha: "d9f7675f2dbb"
 ---
 
 # La app del móvil { #the-phone-app }
@@ -197,6 +197,13 @@ chat nuevo con un agent que fijaste en su página; en Android, fijarlo también 
 un acceso directo en el launcher con la cara del agent. Las cifras son de la
 consola y se renuevan cada vez que las lee.
 
+En el iPhone, el widget de acceso rápido abre un chat nuevo, la bandeja de
+entrada o la lista de agentes. Los botones de voz inician el dictado o una
+llamada. El widget de chats recientes enlaza hasta dos de tus conversaciones.
+Muestra el nombre del agente y la hora, sin el título ni el texto del mensaje.
+Omite los chats silenciados y archivados. Al ocultar las vistas previas de las
+notificaciones también se oculta la lista. Abre la app para actualizarla.
+
 **Atajos.** El menú de pulsación larga del icono, Atajos y Siri, el botón de
 Acción y el Centro de control en iOS, y un mosaico de Ajustes rápidos en Android
 inician una llamada de voz, un dictado, un chat nuevo o las aprobaciones.
@@ -207,7 +214,12 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 
 ## Dentro de la app { #in-the-app }
 
+- **Quién responde.** El agente seleccionado aparece centrado en la parte superior del chat. Toca su nombre para elegir un agente o un flujo de trabajo para el siguiente mensaje. Toca `+` para cambiar el modelo o el modo de aprobación, o para adjuntar un archivo. En las listas largas puedes buscar por nombre o descripción. Toca la estrella para elegir el agente predeterminado de los chats nuevos.
+- **Paneles y listas.** Arrastra el tirador o el título de un panel hacia abajo para cerrarlo. Si lo arrastras despacio una distancia corta y lo sueltas, el panel queda abierto. Cuando vuelvas directamente de la página de detalles a la lista, la aplicación resaltará la fila que abriste si sigue disponible.
+- **Intervalo de fechas.** En el resumen o en la vista de actividad, toca el período y elige un intervalo personalizado. Toca dos fechas en cualquier orden. Puedes cambiar de mes entre las dos selecciones. Vuelve a los períodos predefinidos con la flecha para conservar el filtro anterior.
+- **Bandeja de entrada.** Abre la conversación asociada o comenta el elemento con un agente. Las demás acciones están en el menú del elemento.
 - **Chat en el móvil.** Usa `+` para abrir Cámara, Fotos o Archivos. En iPhone y Android se abre directamente la opción elegida. Si falla, puedes volver a intentarlo sin perder el borrador. Toca un adjunto para ver su vista previa. El micrófono dicta en el borrador. Si el agente admite llamadas, el botón principal inicia una llamada con el borrador vacío y cambia a Enviar cuando añades texto o un adjunto. Desliza el dedo en horizontal para ver los elementos de la bandeja de entrada de uno en uno. Toca el campo de mensaje para ocultar la bandeja y las sugerencias. Al enviar el mensaje, el teclado se cierra.
+- **Dictado en el iPhone.** Si el agente usa el dictado en el servidor, su proveedor transcribe el audio. En los demás casos, permite el reconocimiento de voz cuando iOS te lo pida. Puedes dictar hasta un minuto por grabación, salvo que tu organización establezca un límite más corto.
 - **Controles táctiles.** En pantallas estrechas, abre el menú de zoom del flujo de trabajo para ordenar el grafo. Los botones de mano, selección y ajuste de vista y las acciones de cada caso del conjunto de datos tienen zonas táctiles separadas.
 - **Gestos.** Desliza una aprobación pendiente a la derecha para aprobarla o a la
   izquierda para rechazarla, y tira de una página hacia abajo para volver a leerla,
@@ -223,11 +235,18 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
 - **Un título que sigue a la vista.** Cuando el título de una página sube por
   debajo de la barra superior, la barra lo muestra. Un interruptor da una vibración
   bajo el dedo al cambiar.
-- **Menú deslizando.** Desliza el dedo hacia la derecha desde cerca del borde
-  izquierdo para abrir el menú y hacia la izquierda para cerrarlo. El menú
-  sigue al dedo y completa el movimiento si deslizas rápido o lo sueltas pasada
-  la mitad del recorrido. La bandeja de entrada, las aprobaciones, el lienzo de
-  workflows y el contenido desplazado en horizontal conservan sus propios gestos.
+- **Menú del móvil.** Los botones flotantes abren el menú y los ajustes del chat. Toca **Responder** debajo de la última respuesta o mantén pulsado el espacio junto a un mensaje para abrir sus acciones. Mantén pulsado el texto para seleccionarlo. En el menú de la cuenta, al abrir Idioma se cierra Apariencia y viceversa.
+  En la app y en el navegador móvil, **Chat** ofrece la
+  búsqueda, el selector de organización, un chat nuevo, la bandeja
+  de entrada y las notificaciones. En el chat, el menú muestra tus conversaciones.
+  La configuración guiada y tu cuenta quedan abajo. Elige **Developer** para ver todas las páginas a
+  las que tienes acceso. La app y el navegador recuerdan la selección por
+  separado. En Configuración, Administración y las vistas de detalles, desliza hacia la derecha para volver.
+  En las páginas principales, este gesto abre el menú. Desliza hacia la izquierda para cerrar.
+  Desliza las tarjetas de la bandeja de entrada para ver los demás elementos.
+- **Editar documentos.** Toca el lápiz en la vista previa de la aplicación para editar el borrador. La barra de formato está sobre el teclado. Deslízala hacia los lados para ver más herramientas. En **⋯** encontrarás el código fuente, el historial, los datos vinculados y las opciones para compartir.
+- **Adjuntos en el iPhone.** Fotos y Archivos se abren a media pantalla.
+  Arrastra el tirador hacia arriba para ver más o hacia abajo para cancelar.
 - **Consentimiento antes del primer mensaje.** La app del móvil pregunta una
   vez por cuenta, antes de enviar nada a un modelo. La pregunta nombra los
   proveedores de IA y los modelos configurados en tu organización. El campo de
@@ -239,7 +258,7 @@ mensaje nuevo. Con la app bloqueada no se adjunta nada.
   compañero.
 - **Botones redondos y hojas.** Los botones de la barra superior son redondos y
   flotan sobre la página, y su borde aparece solo cuando la página pasa por
-  debajo. Una hoja tiene el botón de cerrar a la izquierda y el título centrado.
+  debajo. Una hoja tiene el botón de cerrar a la derecha y el título centrado.
   Toca la línea sobre una respuesta, como «Worked for 12s · 3 steps», para abrir
   sus pasos en una hoja, sobre una línea de tiempo.
 

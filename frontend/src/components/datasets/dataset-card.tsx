@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import Link from "next/link";
 import { Building2, FlaskConical, Lock, Puzzle, Trash2, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -36,6 +39,34 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
   const tc = useTranslations("common");
   const VisibilityIcon = VISIBILITY_ICON[dataset.visibility];
   const next = datasetNextStep(dataset);
+  const avatar = (
+    <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
+      <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
+    </StatusRing>
+  );
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={dataset.name}
+        href={ROUTES.DATASET_DETAIL(dataset.id)}
+        data-tour="dataset-card-open"
+        label={tc("openNamed", { name: dataset.name })}
+        avatar={avatar}
+        access={{ icon: VisibilityIcon, label: t(`visibility.${dataset.visibility}`) }}
+        actions={
+          dataset.skill_id ? (
+            <Link
+              href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}
+              className="inline-flex min-h-11 items-center gap-1 text-sm"
+            >
+              <Puzzle className="size-4" aria-hidden />
+              {t("skillTestSet")}
+            </Link>
+          ) : undefined
+        }
+      />
+    );
+  }
 
   return (
     <ResourceCard className="min-h-52">
@@ -45,10 +76,8 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
         className="focus-visible:ring-ring absolute inset-0 rounded-xl outline-none focus-visible:ring-2"
         aria-label={tc("openNamed", { name: dataset.name })}
       />
-      <ResourceCardHeader className="pointer-events-none">
-        <StatusRing tone={STEP_RING[next]} label={t(`journey.status.${next}`)} shape="tile">
-          <DatasetIcon tone="gray" icon={FlaskConical} className="size-10 rounded-xl" />
-        </StatusRing>
+      <ResourceCardHeader className="pointer-events-none relative">
+        {avatar}
         <div className="min-w-0 flex-1 space-y-1.5">
           <p className="text-foreground line-clamp-2 font-semibold break-words">{dataset.name}</p>
           <span
@@ -67,21 +96,25 @@ export function DatasetCard({ dataset, onDelete }: DatasetCardProps) {
       </ResourceCardDescription>
       {/* One row for the counts and the card's own controls, not a row each. */}
       <div className="text-muted-foreground relative mt-auto flex min-w-0 flex-wrap items-center gap-2 text-xs">
-        <span className="pointer-events-none">{t("caseCount", { count: dataset.case_count })}</span>
-        {dataset.latest_version > 0 && (
+        <span className="contents">
           <span className="pointer-events-none">
-            {t("versionNumber", { number: dataset.latest_version })}
+            {t("caseCount", { count: dataset.case_count })}
           </span>
-        )}
-        {dataset.skill_id && (
-          <Link
-            href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}
-            className="hover:text-foreground relative inline-flex items-center gap-1 underline-offset-4 hover:underline"
-          >
-            <Puzzle className="h-3.5 w-3.5" aria-hidden />
-            {t("skillTestSet")}
-          </Link>
-        )}
+          {dataset.latest_version > 0 && (
+            <span className="pointer-events-none">
+              {t("versionNumber", { number: dataset.latest_version })}
+            </span>
+          )}
+          {dataset.skill_id && (
+            <Link
+              href={`${ROUTES.SKILL_DETAIL(dataset.skill_id)}#test-questions`}
+              className="hover:text-foreground pointer-events-auto relative inline-flex items-center gap-1 underline-offset-4 hover:underline"
+            >
+              <Puzzle className="h-3.5 w-3.5" aria-hidden />
+              {t("skillTestSet")}
+            </Link>
+          )}
+        </span>
         {dataset.can_edit && (
           <Button
             variant="destructive-ghost"

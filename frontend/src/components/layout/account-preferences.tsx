@@ -1,10 +1,13 @@
 "use client";
 
-import { Globe, Monitor, Moon, Sun } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { ChevronDown, Globe, Monitor, Moon, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
 
 import {
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -17,7 +20,8 @@ import { useChooseLocale } from "@/hooks/use-choose-locale";
 import { useMounted } from "@/hooks/use-mounted";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { LookPreview } from "@/components/settings/look-preview";
-import { isLook, LOOKS } from "@/lib/appearance";
+import { PaletteSwatch } from "@/components/settings/palette-picker";
+import { isLook, isPalette, LOOKS, PALETTES } from "@/lib/appearance";
 import { getLocaleFlag, getLocaleLabel, locales, type Locale } from "@/i18n";
 import { getResolvedTheme, useThemeStore, type Theme } from "@/stores/theme-store";
 
@@ -49,6 +53,62 @@ import { getResolvedTheme, useThemeStore, type Theme } from "@/stores/theme-stor
  * both of these keyboard-inaccessible the moment they moved in here.
  */
 
+type SectionProps = { expanded: boolean; toggle: () => void };
+
+export function AccountPreferences() {
+  const [section, setSection] = useState<"appearance" | "language" | null>(null);
+  return (
+    <>
+      <AppearanceMenu
+        expanded={section === "appearance"}
+        toggle={() => setSection(section === "appearance" ? null : "appearance")}
+      />
+      <LanguageMenu
+        expanded={section === "language"}
+        toggle={() => setSection(section === "language" ? null : "language")}
+      />
+    </>
+  );
+}
+
+/** A second column cannot fit beside the account menu on a phone. */
+function PreferenceSection({
+  expanded,
+  toggle,
+  trigger,
+  width,
+  children,
+}: SectionProps & {
+  trigger: ReactNode;
+  width: string;
+  children: ReactNode;
+}) {
+  const phone = usePhoneLayout();
+  if (!phone)
+    return (
+      <DropdownMenuSub>
+        <DropdownMenuSubTrigger className="gap-2">{trigger}</DropdownMenuSubTrigger>
+        <DropdownMenuSubContent className={width}>{children}</DropdownMenuSubContent>
+      </DropdownMenuSub>
+    );
+  return (
+    <>
+      <DropdownMenuItem
+        aria-expanded={expanded}
+        className="gap-2"
+        onSelect={(event) => {
+          event.preventDefault();
+          toggle();
+        }}
+      >
+        {trigger}
+        <ChevronDown aria-hidden className={expanded ? "rotate-180" : undefined} />
+      </DropdownMenuItem>
+      {expanded && <div className="bg-muted my-1 rounded-xl p-1">{children}</div>}
+    </>
+  );
+}
+
 const THEME_ICON: Record<Theme, LucideIcon> = {
   light: Sun,
   dark: Moon,
@@ -62,10 +122,10 @@ const THEME_LABEL: Record<Theme, string> = {
 };
 
 /** Theme and style share the same preferences as the full Appearance settings. */
-export function AppearanceMenu() {
+function AppearanceMenu(props: SectionProps) {
   const t = useTranslations("theme");
   const ta = useTranslations("appearance");
-  const { theme, setTheme, look, setLook } = useThemeStore();
+  const { theme, setTheme, look, setLook, palette, setPalette } = useThemeStore();
   const resolved = useResolvedTheme();
   // `false` on the server, `true` once hydrated - `useMounted` says why.
   const mounted = useMounted();
@@ -76,53 +136,91 @@ export function AppearanceMenu() {
   const TriggerIcon = mounted ? THEME_ICON[current] : THEME_ICON[getResolvedTheme(theme)];
 
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger className="gap-2">
-        <TriggerIcon className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="flex-1">{t("appearance")}</span>
-        {mounted ? (
-          <span className="text-muted-foreground text-xs">{ta(`looks.${look}.name`)}</span>
-        ) : null}
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-56">
-        <DropdownMenuLabel className="text-muted-foreground text-xs">
-          {ta("theme")}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={mounted ? current : undefined}
-          onValueChange={(next) => {
-            if (next === "light" || next === "dark" || next === "system") setTheme(next);
-          }}
-        >
-          {(["light", "dark", "system"] as const).map((option) => {
-            const Icon = THEME_ICON[option];
-            return (
-              <DropdownMenuRadioItem key={option} value={option} className="gap-2">
-                <Icon className="h-4 w-4 shrink-0" aria-hidden />
-                {t(THEME_LABEL[option])}
-              </DropdownMenuRadioItem>
-            );
-          })}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-muted-foreground text-xs">
-          {ta("look")}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={mounted ? look : undefined}
-          onValueChange={(next) => {
-            if (isLook(next)) setLook(next);
-          }}
-        >
-          {LOOKS.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} className="gap-3 py-2">
-              <LookPreview look={option} dark={resolved === "dark"} className="h-8 w-12 shrink-0" />
-              {ta(`looks.${option}.name`)}
+    <PreferenceSection
+      {...props}
+      width="w-72"
+      trigger={
+        <>
+          {" "}
+          <TriggerIcon className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">{t("appearance")}</span>
+          {mounted ? (
+            <span className="text-muted-foreground text-xs">{ta(`looks.${look}.name`)}</span>
+          ) : null}
+        </>
+      }
+    >
+      <DropdownMenuLabel className="text-muted-foreground text-xs">{ta("theme")}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        className="grid grid-cols-3 gap-1"
+        value={mounted ? current : undefined}
+        onValueChange={(next) => {
+          if (next === "light" || next === "dark" || next === "system") setTheme(next);
+        }}
+      >
+        {(["light", "dark", "system"] as const).map((option) => {
+          const Icon = THEME_ICON[option];
+          return (
+            <DropdownMenuRadioItem
+              key={option}
+              value={option}
+              onSelect={(event) => event.preventDefault()}
+              className="data-[state=checked]:bg-control-active flex-col justify-center gap-1 rounded-lg px-0.5 text-xs [&>span[aria-hidden]]:hidden"
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              {t(THEME_LABEL[option])}
             </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+          );
+        })}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-muted-foreground text-xs">
+        {ta("palette")}
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        className="grid grid-cols-2 gap-1"
+        value={mounted ? palette : undefined}
+        onValueChange={(next) => {
+          if (isPalette(next)) setPalette(next);
+        }}
+      >
+        {PALETTES.map((option) => (
+          <DropdownMenuRadioItem
+            key={option}
+            value={option}
+            onSelect={(event) => event.preventDefault()}
+            className="data-[state=checked]:bg-accent min-h-11 justify-start gap-2.5 rounded-lg px-1.5 py-2 text-xs wrap-anywhere [&>span:first-child]:hidden"
+          >
+            <PaletteSwatch palette={option} checked={mounted && palette === option} />
+            {ta(`palettes.${option}`)}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-muted-foreground text-xs">{ta("look")}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        className="max-md:grid max-md:grid-cols-2"
+        value={mounted ? look : undefined}
+        onValueChange={(next) => {
+          if (isLook(next)) setLook(next);
+        }}
+      >
+        {LOOKS.map((option) => (
+          <DropdownMenuRadioItem
+            key={option}
+            value={option}
+            className="max-md:data-[state=checked]:bg-control-active gap-3 py-2 max-md:justify-center max-md:px-1 max-md:text-xs max-md:[&>span[aria-hidden]]:hidden"
+          >
+            <LookPreview
+              look={option}
+              dark={resolved === "dark"}
+              className="h-8 w-12 shrink-0 max-md:hidden"
+            />
+            {ta(`looks.${option}.name`)}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </PreferenceSection>
   );
 }
 
@@ -139,37 +237,46 @@ export function AppearanceMenu() {
  * for their language is looking for the word they call it by, not for its
  * English name.
  */
-export function LanguageMenu() {
+function LanguageMenu(props: SectionProps) {
   const t = useTranslations("common");
   const locale = useLocale() as Locale;
   const choose = useChooseLocale();
 
   return (
-    <DropdownMenuSub>
-      <DropdownMenuSubTrigger className="gap-2">
-        <Globe className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="flex-1">{t("language")}</span>
-        <span className="text-muted-foreground text-xs">{getLocaleLabel(locale)}</span>
-      </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="w-44">
-        <DropdownMenuRadioGroup
-          value={locale}
-          // Kept on the account, and switched through `locale-navigation` -
-          // never `next/navigation`: the locale lives in a cookie as well as in
-          // the path, and a switch that only rewrites the URL survives exactly
-          // one navigation.
-          onValueChange={(next) => choose(next as Locale)}
-        >
-          {locales.map((option) => (
-            <DropdownMenuRadioItem key={option} value={option} className="gap-2.5">
-              <span aria-hidden className="text-base leading-none">
-                {getLocaleFlag(option)}
-              </span>
-              {getLocaleLabel(option)}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuSubContent>
-    </DropdownMenuSub>
+    <PreferenceSection
+      {...props}
+      width="w-44"
+      trigger={
+        <>
+          {" "}
+          <Globe className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">{t("language")}</span>
+          <span className="text-muted-foreground text-xs">{getLocaleLabel(locale)}</span>
+        </>
+      }
+    >
+      <DropdownMenuRadioGroup
+        className="max-md:grid max-md:grid-cols-2"
+        value={locale}
+        // Kept on the account, and switched through `locale-navigation` -
+        // never `next/navigation`: the locale lives in a cookie as well as in
+        // the path, and a switch that only rewrites the URL survives exactly
+        // one navigation.
+        onValueChange={(next) => choose(next as Locale)}
+      >
+        {locales.map((option) => (
+          <DropdownMenuRadioItem
+            key={option}
+            value={option}
+            className="max-md:data-[state=checked]:bg-control-active gap-2.5 max-md:gap-1.5 max-md:px-1.5 max-md:text-xs max-md:[&>span.absolute]:hidden"
+          >
+            <span aria-hidden className="text-base leading-none">
+              {getLocaleFlag(option)}
+            </span>
+            {getLocaleLabel(option)}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </PreferenceSection>
   );
 }

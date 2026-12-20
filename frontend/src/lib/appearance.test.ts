@@ -5,6 +5,8 @@ import {
   DESKTOP_SETUP_ATTRIBUTE,
   isLook,
   LOOK_ATTRIBUTE,
+  PALETTE_ATTRIBUTE,
+  PALETTES,
   SHELL_ATTRIBUTE,
   SHELL_WINDOW_ATTRIBUTE,
   THEME_STORAGE_KEY,
@@ -34,6 +36,7 @@ afterEach(() => {
   root().style.removeProperty("--shell-inset-bottom");
   for (const attribute of [
     LOOK_ATTRIBUTE,
+    PALETTE_ATTRIBUTE,
     SHELL_ATTRIBUTE,
     SHELL_WINDOW_ATTRIBUTE,
     VIBRANCY_ATTRIBUTE,
@@ -52,6 +55,40 @@ describe("isLook", () => {
 });
 
 describe("the appearance bootstrap", () => {
+  it.each([...PALETTES, "default", "iris", "clay", "mono", "jade", "cobalt", "obsolete", null, 2])(
+    "restores only a known palette before paint (%s)",
+    (palette) => {
+      localStorage.setItem(
+        THEME_STORAGE_KEY,
+        JSON.stringify({ state: { shade: palette, look: "glass" } }),
+      );
+      boot();
+      expect(root().getAttribute(PALETTE_ATTRIBUTE)).toBe(
+        palette === "classic" ? null : PALETTES.some((name) => palette === name) ? palette : "deep",
+      );
+      expect(root().getAttribute(LOOK_ATTRIBUTE)).toBe("glass");
+    },
+  );
+
+  it.each(["default", "soft", "deep", "contrast", "clay"])(
+    "starts former %s users in Deep before hydration",
+    (palette) => {
+      localStorage.setItem(
+        THEME_STORAGE_KEY,
+        JSON.stringify({ state: { palette, look: "paper", theme: "dark" }, version: 0 }),
+      );
+      boot();
+      expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
+      expect(root()).toHaveAttribute(LOOK_ATTRIBUTE, "paper");
+    },
+  );
+
+  it("paints Deep on the first visit without writing a preference", () => {
+    boot();
+    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+  });
+
   it("puts the stored look on <html> before the theme provider runs", () => {
     localStorage.setItem(
       THEME_STORAGE_KEY,
@@ -72,6 +109,7 @@ describe("the appearance bootstrap", () => {
   it("survives a store that does not parse", () => {
     localStorage.setItem(THEME_STORAGE_KEY, "{not json");
     expect(boot).not.toThrow();
+    expect(root()).toHaveAttribute(PALETTE_ATTRIBUTE, "deep");
     expect(root().hasAttribute(LOOK_ATTRIBUTE)).toBe(false);
   });
 

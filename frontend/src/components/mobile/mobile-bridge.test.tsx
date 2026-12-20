@@ -12,7 +12,10 @@ vi.mock("@/lib/mobile/notifications", () => ({
   readMobilePushPreferences: vi.fn(async () => ({})),
 }));
 vi.mock("./mobile-setup", () => ({ MobileSetupGate: () => null }));
-vi.mock("./notification-preferences", () => ({ MobilePushFocus: () => null }));
+vi.mock("./notification-preferences", () => ({
+  MobilePushFocus: () => null,
+  useMobilePreferences: () => ({ query: { data: undefined } }),
+}));
 
 const PHONE: ShellInfo = { platform: "ios", version: "0.1.0", window: "main", vibrancy: false };
 
@@ -40,6 +43,7 @@ const env = vi.hoisted(() => ({
   warning: vi.fn(),
   loading: false,
   failed: null as unknown,
+  recent: vi.fn(async (_chats: unknown) => {}),
   updateWidget: vi.fn(async (_glance: unknown) => {}),
   recordApp: vi.fn(async (_shell: unknown) => {}),
   pushStatus: vi.fn(async (): Promise<unknown> => ({ subscription: null })),
@@ -70,6 +74,7 @@ vi.mock("@/hooks/use-runs", () => ({
 vi.mock("@/hooks/use-organizations", () => ({
   useOrganizationList: () => ({ data: [{ id: "o1", monthly_budget_usd: env.cap }] }),
 }));
+vi.mock("@/hooks/use-conversations", () => ({ useCachedConversations: () => undefined }));
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: env.agents }) }));
 vi.mock("@/stores", () => ({
   useOrgStore: (pick: (state: { activeOrgId: string }) => unknown) => pick({ activeOrgId: "o1" }),
@@ -89,7 +94,11 @@ vi.mock("@/lib/mobile/live-activities", async (original) => ({
   takeActivityAction: env.take,
 }));
 vi.mock("@/lib/mobile/shared", () => ({ takeShared: env.takeShared }));
-vi.mock("@/lib/mobile/widget", () => ({ updateWidget: env.updateWidget }));
+vi.mock("@/lib/mobile/widget", () => ({
+  updateWidget: env.updateWidget,
+  updateWidgetChats: env.recent,
+  widgetChats: () => [],
+}));
 vi.mock("@/lib/session-app", () => ({ recordSessionApp: env.recordApp }));
 vi.mock("@/lib/mobile/apns", () => ({
   iphonePush: env.iphonePush,
@@ -147,6 +156,15 @@ function mount() {
 }
 
 describe("MobileBridge", () => {
+  it("revokes chat previews on supported devices even when a counts read fails", () => {
+    env.failed = new Error("offline");
+    mount().unmount();
+    expect(env.recent).not.toHaveBeenCalled();
+    env.shell = { ...PHONE, widgetChats: true };
+    mount();
+    expect(env.recent).toHaveBeenCalledWith([]);
+    expect(env.updateWidget).not.toHaveBeenCalled();
+  });
   it("does nothing in a browser or in the desktop app", () => {
     env.shell = null;
     mount().unmount();

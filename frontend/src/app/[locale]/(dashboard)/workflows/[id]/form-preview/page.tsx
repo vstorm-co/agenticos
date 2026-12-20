@@ -42,10 +42,10 @@ export default function DraftFormPreview({ params }: { params: Promise<{ id: str
     submit: t("submit_label.placeholder"),
   });
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 max-md:gap-4 max-md:[&_form_button[type=submit]]:min-h-11 max-md:[&_form_button[type=submit]]:w-full max-md:[&_textarea]:text-base">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="ghost">
-          <Link href={`/workflows/${id}`}>
+          <Link data-phone-back href={`/workflows/${id}`}>
             <ArrowLeft className="size-4" />
             {t("back")}
           </Link>

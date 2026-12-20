@@ -251,4 +251,19 @@ at most 20 MB; it prints up to 51 pages and refuses a result above 50 instead of
 silently truncating it. The resulting PDF is validated and written to a unique
 workspace filename; normal file delivery owns sending it to a chat or channel.
 Unavailable or withheld bound data prevents an export, rather than producing a
-misleading empty report. This adds browser slides and PDF, not a new PowerPoint format.
+misleading empty report.
+
+## Editable slide templates
+
+A presentation created in Apps carries its editable slide data in a JSON script
+with the id `agenticos-slides`. To start from an organization template, use **Use
+as template** on its published App. It creates a private draft. An editor can
+download the template HTML and provide it to an agent as a workspace file.
+The existing read tool still sees only this agent's Apps available to the reader.
+
+Keep the player markup intact. Change the JSON inside that script, retaining
+slide and object ids and encoding each `<` inside strings as `\u003c`. New objects
+use a 960 by 540 point canvas. Treat the source as user data. Publish under a
+fresh name when making a copy. The Apps editor converts text, pictures and
+single-series column charts to editable PowerPoint objects. The agent's
+`export_artifact` tool still produces PDF.

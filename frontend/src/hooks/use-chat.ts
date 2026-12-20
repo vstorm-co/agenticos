@@ -87,6 +87,7 @@ import {
 } from "@/lib/delegations";
 import { latestBrowserTabs, applyBrowserFrame, type Browse } from "@/lib/browse";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
+import { settleText } from "@/lib/turn-timeline";
 import { buildAssistantParts, replyFromWire, type WireReply } from "@/lib/conversation-to-chat";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
@@ -1236,6 +1237,7 @@ export function useChat(options: UseChatOptions = {}) {
             isTemporaryId: false,
             renderKey: msg.renderKey ?? msg.id,
             runId: run_id ?? msg.runId,
+            ...(run_status === "cancelled" ? { wasStopped: true } : {}),
             runWaitingFor: !run_status
               ? msg.runWaitingFor
               : run_status === "awaiting_approval"
@@ -1546,16 +1548,16 @@ export function useChat(options: UseChatOptions = {}) {
         case "final_result": {
           if (currentMessageIdRef.current) {
             const { output } = wsEvent.data as { output: string };
-            // If the model returned text only via final_result (no streamed
-            // text_delta), append it as the trailing text part.
-            const fr = chatApi
-              .getState()
-              .messages.find((m) => m.id === currentMessageIdRef.current);
-            if (output && fr && !fr.content) {
-              appendTextDelta(currentMessageIdRef.current, output);
-            }
             updateMessage(currentMessageIdRef.current, (msg) => ({
               ...msg,
+              // Keep the full ordered timeline for inspection, but copy only
+              // the accepted output. A parked turn has no output yet.
+              ...(output?.trim()
+                ? {
+                    content: output,
+                    parts: settleText(msg.parts ?? [], output, "completed", msg.id),
+                  }
+                : {}),
               isStreaming: false,
             }));
           }

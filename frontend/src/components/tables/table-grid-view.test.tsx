@@ -95,6 +95,31 @@ beforeEach(() => {
 });
 
 describe("TableGridView", () => {
+  it("selects records without opening a card and keeps the open action separate", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({ cards: true });
+    expect(screen.getByText("Rush")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select row" }));
+    expect(screen.getByRole("toolbar", { name: "1 selected" })).toBeInTheDocument();
+    expect(props.onOpenRecord).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    await user.click(screen.getByText("Ada"));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
+  it("shows only visible fields and no bulk controls on read-only cards", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({
+      cards: true,
+      canEdit: false,
+      columns: columns.slice(0, 1),
+      recordColumns: columns,
+    });
+    expect(screen.queryByText("Rush")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Open record.*Ada/ }));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
   it("shows system metadata without exposing a cell editor", () => {
     renderEditable({ columns: [...columns, ...TABLE_SYSTEM_COLUMNS] });
     expect(screen.getByRole("columnheader", { name: /^Created$/ })).toBeVisible();

@@ -84,7 +84,13 @@ export function GrantRow({
         {t("accessFor", { name })}
       </Label>
       <Select
-        value={grant.level}
+        value={
+          grant.discussion === "view"
+            ? "read_discussion"
+            : grant.discussion === "comment"
+              ? "comment"
+              : grant.level
+        }
         disabled={!canManage}
         onValueChange={(value) => {
           const level = toLevel(value);

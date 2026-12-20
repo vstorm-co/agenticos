@@ -1271,6 +1271,15 @@ class TestViewToken:
 
 
 class TestRender:
+    def test_only_member_pages_forward_selected_text(self) -> None:
+        version = _version(_artifact(_ctx()))
+        page = b"<p>Terms</p>"
+        public = artifacts.render(version, page, title="t", nonce="n", live=False)
+        internal = artifacts.render(version, page, title="t", nonce="n", live=False, member=True)
+        assert b"agenticos:quote" not in public
+        assert b"agenticos:quote" in internal
+        assert internal.endswith(page)
+
     def test_html_is_served_as_it_was_written_behind_the_platform_script(self) -> None:
         artifact = _artifact(_ctx())
         page = b"<script>draw()</script>"

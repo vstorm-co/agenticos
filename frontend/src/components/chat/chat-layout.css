@@ -43,8 +43,8 @@
   font-weight: 600;
 }
 .chat-layout [data-transcript] [data-console-link] {
-  --chat-link-ink: var(--color-violet-800);
-  --chat-link-tint: var(--color-violet-600);
+  --chat-link-ink: var(--palette-link, var(--color-violet-800));
+  --chat-link-tint: var(--palette-fill, var(--color-violet-600));
   display: inline;
   border-radius: 0.3em;
   padding: 0.07em 0.3em;
@@ -56,9 +56,15 @@
   text-decoration-thickness: 1px;
   text-decoration-color: transparent;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .chat-layout [data-transcript] [data-console-link] {
+    --chat-link-ink: var(--palette-link, var(--color-violet-200));
+    --chat-link-tint: var(--palette-fill, var(--color-violet-400));
+  }
+}
 :root.dark .chat-layout [data-transcript] [data-console-link] {
-  --chat-link-ink: var(--color-violet-200);
-  --chat-link-tint: var(--color-violet-400);
+  --chat-link-ink: var(--palette-link, var(--color-violet-200));
+  --chat-link-tint: var(--palette-fill, var(--color-violet-400));
 }
 .chat-layout [data-transcript] [data-console-link]:hover,
 .chat-layout [data-transcript] [data-console-link]:focus-visible {
@@ -488,9 +494,7 @@
   .chat-floating-settings {
     display: contents;
   }
-  /* Files and chat settings share one pill, drawn like the conversations and
-     new-chat pair across the top (PhoneChatBar), rather than a bare icon and
-     an outlined circle side by side. */
+  /* Container controls outside the phone header. */
   .chat-floating-controls {
     gap: 0.25rem;
     padding: 0.25rem;
@@ -689,9 +693,30 @@
   .chat-layout .chat-home-timeline [data-chat-welcome-avatar] {
     scale: 0.76;
   }
-  .chat-layout .chat-home-timeline .chat-input-editor {
+  /* Keep the actions at the bottom as long drafts grow above them. */
+  .chat-layout [data-main-composer] .chat-input-line {
+    display: flex;
+    align-items: flex-end;
+    column-gap: 0.25rem;
+    padding-block: 0.25rem;
+  }
+  .chat-layout [data-main-composer] .chat-input-actions {
+    display: contents;
+  }
+  .chat-layout [data-main-composer] [data-chat-attach-trigger] {
+    order: -1;
+    margin-inline-start: -0.375rem;
+  }
+  .chat-layout [data-main-composer] .chat-input-send {
+    margin-inline-end: -0.375rem;
+  }
+  .chat-layout [data-main-composer] .chat-input-editor {
+    flex: 1;
     min-block-size: 2.75rem;
-    padding-block-start: 0.125rem;
+    padding-block-start: 0;
+  }
+  .chat-layout [data-main-composer] .composer-editor-shell {
+    --composer-padding: 0.625rem;
   }
   .chat-layout [data-chat-composer-region] .chat-composer-body {
     padding-block: 0;
@@ -720,11 +745,6 @@
 }
 
 @media (max-width: 767px) {
-  @container chat (max-width: 420px) {
-    .chat-layout [data-main-composer]:has(.chat-input-dictate) [data-chat-model] {
-      display: none;
-    }
-  }
   .chat-layout [data-main-composer] :is([data-chat-attach-trigger], .chat-input-dictate) {
     min-inline-size: 2.75rem;
     min-block-size: 2.75rem;
@@ -748,7 +768,7 @@
   padding-inline: 0.375rem;
 }
 
-@media (max-height: 850px) {
+@media (min-width: 768px) and (max-height: 850px) {
   .chat-layout .chat-home-column {
     padding-block: 12px;
   }
@@ -813,7 +833,9 @@
 
 /* Preserve both Inbox rows and the complete composer on short phones. Reserve
    two title lines, but let the optional lead use one; no focus-dependent sizing. */
-@media (max-width: 767px) and (max-height: 760px) {
+/* WKWebView crosses height breakpoints as the keyboard travels. A single
+   phone layout keeps the greeting's font, wrapping and avatar stable. */
+@media (max-width: 767px) {
   .chat-layout .chat-home-column {
     padding-block: 4px 12px;
   }
@@ -840,7 +862,7 @@
     font-size: 12px;
     line-height: 1.4;
     min-block-size: 1lh;
-    -webkit-line-clamp: 1;
+    -webkit-line-clamp: 2;
   }
 }
 /* Use one row rhythm for immediate actions and the sections they open. */
@@ -939,43 +961,78 @@
     max-block-size: 3.5rem;
     overflow: clip;
   }
+  /* Empty Inbox and suggestions share one reserved row above the composer. */
+  .chat-layout
+    .chat-home-timeline:has([data-chat-home-secondary] [data-chat-welcome-hints])
+    [data-chat-home-inbox][data-empty] {
+    display: none;
+  }
+  .chat-layout .chat-home-timeline [data-chat-home-secondary] [data-chat-welcome-hints] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.5rem;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+  .chat-layout [data-chat-home-secondary] [data-chat-welcome-hints] > div {
+    flex: none;
+    max-inline-size: 82%;
+    scroll-snap-align: start;
+  }
+  .chat-layout
+    .chat-home-timeline
+    [data-chat-home-secondary]
+    [data-chat-welcome-hints]
+    button:first-child {
+    border-radius: 1rem;
+    padding: 0.25rem 0.875rem;
+    background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+    color: var(--color-foreground);
+  }
   .chat-layout [data-chat-home-secondary] .chat-welcome-suggestions:not([data-suggestions-hidden]) {
     visibility: inherit;
   }
-  :root[data-typing] .chat-layout :is([data-chat-home-inbox], [data-chat-home-secondary]) {
+  :root:is([data-typing], [data-keyboard-returning])
+    .chat-layout
+    [data-chat-home-inbox]:not([data-empty]) {
+    pointer-events: none;
+    opacity: calc(1 - var(--keyboard-fade, 1));
+  }
+  /* Native resizing already supplies the travel. Fade on the compositor
+     without a filtered rectangle extending beyond the pill. */
+  :root[data-shell="ios"]:not([data-motion="reduce"]) .chat-layout [data-chat-home-inbox] {
+    transition: opacity 140ms ease-out;
+  }
+  :root[data-shell="ios"][data-keyboard-returning]:not([data-typing])
+    .chat-layout
+    [data-chat-home-inbox]:not([data-empty]) {
+    opacity: 1;
+    transition-delay: 90ms;
+  }
+  :root:is([data-typing], [data-keyboard-returning]) .chat-layout [data-chat-home-secondary] {
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
   }
-  :root[data-typing] .chat-layout [data-chat-home-inbox] {
-    margin-block-end: calc(-1 * var(--chat-home-inbox-block));
+  .chat-layout [data-chat-composer-region] {
+    padding-block-end: min(0.5rem, calc(var(--keyboard-lift, 0px) / 24));
   }
-  :root[data-typing] .chat-layout [data-chat-home-secondary] {
-    max-block-size: 0;
-    padding-block: 0;
-    margin-block-end: 0;
+  /* Reclaim the two rows as the keyboard moves. Their combined travel
+     stays below the lost height, so the greeting never reverses direction. */
+  .chat-layout [data-chat-home-inbox] {
+    margin-block-end: max(
+      calc(-1 * var(--chat-home-inbox-block)),
+      calc(-1.25rem - var(--keyboard-lift, 0px) / 4)
+    );
   }
-  :root:not([data-motion="reduce"])
-    .chat-layout
-    :is([data-chat-home-inbox], [data-chat-home-secondary]) {
-    transition:
-      opacity var(--duration-fast) var(--ease-out),
-      margin-block-end var(--duration-base) var(--ease-out),
-      max-block-size var(--duration-base) var(--ease-out),
-      padding-block var(--duration-base) var(--ease-out),
-      visibility var(--duration-base);
-  }
-  :root:not([data-motion="reduce"]) .chat-layout [data-chat-composer-region] {
-    transition: padding-block-end var(--duration-base) var(--ease-out);
+  .chat-layout [data-chat-home-secondary]:not(:empty) {
+    margin-block-end: max(-3.5rem, calc(0.75rem - var(--keyboard-lift, 0px) / 3));
   }
   .chat-layout:has([data-chat-home-inbox]:not([data-empty]))
     [data-chat-home-secondary]
     .chat-welcome-suggestions {
     visibility: hidden;
-  }
-  /* With the dock's own 0.5rem under the box, 1rem between it and the keys. */
-  :root[data-typing] .chat-layout [data-chat-composer-region] {
-    padding-block-end: 0.5rem;
   }
 }
 
@@ -989,10 +1046,15 @@
 }
 .chat-bubble-self {
   border-radius: 1rem 1rem 0.375rem 1rem;
-  background: color-mix(in oklab, var(--color-foreground) 6%, var(--color-background));
+  --bubble-strength: 6%;
+  background: var(
+    --palette-bubble,
+    color-mix(in oklab, var(--color-foreground) var(--bubble-strength), var(--color-background))
+  );
+  color: var(--palette-bubble-ink, var(--palette-text, var(--color-foreground)));
 }
 :root.dark .chat-bubble-self {
-  background: color-mix(in oklab, var(--color-foreground) 12%, var(--color-background));
+  --bubble-strength: 12%;
 }
 .chat-bubble-person {
   border-radius: 1rem 1rem 1rem 0.375rem;
@@ -1000,4 +1062,267 @@
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.06),
     0 0 0 1px color-mix(in oklab, var(--color-foreground) 4%, transparent);
+}
+
+[data-message-text] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.chat-gesture-body {
+  transition: transform 260ms cubic-bezier(0.2, 0.86, 0.28, 1.07);
+}
+[data-gesture="press"] > .chat-gesture-body {
+  transform: scale(0.975);
+  transition: transform 310ms ease-out 90ms;
+}
+.chat-action-tray {
+  max-height: calc(100dvh - var(--fullscreen-inset-top, 0px) - 1rem);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+@keyframes chat-tray-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.chat-action-tray[data-state="open"] {
+  animation: chat-tray-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.chat-action-tray[data-state="closed"] {
+  animation: chat-tray-in 175ms ease-in reverse;
+}
+:root[data-motion="reduce"] [data-gesture] > .chat-gesture-body {
+  transform: none;
+}
+:root[data-motion="reduce"] .chat-action-tray[data-state] {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) [data-gesture] > .chat-gesture-body {
+    transform: none;
+  }
+  :root:not([data-motion="full"]) .chat-action-tray[data-state] {
+    animation: none;
+  }
+}
+
+@keyframes phone-answer {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+@media (max-width: 767px) {
+  .chat-layout [data-reply-preview] {
+    align-items: center;
+    gap: 0.625rem;
+    margin: 0.5rem 0.5rem 0;
+    padding: 0.5rem 0.375rem 0.5rem 0.75rem;
+    background: color-mix(in oklab, var(--chat-agent, var(--color-foreground)) 10%, transparent);
+    border-radius: 1rem;
+    border: 0;
+  }
+  [data-reply-preview] > svg {
+    color: var(--color-foreground);
+    margin: 0;
+  }
+  [data-reply-preview] p:last-child {
+    -webkit-line-clamp: 1;
+    font-size: 0.8125rem;
+  }
+  [data-reply-preview] button {
+    border-radius: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .chat-action-tray [data-reactions] {
+    align-self: center;
+    max-width: calc(100% - 1.5rem);
+    justify-content: safe center;
+  }
+  .chat-action-tray [data-reactions] button:active {
+    scale: 1.15;
+  }
+  /* In a conversation, keep the transcript anchored during keyboard travel.
+     On the home screen the greeting shares the remaining space with the dock,
+     even as the editor grows. Very short viewports can scroll the greeting. */
+  .chat-layout [data-keyboard-underlay] {
+    max-block-size: var(--chat-rest-height);
+  }
+  .chat-home-timeline:has(> [data-keyboard-underlay]) {
+    overflow: clip;
+  }
+  .chat-layout .chat-home-timeline > [data-keyboard-underlay] {
+    min-block-size: 0;
+    flex: 1 1 0;
+    overflow-y: auto;
+    justify-content: safe center;
+  }
+  .chat-layout [data-keyboard-underlay] ~ [data-chat-dock] [data-chat-composer-region] {
+    padding-block-end: min(6px, calc(var(--keyboard-lift, 0px) / 24));
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"])
+    :is([data-live-answer] > .chat-gesture-body, [data-reply-preview]) {
+    animation: phone-answer 250ms ease-out;
+  }
+  :root:not([data-motion="reduce"]) .chat-action-tray [data-reactions] {
+    animation: phone-answer 240ms 80ms ease-out backwards;
+  }
+  :root:not([data-motion="reduce"]) .chat-action-tray [data-reactions] button {
+    transition: scale 130ms ease-out;
+  }
+}
+
+/* The floating header yields its space to the editor only while typing
+   in chat. Search fields in sheets must leave their own navigation alone. */
+@media (max-width: 767px) {
+  :root[data-typing]:has([data-main-composer] .composer-editor:focus) [data-phone-chat-top] {
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -12px;
+  }
+  /* Keep the shortcut at the top of a long reply and on older turns. */
+  .chat-layout
+    [data-message-id]:has([data-answer-end] [aria-haspopup="menu"])
+    [data-short-answer-menu] {
+    display: none;
+  }
+  .chat-layout [data-answer-end] [data-message-toolbar] {
+    display: flex;
+    pointer-events: auto;
+    opacity: 1;
+    flex-wrap: wrap;
+  }
+  .chat-layout [data-answer-end] [data-message-toolbar] > button {
+    min-block-size: 40px;
+    min-inline-size: 40px;
+  }
+  .chat-layout [data-answer-end] [data-message-toolbar] > button svg {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+  .chat-layout [data-answer-end] [data-message-toolbar] > button:active {
+    background-color: var(--color-accent);
+    color: var(--color-foreground);
+  }
+}
+@keyframes attachment-enter {
+  from {
+    opacity: 0;
+    transform: translate(-8px, 12px) scale(0.9);
+  }
+}
+@keyframes reaction-flash {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-foreground) 25%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) {
+    [data-phone-chat-top] {
+      transition:
+        opacity 140ms,
+        translate 185ms var(--ease-out),
+        visibility 185ms;
+    }
+    .chat-layout [data-main-composer] .composer-editor-shell:focus-within {
+      height: var(--draft-height, auto);
+      transition: height 155ms cubic-bezier(0.2, 0.8, 0.25, 1);
+    }
+    .chat-layout .chat-input-attachments {
+      transform-origin: 1.25rem 100%;
+      animation: attachment-enter 200ms var(--ease-out);
+    }
+    :is([data-reactions], [data-reaction-chips]) button:active {
+      animation: reaction-flash 220ms ease-out;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .chat-layout [data-main-composer] .composer-editor-shell {
+    overflow: clip;
+  }
+  .chat-layout [data-send-failed] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .chat-layout [data-send-failed] [data-queued-body] {
+    flex: 1 1 70%;
+    text-align: end;
+  }
+  .chat-layout [data-send-failed] [data-queued-body] > :first-child {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border-radius: 16px 16px 5px 16px;
+    background: var(--color-muted);
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+  .chat-layout [data-send-failed] > span:last-child {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .chat-layout [data-queued-retry] {
+    min-block-size: 40px;
+  }
+}
+
+.composer-editor::highlight(composer-transcript) {
+  color: var(--color-muted-foreground);
+}
+@media (max-width: 767px) {
+  .chat-layout [data-chat-call-bar] {
+    border-radius: 2rem;
+    gap: 0.25rem;
+  }
+  .chat-layout [data-chat-call-bar] > :is(button, span) {
+    flex-shrink: 0;
+  }
+  :root[data-typing] .chat-layout [data-call-speaker] {
+    display: none;
+  }
+}
+
+/* With the system theme the WebView can be dark before a theme class
+   is present. Use the same ink as the explicitly selected dark theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) .chat-layout [data-transcript] .hljs {
+    color: var(--color-foreground);
+    :is(.hljs-name, .hljs-tag, .hljs-addition) {
+      color: #7ee787;
+    }
+    :is(.hljs-attr, .hljs-attribute, .hljs-title) {
+      color: #d2a8ff;
+    }
+    :is(.hljs-code, .hljs-string, .hljs-symbol, .hljs-bullet) {
+      color: #a5d6ff;
+    }
+    :is(.hljs-keyword, .hljs-literal, .hljs-deletion, .hljs-selector-tag) {
+      color: #ff7b72;
+    }
+    :is(.hljs-number, .hljs-link, .hljs-variable, .hljs-section, .hljs-regexp) {
+      color: #79c0ff;
+    }
+    :is(.hljs-meta, .hljs-built_in, .hljs-builtin-name, .hljs-type, .hljs-params) {
+      color: #ffa657;
+    }
+    :is(.hljs-comment, .hljs-quote) {
+      color: var(--color-muted-foreground);
+    }
+    :is(.hljs-strong, .hljs-emphasis) {
+      color: inherit;
+    }
+  }
 }

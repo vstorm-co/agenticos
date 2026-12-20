@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useQuickAccess } from "@/hooks/use-quick-access";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Bell, BellOff, FileClock, FileX, GitPullRequest, History, Info } from "lucide-react";
@@ -38,6 +39,7 @@ import { Button, IconButton } from "@/components/ui";
 import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
 import { useArtifactRequestActions, useArtifactRequests } from "@/hooks/use-artifact-requests";
 import { useArtifact } from "@/hooks/use-artifacts";
+import { useOrgStore } from "@/stores";
 import { useUrlState } from "@/hooks/use-url-state";
 import { ApiError } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,8 @@ import type { ArtifactShareRequest } from "@/types/artifact";
  * One box for the strip and the page, so nothing the layout spaces its children
  * with - the maintenance gate's gap - opens a band between them.
  */
+const AppWorkspace = dynamic(() => import("./app-workspace").then((m) => m.AppWorkspace));
+const AppReview = dynamic(() => import("./app-review").then((m) => m.AppReview));
 const VIEWER = "flex min-h-0 flex-1 flex-col";
 
 interface ArtifactViewerProps {
@@ -81,6 +85,13 @@ export function ArtifactViewer({
   const tc = useTranslations("common");
   const router = useRouter();
   const pathname = usePathname();
+  const viewerOrg = useOrgStore((s) => s.activeOrgId);
+  const viewerSession = useAuthStore((s) => s.sessionGeneration);
+  const [draftLink] = useUrlState("draft");
+  const [editing, setEditing] = useState(draftLink === "1");
+  const [commentLink] = useUrlState("comment");
+  const [review, setReview] = useState(!!commentLink);
+  const [quote, setQuote] = useState("");
   const [theme, setTheme] = useState<ArtifactTheme>("light");
   const [versionId, setVersionId] = useState(initialVersionId);
   const [sharing, setSharing] = useState(false);
@@ -253,6 +264,36 @@ export function ArtifactViewer({
 
   // Nothing of the page is the caller's to open yet: every version reads data its
   // owner has not confirmed sharing, and the caller is only its audience.
+  if (
+    artifact.can_edit &&
+    artifact.discussion === "edit" &&
+    (editing || !artifact.current_version)
+  ) {
+    return (
+      <AppWorkspace
+        key={[viewerOrg, viewerSession, artifact.id].join(":")}
+        app={artifact}
+        showDiscussion={review}
+        onClose={() => {
+          setEditing(false);
+          setReview(false);
+          setVersionId(null);
+          setQuote("");
+        }}
+        onPublished={() => {
+          setEditing(false);
+          setReview(false);
+          setVersionId(null);
+          setQuote("");
+          void refetch();
+        }}
+        initialQuote={quote}
+        draftLink={draftLink === "1"}
+        threadId={commentLink}
+        backHref={backHref ?? ROUTES.ARTIFACTS}
+      />
+    );
+  }
   if (artifact.current_version === null) {
     return (
       <div className={VIEWER}>
@@ -269,6 +310,7 @@ export function ArtifactViewer({
   }
 
   const served = artifact.current_version;
+  const mayDiscuss = !!artifact.discussion && artifact.discussion !== "hidden";
   const reviewVersionId = reviewing?.version_id ?? null;
   // Closing the review puts the frame back where it was, off the audience's version.
   function closeReview() {
@@ -304,7 +346,12 @@ export function ArtifactViewer({
           live ? (bridge === null ? "steady" : (liveHealth(bridge.status) ?? undefined)) : undefined
         }
         actions={bridge?.actions}
-        hasTaskBar={showTaskBar}
+        onEdit={artifact.discussion === "edit" && current ? () => setEditing(true) : undefined}
+        onComments={
+          mayDiscuss && (current || artifact.can_edit)
+            ? () => setReview((open) => !open)
+            : undefined
+        }
         onShare={() => setSharing(true)}
         onArchive={() => setArchiving(true)}
         onDelete={() => setConfirming(true)}
@@ -314,24 +361,28 @@ export function ArtifactViewer({
         onRequests={() => setSharing(true)}
         onRename={(title) => rename.mutateAsync(title)}
       >
-        <ArtifactThemeToggle theme={theme} onChange={setTheme} />
+        <ArtifactThemeToggle showLabel theme={theme} onChange={setTheme} />
         {live && bridge !== null && (
           <LiveRefreshButton key={artifact.id} artifactId={artifact.id} bridge={bridge} />
         )}
         <VersionPicker
           versions={versions}
           value={versionId}
-          onChange={setVersionId}
+          onChange={(v) => {
+            setVersionId(v);
+            setQuote("");
+            setReview(false);
+          }}
           live={artifact.live}
         />
         <IconButton
           aria-label={t(artifact.following ? "unfollow" : "follow")}
-          className="max-sm:size-9"
           aria-pressed={artifact.following}
           disabled={follow.isPending}
           onClick={() => follow.mutate(!artifact.following)}
         >
           {artifact.following ? <BellOff aria-hidden /> : <Bell aria-hidden />}
+          <span className="md:hidden">{t(artifact.following ? "unfollow" : "follow")}</span>
         </IconButton>
         {!artifact.live && restore}
       </ArtifactViewerBar>
@@ -426,20 +477,35 @@ export function ArtifactViewer({
           {restore}
         </ViewerNotice>
       )}
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ArtifactFrame
-          artifactId={artifact.id}
-          theme={theme}
-          versionId={versionId}
-          title={artifact.title}
-          className="min-h-0 rounded-none border-0"
-          onBridge={setBridge}
-          fetchReasons={artifact.can_edit}
-          // Only the current version runs actions, so only it works in a task.
-          task={current ? openTask : null}
-          onTaskRun={refreshTask}
-          onAutomaticTask={current && (!taskId || openTask) ? setTaskId : undefined}
-        />
+      <div className="relative flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <ArtifactFrame
+            onQuote={mayDiscuss ? setQuote : undefined}
+            artifactId={artifact.id}
+            theme={theme}
+            versionId={versionId}
+            title={artifact.title}
+            className="min-h-0 rounded-none border-0"
+            onBridge={setBridge}
+            fetchReasons={artifact.can_edit}
+            // Only the current version runs actions, so only it works in a task.
+            task={current ? openTask : null}
+            onTaskRun={refreshTask}
+            onAutomaticTask={current && (!taskId || openTask) ? setTaskId : undefined}
+          />
+        </div>
+        {review && mayDiscuss && (
+          <AppReview
+            key={versionId ?? served.id}
+            id={artifact.id}
+            version={versionId ?? served.id}
+            quote={quote}
+            clearQuote={() => setQuote("")}
+            close={() => setReview(false)}
+            threadId={commentLink}
+            edit={artifact.can_edit && current ? () => setEditing(true) : undefined}
+          />
+        )}
       </div>
       <ArtifactShareDialog
         artifact={artifact}

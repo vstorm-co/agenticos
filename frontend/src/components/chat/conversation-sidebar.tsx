@@ -1,6 +1,8 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 
 import { ProjectAvatar } from "@/components/projects/project-avatar";
 
@@ -49,6 +51,7 @@ import {
   useAgentSelectionStore,
   useChatBandsStore,
   useChatSidebarStore,
+  useSidebarStore,
   useWorkingStore,
 } from "@/stores";
 import {
@@ -1152,13 +1155,17 @@ function ConversationList({
 }
 
 interface ConversationSidebarProps {
+  /** Outside chat, the drawer owns no URL parameters or active thread. */
+  drawerVisit?: (key: "id" | "with", id: string) => void;
   className?: string;
 }
 
-export function ConversationSidebar({ className }: ConversationSidebarProps) {
+export function ConversationSidebar({ className, drawerVisit }: ConversationSidebarProps) {
+  const phone = usePhoneLayout();
   const ts = useTranslations("chat.sidebar");
   const tc = useTranslations("common");
-  const automatic = useResponsiveChatShell()?.collapseConversations ?? false;
+  const shell = useResponsiveChatShell();
+  const automatic = shell?.collapseConversations ?? false;
   const userId = useAuthStore((state) => state.user?.id);
   const grouped = useChatListPreferencesStore((state) =>
     userId ? (state.groupedByUser[userId] ?? true) : true,
@@ -1186,7 +1193,11 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   // somebody was reading rather than on the default one. Written with
   // `setUrlParam` - a `replaceState`, like `?id=` beside it - because a router
   // navigation per keystroke would re-render the whole chat.
-  const searchParams = useSearchParams();
+  const pageParams = useSearchParams();
+  const searchParams = drawerVisit ? new URLSearchParams() : pageParams;
+  const syncParam = (key: string, value: string | null) => {
+    if (!drawerVisit) setUrlParam(key, value);
+  };
   const [view, setView] = useState<ConversationView>(
     searchParams.get("view") === "archived" ? "archived" : "active",
   );
@@ -1258,10 +1269,12 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   }, [fetchMoreConversations, projectList.fetchMoreConversations, view, grouped]);
 
   useEffect(() => {
+    // The list query runs everywhere. Only chat hydrates a thread from ?id=.
+    if (drawerVisit) return;
     const controller = new AbortController();
     void fetchConversations(controller.signal);
     return () => controller.abort();
-  }, [fetchConversations]);
+  }, [drawerVisit, fetchConversations]);
 
   // Only on the plain active list: an agent or status filter narrows the
   // reader's own threads, and a shared band beside it would ignore that filter.
@@ -1272,7 +1285,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
   const leaveShared = useLeaveSharedConversation();
   const leave = async (id: string) => {
     // A thread left while it is open is one the reader can no longer read.
-    if ((await leaveShared(id)) && id === currentConversationId) startNewChat();
+    if ((await leaveShared(id)) && !drawerVisit && id === currentConversationId) startNewChat();
   };
 
   // A link to another thread followed from this page - the inbox's "answered
@@ -1290,23 +1303,23 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
 
   const changeView = (next: ConversationView) => {
     setView(next);
-    setUrlParam("view", next === "active" ? null : next);
+    syncParam("view", next === "active" ? null : next);
   };
   const changeAgent = (next: string | null) => {
     setAgentId(next);
-    setUrlParam("agent", next);
+    syncParam("agent", next);
   };
   const changeSort = (next: ConversationSort) => {
     setSort(next);
-    setUrlParam("sort", next === DEFAULT_SORT ? null : next);
+    syncParam("sort", next === DEFAULT_SORT ? null : next);
   };
   const changeHideApi = (next: boolean) => {
     setHideApi(next);
-    setUrlParam("api", next ? null : "show");
+    syncParam("api", next ? null : "show");
   };
   const changeWorkStatus = (next: BoardColumn | null) => {
     setWorkStatus(next);
-    setUrlParam("status", next);
+    syncParam("status", next);
   };
   const clearFilters = () => {
     changeAgent(null);
@@ -1379,6 +1392,19 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       </button>
     </p>
   ) : null;
+  if (drawerVisit) {
+    return (
+      <ConversationSheetContext.Provider value={true}>
+        {sharedNotice}
+        <ConversationList
+          {...listProps}
+          currentConversationId={null}
+          onSelect={(id) => drawerVisit("id", id)}
+          onStartWith={(id) => drawerVisit("with", id)}
+        />
+      </ConversationSheetContext.Provider>
+    );
+  }
   // Folded to its rail, the list keeps only a new chat: search and the board
   // are a click away once it is opened, and three icons over the faces crowded them.
   const toolbar = (column = false) => (
@@ -1452,7 +1478,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
 
   return (
     <>
-      {(isCollapsed || automatic) && (
+      {!phone && (isCollapsed || automatic) && (
         <CollapsedSidebar
           {...listProps}
           toolbar={toolbar(true)}
@@ -1460,7 +1486,7 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
           className={cn(moved === "folded" && !automatic && "chat-list-fold", className)}
         />
       )}
-      {!isCollapsed && (
+      {!phone && !isCollapsed && (
         <aside
           hidden={automatic}
           inert={automatic}
@@ -1499,6 +1525,17 @@ export function ConversationSidebar({ className }: ConversationSidebarProps) {
       )}
 
       {searchDialog}
+      {shell?.drawerList &&
+        createPortal(
+          <ConversationSheetContext.Provider value={true}>
+            {sharedNotice}
+            <ConversationList
+              {...listProps}
+              onNavigate={() => useSidebarStore.getState().close()}
+            />
+          </ConversationSheetContext.Provider>,
+          shell.drawerList,
+        )}
 
       <Sheet open={isOpen && !searchOpen} onOpenChange={close}>
         <SheetContent

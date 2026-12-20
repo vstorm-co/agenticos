@@ -24,6 +24,7 @@ or not, is the answer. Nobody is notified of a decision in this piece.
 from collections.abc import Mapping, Sequence
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
@@ -439,34 +440,55 @@ class ArtifactRequestService:
         """Do what an `audience` or `access` request asks, as the approver, each part only
         while it still widens - the owner may have shared more since."""
         sharing = SharingService(self.db)
-        asked = request.requested_subjects or {}
-        people = [
-            (UUID(item["user_id"]), GrantLevel(item["level"])) for item in asked.get("people", [])
-        ]
-        groups = [
-            (UUID(item["group_id"]), GrantLevel(item["level"])) for item in asked.get("groups", [])
-        ]
-        if request.kind == ShareRequestKind.ACCESS.value:
-            people = [(request.requester_user_id, GrantLevel.READ)]
-        if request.requested_visibility is not None:
+        access = request.kind == ShareRequestKind.ACCESS.value
+        if access:
+            subjects = [ShareRequestSubject(user_id=request.requester_user_id, level="read")]
+        else:
+            # Validate the same grants the approver sees before applying any of them.
+            try:
+                subjects = self._subjects(request, {}, {})
+            except ValidationError as exc:
+                raise ConflictError(
+                    message="The requested grants are invalid. Ask for a new share request.",
+                    details={"request_id": request.id},
+                ) from exc
+        if not access and request.requested_visibility is not None:
             visibility = Visibility(request.requested_visibility)
             if await widens(self.db, artifact, ShareChange(visibility=visibility)):
                 moved = await sharing.set_visibility(
                     ctx, artifact, resource_type=ARTIFACT, visibility=visibility
                 )
                 assert not isinstance(moved, Deferred)  # the approver may decide for the owner
-        for user_id, level in people:
-            if await widens(self.db, artifact, ShareChange(subject_user_id=user_id, level=level)):
+        for subject in subjects:
+            level = GrantLevel(subject.level)
+            change = ShareChange(
+                subject_user_id=subject.user_id,
+                subject_group_id=subject.group_id,
+                level=level,
+                discussion=subject.discussion,
+            )
+            if not await widens(self.db, artifact, change):
+                continue
+            if subject.user_id is not None:
                 granted = await sharing.share(
-                    ctx, artifact, resource_type=ARTIFACT, subject_user_id=user_id, level=level
+                    ctx,
+                    artifact,
+                    resource_type=ARTIFACT,
+                    subject_user_id=subject.user_id,
+                    level=level,
+                    discussion=subject.discussion,
                 )
-                assert not isinstance(granted, Deferred)
-        for group_id, level in groups:
-            if await widens(self.db, artifact, ShareChange(subject_group_id=group_id, level=level)):
+            else:
+                assert subject.group_id is not None
                 granted = await sharing.share_with_group(
-                    ctx, artifact, resource_type=ARTIFACT, group_id=group_id, level=level
+                    ctx,
+                    artifact,
+                    resource_type=ARTIFACT,
+                    group_id=subject.group_id,
+                    level=level,
+                    discussion=subject.discussion,
                 )
-                assert not isinstance(granted, Deferred)
+            assert not isinstance(granted, Deferred)
 
     async def _can_edit(self, ctx: AuthContext, artifact: Artifact) -> bool:
         return await resolve_access(
@@ -566,6 +588,7 @@ class ArtifactRequestService:
         people = [
             ShareRequestSubject(
                 level=item["level"],
+                discussion=item.get("discussion"),
                 user_id=UUID(item["user_id"]),
                 email=emails.get(UUID(item["user_id"])),
             )
@@ -574,6 +597,7 @@ class ArtifactRequestService:
         groups = [
             ShareRequestSubject(
                 level=item["level"],
+                discussion=item.get("discussion"),
                 group_id=UUID(item["group_id"]),
                 group_name=group_names.get(UUID(item["group_id"])),
             )

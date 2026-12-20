@@ -133,7 +133,27 @@ beforeEach(() => {
   alerts.props.mockReset();
 });
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
 describe("WorkflowLogs", () => {
+  it("keeps the run link and folds each message independently on phones", async () => {
+    viewport.phone = true;
+    try {
+      logs.entries = [entry(), entry({ id: "e2", message: "Second message" })];
+      logs.total = 2;
+      renderRaw(<WorkflowLogs workflowId="wf" />);
+      expect(screen.getAllByRole("link")[0]).toHaveAttribute("href", "/workflows/wf/runs/r1");
+      await userEvent.click(screen.getByText("Fetched 3 leads", { selector: "summary span" }));
+      expect(
+        screen.getByText("Fetched 3 leads", { selector: "pre" }).closest("details"),
+      ).toHaveAttribute("open");
+      expect(
+        screen.getByText("Second message", { selector: "pre" }).closest("details"),
+      ).not.toHaveAttribute("open");
+    } finally {
+      viewport.phone = false;
+    }
+  });
   it("lists the lines with their step, outcome and message, and opens the run that wrote one", async () => {
     logs.entries = [
       entry(),

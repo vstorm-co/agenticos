@@ -272,3 +272,25 @@ it("clears the folder filter when following a relationship to a note outside it"
   expect(screen.getByRole("button", { name: "Beta" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Alpha" })).toBeVisible();
 });
+it("leaves the graph visible on a phone and closes filters from inside the panel", async () => {
+  const media = window.matchMedia("(max-width: 767px)");
+  const match = vi
+    .spyOn(window, "matchMedia")
+    .mockImplementation((query) => ({ ...media, media: query, matches: query === media.media }));
+  try {
+    mount();
+    await screen.findByText("3 notes · 1 link");
+    const groups = screen.getByRole("button", { name: "Groups" });
+    expect(groups).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(groups);
+    expect(screen.getByRole("button", { name: "Tags" })).toBeVisible();
+    await userEvent.click(
+      within(screen.getByRole("complementary", { name: "Groups" })).getByRole("button", {
+        name: "Close",
+      }),
+    );
+    expect(screen.queryByRole("button", { name: "Tags" })).toBeNull();
+  } finally {
+    match.mockRestore();
+  }
+});

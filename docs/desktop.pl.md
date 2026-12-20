@@ -1,5 +1,5 @@
 ---
-source_sha: "2c72e247f6e2"
+source_sha: "c1f4cccbf614"
 ---
 
 # Aplikacja desktopowa { #the-desktop-app }
@@ -306,7 +306,9 @@ Czat wypełnia obszar treści od samej góry, bez osobnego paska przeciągania i
 marginesu strony. Okno można przeciągać za nagłówek listy czatów; jego przyciski
 pozostają klikalne.
 
-**Wygląd** w menu konta pozwala wybrać tryb jasny/ciemny oraz Standard, Glass,
+W menu konta wybierz **Wygląd → Odcienie**. W trybie jasnym i ciemnym
+domyślne są **Głębokie**. Opcja **Klasyczne** przywraca pierwotne kolory.
+Aplikacja pamięta wybór na tym urządzeniu. Dostępne style to Standard, Glass,
 Graphite, Midnight i Paper z podglądami. Wiersz menu pokazuje aktualny styl. To te
 same ustawienia co **Ustawienia → Profil → Wygląd**; zmiana stylu zachowuje tryb
 kolorów, a wybór pozostaje po ponownym uruchomieniu aplikacji.

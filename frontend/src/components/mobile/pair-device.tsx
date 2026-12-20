@@ -64,7 +64,7 @@ function ConfirmPairing({ code }: { code: string | null }) {
   return (
     <main
       id="main"
-      className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center"
+      className="min-h-app-view flex flex-col items-center justify-center gap-4 p-6 text-center"
     >
       {!code || failed ? (
         <>

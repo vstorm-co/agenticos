@@ -178,6 +178,17 @@ describe("the look", () => {
     vi.restoreAllMocks();
   });
 
+  it("switches the palette independently of the appearance chosen by the account", () => {
+    useThemeStore.setState({ palette: "deep", look: "paper" });
+    render(<ThemeProvider>{null}</ThemeProvider>);
+    expect(root().getAttribute("data-palette")).toBe("deep");
+    act(() => useThemeStore.setState({ look: "glass", theme: "dark" }));
+    expect(root().getAttribute("data-palette")).toBe("deep");
+    act(() => useThemeStore.getState().setPalette("classic"));
+    expect(root().hasAttribute("data-palette")).toBe(false);
+    expect(root().getAttribute("data-look")).toBe("glass");
+  });
+
   it("puts a look on the root, and the standard one as no attribute", () => {
     useThemeStore.setState({ look: "paper" });
     render(<ThemeProvider>{null}</ThemeProvider>);

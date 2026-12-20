@@ -196,7 +196,7 @@ Entering the main chat focuses the composer as soon as it becomes writable, incl
 
 Every explicit **New chat** action focuses the composer again, including starting over from an empty draft; receiving a conversation ID while typing does not request focus.
 
-On phones, rest a finger on a message to react to it or open its actions, and pull it sideways to reply; see [Reactions and message actions](#reactions). A desktop shows the same actions when the pointer rests on a message.
+On a phone, tap **Reply** under the latest answer or hold beside a message to open its actions. See [Reactions and message actions](#reactions). On a desktop, hover over a message to see its actions.
 
 HTML previews load relative image paths from the HTML file’s folder using your existing access. If an image is missing, the rest of the page stays visible.
 
@@ -801,7 +801,7 @@ Revert runs as a durable job in an isolated conversation workspace. Shared-scope
 
 Revert snapshots are limited to 2 MiB per file and 16 MiB across their before/after blobs; larger changes remain viewable without undo. Verification also bounds reads of older snapshots. Admission allows six requests per person and twenty per organization per minute, with a local ceiling during Redis outages. Each organization runs at most one revert job at a time.
 
-Chat uses the same chronological timeline live and from history. Routine tool calls and reasoning stay behind collapsed work controls. Progress messages, answers, question receipts and visual outputs keep their place when a run finishes. Expanding work reveals the individual calls without automatically opening their arguments. Questions and approvals retain their waiting status until resolved.
+Chat groups progress updates with the tools they introduce. While the agent works, the latest update stays visible. Expand the work line to review earlier updates and calls in order. The final answer, questions, approvals and visual results stay visible. A stopped or failed run labels unfinished text separately.
 
 An expanded tool step reads its result: a web or knowledge search shows its sources and passages, and any other tool, an MCP server's included, shows its input and output as fields, tables, links and text, with Markdown drawn. **Show raw** beside the step shows the exact arguments and output. Charts, generated media, produced files and coding change reports appear once in the conversation, outside work details. Previews use the same authenticated or hosted access boundary as the conversation.
 
@@ -999,6 +999,47 @@ An answer is Markdown, and a few kinds of it are drawn rather than printed:
 - **Citations.** Hovering a citation number previews its source; clicking it opens
   **Sources** at that passage. On a phone a tap opens **Sources** directly.
 
+In the main chat, tap a thumbnail to enlarge it. Open **Preview** on a
+closed `html` block for simple text markup such as `<details>` with a
+`<summary>`. Unsupported markup, scripts and styles stay in the code view.
+
+**Intelligent UI.** Describe what you want to decide. For example, ask
+“I have 90 minutes for a walk and lunch. Start with 45 minutes for each.
+Let me try different splits.” The agent can include a slider on its own.
+For three to eight shares, each slider adjusts the others to keep the total
+fixed. Ask for two to six offers to choose one on a card.
+
+Your browser remembers slider values, the selected card, table sorting and
+the **Code** or **Preview** tab for each message on this device. These
+preferences are separate for each account and organization. Clearing site
+data removes them. Tell the agent if it should use your selection. Moving a
+slider or picking a card sends it nothing.
+
+With permission to edit Apps, choose **Save to Apps** to keep an editable,
+private Markdown draft of the current values or selected offer. Choose
+**Open draft** to continue in Apps. Other people see it only if you share it.
+
+Agents in the main text chat get this guidance on each turn, including
+agents you published earlier. They can choose a table for exact values
+or a chart for trends if they have Charts. You can still ask for plain
+text. To request the slider directly, ask for a fenced `ui` block with
+this JSON shape and whole numbers.
+
+```json
+{"type":"allocation","label":"Walk","remainder":"Lunch","value":45,"total":90,"unit":"min"}
+```
+
+For three or more shares, replace `label`, `remainder` and `value` at the
+top level with `title` and `items`. Each item has a distinct `label` and a
+whole `value`. The values must add up to `total`. For cards, use
+`{"type":"offers","title":"Support","options":[{"label":"Basic","price":"€10"},{"label":"Plus","detail":"Phone support"}]}`.
+
+On a phone, scroll up to pause automatic scrolling. Tap the down arrow
+to catch up. To listen, hold an answer and choose **Read aloud** on
+supported devices. The player above the composer uses a local voice.
+For generated speech with source text, the highlighted word is an
+estimate based on clip length.
+
 ### Dictation
 
 The microphone sits beside Send for every agent, and in the `+` menu. It turns
@@ -1183,7 +1224,7 @@ Point at a message to react: the face opens six emoji (**+** offers more). From 
 
 If an answer fails after a handover, **Retry** addresses the agent that failed. It reuses your saved question and its attachments. For a model error (HTTP 404), select an available model before retrying.
 
-A long answer repeats the row at its end, so you need not scroll back up: copy first, then the reactions, **Reply** and **⋯**, with the time and cost beside them. On a phone, rest a finger on a message for the same reactions and actions, and pull it sideways to reply.
+The latest answer on a phone has shortcuts for copying, reacting and replying. Open **⋯** for more actions. On a desktop, long answers repeat the toolbar at the end with the time and cost.
 
 Reactions are social. They sit on the message with the faces of the people who reacted, and anyone who can read the chat can add one. A reaction never counts as a rating. The agent that wrote an answer reads the reactions on it at the start of its next turn, as each emoji, how many people added it and who, set apart as data from the console so a name never reads as the person's own words. Ratings stay where dashboards, evals and datasets read them: the chat asks **Was this helpful?** under the latest answer while the pointer rests on it, and **Rate this answer** in **⋯** asks under any other.
 
@@ -1617,6 +1658,8 @@ The agent builder keeps Test, Open in chat and Publish prominent; Open in chat a
 On desktop, tabs label each destination. On phones, the section menu describes each destination before you open it. Settings sections are framed cards, while destructive actions retain their warning frame. In chat, project context appears above the composer and usage is available inside Chat controls. Page navigation preserves the shared layout without fading its contents.
 
 Sidebar groups expand and collapse smoothly, and so do the chat list's groups and its Agents section. Folding or opening the navigation or the chat list slides it to its new width, and a chat's files, browser or computer panel slides in when it opens. Hidden destinations cannot receive focus, and collapsing the sidebar keeps the current destination visible. Motion follows your Appearance settings; reduced motion keeps these controls static.
+
+In **Settings → Profile → Appearance**, choose **Shades**. **Deep** is the default in light and dark modes. The other options are **Soft**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

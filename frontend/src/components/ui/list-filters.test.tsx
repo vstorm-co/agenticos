@@ -82,7 +82,7 @@ describe("ListFilters", () => {
     expect(screen.getByRole("button", { name: "Filters 3" })).toBeInTheDocument();
   });
 
-  it("collects desktop filters and their count in the phone popover", async () => {
+  it("collects desktop filters and their count in the phone sheet", async () => {
     const matchMedia = window.matchMedia.bind(window);
     vi.stubGlobal("matchMedia", (query: string) => ({
       ...matchMedia(query),
@@ -109,7 +109,7 @@ describe("ListFilters", () => {
       const panel = await screen.findByRole("dialog", { name: "Filters" });
       expect(within(panel).getByRole("button", { name: "Projects" })).toBeVisible();
       expect(within(panel).getByRole("combobox", { name: "Status" })).toBeVisible();
-      await user.keyboard("{Escape}");
+      await user.click(within(panel).getByRole("button", { name: messages.common.done }));
       await waitFor(() => expect(trigger).toHaveFocus());
       expect(panel).not.toBeInTheDocument();
       unmount();

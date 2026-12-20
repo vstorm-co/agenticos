@@ -1,0 +1,167 @@
+"""The visual editor exchanges Markdown with Word and the published page."""
+
+import json
+from io import BytesIO
+from uuid import uuid4
+from zipfile import ZipFile
+
+import pytest
+from docx import Document
+from httpx import AsyncClient
+
+from app.api import deps
+from app.core.config import settings
+from app.core.exceptions import BadRequestError
+from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.artifact import ArtifactMediaType, ArtifactVersion
+from app.main import app
+from app.services import artifact, artifact_documents
+
+_PATH = f"{settings.API_V1_STR}/apps/documents"
+_VISUAL = '~~~agenticos-visual\n{"kind":"html","title":"Calculator","content":"<button>Sum</button>"}\n~~~'
+_REPORT = """# Report
+
+**Bold** and *italic* with `code`\\
+next line
+
+- Item
+
+1. Step
+
+> Quote
+
+| Team | Hours |
+| --- | ---: |
+| A | 30 |
+
+~~~py
+print("ok")
+~~~
+"""
+
+
+def _render(source: str) -> str:
+    version = ArtifactVersion(media_type=ArtifactMediaType.MARKDOWN.value, bindings=[])
+    return artifact.render(
+        version, source.encode(), title="Demo", nonce="test", live=False
+    ).decode()
+
+
+@pytest.mark.security
+def test_the_visual_cannot_escape_into_document_markup() -> None:
+    visual = {
+        "kind": "html",
+        "title": '"><script>bad()</script>',
+        "content": "</iframe><script>alert()</script>",
+    }
+    page = _render(f"~~~agenticos-visual\n{json.dumps(visual)}\n~~~")
+    assert '<iframe sandbox="allow-scripts" referrerpolicy="no-referrer"' in page
+    assert "<script>bad()" not in page
+    assert 'srcdoc="&lt;/iframe&gt;&lt;script&gt;alert()&lt;/script&gt;"' in page
+    assert "<button>Sum</button>" not in _render(_VISUAL)
+    assert 'class="language-agenticos-visual"' in _render("~~~agenticos-visual\n{}\n~~~")
+    assert 'class="language-html"' in _render("~~~html\n<script>bad()</script>\n~~~")
+
+
+def _identity(role: OrgRoleName) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=role)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+
+
+@pytest.mark.anyio
+async def test_word_round_trip_has_editable_runs_and_table_cells(client: AsyncClient) -> None:
+    _identity(OrgRoleName.VIEWER)
+    response = await client.post(f"{_PATH}/export", json={"content": _REPORT + "\n" + _VISUAL})
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, no-store"
+    doc = Document(BytesIO(response.content))
+    assert doc.paragraphs[0].text == "Report"
+    assert doc.paragraphs[1].runs[0].bold
+    assert any(run.italic for run in doc.paragraphs[1].runs)
+    assert doc.tables[0].cell(1, 1).text == "30"
+    assert doc.paragraphs[-1].text == "Calculator"
+    upload = await client.post(f"{_PATH}/import", files={"file": ("sample.docx", response.content)})
+    assert upload.status_code == 200
+    content = upload.json()["content"]
+    assert content.startswith("# Report")
+    assert "**Bold** and *italic*" in content
+    assert "- Item" in content and "1. Step" in content and "> Quote" in content
+    assert "| A | 30 |" in content and "Calculator" in content
+    assert "<button>" not in content
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+async def test_missing_app_access_cannot_use_converters(client: AsyncClient) -> None:
+    app.dependency_overrides[deps.get_auth_context] = lambda: AuthContext.anonymous(uuid4())
+    assert (await client.post(f"{_PATH}/export", json={"content": "A"})).status_code == 403
+    assert (
+        await client.post(f"{_PATH}/import", files={"file": ("x.docx", b"x")})
+    ).status_code == 403
+
+
+def _word(xml: bytes) -> bytes:
+    buf = BytesIO()
+    with ZipFile(buf, "w") as archive:
+        archive.writestr("word/document.xml", xml)
+    return buf.getvalue()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"not a zip",
+        _word(b"<!DOCTYPE doc><doc/>"),
+        _word(b"<doc/>"),
+        _word(
+            f'<document xmlns="{artifact_documents._WORD[1:-1]}"><body><tbl/></body></document>'.encode()
+        ),
+        _word(f'<document xmlns="{artifact_documents._WORD[1:-1]}"><body/></document>'.encode()),
+    ],
+)
+def test_malformed_or_empty_word_files_are_refused(data: bytes) -> None:
+    with pytest.raises(BadRequestError):
+        artifact_documents.import_docx(data)
+
+
+@pytest.mark.security
+def test_upper_bounds_for_upload_body_generated_markdown_and_export(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    word = artifact_documents.export_docx("Data")
+    with monkeypatch.context() as m:
+        m.setattr(artifact_documents, "MAX_UPLOAD", 1)
+        with pytest.raises(BadRequestError):
+            artifact_documents.import_docx(word)
+    with monkeypatch.context() as m:
+        m.setattr(artifact_documents, "_MAX_BODY", 5)
+        with pytest.raises(BadRequestError):
+            artifact_documents.import_docx(word)
+    with monkeypatch.context() as m:
+        m.setattr(settings, "ARTIFACT_MAX_BYTES", 1)
+        with pytest.raises(BadRequestError):
+            artifact_documents.import_docx(word)
+        with pytest.raises(BadRequestError):
+            artifact_documents.export_docx("ż")
+    with monkeypatch.context() as m:
+        m.setattr(artifact_documents, "_MAX_CELLS", 1)
+        with pytest.raises(BadRequestError):
+            artifact_documents.export_docx(_REPORT)
+    monkeypatch.setattr(artifact_documents, "_MAX_TOKENS", 1)
+    with pytest.raises(BadRequestError):
+        artifact_documents.export_docx(_REPORT)
+
+
+@pytest.mark.security
+def test_word_text_is_literal_even_when_it_looks_like_a_visual() -> None:
+    doc = Document()
+    doc.add_heading("Title", level=0)
+    doc.add_paragraph()
+    doc.add_paragraph(" ")
+    doc.add_paragraph(_VISUAL)
+    output = BytesIO()
+    doc.save(output)
+    result = artifact_documents.import_docx(output.getvalue())
+    assert result.content.startswith("# Title")
+    assert "<iframe " not in _render(result.content)

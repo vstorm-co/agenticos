@@ -14,6 +14,16 @@
 
 import { locales } from "./locales";
 
+/** Deep is the starting palette for both new and existing installations. */
+export const DEFAULT_PALETTE = "deep";
+export const PALETTES = [DEFAULT_PALETTE, "soft", "contrast", "classic"] as const;
+export type Palette = (typeof PALETTES)[number];
+export const PALETTE_ATTRIBUTE = "data-palette";
+
+export function isPalette(value: unknown): value is Palette {
+  return PALETTES.some((option) => option === value);
+}
+
 export const LOOKS = ["standard", "glass", "graphite", "midnight", "paper"] as const;
 export type Look = (typeof LOOKS)[number];
 
@@ -63,10 +73,12 @@ export function isDesktopSetupPath(path: string | null): boolean {
  */
 export const APPEARANCE_BOOTSTRAP_SCRIPT =
   "(function(){var d=document.documentElement,h=window.__AGENTICOS_SHELL__;" +
-  `var l=${JSON.stringify(DESKTOP_PLATFORMS)}.indexOf(h&&h.platform)>=0?"glass":"standard";try{` +
+  `var p=${JSON.stringify(DEFAULT_PALETTE)},l=${JSON.stringify(DESKTOP_PLATFORMS)}.indexOf(h&&h.platform)>=0?"glass":"standard";try{` +
   `var s=JSON.parse(localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)})||"{}").state;` +
-  `if(s&&${JSON.stringify(LOOKS)}.indexOf(s.look)>=0)l=s.look` +
-  `}catch(e){}if(l!=="standard")d.setAttribute(${JSON.stringify(LOOK_ATTRIBUTE)},l);` +
+  `if(s&&${JSON.stringify(LOOKS)}.indexOf(s.look)>=0)l=s.look;` +
+  `if(s&&${JSON.stringify(PALETTES)}.indexOf(s.shade)>=0)p=s.shade` +
+  `}catch(e){}if(p!=="classic")d.setAttribute(${JSON.stringify(PALETTE_ATTRIBUTE)},p);` +
+  `if(l!=="standard")d.setAttribute(${JSON.stringify(LOOK_ATTRIBUTE)},l);` +
   'if(h&&typeof h.platform==="string"){' +
   `if(h.window==="main"&&${DESKTOP_SETUP_PATH}.test(window.location.pathname))d.setAttribute(${JSON.stringify(DESKTOP_SETUP_ATTRIBUTE)},"");` +
   `d.setAttribute(${JSON.stringify(SHELL_ATTRIBUTE)},h.platform);` +

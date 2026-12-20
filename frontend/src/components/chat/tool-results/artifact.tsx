@@ -11,6 +11,8 @@ import { useTranslations } from "next-intl";
 import { ArtifactFrame } from "@/components/artifacts/artifact-frame";
 import { AppIcon } from "@/components/icons/product-icons";
 import { useSeen } from "@/components/artifacts/artifact-thumbnail";
+import { useShell } from "@/hooks/use-shell";
+import { isMobileShell } from "@/lib/desktop/shell";
 import { appLinkFromChat } from "@/lib/app-return";
 import { ROUTES } from "@/lib/constants";
 import type { ToolCall } from "@/types";
@@ -95,6 +97,7 @@ export function PublishedArtifactResult({
 }) {
   const t = useTranslations("chat.tools");
   const chat = useTranslations("chat");
+  const phone = isMobileShell(useShell());
   const pathname = usePathname();
   const search = useSearchParams();
   const origin = returnTo ?? `${pathname}?${search.toString()}`;
@@ -110,9 +113,12 @@ export function PublishedArtifactResult({
   return (
     <section
       aria-label={data.title}
-      className="bg-card border-foreground/10 my-1 flex w-full max-w-xl items-stretch overflow-hidden rounded-xl border"
+      className="bg-card border-foreground/10 relative my-1 flex w-full max-w-xl items-stretch overflow-hidden rounded-xl border max-md:rounded-2xl"
     >
-      <div ref={box} className="relative h-28 w-44 shrink-0 overflow-hidden border-r bg-white">
+      <div
+        ref={box}
+        className="relative h-28 w-44 shrink-0 overflow-hidden border-r bg-white max-md:w-1/3"
+      >
         {seen && (
           <div
             aria-hidden
@@ -128,7 +134,7 @@ export function PublishedArtifactResult({
           </div>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 max-md:gap-1 max-md:p-2">
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
             <AppIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -139,12 +145,12 @@ export function PublishedArtifactResult({
         <span>
           <Link
             href={href}
-            target="_blank"
+            target={phone ? undefined : "_blank"}
             rel="noopener noreferrer"
-            className="bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2"
+            className="bg-foreground text-background hover:bg-foreground/90 focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 max-md:min-h-11 max-md:rounded-full max-md:after:absolute max-md:after:inset-0 max-md:after:content-['']"
           >
             {chat("openApp")}
-            <ExternalLink className="size-3.5" aria-hidden />
+            {!phone && <ExternalLink className="size-3.5" aria-hidden />}
           </Link>
         </span>
       </div>

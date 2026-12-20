@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from html import escape
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from markdown_it import MarkdownIt
@@ -175,6 +175,7 @@ from app.services.artifact_consent import (
     shown_state,
     visible_versions,
 )
+from app.services.artifact_documents import DocumentRenderer
 from app.services.artifact_log_bindings import (
     Gone,
     LogRead,
@@ -278,12 +279,13 @@ _EXTENSIONS: dict[ArtifactMediaType, str] = {
     ArtifactMediaType.MARKDOWN: "md",
 }
 
-_MARKDOWN = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+_MARKDOWN = MarkdownIt(
+    "commonmark", {"html": False, "linkify": False}, renderer_cls=DocumentRenderer
+).enable("table")
 """Raw HTML in a Markdown artifact is escaped rather than passed through.
 
-The page is sandboxed either way, so this is not the isolation boundary. It is what
-makes the format honest: an agent that wants script writes an HTML artifact, and a
-Markdown one renders as the document it reads as.
+The only application-specific fence is a Visual snapshot in its own sandboxed frame.
+Its script has no access to the Markdown DOM or to the console.
 """
 
 FOLLOW_UP_MAX_CHARS = 2000
@@ -2436,6 +2438,18 @@ def with_platform_script(document: bytes, script: str) -> bytes:
     return document[:lead] + script.encode("utf-8") + document[lead:]
 
 
+_MEMBER_SELECTION = """<script data-agenticos="selection">(function () {
+  function selectedText() {
+    var selection = window.getSelection();
+    if (selection && !selection.isCollapsed && parent !== window) {
+      parent.postMessage({type: "agenticos:quote", quote: selection.toString().slice(0, 8000)}, "*");
+    }
+  }
+  document.addEventListener("pointerup", selectedText);
+  document.addEventListener("keyup", selectedText);
+})();</script>"""
+
+
 def render(
     version: ArtifactVersion,
     data: bytes,
@@ -2446,6 +2460,7 @@ def render(
     initial: Mapping[str, AnyBindingData] | None = None,
     actions: bool = False,
     form: bool = False,
+    member: bool = False,
 ) -> bytes:
     """The document a frame shows: HTML as written, Markdown rendered into a page.
 
@@ -2459,6 +2474,8 @@ def render(
     script = platform_script(
         nonce=nonce, live=live, names=names, initial=initial, actions=actions, form=form
     )
+    if member:
+        script += _MEMBER_SELECTION
     return with_platform_script(data, script)
 
 
@@ -2826,8 +2843,20 @@ class ArtifactService:
             if artifact.public_version_number is not None
             else None
         )
+        discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
+        if ctx.user_id and not ctx.api_key_id and artifact.archived_at is None:
+            if can_edit:
+                discussion = "edit"
+            elif current:
+                access = await resource_grant_repo.discussion_access(
+                    self.db, ctx.organization_id, ctx.user_id, artifact.id
+                )
+                discussion = (
+                    "comment" if "comment" in access else "view" if "view" in access else "hidden"
+                )
         return ArtifactDetail(
             **self._read(artifact, current, names).model_dump(),
+            discussion=discussion,
             can_edit=can_edit,
             following=ctx.user_id is not None
             and await artifact_repo.is_following(
@@ -3140,6 +3169,54 @@ class ArtifactService:
                 self.db, artifact=artifact, update_data={"title": data.title}
             )
         return await self._detail(ctx, artifact, can_edit=True)
+
+    async def publish_draft(
+        self,
+        ctx: AuthContext,
+        locked: Artifact,
+        latest: ArtifactVersion | None,
+        media_type: ArtifactMediaType,
+        content: str,
+    ) -> ArtifactVersion:
+        """Publish an editor's locked revision using the ordinary consent and retention rules."""
+        data = content.encode()
+        if problem := publish_problem(name=locked.name, media_type=media_type, data=data):
+            raise BadRequestError(message=problem, details={})
+        bindings = await self._reresolved(ctx, locked, _bindings_of(latest))
+        actions = latest.actions if latest else []
+        await self._recheck_actions(
+            ctx, locked, artifact_actions.actions_of(actions), artifact_actions.form_of(actions)
+        )
+        digest = hashlib.sha256(data).hexdigest()
+        path = version_storage_path(locked, digest, media_type)
+        await get_file_storage().save_at(path, data)
+        version = await _append_version(
+            self.db,
+            locked,
+            latest,
+            media_type=media_type.value,
+            size_bytes=len(data),
+            sha256=digest,
+            storage_path=path,
+            run_id=None,
+            bindings=[b.model_dump(mode="json") for b in bindings],
+            actions=actions,
+            consent=await consent_for(
+                self.db, locked, fingerprint=fingerprint(bindings), person=ctx
+            ),
+            actor_user_id=ctx.subject_id,
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="artifact.draft_published",
+            target_type="artifact",
+            target_id=str(locked.id),
+            details={"version": version.number},
+        )
+        await _audit_automatic_consent(self.db, locked, version, actor_user_id=ctx.user_id)
+        return version
 
     async def restore_version(
         self, ctx: AuthContext, artifact_id: UUID, version_id: UUID
@@ -4903,6 +4980,7 @@ class ArtifactService:
                 initial=initial,
                 actions=actions,
                 form=form,
+                member=member,
             ),
             embed_origins=([_content_origin()] if actions and not member else [])
             + (list(artifact.embed_origins or []) if embeddable else []),

@@ -54,6 +54,39 @@ describe("useOnScreenKeyboard", () => {
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
+  it("switches short sheets before the focused field is measured and clears the marker", () => {
+    const { unmount } = renderHook(() => useOnScreenKeyboard());
+    document.body.innerHTML =
+      '<div data-mobile-presentation="sheet" style="overflow-y:auto"><input /></div>';
+    const sheet = document.querySelector("div");
+    const field = document.querySelector("input");
+    if (!sheet || !field) throw new Error("Missing sheet field");
+    Object.defineProperties(sheet, {
+      clientHeight: { value: 300 },
+      scrollHeight: { value: 750 },
+    });
+    vi.spyOn(sheet, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, 60, 320, root.hasAttribute("data-short-viewport") ? 300 : 640),
+    );
+    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(new DOMRect(16, 375, 288, 40));
+    field.focus();
+    expect(sheet.scrollTop).toBe(0);
+    viewport.height = 380;
+    viewport.dispatchEvent(new Event("resize"));
+    vi.advanceTimersByTime(16);
+    expect(root.hasAttribute("data-short-viewport")).toBe(true);
+    expect(sheet.scrollTop).toBe(71);
+    viewport.height = 800;
+    viewport.dispatchEvent(new Event("resize"));
+    vi.advanceTimersByTime(16);
+    expect(root.hasAttribute("data-short-viewport")).toBe(false);
+    viewport.height = 380;
+    viewport.dispatchEvent(new Event("resize"));
+    vi.advanceTimersByTime(16);
+    unmount();
+    expect(root.hasAttribute("data-short-viewport")).toBe(false);
+  });
+
   it("keeps the shell as tall as the window while the page is pinch-zoomed", () => {
     // A trackpad pinch on a Mac shrank the shell to the zoomed-in fragment, and
     // the rest of the window stood empty under it.
@@ -91,16 +124,112 @@ describe("useOnScreenKeyboard", () => {
       viewport.height = 471;
       viewport.dispatchEvent(new Event("resize"));
       vi.advanceTimersByTime(16);
-      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("471px");
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("100dvh");
       viewport.height = 874;
       viewport.offsetTop = 403;
       viewport.dispatchEvent(new Event("resize"));
       vi.advanceTimersByTime(16);
-      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("874px");
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("100dvh");
       expect(root.style.getPropertyValue(APP_TOP)).toBe("0px");
     } finally {
       delete root.dataset.shell;
     }
+  });
+
+  it("keeps iOS chat resizing off the layout measurement path", () => {
+    root.dataset.shell = "ios";
+    try {
+      renderHook(() => useOnScreenKeyboard());
+      document.body.innerHTML = "<div data-chat-composer-region><textarea></textarea></div>";
+      const dock = document.body.firstElementChild!;
+      const measure = vi.spyOn(dock, "scrollHeight", "get");
+      document.querySelector("textarea")!.focus();
+      viewport.dispatchEvent(new Event("resize"));
+      vi.advanceTimersByTime(32);
+      expect(measure).not.toHaveBeenCalled();
+      expect(root.style.getPropertyValue("--keyboard-fade")).toBe("");
+    } finally {
+      delete root.dataset.shell;
+    }
+  });
+
+  it("keeps the iOS greeting at rest until the floating keyboard finishes closing", () => {
+    root.dataset.shell = "ios";
+    try {
+      vi.stubGlobal("innerHeight", 800);
+      renderHook(() => useOnScreenKeyboard());
+      document.body.innerHTML = `
+        <div>
+          <div data-chat-scroller></div>
+          <div data-chat-dock><div data-floating-editor><textarea></textarea></div></div>
+        </div><input>`;
+      const scroller = document.querySelector<HTMLElement>("[data-chat-scroller]")!;
+      const editor = document.querySelector("textarea")!;
+      const measure = vi
+        .spyOn(scroller, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(0, 0, 390, 540));
+      editor.focus();
+      expect(scroller.style.getPropertyValue("--chat-rest-height")).toBe("540px");
+      vi.stubGlobal("innerHeight", 420);
+      editor.blur();
+      vi.advanceTimersByTime(32);
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("420px");
+      vi.stubGlobal("innerHeight", 800);
+      vi.advanceTimersByTime(16);
+      vi.stubGlobal("innerHeight", 660);
+      vi.advanceTimersByTime(16);
+      expect(scroller).toHaveAttribute("data-keyboard-underlay");
+      editor.focus();
+      expect(measure).toHaveBeenCalledTimes(1);
+      editor.blur();
+      vi.stubGlobal("innerHeight", 800);
+      vi.advanceTimersByTime(32);
+      expect(scroller).not.toHaveAttribute("data-keyboard-underlay");
+      expect(root.style.getPropertyValue(APP_HEIGHT)).toBe("100dvh");
+      expect(scroller.style.getPropertyValue("--chat-rest-height")).toBe("");
+      editor.focus();
+      document.querySelector("input")!.focus();
+      expect(scroller).not.toHaveAttribute("data-keyboard-underlay");
+    } finally {
+      delete root.dataset.shell;
+    }
+  });
+
+  it("fades Inbox with keyboard travel in both directions", () => {
+    renderHook(() => useOnScreenKeyboard());
+    const field = focus("<textarea></textarea>");
+    const fade = () => root.style.getPropertyValue("--keyboard-fade");
+    viewport.height = 745;
+    vi.advanceTimersByTime(32);
+    expect(fade()).toBe("0.5");
+    viewport.height = 430;
+    vi.advanceTimersByTime(32);
+    expect(fade()).toBe("1");
+    field.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    viewport.height = 745;
+    vi.advanceTimersByTime(32);
+    expect(fade()).toBe("0.5");
+    viewport.height = 800;
+    vi.advanceTimersByTime(32);
+    expect(fade()).toBe("");
+  });
+
+  it("retains the resting height across a keyboard handoff and resets it after dismissal", () => {
+    renderHook(() => useOnScreenKeyboard());
+    const rest = () => root.style.getPropertyValue("--keyboard-rest-height");
+    const first = focus("<textarea></textarea>");
+    viewport.height = 420;
+    first.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    const second = focus("<input>");
+    vi.advanceTimersByTime(1100);
+    expect(rest()).toBe("800px");
+    second.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    expect(rest()).toBe("800px");
+    expect(root.hasAttribute("data-keyboard-returning")).toBe(true);
+    viewport.height = 800;
+    vi.advanceTimersByTime(16);
+    expect(root.hasAttribute("data-keyboard-returning")).toBe(false);
+    expect(rest()).toBe("");
   });
 
   it("uses offsetTop independently of document scrolling", () => {

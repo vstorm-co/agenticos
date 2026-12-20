@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Shield, Search } from "lucide-react";
 
@@ -230,11 +231,40 @@ export default function AdminUsersPage() {
         title={t("usersCard")}
         counted={isLoading && users.length === 0 ? null : t("totalCount", { count: total })}
         controls={
-          <SearchInput value={search} onChange={setSearch} placeholder={t("searchByEmailName")} />
+          <SearchInput
+            phoneDock
+            value={search}
+            onChange={setSearch}
+            placeholder={t("searchByEmailName")}
+          />
         }
         contentClassName="p-0"
       >
         <DataTable<AdminUser>
+          phoneRow={(u) => (
+            <PhoneResourceRow
+              name={u.full_name || u.email}
+              label={t("inspect", { name: u.full_name || u.email })}
+              subtitle={[
+                u.full_name && u.email,
+                !u.is_active && t("suspended"),
+                u.email_verified_at === null && ta("unconfirmed"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              avatar={
+                <EntityAvatar
+                  seed={u.id}
+                  name={u.full_name || u.email}
+                  imageSrc={`/api/users/avatar/${u.id}`}
+                  ariaHidden
+                  className="size-10"
+                />
+              }
+              access={u.is_app_admin ? { icon: Shield, label: t("app") } : undefined}
+              onOpen={() => handleOpenUser(u)}
+            />
+          )}
           fillHeight
           columns={columns}
           rows={users}
