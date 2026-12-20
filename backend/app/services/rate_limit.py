@@ -626,6 +626,31 @@ async def workflow_webhook_ip_allowed(connection: HTTPConnection) -> Decision:
     )
 
 
+_office_lock = Lock()
+_exporting: set[UUID] = set()
+
+
+@contextmanager
+def office_export_slot(organization_id: UUID) -> Generator[None]:
+    """Reserve capacity for one full export request before reading its body.
+
+    DOCX and PPTX share at most half the file pool (two slots at most) and
+    a single organization cannot take both. Reject surplus work without waiting.
+    """
+    maximum = max(1, min(2, settings.FILE_IO_MAX_WORKERS // 2))
+    with _office_lock:
+        if organization_id in _exporting or len(_exporting) >= maximum:
+            raise RateLimitError(
+                message="Too many active Office exports", details={"retry_after_seconds": 1}
+            )
+        _exporting.add(organization_id)
+    try:
+        yield
+    finally:
+        with _office_lock:
+            _exporting.remove(organization_id)
+
+
 ARTIFACT_CONTENT_LOADS_PER_MINUTE = 10
 """How often one signed artifact address may be loaded in a minute.
 

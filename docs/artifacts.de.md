@@ -1,5 +1,5 @@
 ---
-source_sha: "cd572ea784d0"
+source_sha: "f274ddb02a76"
 ---
 
 # Apps { #artifacts }
@@ -104,7 +104,14 @@ externe Anfragen. Testen Sie Interaktionen mit einer privat veröffentlichten Ve
 Für DOCX und PPTX ist `artifacts:view` erforderlich.
 
 Für DOCX und PPTX gelten zusammen 6 Importversuche pro Mitglied und 30 pro
-Organisation in einer Minute. Apps lehnt Archive mit mehr als 1.024 Teilen,
+Organisation in einer Minute. Für Exporte gelten dieselben Grenzen mit
+getrennter Zählung. Jeder API-Prozess bearbeitet höchstens einen Export
+pro Organisation und insgesamt höchstens zwei gleichzeitig. Warten Sie bei
+einer Antwort mit Status 429 die im Header `Retry-After` angegebene Zeit ab.
+Übertragen Sie die JSON-Daten innerhalb von 30 Sekunden. Die Grenze liegt
+beim doppelten Größenlimit der App plus 1 KiB, höchstens 10 MiB plus 1 KiB.
+
+Apps lehnt Archive mit mehr als 1.024 Teilen,
 über 24 MiB entpacktem Inhalt oder zu hoher Komprimierung ab. Die Installation
 kann niedrigere Grenzen vorgeben.
 

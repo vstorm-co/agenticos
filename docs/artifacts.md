@@ -81,8 +81,14 @@ own components and layout. Use **Source** for nested markup, stylesheets or scri
 The draft preview blocks App scripts and remote requests. Test interactions on a
 private published version. DOCX and PPTX conversion requires `artifacts:view`.
 
-DOCX and PPTX share a limit of 6 import attempts per member and 30 per
-organization each minute. Apps reject archives with more than 1,024 parts,
+DOCX and PPTX share a limit of 6 imports per member and 30 per organization
+each minute. Exports have separate limits with the same counts. Each API worker
+accepts one active export per organization and at most two across organizations.
+If an export is busy, wait for the time in the 429 response's `Retry-After` header.
+Send the JSON body within 30 seconds. Its limit is twice the App size limit
+plus 1 KiB for JSON, up to 10 MiB plus 1 KiB.
+
+Apps reject archives with more than 1,024 parts,
 over 24 MiB of expanded content or excessive compression. Deployment limits
 can be lower.
 

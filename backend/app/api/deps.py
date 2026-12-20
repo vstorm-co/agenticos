@@ -13,6 +13,7 @@ is why every write in this API used to be acknowledged before it was durable
 """
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
+import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import AsyncExitStack
 from datetime import UTC, datetime
@@ -23,7 +24,7 @@ from fastapi import Header
 from fastapi import Query
 from fastapi import WebSocket, Cookie, WebSocketException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, OAuth2PasswordBearer
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError as ModelValidationError
 
 from app.core.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -583,6 +584,7 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
     RateLimitError,
+    ValidationError,
 )
 from app.services import rate_limit
 from app.services.office_archive import check_app_import
@@ -2004,16 +2006,64 @@ async def limit_app_upload(ctx: Auth) -> None:
         _refuse_if_over(decision, "Too many App uploads. Wait and try again.")
 
 
-async def limit_office_import(ctx: Auth) -> None:
-    """Share one file-worker budget across document and slide imports."""
+async def _limit_office(ctx: AuthContext, *, surface: str, message: str) -> None:
     for caller, attempts in (
         (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 6),
         (f"org:{ctx.organization_id}", 30),
     ):
         decision = await rate_limit.consume_with_local_floor(
-            surface="app_office_import", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+            surface=surface, caller=caller, limit=rate_limit.Limit(attempts=attempts)
         )
-        _refuse_if_over(decision, "Too many Office imports. Wait and try again.")
+        _refuse_if_over(decision, message)
+
+
+async def limit_office_import(ctx: Auth) -> None:
+    """Share one file-worker budget across document and slide imports."""
+    await _limit_office(
+        ctx, surface="app_office_import", message="Too many Office imports. Wait and try again."
+    )
+
+
+async def limit_office_export(ctx: Auth) -> AsyncGenerator[None]:
+    """Check both export rates before admitting any body to the file worker."""
+    await _limit_office(
+        ctx, surface="app_office_export", message="Too many Office exports. Wait and try again."
+    )
+    with rate_limit.office_export_slot(ctx.organization_id):
+        yield
+
+
+_OFFICE_BODY_TIMEOUT = 30
+
+
+async def read_office_export[T: BaseModel](request: Request, model: type[T]) -> T:
+    """Bound even chunked JSON before decoding. A body parameter would bypass admission."""
+    media = (
+        request.headers.get("content-type", "application/json").partition(";")[0].strip().lower()
+    )
+    if media != "application/json" and not (
+        media.startswith("application/") and media.endswith("+json")
+    ):
+        raise ValidationError(message="Expected a JSON Office export", details={})
+    # Reserve room for JSON escaping and the content envelope, without scaling
+    # the process memory budget up if a deployment raises its App size setting.
+    maximum = 2 * min(settings.ARTIFACT_MAX_BYTES, 5 * 1024 * 1024) + 1024
+    body = bytearray()
+    try:
+        # A stalled upload must not keep an organization's only slot indefinitely.
+        async with asyncio.timeout(_OFFICE_BODY_TIMEOUT):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > maximum:
+                    raise BadRequestError(
+                        message="Office export body is too large", details={"max_bytes": maximum}
+                    )
+                body.extend(chunk)
+    except TimeoutError as exc:
+        raise BadRequestError(message="Office export upload timed out", details={}) from exc
+    try:
+        return model.model_validate_json(body)
+    except ModelValidationError as exc:
+        raise ValidationError(message="Invalid Office export content", details={}) from exc
 
 
 async def read_office_import(file: UploadFile, maximum: int) -> bytes:

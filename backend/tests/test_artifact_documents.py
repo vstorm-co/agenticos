@@ -1,7 +1,10 @@
 """The visual editor exchanges Markdown with Word and the published page."""
 
+import asyncio
 import json
+from collections.abc import AsyncIterator
 from io import BytesIO
+from threading import Event
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -11,8 +14,9 @@ from docx import Document
 from httpx import AsyncClient
 
 from app.api import deps
+from app.core.blocking import run_blocking_settled
 from app.core.config import settings
-from app.core.exceptions import BadRequestError
+from app.core.exceptions import BadRequestError, RateLimitError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.artifact import ArtifactMediaType, ArtifactVersion
 from app.main import app
@@ -257,3 +261,126 @@ async def test_oversized_and_overcompressed_office_files_never_enter_worker(
         response = await client.post(f"{_PATH}/import", files={"file": ("file.docx", b"xx")})
         assert response.status_code == 400
     convert.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("kind", ["documents", "slides"])
+@pytest.mark.parametrize("denied", ["member", "organization"])
+async def test_office_export_rate_refusal_precedes_reading_json(
+    client: AsyncClient, kind: str, denied: str
+) -> None:
+    _identity(OrgRoleName.VIEWER)
+    path = f"{settings.API_V1_STR}/apps/{kind}/export"
+    decisions = [rate_limit.Decision(False, 37)]
+    if denied == "organization":
+        decisions.insert(0, rate_limit.Decision(True, 0))
+
+    async def unread() -> AsyncIterator[bytes]:
+        pytest.fail("A refused export must not buffer the request")
+        yield b""
+
+    with (
+        patch.object(
+            rate_limit, "consume_with_local_floor", new=AsyncMock(side_effect=decisions)
+        ) as meter,
+        patch(
+            f"app.api.routes.v1.artifact_{kind}.run_blocking_settled", new=AsyncMock()
+        ) as convert,
+    ):
+        response = await client.post(
+            path, content=unread(), headers={"content-type": "application/json"}
+        )
+    assert response.status_code == 429
+    assert response.headers["retry-after"] == "37"
+    calls = meter.await_args_list
+    assert len(calls) == len(decisions)
+    assert all(c.kwargs["surface"] == "app_office_export" for c in calls)
+    assert ":user:" in calls[0].kwargs["caller"]
+    assert calls[0].kwargs["limit"].attempts == 6
+    if denied == "organization":
+        assert calls[0].kwargs["caller"].startswith(calls[1].kwargs["caller"] + ":user:")
+        assert calls[1].kwargs["limit"].attempts == 30
+    convert.assert_not_awaited()
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("kind", "model"), [("documents", "DocumentMarkdown"), ("slides", "SlideDeck")]
+)
+async def test_export_slots_bound_chunked_bodies_before_conversion_and_recover_after_errors(
+    client: AsyncClient, kind: str, model: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = AuthContext(user_id=uuid4(), organization_id=uuid4(), role=OrgRoleName.VIEWER)
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    path = f"{settings.API_V1_STR}/apps/{kind}/export"
+    spec = app.openapi()
+    content = spec["paths"][path]["post"]["requestBody"]["content"]
+    assert content["application/json"]["schema"]["$ref"] == f"#/components/schemas/{model}"
+    assert model in spec["components"]["schemas"]
+    monkeypatch.setattr(settings, "FILE_IO_MAX_WORKERS", 8)
+    monkeypatch.setattr(settings, "ARTIFACT_MAX_BYTES", 10)
+    headers = {"content-type": "application/json"}
+
+    async def stalled() -> AsyncIterator[bytes]:
+        await asyncio.sleep(0.1)
+        yield b"{}"
+
+    async def oversized() -> AsyncIterator[bytes]:
+        yield b" " * 1024
+        yield b" " * 21
+        pytest.fail("Stop reading at the export limit")
+
+    with patch(
+        f"app.api.routes.v1.artifact_{kind}.run_blocking_settled", new=AsyncMock()
+    ) as convert:
+        with rate_limit.office_export_slot(ctx.organization_id):
+            busy = await client.post(path, content=b"invalid", headers=headers)
+            assert busy.status_code == 429 and busy.headers["retry-after"] == "1"
+        with rate_limit.office_export_slot(uuid4()), rate_limit.office_export_slot(uuid4()):
+            assert (await client.post(path, json={})).status_code == 429
+        assert (await client.post(path, content=oversized(), headers=headers)).status_code == 400
+        with monkeypatch.context() as limits:
+            limits.setattr(deps, "_OFFICE_BODY_TIMEOUT", 0)
+            assert (await client.post(path, content=stalled(), headers=headers)).status_code == 400
+        assert (await client.post(path, content=b"invalid", headers=headers)).status_code == 422
+        assert (
+            await client.post(path, content=b"{}", headers={"content-type": "text/plain"})
+        ).status_code == 422
+        convert.assert_not_awaited()
+    with rate_limit.office_export_slot(ctx.organization_id):
+        pass
+
+
+@pytest.mark.anyio
+async def test_office_export_cancellation_holds_capacity_until_the_thread_exits() -> None:
+    started = asyncio.Event()
+    release = Event()
+    loop = asyncio.get_running_loop()
+    org = uuid4()
+
+    def convert() -> bytes:
+        loop.call_soon_threadsafe(started.set)
+        assert release.wait(10)
+        return b"document"
+
+    async def export() -> bytes:
+        with rate_limit.office_export_slot(org):
+            return await run_blocking_settled(convert)
+
+    pending = asyncio.create_task(export())
+    try:
+        await asyncio.wait_for(started.wait(), 5)
+        for _ in range(2):
+            pending.cancel()
+            await asyncio.sleep(0)
+            assert not pending.done()
+            with pytest.raises(RateLimitError), rate_limit.office_export_slot(org):
+                pytest.fail("The conversion is still running")
+    finally:
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+    with rate_limit.office_export_slot(org):
+        pass

@@ -1,5 +1,5 @@
 ---
-source_sha: "cd572ea784d0"
+source_sha: "f274ddb02a76"
 ---
 
 # Aplikacje { #artifacts }
@@ -97,8 +97,14 @@ komponenty i układ strony. Zagnieżdżone znaczniki, style i skrypty zmienisz w
 sprawdź w prywatnej opublikowanej wersji. Konwersja DOCX i PPTX wymaga
 `artifacts:view`.
 
-Łączny limit importu DOCX i PPTX na minutę wynosi 6 prób na osobę i 30 na
-organizację. Apps odrzuca zbyt mocno skompresowane archiwa oraz pliki z ponad
+Pliki DOCX i PPTX mają wspólny limit importu wynoszący 6 prób na osobę i 30 na
+organizację w ciągu minuty. Eksport ma osobny limit z takimi samymi wartościami.
+Każdy proces API obsługuje jednocześnie jeden eksport na organizację i najwyżej
+dwa łącznie. Po odpowiedzi 429 odczekaj czas podany w nagłówku `Retry-After`.
+Na przesłanie danych JSON masz 30 sekund. Limit to dwukrotność limitu rozmiaru
+aplikacji plus 1 KiB, maksymalnie 10 MiB plus 1 KiB.
+
+Apps odrzuca zbyt mocno skompresowane archiwa oraz pliki z ponad
 1024 częściami lub o rozmiarze powyżej 24 MiB po rozpakowaniu. W danej instalacji
 mogą obowiązywać niższe limity.
 

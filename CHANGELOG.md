@@ -98,6 +98,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Limit DOCX and PPTX exports to six per member and thirty per organization
+  each minute. Reject excess requests before reading the document or slides.
 - Give members and public links separate attachment download limits of
   512 MiB per organization per minute. A stopped download releases the
   unused part of its reservation.
