@@ -4630,8 +4630,10 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                 )
             )
             db.flush()
-            db.add(
-                EventSource(
+            # At 0389 the table predates stopped_at. The mapped instance would
+            # include that nullable column even when it has no value.
+            db.execute(
+                insert(EventSource).values(
                     id=source,
                     organization_id=organization,
                     owner_user_id=actor,
@@ -4641,7 +4643,6 @@ def test_event_delivery_history_index_round_trip_preserves_receipts_and_matches_
                     secret_id=secret,
                 )
             )
-            db.flush()
             db.add(
                 EventDelivery(
                     id=receipt,
