@@ -1,5 +1,5 @@
 ---
-source_sha: "7c591173e606"
+source_sha: "66957d502e2c"
 ---
 
 # La sandbox { #the-sandbox }
@@ -121,9 +121,14 @@ El actualizador del host lleva la nueva versión fijada junto con su release.
 Rechaza una imagen distinta de la del lock de la release, una release que cambia
 los volúmenes, los puertos o el usuario del servicio, y un exportador de archivos
 de proyecto en vivo que se queda en otra versión
-([guía del operador](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)). El estado conservado se queda en el host: pasar entre
+([guía del operador](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+El estado conservado se queda en el host: pasar entre
 0.3.0 y 0.4.0 con contenedores conservados mantuvo los archivos de un workspace
-con nombre y un perfil de Browser conservado en ambas direcciones.
+con nombre, su directorio personal persistente y un perfil de Browser conservado
+en ambas direcciones. Los tokens de sesión emitidos antes de recrear el servicio
+se rechazan después; la plataforma solo guarda identificadores de sesión y se
+vuelve a conectar con el token propio de la conexión.
 
 Una etiqueta móvil ya lo rompió una vez (#2484). Un `sandboxd:0.2` en caché
 servía una API más antigua que la que hablaba el cliente, y cada comando fallaba

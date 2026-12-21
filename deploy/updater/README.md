@@ -162,10 +162,20 @@ The helper never installs an older release. To go back after a release that move
 Retained sandbox state stays on the host: the helper's backups leave out
 `SANDBOX_WORKSPACE_ROOT`, and neither direction changes it. Moving between
 `sandboxd` 0.3.0 and 0.4.0 with retained containers was checked in both
-directions. A named workspace reattached, files written under either version
-stayed readable, and a retained Browser profile came back with the cookies set
-under either version. Other version pairs were not checked; check yours on a
-disposable host first.
+directions:
+
+- A named workspace reattached by its session id, and files written under
+  either version stayed readable.
+- A persistent home (the mount `SANDBOXD_PERSIST_DESKTOP_HOME` gives a desktop)
+  kept what was written to it under either version. The check used a light
+  runtime with the same home mount, not the full desktop image.
+- A retained Browser profile came back with the cookies set under either version.
+- A session or Browser token issued before the service was recreated is refused
+  (401) afterwards. AgenticOS keeps only session ids and the connection's own
+  token, so its sessions reattach; another client reattaches with the service
+  token to get a new one.
+
+Other version pairs were not checked; check yours on a disposable host first.
 
 ## Backups and recovery
 

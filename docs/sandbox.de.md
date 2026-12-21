@@ -1,5 +1,5 @@
 ---
-source_sha: "7c591173e606"
+source_sha: "66957d502e2c"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -122,10 +122,15 @@ Der Host-Updater übernimmt eine neue Pinning-Version mit ihrem Release. Er
 verweigert ein Image, das vom Lock des Releases abweicht, ein Release, das
 Volumes, Ports oder Benutzer des Dienstes ändert, und einen Exporter für live
 eingebundene Projektdateien, der auf einer anderen Version bleibt
-([Betriebsanleitung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)). Aufbewahrter Zustand bleibt auf dem Host: Der
+([Betriebsanleitung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Aufbewahrter Zustand bleibt auf dem Host: Der
 Wechsel zwischen 0.3.0 und 0.4.0 mit aufbewahrten Containern behielt die Dateien
-eines benannten Workspaces und ein aufbewahrtes Browser-Profil in beiden
-Richtungen.
+eines benannten Workspaces, sein persistentes Home-Verzeichnis und ein
+aufbewahrtes Browser-Profil in beiden Richtungen. Session-Tokens, die vor dem
+Neuerstellen des Dienstes ausgegeben wurden, werden danach abgelehnt; die
+Plattform speichert nur Session-IDs und verbindet sich mit dem eigenen Token der
+Verbindung erneut.
 
 Ein beweglicher Tag hat das schon einmal kaputt gemacht (#2484). Ein
 zwischengespeichertes `sandboxd:0.2` bediente eine ältere API, als der Client
