@@ -1,0 +1,92 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import { ChevronDown } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { AppIcon } from "@/components/icons/product-icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useAppPreview } from "./chat-app-preview";
+import { latestApps, type ChatApp } from "./chat-apps";
+import { useRequiredChatWorkspace } from "./chat-workspace-context";
+
+/** Leave the header mounted so the menu can restore focus after a switch. */
+export function ChatAppSwitcher({ app, label }: { app: ChatApp; label: string }) {
+  const t = useTranslations("chat.workspace");
+  const { apps, showApp } = useRequiredChatWorkspace();
+  const choices = useMemo(() => latestApps(apps), [apps]);
+  const trigger = useRef<HTMLButtonElement>(null);
+  if (choices.length < 2) {
+    return (
+      <h2 className="truncate text-sm font-semibold" title={label}>
+        {label}
+      </h2>
+    );
+  }
+  return (
+    <DropdownMenu>
+      <h2 className="text-sm font-semibold">
+        <DropdownMenuTrigger
+          ref={trigger}
+          aria-label={`${label} · ${t("switchApp")}`}
+          title={label}
+          data-press-feedback="quiet"
+          className="group hover:after:bg-foreground/5 focus-visible:after:ring-ring data-[state=open]:after:bg-foreground/5 flex max-w-full items-center gap-1 text-start outline-none select-none after:absolute after:-inset-1 after:rounded-lg focus-visible:after:ring-2"
+        >
+          <span className="truncate">{label}</span>
+          <ChevronDown
+            aria-hidden
+            className="text-muted-foreground size-4 shrink-0 group-data-[state=open]:rotate-180"
+          />
+        </DropdownMenuTrigger>
+      </h2>
+      <DropdownMenuContent align="start" sideOffset={24} className="w-72" data-phone-actions>
+        <DropdownMenuLabel>
+          {t("apps")} · {choices.length}
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={app.id}
+          onValueChange={(id) => showApp(id, trigger.current ?? undefined)}
+        >
+          {choices.map((choice) => (
+            <AppOption
+              key={choice.id}
+              app={
+                choice.published && choice.published.artifactId === app.published?.artifactId
+                  ? app
+                  : choice
+              }
+            />
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function AppOption({ app }: { app: ChatApp }) {
+  const t = useTranslations("chat");
+  const { title } = useAppPreview(app);
+  const label = title || t("workspace.livePreview");
+  return (
+    <DropdownMenuRadioItem value={app.id} indicator="check" textValue={label} className="gap-3">
+      <AppIcon aria-hidden className="text-muted-foreground" />
+      <span className="min-w-0">
+        <span className="line-clamp-2 font-medium wrap-anywhere" title={label}>
+          {label}
+        </span>
+        <span className="text-muted-foreground block text-xs">
+          {app.published
+            ? t("tools.artifactVersion", { version: app.published.version })
+            : t(app.call.status === "pending" ? "workspace.writing" : "workspace.publishing")}
+        </span>
+      </span>
+    </DropdownMenuRadioItem>
+  );
+}

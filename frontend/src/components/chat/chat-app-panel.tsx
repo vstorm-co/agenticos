@@ -13,6 +13,7 @@ import { ChatAppPreview, useAppPreview } from "./chat-app-preview";
 import { appLinkFromChat } from "@/lib/app-return";
 import { ROUTES } from "@/lib/constants";
 import type { ChatApp } from "./chat-apps";
+import { ChatAppSwitcher } from "./chat-app-switcher";
 import { useRequiredChatWorkspace } from "./chat-workspace-context";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
 
@@ -40,7 +41,7 @@ export function ChatAppPanel({
   if (activePanel !== "apps" || !selectedApp) return null;
   return (
     <ChatWorkspaceFrame panel="apps" contained={contained}>
-      <AppView key={selectedApp.id} app={selectedApp} agents={agents} />
+      <AppView app={selectedApp} agents={agents} />
     </ChatWorkspaceFrame>
   );
 }
@@ -70,10 +71,8 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
             />
           )}
         </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold" title={label}>
-            {label}
-          </h2>
+        <div className="relative min-w-0 flex-1">
+          <ChatAppSwitcher app={app} label={label} />
           <div role="status" className="text-muted-foreground truncate text-xs">
             {published ? (
               t("tools.artifactVersion", { version: published.version })
@@ -88,6 +87,7 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
         {published && <AppActions app={published} origin={path + "?" + params.toString()} />}
       </div>
       <ChatAppPreview
+        key={app.id}
         published={published}
         content={content}
         format={format}

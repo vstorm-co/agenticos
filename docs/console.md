@@ -49,6 +49,11 @@ the panel. The card appears when the agent starts writing and keeps the
 version from that reply. The panel has shortcuts to edit the current draft,
 read comments and share the App, depending on your access.
 
+When a chat has several Apps, select the title above the preview to switch
+between them. A check mark identifies the open App. The list includes Apps
+the agent is still writing and shows each App once. To read a version from
+an earlier reply, select the card in that reply.
+
 **Files** lists Apps from the conversation separately. Select one to preview
 the version the agent shared. The size in the header counts the listed files
 only. When there are several file locations, use the location name under the

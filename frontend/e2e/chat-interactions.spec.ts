@@ -737,3 +737,54 @@ test("a live App follows the text without reloading or moving a reader", async (
     expect(removed.ok()).toBe(true);
   }
 });
+
+test("switches between live Apps in the same workspace on desktop and phone", async ({ page }) => {
+  await page.goto("/chat?answerer=agenticos");
+  await expect(seededChatAgent(page)).toBeVisible();
+  const created = await page.request.post("/api/conversations", {
+    data: { title: "Switching Apps" },
+  });
+  expect(created.ok()).toBe(true);
+  const conversationId = idFrom(await created.json());
+  try {
+    const { send } = await openQuestionConversation(page, conversationId);
+    await expect(page.getByText(/^History fixture 6\./)).toBeVisible();
+    send("model_request_start", {});
+    const start = (index: number, title: string, text: string) =>
+      send("part_start", {
+        index,
+        part_type: "ToolCallPart",
+        tool_call_id: `switch-${index}`,
+        tool_name: "publish_artifact",
+        tool_id: "publish_artifact",
+        presentation_kind: "platform",
+        args_delta: JSON.stringify({ title, format: "html", content: `<h1>${text}</h1>` }).slice(
+          0,
+          -2,
+        ),
+      });
+    const panel = page.locator("[data-workspace-panel=apps]:visible");
+    const preview = panel.frameLocator("iframe");
+    const switcher = panel.getByRole("button", { name: /Switch app/ });
+    start(0, "Revenue report", "Revenue by month");
+    await expect(preview.getByText("Revenue by month")).toBeVisible();
+    await expect(switcher).toHaveCount(0);
+    start(1, "Sprint plan", "Next sprint");
+    await expect(preview.getByText("Next sprint")).toBeVisible();
+    await switcher.click();
+    await expect(page.getByRole("menuitemradio", { name: /Sprint plan/ })).toBeChecked();
+    await page.getByRole("menuitemradio", { name: /Revenue report/ }).click();
+    await expect(preview.getByText("Revenue by month")).toBeVisible();
+    await expect(switcher).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await switcher.click();
+    await expect(page.getByRole("menuitemradio", { name: /Revenue report/ })).toBeChecked();
+    await page.getByRole("menuitemradio", { name: /Sprint plan/ }).click();
+    await expect(preview.getByText("Next sprint")).toBeVisible();
+    await expect(panel.locator("iframe")).toHaveCount(1);
+    await expect(page).toHaveURL(new RegExp(conversationId));
+  } finally {
+    const removed = await page.request.delete(`/api/conversations/${conversationId}`);
+    expect(removed.ok()).toBe(true);
+  }
+});

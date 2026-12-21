@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, ToolCall } from "@/types";
@@ -47,17 +48,17 @@ function message(toolCalls: ToolCall[], fields: Partial<ChatMessage> = {}): Chat
     ...fields,
   };
 }
-function done(version: number): ToolCall {
+function done(version: number, artifactId = "page", title = "History"): ToolCall {
   return {
     ...call,
-    id: "done-" + version,
+    id: artifactId + "-" + version,
     status: "completed",
     result: JSON.stringify({
       kind: "artifact",
-      artifact_id: "page",
+      artifact_id: artifactId,
       version_id: "v" + version,
       version,
-      title: "History",
+      title,
     }),
   };
 }
@@ -74,6 +75,7 @@ function view(messages: ChatMessage[], autoOpen = true, id = "conversation") {
   );
 }
 afterEach(() => {
+  vi.unstubAllGlobals();
   useVisualStreamStore.setState({ args: {} });
 });
 beforeEach(() => {
@@ -335,7 +337,7 @@ it("mounts the card with the sidebar, toggles it while writing and retains the c
 
 it("switches between pinned cards and only offers editing and sharing on the current version", () => {
   const history = [message([done(1)]), message([done(2)], { id: "next" })];
-  expect(latestApps(conversationApps(history)).map((x) => x.id)).toEqual(["done-2"]);
+  expect(latestApps(conversationApps(history)).map((x) => x.id)).toEqual(["page-2"]);
   details.mockReturnValue({
     data: { current_version: { id: "v2" }, archived_at: null, can_edit: true, discussion: "edit" },
   });
@@ -344,6 +346,7 @@ it("switches between pinned cards and only offers editing and sharing on the cur
   const second = screen.getByRole("button", { name: /Preview · History · Version 2/ });
   fireEvent.click(first);
   expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v1");
+  expect(screen.queryByRole("button", { name: /Switch app/ })).toBeNull();
   expect(screen.queryByRole("link", { name: "Edit draft" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Share" })).toBeNull();
   fireEvent.click(second);
@@ -359,6 +362,83 @@ it("switches between pinned cards and only offers editing and sharing on the cur
     expect(link.getAttribute("href")).toContain(target + "&returnTo=%2Fchat");
   }
   fireEvent.click(second);
+  expect(screen.queryByRole("tabpanel")).toBeNull();
+});
+
+it("switches Apps in place, keeping the pinned version checked and each other App listed once", async () => {
+  const user = userEvent.setup();
+  render(
+    transcript([
+      message([done(1)]),
+      message([done(2), done(3, "plan", "Sprint plan")], { id: "next" }),
+    ]),
+  );
+  const first = screen.getByRole("button", { name: /Preview · History · Version 1/ });
+  const plan = screen.getByRole("button", { name: /Preview · Sprint plan/ });
+  await user.click(first);
+  const panel = screen.getByRole("tabpanel");
+  const trigger = within(panel).getByRole("button", { name: /Switch app/ });
+  await user.click(trigger);
+  expect(screen.getAllByRole("menuitemradio")).toHaveLength(2);
+  expect(screen.getByRole("menuitemradio", { name: /History.*Version 1/ })).toBeChecked();
+  expect(details.mock.calls.every(([id]) => id === "page")).toBe(true);
+  await user.click(screen.getByRole("menuitemradio", { name: /Sprint plan/ }));
+  expect(screen.getByRole("tabpanel")).toBe(panel);
+  expect(panel).toHaveTextContent("Published v3");
+  expect(first).toHaveAttribute("aria-expanded", "false");
+  expect(plan).toHaveAttribute("aria-expanded", "true");
+  expect(within(panel).getByRole("link", { name: "Open the app" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("/apps/plan?version=v3"),
+  );
+  await waitFor(() => expect(trigger).toHaveFocus());
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("menuitemradio", { name: /Sprint plan/ })).toBeChecked();
+  await user.click(screen.getByRole("menuitemradio", { name: /History.*Version 2/ }));
+  expect(panel).toHaveTextContent("Published v2");
+  await user.click(within(panel).getByRole("button", { name: "Close workspace" }));
+  await waitFor(() => expect(first).toHaveFocus());
+});
+
+it("keeps a reader's selection when a parallel App publishes and clears it on a chat change", async () => {
+  const user = userEvent.setup();
+  const ui = render(view([message([done(1), call])]));
+  act(() => useVisualStreamStore.setState({ args: { c: { title: "Sprint plan" } } }));
+  const switcher = () => screen.getByRole("button", { name: /Switch app/ });
+  await user.click(switcher());
+  expect(screen.getByRole("menuitemradio", { name: /Sprint plan.*Writing/ })).toBeChecked();
+  await user.click(screen.getByRole("menuitemradio", { name: /History/ }));
+  const preview = screen.getByText("Published v1");
+  ui.rerender(view([message([done(1), { ...done(2, "plan", "Sprint plan"), id: "c" }])]));
+  expect(screen.getByText("Published v1")).toBe(preview);
+  await user.click(switcher());
+  expect(screen.getByRole("menuitemradio", { name: /Sprint plan.*Version 2/ })).not.toBeChecked();
+  await user.keyboard("{Escape}");
+  expect(screen.getByText("Published v1")).toBe(preview);
+  ui.rerender(view([message([done(3)])], false, "another"));
+  expect(screen.queryByRole("tabpanel")).toBeNull();
+  await user.click(screen.getByText("Manual"));
+  expect(screen.getByText("Published v3")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /Switch app/ })).toBeNull();
+});
+
+it("offers the same switcher on a phone and returns to chat from the labelled tab bar", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(max-width: 767px)",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const user = userEvent.setup();
+  render(view([message([done(1), done(2, "plan", "Sprint plan")])]));
+  await user.click(screen.getByText("Manual"));
+  const tabs = screen.getByRole("tablist");
+  expect(tabs).toHaveAttribute("aria-orientation", "horizontal");
+  expect(within(tabs).getByRole("tab", { name: "Apps" })).toHaveTextContent("Apps");
+  await user.click(screen.getByRole("button", { name: /Switch app/ }));
+  expect(screen.getByRole("menu")).toHaveAttribute("data-phone-actions");
+  await user.click(screen.getByRole("menuitemradio", { name: /History/ }));
+  expect(screen.getByText("Published v1")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Close workspace" }));
   expect(screen.queryByRole("tabpanel")).toBeNull();
 });
 

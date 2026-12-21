@@ -22,9 +22,10 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Watch an agent write an App in chat. Click its card to open or close the
-  preview, or reopen it from Files. The panel links to editing, comments
-  and sharing. The agent can publish directly using its built-in instructions
-  without first loading the page design skill.
+  preview, or reopen it from Files. Select the title in the preview panel
+  to switch between Apps in the same chat. The panel links to editing,
+  comments and sharing. The agent can publish directly using its built-in
+  instructions without first loading the page design skill.
 - Switch between editing and previewing App drafts. Select text to comment
   on a passage, open highlighted threads in previews and see the date and
   local time on each comment and reply. Press Enter to post a comment or

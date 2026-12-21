@@ -123,9 +123,9 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
                 )}
               >
                 <Icon className="size-[18px]" aria-hidden />
-                <span className="max-w-full truncate text-[11px] font-medium md:hidden">
-                  {t(one)}
-                </span>
+                {phone && (
+                  <span className="max-w-full truncate text-[11px] font-medium">{t(one)}</span>
+                )}
               </button>
             </IconTooltip>
           );

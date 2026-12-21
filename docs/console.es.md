@@ -1,5 +1,5 @@
 ---
-source_sha: "c252cde92ba7"
+source_sha: "262b5e40ff26"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -57,6 +57,11 @@ a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza
 a escribir y conserva la versión de esa respuesta. Según tus permisos,
 desde el panel puedes ir a editar el borrador actual, leer los comentarios
 y compartir la App.
+
+Si el chat contiene varias Apps, pulsa el título sobre la vista previa
+para cambiar de App. Una marca indica cuál está abierta. La lista muestra
+cada App una sola vez, incluso si el agente aún la está creando. Para ver
+la versión de una respuesta anterior, pulsa la tarjeta de esa respuesta.
 
 **Archivos** muestra las Apps de la conversación en una sección aparte. Elige
 una para ver la versión que compartió el agente. El tamaño de la cabecera solo
