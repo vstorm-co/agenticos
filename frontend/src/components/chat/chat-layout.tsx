@@ -1,11 +1,15 @@
 "use client";
 
+import { AgentPicker } from "./agent-picker";
+import { useComposerOverlay } from "./use-composer-overlay";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import "./chat-layout.css";
 import {
   ChevronDown,
+  ChevronRight,
   Cpu,
   Ellipsis,
   FolderOpen,
@@ -31,7 +35,6 @@ import { PersonalCodingAccount } from "@/components/settings/coding-accounts";
 import { Perm } from "@/types/permissions";
 import { catalogModelName } from "@/lib/model-profiles";
 import { cn } from "@/lib/utils";
-import { ChatModelPicker } from "./chat-model-picker";
 import { PersonalModelConnection } from "./personal-model-connection";
 import { ConversationNotifications, WorkOn } from "./work-on";
 import { YourConnections } from "./your-connections";
@@ -45,6 +48,11 @@ import { useConversationStore } from "@/stores";
 import type { WorkStatus } from "@/types";
 
 import { MainChatContext, useMainChat } from "./main-chat-context";
+
+const ChatModelPicker = dynamic(
+  () => import("./chat-model-picker").then((module) => module.ChatModelPicker),
+  { loading: () => <Skeleton className="m-4 h-36" /> },
+);
 
 /** The main chat composition; embedded agent and Architect chats stay independent. */
 export function ChatLayout({ children }: { children: ReactNode }) {
@@ -109,10 +117,7 @@ function useComposerModel() {
   };
 }
 
-/**
- * The model the next message runs on. A phone can also open the same library
- * from chat settings when the composer row has no room for its model button.
- */
+/** The model for the next message, in the + sheet on the main phone chat. */
 export function ComposerModel({
   onModelProfileChange,
   inMenu = false,
@@ -130,46 +135,120 @@ export function ComposerModel({
     current.save(id);
     onModelProfileChange?.(id);
   };
+  const DisclosureIcon = inMenu ? ChevronRight : ChevronDown;
+  const trigger = (
+    <button
+      type="button"
+      aria-label={t("modelSection")}
+      aria-describedby={current.model ? captionId : undefined}
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      onClick={inMenu ? () => setOpen(true) : undefined}
+      data-chat-model={inMenu ? undefined : true}
+      data-tour={inMenu ? undefined : "chat-model-open"}
+      title={open ? undefined : [current.caption, current.identity].filter(Boolean).join(" · ")}
+      className={cn(
+        "group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2",
+        inMenu && "min-h-12 w-full gap-3 rounded-none px-4",
+      )}
+    >
+      {current.model ? (
+        <ModelIcon model={current.model.model} provider={current.model.provider} />
+      ) : (
+        <Cpu className="text-muted-foreground size-4 shrink-0" aria-hidden />
+      )}
+      {inMenu && <span className="me-auto shrink-0">{t("modelSection")}</span>}
+      {(!inMenu || current.model) && (
+        <span id={captionId} className="chat-model-caption">
+          <span className="chat-model-name">{current.caption}</span>{" "}
+          {current.identity && <span className="chat-model-identity">{current.identity}</span>}
+        </span>
+      )}
+      <DisclosureIcon
+        className="chat-model-chevron text-muted-foreground size-3 shrink-0 transition-transform duration-150 group-data-[state=open]/model:rotate-180 motion-reduce:transition-none"
+        aria-hidden
+      />
+    </button>
+  );
+  const reset = current.modelProfileId !== null && current.agent?.published_model && (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="touch-hit min-w-0 px-2 text-xs max-md:size-11 max-md:rounded-full"
+      aria-label={t("backAgentAposS")}
+      title={t("backAgentAposS")}
+      onClick={() => {
+        change(null);
+        setOpen(false);
+      }}
+    >
+      <RotateCcw aria-hidden className="size-3.5 shrink-0" />
+      {!inMenu && <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>}
+    </Button>
+  );
+  const picker = current.agent?.personal_model_key ? (
+    <PersonalModelConnection agentId={current.selectedAgentId} manage />
+  ) : current.permissionsLoading ? (
+    <div aria-busy="true" className="grid gap-3 p-4">
+      <Skeleton className="h-8 w-1/3" />
+      <Skeleton className="h-36 w-full" />
+    </div>
+  ) : (
+    <ChatModelPicker
+      compact
+      presentation="library"
+      value={current.modelProfileId}
+      agentModel={current.agent?.published_model ?? null}
+      onChange={(id) => {
+        change(id);
+        setOpen(false);
+      }}
+    />
+  );
+  const onEscape = (event: KeyboardEvent) => {
+    if (event.target instanceof Element && event.target.closest("[data-model-search]"))
+      event.preventDefault();
+  };
+
+  if (inMenu) {
+    return (
+      <>
+        {trigger}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetContent
+            side="bottom"
+            dimBackground={false}
+            focusContent
+            onEscapeKeyDown={onEscape}
+            className={cn(
+              "rounded-t-3xl",
+              current.library && "h-[min(34rem,85dvh)] overflow-hidden",
+            )}
+          >
+            <ActionSheetHeader
+              title={t("modelSection")}
+              back
+              closeLabel={common("back")}
+              onClose={() => setOpen(false)}
+              trailing={reset}
+            />
+            {picker}
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
   return (
-    <Popover modal={inMenu} open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("modelSection")}
-          aria-describedby={current.model ? captionId : undefined}
-          data-chat-model={inMenu ? undefined : true}
-          data-tour={inMenu ? undefined : "chat-model-open"}
-          title={open ? undefined : [current.caption, current.identity].filter(Boolean).join(" · ")}
-          className={cn(
-            "group/model focus-visible:ring-ring hover:bg-muted inline-flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none focus-visible:ring-2",
-            inMenu && "min-h-11 w-full",
-          )}
-        >
-          {current.model ? (
-            <ModelIcon model={current.model.model} provider={current.model.provider} />
-          ) : (
-            <Cpu className="text-muted-foreground size-4 shrink-0" aria-hidden />
-          )}
-          {inMenu && <span className="shrink-0">{t("modelSection")}</span>}
-          <span id={captionId} className={cn("chat-model-caption", inMenu && "ms-auto")}>
-            <span className="chat-model-name">{current.caption}</span>{" "}
-            {current.identity && <span className="chat-model-identity">{current.identity}</span>}
-          </span>
-          <ChevronDown
-            className="chat-model-chevron text-muted-foreground size-3 shrink-0 transition-transform duration-150 group-data-[state=open]/model:rotate-180 motion-reduce:transition-none"
-            aria-hidden
-          />
-        </button>
-      </PopoverTrigger>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
       <PopoverContent
         data-chat-popover
         collisionPadding={12}
         // The library searches, and opens a dialog to add a model: neither
         // closes the panel it was opened from.
-        onEscapeKeyDown={(event) => {
-          if (event.target instanceof Element && event.target.closest("[data-model-search]"))
-            event.preventDefault();
-        }}
+        onEscapeKeyDown={onEscape}
         onInteractOutside={(event) => {
           if (event.target instanceof Element && event.target.closest('[role="dialog"]'))
             event.preventDefault();
@@ -195,23 +274,7 @@ export function ComposerModel({
         <div className="border-border bg-popover sticky top-0 z-10 flex shrink-0 items-center justify-between gap-2 border-b px-4 py-2 text-xs font-medium">
           {t("modelSection")}
           <div className="ml-auto flex min-w-0 items-center gap-1">
-            {current.modelProfileId !== null && current.agent?.published_model && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="touch-hit min-w-0 px-2 text-xs"
-                aria-label={t("backAgentAposS")}
-                title={t("backAgentAposS")}
-                onClick={() => {
-                  change(null);
-                  setOpen(false);
-                }}
-              >
-                <RotateCcw aria-hidden className="size-3.5 shrink-0" />
-                <span className="hidden truncate sm:inline">{t("backAgentAposS")}</span>
-              </Button>
-            )}
+            {reset}
             <button
               type="button"
               aria-label={common("close")}
@@ -222,25 +285,7 @@ export function ComposerModel({
             </button>
           </div>
         </div>
-        {current.agent?.personal_model_key ? (
-          <PersonalModelConnection agentId={current.selectedAgentId} manage />
-        ) : current.permissionsLoading ? (
-          <div aria-busy="true" className="grid gap-3 p-4">
-            <Skeleton className="h-8 w-1/3" />
-            <Skeleton className="h-36 w-full" />
-          </div>
-        ) : (
-          <ChatModelPicker
-            compact
-            presentation="library"
-            value={current.modelProfileId}
-            agentModel={current.agent?.published_model ?? null}
-            onChange={(id) => {
-              change(id);
-              setOpen(false);
-            }}
-          />
-        )}
+        {picker}
       </PopoverContent>
     </Popover>
   );
@@ -271,7 +316,6 @@ export function ChatComposerControls({
   harnesses,
   agentCapabilities,
   floating = false,
-  onModelProfileChange,
 }: {
   /** What this chat has used, as readings. */
   usageSlot?: ReactNode;
@@ -287,7 +331,6 @@ export function ChatComposerControls({
   harnesses: readonly ("claude_code" | "codex")[];
   agentCapabilities?: readonly string[] | null;
   floating?: boolean;
-  onModelProfileChange?: (id: string | null) => void;
 }) {
   const t = useTranslations("chat.controls");
   const chat = useTranslations("chat");
@@ -299,7 +342,7 @@ export function ChatComposerControls({
   const phone = usePhoneLayout();
   const mainChat = useMainChat();
   const inProject = useChatInProject();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useComposerOverlay();
   const panel = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   const title = conversation?.title ?? t("label");
@@ -389,17 +432,49 @@ export function ChatComposerControls({
       </section>
     </NativeDisclosure>
   );
+  const actions = phone && (
+    <div className="chat-settings-sheet-group chat-settings-body">
+      {workspace}
+      {conversation?.actions(close, true)}
+      <NativeDisclosure className="chat-settings-section chat-settings-sheet-options">
+        <summary data-plain>
+          <SlidersHorizontal className="size-4" aria-hidden />
+          <span>{nav("settings")}</span>
+          <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
+        </summary>
+        <div className="chat-settings-section-body">{settings}</div>
+      </NativeDisclosure>
+      {usage}
+    </div>
+  );
+  if (phone && mainChat && floating) {
+    return (
+      <AgentPicker
+        header={{
+          title: conversation?.title ?? chat("agentPicker.none"),
+          label: t("label"),
+          attention,
+          open,
+          onOpenChange: setOpen,
+          actions,
+        }}
+      />
+    );
+  }
   const trigger = (
     <button
       type="button"
       aria-label={t("label")}
+      aria-haspopup={phone ? "dialog" : undefined}
+      aria-expanded={phone ? open : undefined}
       title={open ? undefined : t("label")}
       onClick={phone ? () => setOpen(true) : undefined}
       data-chat-settings
       data-chat-settings-trigger
       data-tour="chat-settings"
       className={cn(
-        "focus-visible:ring-ring text-muted-foreground hover:bg-muted relative grid size-9 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2",
+        "focus-visible:ring-ring hover:bg-muted relative rounded-lg outline-none focus-visible:ring-2",
+        "text-muted-foreground grid size-9 shrink-0 place-items-center",
         floating && "size-11 rounded-full",
       )}
     >
@@ -422,26 +497,7 @@ export function ChatComposerControls({
           <SheetContent side="bottom" focusContent className="bg-background rounded-t-3xl">
             <div data-chat-settings-panel className="contents">
               <ActionSheetHeader title={title} closeLabel={common("close")} onClose={close} />
-              <div className="px-3 pt-1 pb-3">
-                <div className="chat-settings-sheet-group chat-settings-body">
-                  {workspace}
-                  {conversation?.actions(close, true)}
-                  <NativeDisclosure className="chat-settings-section chat-settings-sheet-options">
-                    <summary data-plain>
-                      <SlidersHorizontal className="size-4" aria-hidden />
-                      <span>{nav("settings")}</span>
-                      <ChevronDown className="chat-settings-chevron size-3.5" aria-hidden />
-                    </summary>
-                    <div className="chat-settings-section-body">
-                      {mainChat && (
-                        <ComposerModel inMenu onModelProfileChange={onModelProfileChange} />
-                      )}
-                      {settings}
-                    </div>
-                  </NativeDisclosure>
-                  {usage}
-                </div>
-              </div>
+              <div className="px-3 pt-1 pb-3">{actions}</div>
             </div>
           </SheetContent>
         </Sheet>

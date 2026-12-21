@@ -160,6 +160,13 @@ _FEEDS = (
     _Feed("/agents/embeds", None),
     _shared("/agents", "agent"),
     _Feed("/agents", "agent", "agent_id"),
+    # Presence, autosave and discussion have their own editor-only refresh paths.
+    _Feed("/apps/{artifact_id}/workspace", None),
+    _Feed("/apps/{artifact_id}/draft/publish", "artifact", "artifact_id"),
+    _Feed("/apps/{artifact_id}/draft", None),
+    _Feed("/apps/{artifact_id}/comments", None),
+    _Feed("/apps/slides", None),
+    _Feed("/apps/documents", None),
     _Feed("/apps/{artifact_id}/follow", None),
     _shared("/apps", "artifact"),
     _Feed("/apps", "artifact", "artifact_id"),

@@ -167,6 +167,32 @@ def _url(suffix: str = "") -> str:
     return f"{settings.API_V1_STR}/apps{suffix}"
 
 
+@pytest.mark.security
+async def test_comment_budget_applies_before_agent_runs_and_mentions(client: OpenClient) -> None:
+    refused = rate_limit.Decision(allowed=False, retry_after_seconds=30)
+    with (
+        patch.object(rate_limit, "consume_with_local_floor", return_value=refused) as consume,
+        patch("app.services.artifact_discussion.ArtifactDiscussion.post") as post,
+    ):
+        async with client() as http:
+            response = await http.post(
+                _url(f"/{uuid.uuid4()}/comments"),
+                json={
+                    "version_id": None,
+                    "body": "Please review",
+                    "quote": "Draft",
+                    "agent_id": str(uuid.uuid4()),
+                    "mentions": [str(uuid.uuid4()) for _ in range(12)],
+                },
+            )
+    assert response.status_code == 429
+    consume.assert_awaited_once()
+    assert consume.await_args is not None
+    assert consume.await_args.kwargs["surface"] == "record_comment"
+    assert consume.await_args.kwargs["caller"].startswith(f"org:{_ORGANIZATION_ID}:user:")
+    post.assert_not_awaited()
+
+
 class TestFollowing:
     async def test_following_and_unfollowing_answer_with_the_page(self, client: OpenClient) -> None:
         row = _artifact()
@@ -699,8 +725,9 @@ class TestTheContentRoute:
             assert stored not in body
 
     @pytest.mark.security
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
     async def test_an_address_loaded_on_a_loop_is_refused_before_anything_is_read(
-        self, client: OpenClient
+        self, client: OpenClient, suffix: str
     ) -> None:
         app.dependency_overrides.pop(deps.get_auth_context)
         refused = rate_limit.Decision(allowed=False, retry_after_seconds=60)
@@ -710,18 +737,22 @@ class TestTheContentRoute:
         read = AsyncMock()
         with (
             patch.object(
-                rate_limit, "artifact_content_allowed", new=AsyncMock(return_value=refused)
+                rate_limit,
+                "artifact_file_allowed" if suffix else "artifact_content_allowed",
+                new=AsyncMock(return_value=refused),
             ) as counted,
             patch(f"{PATH}.artifact_repo.get_version_with_artifact", new=read),
         ):
             async with client() as http:
-                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+                response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 429
         counted.assert_awaited_once_with(token)
         read.assert_not_awaited()
 
     @pytest.mark.security
-    async def test_an_expired_address_is_not_found(self, client: OpenClient) -> None:
+    @pytest.mark.parametrize("suffix", ["", f"/files/{uuid.UUID(int=1)}"], ids=["page", "file"])
+    async def test_an_expired_address_is_not_found(self, client: OpenClient, suffix: str) -> None:
+        app.dependency_overrides.pop(deps.get_auth_context)
         token = create_artifact_view_token(
             uuid.uuid4(),
             expires_in=timedelta(seconds=-1),
@@ -730,7 +761,7 @@ class TestTheContentRoute:
             audience="public",
         )
         async with client() as http:
-            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}")
+            response = await http.get(f"{settings.API_V1_STR}/artifact-content/{token}{suffix}")
         assert response.status_code == 404
         assert "sandbox" not in response.headers.get("content-security-policy", "")
 
@@ -1759,6 +1790,7 @@ class TestGrantingEditData:
             resource_type="artifact",
             resource_id=row.id,
             level="edit_data",
+            discussion=None,
         )
         service = MagicMock(spec=SharingService)
         service.share = AsyncMock(return_value=granted)
@@ -1789,6 +1821,8 @@ class TestGrantingEditData:
 
         assert (one.status_code, many.status_code, unknown.status_code) == (200, 200, 422)
         assert one.json()["level"] == "edit_data"
+        assert one.json()["discussion"] is None
+        assert many.json()["discussion"] is None
         assert service.share.await_args.kwargs["confirmed"] == "edit_data.person.v2"
         assert service.share_with_group.await_args.kwargs["confirmed"] == "edit_data.group.v2"
 
@@ -1921,16 +1955,36 @@ class TestTheOldPaths:
 
     def test_the_old_paths_are_marked_deprecated_and_the_new_ones_are_not(self) -> None:
         paths = app.openapi()["paths"]
-        old = [p for p in paths if p.startswith(f"{settings.API_V1_STR}/artifacts")]
-        # Born after the rename, so there is no old path to keep: an App's tasks (#3712).
-        born_as_apps = {f"{settings.API_V1_STR}/apps/{{artifact_id}}/tasks"}
-        new = [
-            p
-            for p in paths
-            if p.startswith(f"{settings.API_V1_STR}/apps") and p not in born_as_apps
-        ]
+        legacy, current = f"{settings.API_V1_STR}/artifacts", f"{settings.API_V1_STR}/apps"
+        old = [p for p in paths if p.startswith(legacy)]
+        new = [p for p in paths if p.startswith(current)]
+        # These endpoints were introduced after the rename and have no legacy alias.
+        apps_only = {
+            "/documents/import",
+            "/documents/export",
+            "/slides/import",
+            "/slides/export",
+            "/drafts",
+            "/{artifact_id}/tasks",
+            "/{artifact_id}/template",
+            "/{artifact_id}/workspace",
+            "/{artifact_id}/files",
+            "/{artifact_id}/files/{file_id}",
+            "/{artifact_id}/draft",
+            "/{artifact_id}/draft/publish",
+            "/{artifact_id}/revisions",
+            "/{artifact_id}/revisions/{number}",
+            "/{artifact_id}/comments",
+            "/{artifact_id}/comments/{comment_id}",
+            "/{artifact_id}/comments/{comment_id}/decision",
+        }
 
-        assert old and len(old) == len(new)
+        assert old
+        current_paths = {p.removeprefix(current) for p in new}
+        assert apps_only <= current_paths
+        assert {p.removeprefix(legacy) for p in old} == current_paths - apps_only
+        for path in old:
+            assert paths[path].keys() == paths[current + path.removeprefix(legacy)].keys()
         assert all(op.get("deprecated") for p in old for op in paths[p].values())
         assert not any(op.get("deprecated") for p in new for op in paths[p].values())
 

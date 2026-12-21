@@ -1,7 +1,10 @@
 "use client";
 
+import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { UsedBy } from "@/components/agents/used-by";
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Database, Plus, Sparkles, Plug } from "lucide-react";
@@ -85,10 +88,12 @@ export default function RAGPage() {
         description={t("groupRelatedDocumentsInto")}
         actions={
           mayEdit ? (
-            <Button data-tour="knowledge-new" onClick={() => setCreateOpen(true)}>
+            <Button data-phone-create data-tour="knowledge-new" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              {/* The long label wrapped below the title on a phone. */}
-              <span className="max-sm:sr-only">{t("newKnowledgeBase")}</span>
+              <span className="max-md:sr-only">
+                {/* The long label wrapped below the title on a phone. */}
+                <span className="max-sm:sr-only">{t("newKnowledgeBase")}</span>
+              </span>
             </Button>
           ) : undefined
         }
@@ -182,6 +187,7 @@ export default function RAGPage() {
                 cta={
                   mayEdit
                     ? {
+                        repeatsPageCreate: true,
                         label: (
                           <>
                             <Plus className="h-3.5 w-3.5" />
@@ -194,7 +200,7 @@ export default function RAGPage() {
                 }
               />
             ) : (
-              <div className="rise-in grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="phone-catalog rise-in grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {shown.map((kb) => (
                   <KBCard key={kb.id} kb={kb} />
                 ))}
@@ -223,6 +229,22 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
   const t = useTranslations("pages.kb");
   const { can } = usePermissions();
   const canAdd = can(Perm.agentsEdit);
+  const access = useAudienceAccess(kb.visibility ?? "private", kb.shared_groups);
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={kb.name}
+        label={t("openCollection", { name: kb.name })}
+        href={ROUTES.RAG_DETAIL(kb.id)}
+        avatar={
+          <PhoneResourceIcon>
+            <Database />
+          </PhoneResourceIcon>
+        }
+        access={kb.scope === "app" ? { icon: Sparkles, label: t("scopeApp") } : access}
+      />
+    );
+  }
 
   // The class list below is a class list, not a message. It was in
   // `messages/en.json` as `groupBorderBorderBg2`, read through

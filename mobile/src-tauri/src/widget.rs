@@ -10,6 +10,21 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::Manager;
 use tauri::{AppHandle, Runtime};
 
+/// Chat previews can be revoked independently of a successful counts query.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum WidgetUpdate {
+    Counts(Glance),
+    Chats { recent: Vec<WidgetChat> },
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct WidgetChat {
+    id: String,
+    agent: String,
+    updated: i64,
+}
+
 /// What the widget shows.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Glance {
@@ -44,15 +59,20 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
 
 /// Keep the counts for the widget and redraw it.
 #[tauri::command]
-pub fn update_widget<R: Runtime>(app: AppHandle<R>, glance: Glance) -> Result<(), String> {
+pub fn update_widget<R: Runtime>(app: AppHandle<R>, glance: WidgetUpdate) -> Result<(), String> {
     #[cfg(mobile)]
     {
         let native = app
             .try_state::<Native<R>>()
             .ok_or("The widget is not set up.")?;
+        let operation = match &glance {
+            WidgetUpdate::Counts(_) => "update",
+            WidgetUpdate::Chats { .. } if cfg!(target_os = "ios") => "recent",
+            WidgetUpdate::Chats { .. } => return Err("Chat widgets require iOS.".to_owned()),
+        };
         native
             .0
-            .run_mobile_plugin::<serde::de::IgnoredAny>("update", glance)
+            .run_mobile_plugin::<serde::de::IgnoredAny>(operation, glance)
             .map(|_| ())
             .map_err(|e| e.to_string())
     }

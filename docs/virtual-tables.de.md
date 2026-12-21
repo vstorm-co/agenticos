@@ -1,5 +1,5 @@
 ---
-source_sha: "d4d26e7d1cb1"
+source_sha: "d6aced28bc8e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -19,9 +19,9 @@ Diese Seite beschreibt den Service und seine HTTP-Routen unter `/api/v1/tables`;
 OpenAPI-Dokument ist ihr Vertrag.
 
 
-Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Ein Datensatz öffnet sich in einem Seitenpanel, das auf dem Smartphone den Bildschirm füllt. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich und zeigt Seitennavigation nur bei mehreren Seiten.
+Der Tabellenbereich füllt den verfügbaren Platz automatisch, ohne Vergrößerungsknopf. Auf dem Smartphone öffnen sich die Details eines Datensatzes von unten, auf größeren Bildschirmen am Rand. Zeilen liegen direkt unter der Leiste, ohne zweiten Rahmen oder leeres gepolstertes Panel. Der Katalog füllt den verfügbaren Seitenbereich und zeigt Seitennavigation nur bei mehreren Seiten.
 
-Auf dem Smartphone öffnet sich die Tabelle als **Liste**, wenn keine Standardansicht gespeichert und kein Format im Link gewählt ist. Wähle unter **Format** die Option **Tabelle**, um zum bearbeitbaren Raster zu wechseln.
+Auf dem Smartphone zeigt die **Tabelle** standardmäßig Karten. Eine gespeicherte Standardansicht oder ein im Link gewähltes Format hat Vorrang. Tippe auf eine Karte, um die Details zu öffnen, oder wähle den Datensatz über das Kontrollkästchen aus. Wechsle über das Rastersymbol zur Zellenbearbeitung. Für kompakte Zeilen wähle unter **Format** die **Liste**. Unten kannst du Datensätze suchen und hinzufügen.
 
 Jede Tabelle zeigt die gesperrten Datensatzfelder `created_at`, `updated_at`, `created_by` und `updated_by`. Es sind dieselben Eigenschaften wie über Markdown, keine bearbeitbaren Kopien in Zellen. Vor der ersten Aktualisierung zeigt `updated_at` das Erstellungsdatum. Die Felder bleiben sichtbar, wenn eigene Spalten ausgeblendet werden. Ihre Namen sind beim Hinzufügen und Umbenennen von Spalten reserviert; bestehende ältere Namen bleiben lesbar.
 

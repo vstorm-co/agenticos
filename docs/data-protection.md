@@ -51,6 +51,8 @@ that way and the software cooperates:
 | Mail | Your own SMTP relay |
 | Speech, images and video | For speech to text, no provider at all: keep dictation on `off` or `browser` and channel bots switched off, since a self-hosted speech-to-text server cannot be named yet (a planned follow-up). For speech generation and video, no `text_to_speech` or `video_generation` capability. For images, a profile on a provider you host, or no such profile |
 
+With device dictation in the [iPhone app](mobile.md), iOS recognizes speech on the phone when supported. Otherwise, iOS can send audio to Apple with your permission. The deployment receives the text when you send the message.
+
 Embeddings included: the catalog names OpenRouter and OpenAI, which a collection reaches
 with a vault key, and `ollama`, which a collection reaches at a service connection - a
 row naming a server the organization or the deployment runs. A collection on `ollama`

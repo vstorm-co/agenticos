@@ -1,7 +1,7 @@
 import { waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { highlightComposer } from "./composer-highlight";
+import { highlightComposer, highlightDictation } from "./composer-highlight";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,4 +45,31 @@ it("does not paint an abandoned draft after grammars finish loading", async () =
   highlightComposer(draft)?.();
   await Promise.resolve();
   expect(highlights.size).toBe(0);
+});
+
+it("fades recognised words in place without touching carets or other editors", () => {
+  vi.useFakeTimers();
+  try {
+    const highlights = new Map<string, Set<Range>>();
+    vi.stubGlobal("CSS", { highlights });
+    vi.stubGlobal("Highlight", Set);
+    const editor = document.createElement("div");
+    editor.append("Say ", "hello world");
+    const { firstChild } = editor;
+    const original = editor.innerHTML;
+    const cleanup = highlightDictation(editor, 4, 15, 2);
+    const ranges = () => Array.from(highlights.get("composer-transcript") ?? [], String);
+    expect(ranges()).toEqual(["hello", "world"]);
+    vi.advanceTimersByTime(95);
+    expect(ranges()).toEqual(["world"]);
+    const second = highlightDictation(editor, 4, 15, 1);
+    cleanup?.();
+    expect(ranges()).toEqual(["world"]);
+    second?.();
+    expect(highlights.size).toBe(0);
+    expect(editor.innerHTML).toBe(original);
+    expect(editor.firstChild).toBe(firstChild);
+  } finally {
+    vi.useRealTimers();
+  }
 });

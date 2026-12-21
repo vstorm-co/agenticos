@@ -41,7 +41,7 @@ export function MergeText({
     <>
       <Textarea
         aria-label={t("resultOf", { label })}
-        className="min-h-24 font-mono text-xs"
+        className="min-h-24 font-mono text-xs max-md:min-h-[32dvh] max-md:rounded-xl max-md:p-4 max-md:text-base"
         value={value}
         maxLength={maxLength}
         required={maxLength !== undefined}
@@ -49,6 +49,7 @@ export function MergeText({
       />
       <Button
         size="sm"
+        className="max-md:min-h-11 max-md:w-full"
         disabled={
           draft === null ||
           draft === (text.result ?? "") ||

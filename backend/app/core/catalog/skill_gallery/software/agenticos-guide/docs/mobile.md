@@ -185,6 +185,12 @@ with an agent you pinned on its page; on Android the pin also places a launcher
 shortcut wearing the agent's face. The counts are the console's own, refreshed
 whenever it reads them.
 
+On iPhone, the quick chat widget opens a new chat, Inbox or Agents. Its voice
+buttons start dictation or a call. The recent chats widget links to up to two
+of your conversations. It shows the agent name and time, without the chat
+title or message text. It skips muted and archived chats. Hiding notification
+previews also hides the list. Open the app to refresh it.
+
 **Shortcuts.** The app icon's long-press menu, Shortcuts and Siri, the Action
 Button and Control Center on iOS, and a Quick Settings tile on Android start a
 voice call, dictation, a new chat or the approvals.
@@ -195,7 +201,12 @@ while the app is locked.
 
 ## In the app
 
+- **Who answers.** The selected agent appears at the top center of the chat. Tap the name to pick an agent or workflow for the next message. Tap `+` to change the model or approval mode, or to attach a file. In a long list, search by name or description. Use the star to set the default agent for new chats.
+- **Panels and lists.** Pull down on a panel’s handle or title to close it. Release after a short, slow pull to keep the panel open. When you go straight back from a detail page, the list highlights the row you opened if it is still available.
+- **Date range.** In Overview or Activity, tap the period and choose **Custom range**. Tap two dates in either order. You can switch months between taps. Tap **Back** to return to the presets without applying a range.
+- **Inbox.** Open a finding’s conversation from the row, or start a discussion with an agent. The menu holds the remaining actions.
 - **Chat on a phone.** Use `+` to choose Camera, Photos or Files. On iPhone and Android the selected picker opens directly. If it fails, retry from the composer without losing your draft. Tap an attachment to preview it before sending. The microphone dictates into the draft. When voice calls are available, Call is the primary action on an empty draft and becomes Send after you add text or an attachment. Swipe sideways through Inbox one item at a time. Tap the editor to fold away Inbox and suggested prompts. Sending a message dismisses the keyboard.
+- **Dictation on iPhone.** If the agent uses server dictation, its provider transcribes the audio. Otherwise, allow speech recognition when iOS asks. You can dictate for up to one minute at a time, or less if your organization sets a shorter limit.
 - **Touch controls.** On a narrow workflow canvas, open the zoom menu to tidy the graph. The hand, selection and fit buttons and the dataset case actions have separate touch targets.
 - **Gestures.** Swipe a waiting approval right to approve it or left to reject it,
   and pull a page down to read it again, with a haptic tap when letting go would
@@ -208,10 +219,18 @@ while the app is locked.
   browser's previous, next and Done bar; drag the page to put it away.
 - **A title that stays in view.** Once a page's title scrolls up under the top
   bar, the bar shows it. A switch ticks under the finger as it flips.
-- **Swipe for the menu.** Start near the left edge and swipe right to open the
-  menu. Swipe left to close it. The menu follows your finger and finishes the
-  move when you flick or let go past halfway. Inbox, approvals, the workflow
-  canvas and content scrolled sideways keep their own gestures.
+- **Phone menu.** Floating buttons open navigation and chat settings. Tap **Reply** below the latest answer or hold the space beside any message to open its actions. Hold the text itself to select it. In the account menu, opening Language closes Appearance and vice versa.
+  In the app and in a phone browser, **Chat** keeps search,
+  the organization switcher, New chat, Inbox and notifications in reach.
+  In a chat, the menu lists your conversations. Guided setup and your
+  account stay at the bottom.
+  Select **Developer** for all the pages available to you. Each browser or app
+  remembers its own choice. Swipe right to go back in Settings, Admin and detail views.
+  On top-level pages, swipe right to open the menu. Swipe left to close the menu.
+  Swipe across an Inbox card to browse the other items.
+- **Editing documents.** Tap the pencil in the app preview to edit a draft. Formatting tools sit above the keyboard. Swipe across the toolbar for more tools. Open **⋯** for source, history, linked data and sharing.
+- **Attachments on iPhone.** Photos and Files open at half height. Drag
+  the handle up to see more, or swipe down to cancel.
 - **Consent before the first message.** The phone app asks once per account
   before anything is sent to a model. The prompt names the AI providers and
   models configured in your organization. The composer opens after you agree,
@@ -222,7 +241,7 @@ while the app is locked.
   [reports it](https://vstorm-co.github.io/agenticos/governance/#reported-messages) and can block a teammate.
 - **Round buttons and sheets.** The top bar's buttons are round and float over
   the page, and its edge shows only once the page runs under it. A sheet has its
-  close button on the left and its title centred. Tap the line above an answer,
+  close button on the right and its title centred. Tap the line above an answer,
   such as "Worked for 12s · 3 steps", to open its steps in a sheet, on a
   timeline.
 

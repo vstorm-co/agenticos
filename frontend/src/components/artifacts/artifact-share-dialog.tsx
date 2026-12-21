@@ -161,7 +161,6 @@ export function ArtifactShareDialog({
             resourceType="artifact"
             resourceId={artifact.id}
             canManage={artifact.can_edit}
-            mayGrantEditData={artifact.may_grant_edit_data}
             onConsentRequired={() => setNeedsConsent(true)}
           />
           <PublicLinkCard

@@ -4,10 +4,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FileX } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { FrameComments, type FrameDiscussion } from "./frame-comments";
 import { AppTaskFileDialog } from "@/components/artifacts/app-task-file-dialog";
 import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui";
 import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
@@ -361,6 +363,10 @@ export function LinkRequestDialog({
 }
 
 interface ArtifactFrameProps {
+  /** Keep a placeholder over the chat preview until the iframe loads. */
+  previewSkeleton?: boolean;
+  /** Release the streamed draft on load or when opening this version fails. */
+  onPreviewSettled?: () => void;
   theme?: ArtifactTheme;
   artifactId: string;
   /** A kept version to show, or null for the current one. */
@@ -372,6 +378,7 @@ interface ArtifactFrameProps {
    * same object until one does, so a caller may keep it in state.
    */
   onBridge?: (bridge: DataBridge) => void;
+  discussion?: FrameDiscussion;
   /**
    * Ask, once the page has loaded, why a source is empty, for a page served with its
    * data: an editor's strip says why, and only the data route tells them. The records
@@ -420,7 +427,10 @@ export function ArtifactFrame({
   versionId,
   title,
   className,
+  previewSkeleton,
+  onPreviewSettled,
   onBridge,
+  discussion,
   fetchReasons = false,
   theme,
   task = null,
@@ -551,6 +561,13 @@ export function ArtifactFrame({
     report.current?.(bridge);
   }, [bridge]);
 
+  const settled = !view.isLoading && (!view.data || loadedNonce === nonce);
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
+
+  if (view.isLoading && onPreviewSettled) return null;
+  if (view.isLoading && previewSkeleton) return <PreviewSkeleton live className="rounded-none" />;
   if (view.isLoading)
     return (
       <Skeleton
@@ -577,6 +594,12 @@ export function ArtifactFrame({
         bridge={{ frame, onLoad: loaded, asking }}
         theme={theme}
       />
+      {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
+        <PreviewSkeleton live className="pointer-events-none rounded-none" />
+      )}
+      {discussion && (
+        <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />
+      )}
       <ArtifactRunDialog
         pending={run.pending}
         pageTitle={title}

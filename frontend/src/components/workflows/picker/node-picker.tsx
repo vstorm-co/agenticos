@@ -253,7 +253,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
     <Command
       shouldFilter={false}
       loop
-      className="flex max-h-[min(34rem,70vh)] flex-col"
+      className="flex max-h-[min(34rem,70vh)] min-h-0 flex-col"
       onKeyDown={(event) => {
         if (event.key === "Backspace" && query === "" && open !== null) {
           event.preventDefault();
@@ -261,7 +261,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
         }
       }}
     >
-      <div className="border-border flex items-center gap-2 border-b px-3 py-2.5">
+      <div className="border-border flex shrink-0 items-center gap-2 border-b px-3 py-2.5">
         <Search aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
         <Command.Input
           value={query}
@@ -271,7 +271,7 @@ export function NodePicker({ offered, onPick, draggable = false }: NodePickerPro
           className="placeholder:text-muted-foreground w-full bg-transparent text-sm outline-none"
         />
       </div>
-      <Command.List className="min-h-0 flex-1 overflow-y-auto p-1.5">
+      <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
         {searching ? (
           found.length === 0 && foundGroups.length === 0 ? (
             <p className="text-muted-foreground px-3 py-8 text-center text-sm">

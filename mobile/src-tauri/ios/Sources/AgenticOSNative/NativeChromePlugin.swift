@@ -13,6 +13,19 @@ struct InterfaceStyleArgs: Decodable {
 /// scrolls back to the top, and the keyboard opens without a browser's form bar.
 class NativeChromePlugin: Plugin, UIScrollViewDelegate {
   private weak var webview: WKWebView?
+  private let speech = PhoneDictation()
+
+  @objc public func dictate(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(DictationArgs.self)
+    DispatchQueue.main.async {
+      guard let view = self.webview, view.window != nil else {
+        invoke.resolve(["status": "unavailable"])
+        return
+      }
+      self.speech.handle(args, invoke: invoke, webview: view)
+    }
+  }
+
   private var interfaceStyle: UIUserInterfaceStyle = .unspecified
   private var windowObserver: NSObjectProtocol?
   /// The status bar's scroll-to-top goes to the one scroll view in the window

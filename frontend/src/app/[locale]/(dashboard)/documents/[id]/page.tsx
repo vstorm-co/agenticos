@@ -1,5 +1,7 @@
+import { Folder } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { WorkspaceExplorer } from "@/components/sandboxes/workspace-explorer";
+import { ROUTES } from "@/lib/constants";
 import { getTranslations } from "next-intl/server";
 
 /**
@@ -34,6 +36,11 @@ export default async function DocumentFolderPage({ params }: { params: Promise<{
           the two added up to a band of nothing above the explorer. */}
       <PageHeader
         title={t("workspace")}
+        phoneIcon={<Folder />}
+        breadcrumbs={[
+          { label: t("workspaces"), href: ROUTES.DOCUMENTS },
+          { label: t("workspace") },
+        ]}
         description={t("whatOneAgentKeeping")}
         className="mb-0 md:mb-0"
       />

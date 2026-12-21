@@ -67,17 +67,20 @@ export default function WorkPage() {
         <TabsContent
           value={view}
           data-tour="workspace-background"
-          className="bg-card mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border"
+          className="bg-card mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto rounded-xl border max-md:rounded-none max-md:border-0 max-md:bg-transparent md:overflow-hidden"
         >
           {tasks.isPending ? (
             <LoadingState variant="skeleton-list" rows={3} />
           ) : tasks.error ? (
             <ErrorState cta={{ label: t("retry"), onClick: () => void tasks.refetch() }} />
           ) : visible.length ? (
-            <ul className="divide-y px-5">
+            <ul className="divide-y md:px-5">
               {visible.map((task) => (
-                <li key={task.id} className="group flex items-start gap-4 py-5">
-                  <div className="bg-muted text-muted-foreground mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg">
+                <li
+                  key={task.id}
+                  className="group relative flex items-start gap-3 py-3 md:gap-4 md:py-5"
+                >
+                  <div className="bg-muted text-muted-foreground mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg max-md:bg-(--domain-workspace-subtle) max-md:text-(--domain-workspace)">
                     {taskIsActive(task) ? (
                       <Loader2
                         className="size-4 animate-spin motion-reduce:animate-none"
@@ -92,7 +95,7 @@ export default function WorkPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/chat?id=${encodeURIComponent(task.conversation_id)}`}
-                      className="text-sm font-medium hover:underline"
+                      className="text-sm font-medium wrap-anywhere hover:underline max-md:after:absolute max-md:after:inset-0"
                     >
                       {task.title}
                     </Link>
@@ -102,7 +105,7 @@ export default function WorkPage() {
                       {task.delivery === "interrupted" && <span>{ts("returnInterrupted")}</span>}
                     </div>
                     {task.outcome && (
-                      <p className="text-muted-foreground mt-3 line-clamp-3 text-sm leading-relaxed">
+                      <p className="text-muted-foreground mt-1 line-clamp-3 text-sm leading-relaxed max-md:line-clamp-2 max-md:text-xs md:mt-3">
                         {task.outcome}
                       </p>
                     )}
@@ -111,6 +114,7 @@ export default function WorkPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      className="relative max-md:min-h-11"
                       disabled={tasks.stop.isPending}
                       onClick={() => tasks.stop.mutate(task.id)}
                       aria-label={ts("stop", { title: task.title })}

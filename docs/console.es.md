@@ -1,5 +1,5 @@
 ---
-source_sha: "e2be1966f638"
+source_sha: "262b5e40ff26"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -40,7 +40,7 @@ Un paso mostrado antes de elegir una organización o unirte a ella no se registr
 
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
-Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Sus pestañas son una barra de iconos a lo largo del borde derecho del panel, con Cerrar al pie, y cada panel tiene su propia cabecera: título, una línea sobre dónde está y sus herramientas. Cambiar de pestaña conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla.
+En el ordenador, el espacio de trabajo ocupa inicialmente el 55% del ancho del chat. Arrastra el separador para ajustar el ancho entre el 35% y el 65%. Las pestañas de la derecha permiten cambiar entre aplicaciones, visualizaciones, navegador, escritorio y archivos. Cada panel tiene su propio título, estado y herramientas. Al cambiar de pestaña se conservan el ancho del panel y la visibilidad de la lista de conversaciones. En el móvil el panel ocupa toda la pantalla y las pestañas aparecen abajo. Toca **Chat** para volver a la conversación.
 
 Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación. Si te desplazas más de media pantalla por encima del mensaje más reciente, una flecha redonda sobre el cuadro de mensaje vuelve a él y sigue de nuevo la conversación.
 
@@ -50,7 +50,23 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
-Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. En la barra del panel, la pestaña abierta lo vuelve a cerrar, igual que el icono de contraer en lo alto de la barra. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
+El espacio de trabajo está disponible desde el primer mensaje. El botón de carpeta abre o cierra el panel y recuerda la última pestaña. Para cerrarlo, selecciona la pestaña activa o usa el icono para contraer el panel situado encima de las pestañas en el ordenador. Si el escritorio está disponible en el chat, al pulsar una captura de Computer use se abre ese panel.
+
+Pulsa la tarjeta de una App en el chat para abrir la vista previa. Vuelve
+a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza
+a escribir y conserva la versión de esa respuesta. Según tus permisos,
+desde el panel puedes ir a editar el borrador actual, leer los comentarios
+y compartir la App.
+
+Si el chat contiene varias Apps, pulsa el título sobre la vista previa
+para cambiar de App. Una marca indica cuál está abierta. La lista muestra
+cada App una sola vez, incluso si el agente aún la está creando. Para ver
+la versión de una respuesta anterior, pulsa la tarjeta de esa respuesta.
+
+**Archivos** muestra las Apps de la conversación en una sección aparte. Elige
+una para ver la versión que compartió el agente. El tamaño de la cabecera solo
+incluye los archivos de la lista. Si hay varias ubicaciones, pulsa el nombre
+bajo el título para cambiar de ubicación.
 
 Files selecciona automáticamente la ubicación predeterminada del servidor cuando aparece por primera vez en la conversación. Si desaparece una ubicación seleccionada previamente, elige otra explícitamente; el panel nunca redirige una ruta de archivo seleccionada a otro origen.
 
@@ -164,7 +180,7 @@ permisos.
 
 Los ajustes del chat tienen un encabezado fijo y un botón de cierre sobre el contenido desplazable. Los iconos de información explican el modelo, Browser, Work on y los modos de permisos cuando se solicitan; la explicación del modo seleccionado permanece visible. En **Knowledge bases → Integrations**, los paneles compactos de integraciones y conexiones de servicio se ajustan al contenido, con explicaciones en los iconos de información.
 
-Los agentes de una conversación se ordenan por su último mensaje o ejecución principal, del más reciente al más antiguo. La barra de chat contraída mantiene los avatares a tamaño completo, superpone hasta tres y oculta a los participantes más antiguos; la lista completa sigue disponible en la ayuda emergente.
+Los agentes de una conversación se ordenan por su último mensaje o ejecución principal, del más reciente al más antiguo. La barra de chat contraída mantiene los avatares a tamaño completo, superpone hasta tres y oculta a los participantes más antiguos; la lista completa sigue disponible en la ayuda emergente. Hasta que se identifique a un participante de la conversación, la barra lateral muestra un círculo neutro en el lugar del avatar.
 
 Cuando **Approve everything** no está disponible, los ajustes del chat distinguen entre la falta de permiso para decidir aprobaciones y una política de la organización que desactiva el consentimiento permanente. Quien puede decidir aprobaciones recibe un enlace a **Presupuesto y aprobaciones** para cambiar esa política expresamente. El chat nunca modifica la política de la organización automáticamente.
 
@@ -214,7 +230,7 @@ Cada acción explícita **New chat** vuelve a enfocar el editor, incluso desde u
 
 Al entrar en el chat principal, el campo recibe el foco en cuanto permite escribir, incluso si el botón de navegación lo conservaba durante la conexión. Un control utilizado deliberadamente mientras se conecta mantiene el foco.
 
-En el teléfono, mantenga un dedo sobre un mensaje para reaccionar o abrir sus acciones, y deslícelo hacia un lado para responder; consulte [Reacciones y acciones de los mensajes](#reactions). En el escritorio, las mismas acciones aparecen al dejar el puntero sobre un mensaje.
+En el teléfono, toque **Responder** debajo de la última respuesta o mantenga pulsado el espacio junto a un mensaje para abrir sus acciones. Consulte [Reacciones y acciones de los mensajes](#reactions). En el escritorio, sitúe el puntero sobre un mensaje para ver sus acciones.
 
 La vista previa de HTML carga las imágenes con rutas relativas desde la carpeta del archivo HTML con tus permisos actuales. Si falta una imagen, el resto de la página sigue visible.
 
@@ -849,7 +865,7 @@ La reversión se ejecuta como un trabajo duradero en un workspace aislado de con
 
 Los snapshots para revertir tienen un límite de 2 MiB por archivo y 16 MiB entre los datos anteriores y posteriores; los cambios mayores siguen visibles sin reversión. La verificación también limita las lecturas de snapshots antiguos. Se admiten seis solicitudes por persona y veinte por organización por minuto, con un límite local durante fallos de Redis. Cada organización ejecuta como máximo una reversión a la vez.
 
-El chat utiliza la misma cronología en directo y al abrir el historial. Las herramientas habituales y el razonamiento permanecen detrás de controles contraídos. Los mensajes de progreso, respuestas, resúmenes de preguntas y resultados visuales conservan su posición cuando termina una ejecución. Al desplegar el trabajo se muestran las llamadas sin abrir automáticamente sus argumentos. Las preguntas y aprobaciones mantienen su estado de espera hasta resolverse.
+El chat agrupa los mensajes de progreso con las llamadas a herramientas correspondientes. Mientras el agente trabaja, se muestra el último mensaje. Despliega la fila de trabajo para ver los mensajes y las llamadas anteriores en orden. La respuesta final, las preguntas, las aprobaciones y los resultados visuales siguen visibles. Si la ejecución se detiene o falla, el chat marca el texto incompleto.
 
 Un paso de herramienta desplegado muestra su resultado de forma legible: una búsqueda web o en el conocimiento muestra sus fuentes y fragmentos, y cualquier otra herramienta, incluidas las de un servidor MCP, muestra su entrada y su salida como campos, tablas, enlaces y texto, con el Markdown renderizado. **Show raw** junto al paso muestra los argumentos y la salida exactos. Los gráficos, medios generados, archivos producidos e informes de cambios de código aparecen una sola vez en la conversación, fuera de los detalles del trabajo. Las vistas previas utilizan el mismo acceso autenticado o integrado que la conversación.
 
@@ -1065,6 +1081,54 @@ imprimirse:
   fuente; al hacer clic se abre **Fuentes** en ese fragmento. En un teléfono, tocarlo
   abre **Fuentes** directamente.
 
+En el chat principal, toca una miniatura para ampliar la imagen. Elige
+**Vista previa** en un bloque `html` cerrado para ver elementos de texto
+sencillos como `<details>` con `<summary>`. Las etiquetas no admitidas,
+los scripts y los estilos permanecen en la vista de código.
+
+**Intelligent UI.** Describe qué quieres decidir. Por ejemplo, escribe
+«Tengo 90 minutos para pasear y almorzar. Empieza con 45 minutos para cada
+actividad. Quiero probar distintos repartos». El agente puede incluir un
+control deslizante por iniciativa propia. Si repartes el total entre tres y
+ocho partidas, al mover un control los demás se ajustan para mantener la
+suma. Pide entre dos y seis ofertas para elegir una de las tarjetas.
+
+En este dispositivo, el navegador recuerda los valores de los controles
+deslizantes, la tarjeta elegida, el orden de la tabla y la pestaña **Code**
+o **Preview** de cada mensaje. Las preferencias se guardan por separado
+para cada cuenta y organización. Al borrar los datos del sitio se eliminan.
+El agente solo conocerá tu elección si se la comunicas.
+
+Si tienes permiso para crear Apps, selecciona **… → Save to Apps** para crear
+un borrador privado en Markdown con las cifras actuales o la oferta elegida.
+Pulsa **Open draft** para editarlo. Los propietarios y administradores de la
+organización también pueden acceder a borradores privados. Consulta
+[Apps](artifacts.es.md).
+
+En el chat de texto principal, incluso los agentes que ya habías publicado
+reciben estas indicaciones en cada turno. Pueden comparar valores exactos
+en una tabla o mostrar tendencias en un gráfico si tienen esa función.
+También puedes pedir una respuesta en texto simple. Para pedir el control
+directamente, solicita un bloque de código `ui` con números enteros y esta
+estructura JSON.
+
+```json
+{"type":"allocation","label":"Paseo","remainder":"Almuerzo","value":45,"total":90,"unit":"min"}
+```
+
+A partir de tres partidas, sustituye `label`, `remainder` y `value` en el
+nivel superior por `title` e `items`. Cada elemento tiene una etiqueta
+`label` distinta y un entero `value`. La suma debe ser igual a `total`.
+Un ejemplo de tarjetas de ofertas es
+`{"type":"offers","title":"Soporte","options":[{"label":"Básico","price":"10 €"},{"label":"Plus","detail":"Atención telefónica"}]}`.
+
+En el teléfono, desplázate hacia arriba para detener el desplazamiento
+automático. La flecha hacia abajo te lleva al final. En los dispositivos
+compatibles, mantén pulsada una respuesta y elige **Leer en voz alta**.
+El reproductor sobre el campo de texto usa una voz local. En los audios
+generados con texto de origen, la palabra resaltada se estima a partir de
+la duración del audio.
+
 ### Dictado { #dictation }
 
 El micrófono está junto a Enviar en cada agent, y en el menú `+`. Convierte la
@@ -1257,7 +1321,7 @@ Señale un mensaje para reaccionar: la cara abre seis emoji (**+** ofrece más).
 
 Si una respuesta falla después de un traspaso, **Reintentar** dirige la pregunta guardada y sus archivos adjuntos al agente que falló. Si el modelo devuelve HTTP 404, selecciona un modelo disponible antes de reintentar.
 
-Una respuesta larga repite la fila al final, para que no tenga que volver a subir: primero copiar, luego las reacciones, **Responder** y **⋯**, con la hora y el coste al lado. En el teléfono, mantenga un dedo sobre un mensaje para las mismas reacciones y acciones, y deslícelo hacia un lado para responder.
+En el teléfono, debajo de la última respuesta hay accesos directos para copiar, reaccionar y responder. Abra **⋯** para ver más acciones. En el escritorio, la barra vuelve a aparecer al final de las respuestas largas con la hora y el coste.
 
 Las reacciones son sociales. Se muestran en el mensaje con las caras de quienes reaccionaron, y cualquiera que pueda leer el chat puede añadir una. Una reacción nunca cuenta como valoración. El agent que escribió una respuesta lee sus reacciones al inicio de su siguiente turno, como cada emoji, cuántas personas lo añadieron y quiénes, apartado como datos de la consola para que un nombre nunca se lea como palabras de la propia persona. Las valoraciones siguen donde las leen los dashboards, las evaluaciones y los datasets: el chat pregunta **¿Te ha ayudado?** bajo la respuesta más reciente mientras el puntero está sobre ella, y **Valorar esta respuesta** en **⋯** pregunta bajo cualquier otra.
 
@@ -1714,6 +1778,8 @@ El editor de agentes destaca Probar, Abrir en el chat y Publicar; Abrir en el ch
 En el escritorio, las pestañas identifican cada destino. En el teléfono, el menú describe cada destino antes de abrirlo. Las secciones de ajustes son tarjetas enmarcadas y las acciones destructivas mantienen su marco de advertencia. En el chat, el contexto del proyecto aparece sobre el editor y el uso está en los controles del chat. La navegación conserva el diseño compartido sin desvanecer el contenido.
 
 Los grupos de la barra lateral se expanden y contraen con suavidad, igual que los grupos de la lista de chats y su sección Agentes. Al plegar o desplegar la navegación o la lista de chats, esta se desliza hasta su nuevo ancho, y el panel de archivos, navegador u ordenador de un chat entra deslizándose al abrirse. Los destinos ocultos no reciben el foco y, al contraer la barra, el destino actual sigue visible. Las animaciones respetan los ajustes de apariencia; el movimiento reducido mantiene estos controles estáticos.
+
+Abre **Ajustes → Perfil → Apariencia → Shades**. La opción predeterminada en modo claro y oscuro es **Soft**. Las demás opciones son **Deep**, **Contrast** y **Classic**. Elige **Classic** para recuperar los colores originales. Con el estilo **Standard** también cambian el fondo, la barra lateral y los paneles. Los demás estilos conservan sus propios fondos. Puedes cambiar los tonos en **Apariencia** en el menú de tu cuenta. El navegador o la aplicación recuerda tu elección en este dispositivo.
 
 **API y MCP** se abre en **Clientes MCP**; **Claves API** es la segunda pestaña y `?access=api` lleva directamente a ella. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil es una columna de tarjetas - identidad, contexto de agentes, apariencia, inicio del chat, cuentas de chat y de programación y claves de modelo personales - cuyos formularios comparten una barra de guardado. Olvidar lo que los agentes recuerdan de ti está bajo la eliminación de la cuenta en **Cuenta y seguridad**. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
 

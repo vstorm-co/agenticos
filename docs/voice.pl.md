@@ -1,5 +1,5 @@
 ---
-source_sha: "72fd73331dd8"
+source_sha: "f34af69a7c6e"
 title: "Rozmowy głosowe"
 seo_title: "Rozmowy głosowe: rozmawiaj z opublikowanym agentem"
 description: "Zadzwoń do opublikowanego agenta i porozmawiaj z nim: modele realtime, zatwierdzenia w rozmowie, limity czasu i budżety, bezpieczne rozłączanie i transkrypcje."
@@ -32,6 +32,12 @@ Zmiana organizacji lub konta kończy rozmowę w konsoli i anuluje oczekujące
 przygotowanie oraz ponowne łączenie. Jeśli zgoda na mikrofon nadejdzie później,
 jego ścieżki zostaną zatrzymane bez otwierania rozmowy w poprzedniej organizacji.
 Publiczne osadzenia zachowują odrębny zakres odwiedzającego.
+
+Na telefonie w `/chat` obwódka awatara reaguje na głos rozmówcy.
+Na środku widać ostatni fragment napisów. Dotknij strzałek w dół, aby
+zminimalizować rozmowę, i strzałek w górę, aby ją rozwinąć. Połączenie
+pozostaje aktywne. W obu widokach możesz wyciszyć mikrofon lub zakończyć
+rozmowę.
 
 ## Włączanie { #turn-it-on }
 

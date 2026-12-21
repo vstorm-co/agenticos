@@ -33,6 +33,7 @@ export function ReactionChips({ groups, onToggle, end = false, className }: Reac
   return (
     <div
       className={cn("flex flex-wrap gap-1", end ? "justify-end" : "justify-start", className)}
+      data-reaction-chips
       role="group"
       aria-label={t("label")}
     >

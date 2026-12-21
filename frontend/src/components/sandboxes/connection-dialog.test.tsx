@@ -735,6 +735,29 @@ describe("ConnectionDialog", () => {
 });
 
 describe("OpenSandbox connections", () => {
+  it("drops the image and credential when switching to an E2B template", async () => {
+    const { onSubmit } = mount(
+      connection({ kind: "opensandbox", default_runtime: "python:3.12-slim", secure_access: true }),
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("Kind"));
+    await user.click(screen.getByRole("option", { name: "E2B cloud" }));
+    expect(screen.queryByLabelText("Address")).toBeNull();
+    expect(screen.getByLabelText("Default runtime")).toHaveValue("");
+    expect(screen.getByText(/An E2B template name/)).toBeVisible();
+    expect(screen.getByText(/API key from your E2B dashboard/)).toBeVisible();
+    await user.type(screen.getByLabelText("Default runtime"), "desktop");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "e2b",
+        default_runtime: "desktop",
+        secret_id: null,
+        base_url: null,
+      }),
+    );
+  });
+
   it("keeps a server, vault key, image and Secure Access when saved", async () => {
     const { onSubmit } = mount(
       connection({

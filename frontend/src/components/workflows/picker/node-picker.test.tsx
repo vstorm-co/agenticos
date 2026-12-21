@@ -24,6 +24,7 @@ vi.mock("@/components/workflows/pickers/workflow-connections-dialog", () => ({
 }));
 
 const refreshTools = vi.hoisted(() => vi.fn());
+const refreshState = vi.hoisted(() => ({ isPending: false, isError: false }));
 const apps = vi.hoisted(() => ({
   connections: null as UsableMcpConnectionRecord[] | null,
   canConnect: false,
@@ -32,7 +33,7 @@ const apps = vi.hoisted(() => ({
 }));
 vi.mock("@/components/workflows/use-app-connections", () => ({
   useAppConnections: () => apps,
-  useRefreshWorkflowMcpTools: () => ({ mutate: refreshTools, isPending: false, isError: false }),
+  useRefreshWorkflowMcpTools: () => ({ mutate: refreshTools, ...refreshState }),
 }));
 
 const SEND = makeDefinition({
@@ -67,6 +68,9 @@ beforeEach(() => {
   apps.canConnect = false;
   apps.unavailable = false;
   apps.servers = [];
+  refreshState.isPending = false;
+  refreshState.isError = false;
+  refreshTools.mockReset();
   router.push.mockReset();
 });
 
@@ -330,6 +334,27 @@ describe("NodePicker app groups", () => {
     mountApps();
     await openServerGroup();
     expect(screen.queryByRole("option", { name: "Refresh tools" })).toBeNull();
+  });
+
+  it("blocks a duplicate tool refresh and offers a retry after the server fails", async () => {
+    apps.connections = [connection({ last_tools: null })];
+    apps.canConnect = true;
+    refreshState.isPending = true;
+    const props = { offered: [GMAIL, MANUAL, MCP_CALL], onPick: vi.fn() };
+    const view = render(<NodePicker {...props} />);
+    await openServerGroup();
+    const refresh = () => screen.getByRole("option", { name: "Refresh tools" });
+    expect(refresh()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(refresh());
+    expect(refreshTools).not.toHaveBeenCalled();
+
+    refreshState.isPending = false;
+    refreshState.isError = true;
+    view.rerender(<NodePicker {...props} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not reach the server.");
+    await userEvent.click(refresh());
+    expect(refreshTools).toHaveBeenCalledExactlyOnceWith("c1");
+    expect(props.onPick).not.toHaveBeenCalled();
   });
 
   it("offers the trigger and a way to connect when no connection provides the actions", async () => {

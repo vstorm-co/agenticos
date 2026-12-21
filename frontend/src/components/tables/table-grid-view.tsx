@@ -145,6 +145,7 @@ function RowMarker({
  * browser (`useAggregateChoices`).
  */
 export function TableGridView({
+  cards = false,
   tableId,
   viewId,
   columns,
@@ -162,6 +163,7 @@ export function TableGridView({
   onEndReached,
   onMoveColumn,
 }: {
+  cards?: boolean;
   tableId: string;
   /** The view on screen, or the unsaved all-records one: what footer choices are kept under. */
   viewId: string;
@@ -508,6 +510,17 @@ export function TableGridView({
       : !columnActions && !UNSORTABLE_TYPES.has(column.type),
   }));
 
+  const selectAll = (
+    <Checkbox
+      className={cards ? "size-11" : undefined}
+      aria-label={tGrid("selectAll")}
+      checked={allChosen ? true : chosen.length > 0 ? "indeterminate" : false}
+      disabled={records.length === 0}
+      onCheckedChange={(on) =>
+        setSelected(on === true ? new Set(records.map((record) => record.id)) : new Set())
+      }
+    />
+  );
   if (canEdit) {
     tableColumns.unshift({
       key: "__select",
@@ -518,16 +531,7 @@ export function TableGridView({
         PINNED_SELECTED,
       ),
       header: (
-        <span className="inline-grid min-w-5 place-items-center max-sm:hidden">
-          <Checkbox
-            aria-label={tGrid("selectAll")}
-            checked={allChosen ? true : chosen.length > 0 ? "indeterminate" : false}
-            disabled={records.length === 0}
-            onCheckedChange={(on) =>
-              setSelected(on === true ? new Set(records.map((record) => record.id)) : new Set())
-            }
-          />
-        </span>
+        <span className="inline-grid min-w-5 place-items-center max-sm:hidden">{selectAll}</span>
       ),
       cell: (record) => (
         <div className="flex items-center gap-1">
@@ -587,14 +591,89 @@ export function TableGridView({
     });
   }
 
+  // Use only visible columns, with the grid's normal formatting and identity badges.
+  const [title, ...otherFields] = columns;
+  const badge = otherFields.find(
+    (column) => column.type === "single_select" || column.type === "multi_select",
+  );
+  const metadata = otherFields.filter((column) => column !== badge).slice(0, 2);
+  const cardColumn: Column<RecordRead> = {
+    key: "__card",
+    header: canEdit ? (
+      <span className="flex items-center">
+        {selectAll}
+        {tGrid("selectAll")}
+      </span>
+    ) : (
+      tGrid("cards")
+    ),
+    cell: (record) => {
+      const checked = canEdit && selected.has(record.id);
+      return (
+        <div
+          className={cn(
+            "bg-background flex h-[80px] items-center rounded-2xl border pr-3",
+            checked ? "border-primary/45 bg-primary/5" : "border-border",
+          )}
+        >
+          {canEdit && (
+            <Checkbox
+              className="size-11"
+              aria-label={tGrid("selectRow")}
+              checked={checked}
+              onCheckedChange={(on) => toggle(record.id, on === true)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onOpenRecord(record)}
+            className={cn(
+              "flex h-full min-w-0 flex-1 flex-col justify-center gap-1.5 rounded-xl text-left active:opacity-70",
+              !canEdit && "pl-3",
+            )}
+          >
+            <span className="sr-only">{tGrid("openRecord")}</span>
+            <span className="flex w-full items-center gap-2">
+              <span className="min-w-0 flex-1 truncate font-semibold [&>*]:max-w-full [&>*]:min-w-0 [&>*]:truncate">
+                {title ? display(title, record) : t("unnamedRecord")}
+              </span>
+              {badge && (
+                <span className="max-h-6 max-w-[42%] overflow-hidden">
+                  {selectChips(badge, record.values[badge.id])}
+                </span>
+              )}
+            </span>
+            {metadata.length > 0 && (
+              <span className="text-muted-foreground flex w-full justify-between gap-2 text-xs">
+                {metadata.map((field) => (
+                  <span
+                    key={field.id}
+                    className="min-w-0 truncate [&>*]:max-w-full [&>*]:min-w-0 [&>*]:truncate"
+                  >
+                    <span className="sr-only">{columnName(field)} </span>
+                    {display(field, record)}
+                  </span>
+                ))}
+              </span>
+            )}
+          </button>
+        </div>
+      );
+    },
+  };
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      {chosen.length > 0 && (
+    <div
+      className={cn(
+        "relative flex min-h-0 flex-1 flex-col",
+        cards && canEdit && chosen.length > 0 && "pb-16",
+      )}
+    >
+      {canEdit && chosen.length > 0 && (
         <SelectionBar count={chosen.length} onClear={clearSelection}>
           <Button
             variant="destructive-ghost"
             size="sm"
-            className="h-7 gap-1.5 rounded-lg px-2.5 [&_svg]:size-3.5"
+            className="h-7 gap-1.5 rounded-lg px-2.5 max-md:h-11 [&_svg]:size-3.5"
             onClick={() => setConfirming(true)}
           >
             <Trash2 /> {tGrid("delete")}
@@ -602,16 +681,16 @@ export function TableGridView({
         </SelectionBar>
       )}
       <DataTable
-        key={preferences.wrap_text ? "wrapped" : "compact"}
-        columns={tableColumns}
+        key={cards ? "cards" : preferences.wrap_text ? "wrapped" : "compact"}
+        columns={cards ? [cardColumn] : tableColumns}
         rows={records}
         getRowKey={(record) => record.id}
         loading={isLoading}
-        onRowClick={canEdit ? undefined : onOpenRecord}
+        onRowClick={cards || canEdit ? undefined : onOpenRecord}
         isRowSelected={canEdit ? (record) => selected.has(record.id) : undefined}
         fillHeight
         afterRows={
-          onAddRecord && records.length > 0 ? (
+          !cards && onAddRecord && records.length > 0 ? (
             <NewRecordRow
               tableId={tableId}
               columns={columns}
@@ -623,11 +702,15 @@ export function TableGridView({
         // Every row is one height, so only the rows in view are drawn. A sheet's
         // faint rules between columns as well as rows: a value is read by its
         // column here, across a row too wide to hold in the eye.
-        className={cn(
-          "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 rounded-none border-0 bg-transparent [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
-          preferences.wrap_text && "[&_tbody_td]:whitespace-normal",
-        )}
-        rowHeight={preferences.wrap_text ? undefined : ROW_HEIGHT}
+        className={
+          cards
+            ? "rounded-none border-0 bg-transparent [&_table]:table-fixed [&_tbody_td]:py-[4px] [&_tbody_tr]:border-0 [&_tbody_tr]:bg-transparent [&_thead_th]:py-0 [&_thead_th]:whitespace-normal"
+            : cn(
+                "[&_tbody_tr]:border-border/50 [&_td+td]:border-border/40 [&_th+th]:border-border/40 rounded-none border-0 bg-transparent [&_tbody_td]:h-9 [&_tbody_td]:py-1.5 [&_td+td]:border-l [&_th+th]:border-l",
+                preferences.wrap_text && "[&_tbody_td]:whitespace-normal",
+              )
+        }
+        rowHeight={cards ? 88 : preferences.wrap_text ? undefined : ROW_HEIGHT}
         onEndReached={onEndReached}
         sort={{ by: sort.by, dir: sort.direction }}
         onSort={(next: TableSort) => onSort({ by: next.by, direction: next.dir })}

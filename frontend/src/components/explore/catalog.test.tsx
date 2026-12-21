@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { it, expect, vi } from "vitest";
 import { ExploreCatalog, SidebarPins } from "./catalog";
@@ -220,5 +220,45 @@ it("shows private agents without optional metadata and retries only permissions 
     expect(retryAgents).not.toHaveBeenCalled();
   } finally {
     agents.pop();
+  }
+});
+
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
+it("tracks phone swipes and resets the deck when searching", async () => {
+  viewport.phone = true;
+  try {
+    can.mockReturnValue(true);
+    get.mockResolvedValue({ items: [app], total: 1 });
+    useAuthStore.setState({
+      user: { id: "mobile", email: "mobile@example.com", is_active: true, created_at: "" },
+    });
+    useOrgStore.setState({ activeOrgId: "team" });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ExploreCatalog />
+      </QueryClientProvider>,
+    );
+    await screen.findByText("Weekly reports");
+    const track = screen.getAllByRole("article")[0]?.parentElement;
+    if (!track) throw Error("Missing slide track");
+    Object.defineProperty(track, "clientWidth", { value: 350 });
+    fireEvent.scroll(track, { target: { scrollLeft: 700 } });
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+    expect(screen.queryByLabelText("All types")).toBeNull();
+    expect(screen.queryByLabelText("All departments")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    expect(screen.getByLabelText("All departments")).toBeVisible();
+    const apps = screen.getByRole("button", { name: "Apps" });
+    await userEvent.click(apps);
+    expect(apps).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "All types" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.type(screen.getByLabelText("Search agents and apps"), "sales");
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
+  } finally {
+    viewport.phone = false;
   }
 });

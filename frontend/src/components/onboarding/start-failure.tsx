@@ -23,7 +23,7 @@ export function StartFailure({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6">
+    <div className="min-h-app-view flex flex-col items-center justify-center gap-6 p-6">
       <BrandMark size={36} />
       <ErrorState
         className="w-full max-w-md"

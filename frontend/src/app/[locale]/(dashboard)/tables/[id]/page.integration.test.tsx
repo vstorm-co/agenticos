@@ -1,3 +1,4 @@
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -49,6 +50,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/components/tables/table-grid-view", () => ({
   TableGridView: ({
+    cards,
     columns,
     sort,
     onSort,
@@ -61,6 +63,7 @@ vi.mock("@/components/tables/table-grid-view", () => ({
     onEndReached,
     onMoveColumn,
   }: {
+    cards?: boolean;
     columns: { id: string; label: string }[];
     sort: { by: string; direction: string };
     onSort: (sort: { by: string; direction: string }) => void;
@@ -76,6 +79,7 @@ vi.mock("@/components/tables/table-grid-view", () => ({
   }) => (
     <div
       data-testid="grid-view"
+      data-cards={String(cards)}
       data-record-count={records.length}
       data-column-ids={columns.map((c) => c.id).join(",")}
       data-sort={`${sort.by}:${sort.direction}`}
@@ -560,6 +564,36 @@ beforeEach(() => {
 });
 
 describe("the table detail page", () => {
+  it("defaults to cards on a phone and keeps the full grid and compact list available", async () => {
+    const media = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...media(query),
+      matches: query === PHONE_QUERY || query === "(max-width: 639px)",
+    }));
+    try {
+      serve();
+      const user = userEvent.setup();
+      await act(async () => {
+        renderPage();
+      });
+      expect(await screen.findByTestId("grid-view")).toHaveAttribute("data-cards", "true");
+      expect(screen.queryByPlaceholderText("Search records")).toBeNull();
+      const toggle = screen.getByRole("button", { name: "Search records" });
+      await user.click(toggle);
+      expect(screen.getByPlaceholderText("Search records")).toHaveFocus();
+      await user.click(toggle);
+      expect(screen.queryByPlaceholderText("Search records")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Table" }));
+      expect(screen.getByTestId("grid-view")).toHaveAttribute("data-cards", "false");
+      await user.click(screen.getByRole("button", { name: "Cards" }));
+      expect(screen.getByTestId("grid-view")).toHaveAttribute("data-cards", "true");
+      await user.click(screen.getByRole("combobox", { name: "Format" }));
+      await user.click(screen.getByRole("option", { name: "List" }));
+      expect(await screen.findByTestId("list-view")).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("switches format through the phone select and keeps it in the URL", async () => {
     serve();
     await act(async () => {

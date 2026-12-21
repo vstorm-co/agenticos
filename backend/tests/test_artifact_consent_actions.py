@@ -574,13 +574,22 @@ class TestTheDisclosure:
 
 class TestWhatTheAudienceOpens:
     @pytest.mark.security
-    async def test_a_member_opens_the_consented_version_not_the_pending_one(self) -> None:
+    @pytest.mark.parametrize(
+        ("access", "expected"),
+        [(set(), "hidden"), ({"view"}, "view"), ({"view", "comment"}, "comment")],
+    )
+    async def test_a_member_opens_the_consented_version_not_the_pending_one(
+        self, access: set[str], expected: str
+    ) -> None:
         owner = _ctx()
         member = _ctx(org=owner.organization_id)
         artifact = _artifact(owner)
         consented = _version(artifact, number=1, state=ConsentState.CONSENTED)
         pending = _version(artifact, number=2)
-        with _stubs(artifact, latest=pending, served=consented, owner=owner, can_edit=False):
+        with (
+            _stubs(artifact, latest=pending, served=consented, owner=owner, can_edit=False),
+            patch(f"{PATH}.resource_grant_repo.discussion_access", return_value=access),
+        ):
             view = await _service().view(member, artifact.id)
             detail = await _service().read(member, artifact.id)
             with pytest.raises(NotFoundError):
@@ -590,6 +599,7 @@ class TestWhatTheAudienceOpens:
         assert detail.current_version is not None
         assert detail.current_version.number == 1
         assert detail.consent is None
+        assert detail.discussion == expected
         assert older.version.number == 1
 
     async def test_an_older_version_the_audience_may_open_is_served_without_data(self) -> None:

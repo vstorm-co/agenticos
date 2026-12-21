@@ -1,5 +1,5 @@
 ---
-source_sha: "2c72e247f6e2"
+source_sha: "0759c1debf16"
 ---
 
 # La app de escritorio { #the-desktop-app }
@@ -321,7 +321,10 @@ El chat ocupa el área de contenido desde arriba, sin fila de arrastre ni margen
 página. La cabecera de la lista de chats permite arrastrar la ventana; sus botones
 siguen funcionando.
 
-**Apariencia** en el menú de cuenta ofrece el modo claro/oscuro y Standard, Glass,
+En el menú de tu cuenta, abre **Apariencia → Shades**. La opción predeterminada
+en modo claro y oscuro es **Soft**. Elige **Classic** para recuperar los colores
+originales. La aplicación recuerda tu elección en este dispositivo.
+Los estilos disponibles son Standard, Glass,
 Graphite, Midnight y Paper con vistas previas. La fila indica el estilo actual.
 Son las mismas opciones de **Ajustes → Perfil → Apariencia**; cambiar el estilo
 conserva el modo de color y la selección se mantiene al reiniciar la app.

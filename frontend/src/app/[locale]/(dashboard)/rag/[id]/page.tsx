@@ -338,7 +338,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList
-          className="max-md:gap-0 max-md:[&_svg]:hidden max-md:[&>button]:min-h-11 max-md:[&>button]:min-w-0 max-md:[&>button]:flex-1 max-md:[&>button]:px-1 max-md:[&>button]:text-xs max-md:[&>button]:leading-tight max-md:[&>button]:whitespace-normal"
+          className="max-sm:grid max-sm:shrink-0 max-sm:grid-cols-2 max-md:[&_svg]:hidden max-sm:[&>button]:min-w-0 max-sm:[&>button]:[overflow-wrap:anywhere] max-sm:[&>button]:whitespace-normal!"
           data-tour="kb-tabs"
         >
           <TabsTrigger
@@ -356,7 +356,7 @@ export default function KBDetailPage({ params }: KBDetailPageProps) {
             <Search className="size-4 shrink-0" aria-hidden />
             {t("search")}
           </TabsTrigger>
-          <TabsTrigger value="sync" data-tour="kb-tab-sync">
+          <TabsTrigger value="sync" data-tour="kb-tab-sync" className="max-sm:last:col-span-2">
             <RefreshCw className="size-4 shrink-0" aria-hidden />
             {t("syncSources")}
           </TabsTrigger>

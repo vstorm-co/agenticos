@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Download, Folder } from "lucide-react";
@@ -122,8 +125,42 @@ export function WorkspaceGroups({
   onOpen: (file: FlatFile) => void;
   onDownload: (file: FlatFile) => void;
 }) {
+  const t = useTranslations("sandboxes");
+  if (usePhoneLayout()) {
+    return (
+      <div className="phone-catalog grid">
+        {groups.map((group) => (
+          <PhoneResourceRow
+            key={group.workspaceId}
+            name={group.conversationTitle ?? group.agent.name}
+            href={ROUTES.DOCUMENT_FOLDER(group.workspaceId)}
+            avatar={
+              <AgentAvatar
+                agentId={group.agent.id}
+                slug={group.agent.slug}
+                hasAvatar={group.agent.hasAvatar}
+                size="lg"
+                className="size-10"
+              />
+            }
+            access={{ icon: Folder, label: group.accessLabel }}
+            actions={
+              group.conversationId ? (
+                <Link
+                  className="inline-flex min-h-11 items-center gap-2 text-sm"
+                  href={`${ROUTES.CHAT}?id=${group.conversationId}`}
+                >
+                  {t("workspaces.conversation")} <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              ) : undefined
+            }
+          />
+        ))}
+      </div>
+    );
+  }
   return (
-    <div className="space-y-4">
+    <div className="md:space-y-4">
       {groups.map((group) => (
         <GroupCard key={group.workspaceId} group={group} onOpen={onOpen} onDownload={onDownload} />
       ))}
@@ -156,8 +193,8 @@ function GroupCard({
 
   return (
     <section aria-label={title}>
-      <Card className="overflow-hidden">
-        <header className="flex min-w-0 items-center gap-3 px-4 pt-4 pb-3">
+      <Card className="overflow-hidden max-md:rounded-none max-md:border-0 max-md:bg-transparent">
+        <header className="flex min-w-0 items-center gap-3 px-4 pt-4 pb-3 max-md:px-0 max-md:py-2">
           <AgentAvatar
             agentId={group.agent.id}
             slug={group.agent.slug}
@@ -181,17 +218,17 @@ function GroupCard({
           <Button asChild variant="ghost" size="sm" className="shrink-0">
             <Link href={folder}>
               {/* The arrow alone on a phone, where the words took the title's room. */}
-              <span className="max-sm:sr-only">{t("workspaces.openFolder")}</span>
+              <span className="max-md:sr-only">{t("workspaces.openFolder")}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </Button>
         </header>
-        <ul className="grid grid-cols-1 gap-1 px-2 pb-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-1 px-2 pb-2 max-md:gap-0 max-md:px-0 md:grid-cols-2">
           {folders.map((entry) => (
             <li key={entry.name}>
               <Link
                 href={folder}
-                className="hover:bg-accent/60 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2"
+                className="hover:bg-accent/60 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 max-md:min-h-15 max-md:px-0"
               >
                 <span className="bg-muted grid h-9 w-9 shrink-0 place-items-center rounded-lg">
                   <Folder className="text-muted-foreground h-4 w-4" aria-hidden />
@@ -232,11 +269,13 @@ function GroupCard({
 }
 
 /** One file as a row: what kind, its name as the person knows it, and a download. */
-function FileRow({
+export function FileRow({
+  showWorkspace = false,
   file,
   onOpen,
   onDownload,
 }: {
+  showWorkspace?: boolean;
   file: FlatFile;
   onOpen: () => void;
   onDownload: () => void;
@@ -251,16 +290,16 @@ function FileRow({
     suffixOf(file.path).toUpperCase(),
     file.size === null ? null : formatBytes(file.size),
     file.modified_at === null ? null : timeAgo(file.modified_at, tTime, locale),
-    file.from_upload ? t("workspaces.fromMe") : null,
+    file.from_upload ? t("workspaces.fromMe") : showWorkspace ? t("workspaces.fromTheAgent") : null,
   ].filter(Boolean);
 
   return (
-    <div className="group/row hover:bg-accent/60 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2">
+    <div className="group/row hover:bg-accent/60 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 max-md:px-0">
       <button
         type="button"
         onClick={onOpen}
         aria-label={tc("openNamed", { name })}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 text-left max-md:min-h-11"
       >
         <span className="bg-muted relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg">
           {thumbnail !== null ? (
@@ -276,12 +315,21 @@ function FileRow({
           <span className="text-muted-foreground block truncate text-xs">{meta.join(" · ")}</span>
         </span>
       </button>
+      {showWorkspace && (
+        <Link
+          href={ROUTES.DOCUMENT_FOLDER(file.workspace_id)}
+          title={file.access_label}
+          className="text-muted-foreground max-w-1/4 truncate py-3.5 text-xs hover:underline"
+        >
+          {file.agent_name}
+        </Link>
+      )}
       <Button
         variant="ghost"
         size="icon"
         aria-label={tc("downloadNamed", { name })}
         onClick={onDownload}
-        className="text-muted-foreground touch:opacity-100 h-8 w-8 shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100"
+        className="text-muted-foreground touch:opacity-100 h-8 w-8 shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 max-md:size-11 max-md:opacity-100"
       >
         <Download className="h-3.5 w-3.5" />
       </Button>

@@ -81,10 +81,17 @@ export function ConfirmDialog({
 
         {confirmText && (
           <div className="space-y-1.5">
-            <Label htmlFor="confirm-phrase" className="text-muted-foreground text-xs">
+            <Label
+              htmlFor="confirm-phrase"
+              className="text-muted-foreground block text-xs leading-6 [overflow-wrap:anywhere]"
+            >
               {t.rich("typeToConfirm", {
                 phrase: confirmText,
-                mono: (chunks) => <span className="text-foreground font-mono">{chunks}</span>,
+                mono: (chunks) => (
+                  <span className="bg-muted text-foreground rounded px-1 py-0.5 font-mono font-semibold">
+                    {chunks}
+                  </span>
+                ),
               })}
             </Label>
             <Input
@@ -92,12 +99,12 @@ export function ConfirmDialog({
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               autoComplete="off"
-              autoFocus
+              data-initial-focus
             />
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className={confirmText ? "max-md:flex-col" : undefined}>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
             {cancelWords}
           </Button>

@@ -171,6 +171,10 @@ class LockScope(IntEnum):
     #: it until it commits, so a second save with the same title cannot find the
     #: same one and republish the first save's app instead of making its own.
     ARTIFACT_NAMES_PER_AGENT = 46
+    #: File bytes, previews and file count across all Apps in one organization.
+    ARTIFACT_FILES_PER_ORG = 48
+    #: Creation and autosave share one allowance for Apps with draft history.
+    ARTIFACT_DRAFTS_PER_ORG = 49
 
 
 def _key(subject: UUID) -> int:
