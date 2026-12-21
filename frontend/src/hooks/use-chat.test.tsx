@@ -10104,6 +10104,53 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
     });
 
+    it.each(["pending", "saved"])(
+      "clears a %s question removed on another device while reconnecting",
+      (state) => {
+        room();
+        const sender = { ...anna, user_id: "u-1" };
+        const file = {
+          id: "clip",
+          filename: "demo.mp4",
+          mime_type: "video/mp4",
+          file_type: "video",
+        };
+        act(() =>
+          useChatStore.getState().addMessage({
+            id: state === "pending" ? "temporary" : "question",
+            clientMessageId: "nonce",
+            role: "user",
+            content: "@Scout review",
+            files: [file],
+            fileIds: [file.id],
+            timestamp: new Date(),
+            conversationId: "r-1",
+            isTemporaryId: state === "pending",
+            sender,
+          }),
+        );
+
+        receive("turn_attached", { conversation_id: "r-1" });
+        receive("turn_prompt", {
+          conversation_id: "r-1",
+          message_id: "question",
+          client_message_id: "nonce",
+          room_removed: true,
+          content: "",
+          agent_id: "agent-scout",
+          sender,
+        });
+        const messages = useChatStore.getState().messages;
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).toMatchObject({ id: "question", roomRemoved: true, content: "" });
+        expect(messages[0]?.files).toBeUndefined();
+        expect(messages[0]?.fileIds).toBeUndefined();
+
+        receive("complete", { conversation_id: "r-1", run_id: "followed-run" });
+        expect(useWorkingStore.getState().finishedRuns["r-1"]?.["followed-run"]).toBe(true);
+      },
+    );
+
     it("keeps a removed room question as a placeholder when following a live turn", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });
