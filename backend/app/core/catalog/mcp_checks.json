@@ -116,7 +116,7 @@
 {"key":"google-workspace","source":"catalog","outcome":"self_hosted","checked_at":"2026-10-26T00:00:00Z"},
 {"key":"google-workspace-search","source":"catalog","outcome":"sign_in","checked_at":"2026-11-06T00:34:56.473241Z","auth":"oauth","tools":1,"read_only_tools":1},
 {"key":"grafana","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
-{"key":"healthvietnam","source":"catalog","outcome":"open","checked_at":"2026-12-18T03:25:00Z","auth":"none","tools":11,"read_only_tools":11},
+{"key":"healthvietnam","source":"catalog","outcome":"open","checked_at":"2026-12-21T10:35:00Z","auth":"none","tools":12,"read_only_tools":12},
 {"key":"honeycomb","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"hubspot","source":"catalog","outcome":"sign_in","checked_at":"2026-10-12T17:50:59.032801Z","auth":"oauth"},
 {"key":"huggingface","source":"catalog","outcome":"open","checked_at":"2026-10-12T17:50:59.032801Z","auth":"none","tools":4,"read_only_tools":4},

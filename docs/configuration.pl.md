@@ -1,5 +1,5 @@
 ---
-source_sha: "83ee5d7df683"
+source_sha: "53864f85d828"
 ---
 
 # Konfiguracja { #configuration }
@@ -1002,7 +1002,7 @@ poniżej dotyczą wyłącznie workspace'u opartego na kontenerze.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Limit odczytu lub zapisu pliku w bajtach na hoście sandboxd w dołączonych plikach Compose. Sprawdź oddzielnie hosty zdalne |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Na **przechowywany** workspace. Po jego przekroczeniu zapis zostaje odrzucony komunikatem, który czyta model |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Powyżej tej wartości załączony obraz jest zapisywany do workspace'u i nie jest dodatkowo wysyłany inline |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Przed każdym żądaniem do modelu sprawdza pliki projektu odczytane przez run i wymienia te, które zmienił inny członek ([projekty](projects.md#when-a-shared-file-changes-during-a-run)). Sprawdzenie trwa do dwóch sekund |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Przed każdym żądaniem do modelu sprawdza pliki projektu odczytane przez run i wymienia te, które zmienił inny członek ([projekty](projects.md#when-a-shared-file-changes-during-a-run)). Sprawdzenie trwa do dwóch sekund. Domyślnie wyłączone: każde sprawdzenie dodaje 20-400 ms do żądania do modelu ([pomiar](projects.md#what-a-check-costs)) |
 
 **Procent w czacie to dwa różne sufity i mówi, który.** Przechowywany workspace
 zapełnia się względem `SANDBOX_STATE_MAX_BYTES` powyżej — bajty, a ich wyczerpanie
@@ -1415,7 +1415,7 @@ Zmiany członkostwa i ustawień pokoju mają wspólny limit 30 prób na osobę i
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, na wołającego |
 | `ROOMS_MAX_PER_MEMBER` | `50` | Liczba pokojów, które osoba może utworzyć w jednej organizacji. Wyjście z pokoju lub przekazanie własności nie zwalnia miejsca. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Liczba pokojów przechowywanych przez organizację, w tym prywatnych i zarchiwizowanych. Usunięcie pokoju zwalnia miejsce w obu limitach. |
-| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty zarezerwowane na wiadomości między ludźmi we wszystkich pokojach organizacji. Liczą się tekst, identyfikator klienta i nazwy wspomnianych osób w UTF-8 oraz po 1 KiB za wiadomość i każdą wzmiankę. Ponowienie zapisanego wpisu niczego nie dolicza. Usunięcie pokoju zwalnia miejsce. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bajty zarezerwowane na wiadomości między ludźmi we wszystkich pokojach organizacji. Liczą się tekst, identyfikator klienta i nazwy wspomnianych osób w UTF-8, oryginalny rozmiar załączników oraz po 1 KiB za wiadomość, każdą wzmiankę i każdy załącznik. Ponowienie zapisanego wpisu niczego nie dolicza. Usunięcie pokoju zwalnia miejsce. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Każda trasa z `auth.py` — logowanie, rejestracja, odświeżenie, trasy prośby i weryfikacji dla resetu i magic linku. Liczone **per IP oraz, gdy treść go niesie, per przesłany adres**. Zobacz niżej |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Na adres, i **dwa osobne liczniki tej wielkości**: jeden dla `widget.js`, jeden dla wpuszczenia — `/config` widżetu plus handshake socketu którejkolwiek z powierzchni. Zobacz niżej |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Config hostowanej strony, **na stronę** — oraz jej logo, na osobnym liczniku. [Formularz](workflows.md#from-a-form) workflow jest odczytywany na liczniku tej wielkości, na formularz. Zobacz niżej |

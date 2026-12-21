@@ -1,5 +1,5 @@
 ---
-source_sha: "83ee5d7df683"
+source_sha: "53864f85d828"
 ---
 
 # Konfiguration { #configuration }
@@ -1051,7 +1051,7 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden. Standardmäßig aus: Jede Prüfung verlängert eine Modellanfrage um 20-400 ms ([Messung](projects.md#what-a-check-costs)) |
 
 **Der Prozentsatz im Chat sind zwei verschiedene Obergrenzen, und er sagt,
 welche.** Ein gespeicherter Workspace füllt sich gegen
@@ -1500,7 +1500,7 @@ Für Änderungen an Mitgliedschaft und Raumeinstellungen gelten zusammen 30 Vers
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, je aufrufender Seite |
 | `ROOMS_MAX_PER_MEMBER` | `50` | Anzahl der Räume, die eine Person in einer Organisation erstellen kann. Weder ein Austritt noch eine Übertragung des Eigentums gibt einen Platz frei. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Anzahl der Räume einer Organisation einschließlich privater und archivierter Räume. Beim Löschen eines Raums wird in beiden Kontingenten ein Platz frei. |
-| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 sowie je 1 KiB pro Nachricht und Erwähnung. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Reservierte Bytes für Nachrichten zwischen Personen in allen Räumen der Organisation. Es zählen Text, Client-ID und Namen erwähnter Personen in UTF-8 und die Originalgröße der Anhänge. Hinzu kommt jeweils 1 KiB pro Nachricht, Erwähnung und Anhang. Erneutes Senden einer gespeicherten Nachricht belegt keinen weiteren Platz. Das Löschen des Raums gibt ihn frei. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Jede Route in `auth.py` — Login, Registrierung, Refresh, die Anfrage- und Verifikationsrouten für Reset und Magic Link. Gezählt **je IP und, wo der Body eine trägt, je übermittelter Adresse**. Siehe unten |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Je Adresse, und **zwei getrennte Zähler dieser Größe**: einer für `widget.js`, einer für die Zulassung — das `/config` des Widgets plus den Socket-Handshake beider Oberflächen. Siehe unten |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | Die Config einer Hosted Page, **je Seite** — und ihr Logo, auf einem eigenen Zähler. Das [Formular](workflows.md#from-a-form) eines Workflows wird auf einem Zähler dieser Größe je Formular gelesen. Siehe unten |

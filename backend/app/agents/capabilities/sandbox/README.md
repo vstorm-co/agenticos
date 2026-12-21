@@ -78,8 +78,8 @@ The record follows the project ID, storage generation and canonical path. A
 notice names the path, omits the contents and preserves the file's authority
 up to the user's own level.
 The hook belongs to the run so it also covers project tools used without a
-sandbox. It stays off by default. See
-`docs/projects.md#when-a-shared-file-changes-during-a-run`.
+sandbox. It stays off by default, because each check adds 20-400 ms to a model
+request. See `docs/projects.md#what-a-check-costs`.
 
 ## Selecting a project during a run
 

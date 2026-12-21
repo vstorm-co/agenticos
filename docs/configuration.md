@@ -990,7 +990,7 @@ are only for a container-backed one.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds. Off by default: each check adds 20-400 ms to a model request ([measured](projects.md#what-a-check-costs)) |
 
 **The percentage in the chat is two different ceilings, and it says which.** A
 stored workspace fills up against `SANDBOX_STATE_MAX_BYTES` above — bytes, and
@@ -1389,7 +1389,7 @@ Room membership and settings changes share a limit of 30 attempts per person and
 | `RATE_LIMIT_RUN_PER_MINUTE` | `30` | `POST /api/v1/agents/{id}/run`, per caller |
 | `ROOMS_MAX_PER_MEMBER` | `50` | Rooms a person can create in one organization. Leaving or transferring ownership does not release a slot. |
 | `ROOMS_MAX_PER_ORGANIZATION` | `500` | Rooms the organization can retain, including private and archived rooms. Deleting a room releases its slot in both quotas. |
-| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reserved for human room messages across the organization. Each post counts its text, client ID and mention names in UTF-8, plus 1 KiB for the post and each mention. A saved retry uses no extra space. The charge remains until the room is deleted. |
+| `ROOM_MAX_STORAGE_BYTES_PER_ORGANIZATION` | `1073741824` | Bytes reserved for human room messages across the organization. Each post counts its text, client ID and mention names in UTF-8, the original attachment bytes and 1 KiB for the post, each mention and each attachment. A saved retry uses no extra space. The charge remains until the room is deleted. |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Every `auth.py` route — login, register, refresh, the reset/magic-link request and verify routes. Counted **per IP and, where the body carries one, per submitted address**. See below |
 | `RATE_LIMIT_EMBED_PER_MINUTE` | `20` | Per address, and **two separate counters of this size**: one for `widget.js`, one for admission — the widget's `/config` plus either surface's socket handshake. See below |
 | `RATE_LIMIT_HOSTED_PAGE_PER_MINUTE` | `240` | A hosted page's config, **per page** — and its logo, on a counter of its own. A workflow's [form](workflows.md#from-a-form) is read on a counter of this size per form. See below |

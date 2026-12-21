@@ -1171,7 +1171,7 @@ class Settings(BaseSettings):
     # it should be able to run something over the file. The ceiling is where
     # paying for the bytes twice stops being worth it.
     SANDBOX_INLINE_IMAGE_MAX_BYTES: int = 5 * 1024 * 1024
-    # A remote workspace check can add host round trips to every model request.
+    # Off: a check adds 20-400 ms to every model request (docs/projects.md#what-a-check-costs).
     PROJECT_STALE_FILE_NOTICES: bool = False
 
     # A hard ceiling on one workflow graph. `analyze_graph` (app.workflows.graph.validate)
