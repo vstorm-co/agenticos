@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "d621dc13fb56"
+source_sha: "d1f082954bc4"
 ---
 
 # Proyectos { #projects }
@@ -321,6 +321,13 @@ Limitaciones:
   vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
   el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
   por defecto.
+- Una comprobación nunca descarga más de 1 MiB en total. Un archivo que crece
+  entre la comprobación de su tamaño y su lectura se rechaza en el límite y
+  espera a una comprobación posterior. Esto se aplica a los proyectos guardados
+  en la base de datos y en un host sandboxd que lee el archivo por sí mismo.
+  Donde la lectura pasaría por comandos de shell, con otro proveedor de sandbox
+  o para una ruta que sandboxd devuelve a la shell, el contenido no se
+  comprueba; un archivo eliminado se sigue notificando.
 
 ## Workflow runs { #workflow-runs }
 

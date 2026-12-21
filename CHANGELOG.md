@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- A stale project file check (`PROJECT_STALE_FILE_NOTICES`) never fetches more
+  than its 1 MiB budget. A file that grows while it is read is refused at the
+  limit, and the bytes already fetched count against the check. On storage
+  where the read would go through shell commands, file contents are not
+  checked. See
+  [When a shared file changes during a run](docs/projects.md#when-a-shared-file-changes-during-a-run).
+  (#4263)
+
 ## [1.129.0] - 2026-12-19
 
 ### Security

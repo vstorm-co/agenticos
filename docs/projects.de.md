@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "d621dc13fb56"
+source_sha: "d1f082954bc4"
 ---
 
 # Projekte { #projects }
@@ -321,6 +321,13 @@ Einschränkungen:
   einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
   Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
   Einstellung ist standardmäßig aus.
+- Eine Prüfung lädt insgesamt nie mehr als 1 MiB. Eine Datei, die zwischen
+  Größenprüfung und Lesen wächst, wird an der Grenze abgewiesen und wartet auf
+  eine spätere Prüfung. Das gilt für Projekte in der Datenbank und auf einem
+  sandboxd-Host, der die Datei selbst liest. Wo das Lesen über Shell-Befehle
+  liefe, bei einem anderen Sandbox-Anbieter oder für einen Pfad, den sandboxd
+  an die Shell zurückgibt, wird der Inhalt nicht geprüft; eine gelöschte Datei
+  wird weiterhin gemeldet.
 
 ## Workflow runs { #workflow-runs }
 

@@ -296,6 +296,12 @@ Limits:
 - Each check reads the tracked paths from storage or opens the remote
   workspace once. It stops after two seconds. A timeout or connection failure
   postpones the notice until a later request. The setting is off by default.
+- One check never fetches more than 1 MiB in total. A file that grows between
+  its size check and its read is refused at the limit and waits for a later
+  check. This holds for projects stored in the database and on a sandboxd host
+  that reads the file itself. Where the read would go through shell commands
+  instead, on another sandbox provider or for a path sandboxd hands back, the
+  content is not checked; a deleted file is still reported.
 
 ## Workflow runs { #workflow-runs }
 

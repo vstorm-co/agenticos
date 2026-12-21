@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "d621dc13fb56"
+source_sha: "d1f082954bc4"
 ---
 
 # Projekty { #projects }
@@ -303,6 +303,13 @@ Ograniczenia:
   przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
   utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
   Ustawienie jest domyślnie wyłączone.
+- Jedno sprawdzenie nigdy nie pobiera łącznie więcej niż 1 MiB. Plik, który
+  urośnie między sprawdzeniem rozmiaru a odczytem, jest odrzucany na granicy
+  limitu i czeka na kolejne sprawdzenie. Dotyczy to projektów przechowywanych
+  w bazie danych i na hoście sandboxd, który sam odczytuje plik. Tam, gdzie
+  odczyt szedłby przez polecenia powłoki, u innego dostawcy sandboxa albo dla
+  ścieżki, którą sandboxd oddaje do powłoki, treść nie jest sprawdzana;
+  usunięty plik jest nadal zgłaszany.
 
 ## Workflow runs { #workflow-runs }
 
