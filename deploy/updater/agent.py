@@ -651,14 +651,13 @@ class Updater:
                     elif previous.get("image") != image:
                         raise Refused("infrastructure_change_requires_pipeline")
             self.compose.run(["pull", "--quiet"], frontend=frontend, checkout=checkout, release=tag)
-            if not frontend and "sandboxd" in after:
-                self.prepare_sandbox_runtimes(checkout, tag)
             pinned: dict[str, object] = {}
             for name, service in after.items():
                 if not isinstance(service, dict):
                     raise Refused("unsupported_configuration")
                 image = text(service.get("image", ""))
-                if image.startswith("ghcr.io/vstorm-co/agenticos-"):
+                sandbox = not frontend and name == "sandboxd"
+                if sandbox or image.startswith("ghcr.io/vstorm-co/agenticos-"):
                     digest = self.commands.run(
                         [
                             "docker",
@@ -670,12 +669,18 @@ class Updater:
                         ],
                         cwd=self.config.app_dir,
                     )
+                    repository = image.rsplit(":", 1)[0]
                     if not re.fullmatch(
-                        r"ghcr.io/vstorm-co/agenticos-[a-z]+@sha256:[a-f0-9]{64}", digest
-                    ):
+                        r"ghcr\.io/vstorm-co/(?:agenticos-[a-z]+|sandboxd)", repository
+                    ) or not re.fullmatch(re.escape(repository) + r"@sha256:[a-f0-9]{64}", digest):
                         raise Refused("invalid_image")
                     operation.images[name] = digest
-                    pinned[name] = {"image": digest}
+                    override: dict[str, object] = {"image": digest}
+                    # The exporter starts later from inside sandboxd. Keep both
+                    # on the prepared image even if the registry tag moves.
+                    if sandbox and self.compose.values().get("SANDBOXD_FILESYSTEM_EXPORT_IMAGE"):
+                        override["environment"] = {"SANDBOXD_FILESYSTEM_EXPORT_IMAGE": digest}
+                    pinned[name] = override
             atomic_json(
                 self.config.state_dir
                 / f"{operation.id}-{'frontend' if frontend else 'backend'}.json",
@@ -704,30 +709,6 @@ class Updater:
         exporter = self.compose.values().get("SANDBOXD_FILESYSTEM_EXPORT_IMAGE")
         if exporter and exporter != image:
             raise Refused("infrastructure_change_requires_pipeline")
-
-    def prepare_sandbox_runtimes(self, checkout: Path, release: str) -> None:
-        """Build the release's sandbox runtime images while the running sandboxd keeps serving.
-
-        Not required: sandboxd builds a runtime it lacks when a session asks for it,
-        which is minutes on a cold cache, so a failure here leaves preparation ready.
-        """
-        try:
-            self.compose.run(
-                [
-                    "run",
-                    "--rm",
-                    "--no-deps",
-                    "-T",
-                    "sandboxd",
-                    "python",
-                    "-m",
-                    "pydantic_ai_backends.remote.prepare",
-                ],
-                checkout=checkout,
-                release=release,
-            )
-        except Refused:
-            return
 
     def drain(self, *, on: bool) -> None:
         if self.operation is not None:
@@ -795,6 +776,9 @@ class Updater:
         path = self.config.app_dir / "backend/.env"
         prepared = (self.config.state_dir / operation.id / "checkout/backend/.env").read_bytes()
         if path.read_bytes() != prepared:
+            raise Refused("checkout_changed")
+        # A scheduled operation can outlive the helper that prepared it.
+        if self.compose.values().get("SANDBOXD_TOKEN") and "sandboxd" not in operation.images:
             raise Refused("checkout_changed")
         self.update("draining")
         self.drain(on=True)

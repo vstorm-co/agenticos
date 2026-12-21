@@ -62,8 +62,9 @@ Two things are versioned separately from this file and worth knowing about:
   (#4263)
 - The host updater checks the sandboxd image against the release's client,
   keeps the project filesystem network and checks that the service retains
-  its volumes, ports and user. It also prepares sandbox runtimes before
-  downtime. (#3546)
+  its volumes, ports and user. Preparation pins the sandboxd image and its
+  optional exporter by digest. The new image starts only when the update
+  is applied. (#3546)
 
 ### Upgrading
 

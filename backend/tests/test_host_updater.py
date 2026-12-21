@@ -64,6 +64,7 @@ def instance(host, tmp_path, monkeypatch):
             self.healthy = True
             self.installed, self.release = {}, {}
             self.client: str | None = "0.3.0"
+            self.sandbox_digest: str | None = None
 
         def run(self, args, *, cwd, env=None, output=None, timeout=1200, user=None, group=None):
             self.calls.append(tuple(args))
@@ -91,6 +92,8 @@ def instance(host, tmp_path, monkeypatch):
                     self.head = args[-1]
                 return ""
             if args[1:3] == ["image", "inspect"]:
+                if args[-1].startswith(f"{SANDBOXD}:") and self.sandbox_digest is not None:
+                    return self.sandbox_digest
                 return args[-1].split(":")[0] + "@sha256:" + "f" * 64
             if args[1] == "cp":
                 Path(args[-1]).mkdir()
@@ -156,9 +159,11 @@ def test_prepare_pins_images_backs_up_and_does_not_deploy(host, instance):
     updater.prepare("1.33.0")
     updater.tick()
     state = AgentUpdateRead.model_validate(updater.status())
+    assert state.operation is not None
     assert state.operation.phase == "ready"
     assert state.operation.commit == "b" * 40
     assert all("@sha256:" in image for image in state.operation.images.values())
+    assert state.operation.backup_id is not None
     assert state.operation.backup_id.endswith("/prepared")
     assert "must-not-appear" not in json.dumps(updater.status())
     assert not any("up" in call or "checkout" in call for call in commands.calls)
@@ -170,7 +175,6 @@ def test_prepare_pins_images_backs_up_and_does_not_deploy(host, instance):
 
 SANDBOXD = "ghcr.io/vstorm-co/sandboxd"
 REFUSED = "infrastructure_change_requires_pipeline"
-PREPARE_RUNTIMES = "pydantic_ai_backends.remote.prepare"
 
 
 @pytest.mark.parametrize(
@@ -326,30 +330,68 @@ def test_the_updaters_project_filesystem_overlay_is_the_repositorys(host) -> Non
     assert yaml.safe_load(shipped.read_text()) == host.PROJECT_FILESYSTEM
 
 
-@pytest.mark.parametrize("fails", [False, True], ids=["prepared", "left-to-sandboxd"])
-def test_prepare_builds_the_new_sandbox_runtimes_without_depending_on_it(
-    instance, fails: bool
-) -> None:
+@pytest.mark.parametrize("live_files", [False, True])
+def test_prepare_only_pins_sandboxd_and_apply_uses_that_digest(instance, live_files: bool) -> None:
     updater, commands = instance
+    if live_files:
+        _live_project_files(
+            updater,
+            SANDBOXD_FILESYSTEM_GATEWAY_URL="https://agents.example.com/api/v1/project-filesystem",
+            SANDBOXD_FILESYSTEM_EXPORT_IMAGE=f"{SANDBOXD}:0.3.0",
+        )
     commands.installed = {"sandboxd": {"image": f"{SANDBOXD}:0.2.40"}}
     commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
-    if fails:
-        commands.fail = lambda args: PREPARE_RUNTIMES in args
+    digest = f"{SANDBOXD}@sha256:" + "b" * 64
+    commands.sandbox_digest = digest
     updater.prepare("1.33.0")
     updater.tick()
-    [built] = [call for call in commands.calls if PREPARE_RUNTIMES in call]
-    checkout = updater.config.state_dir / updater.operation.id / "checkout"
-    assert built[built.index("--project-directory") + 1] == str(checkout)
     assert updater.operation.phase == "ready"
-    assert not any("up" in call for call in commands.calls)
+    assert not any("up" in call or "run" in call for call in commands.calls)
+    assert updater.operation.images["sandboxd"] == digest
+    override = updater.config.state_dir / f"{updater.operation.id}-backend.json"
+    expected: dict[str, object] = {"image": digest}
+    if live_files:
+        expected["environment"] = {"SANDBOXD_FILESYSTEM_EXPORT_IMAGE": digest}
+    assert json.loads(override.read_text())["services"]["sandboxd"] == expected
+
+    commands.sandbox_digest = f"{SANDBOXD}@sha256:" + "c" * 64
+    commands.calls.clear()
+    updater.apply(updater.operation.id, None)
+    updater.tick()
+    assert updater.operation.phase == "succeeded"
+    [start] = [call for call in commands.calls if "up" in call and "agenticos-frontend" not in call]
+    assert str(override) in start and start[start.index("--pull") + 1] == "never"
+    assert json.loads(override.read_text())["services"]["sandboxd"] == expected
 
 
-def test_prepare_builds_no_runtimes_without_sandboxd(instance) -> None:
+@pytest.mark.parametrize(
+    "digest",
+    ["", f"{SANDBOXD}@sha256:abc", "ghcr.io/vstorm-co/agenticos-backend@sha256:" + "a" * 64],
+)
+def test_prepare_refuses_a_missing_malformed_or_unrelated_sandbox_digest(
+    instance, digest: str
+) -> None:
     updater, commands = instance
+    commands.installed = commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
+    commands.sandbox_digest = digest
     updater.prepare("1.33.0")
     updater.tick()
-    assert updater.operation.phase == "ready"
-    assert not any(PREPARE_RUNTIMES in call for call in commands.calls)
+    assert (updater.operation.phase, updater.operation.reason) == ("failed", "invalid_image")
+    assert not any("up" in call or "run" in call for call in commands.calls)
+
+
+def test_scheduled_sandbox_update_from_an_older_helper_requires_new_preparation(instance) -> None:
+    updater, commands = instance
+    _live_project_files(updater, SANDBOXD_TOKEN="test-only", DOCKER_GID="123")
+    commands.installed = commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
+    updater.prepare("1.33.0")
+    updater.tick()
+    updater.operation.images.pop("sandboxd")
+    updater.apply(updater.operation.id, None)
+    commands.calls.clear()
+    updater.tick()
+    assert (updater.operation.phase, updater.operation.reason) == ("failed", "checkout_changed")
+    assert not any("stop" in call or "up" in call for call in commands.calls)
 
 
 def test_update_drains_then_refreshes_backup_before_migration_and_health_checks(host, instance):

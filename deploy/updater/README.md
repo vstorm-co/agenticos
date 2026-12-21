@@ -123,9 +123,15 @@ files configured (`SANDBOXD_FILESYSTEM_GATEWAY_URL` and
 `scripts/deploy.sh`. One of the two settings alone is refused with
 `unsupported_configuration`.
 
-Prepare also builds the release's sandbox runtimes with the new image while the
-running service keeps serving. If that fails, preparation still completes, and
-sandboxd builds a missing runtime when a session first asks for it.
+Prepare pulls the sandboxd image and records its repository digest in the
+operation and the Compose override. It never starts the new image. If live
+project files are enabled, the override pins the exporter to the same digest.
+Compare the recorded digest with a trusted source before approving the update.
+Pinning keeps the prepared content stable but does not authenticate its publisher.
+Only Update now or a scheduled update starts the service. It builds missing
+runtimes on startup, which can delay the first sandbox session.
+If an older helper prepared an update without a sandboxd digest, cancel it
+and prepare it again before updating a sandbox host.
 
 | From release | `pydantic-ai-backend` and `sandboxd` |
 |---|---|
