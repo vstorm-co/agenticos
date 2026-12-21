@@ -31,9 +31,10 @@ import { createDeck, parseDeck } from "./slide-format";
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/sharing/sharing-panel", () => ({ SharingPanel: () => null }));
-vi.mock("@/hooks/use-members", () => ({
-  useMembers: () => ({ members: [{ user_id: "person", full_name: "Mary" }] }),
-}));
+const useCommentMembers = vi.hoisted(() =>
+  vi.fn(() => ({ members: [{ user_id: "person", full_name: "Mary" }] })),
+);
+vi.mock("@/hooks/use-members", () => ({ useMembers: useCommentMembers }));
 vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({
     agents: [
@@ -633,6 +634,47 @@ describe("Review", () => {
     expect(input).not.toHaveFocus();
     expect(screen.queryByRole("listbox")).toBeNull();
     expect(messageOf(input)).toBe("Ask @");
+  });
+
+  it("keeps the end of a comment after an over-limit insertion and blocks submission", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    const original = "x".repeat(7997) + "YZ";
+    writeComment(input, original);
+    writeComment(input, "abc" + original);
+    expect(messageOf(input)).toBe("abc" + original);
+    expect(screen.getByText("8002 / 8000")).toBeVisible();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(post).not.toHaveBeenCalled();
+    writeComment(input, "a" + original);
+    expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+  });
+
+  it("keeps distinct recipients with the same display name after editing", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    await useCommentMembers.withImplementation(
+      () => ({ members: ["one", "two"].map((user_id) => ({ user_id, full_name: "Alex" })) }),
+      async () => {
+        render(<AppReview {...props} />, { wrapper: wrapper() });
+        const input = await screen.findByRole("textbox", { name: "Add a comment" });
+        writeComment(input, "@");
+        fireEvent.mouseDown(screen.getAllByRole("option", { name: "Alex" })[0]!);
+        writeComment(input, messageOf(input) + "@");
+        fireEvent.mouseDown(screen.getAllByRole("option", { name: "Alex" })[1]!);
+        writeComment(input, messageOf(input) + "thanks");
+        fireEvent.click(screen.getByRole("button", { name: "Post" }));
+        await waitFor(() =>
+          expect(post).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ mentions: ["one", "two"] }),
+            expect.anything(),
+          ),
+        );
+      },
+    );
   });
 
   it("leaves the draft intact when a mention no longer fits or editing is disabled", async () => {

@@ -339,16 +339,16 @@ function WriteComment({
   const propose = !!anchor && !agent;
   const options = useCommentOptions(query, propose && replacement === null);
   const selected = index < options.items.length ? index : 0;
+  const tooLong = body.length > MAX_COMMENT;
   const disabled =
-    busy || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor);
+    busy || tooLong || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor);
   const canMention = !busy && mentions.length < MAX_COMMENT_MENTIONS;
   useLayoutEffect(() => {
     if (caret.current === null) return;
     field.current?.setCaret(caret.current);
     caret.current = null;
   }, [body]);
-  const change = (text: string, at: number) => {
-    const next = text.slice(0, MAX_COMMENT);
+  const change = (next: string, at: number) => {
     const named = stillMentioned(next, mentions);
     setBody(next);
     setMentions(named);
@@ -357,13 +357,19 @@ function WriteComment({
   };
   const pick = (item: Mentionable) => {
     if (!query || !canMention) return;
-    const next = insertMention(body, query, item);
+    // Chips are rebuilt from their visible tokens after each edit. Keep
+    // namesakes distinct without putting a member's email in the comment.
+    const existing = mentions.find((m) => m.id === item.id && m.kind === item.kind);
+    let name = item.name;
+    for (let suffix = 2; mentions.some((m) => m.name === name); suffix++) {
+      name = `${item.name} (${suffix})`;
+    }
+    const picked = existing ?? { ...item, name };
+    const next = insertMention(body, query, picked);
     if (next.text.length > MAX_COMMENT) return;
     setBody(next.text);
     setQuery(null);
-    if (!mentions.some((m) => m.id === item.id && m.kind === item.kind)) {
-      setMentions([...mentions, item]);
-    }
+    if (!existing) setMentions([...mentions, picked]);
     caret.current = next.caret;
   };
   const sendOnEnter: KeyboardEventHandler<HTMLElement> = (event) => {
@@ -501,6 +507,11 @@ function WriteComment({
             >
               {t(replacement === null ? "suggest" : "cancel")}
             </Button>
+          )}
+          {tooLong && (
+            <span role="alert" className="text-destructive ms-auto text-xs tabular-nums">
+              {body.length} / {MAX_COMMENT}
+            </span>
           )}
           <Button type="submit" className="ms-auto" size="sm" disabled={disabled}>
             {t(agent ? "ask" : "post")}
