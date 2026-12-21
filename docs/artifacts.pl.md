@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "63cd688c05c1"
 ---
 
 # Aplikacje { #artifacts }
@@ -1391,29 +1391,22 @@ skryptów i atrybutów `on*`; po zakończeniu zapisuje cały dokument, żeby jeg
 ruszyły, dokładnie tak jak na zapisanej stronie. Ramka zgłasza swój rozmiar, błędy i
 sygnał życia; rysunek, który przestaje go wysyłać, jest zamykany, zamiast blokować kartę.
 
-**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół i bez linii tekstu pod
-nim, od lewej krawędzi tekstu wiadomości i ma najwyżej 672 piksele szerokości: SVG
-jest dopasowane po `viewBox` i zmniejszane powyżej 480 pikseli, strona jest
-układana w tej szerokości i zmniejszana powyżej 640. *Pokaż kod*, *Pobierz*
-(`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach*, *Otwórz panel boczny* i powiększenie są w rzędzie pod nim, widocznym,
-gdy kursor jest nad rysunkiem albo przycisk w rzędzie ma fokus klawiatury - nigdy
-na rysunku, gdzie zasłaniałyby jego własne przyciski. Zanim cokolwiek dotrze, ramka
-rysunku stoi w swojej początkowej wysokości, a przesuwa się po niej światło; zostaje
-zakryta, dopóki na stronie coś się nie pokaże, potem rysunek się pojawia, a to, co
-dochodzi w strumieniu, łagodnie wchodzi na miejsce. Podczas streamingu linia pod nim
-mówi, że jest rysowany, a rysunek trzyma wysokość zadeklarowaną w wywołaniu, więc
-rozmowa nie przesuwa się pod czytelnikiem. Gdy agent poprawia rysunek w tej samej odpowiedzi -
-najczęściej po to, by naprawić zgłoszony błąd - widać tylko poprawioną wersję. Na
-telefonie stuknięcie w podgląd otwiera go nad rozmową, a te same przyciski są w jego
-nagłówku. Powiększenie rysuje SVG większe i skaluje stronę, a ramka przewija się,
-gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek trafia do agenta w trakcie
-tury; *Napraw* w rzędzie prosi go ponownie.
+**W czacie.** Rysunek zaczyna się przy lewej krawędzi tekstu i ma najwyżej
+672 piksele szerokości. Podgląd dopasowuje SVG do jego `viewBox` do wysokości
+480 pikseli, a stronę do 640 pikseli. Rezerwuje miejsce do chwili, gdy pojawi
+się pierwsza treść. Postęp widać nad rysunkiem. Jeśli agent poprawi rysunek
+w tej samej odpowiedzi, zobaczysz tylko ostatnią wersję.
 
-Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
-2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
-także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
-eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
+Otwórz panel boczny przyciskiem w prawym górnym rogu rysunku. Na telefonie
+wystarczy stuknąć w podgląd. W panelu możesz powiększyć i przewijać rysunek,
+zobaczyć kod, zapisać rysunek w aplikacjach i pobrać źródło SVG, HTML lub
+Mermaid. Agent otrzymuje błędy renderowania podczas pracy. Przycisk **Napraw**
+wstawia prośbę o poprawkę wraz z błędem do pola wiadomości.
+
+Gotowy obraz SVG możesz też skopiować lub pobrać jako PNG o szerokości 2000
+pikseli z zachowaniem proporcji. Przycisk **Pobierz** jest nieaktywny, gdy
+przeglądarka przygotowuje PNG. Jeśli eksport się nie uda, komunikat wyjaśni,
+jak spróbować ponownie.
 
 **Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. W odpowiedzi zostaje w jej miejscu jedna linia z nazwą wizualizacji i przyciskiem **Pokaż tutaj**, który ją przywraca. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
 

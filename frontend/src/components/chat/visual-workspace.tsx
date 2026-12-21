@@ -30,6 +30,8 @@ export function VisualWorkspace({
   code,
   onCodeChange,
   actions,
+  subtitle,
+  zoomControls,
   dialogs,
   layerRef,
   children,
@@ -40,6 +42,8 @@ export function VisualWorkspace({
   code: boolean;
   onCodeChange: (code: boolean) => void;
   actions: ReactNode;
+  subtitle?: ReactNode;
+  zoomControls?: ReactNode;
   dialogs?: ReactNode;
   layerRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -132,15 +136,20 @@ export function VisualWorkspace({
             />
           )}
           {workspace.open && (
-            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4">
+            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-3">
               <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
-              {actions}
-              {!workspace.shared && (
-                <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
-                  <X />
-                </IconButton>
-              )}
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-medium">{title}</h2>
+                {subtitle}
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {actions}
+                {!workspace.shared && (
+                  <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
+                    <X />
+                  </IconButton>
+                )}
+              </div>
             </header>
           )}
           <Tabs
@@ -149,16 +158,19 @@ export function VisualWorkspace({
             className={workspace.open ? "flex min-h-0 flex-1 flex-col" : undefined}
           >
             {workspace.open && (
-              <TabsList aria-label={t("workspaceViews")} className="shrink-0 px-3">
-                <TabsTrigger value="preview">
-                  <Shapes className="size-3.5" />
-                  {t("previewTab")}
-                </TabsTrigger>
-                <TabsTrigger value="code">
-                  <Code2 className="size-3.5" />
-                  {t("codeTab")}
-                </TabsTrigger>
-              </TabsList>
+              <div className="@container/tools flex shrink-0 items-center gap-1 pr-2 shadow-[inset_0_-1px_0_var(--color-border)]">
+                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2 shadow-none">
+                  <TabsTrigger value="preview" title={t("showVisual")}>
+                    <Shapes className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("previewTab")}</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="code" title={t("showCode")}>
+                    <Code2 className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("codeTab")}</span>
+                  </TabsTrigger>
+                </TabsList>
+                {zoomControls}
+              </div>
             )}
             {/* Opened beside the chat, the drawing keeps a margin from the tabs
                 above it and the panel's edges, as the code view does. */}

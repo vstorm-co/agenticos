@@ -154,6 +154,11 @@ function show(
   );
 }
 
+function openPanel() {
+  fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
+  return screen.getByRole("region", { name: "Visual: Flow" });
+}
+
 describe("TurnVisuals", () => {
   it("does not start completed drawings in history before they approach the viewport", () => {
     vi.stubGlobal("IntersectionObserver", observerConstructor);
@@ -208,27 +213,28 @@ describe("TurnVisuals", () => {
     });
   });
 
-  it("keeps its actions and zoom in a row under the drawing, never over it", () => {
+  it("keeps only the corner opener in chat and puts the tools in the panel", () => {
     show([call()]);
-    const bar = document.querySelector("[data-visual-bar]") as HTMLElement;
-    const frame = screen.getByTestId("frame");
-    expect(frame).not.toContainElement(bar);
-    expect(frame.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // Seen only while the drawing is pointed at, or a button in it is focused.
-    const row = within(bar).getByRole("button", { name: "Show code" }).parentElement!;
-    expect(row).toHaveClass("opacity-0", "group-hover/visual:opacity-100");
-    expect(row).toHaveClass("has-[:focus-visible]:opacity-100");
-    for (const name of ["Show code", "Open side panel", "Zoom in", "Zoom out"]) {
-      expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+    const figure = screen.getByRole("figure", { name: "Flow" });
+    const opener = within(figure).getByRole("button", { name: "Open side panel" });
+    expect(within(figure).getAllByRole("button")).toEqual([opener]);
+    expect(opener).toHaveClass("absolute", "top-2", "right-2");
+    expect(opener).toHaveAttribute("data-tour", "chat-visual-workspace");
+    expect(figure.querySelector("[data-visual-bar]")).toBeNull();
+
+    const panel = openPanel();
+    expect(screen.queryByRole("button", { name: "Open side panel" })).toBeNull();
+    for (const name of ["Copy as image", "Download", "Save to Apps", "Zoom in", "Zoom out"]) {
+      expect(within(panel).getByRole("button", { name })).toBeInTheDocument();
     }
+    expect(within(panel).getByRole("tab", { name: "Code" })).toBeInTheDocument();
   });
 
-  it("zooms the preview and full screen each on their own", () => {
+  it("keeps the inline drawing fitted when zooming in the panel", () => {
     show([call()]);
-    const [zoomOut, zoomIn] = [
-      screen.getByRole("button", { name: "Zoom out" }),
-      screen.getByRole("button", { name: "Zoom in" }),
-    ];
+    openPanel();
+    const zoomOut = screen.getByRole("button", { name: "Zoom out" });
+    const zoomIn = screen.getByRole("button", { name: "Zoom in" });
     fireEvent.click(zoomIn);
     fireEvent.click(zoomIn);
     expect(lastFrame().zoom).toBe(1.5);
@@ -239,22 +245,29 @@ describe("TurnVisuals", () => {
     fireEvent.click(zoomOut);
     expect(lastFrame().zoom).toBe(0.5);
     expect(zoomOut).toBeDisabled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
-    expect(lastFrame()).toMatchObject({ fill: true, zoom: 1 });
-    const fullZoomIn = screen.getAllByRole("button", { name: "Zoom in" }).at(-1)!;
-    for (let step = 0; step < 6; step += 1) fireEvent.click(fullZoomIn);
+    for (let step = 0; step < 7; step += 1) fireEvent.click(zoomIn);
     expect(lastFrame()).toMatchObject({ fill: true, zoom: 4 });
-    expect(fullZoomIn).toBeDisabled();
+    expect(zoomIn).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Close visual" }));
+    expect(lastFrame()).toMatchObject({ fill: false, zoom: 1 });
   });
 
-  it("offers no zoom over the code", () => {
+  it("returns to the live preview and restores focus when closing from Code", async () => {
+    const user = userEvent.setup();
     show([call()]);
-    expect(lastFrame().watchdogPaused).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
+    const frame = screen.getByTestId("frame");
+    const opener = screen.getByRole("button", { name: "Open side panel" });
+    opener.focus();
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("tab", { name: "Code" }));
+    expect(screen.getByText(SVG, { selector: "pre" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
     expect(lastFrame().watchdogPaused).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Show visual" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(screen.queryByText(SVG, { selector: "pre" })).toBeNull();
+    expect(screen.getByTestId("frame")).toBe(frame);
+    expect(frame).toBeVisible();
     expect(lastFrame().watchdogPaused).toBe(false);
   });
 
@@ -273,11 +286,13 @@ describe("TurnVisuals", () => {
 
   it("offers saving as an app only to whoever may publish one", () => {
     const { unmount } = show([call({ result: "Drew 'Flow' as visual `d1`." })]);
+    openPanel();
     expect(screen.getByRole("button", { name: "Save to Apps" })).toBeInTheDocument();
     unmount();
 
     canPublish.mockReturnValue(false);
     show([call({ result: "Drew 'Flow' as visual `d1`." })]);
+    openPanel();
     expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
     canPublish.mockReturnValue(true);
   });
@@ -382,21 +397,15 @@ describe("TurnVisuals", () => {
     show([call({ status: "unfinished" })]);
     expect(screen.getByText("Unfinished")).toBeInTheDocument();
     expect(lastFrame().done).toBe(false);
+    openPanel();
     expect(screen.queryByRole("button", { name: "Download" })).not.toBeInTheDocument();
-  });
-
-  it("toggles to the code and back", () => {
-    show([call()]);
-    fireEvent.click(screen.getByRole("button", { name: "Show code" }));
-    expect(screen.getByText(SVG, { selector: "pre" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Show visual" }));
-    expect(screen.getByTestId("frame")).toBeInTheDocument();
   });
 
   it("downloads and copies an SVG", async () => {
     const user = userEvent.setup();
     copySvgImage.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("no"));
     show([call()]);
+    const panel = openPanel();
     await user.click(screen.getByRole("button", { name: "Download" }));
     await user.click(screen.getByRole("menuitem", { name: "SVG — vector file" }));
     expect(downloadVisual).toHaveBeenCalledWith(
@@ -407,7 +416,9 @@ describe("TurnVisuals", () => {
       "http://localhost:8000/api/v1/artifact-content/",
     );
     fireEvent.click(screen.getByRole("button", { name: "Copy as image" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Image copied", {}));
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Image copied", { toasterId: panel.id }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Copy as image" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
   });
@@ -418,10 +429,10 @@ describe("TurnVisuals", () => {
     const user = userEvent.setup();
     const first = show([call()]);
     const second = show([call({ id: "d2" })], { conversationId: "c2" });
-    fireEvent.click(within(second.container).getByRole("button", { name: "Copy as image" }));
     await user.click(within(first.container).getByRole("button", { name: "Open side panel" }));
     await user.click(within(second.container).getByRole("button", { name: "Open side panel" }));
     const own = within(second.container).getByRole("region", { name: "Visual: Flow" });
+    fireEvent.click(within(own).getByRole("button", { name: "Copy as image" }));
 
     await act(async () => copied.resolve());
     expect(toast.success).toHaveBeenCalledWith("Image copied", { toasterId: own.id });
@@ -435,9 +446,13 @@ describe("TurnVisuals", () => {
       }),
     );
 
+    const failed = Promise.withResolvers<void>();
+    copySvgImage.mockReturnValueOnce(failed.promise);
+    fireEvent.click(within(own).getByRole("button", { name: "Copy as image" }));
     await user.click(within(own).getByRole("button", { name: "Close visual" }));
-    copySvgImage.mockRejectedValueOnce(new Error("No clipboard"));
-    fireEvent.click(within(second.container).getByRole("button", { name: "Copy as image" }));
+    await act(async () => {
+      failed.reject(new Error("No clipboard"));
+    });
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("The image could not be copied", {}),
     );
@@ -477,9 +492,11 @@ describe("TurnVisuals", () => {
     expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
     act(() => lastFrame().onError?.("boom"));
     act(() => lastFrame().onError?.("boom"));
-    // A button over the drawing, not a banner under it: the turn already heard.
+    expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
+    const panel = openPanel();
     expect(screen.queryByText("The drawing reported an error")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Fix it" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Fix it" }));
+    expect(screen.getByTestId("frame")).toBeInTheDocument();
     expect(onCompose).toHaveBeenLastCalledWith(
       "The visual “Flow” (d1) reported these errors:\nboom\nPlease fix it.",
     );
@@ -511,6 +528,7 @@ describe("TurnVisuals", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(screen.getByTestId("frame")).toBeInTheDocument();
+    openPanel();
     expect(screen.queryByRole("button", { name: "Fix it" })).toBeNull();
   });
 
@@ -525,11 +543,14 @@ describe("TurnVisuals", () => {
       args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<g/>" }] },
     });
     const { unmount } = show([call()]);
+    expect(screen.queryByRole("link", { name: "Saved · v1" })).toBeNull();
+    openPanel();
     expect(screen.getByRole("link", { name: "Saved · v1" })).toHaveAttribute("href", "/apps/a");
     unmount();
 
     // A later turn revising it: the revision updates the app its base was saved as.
     show([revision], { known: [call(), revision] });
+    openPanel();
     fireEvent.click(screen.getByRole("button", { name: "Update the app" }));
     expect(screen.getByTestId("save-dialog")).toHaveTextContent("r1:flow");
   });
@@ -545,22 +566,17 @@ describe("TurnVisuals", () => {
       args: { visual_id: "d1", edits: [{ old: "<rect/>", new: "<g/>" }] },
     });
     show([revision], { known: [call(), revision] });
+    openPanel();
     expect(screen.queryByRole("button", { name: "Update the app" })).toBeNull();
   });
 
   it("does not offer to save where there is no conversation", () => {
     show([call()], { conversationId: null });
+    openPanel();
     expect(screen.queryByRole("button", { name: "Save to Apps" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Open side panel" }));
   });
 
-  it("opens the save dialog for a new app", () => {
-    show([call()]);
-    fireEvent.click(screen.getByRole("button", { name: "Save to Apps" }));
-    expect(screen.getByTestId("save-dialog")).toHaveTextContent("d1:new");
-  });
-
-  it("opens the side workspace from the toolbar and saves through its header", async () => {
+  it("opens the side workspace from the drawing and saves through its header", async () => {
     const user = userEvent.setup();
     show([call()]);
     const frame = screen.getByTestId("frame");

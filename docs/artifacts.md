@@ -1333,29 +1333,20 @@ it writes the whole document so its scripts run, exactly as the saved page will.
 The frame reports its size, its errors and a heartbeat; a drawing that stops
 beating is taken down rather than left to hold the tab.
 
-**In the chat.** A drawing sits in the conversation itself, with no card around
-it and no line of text under it, from the left edge of the message's text and at
-most 672 pixels wide: an SVG is fitted by its `viewBox` and shrunk past 480
-pixels, a page is laid out at that width and shrunk past 640. *Show code*,
-*Download* (`.svg`, `.html`, or the Mermaid source), *Copy as image* for an SVG,
-*Save to Apps*, *Open side panel* and the zoom sit in a row under it, shown while
-the pointer is over the drawing or a button in the row has keyboard focus -
-never over the drawing, where they would cover its own buttons. Before any of it
-arrives the drawing's box stands at its starting height with a light passing over
-it, and stays covered until something on the page shows; then it fades in, and
-what streams in after eases into place. While it streams, a line under it says it
-is being drawn, and the drawing keeps the height its call declared, so the
-conversation does not move under the reader. When the agent revises a drawing in
-the same answer - most often to fix what the drawing reported - only the revision
-is shown. On a phone, a tap on the preview opens it over the conversation, where
-the same buttons sit in its header. Zooming draws an SVG larger and scales a
-page, and the box scrolls once the drawing outgrows it. An error the drawing
-reports goes to the agent while the turn runs; *Fix it* in the row asks again.
+**In the chat.** A drawing aligns with the message text and is at most 672 pixels
+wide. The preview fits an SVG by its `viewBox` up to 480 pixels high and a page
+up to 640 pixels high. It reserves the initial height until the first content
+fades in. Progress appears above the drawing. If the agent revises it in the
+same answer, you see only the latest revision.
 
-For a finished SVG, **Download** offers the vector source or a PNG 2000 pixels wide
-with the same proportions. The PNG is prepared in your browser and is also available
-from the side panel. During preparation, downloading is disabled. If export fails,
-a message explains that you can try again.
+Open the side panel from the top-right corner of the drawing or tap the preview
+on a phone. In the panel, you can zoom and scroll, read the code, save to Apps
+and download the SVG, HTML or Mermaid source. The agent receives rendering
+errors during the turn. **Fix it** puts a request with the error in the composer.
+
+For a finished SVG you can also copy the image or download a PNG 2000 pixels
+wide with the same proportions. **Download** is disabled while your browser
+prepares the PNG. If export fails, a message tells you how to try again.
 
 **Open side panel** keeps a visual beside the conversation and composer on wide screens. The answer keeps one line in its place, naming the visual, with **Show here** to bring it back. Drag the panel's boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 

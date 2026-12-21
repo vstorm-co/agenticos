@@ -21,7 +21,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- Show drawing progress once above the graphic in chat.
+- Show drawing progress once above the graphic in chat. Open the tools
+  from the top-right corner and keep the text close to the drawing.
 
 ## [1.130.0] - 2026-12-21
 

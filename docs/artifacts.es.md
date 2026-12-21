@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "63cd688c05c1"
 ---
 
 # Aplicaciones { #artifacts }
@@ -1413,29 +1413,22 @@ que sus scripts se ejecuten, exactamente como en la página guardada. El marco i
 su tamaño, sus errores y un latido; un dibujo que deja de latir se cierra en lugar de
 bloquear la pestaña.
 
-**En el chat.** Un dibujo está en la propia conversación, sin tarjeta alrededor ni
-línea de texto debajo, desde el borde izquierdo del texto del mensaje y con 672
-píxeles de ancho como máximo: un SVG se ajusta por su `viewBox` y se reduce por
-encima de 480 píxeles, una página se compone a ese ancho y se reduce por encima de
-640. *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente Mermaid), *Copiar
-como imagen* para un SVG, *Guardar en Apps*, *Abrir panel lateral* y el zoom están
-en una fila debajo, visible mientras el puntero está sobre el dibujo o un botón de
-la fila tiene el foco del teclado - nunca sobre el dibujo, donde taparían sus
-propios botones. Antes de que llegue nada, el marco está a su altura inicial con una
-luz que pasa por encima; sigue cubierto hasta que algo se ve en la página, entonces
-el dibujo aparece y lo que llega después entra suavemente en su sitio. Mientras se
-transmite, una línea debajo dice que se está dibujando, y el dibujo conserva la
-altura que declaró su llamada, para que la conversación no se mueva bajo el lector. Cuando el agent revisa un dibujo en la misma respuesta - casi siempre
-para arreglar lo que el dibujo informó -, solo se muestra la revisión. En un
-teléfono, un toque en la vista previa lo abre sobre la conversación, con los mismos
-botones en su cabecera. El zoom dibuja un SVG más grande y escala una página, y el
-marco se desplaza cuando el dibujo lo supera. Un error que el dibujo informa llega
-al agent mientras corre el turno; *Arreglarlo* en la fila se lo vuelve a pedir.
+**En el chat.** El dibujo se alinea con el texto y mide como máximo 672 píxeles
+de ancho. La vista previa ajusta el SVG según su `viewBox` hasta 480 píxeles de
+alto y la página hasta 640. Reserva el espacio inicial hasta que aparece el
+primer contenido. El progreso aparece encima del dibujo. Si el agente lo corrige
+en la misma respuesta, solo ves la última versión.
 
-Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
-2000 píxeles de ancho con las mismas proporciones. El PNG se prepara en el navegador
-y también se puede descargar desde el panel lateral. Durante la preparación,
-la descarga queda desactivada. Si la exportación falla, un mensaje indica que puedes intentarlo de nuevo.
+Abre el panel lateral desde la esquina superior derecha del dibujo o toca la
+vista previa en el móvil. El panel permite ampliar y desplazar la imagen,
+consultar el código, guardar el dibujo en Apps y descargar el código fuente SVG,
+HTML o Mermaid. El agente recibe los errores de renderizado durante el turno.
+**Corregir** añade una solicitud con el error al cuadro de mensaje.
+
+También puedes copiar la imagen SVG terminada o descargar un PNG de 2000 píxeles
+de ancho con las mismas proporciones. **Descargar** se desactiva mientras el
+navegador prepara el PNG. Si la exportación falla, un mensaje explica cómo
+volver a intentarlo.
 
 **Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. En la respuesta queda una línea en su lugar con su nombre y **Mostrar aquí**, que la devuelve. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
 

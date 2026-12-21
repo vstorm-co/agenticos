@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "63cd688c05c1"
 ---
 
 # Apps { #artifacts }
@@ -1518,32 +1518,22 @@ der gespeicherten Seite. Der Rahmen meldet seine Größe, seine Fehler und einen
 Herzschlag; eine Zeichnung, die nicht mehr schlägt, wird geschlossen, statt den Tab
 festzuhalten.
 
-**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum und ohne
-Textzeile darunter, ab dem linken Rand des Nachrichtentexts und höchstens 672
-Pixel breit: ein SVG wird nach seiner `viewBox` eingepasst und über 480 Pixeln
-verkleinert, eine Seite wird in dieser Breite gesetzt und über 640 verkleinert.
-*Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die Mermaid-Quelle), *Als
-Bild kopieren* für ein SVG, *In Apps speichern*, *Seitenbereich öffnen* und der
-Zoom sitzen in einer Zeile darunter, sichtbar, solange der Zeiger über der
-Zeichnung ist oder eine Schaltfläche der Zeile den Tastaturfokus hat - nie auf der
-Zeichnung, wo sie deren eigene Schaltflächen verdecken würden. Bevor etwas davon
-ankommt, steht der Rahmen in seiner Anfangshöhe, über den ein Licht gleitet; er
-bleibt verdeckt, bis auf der Seite etwas zu sehen ist, dann blendet die Zeichnung
-ein, und was danach hereinströmt, gleitet an seinen Platz. Während sie gestreamt
-wird, sagt eine Zeile darunter, dass sie gezeichnet wird, und die Zeichnung behält
-die Höhe, die ihr Aufruf angegeben hat, damit sich das Gespräch unter dem Leser
-nicht verschiebt. Überarbeitet der Agent
-eine Zeichnung in derselben Antwort - meist, um einen gemeldeten Fehler zu
-beheben -, wird nur die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen
-auf die Vorschau sie über dem Gespräch, mit denselben Schaltflächen in ihrer
-Kopfzeile. Der Zoom zeichnet ein SVG größer und skaliert eine Seite, und der Rahmen
-scrollt, sobald die Zeichnung ihm entwächst. Ein Fehler, den die Zeichnung meldet,
-geht während des Durchlaufs an den Agent; *Beheben* in der Zeile fragt ihn erneut.
+**Im Chat.** Die Zeichnung beginnt am linken Textrand und ist höchstens 672
+Pixel breit. Die Vorschau passt ein SVG anhand seiner `viewBox` bis zu einer
+Höhe von 480 Pixeln an, eine Seite bis zu 640 Pixeln. Sie hält Platz frei,
+bis der erste Inhalt eingeblendet wird. Der Fortschritt steht über der
+Zeichnung. Bei Korrekturen in derselben Antwort sehen Sie nur die letzte Fassung.
 
-Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
-2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
-ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
-gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
+Öffnen Sie den Seitenbereich oben rechts in der Zeichnung oder tippen Sie auf
+dem Smartphone auf die Vorschau. Im Seitenbereich können Sie zoomen, scrollen,
+den Code lesen, die Zeichnung in Apps speichern und den Quelltext als SVG, HTML
+oder Mermaid herunterladen. Der Agent erhält Darstellungsfehler während des
+Durchlaufs. **Beheben** fügt eine Bitte um Korrektur samt Fehler ins Eingabefeld ein.
+
+Ein fertiges SVG können Sie auch als Bild kopieren oder als PNG mit 2000 Pixeln
+Breite und denselben Proportionen herunterladen. **Herunterladen** ist deaktiviert,
+während der Browser das PNG erstellt. Bei einem Fehler erklärt eine Meldung, wie
+Sie es erneut versuchen können.
 
 **Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. In der Antwort bleibt an ihrer Stelle eine Zeile mit ihrem Namen und **Hier anzeigen**, das sie zurückholt. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
 
