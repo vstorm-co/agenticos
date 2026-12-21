@@ -247,6 +247,7 @@ from app.agents.factory import (
     answer_text,
     build_agent,
     redacts_question_secrets,
+    without_trace_content,
 )
 from app.agents.failures import run_failure_summary
 from app.agents.hand_off import CallWorker, HandOffSpend
@@ -6514,6 +6515,16 @@ class AgentRunnerService:
         # Local inference was resolved only after the workspace authenticated its owner.
         assert model_spec is not None
 
+        # Apply the room policy after checking the original configuration for
+        # replay, but before the run or its specialists inherit tracing settings.
+        # The exporter can belong to someone outside the room.
+        if (
+            in_room
+            or (isolation is not None and isolation.source_room_ids)
+            or (existing_run is not None and existing_run.source_room_ids)
+        ):
+            spec = without_trace_content(spec)
+
         # What a call's realtime model is told: the briefings below describe a
         # workspace and skill files only its text twin can reach.
         spec = _with_execution_environment(spec, local, stranger=runs_as_agent)
@@ -8032,6 +8043,9 @@ class AgentRunnerService:
         published = AgentSpec.model_validate(version.spec)
         pinned = _with_shared(published, shared)
         pinned = await self.registry.with_assistant_guidance(delegate, pinned)
+        # A published delegate brings its own exporter and content setting.
+        if delegation.run.was_in_room is True or delegation.run.source_room_ids:
+            pinned = without_trace_content(pinned)
         model = await self._delegated_model(delegation, pinned)
         delegate_resources = await self._delegate_resources(
             ctx,

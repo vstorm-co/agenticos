@@ -114,7 +114,7 @@ from app.agents.run_counts import RUN_COUNTS_RESOURCE
 from app.agents.run_reviewer import RunReviewer
 from app.agents.run_step import RecordRunStep
 from app.agents.setup_briefing import SetupBriefing
-from app.agents.spec import AgentSpec
+from app.agents.spec import AgentSpec, ObservabilitySpec
 from app.agents.steering import Steering
 from app.agents.subagent_runtime import SUBAGENT_RUNTIME_RESOURCE, SubagentRuntime
 from app.agents.tool_call_ids import UniqueToolCallIds
@@ -807,6 +807,9 @@ def build_agent(
         ),
     )
 
+    # Enforce the audience at the exporter too, including direct builds.
+    if deps.source_room_ids:
+        spec = without_trace_content(spec)
     project_url = _instrument(agent, spec, secrets or {}, agent_id=agent_id)
 
     return BuiltAgent(
@@ -1129,6 +1132,14 @@ def _grammar_expresses(node: object) -> bool:
         else None,
     ]
     return all(_grammar_expresses(child) for child in children)
+
+
+def without_trace_content(spec: AgentSpec) -> AgentSpec:
+    """Keep the chosen exporter, but never send room content to its readers."""
+    if spec.trace_content == "none":
+        return spec
+    route = spec.observability or ObservabilitySpec()
+    return spec.model_copy(update={"observability": route.model_copy(update={"content": "none"})})
 
 
 def _instrument(

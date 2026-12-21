@@ -24,7 +24,8 @@ Two things are versioned separately from this file and worth knowing about:
 - Start an open or private room, invite colleagues and reply in threads.
   Mention an agent to run it with your own access. Room members see its
   response. Each MCP call needs approval, including reads. Only members
-  can read the conversation. (#4076)
+  can read the conversation. Logfire traces omit room messages, replies,
+  tool arguments and results, including for delegated tasks. (#4076)
 - Send photos, documents, video and audio in a room or thread. Use the
   chat picker for mentions and emoji. Reactions and typing indicators
   update live. Open or dismiss link previews. Hide messages for yourself

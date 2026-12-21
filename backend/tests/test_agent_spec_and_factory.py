@@ -14,7 +14,7 @@ from decimal import Decimal
 from importlib import import_module
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
@@ -23,6 +23,7 @@ from pydantic_ai._run_context import RunContext
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models import ModelRequestContext, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.instrumented import InstrumentationSettings
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.tools import DeferredToolRequests
@@ -57,6 +58,7 @@ from app.agents.spec import (
     CodeModeSpec,
     LoopGuardSpec,
     NotificationSpec,
+    ObservabilitySpec,
     SkillBindingSpec,
     SpecialistSpec,
     VoiceSpec,
@@ -445,6 +447,36 @@ class TestFactory:
         expected = (conversation_id,) if in_room else ()
         assert built.deps.source_room_ids == expected
         assert built.deps.clone_for_subagent().source_room_ids == expected
+        if in_room:
+            assert isinstance(built.agent.instrument, InstrumentationSettings)
+            assert built.agent.instrument.include_content is False
+
+    @pytest.mark.security
+    @pytest.mark.parametrize(("in_room", "suppress"), [(True, False), (True, True), (False, False)])
+    def test_room_invocations_keep_the_exporter_but_exclude_content(
+        self, in_room: bool, suppress: bool
+    ) -> None:
+        token_id = uuid.uuid4()
+        route = ObservabilitySpec(
+            token_secret_id=token_id,
+            environment="production",
+            service_name="support",
+            content="none" if suppress else "full",
+        )
+        spec = AgentSpec(name="Support", observability=route)
+        with patch("app.agents.factory.instrument_agent", return_value=True) as attach:
+            build_agent(
+                spec,
+                _model_spec(),
+                organization_id=uuid.uuid4(),
+                conversation_id=uuid.uuid4(),
+                in_room=in_room,
+                secrets={token_id: ApiKeySecret(api_key="test-token")},
+            )
+        assert attach.call_args.kwargs["service_name"] == "support"
+        assert attach.call_args.kwargs["environment"] == "production"
+        assert attach.call_args.kwargs["include_content"] is not (in_room or suppress)
+        assert spec.trace_content == ("none" if suppress else "full")
 
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
         """The clock reads the run's start from its deps, so it must arrive there

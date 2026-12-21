@@ -398,6 +398,7 @@ def _parked_run(**overrides):
         agent_version_id=uuid.uuid4(),
         runs_as_agent=False,
         conversation_id=None,
+        source_room_ids=None,
         # No binding by default: most resume tests are about the approval
         # machinery, and a run that arrived through an exposure is its own case
         # below. A MagicMock here would be truthy and send the resume path
@@ -1555,7 +1556,7 @@ class TestPrepare:
                 )
             create_run.assert_not_awaited()
             access.side_effect = None
-            await service.prepare(
+            prepared = await service.prepare(
                 ctx,
                 agent.id,
                 surface=RunSurface.WEB,
@@ -1570,6 +1571,8 @@ class TestPrepare:
             assert access.await_args.kwargs["user_id"] == ctx.user_id
             assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
 
+        assert spec.trace_content == "full"
+        assert prepared.spec.trace_content == built.call_args.args[0].trace_content == "none"
         assert "Audience: a visitor||." in built.call_args.args[0].instructions
         profile.assert_not_awaited()
         groups.assert_not_awaited()
@@ -5717,6 +5720,7 @@ class TestResume:
         orphaned: bool = False,
         was_in_room: bool = False,
         surface: RunSurface = RunSurface.API,
+        source_room_ids: list[uuid.UUID | None] | None = None,
         parent_run_id: uuid.UUID | None = None,
         stream_receipt: bool = False,
         conversation_id: uuid.UUID | None = None,
@@ -5748,6 +5752,7 @@ class TestResume:
             conversation_id=conversation_id,
             was_in_room=was_in_room,
             started_at=started_at or datetime.now(UTC),
+            source_room_ids=source_room_ids,
             key_scopes=run_key_scopes,
         )
         run.paused_state["tool_call_ids"] = {str(approval.id): "call-1"}
@@ -6670,8 +6675,21 @@ class TestResume:
         assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
         assert build.call_args.kwargs["in_room"] is True
         assert room.await_args.args[1] == conversation_id
+        assert build.call_args.args[0].trace_content == "none"
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert toolsets.await_args.kwargs["quotes_others"] is True
+
+    @pytest.mark.security
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("from_room", [True, False])
+    async def test_resumed_tracing_respects_room_evidence_after_retention(
+        self, from_room: bool
+    ) -> None:
+        build = await self._resumed(
+            paused_state={"messages": [], "tool_call_ids": {}},
+            source_room_ids=[None] if from_room else None,
+        )
+        assert build.call_args.args[0].trace_content == ("none" if from_room else "full")
 
     @pytest.mark.anyio
     async def test_a_parked_room_run_resumes_still_in_its_room(self):

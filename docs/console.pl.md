@@ -1,5 +1,5 @@
 ---
-source_sha: "454978979c45"
+source_sha: "908470fc4e63"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1404,6 +1404,8 @@ W przypadku wywołań w pokoju lista odbiorców powiadomień agenta jest ogranic
 Tylko obecni członkowie pokoju mogą odczytać lub zmienić wynik uruchomienia w pokoju, w tym ocenę i notatki.
 
 Podgląd przeglądarki lub pulpitu i sterowanie nimi też wymagają członkostwa w pokoju. Dotyczy to również osoby, która uruchomiła agenta. Serwer sprawdza członkostwo przy połączeniu, przed każdym poleceniem i co 30 sekund podczas oglądania. Klucz API organizacji nie otwiera takiego podglądu. Po wyjściu z pokoju jego uruchomienia znikają z listy aktywności agentów.
+
+Gdy agent działa w pokoju lub korzysta z jego treści, ślady w Logfire nie zawierają wiadomości, odpowiedzi ani argumentów i wyników narzędzi. Dotyczy to także zadań przekazanych innym agentom, nawet jeśli zwykle zapisują pełną treść. Nadal widać czas wykonania i liczbę tokenów.
 
 W aplikacji mobilnej możesz pisać do ludzi bez zgody na przetwarzanie przez AI. Gdy wywołasz agenta lub odpowiesz w jego wątku, aplikacja poprosi o zgodę. Wpisany tekst zostanie w polu wiadomości.
 
