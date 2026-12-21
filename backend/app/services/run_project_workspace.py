@@ -73,9 +73,10 @@ from app.services.virtual_tables.imports import project_csv_metadata
 
 logger = logging.getLogger(__name__)
 
-# A probe's state projection is already in memory, and sandboxd's native read
-# is held to the budget by the shared client. Any other backend reads through
-# commands that take their own size, so a file growing meanwhile is read whole.
+# A state workspace is read from memory, and sandboxd's native read is held to
+# the budget by the shared client. Any other backend reads through commands that
+# take their own size, so a file growing meanwhile is read whole. A stored
+# project's probe compares digests instead and never reads a file here.
 _BOUNDED_READS = (StateWorkspaceBackend, SandboxdWorkspaceBackend)
 
 MAX_TRANSFER_BYTES = 100 * 1024 * 1024
