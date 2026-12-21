@@ -1,4 +1,5 @@
 import type { McpAppData } from "./mcp-apps-api";
+import { settleText } from "./turn-timeline";
 import { storedUsage } from "./message-usage";
 import type { MentionKind, Mentionable } from "@/types/mention";
 import type {
@@ -300,7 +301,10 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
     runDurationMs: msg.run_duration_ms ?? undefined,
     usage: storedUsage(msg) ?? undefined,
     toolCalls,
-    parts,
+    parts:
+      parts && msg.run_status === "completed" && !msg.interrupted
+        ? settleText(parts, msg.content, "completed", msg.id)
+        : parts,
     user_rating: msg.user_rating ?? undefined,
     rating_count: msg.rating_count ?? undefined,
     reactions: msg.reactions?.length ? msg.reactions : undefined,

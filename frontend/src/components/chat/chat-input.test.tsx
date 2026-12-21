@@ -71,6 +71,30 @@ beforeEach(() => {
 });
 
 describe("ChatInput replying", () => {
+  it("dismisses a touch keyboard on cancel and keeps the unsent draft", async () => {
+    const desk = window.matchMedia("");
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...desk,
+      media: query,
+      matches: query === "(pointer: coarse)",
+    }));
+    try {
+      act(() =>
+        useChatStore.getState().setReplyTo({ messageId: "m", role: "assistant", excerpt: "Plan" }),
+      );
+      render(<ChatInput onSend={vi.fn()} />);
+      const editor = screen.getByRole("textbox");
+      await userEvent.type(editor, "Draft");
+      expect(editor).toHaveFocus();
+      fireEvent.click(screen.getByRole("button", { name: "Don't reply" }));
+      expect(editor).not.toHaveFocus();
+      expect(messageOf(editor)).toBe("Draft");
+      expect(useChatStore.getState().replyTo).toBeNull();
+    } finally {
+      media.mockRestore();
+    }
+  });
+
   it("says what the next turn answers, and lets it be taken back", async () => {
     act(() =>
       useChatStore
@@ -667,16 +691,23 @@ describe("ChatInput attachments", () => {
     expect(onSend).toHaveBeenCalledOnce();
     unmount();
 
-    const desk = window.matchMedia;
-    window.matchMedia = ((query: string) => ({ matches: true, media: query })) as never;
-    onSend.mockClear();
-    render(<ChatInput onSend={onSend} />);
-    const touch = screen.getByRole("textbox");
-    expect(touch).toHaveAttribute("enterkeyhint", "enter");
-    await userEvent.type(touch, "one{Enter}two");
-    expect(onSend).not.toHaveBeenCalled();
-    expect(messageOf(touch)).toBe("one\ntwo");
-    window.matchMedia = desk;
+    const desk = window.matchMedia("");
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      ...desk,
+      media: query,
+      matches: query === "(pointer: coarse)",
+    }));
+    try {
+      onSend.mockClear();
+      render(<ChatInput onSend={onSend} />);
+      const touch = screen.getByRole("textbox");
+      expect(touch).toHaveAttribute("enterkeyhint", "enter");
+      await userEvent.type(touch, "one{Enter}two");
+      expect(onSend).not.toHaveBeenCalled();
+      expect(messageOf(touch)).toBe("one\ntwo");
+    } finally {
+      media.mockRestore();
+    }
   });
 
   it("offers no Commands row, and Voice input only where Send holds the microphone's place", async () => {

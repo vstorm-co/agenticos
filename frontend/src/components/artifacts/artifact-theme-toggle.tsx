@@ -10,8 +10,10 @@ import type { ArtifactTheme } from "@/types/artifact";
 export function ArtifactThemeToggle({
   theme,
   onChange,
+  showLabel = false,
 }: {
   theme: ArtifactTheme;
+  showLabel?: boolean;
   onChange: (theme: ArtifactTheme) => void;
 }) {
   const t = useTranslations("artifacts");
@@ -21,6 +23,7 @@ export function ArtifactThemeToggle({
   return (
     <IconButton variant="ghost" aria-label={label} title={label} onClick={() => onChange(next)}>
       <Icon className="h-4 w-4" aria-hidden />
+      {showLabel && <span className="md:hidden">{label}</span>}
     </IconButton>
   );
 }

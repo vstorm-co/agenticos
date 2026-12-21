@@ -67,7 +67,7 @@ export function ServiceCard({
     >
       <header
         className={cn(
-          "has-[[data-slot=service-trigger]:hover]:bg-control-hover relative isolate flex items-start gap-x-4 gap-y-3 px-(--card-pad) pt-(--card-pad) transition-colors",
+          "has-[[data-slot=service-trigger]:hover]:bg-control-hover has-[[data-slot=service-trigger]:active]:bg-control-active relative isolate flex items-start gap-x-4 gap-y-3 px-(--card-pad) pt-(--card-pad) transition-colors",
           children && !expandable ? "pb-4" : "pb-(--card-pad)",
           responsiveAction && "flex-wrap @min-[480px]/service-card:flex-nowrap",
         )}
@@ -81,6 +81,7 @@ export function ServiceCard({
                 id={`${panelId}-toggle`}
                 data-tour={toggleTour}
                 data-slot="service-trigger"
+                data-press-feedback="quiet"
                 type="button"
                 aria-describedby={description ? `${panelId}-description` : undefined}
                 aria-expanded={open}

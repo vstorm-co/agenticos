@@ -46,10 +46,14 @@ import {
  * asserting on `delegations` proves the state; this proves what the reader gets.
  */
 
-// Off for every test but the one that runs in the desktop app.
-const shell = vi.hoisted(() => ({ desktop: false, local: vi.fn() }));
+const shell = vi.hoisted(() => ({ desktop: false, ios: false, local: vi.fn() }));
 vi.mock("@/hooks/use-shell", () => ({
-  useShell: () => (shell.desktop ? { platform: "macos", window: "main" } : null),
+  useShell: () =>
+    shell.ios
+      ? { platform: "ios", window: "main", nativeDictation: true }
+      : shell.desktop
+        ? { platform: "macos", window: "main" }
+        : null,
 }));
 vi.mock("@/lib/desktop/commands", async (original) => ({
   ...(await original<typeof import("@/lib/desktop/commands")>()),
@@ -307,24 +311,26 @@ beforeEach(() => {
   // one that owns the session, which would clear the conversation - and so the
   // panels - for a reason that has nothing to do with this test.
   get.mockImplementation((url: string) =>
-    url.startsWith("/auth/me")
-      ? Promise.resolve({ ...SIGNED_IN, access_token: "t-1" })
-      : url === "/conversations/background-tasks"
-        ? Promise.resolve([])
-        : url === "/me/permissions"
-          ? // A real shape, not the list fallback: `usePermissions` reads
-            // `data.permissions` off whatever this answers.
-            Promise.resolve({
-              organization_id: "org-1",
-              role: "member",
-              is_app_admin: false,
-              permissions: [],
-            })
-          : url === "/orgs" && organization.current !== null
-            ? Promise.resolve({ items: [organization.current], total: 1 })
-            : /^\/agents\/[^/]+\/dictation$/.test(url)
-              ? Promise.resolve(readiness.current)
-              : Promise.resolve({ items: [], total: 0 }),
+    url === "/users/me/ai-processing"
+      ? Promise.resolve({ providers: [], consented_at: "2026-01-01T00:00:00Z" })
+      : url.startsWith("/auth/me")
+        ? Promise.resolve({ ...SIGNED_IN, access_token: "t-1" })
+        : url === "/conversations/background-tasks"
+          ? Promise.resolve([])
+          : url === "/me/permissions"
+            ? // A real shape, not the list fallback: `usePermissions` reads
+              // `data.permissions` off whatever this answers.
+              Promise.resolve({
+                organization_id: "org-1",
+                role: "member",
+                is_app_admin: false,
+                permissions: [],
+              })
+            : url === "/orgs" && organization.current !== null
+              ? Promise.resolve({ items: [organization.current], total: 1 })
+              : /^\/agents\/[^/]+\/dictation$/.test(url)
+                ? Promise.resolve(readiness.current)
+                : Promise.resolve({ items: [], total: 0 }),
   );
   organization.current = null;
   readiness.current = {
@@ -982,6 +988,29 @@ describe("the chat container - server dictation", () => {
 
     await waitFor(() => expect(dictation.start).toHaveBeenCalledOnce());
     expect(useComposerIntentStore.getState().intent).toBeNull();
+  });
+
+  it("uses the iPhone recorder for browser dictation and keeps the configured server provider", async () => {
+    const { dictateOnIOS } = await import("@/lib/mobile/dictation");
+    shell.ios = true;
+    try {
+      const server = { ...readiness.current, format: "webm" };
+      readiness.current = { ...server, engine: "browser", requested: false };
+      const view = mount();
+      await waitFor(() => expect(dictation.send).toBe(dictateOnIOS));
+      expect(dictation.format).toBe("wav");
+      fireEvent.click(await screen.findByRole("button", { name: "Voice input" }));
+      expect(dictation.start).toHaveBeenCalledOnce();
+      expect(upload).not.toHaveBeenCalled();
+      view.unmount();
+
+      readiness.current = server;
+      mount();
+      await waitFor(() => expect(dictation.format).toBe("webm"));
+      expect(dictation.send).not.toBe(dictateOnIOS);
+    } finally {
+      shell.ios = false;
+    }
   });
 
   it("dictates in the browser for an agent whose switch is off or has no provider", async () => {

@@ -6563,6 +6563,22 @@ class TestOrganizationConnections:
         repo.update.assert_not_awaited()
 
     @pytest.mark.anyio
+    async def test_an_organization_can_opt_an_https_connection_in_to_member_identity(
+        self, service, ctx, repo, audit, monkeypatch
+    ):
+        """Turning identity sharing on for a supported endpoint keeps the opt-in (#4267)."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", send_identity=False)
+        repo.get_org_scoped_by_id.return_value = conn
+        repo.update.return_value = conn
+
+        await service.update_for_org(
+            ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+        )
+
+        assert repo.update.call_args.kwargs["update_data"]["send_identity"] is True
+
+    @pytest.mark.anyio
     async def test_sharing_member_identity_is_refused_under_an_impersonation(
         self, service, ctx, repo, monkeypatch
     ):

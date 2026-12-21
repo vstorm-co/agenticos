@@ -4,6 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { RecordFiltersPopover } from "./record-filters-popover";
 import type { ColumnDef, RecordFilter } from "@/types/tables";
 
+vi.mock("@/hooks/use-table-principals", () => ({
+  useTablePrincipals: (kind: "user" | "agent") => ({
+    items: [{ id: kind, kind, name: kind === "user" ? "Anna" : "Writer" }],
+    isLoading: false,
+    error: null,
+  }),
+}));
+
 const base = { nullable: true, default: null, options: [], archived: false };
 const columns: ColumnDef[] = [
   { ...base, id: "name", label: "Name", type: "text" },
@@ -64,6 +72,20 @@ describe("RecordFiltersPopover", () => {
     expect(onChange).toHaveBeenCalledWith([{ column_id: "name", op: "contains", value: null }]);
   });
 
+  it("keeps the add action in view only when the list grows", () => {
+    const row: RecordFilter = { column_id: "name", op: "contains", value: null };
+    const props = { columns, onChange: vi.fn() };
+    const { rerender } = render(<RecordFiltersPopover {...props} filters={[row]} />);
+    fireEvent.click(screen.getByRole("button", { name: /filter/i }));
+    const add = screen.getByRole("button", { name: "Add condition" });
+    const scroll = vi.spyOn(add, "scrollIntoView");
+    rerender(<RecordFiltersPopover {...props} filters={[row, row]} />);
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    rerender(<RecordFiltersPopover {...props} filters={[row, { ...row, value: "A" }]} />);
+    rerender(<RecordFiltersPopover {...props} filters={[row]} />);
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it("cannot add a condition to a table with no live column", () => {
     open([], vi.fn(), []);
     expect(screen.getByRole("button", { name: "Add condition" })).toBeDisabled();
@@ -85,8 +107,10 @@ describe("RecordFiltersPopover", () => {
     expect(onChange).toHaveBeenCalledWith([{ column_id: "due", op: "gte", value: "2026-01-01" }]);
   });
 
-  it("writes a typed operand once the field is left", () => {
-    const onChange = open([{ column_id: "seats", op: "gt", value: null }]);
+  it.each(["integer", "autonumber"] as const)("compares a %s column to a whole number", (type) => {
+    const onChange = open([{ column_id: "seats", op: "gt", value: null }], vi.fn(), [
+      { ...base, id: "seats", label: "Seats", type },
+    ]);
     const input = screen.getByRole("spinbutton");
     expect(input).toHaveAttribute("placeholder", "Value");
 
@@ -94,6 +118,17 @@ describe("RecordFiltersPopover", () => {
     fireEvent.blur(input);
 
     expect(onChange).toHaveBeenCalledWith([{ column_id: "seats", op: "gt", value: 12 }]);
+  });
+
+  it.each([
+    ["multi_user", "Anna", "user"],
+    ["multi_agent", "Writer", "agent"],
+  ] as const)("filters a %s column by one identity", async (type, name, id) => {
+    const onChange = open([{ column_id: "owners", op: "contains", value: null }], vi.fn(), [
+      { ...base, id: "owners", label: "Owners", type },
+    ]);
+    await pick(screen.getByRole("combobox", { name: "Owners" }), name);
+    expect(onChange).toHaveBeenCalledWith([{ column_id: "owners", op: "contains", value: id }]);
   });
 
   it("asks a yes/no condition for yes or no", async () => {

@@ -161,17 +161,22 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
     project.can_use && !["queued", "running"].includes(project.workspace_move?.status ?? "");
   const toolbar = writable ? (
     <span
-      className="mr-auto flex flex-nowrap items-center gap-1.5 sm:flex-wrap"
+      className="mr-auto flex min-w-0 flex-nowrap items-center gap-2 max-md:flex-1 md:flex-wrap"
       data-tour="project-files-add"
     >
-      <Button size="sm" onClick={() => filesInput.current?.click()} disabled={upload.isPending}>
+      <Button
+        size="sm"
+        className="max-md:h-11 max-md:min-w-0 max-md:rounded-full"
+        onClick={() => filesInput.current?.click()}
+        disabled={upload.isPending}
+      >
         <Upload className="h-4 w-4" />
-        {t("uploadFiles")}
+        <span className="truncate">{t("uploadFiles")}</span>
       </Button>
       <Button
         size="sm"
         variant="outline"
-        className="hidden sm:inline-flex"
+        className="hidden md:inline-flex"
         onClick={() => folderInput.current?.click()}
         disabled={upload.isPending}
       >
@@ -181,7 +186,7 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
       <Button
         size="sm"
         variant="outline"
-        className="hidden sm:inline-flex"
+        className="hidden md:inline-flex"
         onClick={() => setFolderOpen(true)}
       >
         <FolderPlus className="h-4 w-4" />
@@ -189,9 +194,13 @@ function SharedProjectFiles({ project, folders }: ProjectFilesProps) {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="outline" className="sm:hidden" aria-label={tc("showMore")}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="ms-auto size-11 rounded-full p-0 md:hidden"
+            aria-label={tc("showMore")}
+          >
             <MoreHorizontal className="h-4 w-4" />
-            {tc("showMore")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">

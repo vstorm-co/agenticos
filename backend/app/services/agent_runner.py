@@ -228,6 +228,7 @@ from app.agents.capabilities.skills import (
 )
 from app.agents.capabilities.subagents import ActingDelegate, SubagentsConfig, acting_delegate
 from app.agents.capabilities.tool_output_limits import SPILL_LOG_RESOURCE
+from app.agents.chat_presentation import with_chat_presentation
 from app.agents.code_checkpoint import CodeCheckpoint
 from app.agents.computer_on_use import ComputerAccessCallback, RequestComputerOnUse
 from app.agents.connect_on_use import (
@@ -5951,7 +5952,7 @@ class AgentRunnerService:
                     else None,
                 )
         runtime_refs = _routine_mcp_refs(spec) if routine is not None else spec.mcp_servers
-        allow_mcp_apps = (
+        interactive_chat = (
             surface == RunSurface.WEB
             and voice is None
             and not public_origin
@@ -5998,7 +5999,7 @@ class AgentRunnerService:
                 and not runs_as_agent
             ),
             agent_id=agent.id,
-            allow_mcp_apps=allow_mcp_apps,
+            allow_mcp_apps=interactive_chat,
             with_the_person=with_the_person,
             read_alone=read_alone,
             quotes_others=quotes_others,
@@ -6777,7 +6778,7 @@ class AgentRunnerService:
         audience_user_id = None if runs_as_agent else owner_user_id or ctx.user_id
         runtime = await self._delegation_runtime(
             ctx,
-            allow_mcp_apps=allow_mcp_apps,
+            allow_mcp_apps=interactive_chat,
             request_computer_access=request_computer_access,
             models_ctx=models_ctx,
             personal_models_blocked=(
@@ -7162,6 +7163,12 @@ class AgentRunnerService:
                     screen_channel_reference(channel_context, input_screen_for(spec)),
                 )
             )
+
+        # Only the main answer reaches the rich chat renderer. By now the run's
+        # tool restrictions are final and the voice twin and delegates are separate.
+        if interactive_chat and not runs_as_agent and spec.output_schema is None:
+            spec = with_chat_presentation(spec)
+
         built = build_agent(
             spoken_spec if voice is not None else spec,
             model_spec,

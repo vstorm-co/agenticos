@@ -13,6 +13,7 @@ import { useSuggestions } from "@/hooks/use-suggestions";
 import { DashboardEditor } from "@/components/dashboard/dashboard-editor";
 import { DashboardPresetMenu } from "@/components/dashboard/dashboard-preset-menu";
 import { PeriodControl } from "@/components/dashboard/period-control";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { DashboardHeader, MeHeader } from "@/components/dashboard/me-header";
 import { MeOpening } from "@/components/dashboard/me-opening";
 import { PageHeader } from "@/components/dashboard/page-header";
@@ -90,6 +91,7 @@ export default function DashboardPage() {
   const t = useTranslations("dashboard");
   const common = useTranslations("common");
   const tNav = useTranslations("nav");
+  const phone = usePhoneLayout();
   const { can, role, isAppAdmin, isLoading } = usePermissions();
   const {
     storedEntries,
@@ -334,28 +336,34 @@ export default function DashboardPage() {
   };
   // Customize, with the saved layouts behind its own chevron: one control for
   // arranging the page rather than two buttons side by side.
-  const arrangeActions = arrangeable ? (
-    <div
-      data-tour="dashboard-customize"
-      data-split-button
-      className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
-    >
-      <Button variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => openEditor(false)}>
-        <LayoutGrid className="size-4" aria-hidden />
-        {t("edit.customize")}
-      </Button>
-      <DashboardPresetMenu {...presetActions} />
-    </div>
-  ) : null;
+  const arrangeActions =
+    !phone && arrangeable ? (
+      <div
+        data-tour="dashboard-customize"
+        data-split-button
+        className="inline-flex items-stretch [&>button:first-child]:rounded-r-none [&>button:first-child]:border-r-0"
+      >
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-9 gap-1.5"
+          onClick={() => openEditor(false)}
+        >
+          <LayoutGrid className="size-4" aria-hidden />
+          {t("edit.customize")}
+        </Button>
+        <DashboardPresetMenu {...presetActions} />
+      </div>
+    ) : null;
 
-  const headerActions = (
+  const headerActions = !phone && (
     // Wrapping, because three buttons are wider than a phone (#2075).
     <div className="flex flex-wrap items-center gap-2">
       {can(Perm.agentsRun) ? (
         <Button asChild className="gap-1.5">
           <Link href={ROUTES.CHAT}>
             <MessageSquarePlus className="size-4" aria-hidden />
-            {t("actions.newChat")}
+            <span>{t("actions.newChat")}</span>
           </Link>
         </Button>
       ) : null}
@@ -492,6 +500,14 @@ export default function DashboardPage() {
       ) : (
         <DashboardHeader description={t(`views.${view}.description`)} actions={headerActions} />
       )}
+      {phone && (
+        <div
+          data-tour="dashboard-filters"
+          className="fixed end-[var(--phone-dock-end)] bottom-[var(--phone-dock-bottom)] z-25 max-w-[calc(100vw-2rem)]"
+        >
+          <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+        </div>
+      )}
       <ViewSwitcher
         views={available}
         view={view}
@@ -500,12 +516,14 @@ export default function DashboardPage() {
         groupId={group?.id ?? null}
         onGroupChange={changeGroup}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div data-tour="dashboard-filters">
-              <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+          !phone && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div data-tour="dashboard-filters">
+                <PeriodControl period={period} onChange={changePeriod} variant="menu" />
+              </div>
+              {arrangeActions}
             </div>
-            {arrangeActions}
-          </div>
+          )
         }
       />
       <div
@@ -524,8 +542,10 @@ export default function DashboardPage() {
           <EmptyState
             icon={LayoutGrid}
             title={t("edit.emptyTitle")}
-            description={t("edit.emptyDescription")}
-            cta={{ label: t("edit.customize"), onClick: () => openEditor(false) }}
+            description={phone ? undefined : t("edit.emptyDescription")}
+            cta={
+              phone ? undefined : { label: t("edit.customize"), onClick: () => openEditor(false) }
+            }
             secondaryCta={isCustom ? { label: t("edit.reset"), onClick: handleReset } : undefined}
           />
         ) : (

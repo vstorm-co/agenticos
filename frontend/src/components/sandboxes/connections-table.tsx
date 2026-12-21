@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
+
 import { useMemo, type ReactNode } from "react";
 import { Pencil, ShieldCheck, Star, Trash2 } from "lucide-react";
 
@@ -193,6 +196,19 @@ export function ConnectionsTable({
       empty={empty}
       fillHeight
       columns={columns}
+      phoneRow={(connection) => (
+        <PhoneResourceDetails
+          name={connection.name}
+          avatar={
+            <PhoneResourceIcon>
+              <ConnectionKindIcon kind={connection.kind} className="size-5" />
+            </PhoneResourceIcon>
+          }
+          subtitle={connection.is_active ? kindLabel(connection.kind, t) : t("off")}
+        >
+          <PhoneTableDetails row={connection} columns={columns} />
+        </PhoneResourceDetails>
+      )}
       rows={rows}
       loading={loading}
       skeletonRows={3}

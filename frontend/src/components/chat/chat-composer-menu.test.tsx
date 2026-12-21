@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { Paperclip, Mic } from "lucide-react";
@@ -10,6 +10,8 @@ vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone 
 
 afterEach(() => {
   layout.phone = false;
+  vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 it("keeps the file action compact and closes after selection", async () => {
@@ -100,5 +102,64 @@ it("opens as an action sheet of grouped rows on a phone", async () => {
 
   await userEvent.click(within(sheet).getByRole("button", { name: "Voice input" }));
   expect(voice).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("slides from a held plus into a picker and requires a separate tap for audio", () => {
+  vi.useFakeTimers();
+  layout.phone = true;
+  const attach = vi.fn();
+  const voice = vi.fn();
+  render(
+    <ChatComposerMenu
+      actions={[
+        { key: "files", icon: Paperclip, label: "Files", run: attach },
+        { key: "voice", icon: Mic, label: "Voice input", run: voice },
+      ]}
+    />,
+  );
+  const plus = screen.getByRole("button", { name: "Add to message" });
+  const touch = { clientX: 32, clientY: 600 };
+  const moved = { clientX: 64, clientY: 360 };
+  fireEvent.touchStart(plus, { touches: [touch] });
+  act(() => vi.advanceTimersByTime(310));
+  const menu = screen.getByRole("dialog");
+  const files = within(menu).getByRole("button", { name: "Files" });
+  const audio = within(menu).getByRole("button", { name: "Voice input" });
+  const hit = vi.fn().mockReturnValue(files);
+  const original = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+  Object.defineProperty(document, "elementFromPoint", { configurable: true, value: hit });
+  try {
+    fireEvent.touchMove(plus, { touches: [moved], changedTouches: [moved] });
+    expect(files).toHaveAttribute("data-slide-active");
+    hit.mockReturnValue(audio);
+    fireEvent.touchMove(plus, { touches: [moved], changedTouches: [moved] });
+    expect(files).not.toHaveAttribute("data-slide-active");
+    expect(audio).not.toHaveAttribute("data-slide-active");
+    hit.mockReturnValue(files);
+    fireEvent.touchMove(plus, { touches: [moved], changedTouches: [moved] });
+    fireEvent.touchEnd(plus, { touches: [], changedTouches: [moved] });
+    expect(voice).not.toHaveBeenCalled();
+    expect(attach).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  } finally {
+    if (original) Object.defineProperty(document, "elementFromPoint", original);
+    else Reflect.deleteProperty(document, "elementFromPoint");
+  }
+});
+
+it("cancels a hold if the finger moves first or the system interrupts", () => {
+  layout.phone = true;
+  vi.useFakeTimers();
+  render(<ChatComposerMenu actions={[]} />);
+  const plus = screen.getByRole("button", { name: "Add to message" });
+  const touches = [{ clientX: 32, clientY: 600 }];
+  fireEvent.touchStart(plus, { touches });
+  fireEvent.touchMove(plus, { touches: [{ clientX: 32, clientY: 545 }] });
+  act(() => vi.advanceTimersByTime(500));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.touchStart(plus, { touches });
+  fireEvent.touchCancel(plus);
+  act(() => vi.advanceTimersByTime(500));
   expect(screen.queryByRole("dialog")).toBeNull();
 });

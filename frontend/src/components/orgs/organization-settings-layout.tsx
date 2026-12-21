@@ -206,7 +206,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
     <OrganizationSettingsContext
       value={{ org, tab, tabParam, canConfigureAssistant, canSystemServices }}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+      <div data-settings-layout className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 md:gap-4">
         <PageHeader
           title={org?.name ?? t("organizations")}
           icon={
@@ -217,7 +217,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
                 imageSrc={`/api/orgs/${id}/avatar?v=${org.updated_at ?? ""}`}
                 hasImage={!!org.avatar_url}
                 colorSlot={org.avatar_color}
-                className="size-9"
+                className="size-9 max-md:size-10"
                 ariaHidden
               />
             )
@@ -226,7 +226,7 @@ export function OrganizationSettingsLayout({ id, children }: { id: string; child
             { label: t("organizations"), href: ROUTES.ORGS },
             { label: org?.name ?? t("members") },
           ]}
-          actions={
+          secondaryActions={
             memberPage ? (
               <Button
                 variant="outline"

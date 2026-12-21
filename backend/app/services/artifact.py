@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from html import escape
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from markdown_it import MarkdownIt
@@ -138,7 +138,7 @@ from app.schemas.artifact import (
     stored_binding,
 )
 from app.schemas.workflow_exposure import WorkflowFormSubmission, WorkflowFormSubmitted
-from app.services import app_agent_actions, artifact_actions, public_app, rate_limit
+from app.services import app_agent_actions, artifact_actions, artifact_files, public_app, rate_limit
 from app.services.access import ARTIFACT, accessible_ids, resolve_access, visible_resource_ids
 from app.services.app_task import AppTaskService
 from app.services.artifact_bindings import (
@@ -175,6 +175,7 @@ from app.services.artifact_consent import (
     shown_state,
     visible_versions,
 )
+from app.services.artifact_documents import DocumentRenderer
 from app.services.artifact_log_bindings import (
     Gone,
     LogRead,
@@ -278,12 +279,13 @@ _EXTENSIONS: dict[ArtifactMediaType, str] = {
     ArtifactMediaType.MARKDOWN: "md",
 }
 
-_MARKDOWN = MarkdownIt("commonmark", {"html": False, "linkify": False}).enable("table")
+_MARKDOWN = MarkdownIt(
+    "commonmark", {"html": False, "linkify": False}, renderer_cls=DocumentRenderer
+).enable("table")
 """Raw HTML in a Markdown artifact is escaped rather than passed through.
 
-The page is sandboxed either way, so this is not the isolation boundary. It is what
-makes the format honest: an agent that wants script writes an HTML artifact, and a
-Markdown one renders as the document it reads as.
+The only application-specific fence is a Visual snapshot in its own sandboxed frame.
+Its script has no access to the Markdown DOM or to the console.
 """
 
 FOLLOW_UP_MAX_CHARS = 2000
@@ -385,6 +387,10 @@ def base_platform_script() -> str:
         "__FOLLOW_UP_MAX__", str(FOLLOW_UP_MAX_CHARS)
     )
 
+
+_FILE_BLOCKS = (
+    Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_files.js"
+).read_text("utf-8")
 
 _DATA_BRIDGE = (
     (Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_data_bridge.js")
@@ -580,7 +586,11 @@ def tile_source() -> str:
 
 
 def content_security_policy(
-    *, embed_origins: Sequence[str] = (), modals: bool = True, map_tiles: bool = True
+    *,
+    embed_origins: Sequence[str] = (),
+    modals: bool = True,
+    map_tiles: bool = True,
+    file_path: str = "",
 ) -> str:
     """The policy every content response carries.
 
@@ -619,9 +629,9 @@ def content_security_policy(
             f"style-src 'unsafe-inline' data: {library}",
             # A map's tiles, through this deployment's own tile path, which takes
             # three numbers and nothing else - see `app/services/tile_proxy.py`.
-            "img-src data: blob:" + (f" {tile_source()}" if tiles is not None else ""),
+            "img-src data: blob:" + (f" {tile_source()}" if tiles is not None else "") + file_path,
             f"font-src data: {library}",
-            "media-src data: blob:",
+            "media-src data: blob:" + file_path,
             "worker-src blob:",
             "connect-src 'none'",
             "form-action 'none'",
@@ -849,6 +859,7 @@ class ServedArtifact:
 
     document: bytes
     embed_origins: list[str]
+    file_path: str = ""
 
 
 @dataclass(frozen=True)
@@ -2436,6 +2447,12 @@ def with_platform_script(document: bytes, script: str) -> bytes:
     return document[:lead] + script.encode("utf-8") + document[lead:]
 
 
+_SELECTION_SCRIPT = (
+    Path(__file__).resolve().parent.parent / "core" / "catalog" / "artifact_selection.js"
+).read_text("utf-8")
+_MEMBER_SELECTION = f'<script data-agenticos="selection">{_SELECTION_SCRIPT}</script>'
+
+
 def render(
     version: ArtifactVersion,
     data: bytes,
@@ -2446,6 +2463,7 @@ def render(
     initial: Mapping[str, AnyBindingData] | None = None,
     actions: bool = False,
     form: bool = False,
+    member: bool = False,
 ) -> bytes:
     """The document a frame shows: HTML as written, Markdown rendered into a page.
 
@@ -2459,6 +2477,10 @@ def render(
     script = platform_script(
         nonce=nonce, live=live, names=names, initial=initial, actions=actions, form=form
     )
+    if b"app-file:" in data:
+        script += f"<script>{_FILE_BLOCKS}</script>"
+    if member:
+        script += _MEMBER_SELECTION
     return with_platform_script(data, script)
 
 
@@ -2826,8 +2848,20 @@ class ArtifactService:
             if artifact.public_version_number is not None
             else None
         )
+        discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
+        if ctx.user_id and not ctx.api_key_id and artifact.archived_at is None:
+            if can_edit:
+                discussion = "edit"
+            elif current:
+                access = await resource_grant_repo.discussion_access(
+                    self.db, ctx.organization_id, ctx.user_id, artifact.id
+                )
+                discussion = (
+                    "comment" if "comment" in access else "view" if "view" in access else "hidden"
+                )
         return ArtifactDetail(
             **self._read(artifact, current, names).model_dump(),
+            discussion=discussion,
             can_edit=can_edit,
             following=ctx.user_id is not None
             and await artifact_repo.is_following(
@@ -3140,6 +3174,54 @@ class ArtifactService:
                 self.db, artifact=artifact, update_data={"title": data.title}
             )
         return await self._detail(ctx, artifact, can_edit=True)
+
+    async def publish_draft(
+        self,
+        ctx: AuthContext,
+        locked: Artifact,
+        latest: ArtifactVersion | None,
+        media_type: ArtifactMediaType,
+        content: str,
+    ) -> ArtifactVersion:
+        """Publish an editor's locked revision using the ordinary consent and retention rules."""
+        data = content.encode()
+        if problem := publish_problem(name=locked.name, media_type=media_type, data=data):
+            raise BadRequestError(message=problem, details={})
+        bindings = await self._reresolved(ctx, locked, _bindings_of(latest))
+        actions = latest.actions if latest else []
+        await self._recheck_actions(
+            ctx, locked, artifact_actions.actions_of(actions), artifact_actions.form_of(actions)
+        )
+        digest = hashlib.sha256(data).hexdigest()
+        path = version_storage_path(locked, digest, media_type)
+        await get_file_storage().save_at(path, data)
+        version = await _append_version(
+            self.db,
+            locked,
+            latest,
+            media_type=media_type.value,
+            size_bytes=len(data),
+            sha256=digest,
+            storage_path=path,
+            run_id=None,
+            bindings=[b.model_dump(mode="json") for b in bindings],
+            actions=actions,
+            consent=await consent_for(
+                self.db, locked, fingerprint=fingerprint(bindings), person=ctx
+            ),
+            actor_user_id=ctx.subject_id,
+        )
+        await record_audit(
+            self.db,
+            actor_user_id=ctx.subject_id,
+            organization_id=ctx.organization_id,
+            action="artifact.draft_published",
+            target_type="artifact",
+            target_id=str(locked.id),
+            details={"version": version.number},
+        )
+        await _audit_automatic_consent(self.db, locked, version, actor_user_id=ctx.user_id)
+        return version
 
     async def restore_version(
         self, ctx: AuthContext, artifact_id: UUID, version_id: UUID
@@ -4845,26 +4927,8 @@ class ArtifactService:
                 link no longer has. One answer for all, so the route gives an attacker
                 nothing to distinguish.
         """
-        payload = verify_special_token(token, "artifact_view", audience=("member", "public"))
-        version_id = read_uuid_claim(payload, "sub") if payload is not None else None
-        found = (
-            await artifact_repo.get_version_with_artifact(self.db, version_id)
-            if version_id is not None
-            else None
-        )
-        if payload is None or found is None or found[1].archived_at is not None:
-            raise NotFoundError(message="App not found")
-        version, artifact = found
+        payload, version, artifact, data = await self._view_source(token)
         member = payload.get("aud") == "member"
-        if not member and (
-            not self._names_current_key(payload, artifact)
-            or (
-                artifact.public_expires_at is not None
-                and artifact.public_expires_at <= datetime.now(UTC)
-            )
-        ):
-            raise NotFoundError(message="App not found")
-        data = await _load_version(version, missing="App not found")
         embeddable = (
             not member and artifact.public_key is not None and artifact.public_password_hash is None
         )
@@ -4903,10 +4967,46 @@ class ArtifactService:
                 initial=initial,
                 actions=actions,
                 form=form,
+                member=member,
             ),
             embed_origins=([_content_origin()] if actions and not member else [])
             + (list(artifact.embed_origins or []) if embeddable else []),
+            file_path=" " + content_address(f"{token}/files/") if b"app-file:" in data else "",
         )
+
+    async def view_file(self, token: str, file_id: UUID, *, cover: bool) -> artifact_files.Download:
+        """Only files explicitly referenced by this exact served version are visible."""
+        payload, _, app, source = await self._view_source(token)
+        if f"app-file:{file_id}".encode() not in source:
+            raise NotFoundError(message="App file not found", details={})
+        return await artifact_files.read(
+            self.db, app, file_id, cover=cover, public=payload.get("aud") != "member"
+        )
+
+    async def _view_source(
+        self, token: str
+    ) -> tuple[dict[str, Any], ArtifactVersion, Artifact, bytes]:
+        payload = verify_special_token(token, "artifact_view", audience=("member", "public"))
+        version_id = read_uuid_claim(payload, "sub") if payload is not None else None
+        found = (
+            await artifact_repo.get_version_with_artifact(self.db, version_id)
+            if version_id is not None
+            else None
+        )
+        if payload is None or found is None or found[1].archived_at is not None:
+            raise NotFoundError(message="App not found")
+        version, artifact = found
+        member = payload.get("aud") == "member"
+        if not member and (
+            not self._names_current_key(payload, artifact)
+            or (
+                artifact.public_expires_at is not None
+                and artifact.public_expires_at <= datetime.now(UTC)
+            )
+        ):
+            raise NotFoundError(message="App not found")
+        data = await _load_version(version, missing="App not found")
+        return payload, version, artifact, data
 
     @staticmethod
     def _names_current_key(claims: dict[str, Any], artifact: Artifact) -> bool:

@@ -7,6 +7,7 @@ import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { ContextHelp } from "@/components/ui/context-help";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { LookPicker } from "@/components/settings/look-picker";
+import { PalettePicker } from "@/components/settings/palette-picker";
 import { SectionCard } from "@/components/settings/settings-section";
 import { useMounted } from "@/hooks/use-mounted";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
@@ -50,7 +51,7 @@ function Setting({
  * How the console looks and moves for this person: the theme, the style, the
  * voice glow, Motion preference and how workflow steps are drawn, side by side.
  *
- * Theme and style synchronize with the account; voice glow, Motion and node
+ * Theme and style synchronize with the account. Palette, voice glow, Motion and node
  * style remain local to this browser. Every choice applies immediately. Gated on `useMounted` for the reason the account menu's
  * Appearance submenu is: the stored values are unknown on the server, so
  * before hydration nothing is shown as checked.
@@ -64,7 +65,7 @@ export function AppearanceSettings() {
   const tTheme = useTranslations("theme");
   const tGlow = useTranslations("voiceGlow");
   const mounted = useMounted();
-  const { theme, setTheme, look, setLook } = useThemeStore();
+  const { theme, setTheme, look, setLook, palette, setPalette } = useThemeStore();
   const resolved = useResolvedTheme();
   const { style, setStyle } = useVoiceGlowStore();
   const { motion, setMotion } = useMotionStore();
@@ -82,6 +83,13 @@ export function AppearanceSettings() {
               value={mounted ? theme : undefined}
               options={THEMES.map((value) => ({ value, label: tTheme(value) }))}
               onChange={setTheme}
+            />
+          </Setting>
+          <Setting id="appearance-palette" label={t("palette")} hint={t("paletteHint")}>
+            <PalettePicker
+              labelledBy="appearance-palette"
+              value={mounted ? palette : undefined}
+              onChange={setPalette}
             />
           </Setting>
           <Setting id="appearance-look" label={t("look")} hint={t("lookHint")}>

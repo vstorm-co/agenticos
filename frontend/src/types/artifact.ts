@@ -11,6 +11,7 @@ export type ArtifactTheme = "light" | "dark";
  */
 
 import type { PresentedFile } from "@/lib/presented-file";
+import type { SlidePage } from "./artifact-slides";
 import type { ParkedQuestion } from "./runs";
 import type { Visibility } from "./sharing";
 import type { ColumnTypeName } from "./tables";
@@ -148,6 +149,7 @@ export interface ArtifactConsent {
 
 /** One artifact as its own page reads it: with what the caller may do, decided by the server. */
 export interface ArtifactDetail extends Artifact {
+  discussion?: "hidden" | "view" | "comment" | "edit";
   can_edit: boolean;
   /** Whether the caller may hand the page to another member: its owner, or an Owner or Admin. */
   may_change_owner: boolean;
@@ -562,6 +564,7 @@ export type VoidReason = "replaced" | "page_changed" | "owner_changed" | "archiv
 /** One person or group an `audience` request asks to share the page with. */
 export interface ShareRequestSubject {
   level: "read" | "use" | "edit";
+  discussion?: "view" | "comment" | null;
   user_id: string | null;
   email: string | null;
   group_id: string | null;
@@ -661,4 +664,5 @@ export interface ArtifactThumbnail {
   state: "ready" | "unavailable";
   image: string | null;
   retryable?: boolean;
+  first_slide?: SlidePage | null;
 }

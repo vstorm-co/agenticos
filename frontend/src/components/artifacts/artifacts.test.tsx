@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { AgentFilter } from "./agent-filter";
 import { ArtifactCard } from "./artifact-card";
 import {
@@ -14,6 +15,7 @@ import {
   readyFrom,
   requestedLink,
 } from "./artifact-frame";
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 import { PublicArtifact } from "./public-artifact";
 import { PublicLinkCard } from "./public-link-card";
 import {
@@ -205,6 +207,56 @@ describe("the frame", () => {
     renderLive(<Host />);
     expect(lent).not.toBeNull();
     expect(renders).toBeLessThan(5);
+  });
+
+  it("keeps a chat preview placeholder until the version actually loads", () => {
+    useArtifactViewMock.mockReturnValue({ isLoading: true });
+    const pending = renderLive(
+      <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
+    );
+    expect(pending.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    pending.unmount();
+    useArtifactViewMock.mockReturnValue({
+      isLoading: false,
+      data: { url: "https://x/c/t", nonce: "n", live: false, version: version(2) },
+    });
+    const { container } = renderLive(
+      <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
+    );
+    expect(container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    fireEvent.load(screen.getByTitle("Report"));
+    expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
+  });
+
+  it("releases a chat draft only when its replacement loads or becomes unavailable", () => {
+    const settled = vi.fn();
+    const page = () => (
+      <ArtifactFrame
+        previewSkeleton
+        onPreviewSettled={settled}
+        artifactId="a1"
+        versionId="v2"
+        title="Report"
+      />
+    );
+    useArtifactViewMock.mockReturnValue({ isLoading: true, data: undefined });
+    const waiting = renderLive(page());
+    expect(waiting.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    waiting.unmount();
+    useArtifactViewMock.mockReturnValue({
+      isLoading: false,
+      data: { url: "https://x/c/t", nonce: "n", live: false, version: version(2) },
+    });
+    const loaded = renderLive(page());
+    expect(loaded.container.querySelector("[data-preview-skeleton]")).toBeNull();
+    expect(settled).not.toHaveBeenCalled();
+    fireEvent.load(screen.getByTitle("Report"));
+    expect(settled).toHaveBeenCalledOnce();
+    loaded.unmount();
+    useArtifactViewMock.mockReturnValue({ isLoading: false, data: undefined });
+    renderLive(page());
+    expect(settled).toHaveBeenCalledTimes(2);
   });
 
   it("shows a skeleton while the address is minted", () => {
@@ -1018,11 +1070,22 @@ describe("the list card", () => {
     expect(screen.getByText("v3")).toBeInTheDocument();
   });
 
+  it("gives a phone draft an accessible row without a fictitious version", () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    try {
+      render(<ArtifactCard artifact={artifact({ current_version: null })} />);
+      expect(screen.getByRole("link", { name: /Weekly report/ })).toBeInTheDocument();
+      expect(screen.queryByText(/Version 0/)).toBeNull();
+    } finally {
+      vi.mocked(usePhoneLayout).mockReturnValue(false);
+    }
+  });
   it("shows no reach badge for a private page", () => {
     render(<ArtifactCard artifact={artifact({ current_version: null })} />);
     expect(screen.queryByText("Whole organization")).toBeNull();
     expect(screen.queryByText("Public link")).toBeNull();
-    expect(screen.getByText(/Version 0/)).toBeInTheDocument();
+    expect(screen.queryByText(/Version 0/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
   });
 
   it("names the environment a page was published from, when it is not the default", () => {

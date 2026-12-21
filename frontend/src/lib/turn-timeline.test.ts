@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MessagePart, ToolCall } from "@/types";
-import { canonicalParts, groupWorkParts, mergeToolCall, runsOf } from "./turn-timeline";
+import { settleText, canonicalParts, groupWorkParts, mergeToolCall, runsOf } from "./turn-timeline";
 import { useChatStore } from "@/stores/chat-store";
 import { conversationMessageToChatMessage } from "./conversation-to-chat";
 const tool = (
@@ -93,6 +93,62 @@ describe("one timeline for live frames and stored turns", () => {
     expect(message.parts?.[0]?.toolCall).toEqual(message.toolCalls?.[0]);
     expect(message.toolCalls?.[0]?.status).toBe("completed");
     useChatStore.getState().clearMessages();
+  });
+  it("matches the trailing output, including split or repeated answers", () => {
+    const parts: MessagePart[] = [
+      { type: "text", id: "a", content: "OK" },
+      part(tool("b", "completed")),
+      { type: "text", id: "c", content: "O" },
+      { type: "text", id: "d", content: "K" },
+    ];
+    expect(settleText(parts, "OK", "completed", "m").map((p) => p.phase)).toEqual([
+      "progress",
+      undefined,
+      "final",
+      "final",
+    ]);
+    expect(settleText(parts, "unrelated", "completed", "m")).toBe(parts);
+    expect(settleText(parts, "", "completed", "m")).toBe(parts);
+    expect(settleText(parts, "", "partial", "m").at(-1)?.phase).toBe("partial");
+  });
+  it("does not append a synthetic answer to a turn parked at a question", () => {
+    for (const question of [
+      { type: "ask_user", id: "q", question: "Format?" } satisfies MessagePart,
+      part(tool("q", "awaiting_answer", "ask_user_question")),
+    ]) {
+      const parts = [part(tool("a", "completed")), question];
+      expect(settleText(parts, "Format?", "completed", "m")).toEqual(parts);
+    }
+  });
+  it("adds a final-only result after work, but leaves an already stored answer alone", () => {
+    const intro = { type: "text", id: "intro", content: "Checking." } satisfies MessagePart;
+    const done = part(tool("read", "completed"));
+    expect(settleText([intro, done], "Checking.", "completed", "m")).toEqual([intro, done]);
+    expect(settleText([intro, done], "Found it.", "completed", "m")).toEqual([
+      { ...intro, phase: "progress" },
+      done,
+      { id: "m-output", type: "text", content: "Found it.", phase: "final" },
+    ]);
+  });
+  it("keeps a partial answer visible across reasoning, adjacent calls and a receipt", () => {
+    const buttons = part(tool("buttons", "completed", "offer_buttons"));
+    expect(runsOf([buttons, { type: "text", id: "blank", content: "" }])).toEqual([]);
+    const runs = runsOf([
+      { type: "text", id: "answer", phase: "partial", content: "Answer so far" },
+      { type: "thinking", id: "thought", content: "Look up the source." },
+      part(tool("one", "completed")),
+      part(tool("two", "completed")),
+      { type: "phone_call", phoneCallId: "call", id: "receipt" },
+      buttons,
+    ]);
+    expect(groupWorkParts(runs, { foldProgress: true })).toMatchObject([
+      { kind: "visible", run: { content: "Answer so far" } },
+      {
+        kind: "work",
+        runs: [{ kind: "other" }, { kind: "tools", parts: [{ id: "one" }, { id: "two" }] }],
+      },
+      { kind: "visible", run: { part: { id: "receipt" }, isLast: true } },
+    ]);
   });
   it("folds intermediate browser narration with its work while preserving the final answer", () => {
     const runs = runsOf([

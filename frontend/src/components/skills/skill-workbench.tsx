@@ -9,9 +9,18 @@ import {
   FolderOpen,
   FilePlus,
   Upload,
+  Trash2,
 } from "lucide-react";
 
-import { Alert, AlertDescription, Button, DialogFooter, Input, Label } from "@/components/ui";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  DialogFooter,
+  DropdownMenuItem,
+  Input,
+  Label,
+} from "@/components/ui";
 import { ContextHelp } from "@/components/ui/context-help";
 import { FileEditor } from "@/components/files";
 import { ResourceActions } from "@/components/sharing/resource-actions";
@@ -19,6 +28,7 @@ import { ShareResourceButton } from "@/components/sharing/share-resource-button"
 import { FilePane, FileTree, NewFileForm, UploadButton } from "@/components/skills/skill-files";
 import { CategoryInput } from "@/components/skills/category-input";
 import { buildTree } from "@/lib/file-tree";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useUnsavedChanges } from "@/hooks/use-unsaved-changes";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 import { cn } from "@/lib/utils";
@@ -83,6 +93,8 @@ export function SkillWorkbench({
   onOpenFull,
 }: SkillWorkbenchProps) {
   const t = useTranslations("skills");
+  const phone = usePhoneLayout();
+  const common = useTranslations("common");
   const { addResource, saveResource, removeResource, uploadResources } = useSkill(skill.id);
 
   const [description, setDescription] = useState(skill.description);
@@ -136,12 +148,19 @@ export function SkillWorkbench({
     await uploadResources.mutateAsync(picked).then(onFilesWritten, () => null);
   };
 
+  const busy =
+    isSaving ||
+    addResource.isPending ||
+    saveResource.isPending ||
+    removeResource.isPending ||
+    uploadResources.isPending;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 items-center gap-2 md:hidden">
-        <button
-          type="button"
-          className="touch:min-h-10 flex h-8 min-w-0 items-center gap-2 rounded-lg border px-3 text-left text-xs"
+      <div className="grid shrink-0 grid-cols-2 items-stretch gap-2 md:hidden">
+        <Button
+          variant="outline"
+          size="sm"
+          className="aria-expanded:bg-control-active h-11 min-w-0 gap-1 px-2"
           aria-expanded={metadataOpen}
           aria-controls={metadataId}
           onClick={() => {
@@ -149,16 +168,17 @@ export function SkillWorkbench({
             setFilesOpen(false);
           }}
         >
-          <span className="shrink-0 font-medium">{t("description3")}</span>{" "}
+          <span className="truncate">{t("description3")}</span>{" "}
           <span className="sr-only">{description}</span>
           <ChevronDown
             className={cn("size-4 shrink-0", metadataOpen && "rotate-180")}
             aria-hidden
           />
-        </button>
+        </Button>
         <Button
           variant="outline"
           size="sm"
+          className="aria-expanded:bg-control-active h-11 min-w-0 gap-1 px-2"
           aria-expanded={filesOpen}
           aria-controls={filesId}
           onClick={() => {
@@ -167,7 +187,7 @@ export function SkillWorkbench({
           }}
         >
           <FolderOpen aria-hidden />
-          {t("files3")}
+          <span className="truncate">{t("files3")}</span>
         </Button>
       </div>
       <div
@@ -208,7 +228,7 @@ export function SkillWorkbench({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:grid-rows-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 max-md:overflow-y-auto max-md:overscroll-contain md:grid md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:grid-rows-1">
         <div
           id={filesId}
           className={cn(
@@ -278,7 +298,7 @@ export function SkillWorkbench({
         </div>
 
         {/* The reader takes the remaining height; saving stays within reach below it. */}
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col max-md:min-h-48 max-md:[&_textarea]:text-base max-md:[&_textarea]:leading-relaxed">
           {adding ? (
             <NewFileForm
               busy={addResource.isPending}
@@ -330,7 +350,7 @@ export function SkillWorkbench({
         </Alert>
       )}
 
-      <DialogFooter className="shrink-0 flex-row items-center max-md:pt-2">
+      <DialogFooter className="shrink-0 flex-row items-center max-md:pt-2 max-md:[&_button]:min-h-11">
         <div className="mr-auto flex items-center gap-2">
           <ShareResourceButton
             compact
@@ -338,12 +358,35 @@ export function SkillWorkbench({
             resourceId={skill.id}
             name={skill.name}
             canManage={canEdit}
+            phoneActions={
+              phone &&
+              (onOpenFull || (canEdit && onDelete)) && (
+                <>
+                  {onOpenFull && (
+                    <DropdownMenuItem disabled={isSaving} onSelect={onOpenFull}>
+                      <ExternalLink aria-hidden />
+                      {t("page.openFullView")}
+                    </DropdownMenuItem>
+                  )}
+                  {canEdit && onDelete && (
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      disabled={busy}
+                      onSelect={onDelete}
+                    >
+                      <Trash2 aria-hidden />
+                      {common("deleteNamed", { name: skill.name })}
+                    </DropdownMenuItem>
+                  )}
+                </>
+              )
+            }
           />
-          {onOpenFull && (
+          {!phone && onOpenFull && (
             <Button
               variant="outline"
               aria-label={t("page.openFullView")}
-              className="max-md:size-9 max-md:p-0"
+              className="max-md:size-11 max-md:p-0"
               disabled={isSaving}
               onClick={onOpenFull}
             >
@@ -351,18 +394,8 @@ export function SkillWorkbench({
               <span className="max-md:sr-only">{t("page.openFullView")}</span>
             </Button>
           )}
-          {canEdit && onDelete && (
-            <ResourceActions
-              name={skill.name}
-              onDelete={onDelete}
-              disabled={
-                isSaving ||
-                addResource.isPending ||
-                saveResource.isPending ||
-                removeResource.isPending ||
-                uploadResources.isPending
-              }
-            />
+          {!phone && canEdit && onDelete && (
+            <ResourceActions name={skill.name} onDelete={onDelete} disabled={busy} />
           )}
         </div>
         <Button variant="outline" onClick={onCancel}>

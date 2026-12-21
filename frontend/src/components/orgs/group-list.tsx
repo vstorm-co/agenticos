@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { useState, type ReactNode } from "react";
 
 import { Pencil, Search, Trash2, Users } from "lucide-react";
@@ -62,11 +65,38 @@ export function GroupList({
       (group.description ?? "").toLowerCase().includes(needle),
   );
 
+  const phone = usePhoneLayout();
+  const management = (group: Group) => (
+    <div className="flex items-center justify-end gap-0.5">
+      <IconButton onClick={() => onEdit(group)} aria-label={t("editNamed", { name: group.name })}>
+        <Pencil />
+      </IconButton>
+      <IconButton
+        className="text-muted-foreground hover:text-destructive"
+        onClick={() => onDelete(group)}
+        aria-label={tc("removeNamed", { name: group.name })}
+      >
+        <Trash2 />
+      </IconButton>
+    </div>
+  );
+  const members = (group: Group) => (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="max-md:h-11 md:-ms-2"
+      onClick={() => onOpenMembers(group)}
+      aria-label={t("membersOf", { name: group.name })}
+    >
+      <Users aria-hidden className="size-4" />
+      {t("memberCount", { count: group.member_count })}
+    </Button>
+  );
   const columns: Column<Group>[] = [
     {
       key: "group",
       header: t("title"),
-      className: "pl-5 @max-md/table:w-full @max-md/table:pe-24 @max-md/table:pb-1",
+      className: `pl-5 @max-md/table:w-full @max-md/table:ps-0 @max-md/table:pb-1 ${canManage ? "@max-md/table:pe-24" : ""}`,
       cell: (group) => (
         <div className="flex min-w-0 items-center gap-3">
           <GroupIcon icon={group.icon} className="size-9 shrink-0 rounded-lg [&_svg]:size-4" />
@@ -89,19 +119,8 @@ export function GroupList({
     {
       key: "members",
       header: t("membersHeader"),
-      className: "@max-md/table:ps-5 @max-md/table:pt-1",
-      cell: (group) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-ms-2"
-          onClick={() => onOpenMembers(group)}
-          aria-label={t("membersOf", { name: group.name })}
-        >
-          <Users aria-hidden className="size-4" />
-          {t("memberCount", { count: group.member_count })}
-        </Button>
-      ),
+      className: "@max-md/table:ps-12 @max-md/table:pt-0",
+      cell: (group) => members(group),
     },
   ];
   if (canManage) {
@@ -111,23 +130,7 @@ export function GroupList({
       align: "right",
       className:
         "w-0 pe-5 @max-md/table:absolute @max-md/table:end-2 @max-md/table:top-2 @max-md/table:w-auto @max-md/table:p-0",
-      cell: (group) => (
-        <div className="flex items-center justify-end gap-0.5">
-          <IconButton
-            onClick={() => onEdit(group)}
-            aria-label={t("editNamed", { name: group.name })}
-          >
-            <Pencil />
-          </IconButton>
-          <IconButton
-            className="text-muted-foreground hover:text-destructive"
-            onClick={() => onDelete(group)}
-            aria-label={tc("removeNamed", { name: group.name })}
-          >
-            <Trash2 />
-          </IconButton>
-        </div>
-      ),
+      cell: (group) => management(group),
     });
   }
 
@@ -146,6 +149,7 @@ export function GroupList({
         !error && (
           <search className="min-w-0 flex-1 sm:max-w-sm">
             <SearchInput
+              phoneDock
               value={query}
               onChange={setQuery}
               placeholder={t("searchGroups")}
@@ -181,6 +185,7 @@ export function GroupList({
                 cta={
                   canManage
                     ? {
+                        repeatsPageCreate: true,
                         label: <span data-tour="org-groups-new">{t("newGroup")}</span>,
                         onClick: onCreate,
                       }
@@ -189,14 +194,37 @@ export function GroupList({
               />
             )
           }
-          columns={columns}
+          columns={
+            phone
+              ? [
+                  {
+                    key: "group",
+                    header: t("title"),
+                    className: "w-full p-0 @max-md/table:p-0",
+                    cell: (group) => (
+                      <PhoneResourceRow
+                        name={group.name}
+                        href={ROUTES.GROUP_DETAIL(group.id)}
+                        avatar={<GroupIcon icon={group.icon} className="size-10 rounded-xl" />}
+                        actions={
+                          <>
+                            {members(group)}
+                            {canManage && management(group)}
+                          </>
+                        }
+                      />
+                    ),
+                  },
+                ]
+              : columns
+          }
           rows={visible}
           loading={isLoading}
           skeletonRows={3}
           fillHeight
           stackOnNarrow
           getRowKey={(group) => group.id}
-          className="rounded-none border-0 bg-transparent [&_tbody>tr]:relative"
+          className="rounded-none border-0 bg-transparent @max-md/table:[&_[data-slot=stacked-column-label]]:sr-only [&_tbody>tr]:relative max-md:[&_tbody>tr]:flex max-md:[&_tbody>tr]:border-0 max-md:[&_tbody>tr+tr]:mt-2 max-md:[&_thead]:hidden"
         />
       )}
     </ListCard>

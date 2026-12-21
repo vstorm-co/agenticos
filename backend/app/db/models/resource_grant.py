@@ -99,6 +99,7 @@ class ResourceGrant(Base, TimestampMixin):
     level: Mapped[GrantLevelLiteral] = mapped_column(
         String(16), nullable=False, default=GrantLevel.READ.value
     )
+    discussion: Mapped[str | None] = mapped_column(String(8), nullable=True)
     created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -106,6 +107,10 @@ class ResourceGrant(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        CheckConstraint(
+            "discussion IS NULL OR (resource_type='artifact' AND level='read' AND discussion IN ('view','comment'))",
+            name="ck_artifact_discussion",
+        ),
         UniqueConstraint(
             "resource_type",
             "resource_id",

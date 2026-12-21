@@ -2075,7 +2075,8 @@
       "madeVideo": "產生了一段影片",
       "madeSpeech": "產生了一段錄音",
       "starting": "正在弄清你的需求",
-      "workingOutAnswer": "正在整理答案"
+      "workingOutAnswer": "正在整理答案",
+      "partialText": "最後更新 · 沒有最終回答"
     },
     "stopNotSent": "無法傳送停止請求，連線已關閉。",
     "stopUnconfirmed": "停止請求未得到確認。請在聊天中檢視 run 的狀態。",
@@ -2606,6 +2607,11 @@
     },
     "workspace": {
       "title": "Workspace",
+      "apps": "應用程式",
+      "writing": "正在撰寫…",
+      "publishing": "正在發佈…",
+      "livePreview": "即時預覽",
+      "switchApp": "切換應用程式",
       "visuals": "圖示",
       "browser": "瀏覽器",
       "files": "檔案",
@@ -2713,7 +2719,8 @@
         "rateLimitedBody": "一分鐘內語音輸入次數過多。",
         "keptBody": "你的 {duration} 錄音會保留，直到你重試或丟棄。",
         "notSetUpTitle": "語音輸入尚未設定。",
-        "notSetUpBody": "此 agent 的語音轉文字 provider 已沒有可用的金鑰。"
+        "notSetUpBody": "此 agent 的語音轉文字 provider 已沒有可用的金鑰。",
+        "speechDenied": "請在 iOS 設定中允許此應用程式使用語音辨識，然後再試一次聽寫。"
       },
       "pill": "語音輸入",
       "listening": "正在聆聽",
@@ -3285,6 +3292,20 @@
       "rate": "評價此回答",
       "wasHelpful": "這有幫助嗎？",
       "title": "訊息操作"
+    },
+    "answerMedia": {
+      "code": "程式碼",
+      "preview": "預覽",
+      "image": "圖片",
+      "read": "朗讀",
+      "pause": "暫停",
+      "resume": "繼續",
+      "stop": "停止朗讀",
+      "expand": "展開通話",
+      "minimize": "最小化通話",
+      "unavailable": "此裝置無法朗讀這則訊息。",
+      "play": "播放",
+      "seek": "播放位置"
     }
   },
   "approvalFeedback": {
@@ -4659,7 +4680,8 @@
         "browserUnavailable": "<strong>此瀏覽器不支援語音輸入。</strong>請改為輸入訊息，或換一個瀏覽器。",
         "browserNetwork": "<strong>無法連線語音服務。</strong>請檢查網路連線後重試，或改為輸入訊息。",
         "browserNoSpeech": "<strong>沒有聽到語音。</strong>請檢查麥克風是否已靜音，然後重試。",
-        "browserFailed": "<strong>語音輸入已停止。</strong>請重試，或改為輸入訊息。"
+        "browserFailed": "<strong>語音輸入已停止。</strong>請重試，或改為輸入訊息。",
+        "speechDenied": "請在 iOS 設定中允許此應用程式使用語音辨識，然後再試一次聽寫。"
       }
     },
     "voice": {
@@ -5568,7 +5590,6 @@
     "system": "系統",
     "team": "團隊",
     "toggleMenu": "切換選單",
-    "openConversations": "開啟對話",
     "untitledConversation": "未命名對話",
     "usage": "用量",
     "users": "使用者",
@@ -5616,7 +5637,9 @@
     "subscriptions": "訂閱",
     "eventSources": "事件源",
     "more": "更多",
-    "reports": "報表"
+    "reports": "報表",
+    "developer": "開發者",
+    "drawerMode": "導覽模式"
   },
   "navigation": {
     "dashboard": "儀表板",
@@ -5713,6 +5736,10 @@
       "create-memory": {
         "title": "新增記憶",
         "body": "向你正在檢視的庫中新增事實、偏好或決定。"
+      },
+      "create-app": {
+        "title": "一起建立應用程式嗎？",
+        "body": "建立私人草稿，編輯完成後再發布。"
       }
     },
     "steps": {
@@ -7169,6 +7196,26 @@
       "org-custom-roles-new": {
         "title": "定義角色",
         "body": "輸入名稱並選擇權限。你只能授予自己擁有的權限。儲存前可查看受影響的人數，以及他們將取得或失去的權限。"
+      },
+      "app-create": {
+        "title": "建立私人應用程式",
+        "body": "建立私人草稿，編輯完成後再發布。"
+      },
+      "chat-choice": {
+        "title": "保留選擇",
+        "body": "移動滑桿或選擇方案。將選擇儲存為 Apps 中的私人草稿。agent 不會收到你的選擇。"
+      },
+      "flow-app-open": {
+        "title": "從私人草稿開始",
+        "body": "選取「新增應用程式」開啟表單。"
+      },
+      "flow-app-format": {
+        "title": "選擇格式與標題",
+        "body": "選擇文件、投影片或 HTML。標題可留空。"
+      },
+      "flow-app-submit": {
+        "title": "開啟編輯器",
+        "body": "選取「新增應用程式」。分享前，只有你能看到草稿。"
       }
     },
     "chooseLanguage": "語言",
@@ -10960,10 +11007,6 @@
     "failedShare": "共享失敗",
     "levelEdit": "可編輯",
     "levelEditData": "可編輯，包括資料",
-    "editDataConfirmTitle": "允許他們修改頁面的資料嗎？",
-    "editDataConfirmPerson": "{name} 可以修改所有人在此頁面上看到的資料，包括新建表和欄，無需徵求你的同意。這也包括其透過 API 發起的 run。",
-    "editDataConfirmGroup": "{name} 中的任何人（無論現在還是以後加入）都可以修改所有人在此頁面上看到的資料，包括新建表和欄，無需徵求你的同意。這也包括其透過 API 發起的 run。",
-    "editDataConfirmAction": "授予存取權限",
     "levelRead": "可檢視",
     "levelReadConfiguration": "可檢視設定",
     "levelReadConfigurationOnly": "僅可檢視設定",
@@ -10991,7 +11034,11 @@
     "owner": "擁有者",
     "shareNamed": "共享 {name}",
     "requestSent": "已向 {name} 傳送請求",
-    "requestSentNobody": "請求已傳送。目前還沒有人可以核准。"
+    "requestSentNobody": "請求已傳送。目前還沒有人可以核准。",
+    "appView": "檢視",
+    "appEdit": "編輯",
+    "appReadComments": "檢視內容和留言",
+    "appComment": "留言"
   },
   "skills": {
     "addFile": "新增檔案",
@@ -14599,7 +14646,7 @@
       "kind": "{kind, select, audience {{name} 申請將此頁面共享給更多人} access {{name} 申請存取此頁面} other {{name} 更改了 v{version} 顯示的資料}}",
       "state": "{status, select, approved {已核准} declined {已拒絕} other {{reason, select, replaced {已被更新的申請取代} page_changed {已關閉：頁面資料已更改} owner_changed {已關閉：擁有者已更換} archived {已關閉：頁面已封存} superseded {已被更新的版本取代} other {已關閉}}}}",
       "askVisibility": "{visibility, select, org {整個組織可見} team {團隊可見} other {私有}}",
-      "askSubject": "{who} - {level, select, edit {可編輯} use {可使用} other {可閱讀}}",
+      "askSubject": "{who} - {level, select, view {可檢視留言} comment {可留言} edit {可編輯} use {可使用} other {可閱讀}}",
       "note": "備註：{note}",
       "review": "審閱資料更改",
       "approve": "核准",
@@ -15123,7 +15170,8 @@
           "max": "最大值"
         }
       },
-      "dragColumn": "拖動以移動 {column}"
+      "dragColumn": "拖動以移動 {column}",
+      "cards": "卡片"
     },
     "filters": {
       "button": "篩選",
@@ -18255,7 +18303,7 @@
     "reducedMotion": "已開啟減少動態效果時為關閉"
   },
   "appearance": {
-    "description": "主題、樣式和語言跟隨你的帳戶；動效僅儲存在此瀏覽器中。",
+    "description": "主題、樣式和語言會隨帳戶同步。此瀏覽器會記住配色和動態效果設定。",
     "theme": "主題",
     "voiceGlowHint": "聽寫時，聊天框對你聲音的反應方式",
     "motion": "動效",
@@ -18292,7 +18340,15 @@
       }
     },
     "advancedTitle": "介面細節",
-    "advancedHint": "動效、語音光效和工作流步驟的外觀。"
+    "advancedHint": "動效、語音光效和工作流步驟的外觀。",
+    "palette": "色調",
+    "paletteHint": "預設使用深邃色調。在標準樣式下，背景和面板也會隨之變更。選擇經典可還原原來的顏色。",
+    "palettes": {
+      "deep": "深邃",
+      "soft": "柔和",
+      "contrast": "高對比",
+      "classic": "經典"
+    }
   },
   "answerFormat": {
     "title": "答案格式",
@@ -32309,5 +32365,189 @@
     "unexpectedEnd": "第 {line} 行第 {column} 欄：JSON 提前結束。有括號、花括號或引號沒有閉合。",
     "unexpectedCharacter": "第 {line} 行第 {column} 欄：出現意外字元。",
     "format": "格式化 JSON"
+  },
+  "appWorkspace": {
+    "edit": "編輯草稿",
+    "draft": "草稿",
+    "document": "文件",
+    "slides": "投影片",
+    "html": "HTML",
+    "title": "標題",
+    "create": "新增應用程式",
+    "private": "草稿預設只有你能看到。準備好後再發布。",
+    "conflict": "草稿已變更。請儲存私人副本以保留你的修改。",
+    "published": "變更已發布",
+    "comments": "留言",
+    "publishShort": "發布",
+    "publish": "發布變更",
+    "saving": "正在儲存…",
+    "saved": "已儲存",
+    "offline": "連線中斷",
+    "copy": "儲存副本",
+    "preview": "預覽",
+    "source": "原始碼",
+    "visual": "視覺化編輯器",
+    "history": "編輯記錄",
+    "share": "分享",
+    "back": "返回",
+    "retry": "重試",
+    "latest": "已發布的版本",
+    "privateNotes": "僅編輯者可見",
+    "reply": "回覆",
+    "resolve": "標為已解決",
+    "reopen": "重新開啟",
+    "suggest": "建議修改",
+    "accept": "接受",
+    "reject": "拒絕",
+    "accepted": "已接受",
+    "rejected": "已拒絕",
+    "comment": "新增留言",
+    "post": "送出",
+    "mention": "提及成員",
+    "ask": "詢問 agent",
+    "quote": "所選文字",
+    "replacement": "建議文字",
+    "clear": "清除",
+    "noComments": "尚無留言",
+    "close": "關閉",
+    "noChanges": "尚無修改",
+    "before": "修改前",
+    "after": "修改後",
+    "publishHint": "讀者將看到此版本。固定到特定版本的連結不會改變。",
+    "publishData": "發布時會包含目前顯示的 Tables 資料。所有能存取此頁面的人都能看到這些值。",
+    "link": "連結資料",
+    "freeze": "凍結數值",
+    "insert": "插入",
+    "field": "欄",
+    "table": "表格",
+    "record": "記錄",
+    "unavailable": "無法載入部分數值。",
+    "agentWorking": "正在準備建議…",
+    "shareSuggestion": "分享建議",
+    "changes": "變更",
+    "workingCopy": "工作副本",
+    "confirm": "確認",
+    "cancel": "取消",
+    "anonymous": "前成員",
+    "requestFailed": "無法載入結果。",
+    "shareHint": "只有編輯者能看到這份草稿。",
+    "selectHint": "選取文字即可提出修改建議。",
+    "dataHint": "將參照貼到文字方塊或圖表數值中。",
+    "copied": "已複製參照",
+    "currentValues": "目前的值"
+  },
+  "appDocuments": {
+    "hideKeyboard": "隱藏鍵盤",
+    "format": "文字格式",
+    "body": "文件本文",
+    "write": "開始撰寫…",
+    "paragraph": "段落",
+    "style": "文字樣式",
+    "heading": "標題 {level}",
+    "bold": "粗體",
+    "italic": "斜體",
+    "code": "行內程式碼",
+    "quote": "引用",
+    "bullets": "項目符號清單",
+    "numbers": "編號清單",
+    "undo": "復原",
+    "redo": "重做",
+    "insertVisual": "插入視覺化內容",
+    "visualCopy": "插入副本。所有能開啟文件的人都能看到這項視覺化內容。",
+    "loading": "載入中…",
+    "retry": "再試一次",
+    "noVisuals": "最近沒有視覺化內容",
+    "docx": "DOCX",
+    "importDocx": "從 DOCX 插入",
+    "exportDocx": "下載 DOCX",
+    "conversion": "DOCX 會保留文字和表格。版面配置和媒體可能不同。視覺化內容會匯出為說明文字。"
+  },
+  "appFiles": {
+    "single": "一次只能插入一個檔案。",
+    "insert": "插入檔案",
+    "pick": "選擇檔案或將其拖放到此處",
+    "unsupported": "不支援此檔案格式。",
+    "tooLarge": "請選擇不超過 100 MB 的非空檔案。",
+    "processing": "正在處理檔案…",
+    "failed": "無法開啟檔案。請確認格式和大小後再試一次。",
+    "appQuota": "此檔案超出此應用程式的儲存空間上限。",
+    "orgQuota": "此檔案超出組織的應用程式儲存空間或檔案數量上限。",
+    "display": "顯示為",
+    "embed": "預覽",
+    "card": "檔案卡片",
+    "link": "連結",
+    "formats": "PDF, PNG, JPG, WebP, GIF, MP4, WebM, MP3, M4A, Ogg, Opus, WAV · 100 MB"
+  },
+  "appSlides": {
+    "font": "字型",
+    "italic": "斜體",
+    "underline": "底線",
+    "left": "靠左對齊",
+    "center": "置中",
+    "right": "靠右對齊",
+    "shape": "形狀",
+    "rectangle": "矩形",
+    "ellipse": "橢圓",
+    "line": "折線",
+    "arrow": "箭頭",
+    "column": "直條",
+    "bar": "橫條",
+    "area": "面積",
+    "layers": "圖層",
+    "layer": "選取圖層 {name}",
+    "useTemplate": "用作範本",
+    "copyFailed": "無法建立私人副本。",
+    "new": "新增投影片",
+    "text": "文字",
+    "image": "圖片",
+    "chart": "圖表",
+    "background": "背景",
+    "imageFailed": "請選擇小於 3 MB 且低於 1600 萬畫素的 PNG 或 JPEG 圖片。",
+    "tooLarge": "簡報過大。請使用較小的圖片。",
+    "invalid": "請檢查投影片資料或減少物件數量。",
+    "empty": "新增文字、圖片或圖表。",
+    "hint": "選取物件以編輯，拖曳即可移動。",
+    "slides": "投影片",
+    "slide": "第 {n} 張投影片",
+    "previousSlide": "上一張投影片",
+    "nextSlide": "下一張投影片",
+    "earlier": "將投影片往前移",
+    "later": "將投影片往後移",
+    "duplicate": "複製投影片",
+    "delete": "刪除投影片",
+    "deleteQuestion": "從草稿中刪除第 {n} 張投影片及其所有物件？",
+    "cancel": "取消",
+    "inline": "在投影片上編輯文字",
+    "resize": "調整物件大小",
+    "value": "值",
+    "label": "標籤",
+    "removePoint": "移除資料點",
+    "addPoint": "新增資料點",
+    "color": "顏色",
+    "size": "字型大小",
+    "bold": "粗體",
+    "width": "寬度",
+    "height": "高度",
+    "front": "移到最上層",
+    "remove": "移除物件",
+    "alt": "圖片說明",
+    "files": "簡報檔案",
+    "import": "匯入 PPTX",
+    "export": "匯出 PPTX",
+    "downloadTemplate": "下載 HTML 範本",
+    "importFailed": "無法匯入此 PPTX。請檢查檔案格式和大小。",
+    "exportFailed": "無法匯出這份簡報。",
+    "missingData": "匯出前請檢查圖表連結的數值。",
+    "replace": "取代這份草稿中的投影片？",
+    "limits": "可編輯文字、基本圖形、PNG 和 JPEG 圖片及單一數列圖表。版面配置和字型可能會變更。",
+    "report": "已匯入 {count} 張投影片，已略過 {skipped} 個物件。"
+  },
+  "chatChoices": {
+    "open": "開啟草稿",
+    "save": "儲存到 Apps",
+    "storage": "無法在此裝置上儲存你的選擇。",
+    "failed": "無法儲存草稿。請再試一次。",
+    "sources": "資料來源",
+    "retrieved": "擷取時間 {time}"
   }
 }

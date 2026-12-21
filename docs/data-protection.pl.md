@@ -1,5 +1,5 @@
 ---
-source_sha: "4bb01a1a4e8d"
+source_sha: "052875c86abc"
 ---
 
 # Ochrona danych { #data-protection }
@@ -55,6 +55,8 @@ tak i oprogramowanie współpracuje:
 | Wyszukiwanie, przeglądanie, pamięć, narzędzia | Nie wiąż sekretu `search`, żadnej capability `web_fetch` ani `browser_use`, żadnego połączenia MCP. Przeglądarka może zostać, gdy każda strona, którą może otworzyć, jest na `allowed_domains`, a jej kroki idą do modelu, który sam hostujesz |
 | Poczta | Twój własny relay SMTP |
 | Mowa, obrazy i wideo | Dla zamiany mowy na tekst żaden provider: zostaw dyktowanie na `off` albo `browser` i wyłączone boty kanałów, bo własnego serwera zamiany mowy na tekst nie da się jeszcze wskazać (planowany kolejny krok). Dla syntezy mowy i wideo brak capability `text_to_speech` ani `video_generation`. Dla obrazów profil u providera, którego hostujesz, albo brak takich profili |
+
+Przy dyktowaniu systemowym w [aplikacji na iPhone’a](mobile.md) iOS rozpoznaje mowę na telefonie, jeśli obsługuje tę funkcję. W przeciwnym razie może za Twoją zgodą przesłać nagranie do Apple. Tekst trafia do serwera AgenticOS po wysłaniu wiadomości.
 
 Embeddingi w to wliczone: katalog wymienia OpenRouter i OpenAI, do których kolekcja
 sięga kluczem z vaultu, oraz `ollama`, do której kolekcja sięga przez połączenie usługi
