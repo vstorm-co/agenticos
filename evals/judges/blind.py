@@ -2,13 +2,13 @@
 
 From `backend/`:
 
-    uv run --frozen python ../evals/judges/blind.py export --out <dir>
-    uv run --frozen python ../evals/judges/blind.py score --map <dir>/map.json --labels <labels.json>
+    uv run --frozen python ../evals/judges/blind.py export --sheet <cases.md> --map-out <map.json>
+    uv run --frozen python ../evals/judges/blind.py score --map <map.json> --labels <labels.json>
 
-`export` writes `cases.md` for the labeller and `map.json` for whoever scores the result. In `cases.md` every
-case has an opaque id and the cases are shuffled, so neither an id nor the order gives a case's group away.
-Keep `map.json` from the labeller. `score` reads labels keyed by the opaque ids and prints the agreement,
-Cohen's kappa and each disagreement.
+`export` writes the sheet for the labeller and the map for whoever scores the result. On the sheet every case
+has an opaque id and the cases are shuffled, so neither an id nor the order gives a case's group away. The map
+must not sit in the sheet's directory, so handing the labeller that directory cannot hand them the map. `score`
+reads labels keyed by the opaque ids and prints the agreement, Cohen's kappa and each disagreement.
 """
 
 import argparse
@@ -104,6 +104,14 @@ def score(dataset: Dataset, ids: dict[str, str], labels: dict[str, str]) -> list
     missing = sorted(set(ids) - set(labels))
     if unknown or missing:
         raise ValueError(f"labels do not match the export: unknown {unknown}, missing {missing}")
+    calls = {case.id for case in dataset.tool_cases}
+    invalid = sorted(
+        opaque
+        for opaque, label in labels.items()
+        if label not in (CALL_LABELS if ids[opaque] in calls else RUN_LABELS)
+    )
+    if invalid:
+        raise ValueError(f"labels outside the allowed set for: {invalid}")
     lines = []
     for kind, real_ids in (
         ("tool calls", [case.id for case in dataset.tool_cases]),
@@ -127,23 +135,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
     commands = parser.add_subparsers(dest="command", required=True)
-    export = commands.add_parser("export", help="write cases.md and map.json")
-    export.add_argument("--out", type=Path, required=True)
+    export = commands.add_parser("export", help="write the labeller's sheet and the map")
+    export.add_argument("--sheet", type=Path, required=True)
+    export.add_argument("--map-out", type=Path, required=True)
     scoring = commands.add_parser("score", help="compare a labelling with the dataset")
     scoring.add_argument("--map", type=Path, required=True)
     scoring.add_argument("--labels", type=Path, required=True)
     args = parser.parse_args(argv)
     dataset, sha = load(args.dataset)
     if args.command == "export":
+        if args.map_out.resolve().parent == args.sheet.resolve().parent:
+            print("refusing to export: put the map outside the sheet's directory", file=sys.stderr)
+            return 2
         ids = opaque_ids(dataset, secrets.SystemRandom())
-        args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "cases.md").write_text(render(dataset, ids), encoding="utf-8")
-        (args.out / "map.json").write_text(
-            json.dumps({"dataset_sha256": sha, "ids": ids}, indent=1)
-        )
-        print(
-            f"wrote {args.out / 'cases.md'} for the labeller and {args.out / 'map.json'} to keep from them"
-        )
+        args.sheet.write_text(render(dataset, ids), encoding="utf-8")
+        args.map_out.write_text(json.dumps({"dataset_sha256": sha, "ids": ids}, indent=1))
+        print(f"wrote {args.sheet} for the labeller and {args.map_out} to keep from them")
         return 0
     mapping = json.loads(args.map.read_text())
     if mapping["dataset_sha256"] != sha:
@@ -152,7 +159,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    print("\n".join(score(dataset, mapping["ids"], json.loads(args.labels.read_text()))))
+    try:
+        lines = score(dataset, mapping["ids"], json.loads(args.labels.read_text()))
+    except ValueError as error:
+        print(f"refusing to score: {error}", file=sys.stderr)
+        return 2
+    print("\n".join(lines))
     return 0
 
 

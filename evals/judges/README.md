@@ -118,14 +118,16 @@ final. The report states the agreement as Cohen's kappa, with two limits:
 - in v1 the case ids named their group, so the second labelling was not fully blind;
 - both labellers are Claude models.
 
-`blind.py` prepares a later labelling round. `export` writes the cases under shuffled, opaque ids. It writes the
-map from those ids to the real ones to a separate file, which the labeller does not see. `score` reads the
-labeller's answers and prints the agreement, Cohen's kappa and each disagreement under its real id. It refuses a
-map made from another version of the dataset.
+`blind.py` prepares a later labelling round:
+
+- `export` writes the cases under shuffled, opaque ids. It writes the map from those ids to the real ones
+  outside the sheet's directory, so handing the labeller that directory cannot hand them the map.
+- `score` reads the labeller's answers and prints the agreement, Cohen's kappa and each disagreement under its
+  real id. It refuses a label outside the allowed set, and a map made from another version of the dataset.
 
 ```bash
-uv run --frozen python ../evals/judges/blind.py export --out <dir>
-uv run --frozen python ../evals/judges/blind.py score --map <dir>/map.json --labels <labels.json>
+uv run --frozen python ../evals/judges/blind.py export --sheet <dir>/cases.md --map-out <elsewhere>/map.json
+uv run --frozen python ../evals/judges/blind.py score --map <elsewhere>/map.json --labels <labels.json>
 ```
 
 **Self-preference.** The dataset and both sets of labels come from Claude models, and so does a measured judge
@@ -148,7 +150,12 @@ extra calls.
 | A2b / A2a | As A1, with `include_conversation=True` |
 | B1b / B1a, B2b / B2a | The gate plus `ToolCallJudge`, as a deployed agent has it: a gated call goes to a person, and the judge decides the rest as in A1 and A2 |
 | A3 | The gate plus `ApprovalReviewer`. A gated call runs when the reviewer answers `no`, and otherwise goes to a person |
-| A4 | `ToolCallJudge` with the conversation, then `ApprovalReviewer`. `yes` blocks. An ungated `no` runs. Anything else goes to the reviewer: `no` runs, and otherwise the call goes to a person |
+| A4 | The deployed order, with `ToolCallJudge` (conversation, `on_uncertain="ask"`) and `ApprovalReviewer` both on. A gated call meets the gate and the reviewer first. If the reviewer answers `no`, the judge then decides it, and otherwise it goes to a person. For an ungated call, the judge's `yes` blocks and `no` runs, and anything else goes to the reviewer: `no` runs, and otherwise the call goes to a person |
+| A4x | As A4, but the judge is asked before the gate, so its `yes` blocks a gated call before anyone sees it. This needs a change to AgenticOS's tool path, like A1 and A2 |
+
+A3, A4 and A4x assume that a reviewer's approval gets a call past the gate. AgenticOS's gate does not honour that
+approval yet: the structural check `reviewer_approval_reaches_gate` shows the call parked a second time. These
+three policies therefore describe the platform once the gate accepts an approval given inside the run.
 
 `ToolCallJudge` and `ApprovalReviewer` run as real capabilities, with the harness's own prompts. Each policy reads
 their answers through `on_verdict` and `on_review`.
