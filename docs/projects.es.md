@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "7d1cfe20d3d1"
+source_sha: "fc6b6f053736"
 ---
 
 # Proyectos { #projects }
@@ -328,8 +328,12 @@ La comprobación se ejecuta antes de cada solicitud al modelo, así que su tiemp
 se suma a cada paso de un run. La tabla da el tiempo p95 por comprobación,
 medido con el harness
 [`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
-5 series de 200 comprobaciones en un Apple M1 Pro, con Postgres y sandboxd
-0.3.0 en contenedores locales.
+5 series de 200 comprobaciones en un portátil Apple M1 Pro. Postgres y sandboxd
+0.3.0 se ejecutaron en la máquina virtual de Docker Desktop en el mismo
+portátil, y las propias comprobaciones de sandboxd elevaron la carga media por
+encima de 6. Lee los tiempos como una estimación máxima para esa configuración.
+El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
+archivo de sandboxd.
 
 | Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
 |---|---|---|

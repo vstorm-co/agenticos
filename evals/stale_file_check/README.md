@@ -57,6 +57,7 @@ Each case makes a new project and does these steps:
    `time.perf_counter_ns`.
 6. It runs a series again if the 1-minute load average was above 6 at its start or end, or if the series' p95
    values differ by more than 25%. It repeats series at most 5 times per case, and the report says how many.
+   A sandboxd run raises the load average itself, so on a laptop the load rule can repeat every series.
 
 The report gives:
 
@@ -83,3 +84,7 @@ new database connection.
 
 Run it on a quiet machine. The sandboxd numbers include real HTTP round trips to a local container, so the run
 itself raises the load average. Other load on the machine shows in the spread between series.
+
+The recorded run used an Apple M1 Pro laptop with the containers in Docker Desktop's virtual machine, so its
+times are an upper estimate for that setup. It accepted a case when its series' p95 values were within 25% of each
+other. The load average is recorded for each series and does not reject one.

@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "7d1cfe20d3d1"
+source_sha: "fc6b6f053736"
 ---
 
 # Projekty { #projects }
@@ -310,8 +310,11 @@ Sprawdzenie odbywa się przed każdym żądaniem do modelu, więc jego czas doda
 się do każdego kroku runu. Tabela podaje czas p95 jednego sprawdzenia,
 zmierzony harnessem
 [`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
-5 serii po 200 sprawdzeń na Apple M1 Pro, z Postgresem i sandboxd 0.3.0
-w lokalnych kontenerach.
+5 serii po 200 sprawdzeń na laptopie Apple M1 Pro. Postgres i sandboxd 0.3.0
+działały w maszynie wirtualnej Docker Desktop na tym samym laptopie, a same
+sprawdzenia sandboxd podnosiły średnie obciążenie powyżej 6. Traktuj te czasy
+jako górne oszacowanie dla takiej konfiguracji. Wartości p95 poszczególnych
+serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd.
 
 | Śledzone pliki | Projekt sandboxd | Projekt przechowywany (`state`) |
 |---|---|---|

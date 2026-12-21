@@ -303,8 +303,11 @@ Limits:
 The check runs before every model request, so its time adds to every step of a
 run. The table gives the p95 time per check, measured with the
 [`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check)
-harness: 5 series of 200 checks on an Apple M1 Pro, with Postgres and sandboxd
-0.3.0 in local containers.
+harness: 5 series of 200 checks on an Apple M1 Pro laptop. Postgres and
+sandboxd 0.3.0 ran in Docker Desktop's virtual machine on the same laptop, and
+the sandboxd checks themselves raised the load average above 6. Read the times
+as an upper estimate for such a setup. The p95 of separate series differed by
+at most 25%, except 39% for one sandboxd file.
 
 | Tracked files | sandboxd project | Stored (`state`) project |
 |---|---|---|

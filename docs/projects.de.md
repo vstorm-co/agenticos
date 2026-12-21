@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "7d1cfe20d3d1"
+source_sha: "fc6b6f053736"
 ---
 
 # Projekte { #projects }
@@ -328,8 +328,12 @@ Die Prüfung läuft vor jeder Modellanfrage, ihre Zeit kommt also zu jedem
 Schritt eines Runs hinzu. Die Tabelle nennt die p95-Zeit pro Prüfung, gemessen
 mit dem Harness
 [`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
-5 Serien mit je 200 Prüfungen auf einem Apple M1 Pro, mit Postgres und
-sandboxd 0.3.0 in lokalen Containern.
+5 Serien mit je 200 Prüfungen auf einem Apple-M1-Pro-Laptop. Postgres und
+sandboxd 0.3.0 liefen in der virtuellen Maschine von Docker Desktop auf demselben
+Laptop, und die sandboxd-Prüfungen selbst hoben die Durchschnittslast über 6.
+Lies die Zeiten als obere Schätzung für eine solche Konfiguration. Die p95-Werte
+der einzelnen Serien wichen höchstens um 25% voneinander ab, außer 39% bei
+einer sandboxd-Datei.
 
 | Erfasste Dateien | sandboxd-Projekt | Gespeichertes (`state`) Projekt |
 |---|---|---|
