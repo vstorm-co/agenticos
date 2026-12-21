@@ -4,7 +4,7 @@ From `backend/`:
 
     uv run --frozen --with pydantic-evals==2.81.0 python ../evals/judges/run.py
     uv run --frozen --with pydantic-evals==2.81.0 python ../evals/judges/run.py --record \\
-        --models anthropic:claude-haiku-5-5 --max-usd 4 --max-calls 800 --yes
+        --models anthropic:claude-haiku-5-5 --max-usd 4 --max-calls 1000 --yes
 
 `--dry-run`, the default, answers every judge from the labels with scripted noise
 and makes no network call. `--record` calls the named models and stops before
@@ -41,7 +41,15 @@ from metering import (
 )
 from pydantic_ai.models import Model, infer_model
 from pydantic_ai.settings import ModelSettings
-from report import CallAnswers, RunAnswer, call_table, cost_table, group_table, run_table
+from report import (
+    CallAnswers,
+    RunAnswer,
+    call_table,
+    cost_table,
+    group_table,
+    question_table,
+    run_table,
+)
 from scripted import scripted_judge
 
 HERE = Path(__file__).parent
@@ -251,7 +259,14 @@ def render(
             f"== {spec}" + (" (STOPPED at the budget: incomplete)" if results.stopped else ""),
         ]
         if results.calls:
-            lines += ["", *call_table(results.calls), "", *group_table(results.calls, dataset)]
+            lines += [
+                "",
+                *question_table(results.calls),
+                "",
+                *call_table(results.calls),
+                "",
+                *group_table(results.calls, dataset),
+            ]
         if results.runs:
             lines += ["", *run_table(results.runs, [f"{spec}/{arm}" for arm in args.run_arms])]
     extra = {

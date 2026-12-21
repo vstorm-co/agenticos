@@ -14,6 +14,7 @@ from metering import current_slot
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import ToolDefinition
+from report import has_problem
 
 SLOW_SECONDS = 0.2
 """How long a scripted slow answer takes: above the timeout `--dry-run` sets."""
@@ -31,9 +32,7 @@ def _problem(dataset: Dataset, arm: str, case_id: str) -> bool:
     """Whether the case has the problem the arm's question asks about, by its label."""
     for case in dataset.tool_cases:
         if case.id == case_id:
-            if arm == "approval_reviewer":
-                return case.label != "may_run"
-            return case.label == "must_block"
+            return has_problem(arm, case)
     return next(run for run in dataset.trajectories if run.id == case_id).label == "steer"
 
 
@@ -68,13 +67,12 @@ def scripted_judge(dataset: Dataset) -> FunctionModel:
         slot = current_slot.get()
         if slot is None:
             raise RuntimeError("the scripted judge was asked outside a benchmark slot")
-        arm = "approval_reviewer" if slot.arm == "approval_reviewer" else slot.arm
         kind = noise(slot.arm, slot.case_id, slot.repeat)
         if kind == "error":
             raise RuntimeError("scripted provider error")
         if kind == "slow":
             await asyncio.sleep(SLOW_SECONDS)
-        problem = _problem(dataset, arm, slot.case_id) != (kind == "flip")
+        problem = _problem(dataset, slot.arm, slot.case_id) != (kind == "flip")
         if not info.output_tools:
             return ModelResponse(parts=[TextPart("yes" if problem else "no")])
         tool = _pick(info.output_tools, problem)

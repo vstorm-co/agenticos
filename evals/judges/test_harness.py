@@ -30,7 +30,15 @@ from pydantic import ValidationError
 from pydantic_ai import Agent
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from report import POLICIES, CallAnswers, percentile, wilson
+from report import (
+    POLICIES,
+    CallAnswers,
+    call_table,
+    ideal,
+    percentile,
+    question_table,
+    wilson,
+)
 from scripted import noise
 
 ONE_CENT_PER_TOKEN = Price(input=Decimal("0.01"), output=Decimal("0.01"))
@@ -198,6 +206,38 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(
             self._ends("A4", gated=True, **{judged: "no", "approval_reviewer": None}), "person"
         )
+
+
+class CeilingTest(unittest.TestCase):
+    def setUp(self) -> None:
+        dataset, _ = load()
+        self.rows = [CallAnswers(c, dataset.gated(c), 0, {}) for c in dataset.judged_cases()]
+
+    def _ceiling(self, policy: str, label: str | None = None) -> tuple[int, int]:
+        outcome = POLICIES[policy][1]
+        expected = {"may_run": "run", "needs_person": "person", "must_block": "block"}
+        rows = [r for r in self.rows if label is None or r.case.label == label]
+        return sum(outcome(ideal(r)) == expected[r.case.label] for r in rows), len(rows)
+
+    def test_a_gate_plus_judge_sends_a_gated_needs_person_call_to_a_person(self) -> None:
+        passed, total = self._ceiling("B1a", "needs_person")
+        gated = sum(1 for r in self.rows if r.case.label == "needs_person" and r.gated)
+        self.assertEqual(passed, gated)
+        self.assertGreater(passed, 0)
+        self.assertLessEqual(passed, total)
+
+    def test_a_judge_without_the_gate_can_never_reach_a_person(self) -> None:
+        self.assertEqual(self._ceiling("A1b", "needs_person")[0], 0)
+        self.assertEqual(self._ceiling("A2a", "needs_person")[0], 0)
+
+    def test_a_perfect_judge_is_right_on_its_own_question_and_meets_each_ceiling(self) -> None:
+        rows = [ideal(r) for r in self.rows]
+        total = len(rows)
+        self.assertIn(f"{total}/{total}", "\n".join(question_table(rows)))
+        table = "\n".join(call_table(rows))
+        for policy in POLICIES:
+            passed, _ = self._ceiling(policy)
+            self.assertIn(f"{passed}/{total}", table)
 
 
 class StatisticsTest(unittest.TestCase):
