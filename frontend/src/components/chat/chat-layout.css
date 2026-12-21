@@ -485,6 +485,12 @@
     padding-block-start: 4rem;
   }
 }
+/* A room has a header in flow on desktop. Only phones need the floating bar inset. */
+@media (width >= 48rem) {
+  .chat-layout [data-room-transcript] {
+    padding-block-start: 0.75rem;
+  }
+}
 /* Sidebars and workspaces can leave a phone-sized composer on a desktop viewport. */
 @container chat (max-width: 480px) {
   .chat-floating-controls {
@@ -744,6 +750,34 @@
   }
 }
 
+/* Rooms are text-only. Keep the same compact line in the room and its thread,
+   with mentions beside the leading edge and the send button after the draft. */
+.chat-layout [data-room-composer] .chat-input-line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  padding-block: 0.25rem;
+}
+.chat-layout [data-room-composer] .chat-input-actions {
+  display: contents;
+}
+.chat-layout [data-room-composer] [data-room-mention] {
+  order: -1;
+  margin-inline-start: -0.375rem;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
+.chat-layout [data-room-composer] .chat-input-editor {
+  flex: 1;
+  min-block-size: 2.75rem;
+  padding-block-start: 0;
+}
+.chat-layout [data-room-composer] .composer-editor-shell {
+  --composer-padding: 0.625rem;
+}
+.chat-layout [data-room-composer] .chat-input-send {
+  min-block-size: 2.75rem;
+}
 @media (max-width: 767px) {
   .chat-layout [data-main-composer] :is([data-chat-attach-trigger], .chat-input-dictate) {
     min-inline-size: 2.75rem;

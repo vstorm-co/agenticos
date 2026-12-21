@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "@/components/chat/person-face";
 import { MemberPicker } from "@/components/orgs/member-picker";
 import {
@@ -46,7 +47,7 @@ export function RoomMembersDialog({
   const me = useAuthStore((state) => state.user?.id);
   const orgId = useOrgStore((state) => state.activeOrgId);
   const owner = room.my_role === "owner";
-  const { members, error, refetch } = useRoomMembers(room.id);
+  const { members, isLoading, error, refetch } = useRoomMembers(room.id);
   const retry = useTranslations("common");
   const { members: colleagues } = useMembers(owner && mayInvite ? (orgId ?? "") : "");
   const { addMembers, removeMember, leave } = useRoomActions();
@@ -80,8 +81,13 @@ export function RoomMembersDialog({
               {retry("error")} · {retry("retry")}
             </Button>
           )}
-          {owner && mayInvite && !error && (
-            <div className="flex gap-2 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1 [&>button:first-child]:justify-start">
+          {isLoading && (
+            <p role="status" className="text-muted-foreground py-3 text-center text-sm">
+              {retry("loading")}
+            </p>
+          )}
+          {owner && mayInvite && !error && !isLoading && candidates.length > 0 && (
+            <div className="flex items-center gap-2 [&>button:first-child]:min-w-0 [&>button:first-child]:flex-1 [&>button:first-child]:justify-start">
               <MemberPicker
                 members={candidates}
                 selected={chosen}
@@ -94,7 +100,6 @@ export function RoomMembersDialog({
                 }
                 label={(count) => (count === 0 ? t("choosePeople") : t("chosen", { count }))}
                 scope={t("membersOf", { name: room.name })}
-                disabled={candidates.length === 0}
               />
               <Button
                 size="sm"
@@ -107,14 +112,24 @@ export function RoomMembersDialog({
           )}
           <ul className="divide-border divide-y">
             {members.map(({ person, role }) => (
-              <li key={person.user_id} className="flex items-center gap-3 py-2">
-                <PersonFace person={person} className="size-7" />
-                <span className="min-w-0 flex-1 truncate text-sm">{person.name}</span>
+              <li key={person.user_id} className="flex items-center gap-3 py-2.5">
+                <Presence
+                  kind="person"
+                  userId={person.user_id}
+                  surface="popover"
+                  card={{ name: person.name }}
+                >
+                  <PersonFace person={person} className="size-8 text-xs" />
+                </Presence>
+                <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">
+                  {person.name}
+                </span>
                 {role === "owner" && <Badge variant="secondary">{t("owner")}</Badge>}
                 {owner && person.user_id !== me && (
                   <Button
                     size="sm"
                     variant="ghost"
+                    className="text-destructive-ink hover:text-destructive-ink touch:min-h-11"
                     disabled={removeMember.isPending}
                     onClick={() =>
                       void removeMember
@@ -130,7 +145,11 @@ export function RoomMembersDialog({
             ))}
           </ul>
           <DialogFooter>
-            <Button variant="outline" className="text-destructive" onClick={() => setLeaving(true)}>
+            <Button
+              variant="outline"
+              className="text-destructive-ink hover:text-destructive-ink"
+              onClick={() => setLeaving(true)}
+            >
               {t("leave")}
             </Button>
           </DialogFooter>

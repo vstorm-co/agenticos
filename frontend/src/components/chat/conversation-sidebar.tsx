@@ -1046,7 +1046,7 @@ function ConversationList({
              none archived" and "none of them match this filter" are three
              different situations, and the last one is the only one with an
              action attached to it. */
-          <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="flex flex-col items-center justify-center py-10 text-center peer-data-[joined=true]/rooms:hidden">
             <span
               aria-hidden
               className="bg-muted text-muted-foreground mb-4 flex h-12 w-12 items-center justify-center rounded-full"

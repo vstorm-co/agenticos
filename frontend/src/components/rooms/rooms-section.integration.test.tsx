@@ -96,6 +96,7 @@ describe("the rooms section", () => {
     const list = await screen.findByRole("list", { name: "Rooms" });
     // By name, as the server orders them, whatever my role in each.
     const rows = await within(list).findAllByRole("listitem");
+    expect(screen.getByRole("region", { name: "Rooms" })).toHaveAttribute("data-joined", "true");
     expect(rows.map((row) => row.textContent)).toEqual(["Launch", "Board"]);
     // A room I could join is not one of mine until I join it.
     expect(within(list).queryByText("Lunch")).toBeNull();
@@ -130,8 +131,10 @@ describe("the rooms section", () => {
   });
 
   it("offers a new room only to somebody who may create one", async () => {
+    rooms = [];
     renderSection();
     expect(await screen.findByRole("button", { name: "New room" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Rooms" })).toHaveAttribute("data-joined", "false");
   });
 
   it("hides the new room button from a viewer, who still reaches their rooms", async () => {

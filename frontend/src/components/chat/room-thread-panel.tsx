@@ -80,11 +80,11 @@ export function RoomThreadPanel({
           <div ref={content}>
             <RoomThreadsContext value={inThread}>
               <MessageList messages={heading} />
-              <div className="text-muted-foreground flex items-center gap-3 pb-3 text-xs">
+              <div className="text-muted-foreground flex items-center gap-3 py-1 text-xs font-medium">
                 {t("replies", { count: replies.length })}
                 <span className="bg-border h-px flex-1" aria-hidden />
               </div>
-              <MessageList messages={replies} />
+              <MessageList messages={replies} previousTimestamp={root.timestamp} />
             </RoomThreadsContext>
           </div>
         </div>

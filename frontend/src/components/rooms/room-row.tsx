@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Hash, Lock, MoreVertical } from "lucide-react";
+import { Hash, Lock, MoreVertical, Settings2, UsersRound } from "lucide-react";
 
 import { RoomMembersDialog } from "./room-members-dialog";
 import { RoomSettingsDialog } from "./room-settings-dialog";
@@ -81,10 +81,14 @@ export function RoomRow({
             <MoreVertical className="h-4 w-4" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-max min-w-40">
-          <DropdownMenuItem onSelect={() => setDialog("members")}>{t("members")}</DropdownMenuItem>
+        <DropdownMenuContent data-phone-actions align="end" className="w-max min-w-40">
+          <DropdownMenuItem onSelect={() => setDialog("members")}>
+            <UsersRound aria-hidden />
+            {t("members")}
+          </DropdownMenuItem>
           {room.my_role === "owner" && (
             <DropdownMenuItem onSelect={() => setDialog("settings")}>
+              <Settings2 aria-hidden />
               {t("settings")}
             </DropdownMenuItem>
           )}

@@ -14,10 +14,7 @@ vi.mock("@/hooks/use-desktop", () => ({
   useChangeServer: () => ({ mutate: desktop.change, isPending: false }),
 }));
 vi.mock("@/components/layout/account-preferences", () => ({
-  AccountPreferences: () => null,
-}));
-vi.mock("@/components/layout/status-menu", () => ({
-  StatusMenu: ({ onCustom }: { onCustom: () => void }) => (
+  AccountPreferences: ({ onCustom }: { onCustom: () => void }) => (
     <button type="button" role="menuitem" onClick={onCustom}>
       status
     </button>

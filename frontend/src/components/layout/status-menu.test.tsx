@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useState } from "react";
 import { StatusMenu } from "./status-menu";
 import {
   DropdownMenu,
@@ -22,6 +23,21 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
+const layout = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => layout.phone }));
+
+function Status({ onCustom }: { onCustom: () => void }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <StatusMenu
+      userId="me"
+      onCustom={onCustom}
+      expanded={expanded}
+      toggle={() => setExpanded(!expanded)}
+    />
+  );
+}
+
 const ME: User = { id: "me", email: "me@example.com", is_active: true, created_at: "2026-01-01" };
 /** A quarter past ten on the day of the tests, on the person's own clock. */
 const NOW = new Date(2026, 11, 9, 10, 15);
@@ -40,7 +56,7 @@ function draw(onCustom = vi.fn(), { closing = false } = {}) {
       <DropdownMenu {...(closing ? { defaultOpen: true } : { open: true })}>
         <DropdownMenuTrigger>account</DropdownMenuTrigger>
         <DropdownMenuContent>
-          <StatusMenu userId="me" onCustom={onCustom} />
+          <Status onCustom={onCustom} />
         </DropdownMenuContent>
       </DropdownMenu>
     </QueryClientProvider>,
@@ -53,6 +69,7 @@ async function openStatus() {
 }
 
 beforeEach(() => {
+  layout.phone = false;
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
@@ -68,6 +85,20 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("StatusMenu", () => {
+  it("expands status choices inside the phone menu and opens the custom dialog", async () => {
+    layout.phone = true;
+    const custom = draw();
+    await openStatus();
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    expect(screen.getByRole("menuitem", { name: /^Status/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    expect(screen.getByRole("menuitem", { name: "Focus for an hour" })).toBeVisible();
+    await userEvent.click(screen.getByRole("menuitem", { name: /^Custom/ }));
+    expect(custom).toHaveBeenCalledOnce();
+  });
+
   it("shows what colleagues see now beside its name", async () => {
     presence({ state: "focus", until: new Date(2026, 11, 9, 14, 0).toISOString(), text: null });
     draw();

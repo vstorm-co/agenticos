@@ -7,7 +7,8 @@ import { onRemoteChange } from "@/lib/live-updates";
 import type { Mentionable } from "@/types/mention";
 import { useId, useEffect, useEffectEvent, useRef, useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, Bot, Gauge, PhoneCall, SlidersHorizontal } from "lucide-react";
+import { EmptyIllustration } from "@/components/illustrations/empty-illustration";
+import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
@@ -2025,6 +2026,7 @@ function ChatUIContent({
               ref={transcriptRef}
               data-transcript
               data-main-transcript={mainChat || undefined}
+              data-room-transcript={inRoom || undefined}
               className={cn(
                 contentRail,
                 compact ? "py-3 text-sm" : "py-4 sm:py-6",
@@ -2052,9 +2054,18 @@ function ChatUIContent({
                 >
                   {/* A room is people's: no greeting from an agent, and nothing to ask one. */}
                   {inRoom ? (
-                    <p className="text-muted-foreground mx-auto px-4 text-center text-sm text-balance">
-                      {t("roomEmpty")}
-                    </p>
+                    <div className="mx-auto my-auto w-full max-w-sm px-3 text-center">
+                      <EmptyIllustration
+                        icon={MessagesSquare}
+                        className="mb-2 max-h-[14dvh] [@media(max-height:500px)]:hidden"
+                      />
+                      <h2 className="line-clamp-2 text-base font-semibold tracking-tight wrap-anywhere">
+                        {room?.name}
+                      </h2>
+                      <p className="text-muted-foreground mt-1.5 text-sm text-balance">
+                        {t("roomEmpty")}
+                      </p>
+                    </div>
                   ) : emptyState ? (
                     emptyState((picked) => sendMessage(picked))
                   ) : (
@@ -2437,7 +2448,7 @@ function ChatUIContent({
                             className={cn(
                               "chat-composer-body px-2.5 pt-1 pb-0.5",
                               !compact && "sm:px-4 sm:pb-1",
-                              !compact && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
+                              !compact && !inRoom && (showDailyBriefing ? "sm:pt-3" : "sm:pt-4"),
                             )}
                           >
                             {isArchived && (

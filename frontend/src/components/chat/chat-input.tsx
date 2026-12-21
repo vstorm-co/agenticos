@@ -1296,6 +1296,7 @@ export function ChatInput({
       }}
       className="chat-input-form relative"
       data-main-composer={mainChat || undefined}
+      data-room-composer={roomMentions || undefined}
       data-drafting={drafting || undefined}
     >
       <span role="status" aria-live="polite" className="sr-only">
@@ -1442,6 +1443,7 @@ export function ChatInput({
               aria-label={t("mention")}
               title={t("mention")}
               disabled={disabled || confirmingMentions}
+              data-room-mention
               onClick={startMention}
               className="text-muted-foreground size-9 shrink-0 rounded-full"
             >

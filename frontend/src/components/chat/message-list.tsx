@@ -19,7 +19,8 @@ import { ThreadLink } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
-  threadRoots?: ReadonlySet<string>;
+  /** A thread renders its root separately. Continue the same stretch into its replies. */
+  previousTimestamp?: Date;
   messages: ChatMessage[];
   delegations?: Delegation[];
   onRegenerate?: (messageId: string) => void;
@@ -244,12 +245,13 @@ export function useChatTurns(messages: ChatMessage[], threadRoots?: ReadonlySet<
 }
 
 export function MessageList(props: MessageListProps) {
-  const turns = useChatTurns(props.messages, props.threadRoots);
+  const turns = useChatTurns(props.messages);
   return <TurnList {...props} messages={turns} />;
 }
 
 export const TurnList = memo(function TurnList({
   messages,
+  previousTimestamp,
   delegations,
   onRegenerate,
   onFork,
@@ -312,7 +314,7 @@ export const TurnList = memo(function TurnList({
       {layout.map(({ message, ...row }, index) => (
         <Fragment key={message.renderKey ?? message.id}>
           {/* Never inside a turn: a run that crossed midnight is still one answer. */}
-          {!row.continuesTurn && startsAStretch(timestamps, index) && (
+          {!row.continuesTurn && startsAStretch(timestamps, index, previousTimestamp) && (
             <DaySeparator at={message.timestamp} now={now} />
           )}
           <MessageItem

@@ -18,17 +18,22 @@ vi.mock("@/lib/api-client", async () => {
     apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
   };
 });
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => mayBrowsePeople }),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+let mayBrowsePeople = true;
 let people: RoomMember[] = [];
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mayBrowsePeople = true;
   people = [member(ME, "Ada Lovelace", "owner"), member("u-grace", "Grace Hopper")];
   useOrgStore.setState({ activeOrgId: "o-1" });
   useAuthStore.setState({ user: { id: ME } as never });
   vi.mocked(apiClient.get).mockImplementation(async (endpoint: string) => {
+    if (endpoint === "/presence") return { items: [] };
     if (endpoint === "/rooms/r-launch/members") return { items: people, total: people.length };
     if (endpoint.startsWith("/orgs/o-1/members")) return { items: COLLEAGUES, total: 3 };
     throw new Error(`unexpected GET ${endpoint}`);
@@ -47,6 +52,28 @@ async function openMenuItem(target: Room, item: string) {
 }
 
 describe("a room's people", () => {
+  it("keeps the roster but hides cards and invitations without directory access", async () => {
+    mayBrowsePeople = false;
+    await openMenuItem(room({ my_role: "owner" }), "Members");
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(await dialog.findByText("Grace Hopper")).toBeVisible();
+    expect(dialog.queryByRole("button", { name: /Show .* card/ })).toBeNull();
+    expect(dialog.queryByRole("button", { name: "Choose people" })).toBeNull();
+    expect(vi.mocked(apiClient.get).mock.calls.some(([url]) => url.startsWith("/orgs/"))).toBe(
+      false,
+    );
+  });
+
+  it("omits a dead invitation control when everyone already belongs", async () => {
+    people.push(member("u-linus", "Linus Torvalds"));
+    await openMenuItem(room({ my_role: "owner" }), "Members");
+    const dialog = await screen.findByRole("dialog", { name: "People in Launch" });
+    expect(
+      await within(dialog).findByRole("button", { name: "Show Linus Torvalds's card" }),
+    ).toBeVisible();
+    expect(within(dialog).queryByRole("button", { name: "Choose people" })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: "Add" })).toBeNull();
+  });
   it("lets its owner add a colleague who is not in it yet and take somebody out", async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ items: people, total: 2 });
     await openMenuItem(room({ my_role: "owner" }), "Members");

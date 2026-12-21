@@ -51,7 +51,11 @@ export function RoomsSection({
   if (emptyViewer && !browsing && !directory.error && !directory.total) return null;
 
   return (
-    <section aria-labelledby="rooms-heading" className="pb-2">
+    <section
+      aria-labelledby="rooms-heading"
+      data-joined={mine.length > 0}
+      className="peer/rooms pb-2"
+    >
       <div className="flex items-center gap-0.5" data-tour="chat-rooms">
         <h3 id="rooms-heading" className="min-w-0 flex-1">
           <button

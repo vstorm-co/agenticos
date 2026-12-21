@@ -28,10 +28,10 @@ const STRETCH_GAP_MS = 60 * 60 * 1000;
  * as a messenger does: above the first message, at every change of day, and
  * after an hour in which nobody wrote.
  */
-export function startsAStretch(timestamps: Date[], index: number): boolean {
+export function startsAStretch(timestamps: Date[], index: number, preceding?: Date): boolean {
   const at = timestamps[index];
   if (at === undefined) return false;
-  const previous = timestamps[index - 1];
+  const previous = timestamps[index - 1] ?? preceding;
   if (previous === undefined) return true;
   return (
     startOfDay(at) !== startOfDay(previous) || at.getTime() - previous.getTime() >= STRETCH_GAP_MS

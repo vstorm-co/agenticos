@@ -474,6 +474,26 @@ describe("where the transcript crosses into another day", () => {
     expect(screen.getByRole("separator")).toHaveTextContent(said("Today", at));
   });
 
+  it("continues a thread across its reply count but still dates a new day or a long pause", () => {
+    const root = new Date(2026, 9, 12, 23, 45);
+    const nextDay = new Date(2026, 9, 13, 0, 5);
+    const later = new Date(2026, 9, 13, 1, 5);
+    render(
+      <MessageList
+        previousTimestamp={root}
+        messages={[
+          message({ id: "near", timestamp: new Date(2026, 9, 12, 23, 48) }),
+          message({ id: "midnight", timestamp: nextDay }),
+          message({ id: "later", timestamp: later }),
+        ]}
+      />,
+    );
+    expect(screen.getAllByRole("separator").map((pill) => pill.textContent)).toEqual([
+      said("Today", nextDay),
+      said("Today", later),
+    ]);
+  });
+
   it("does not split one run that crossed midnight", () => {
     const at = new Date(2026, 9, 12, 23, 59);
     render(

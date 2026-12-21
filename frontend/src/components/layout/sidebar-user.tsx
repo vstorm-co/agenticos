@@ -20,7 +20,6 @@ import { cn, isAppAdmin } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
 import { AccountPreferences } from "@/components/layout/account-preferences";
 import { CustomStatusDialog } from "@/components/layout/custom-status-dialog";
-import { StatusMenu } from "@/components/layout/status-menu";
 import { PresenceDot } from "@/components/presence/presence-dot";
 import { usePresence } from "@/hooks/use-presence";
 import { ConsoleVersionLine } from "@/components/layout/console-version";
@@ -99,7 +98,7 @@ export function SidebarUser({
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="w-[calc(var(--phone-drawer-width,100vw)-1.5rem)] p-1.5 max-md:max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(var(--app-height,100dvh)-var(--fullscreen-inset-top,0px)-var(--safe-bottom)-6rem))] md:w-68 [&_[role=menuitem]]:min-h-9 max-md:[&_[role=menuitemradio]]:min-h-11 [&_[role=separator]]:opacity-60"
+          className="w-[calc(var(--phone-drawer-width,100vw)-1.5rem)] p-1.5 max-md:max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(var(--app-height,100dvh)-var(--fullscreen-inset-top,0px)-var(--safe-bottom)-6rem))] md:w-68 [&_[role=menuitem]]:min-h-9 [&_[role=separator]]:opacity-60 max-md:[&_[role^=menuitem]]:min-h-11"
         >
           <div className="flex min-w-0 items-center gap-3 px-2.5 py-3">
             <EntityAvatar
@@ -122,14 +121,7 @@ export function SidebarUser({
             </div>
           </div>
           <DropdownMenuSeparator />
-          {/* What colleagues see on this person's face: Focus or Away, until a time. */}
-          <StatusMenu userId={user.id} onCustom={() => setCustomStatus(true)} />
-          <DropdownMenuSeparator />
-          {/* How this looks and what language it is in. Both were unlabelled
-            glyphs in a strip at the foot of the column; here they are named,
-            each showing its current value, in the menu that already answers
-            "who am I and how do I want this". */}
-          <AccountPreferences />
+          <AccountPreferences userId={user.id} onCustom={() => setCustomStatus(true)} />
           <DropdownMenuSeparator />
           {/* One entry, not two. `/profile` redirects to `/settings/profile` and
             `/settings` opens on the same tab, so the menu offered a choice

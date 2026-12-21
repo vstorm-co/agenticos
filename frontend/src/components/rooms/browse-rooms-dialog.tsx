@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Hash } from "lucide-react";
+import { Hash, UsersRound } from "lucide-react";
 
 import {
   Button,
@@ -67,24 +67,33 @@ export function BrowseRoomsDialog({
           ) : rooms.length === 0 ? (
             <p className="text-muted-foreground py-6 text-center text-sm">{t("noneToJoin")}</p>
           ) : (
-            <ul className="divide-border divide-y">
+            <ul className="divide-border/70 divide-y">
               {rooms.map((room) => (
-                <li key={room.id} className="flex items-center gap-3 py-2.5">
-                  <Hash className="text-muted-foreground size-4 shrink-0" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{room.name}</p>
+                <li key={room.id} className="flex items-center gap-2.5 py-3 sm:gap-3">
+                  <span className="bg-control text-muted-foreground hidden size-9 shrink-0 items-center justify-center rounded-xl sm:flex">
+                    <Hash className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h3 className="text-sm font-medium wrap-anywhere">{room.name}</h3>
+                      <span className="text-muted-foreground inline-flex items-center gap-1 text-xs tabular-nums">
+                        <UsersRound className="size-3 shrink-0" aria-hidden />
+                        {t("memberCount", { count: room.member_count })}
+                      </span>
+                    </div>
                     {room.description && (
-                      <p className="text-muted-foreground line-clamp-2 text-xs">
+                      <p
+                        className="text-muted-foreground line-clamp-2 text-[13px] leading-5 wrap-anywhere"
+                        title={room.description}
+                      >
                         {room.description}
                       </p>
                     )}
-                    <p className="text-muted-foreground text-xs">
-                      {t("memberCount", { count: room.member_count })}
-                    </p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
+                    className="touch:min-h-11 shrink-0 rounded-full"
                     aria-label={t("joinRoom", { name: room.name })}
                     disabled={join.isPending}
                     onClick={() => void enter(room).catch(() => undefined)}

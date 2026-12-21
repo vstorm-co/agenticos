@@ -53,7 +53,13 @@ export function PersonCardTrigger({
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80" onClick={keepClick}>
+      <PopoverContent
+        align="start"
+        collisionPadding={12}
+        sideOffset={8}
+        className="w-80"
+        onClick={keepClick}
+      >
         <PersonCard userId={userId} />
       </PopoverContent>
     </Popover>

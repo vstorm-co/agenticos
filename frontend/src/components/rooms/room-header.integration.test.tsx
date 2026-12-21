@@ -96,6 +96,9 @@ describe("a room's header (#3902)", () => {
       expect(screen.queryByRole("heading", { name: "Launch" })).toBeNull();
       const options = screen.getByRole("button", { name: "Options for Launch" });
       expect(phoneBar).toContainElement(options);
+      expect(options).toHaveTextContent("Launch");
+      expect(options).toHaveTextContent("2 people");
+      expect(options).toHaveClass("pointer-events-auto");
       await userEvent.click(options);
       expect(await screen.findByRole("menuitem", { name: "Members" })).toBeVisible();
       await userEvent.click(screen.getByRole("menuitem", { name: "Add an agent" }));

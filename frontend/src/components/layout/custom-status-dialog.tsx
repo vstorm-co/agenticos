@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type FormEvent } from "react";
+import { Coffee, Focus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { endInput, endInstant } from "@/components/triggers/ends-at-field";
@@ -99,8 +100,8 @@ function CustomStatusForm({ userId, onDone }: { userId: string; onDone: () => vo
           labelledBy={stateLabel}
           value={state}
           options={[
-            { value: "focus", label: t("focus") },
-            { value: "away", label: t("away") },
+            { value: "focus", label: t("focus"), icon: Focus },
+            { value: "away", label: t("away"), icon: Coffee },
           ]}
           onChange={setState}
         />
