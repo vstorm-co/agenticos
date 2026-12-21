@@ -126,7 +126,7 @@ from app.core.tool_identity import GENERIC_TOOL, ToolIdentity
 from app.db.models.agent import AgentKind
 from app.db.models.agent_run import RunStatus
 from app.repositories import conversation as conversation_repo
-from app.schemas.conversation import MessagePart, MessageReplyRef
+from app.schemas.conversation import MessageFileRead, MessagePart, MessageReplyRef
 from app.schemas.mention import Mentionable
 from app.services import agent_session as agent_session_module
 from app.services.agent import PersistedPrompt
@@ -5746,6 +5746,48 @@ class TestAskingAnAgentInARoom:
         chat.prompt.assert_awaited_once()
         assert chat.prompt.await_args.args[2] == frame["file_ids"]
         assert not_in_a_room.await_args.args == (frame,)
+
+    async def test_live_room_prompt_uses_saved_files_and_public_mention_fields(
+        self, not_in_a_room: AsyncMock
+    ) -> None:
+        not_in_a_room.return_value = True
+        session = _session()
+        agent_id = str(uuid4())
+        file = MessageFileRead(
+            id=uuid4(), filename="notes.txt", mime_type="text/plain", file_type="text"
+        )
+        person = Mentionable(
+            kind="member", id=str(uuid4()), name="Mia", detail="private@example.org"
+        )
+        publish = AsyncMock()
+        with (
+            _chat(AsyncMock(return_value=_finished_turn())) as chat,
+            patch(
+                "app.services.agent_session.live_turn.begin", AsyncMock(return_value=MagicMock())
+            ),
+            patch("app.services.agent_session.live_turn.publish", publish),
+            patch("app.services.agent_session.live_turn.end", AsyncMock()),
+            patch("app.services.agent_session.load_turn_attachments", AsyncMock(return_value=[])),
+        ):
+            chat.prompt.return_value = PersistedPrompt(
+                conversation_id=_CONVERSATION,
+                newly_created=False,
+                message_id=uuid4(),
+                room_files=(file,),
+                room_mentions=(person,),
+            )
+            await session.process_message(
+                _message(
+                    "@Support help @Mia",
+                    conversation_id=_CONVERSATION,
+                    file_ids=[str(file.id)],
+                    mentions=[{"kind": "participant", "id": agent_id}],
+                )
+            )
+        frame = next(c.args[2] for c in publish.await_args_list if c.args[1] == "turn_prompt")
+        assert frame["files"] == [file.model_dump(mode="json")]
+        assert frame["mentions"] == [{"kind": "member", "id": person.id, "name": person.name}]
+        assert "private@example.org" not in json.dumps(frame)
 
     async def test_a_turn_naming_no_agent_is_refused_before_it_is_written(
         self, not_in_a_room: AsyncMock

@@ -513,7 +513,10 @@ async def test_an_explicit_agent_turn_attaches_only_its_own_upload(db: AsyncSess
             str(room.id),
             None,
             speaker.organization_id,
+            mentions=[Mentionable(kind="participant", id="support", name="Support")],
         )
+    assert [file.id for file in prompt.room_files] == [upload.id]
+    assert [mention.name for mention in prompt.room_mentions] == ["Support"]
     assert prompt.message_id is not None
     attached = await load_turn_attachments(
         db, prompt.message_id, [str(upload.id)], user_id=speaker.subject_id

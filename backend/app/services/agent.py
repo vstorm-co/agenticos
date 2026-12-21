@@ -37,6 +37,7 @@ from app.schemas.conversation import (
     ConversationCreate,
     ConversationUpdate,
     MessageCreate,
+    MessageFileRead,
     MessagePart,
     MessageReplyRef,
     ToolCallComplete,
@@ -125,6 +126,10 @@ class PersistedPrompt:
     # The message the turn answers, quoted as the transcript quotes it - for the
     # teammates following the turn live, who have no transcript to read it from.
     reply: MessageReplyRef | None = None
+    # Room followers draw this turn before the next transcript refresh. File
+    # cards come from the validated upload rows, never from socket metadata.
+    room_files: tuple[MessageFileRead, ...] = ()
+    room_mentions: tuple[Mentionable, ...] = ()
 
 
 def _message_uuid(message_id: str) -> UUID:
@@ -313,6 +318,8 @@ async def persist_user_turn(
     message_id: UUID | None = None
     for_model: str | None = None
     reply: MessageReplyRef | None = None
+    room_files: tuple[MessageFileRead, ...] = ()
+    room_mentions: tuple[Mentionable, ...] = ()
     replied = _message_uuid(reply_to) if reply_to else None
     # The thread as resolved or created here; a turn continuing the socket's own
     # thread names none, and reads to the model as typed.
@@ -402,12 +409,16 @@ async def persist_user_turn(
             if conversation is not None:
                 spoken = await conv_service.model_text(user_msg, conversation)
                 for_model = spoken if spoken != content else None
+            in_room = getattr(conversation, "kind", "chat") == "room"
+            if in_room:
+                room_mentions = tuple(mentions)
             if file_ids:
                 try:
-                    if getattr(conversation, "kind", "chat") == "room":
-                        await conv_service.room_uploads(
+                    if in_room:
+                        uploads = await conv_service.room_uploads(
                             file_ids, user_id=user.id, organization_id=organization_id
                         )
+                        room_files = tuple(MessageFileRead.model_validate(row) for row in uploads)
                     await conv_service.link_files_to_message(user_msg.id, file_ids, user_id=user.id)
                 except AppException:
                     # A refusal - an id that is not the caller's own unlinked
@@ -416,7 +427,7 @@ async def persist_user_turn(
                     raise
                 except Exception as e:
                     logger.warning("Failed to link files: %s", e)
-                    if getattr(conversation, "kind", "chat") == "room":
+                    if in_room:
                         raise DatabaseError(message="Could not attach the room files") from e
     except AppException:
         # A refusal - another organization's conversation, an archived one, an
@@ -440,6 +451,8 @@ async def persist_user_turn(
         message_id=message_id,
         for_model=for_model,
         reply=reply,
+        room_files=room_files,
+        room_mentions=room_mentions,
     )
 
 

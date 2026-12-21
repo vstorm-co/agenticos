@@ -10045,6 +10045,30 @@ describe("useChat - people writing in a room (#3902)", () => {
       expect(useChatStore.getState().messages.at(-1)?.replyTo).toBeUndefined();
     });
 
+    it("shows files and mention chips to a room follower before the reply completes", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      const files = [
+        { id: "clip", filename: "demo.mp4", mime_type: "video/mp4", file_type: "video" },
+      ];
+      const mentions = [{ kind: "participant", id: "agent-scout", name: "Scout" }];
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "m-5",
+        content: "@Scout review",
+        sender: anna,
+        agent_id: "agent-scout",
+        files,
+        mentions,
+      });
+      expect(useChatStore.getState().messages[0]).toMatchObject({
+        id: "m-5",
+        files,
+        fileIds: ["clip"],
+        mentions,
+      });
+    });
+
     it("draws a followed answer in the thread its question was asked in", () => {
       room();
       receive("turn_attached", { conversation_id: "r-1" });

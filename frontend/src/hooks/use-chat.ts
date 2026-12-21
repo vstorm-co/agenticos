@@ -1248,6 +1248,8 @@ export function useChat(options: UseChatOptions = {}) {
             client_message_id?: string | null;
             content: string;
             sender: ChatPerson;
+            files?: RawMessage["files"];
+            mentions?: Mentionable[];
             reply_to?: WireReply | null;
             agent_id?: string;
           };
@@ -1291,6 +1293,9 @@ export function useChat(options: UseChatOptions = {}) {
             timestamp: new Date(),
             conversationId: data.conversation_id,
             sender: data.sender,
+            files: data.files?.length ? data.files : undefined,
+            fileIds: data.files?.length ? data.files.map((file) => file.id) : undefined,
+            mentions: data.mentions?.length ? data.mentions : undefined,
             replyTo: replyFromWire(data.reply_to),
           });
           break;

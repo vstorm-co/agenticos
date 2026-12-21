@@ -1814,6 +1814,11 @@ class AgentSession:
                             else str(prompt.message_id),
                             "content": user_message,
                             "client_message_id": data.get("client_message_id"),
+                            "files": [file.model_dump(mode="json") for file in prompt.room_files],
+                            "mentions": [
+                                {"kind": item.kind, "id": item.id, "name": item.name}
+                                for item in prompt.room_mentions
+                            ],
                             "sender": ChatPerson.of(self.user).model_dump(mode="json"),
                             # The message it answers: "yes, do that" means nothing to
                             # a teammate without the quote above it.
