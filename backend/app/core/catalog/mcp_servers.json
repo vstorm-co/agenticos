@@ -1685,7 +1685,7 @@
   {
     "key": "healthvietnam",
     "name": "Health Vietnam",
-    "description": "Search evidence-based medical guides, WHO-APAC clinical calculator methodologies, and multilingual health topics.",
+    "description": "Read-only remote MCP (12 tools): search 8-language medical guides, 60 clinical calculators, 52 health quiz methodologies, and Vietnam healthcare directory/jobs. Educational reference only; do not send identifiable PHI.",
     "category": "knowledge",
     "auth": "none",
     "url": "https://healthvietnam.com/mcp",
