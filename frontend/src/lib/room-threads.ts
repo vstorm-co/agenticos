@@ -9,6 +9,24 @@ export function roomLine(messages: ChatMessage[]): ChatMessage[] {
   return messages.filter((message) => message.replyTo === undefined);
 }
 
+/**
+ * Keep the room's joined turns and each thread's cards in publication order.
+ * A joined turn takes its last segment's id and its first segment's render key.
+ * Inserting replies at the end would make old versions look newer than edits.
+ */
+export function roomTurns(
+  messages: readonly ChatMessage[],
+  transcript: readonly ChatMessage[],
+): ChatMessage[] {
+  const turns = new Map(transcript.map((turn) => [turn.id, turn]));
+  const ordered: ChatMessage[] = [];
+  for (const message of messages) {
+    const turn = message.replyTo ? message : turns.get(message.id);
+    if (turn) ordered.push(turn);
+  }
+  return ordered;
+}
+
 /** Each thread's replies, oldest first, by the id of the message heading it. */
 export function threadsOf(messages: ChatMessage[]): Map<string, ChatMessage[]> {
   const threads = new Map<string, ChatMessage[]>();

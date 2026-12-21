@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ChatMessage } from "@/types";
 
-import { answering, roomAgents, roomLine, threadsOf } from "./room-threads";
+import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "./room-threads";
 import type { Agent } from "@/types/agents";
 
 function message(id: string, thread?: string): ChatMessage {
@@ -26,6 +26,17 @@ const room = [
 describe("a room's threads (#3902)", () => {
   it("keeps every reply out of the room's own line", () => {
     expect(roomLine(room).map((m) => m.id)).toEqual(["friday", "lunch"]);
+  });
+
+  it("interleaves replies with joined turns without replaying the source segments", () => {
+    const first = message("a");
+    const last = message("b");
+    const joined = { ...last, renderKey: first.id };
+    const reply = { ...message("stream", "friday"), isStreaming: true };
+    const revision = message("latest");
+    const turns = roomTurns([first, reply, last, revision], [joined, revision]);
+    expect(turns).toEqual([reply, joined, revision]);
+    expect(turns[1]).toBe(joined);
   });
 
   it("gathers each thread's replies under its first message, oldest first", () => {

@@ -12,7 +12,7 @@ import { ArrowDown, Bot, Gauge, MessagesSquare, PhoneCall, SlidersHorizontal } f
 import { useTranslations } from "next-intl";
 import { AiConsentGate, useAiConsentGuard, useAiConsentRequired } from "./ai-consent-gate";
 import type { ChatMessageFile, ChatPerson, RoomThread } from "@/types";
-import { answering, roomAgents, roomLine, threadsOf } from "@/lib/room-threads";
+import { answering, roomAgents, roomLine, roomTurns, threadsOf } from "@/lib/room-threads";
 import type { PublishedModel } from "@/types/agents";
 import {
   useAgents,
@@ -1323,7 +1323,10 @@ function ChatUI(props: ChatUIProps) {
   const threadRoots = useMemo(() => (threads ? new Set(threads.keys()) : undefined), [threads]);
   const line = useMemo(() => (inRoom ? roomLine(messages) : messages), [inRoom, messages]);
   const transcript = useChatTurns(line, threadRoots);
-  const apps = useMemo(() => conversationApps(transcript), [transcript]);
+  const apps = useMemo(
+    () => conversationApps(threads?.size ? roomTurns(messages, transcript) : transcript),
+    [messages, threads, transcript],
+  );
   return (
     <ChatWorkspaceProvider
       apps={apps}
@@ -1618,7 +1621,7 @@ function ChatUIContent({
   }
   const threadRoot =
     inRoom && openThread?.conversationId === conversationId
-      ? messages.find((message) => message.id === openThread.rootId)
+      ? transcript.find((message) => message.id === openThread.rootId)
       : undefined;
   // Keep old threads reachable without fetching a room's entire history just
   // because a recent reply points outside the current page. Linked replies are

@@ -2874,6 +2874,71 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(thread).toBeVisible();
   });
 
+  it("opens the App published inside a room thread without copying its reply into the room", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const read = get.getMockImplementation()!;
+    const view = "/apps/board/view?version_id=version-1";
+    get.mockImplementation((url: string) =>
+      url === view
+        ? Promise.resolve({ url: "about:blank", version: { id: "version-1" }, live: false })
+        : read(url),
+    );
+    const root: ConversationMessage = {
+      id: "request",
+      conversation_id: "c-theirs",
+      role: "user",
+      content: "Build a dashboard",
+      created_at: "2026-11-06T10:00:00Z",
+    };
+    const published = "2026-11-06T10:01:00Z";
+    useConversationStore.getState().setCurrentMessages([
+      root,
+      {
+        id: "reply",
+        conversation_id: root.conversation_id,
+        role: "assistant",
+        content: "See the dashboard.",
+        created_at: published,
+        reply_to: { message_id: root.id, role: root.role, excerpt: root.content },
+        tool_calls: [
+          {
+            id: "tool",
+            message_id: "reply",
+            tool_call_id: "publish",
+            tool_name: "publish_artifact",
+            args: {},
+            started_at: published,
+            status: "completed",
+            result: JSON.stringify({
+              kind: "artifact",
+              artifact_id: "board",
+              version_id: "version-1",
+              version: 1,
+              title: "Sales dashboard",
+            }),
+          },
+        ],
+      },
+    ]);
+    mount("c-theirs", true);
+
+    await userEvent.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+    const thread = await screen.findByRole("complementary", { name: "Thread" });
+    expect(within(thread).getByText("See the dashboard.")).toBeVisible();
+    expect(screen.getAllByText("See the dashboard.")).toHaveLength(1);
+    const preview = within(thread).getByRole("button", { name: /Preview .*Sales dashboard/ });
+    await userEvent.click(preview);
+    await waitFor(() => expect(get).toHaveBeenCalledWith(view));
+    expect(preview).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(preview.getAttribute("aria-controls") ?? "")).toHaveAttribute(
+      "data-workspace-panel",
+      "apps",
+    );
+    await userEvent.keyboard("{Escape}");
+    expect(preview).toHaveAttribute("aria-expanded", "false");
+    expect(thread).toBeVisible();
+  });
+
   it("opens the thread a linked reply is in, so a mention's notice lands on it", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     const anna = { user_id: "u-anna", name: "Anna", has_avatar: false, avatar_color: null };

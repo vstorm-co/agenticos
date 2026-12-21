@@ -10,6 +10,7 @@ import type { ChatMessage } from "@/types";
 
 import { ChatInput } from "./chat-input";
 import { ChatPanelHeader, ChatSidePanel } from "./chat-side-panel";
+import { useChatWorkspace } from "./chat-workspace-context";
 import { MessageList } from "./message-list";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 
@@ -39,6 +40,9 @@ export function RoomThreadPanel({
   approval?: RoomThreads["approval"];
 }) {
   const t = useTranslations("chat.thread");
+  const workspace = useChatWorkspace();
+  // Escape returns to the thread before dismissing it. Keep the editor mounted.
+  const dismiss = workspace?.activePanel ? workspace.close : onClose;
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrolledUp = useRef(false);
@@ -62,7 +66,7 @@ export function RoomThreadPanel({
   // room, under the answer, and alone here it would read as never answered.
   const heading = useMemo(() => [{ ...root, runFailed: undefined }], [root]);
   return (
-    <ChatSidePanel label={t("title")} contained={contained} onClose={onClose} sizing="sources">
+    <ChatSidePanel label={t("title")} contained={contained} onClose={dismiss} sizing="sources">
       {/* The sidebar's shade, not the card's: the room stays the brightest, the
           thread reads as the column beside it. */}
       <div className="bg-sidebar flex min-h-0 flex-1 flex-col">

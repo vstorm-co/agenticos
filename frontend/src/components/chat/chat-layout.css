@@ -485,6 +485,13 @@
     padding-block-start: 4rem;
   }
 }
+/* Below the thread dock breakpoint both panels fill the same space. Keep the
+   thread mounted behind the workspace so closing a preview restores the draft. */
+@container sources-layout (width < 900px) {
+  .chat-surface:has([data-workspace-panel]:not([inert])) > aside:has([data-thread-scroller]) {
+    display: none;
+  }
+}
 /* A room has a header in flow on desktop. Only phones need the floating bar inset. */
 @media (width >= 48rem) {
   .chat-layout [data-room-transcript] {
