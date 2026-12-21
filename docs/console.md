@@ -1309,6 +1309,8 @@ Only the chat's owner can share it. A project's chat is shared through its proje
 
 ### Who can be reached { #presence }
 
+With directory access, expand **Available** at the bottom of the grouped chat list to see who is available across the organization, including colleagues outside your current room. Select a name to open the person’s card. The count excludes you and anyone in a meeting, in Focus or Away.
+
 A person's face carries a dot that says whether they can be reached now. Green means **Available**: they have the console open. A dark dot means **Focus**, and a hollow grey ring means **Away**; both are set by the person with an end time and stay until it passes, even while they are offline. No dot means **Offline**: nobody has seen their console for five minutes. A screen reader reads the state, the time it ends and the person's line of text.
 
 The dot appears on the faces at the top of a shared chat, on the face of a message's author, in the `@` menu, on a project's chats, on a table record written by a person, on the face in a person's card and on your own face at the foot of the sidebar. In the `@` menu the available people come first. An arrival or a status change shows at once; going offline shows within a minute. Agents keep the dot described in [Your agents in the sidebar](#agents-sidebar).

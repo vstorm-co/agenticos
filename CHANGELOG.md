@@ -32,8 +32,10 @@ Two things are versioned separately from this file and worth knowing about:
   chat picker for mentions and emoji. Reactions and typing indicators
   update live. Open or dismiss link previews. Hide messages for yourself
   or withdraw your own for everyone. Room owners can moderate any post.
-- See who is available, in a meeting, focused or away. Open a colleague's
-  card for their local time and shared projects, or add **Who can be reached**
+- See who is available, in a meeting, focused or away. The **Available**
+  section in the chat sidebar lists colleagues across the organization
+  for readers with directory access. Open a colleague's card for their
+  local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.
   Tables show who is viewing a record or editing a cell. (#3902)
 - Opt in under **Status** to show colleagues when your Google or Outlook

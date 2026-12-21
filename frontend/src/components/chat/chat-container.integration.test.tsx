@@ -2423,6 +2423,52 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(screen.queryByText("Could not verify access to this conversation")).toBeNull();
   });
 
+  it("keeps a linked room in its own layout while messages and access arrive separately", async () => {
+    const room = roomFixture({ id: "c-room", name: "Launch", member_count: 2 });
+    const text = "Team update";
+    const transcript = Promise.withResolvers<void>();
+    const metadata = Promise.withResolvers<void>();
+    const read = get.getMockImplementation()!;
+    get.mockImplementation(async (url: string) => {
+      if (url.startsWith("/rooms?joined=true")) return { items: [room], total: 1 };
+      if (url.startsWith("/conversations/c-room/messages?")) {
+        await transcript.promise;
+        return {
+          items: [
+            {
+              id: "message",
+              conversation_id: room.id,
+              content: text,
+              role: "user",
+              created_at: "2026-11-06T10:00:00Z",
+            },
+          ],
+          total: 1,
+          cost: null,
+        };
+      }
+      if (url === "/conversations/c-room/metadata") {
+        await metadata.promise;
+        return { id: room.id, user_id: null, kind: "room", is_archived: false };
+      }
+      return read(url);
+    });
+    window.history.replaceState(null, "", "/chat?id=c-room");
+    const { container } = mount(room.id, true, <ConversationSidebar />);
+
+    await screen.findAllByText(room.name);
+    expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await act(async () => transcript.resolve());
+    await waitFor(() => expect(get).toHaveBeenCalledWith("/conversations/c-room/metadata"));
+    expect(screen.queryByText(text)).toBeNull();
+    expect(container.querySelector("[data-room-transcript]")).toHaveAttribute("aria-busy", "true");
+    await act(async () => metadata.resolve());
+    expect(await screen.findByText(text)).toBeVisible();
+    expect(container.querySelector("[data-room-transcript]")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
   it("lets a room's members write to each other, with nobody to pick to answer", async () => {
     // A room has no owner on the row; its members read and write it.
     const user = userEvent.setup();

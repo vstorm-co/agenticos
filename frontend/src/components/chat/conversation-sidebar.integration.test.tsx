@@ -70,8 +70,16 @@ vi.mock("@/components/triggers/new-event-trigger-dialog", () => ({
 // Rooms read their own routes and the caller's permissions; `rooms-section`'s
 // integration tests cover what it draws. Here only where the sidebar puts it.
 vi.mock("@/components/rooms/rooms-section", () => ({
-  RoomsSection: ({ currentConversationId }: { currentConversationId: string | null }) => (
-    <section aria-label="Rooms" data-current={currentConversationId ?? ""} />
+  RoomsSection: ({
+    currentConversationId,
+    onOpenRoom,
+  }: {
+    currentConversationId: string | null;
+    onOpenRoom: (id: string) => void;
+  }) => (
+    <section aria-label="Rooms" data-current={currentConversationId ?? ""}>
+      <button onClick={() => onOpenRoom("room-1")}>Team room</button>
+    </section>
   ),
 }));
 
@@ -101,6 +109,7 @@ function conversation(id: string, title: string, favourite = false): Conversatio
 function serve(items: ReturnType<typeof conversation>[], total = items.length) {
   vi.mocked(apiClient.get).mockImplementation(async (path: string) => {
     if (path.endsWith("/shares") || path.includes("/members?")) return { items: [], total: 0 };
+    if (path === "/me/permissions") return { permissions: [] };
     if (path.startsWith("/conversations/search?")) return { items: [] };
     if (path.includes("/messages")) return { items: [], total: 0 };
     if (path.startsWith("/conversations/shared-with-me"))
@@ -122,6 +131,7 @@ function listRequests(): string[] {
         !path.includes("/messages") &&
         !path.startsWith("/conversations/shared-with-me") &&
         !path.startsWith("/conversations/search?") &&
+        path !== "/me/permissions" &&
         path !== "/agents" &&
         path !== "/orgs",
     );
@@ -803,6 +813,23 @@ describe("what the sidebar says about the list", () => {
     await screen.findAllByText("Alpha");
 
     expect(within(list()).queryByText("Today")).toBeNull();
+  });
+
+  it("keeps the settled chat list in place while a room's messages load", async () => {
+    serve([]);
+    const messages = Promise.withResolvers<{ items: never[]; total: number }>();
+    const get = vi.mocked(apiClient.get).getMockImplementation()!;
+    vi.mocked(apiClient.get).mockImplementation((path, options) =>
+      path.startsWith("/conversations/room-1/messages") ? messages.promise : get(path, options),
+    );
+    mount();
+    const empty = await within(list()).findByText("No conversations yet");
+    await userEvent.click(within(list()).getByRole("button", { name: "Team room" }));
+
+    expect(useConversationStore.getState().isLoading).toBe(true);
+    expect(empty).toBeInTheDocument();
+    await act(async () => messages.resolve({ items: [], total: 0 }));
+    expect(useConversationStore.getState().isLoading).toBe(false);
   });
 
   it("distinguishes an empty deployment from an empty filter", async () => {

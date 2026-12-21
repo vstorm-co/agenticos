@@ -1038,6 +1038,7 @@ export function useConversations(query: Partial<ConversationQuery> = {}, enabled
     currentConversationId,
     currentMessages,
     isLoading,
+    isListLoading: listLoading,
     error,
     fetchConversations,
     /**

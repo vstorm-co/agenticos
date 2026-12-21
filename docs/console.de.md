@@ -1,5 +1,5 @@
 ---
-source_sha: "dc709350c424"
+source_sha: "33f4d643f48a"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1427,6 +1427,8 @@ Bevor eine Nachricht hinausgeht, prüft die Konsole, wer den Chat öffnen kann. 
 Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Projekt geteilt, daher können Personen außerhalb des Projekts nur genannt werden. Schlägt das Teilen nach dem Senden fehl, nennt eine Warnung die Personen, die nicht benachrichtigt wurden.
 
 ### Wer erreichbar ist { #presence }
+
+Wenn Sie Zugriff auf das Verzeichnis haben, öffnen Sie **Verfügbar** unten in der gruppierten Chatliste. Dort sehen Sie verfügbare Personen aus der gesamten Organisation, auch außerhalb des aktuellen Raums. Wählen Sie einen Namen, um die zugehörige Karte zu öffnen. Die Zahl schließt Sie selbst sowie Personen in Besprechungen, im Fokus oder mit dem Status Abwesend aus.
 
 Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar ist. Grün heißt **Verfügbar**: Die Konsole ist geöffnet. Ein dunkler Punkt heißt **Fokus**, ein hohler grauer Ring **Abwesend**; beide setzt die Person selbst mit einer Endzeit, und sie bleiben bis dahin bestehen, auch wenn die Person offline ist. Kein Punkt heißt **Offline**: Seit fünf Minuten war ihre Konsole nicht zu sehen. Ein Screenreader liest den Zustand, seine Endzeit und die Textzeile der Person vor.
 

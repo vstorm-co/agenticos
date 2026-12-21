@@ -1072,9 +1072,11 @@ export function ChatContainer({
         conversationId={currentConversationId}
         turns={turns}
         attachments={attachments}
-        isLoadingConversation={
-          (requestedConversationId !== null && requestedConversationId !== currentConversationId) ||
-          (currentConversationId !== null && isConversationLoading && messages.length === 0)
+        openingConversationId={
+          requestedConversationId !== currentConversationId ? requestedConversationId : null
+        }
+        loadingMessages={
+          currentConversationId !== null && isConversationLoading && messages.length === 0
         }
         isArchived={isArchived}
         ownConversation={ownsOpenConversation ? openConversation : null}
@@ -1239,8 +1241,9 @@ interface ChatUIProps {
   turns: number;
   /** What people attached, for the file panel to list beside the agent's own. */
   attachments: ChatMessageFile[];
-  /** True while a saved conversation is being loaded - show a skeleton, not empty state. */
-  isLoadingConversation?: boolean;
+  /** A link can name the target before its transcript has selected it in the store. */
+  openingConversationId: string | null;
+  loadingMessages: boolean;
   /** True for an archived conversation - the composer is closed with a notice. */
   isArchived?: boolean;
   /** The open conversation when it is the reader's own: its actions are offered beside the chat. */
@@ -1385,7 +1388,8 @@ function ChatUIContent({
   conversationId,
   turns,
   attachments,
-  isLoadingConversation,
+  openingConversationId,
+  loadingMessages,
   isArchived,
   ownConversation = null,
   roomParticipants,
@@ -1602,8 +1606,16 @@ function ChatUIContent({
           onAnswer: onAnswerQuestions,
         }
       : null;
-  const { rooms } = useRooms({ enabled: inRoom });
-  const room = inRoom ? rooms.find((candidate) => candidate.id === conversationId) : undefined;
+  // The sidebar can identify a room before its metadata arrives. Reserve its
+  // layout without letting a cached list decide access, moderation or routing.
+  const checkingLayout = mainChat && (openingConversationId !== null || accessState === "checking");
+  const { rooms, isLoading: loadingRooms } = useRooms({ enabled: inRoom || checkingLayout });
+  const targetRoom = rooms.find(
+    (candidate) => candidate.id === (openingConversationId ?? conversationId),
+  );
+  const room = inRoom && openingConversationId === null ? targetRoom : undefined;
+  const openingRoom = checkingLayout && (loadingRooms || !!targetRoom);
+  const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;
     return {
@@ -1942,6 +1954,7 @@ function ChatUIContent({
   // Until the person's home options load, the Inbox line is a skeleton rather
   // than nothing: whichever way they turn out, the composer does not move.
   const homePending = useConsolePresentation().pending;
+  const loadingControls = !onCall && checkingLayout && isLoadingConversation;
   const showWorkspaceHome =
     !compact &&
     !inRoom &&
@@ -1984,7 +1997,7 @@ function ChatUIContent({
             showDailyBriefing && "chat-home-timeline",
           )}
         >
-          {mainChat && !viewOnly && !accessState && !inRoom && (
+          {mainChat && !viewOnly && !accessState && !inRoom && !loadingControls && (
             <div
               className="chat-floating-controls"
               data-chat-floating-controls
@@ -1995,6 +2008,7 @@ function ChatUIContent({
             </div>
           )}
           {menuInBar &&
+            !loadingControls &&
             barSlot &&
             !viewOnly &&
             !accessState &&
@@ -2003,6 +2017,9 @@ function ChatUIContent({
           {conversationDialogs.dialogs}
           {showRail && <TurnRail entries={railEntries} />}
           <BrowserPanelAutoOpen browses={browses} />
+          {!compact && !room && (openingRoom || (inRoom && loadingRooms)) && (
+            <RoomHeaderSkeleton phoneBar={menuInBar ? barSlot : null} />
+          )}
           {room && !compact && (
             <RoomHeader
               phoneBar={menuInBar ? barSlot : null}
@@ -2037,7 +2054,8 @@ function ChatUIContent({
               ref={transcriptRef}
               data-transcript
               data-main-transcript={mainChat || undefined}
-              data-room-transcript={inRoom || undefined}
+              aria-busy={isLoadingConversation || undefined}
+              data-room-transcript={inRoom || openingRoom || undefined}
               className={cn(
                 contentRail,
                 compact ? "py-3 text-sm" : "py-4 sm:py-6",
@@ -2047,7 +2065,7 @@ function ChatUIContent({
               {/* Who else has this chat open, held at the top while the transcript scrolls:
                 a project's chat is several people's at once. */}
               {/* A room's header says who is here instead. */}
-              {conversationId && !compact && !inRoom && (
+              {conversationId && !compact && !inRoom && !isLoadingConversation && (
                 <ChatRoomBar
                   present={present}
                   meId={authUser?.id}
@@ -2357,7 +2375,9 @@ function ChatUIContent({
                 same question: at 900px with the conversation list open this box
                 is 360px wide, and a viewport breakpoint showed a reading there
                 that had nowhere to go. */}
-                {(viewOnly || accessState) && !onCall ? (
+                {loadingControls ? (
+                  <ComposerSkeleton />
+                ) : (viewOnly || accessState) && !onCall ? (
                   <ConversationAccessNotice
                     state={accessState ?? "view"}
                     onRetry={onRetryAccess}
@@ -2878,32 +2898,69 @@ function ChatUIContent({
   );
 }
 
-function ConversationSkeleton() {
-  // The shape a real exchange takes - the face and the name on one line over a
-  // full-width answer, the question as a right-aligned panel - so the layout does
-  // not pop when the messages arrive. Just enough motion to say "loading".
+function RoomHeaderSkeleton({ phoneBar }: { phoneBar: HTMLElement | null }) {
+  if (phoneBar) {
+    return createPortal(
+      <div aria-hidden className="flex h-11 min-w-0 flex-col items-center justify-center gap-1.5">
+        <div className="bg-foreground/10 h-3 w-28 max-w-full rounded-full" />
+        <div className="bg-foreground/6 h-2.5 w-12 rounded-full" />
+      </div>,
+      phoneBar,
+    );
+  }
   return (
-    <div className="space-y-6 py-4 sm:py-6" aria-hidden>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="bg-foreground/10 size-9 shrink-0 animate-pulse rounded-full" />
-          <div className="bg-foreground/10 h-3.5 w-24 animate-pulse rounded-md" />
+    <div
+      aria-hidden
+      className="border-border flex shrink-0 items-center gap-2.5 border-b px-3 py-2.5 sm:px-5"
+    >
+      <div className="bg-control size-9 rounded-xl" />
+      <div className="space-y-1.5">
+        <div className="bg-foreground/10 h-3 w-28 rounded-full" />
+        <div className="bg-foreground/6 h-2.5 w-44 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+function ComposerSkeleton() {
+  const t = useTranslations("chat");
+  return (
+    <div className="panel composer-box chat-composer-width rounded-2xl">
+      <span className="sr-only" role="status">
+        {t("accessChecking")}
+      </span>
+      {/* Reuse the room's container query so a narrow composer reserves both lines. */}
+      <div aria-hidden className="chat-composer-body px-2.5 pt-1 pb-0.5 sm:px-4 sm:pb-1">
+        <div data-room-composer>
+          <div className="chat-input-line">
+            <div className="grid size-11 place-items-center">
+              <div className="bg-foreground/10 size-4 rounded-full" />
+            </div>
+            <div className="chat-input-editor flex items-center">
+              <div className="bg-foreground/6 h-3 w-48 max-w-[65%] rounded-full" />
+            </div>
+            <div className="chat-input-send grid size-11 place-items-center">
+              <div className="bg-foreground/10 size-9 rounded-full" />
+            </div>
+          </div>
         </div>
-        <div className="bg-foreground/8 h-4 w-4/5 animate-pulse rounded-md" />
-        <div className="bg-foreground/8 h-4 w-2/3 animate-pulse rounded-md" />
       </div>
-      <div className="flex flex-col items-end gap-2">
-        <div className="bg-foreground/10 size-7 shrink-0 animate-pulse rounded-full" />
-        <div className="bg-foreground/[0.07] h-10 w-1/2 animate-pulse rounded-2xl" />
-      </div>
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <div className="bg-foreground/10 size-9 shrink-0 animate-pulse rounded-full" />
-          <div className="bg-foreground/10 h-3.5 w-24 animate-pulse rounded-md" />
+    </div>
+  );
+}
+
+function ConversationSkeleton() {
+  return (
+    <div aria-hidden className="space-y-6 motion-safe:animate-pulse">
+      {["w-3/5", "w-2/5", "w-1/2"].map((width) => (
+        <div key={width} className="flex items-start gap-2">
+          <div className="bg-foreground/8 size-9 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-3 pt-1">
+            <div className="bg-foreground/10 h-3 w-24 rounded-full" />
+            <div className={cn("bg-foreground/6 h-3 rounded-full", width)} />
+          </div>
         </div>
-        <div className="bg-foreground/8 h-4 w-3/4 animate-pulse rounded-md" />
-        <div className="bg-foreground/8 h-4 w-1/2 animate-pulse rounded-md" />
-      </div>
+      ))}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 ---
-source_sha: "dc709350c424"
+source_sha: "33f4d643f48a"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1392,6 +1392,8 @@ Antes de enviar un mensaje, la consola comprueba quién puede abrir el chat. Si 
 Solo el propietario puede compartir un chat. El chat de un proyecto se comparte a través del proyecto, así que a quien esté fuera del proyecto solo se le puede nombrar. Si el uso compartido falla después del envío, un aviso nombra a las personas que no recibieron la notificación.
 
 ### Quién está disponible { #presence }
+
+Si tienes acceso al directorio, abre **Available** al pie de la lista de chats agrupados. Verás a las personas disponibles en toda la organización, incluidas las que no están en la sala actual. Selecciona un nombre para abrir la ficha de esa persona. El recuento excluye tu cuenta y a quienes están en una reunión, en modo de concentración o ausentes.
 
 La cara de una persona lleva un punto que indica si se le puede contactar ahora. Verde significa **Disponible**: tiene la consola abierta. Un punto oscuro significa **Concentración** y un anillo gris hueco, **Ausente**; ambos los fija la propia persona con una hora de fin y duran hasta entonces, incluso sin conexión. Sin punto significa **Desconectado**: nadie ha visto su consola en cinco minutos. Un lector de pantalla lee el estado, su hora de fin y la línea de texto de la persona.
 

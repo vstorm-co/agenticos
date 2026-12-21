@@ -41,12 +41,14 @@ const control =
   "pressable-icon pointer-events-auto relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
 
 /** Keep the conversation and its unsent attachments mounted under Inbox. */
-export function PhoneChatBar() {
+export function PhoneChatBar({ openingThread = false }: { openingThread?: boolean }) {
   const t = useTranslations("nav");
   const chat = useTranslations("chat");
   const common = useTranslations("common");
   const toggleMenu = useSidebarStore((state) => state.toggle);
-  const hasThread = useConversationStore((state) => state.currentConversationId !== null);
+  const hasThread = useConversationStore(
+    (state) => openingThread || state.currentConversationId !== null,
+  );
   const unread = useUnreadNotificationCount();
   const slot = useContext(PhoneChatBarSlot);
   const [open, setOpen] = useState(false);
