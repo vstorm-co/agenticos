@@ -1,5 +1,5 @@
 ---
-source_sha: "d4b284a854cc"
+source_sha: "e16f49d21591"
 ---
 
 # La sandbox { #the-sandbox }
@@ -903,7 +903,9 @@ sesión que limpiar.
 - **E2B y el ordenador propio de la persona** también son sandboxes: una con la
   clave propia de la organización, el otro sujeto a lo que la persona concedió en él.
 
-El backend `state` incluye archivos y directorios vacíos en el límite de almacenamiento, también al fusionar cambios simultáneos. Si los documentos aceptados por separado no caben juntos, el documento compartido no cambia y el estado posterior se confirma como copia de recuperación en **Documents**. La ejecución registra un error con el identificador de la copia; una modificación del proyecto devuelve un conflicto en lugar de éxito. Las copias de proyectos requieren permisos de visualización y uso. Una clave foránea elimina la copia junto con su origen, incluso durante una eliminación de datos simultánea. Reducir el límite por debajo del tamaño de un documento existente permite seguir reduciendo ese documento.
+El backend `state` incluye en el límite de almacenamiento sus archivos, directorios y el hash SHA-256 que se guarda de cada archivo, también al fusionar cambios simultáneos. Reducir el límite por debajo del tamaño de un documento existente permite seguir reduciendo ese documento.
+
+Si los documentos aceptados por separado no caben juntos, el documento compartido no cambia y el estado posterior se confirma como copia de recuperación en **Documents**. La ejecución registra un error con el identificador de la copia; una modificación del proyecto devuelve un conflicto en lugar de éxito. Las copias de proyectos requieren permisos de visualización y uso. Una clave foránea elimina la copia junto con su origen, incluso durante una eliminación de datos simultánea.
 
 Las instrucciones de workbench explican que los comandos usan POSIX `/bin/sh`, no Bash. Por ejemplo, `mkdir -p sources inbox notes` crea tres carpetas; esta shell no expande `{sources,inbox,notes}`. El ejecutor activo conserva su carpeta de trabajo. Con acceso en vivo, `PROJECT_DIR` apunta a `/project/<UUID de concesión>`; usa esa ruta para archivos compartidos. El directorio personal (`~`) queda fuera. Cada comando inicia un proceso nuevo: las variables y los cambios de directorio no pasan a la siguiente llamada. Se indica al agente que revise los fallos y verifique los archivos antes de anunciar el éxito.
 

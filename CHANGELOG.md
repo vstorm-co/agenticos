@@ -196,7 +196,10 @@ Two things are versioned separately from this file and worth knowing about:
   file stored in a `state` workspace, in one transaction, so its time grows
   with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
   50 MiB binary file, measured on a laptop. A stored file whose base64 does not
-  decode gets no digest and is never reported as changed.
+  decode gets no digest and is never reported as changed. Each stored file now
+  counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
+  a workspace just under the limit can refuse a write it used to accept; a
+  write that makes it smaller still succeeds.
 
 ## [1.129.0] - 2026-12-19
 
