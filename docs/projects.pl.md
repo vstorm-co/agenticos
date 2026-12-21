@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "fc6b6f053736"
+source_sha: "46fb7b7f4ad0"
 ---
 
 # Projekty { #projects }
@@ -314,7 +314,8 @@ zmierzony harnessem
 działały w maszynie wirtualnej Docker Desktop na tym samym laptopie, a same
 sprawdzenia sandboxd podnosiły średnie obciążenie powyżej 6. Traktuj te czasy
 jako górne oszacowanie dla takiej konfiguracji. Wartości p95 poszczególnych
-serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd.
+serii różniły się najwyżej o 25%, poza 39% dla jednego pliku sandboxd. Wartość
+domyślna nie zależy od tego przypadku.
 
 | Śledzone pliki | Projekt sandboxd | Projekt przechowywany (`state`) |
 |---|---|---|

@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "fc6b6f053736"
+source_sha: "46fb7b7f4ad0"
 ---
 
 # Proyectos { #projects }
@@ -333,7 +333,7 @@ medido con el harness
 portátil, y las propias comprobaciones de sandboxd elevaron la carga media por
 encima de 6. Lee los tiempos como una estimación máxima para esa configuración.
 El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
-archivo de sandboxd.
+archivo de sandboxd. El valor por defecto no depende de ese caso.
 
 | Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
 |---|---|---|

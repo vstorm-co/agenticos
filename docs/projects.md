@@ -307,7 +307,8 @@ harness: 5 series of 200 checks on an Apple M1 Pro laptop. Postgres and
 sandboxd 0.3.0 ran in Docker Desktop's virtual machine on the same laptop, and
 the sandboxd checks themselves raised the load average above 6. Read the times
 as an upper estimate for such a setup. The p95 of separate series differed by
-at most 25%, except 39% for one sandboxd file.
+at most 25%, except 39% for one sandboxd file. The default does not depend on
+that case.
 
 | Tracked files | sandboxd project | Stored (`state`) project |
 |---|---|---|

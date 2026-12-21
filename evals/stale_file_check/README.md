@@ -90,7 +90,7 @@ Run it on a quiet machine. The sandboxd numbers include real HTTP round trips to
 itself raises the load average. Other load on the machine shows in the spread between series.
 
 The recorded run used an Apple M1 Pro laptop with the containers in Docker Desktop's virtual machine, so its
-times are an upper estimate for that setup. It accepted a case when its series' p95 values were within 25% of each
-other. The load average is recorded for each series and does not reject one. Its first case,
-`service-1x4KiB`, ran at load 6.3-22.2 and used all 5 repeats, so its time is high. The sandboxd case the default
+times are an upper estimate for that setup. Load above 6 or a spread over 25% repeats a series, at most 5 times;
+after that the case is kept as measured. Its first case, `service-1x4KiB`, ran at load 6.3-22.2 and used all 5
+repeats, so it is kept with a 39% spread and its time is high. The sandboxd case the default
 rests on, `service-20x4KiB`, ran at load 2.2-4.1.

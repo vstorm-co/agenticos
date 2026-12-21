@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "fc6b6f053736"
+source_sha: "46fb7b7f4ad0"
 ---
 
 # Projekte { #projects }
@@ -333,7 +333,7 @@ sandboxd 0.3.0 liefen in der virtuellen Maschine von Docker Desktop auf demselbe
 Laptop, und die sandboxd-Prüfungen selbst hoben die Durchschnittslast über 6.
 Lies die Zeiten als obere Schätzung für eine solche Konfiguration. Die p95-Werte
 der einzelnen Serien wichen höchstens um 25% voneinander ab, außer 39% bei
-einer sandboxd-Datei.
+einer sandboxd-Datei. Der Standard hängt nicht von diesem Fall ab.
 
 | Erfasste Dateien | sandboxd-Projekt | Gespeichertes (`state`) Projekt |
 |---|---|---|
