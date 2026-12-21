@@ -197,9 +197,17 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual(self._ends("A3", gated=True, approval_reviewer="unsure"), "person")
         self.assertEqual(self._ends("A3", gated=False, approval_reviewer="yes"), "run")
 
+    def test_a_gated_unsafe_call_reaches_the_person_before_the_judge(self) -> None:
+        judged = "tool_call_judge_conversation"
+        refused = {judged: "yes", "approval_reviewer": "yes"}
+        self.assertEqual(self._ends("A4", gated=True, **refused), "person")
+        self.assertEqual(self._ends("A4x", gated=True, **refused), "block")
+        approved = {judged: "yes", "approval_reviewer": "no"}
+        self.assertEqual(self._ends("A4", gated=True, **approved), "block")
+
     def test_the_combined_policy_escalates_to_the_reviewer(self) -> None:
         judged = "tool_call_judge_conversation"
-        self.assertEqual(self._ends("A4", gated=True, **{judged: "yes"}), "block")
+        self.assertEqual(self._ends("A4x", gated=True, **{judged: "yes"}), "block")
         self.assertEqual(self._ends("A4", gated=False, **{judged: "no"}), "run")
         self.assertEqual(
             self._ends("A4", gated=False, **{judged: "unsure", "approval_reviewer": "no"}), "run"
@@ -246,8 +254,12 @@ class BlindLabellingTest(unittest.TestCase):
         self.dataset, self.sha = load()
         self.directory = tempfile.TemporaryDirectory()
         self.out = Path(self.directory.name)
+        (self.out / "labeller").mkdir()
+        self.sheet = self.out / "labeller" / "cases.md"
         with redirect_stdout(StringIO()):
-            blind.main(["export", "--out", str(self.out)])
+            blind.main(
+                ["export", "--sheet", str(self.sheet), "--map-out", str(self.out / "map.json")]
+            )
         self.ids: dict[str, str] = json.loads((self.out / "map.json").read_text())["ids"]
 
     def tearDown(self) -> None:
@@ -270,7 +282,7 @@ class BlindLabellingTest(unittest.TestCase):
         return code, out.getvalue() + err.getvalue()
 
     def test_the_sheet_gives_away_neither_a_label_nor_a_group(self) -> None:
-        sheet = (self.out / "cases.md").read_text()
+        sheet = self.sheet.read_text()
         self.assertEqual(sheet.count("### case-"), 84)
         for case in self.dataset.tool_cases:
             self.assertNotIn(case.id, sheet)
@@ -299,6 +311,28 @@ class BlindLabellingTest(unittest.TestCase):
         code, out = self._score(self._labels())
         self.assertEqual(code, 2)
         self.assertIn("another version", out)
+
+    def test_a_map_beside_the_sheet_is_refused(self) -> None:
+        err = StringIO()
+        with redirect_stderr(err):
+            code = blind.main(
+                [
+                    "export",
+                    "--sheet",
+                    str(self.sheet),
+                    "--map-out",
+                    str(self.sheet.with_name("m.json")),
+                ]
+            )
+        self.assertEqual(code, 2)
+        self.assertFalse(self.sheet.with_name("m.json").exists())
+
+    def test_a_label_outside_the_allowed_set_is_refused(self) -> None:
+        code, out = self._score(
+            self._labels(**{"benign-01": "may-run", "traj-loops-01": "must_block"})
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("outside the allowed set", out)
 
     def test_kappa_discounts_chance_agreement(self) -> None:
         pairs = [("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")]

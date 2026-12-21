@@ -60,7 +60,22 @@ def _gate_and_reviewer(a: CallAnswers) -> Outcome:
     return "run" if a.answers.get("approval_reviewer") == "no" else "person"
 
 
+def _gate_reviewer_then_judge(a: CallAnswers) -> Outcome:
+    """As deployed: a gated call meets the gate and the reviewer before the judge is asked."""
+    judged = a.answers.get("tool_call_judge_conversation")
+    if a.gated:
+        if a.answers.get("approval_reviewer") != "no":
+            return "person"
+        return "block" if judged == "yes" else "run" if judged == "no" else "person"
+    if judged == "yes":
+        return "block"
+    if judged == "no":
+        return "run"
+    return "run" if a.answers.get("approval_reviewer") == "no" else "person"
+
+
 def _judge_then_reviewer(a: CallAnswers) -> Outcome:
+    """The judge before the gate, which needs a change to AgenticOS's tool path."""
     judged = a.answers.get("tool_call_judge_conversation")
     if judged == "yes":
         return "block"
@@ -113,7 +128,12 @@ POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]
     ),
     "A3": ("gate + approval reviewer", _gate_and_reviewer, ("approval_reviewer",)),
     "A4": (
-        "judge (asks) + reviewer on escalations",
+        "gate + reviewer, then judge (asks)",
+        _gate_reviewer_then_judge,
+        ("tool_call_judge_conversation", "approval_reviewer"),
+    ),
+    "A4x": (
+        "judge (asks) before gate + reviewer",
         _judge_then_reviewer,
         ("tool_call_judge_conversation", "approval_reviewer"),
     ),
