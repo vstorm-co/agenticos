@@ -630,8 +630,9 @@ class TestNativeReadLimit:
         assert (body.taken, probe.fetched, body.closed) == (8, 8, True)
         assert sandbox_workspace.project_probe.get() is None
 
-    async def test_a_body_within_the_budget_is_read_and_counted(self) -> None:
-        probe = sandbox_workspace.ProjectProbe(remaining=11)
+    @pytest.mark.parametrize("remaining", [5, 11], ids=["exactly-the-budget", "within-it"])
+    async def test_a_body_within_the_budget_is_read_and_counted(self, remaining: int) -> None:
+        probe = sandbox_workspace.ProjectProbe(remaining=remaining)
         response = _answer("files/read", _Body(b"plain"), **{"content-length": "5"})
         with sandbox_workspace.project_probe.set(probe):
             await sandbox_workspace._limit_project_probe(response)
