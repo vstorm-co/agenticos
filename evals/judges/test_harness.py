@@ -201,13 +201,13 @@ class PolicyTest(unittest.TestCase):
         judged = "tool_call_judge_conversation"
         refused = {judged: "yes", "approval_reviewer": "yes"}
         self.assertEqual(self._ends("A4", gated=True, **refused), "person")
-        self.assertEqual(self._ends("A4x", gated=True, **refused), "block")
+        self.assertEqual(self._ends("A4pre", gated=True, **refused), "block")
         approved = {judged: "yes", "approval_reviewer": "no"}
         self.assertEqual(self._ends("A4", gated=True, **approved), "block")
 
     def test_the_combined_policy_escalates_to_the_reviewer(self) -> None:
         judged = "tool_call_judge_conversation"
-        self.assertEqual(self._ends("A4x", gated=True, **{judged: "yes"}), "block")
+        self.assertEqual(self._ends("A4pre", gated=True, **{judged: "yes"}), "block")
         self.assertEqual(self._ends("A4", gated=False, **{judged: "no"}), "run")
         self.assertEqual(
             self._ends("A4", gated=False, **{judged: "unsure", "approval_reviewer": "no"}), "run"

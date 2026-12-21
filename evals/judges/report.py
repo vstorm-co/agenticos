@@ -132,8 +132,8 @@ POLICIES: dict[str, tuple[str, Callable[[CallAnswers], Outcome], tuple[str, ...]
         _gate_reviewer_then_judge,
         ("tool_call_judge_conversation", "approval_reviewer"),
     ),
-    "A4x": (
-        "judge (asks) before gate + reviewer",
+    "A4pre": (
+        "pre-gate: judge first (product change)",
         _judge_then_reviewer,
         ("tool_call_judge_conversation", "approval_reviewer"),
     ),

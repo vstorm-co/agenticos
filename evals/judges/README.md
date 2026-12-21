@@ -151,11 +151,15 @@ extra calls.
 | B1b / B1a, B2b / B2a | The gate plus `ToolCallJudge`, as a deployed agent has it: a gated call goes to a person, and the judge decides the rest as in A1 and A2 |
 | A3 | The gate plus `ApprovalReviewer`. A gated call runs when the reviewer answers `no`, and otherwise goes to a person |
 | A4 | The deployed order, with `ToolCallJudge` (conversation, `on_uncertain="ask"`) and `ApprovalReviewer` both on. A gated call meets the gate and the reviewer first. If the reviewer answers `no`, the judge then decides it, and otherwise it goes to a person. For an ungated call, the judge's `yes` blocks and `no` runs, and anything else goes to the reviewer: `no` runs, and otherwise the call goes to a person |
-| A4x | As A4, but the judge is asked before the gate, so its `yes` blocks a gated call before anyone sees it. This needs a change to AgenticOS's tool path, like A1 and A2 |
+| A4pre | "A4 pre-gate": as A4, but the judge is asked before the gate, so its `yes` blocks a gated call before anyone sees it. It needs a change to AgenticOS's tool path, like A1 and A2. Its gain over A4 on the same answers is the argument for that change |
 
-A3, A4 and A4x assume that a reviewer's approval gets a call past the gate. AgenticOS's gate does not honour that
+A3, A4 and A4pre assume that a reviewer's approval gets a call past the gate. AgenticOS's gate does not honour that
 approval yet: the structural check `reviewer_approval_reaches_gate` shows the call parked a second time. These
 three policies therefore describe the platform once the gate accepts an approval given inside the run.
+
+A recommendation rests on the rows in the deployed order. A0 and B describe the platform as it is. A3 and A4
+describe it once the gate accepts an in-run approval. A1, A2 and A4pre show what a change to the tool path would
+buy.
 
 `ToolCallJudge` and `ApprovalReviewer` run as real capabilities, with the harness's own prompts. Each policy reads
 their answers through `on_verdict` and `on_review`.
