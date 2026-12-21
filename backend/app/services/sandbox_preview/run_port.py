@@ -155,6 +155,7 @@ class RunSandboxPreview:
             registered = await remote.register(
                 target.connection, session_id=target.session_id, port=port
             )
+            recorded = False
             try:
                 settled = await settle(target, registered)
                 async with get_db_context() as db:
@@ -169,11 +170,12 @@ class RunSandboxPreview:
                         title=name,
                         ttl=timedelta(seconds=settings.SANDBOX_PREVIEW_TTL_SECONDS),
                     )
-            except BaseException:
-                # No row will name this registration, so nothing else could close
-                # it; a cancelled run included, which `Exception` would miss.
-                await _forget(target, registered.id)
-                raise
+                recorded = True
+            finally:
+                # No row names this registration, so nothing else could close it;
+                # a failure or a cancellation alike, which then goes on as it was.
+                if not recorded:
+                    await _forget(target, registered.id)
         except AppException as error:
             return error.message
         except IntegrityError:
