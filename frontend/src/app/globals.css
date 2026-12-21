@@ -1218,9 +1218,8 @@ html:lang(uk) {
   }
 }
 
-/* A light passing slowly over a placeholder while what it stands for is still
-   being made - a drawing the agent is writing. Still, without motion. */
-.skeleton-sheen::after {
+/* Let the viewer reserve its own dimensions while the preview loads. */
+:root:not([data-motion="reduce"]) .skeleton-sheen::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1239,7 +1238,7 @@ html:lang(uk) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-sheen::after {
+  :root:not([data-motion="reduce"]) .skeleton-sheen::after {
     display: none;
   }
 }

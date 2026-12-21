@@ -1,5 +1,5 @@
 ---
-source_sha: "74eb4883aad9"
+source_sha: "a781a43a77fd"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -57,6 +57,12 @@ Jeśli w rozmowie jest kilka aplikacji, kliknij tytuł nad podglądem, żeby
 wybrać inną. Przy otwartej aplikacji zobaczysz znacznik wyboru. Na liście
 każda aplikacja pojawia się raz, również gdy agent jeszcze ją tworzy.
 Żeby zobaczyć wersję z wcześniejszej odpowiedzi, kliknij kartę w tej odpowiedzi.
+
+Kliknij kartę pliku w czacie, żeby otworzyć go w panelu **Pliki** obok rozmowy.
+Ponowne kliknięcie karty zamyka panel. Przycisk **Pobierz** zapisuje plik
+bez otwierania podglądu. W tym samym panelu otworzysz też pliki z linków
+w odpowiedzi agenta i z listy zmienionych plików. Strzałka wstecz prowadzi
+do listy plików.
 
 W panelu **Pliki** aplikacje z rozmowy mają osobną sekcję. Wybierz aplikację,
 żeby zobaczyć wersję udostępnioną przez agenta. Rozmiar w nagłówku obejmuje

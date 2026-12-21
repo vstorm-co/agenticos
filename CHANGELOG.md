@@ -27,6 +27,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Changed
 
+- Select a file card, a file link from the agent or a changed file in
+  chat to read it in the **Files** side panel. The download button
+  saves the file without opening the panel.
+- Image and App previews show a single sweep of light while loading.
+  Documents shows rows while it loads the workspace list.
 - Use the chat's `@` menu in App comments. Pick a person or agent by name
   or avatar and see the selection in the comment.
 - App cards show the title and status or version. Select a card to preview

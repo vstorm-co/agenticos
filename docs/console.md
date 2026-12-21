@@ -54,6 +54,11 @@ between them. A check mark identifies the open App. The list includes Apps
 the agent is still writing and shows each App once. To read a version from
 an earlier reply, select the card in that reply.
 
+Select a file card in chat to open it in **Files** beside the conversation.
+Select the card again to close the panel. **Download** saves the file directly.
+Links to files the agent wrote in that reply and entries in its list of changed
+files open in the same panel. Use the back arrow to return to the file list.
+
 **Files** lists Apps from the conversation separately. Select one to preview
 the version the agent shared. The size in the header counts the listed files
 only. When there are several file locations, use the location name under the

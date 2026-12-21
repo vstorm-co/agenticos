@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { conversationApps } from "./chat-apps";
+import { TurnFileLink, TurnFileLinks } from "./turn-file-links";
+import { TurnFiles } from "./turn-files";
+import { TurnProducedOutputs } from "./turn-produced-outputs";
 import { WorkspaceFiles } from "./workspace-files";
 import { useConversationWorkspace } from "@/hooks/use-conversation-workspace";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
@@ -1608,6 +1611,163 @@ it("switches between files and sources without keeping both panels open", async 
   await waitFor(() => expect(screen.queryByRole("tabpanel", { name: "Files" })).toBeNull());
   await openPanel();
   expect(useSourcesPanelStore.getState().isOpen).toBe(false);
+});
+
+describe("files produced in the transcript", () => {
+  const fileSource = { kind: "conversation", id: "original" } as const;
+  const write = {
+    id: "write",
+    name: "write_file",
+    args: { path: "out/report.md", content: "# Report" },
+    status: "completed",
+    result: "Wrote 1 lines to /workspace/out/report.md",
+  } as const;
+
+  it("uses the recorded origin and folder for cards and links, even with a namesake in the listing", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/workspace/file?")
+        ? { content: "# Report", truncated: false }
+        : workspace({ items: [{ path: "archive/report.md", is_dir: false, size: 9 }] }),
+    );
+    draw(
+      <>
+        <TurnProducedOutputs calls={[write]} fileSource={fileSource} />
+        <TurnFileLinks calls={[write]} fileSource={fileSource}>
+          <TurnFileLink href="/workspace/out/report.md" label="See report">
+            Fallback
+          </TurnFileLink>
+        </TurnFileLinks>
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[]}
+        />
+      </>,
+    );
+    const card = screen.getByRole("button", { name: "Open report.md" });
+    vi.mocked(apiClient.raw).mockRejectedValueOnce(new Error("offline"));
+    await userEvent.click(screen.getByRole("button", { name: "Download report.md" }));
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
+      "/conversations/original/workspace/raw?path=out%2Freport.md&download=true",
+    );
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(card);
+    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    expect(card).toHaveAttribute("aria-controls", panel.id);
+    expect(await within(panel).findByText("# Report")).toBeVisible();
+    expect(vi.mocked(apiClient.get).mock.calls.map(([url]) => url)).toContain(
+      "/conversations/original/workspace/file?path=out%2Freport.md",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(card);
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(screen.getByRole("button", { name: "See report" }));
+    expect(await screen.findByRole("heading", { name: "report.md" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Back to all files" }));
+    expect(screen.queryByRole("heading", { name: "report.md" })).toBeNull();
+    expect(screen.getByRole("tabpanel", { name: "Files" })).toBeVisible();
+  });
+
+  it("switches between a project file and an attachment with the same name", async () => {
+    const attachment = {
+      id: "first",
+      filename: "plan.md",
+      mime_type: "text/markdown",
+      file_type: "text",
+    };
+    useFilePreviewStore.getState().setAvailable([attachment]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, text: async () => "# Attached" }));
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "Quotes/plan.md", is_dir: false, size: 10 }],
+      }),
+    );
+    vi.mocked(apiClient.raw).mockImplementation(async () => new Response("# Project"));
+    const presented = {
+      origin: { kind: "project", project_id: "p-1" },
+      name: "plan.md",
+      path: "Quotes/plan.md",
+      size: 10,
+    };
+    draw(
+      <>
+        <TurnProducedOutputs
+          calls={[
+            {
+              id: "show",
+              name: "present_project_file",
+              args: {},
+              status: "completed",
+              result: JSON.stringify({ presented_file: presented }),
+            },
+          ]}
+        />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[attachment]}
+        />
+      </>,
+    );
+    const card = await screen.findByRole("button", { name: "Open plan.md" });
+    await userEvent.click(card);
+    const panel = await screen.findByRole("tabpanel", { name: "Files" });
+    expect(await within(panel).findByText("# Project")).toBeVisible();
+    expect(vi.mocked(apiClient.raw).mock.calls[0]?.[0]).toBe(
+      "/projects/p-1/files/raw?path=Quotes%2Fplan.md",
+    );
+    act(() => useFilePreviewStore.getState().open(attachment));
+    expect(await within(panel).findByText("# Attached")).toBeVisible();
+    expect(card).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(card);
+    expect(await within(panel).findByText("# Project")).toBeVisible();
+    expect(useFilePreviewStore.getState().openId).toBeNull();
+    act(() => useAuthStore.setState({ sessionOwnerId: "another-reader" }));
+    expect(screen.queryByRole("heading", { name: "plan.md" })).toBeNull();
+  });
+
+  it("keeps the changed-file group navigable in the same panel while the file loads", async () => {
+    vi.mocked(apiClient.get).mockImplementation(async (path: string) =>
+      path.includes("/workspace/file?") ? new Promise(() => {}) : workspace(),
+    );
+    draw(
+      <>
+        <TurnFiles
+          message={{
+            id: "m",
+            role: "assistant",
+            content: "Done",
+            timestamp: new Date(),
+            fileSource,
+            toolCalls: [
+              {
+                id: "tc",
+                name: "run_coding_agent",
+                args: {},
+                status: "completed",
+                result: JSON.stringify({ files_changed: ["site/a.md", "site/b.md"] }),
+              },
+            ],
+          }}
+        />
+        <WorkspaceFiles
+          buttonSlot={document.body}
+          conversationId="c1"
+          revision={0}
+          attachments={[]}
+        />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "site/a.md" }));
+    const panel = within(await screen.findByRole("tabpanel", { name: "Files" }));
+    expect(panel.getByRole("heading", { name: "a.md" })).toBeVisible();
+    expect(panel.getByRole("status")).toHaveClass("skeleton-sheen");
+    await userEvent.click(panel.getByRole("button", { name: "Next file" }));
+    expect(panel.getByRole("heading", { name: "b.md" })).toBeVisible();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
 });
 
 it("opens transcript attachments in Files, retains the reader across tabs and supports paging", async () => {

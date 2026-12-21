@@ -1,5 +1,5 @@
 ---
-source_sha: "74eb4883aad9"
+source_sha: "a781a43a77fd"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -61,6 +61,12 @@ Vorschau, um die App zu wechseln. Ein Häkchen kennzeichnet die geöffnete
 App. Die Liste enthält jede App einmal, auch wenn der Agent noch daran
 arbeitet. Für die Version aus einer früheren Antwort wählen Sie die Karte
 in dieser Antwort.
+
+Wählen Sie im Chat eine Dateikarte, um die Datei unter **Dateien** neben dem
+Gespräch zu öffnen. Wählen Sie die Karte erneut, um den Bereich zu schließen.
+Mit **Herunterladen** speichern Sie die Datei direkt. Links zu Dateien, die der
+Agent in dieser Antwort erstellt hat, und Einträge in der Liste der geänderten
+Dateien öffnen sich im selben Bereich. Der Zurück-Pfeil führt zur Dateiliste.
 
 **Dateien** listet die Apps des Gesprächs separat auf. Wählen Sie eine App,
 um die vom Agenten geteilte Version zu sehen. Die Größenangabe in der Kopfzeile

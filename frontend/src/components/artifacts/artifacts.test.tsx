@@ -215,7 +215,9 @@ describe("the frame", () => {
     const pending = renderLive(
       <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
     );
-    expect(pending.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    const skeleton = pending.container.querySelector("[data-preview-skeleton]");
+    expect(skeleton).toHaveClass("skeleton-sheen");
+    expect(skeleton).toBeEmptyDOMElement();
     pending.unmount();
     useArtifactViewMock.mockReturnValue({
       isLoading: false,

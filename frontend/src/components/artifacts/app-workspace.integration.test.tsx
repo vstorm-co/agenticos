@@ -44,6 +44,9 @@ vi.mock("@/hooks/use-agents", () => ({
         status: "published",
         can_run: true,
       },
+      { id: "draft", name: "Unpublished", status: "draft", can_run: true },
+      { id: "restricted", name: "Restricted", status: "published", can_run: false },
+      { id: "team", name: "Team", status: "published", can_run: true, kind: "team" },
     ],
   }),
 }));
@@ -615,6 +618,40 @@ describe("Review", () => {
     expect(screen.queryByText("violet")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("#1"));
     expect(await screen.findByText("Red blue")).toBeVisible();
+  });
+
+  it("lists only runnable published agents and dismisses suggestions on blur without losing text", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "Ask @");
+    const menu = within(screen.getByRole("listbox", { name: "Mention someone" }));
+    expect(menu.getByRole("option", { name: "Proofreader" })).toBeVisible();
+    expect(menu.queryByRole("option", { name: /Unpublished|Restricted|Team/ })).toBeNull();
+    await user.click(document.body);
+    expect(input).not.toHaveFocus();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(messageOf(input)).toBe("Ask @");
+  });
+
+  it("leaves the draft intact when a mention no longer fits or editing is disabled", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const { rerender } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    const full = "a".repeat(7998) + " @";
+    writeComment(input, full);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Mary" }));
+    expect(messageOf(input)).toBe(full);
+    writeComment(input, "Ask @");
+    const handled = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    handled.preventDefault();
+    fireEvent(input, handled);
+    expect(messageOf(input)).toBe("Ask @");
+    rerender(<AppReview {...props} disabled />);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Mary" }));
+    expect(messageOf(input)).toBe("Ask @");
+    expect(input.querySelector('[data-chip="mention"]')).toBeNull();
   });
 
   it("uses the chat palette to select an agent without posting on the first Enter", async () => {

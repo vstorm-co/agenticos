@@ -46,7 +46,7 @@ export function ChatAppPreview({
   // Keep the painted draft in front until the published document has loaded.
   const [painted, setPainted] = useState(false);
   const release = useCallback(() => setPainted(false), []);
-  const loading = <PreviewSkeleton live className="rounded-none" />;
+  const loading = <PreviewSkeleton className="rounded-none" />;
   const ready = published && {
     artifactId: published.artifactId,
     versionId: published.versionId,

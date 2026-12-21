@@ -35,7 +35,7 @@ import { OtherOrganizations } from "@/components/artifacts/other-organizations";
 import { ArtifactShareDialog } from "@/components/artifacts/artifact-share-dialog";
 import { ArtifactViewerBar } from "@/components/artifacts/artifact-viewer-bar";
 import { VersionPicker } from "@/components/artifacts/version-picker";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
 import { EmptyState, ErrorState } from "@/components/states";
 import { Button, IconButton } from "@/components/ui";
 import { useOpenAppTask, useRefreshAppTask } from "@/hooks/use-app-tasks";
@@ -206,10 +206,9 @@ export function ArtifactViewer({
         <ArtifactViewerBar backHref={backHref} artifact={null} />
         <div className={cn("flex min-h-0 flex-1", !isLoading && "items-center justify-center p-6")}>
           {isLoading ? (
-            <Skeleton
-              role="status"
-              aria-label={ts("loading")}
-              className="h-full min-h-0 w-full flex-1 rounded-none"
+            <PreviewSkeleton
+              label={ts("loading")}
+              className="relative h-full min-h-0 w-full flex-1 rounded-none"
             />
           ) : requestable !== null ? (
             <RequestAccessScreen

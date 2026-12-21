@@ -126,7 +126,7 @@ export default function LiveAppPreview({
     if (page) port?.postMessage(page);
   }, [port, page]);
 
-  if (!showFrame) return <PreviewSkeleton live className="rounded-none" />;
+  if (!showFrame) return <PreviewSkeleton className="rounded-none" />;
 
   return (
     <>
@@ -139,7 +139,7 @@ export default function LiveAppPreview({
         title={title}
         srcDoc={source}
       />
-      {!painted && <PreviewSkeleton live className="rounded-none" />}
+      {!painted && <PreviewSkeleton className="rounded-none" />}
       {cursor && (
         <span
           ref={marker}

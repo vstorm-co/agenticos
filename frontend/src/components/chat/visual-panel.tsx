@@ -728,7 +728,7 @@ function DrawingPlaceholder({ label }: { label: string }) {
         className="bg-foreground/[0.03] relative w-full overflow-hidden rounded-xl"
         style={{ height: DEFAULT_HEIGHT }}
       >
-        <PreviewSkeleton live className="rounded-xl bg-transparent" />
+        <PreviewSkeleton className="rounded-xl bg-transparent" />
       </div>
     </div>
   );

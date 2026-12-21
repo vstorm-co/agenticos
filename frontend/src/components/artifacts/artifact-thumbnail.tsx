@@ -56,7 +56,7 @@ function ThumbnailFrame({
           className="absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.333333] border-0 [background-color:Canvas]"
         />
       )}
-      {!loaded && <PreviewSkeleton live className="rounded-none" />}
+      {!loaded && <PreviewSkeleton className="rounded-none" />}
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function ArtifactThumbnail({
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
       {cover ? (
-        <Suspense fallback={<PreviewSkeleton live className="rounded-none" />}>
+        <Suspense fallback={<PreviewSkeleton className="rounded-none" />}>
           <SlideThumbnail page={cover} />
         </Suspense>
       ) : fallback ? (
@@ -133,7 +133,7 @@ export function ArtifactThumbnail({
           </div>
         </div>
       )}
-      {loading && <PreviewSkeleton live className="rounded-none" />}
+      {loading && <PreviewSkeleton className="rounded-none" />}
     </div>
   );
 }

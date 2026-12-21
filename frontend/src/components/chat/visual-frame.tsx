@@ -338,11 +338,7 @@ export function VisualFrame({
           {iframe}
         </div>
         {skeleton !== "off" && (
-          <PreviewSkeleton
-            live
-            leaving={skeleton === "leaving"}
-            className="rounded-xl bg-transparent"
-          />
+          <PreviewSkeleton leaving={skeleton === "leaving"} className="rounded-xl bg-transparent" />
         )}
       </div>
       <LinkRequestDialog pending={pending} onDone={closeLink} />
