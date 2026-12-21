@@ -3305,7 +3305,9 @@
       "external": "Openen in nieuw tabblad",
       "close": "Voorbeeld sluiten",
       "confirm": "‘{title}’ sluiten?",
-      "restart": "Vraag de agent om de app opnieuw te starten.",
+      "retry": "Opnieuw proberen",
+      "restart": "Vraag de agent de app opnieuw te starten",
+      "restartPrompt": "Voorbeeld ‘{title}’ op poort {port} ({state}). Start de ontwikkelserver opnieuw en open het voorbeeld nogmaals.",
       "gone": "Dit voorbeeld is niet beschikbaar. Vernieuw het of vraag de agent het opnieuw te starten.",
       "failed": "De actie is mislukt. Probeer het opnieuw."
     }

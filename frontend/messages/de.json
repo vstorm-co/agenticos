@@ -3285,7 +3285,9 @@
       "external": "In neuem Tab öffnen",
       "close": "Vorschau schließen",
       "confirm": "„{title}“ schließen?",
-      "restart": "Bitte den Agenten, die App erneut zu starten.",
+      "retry": "Erneut versuchen",
+      "restart": "Agenten um Neustart der App bitten",
+      "restartPrompt": "Vorschau „{title}“ auf Port {port} ({state}). Bitte starte den Entwicklungsserver neu und öffne die Vorschau erneut.",
       "gone": "Diese Vorschau ist nicht verfügbar. Aktualisiere sie oder bitte den Agenten um einen Neustart.",
       "failed": "Die Aktion ist fehlgeschlagen. Versuche es erneut."
     }

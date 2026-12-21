@@ -2245,7 +2245,9 @@
       "external": "Otwórz w nowej karcie",
       "close": "Zamknij podgląd",
       "confirm": "Zamknąć „{title}”?",
-      "restart": "Poproś agenta o ponowne uruchomienie aplikacji.",
+      "retry": "Spróbuj ponownie",
+      "restart": "Poproś agenta o restart aplikacji",
+      "restartPrompt": "Podgląd „{title}” na porcie {port} ({state}). Uruchom ponownie serwer deweloperski i jeszcze raz otwórz podgląd.",
       "gone": "Podgląd jest niedostępny. Odśwież go lub poproś agenta o ponowne uruchomienie.",
       "failed": "Operacja się nie powiodła. Spróbuj ponownie."
     }

@@ -3305,7 +3305,9 @@
       "external": "Abrir em nova aba",
       "close": "Fechar prévia",
       "confirm": "Fechar “{title}”?",
-      "restart": "Peça ao agente para iniciar o aplicativo novamente.",
+      "retry": "Tentar novamente",
+      "restart": "Pedir ao agente para reiniciar o aplicativo",
+      "restartPrompt": "Prévia de “{title}” na porta {port} ({state}). Reinicie o servidor de desenvolvimento e abra a prévia novamente.",
       "gone": "Esta prévia não está disponível. Atualize ou peça ao agente para iniciá-la novamente.",
       "failed": "A ação falhou. Tente novamente."
     }

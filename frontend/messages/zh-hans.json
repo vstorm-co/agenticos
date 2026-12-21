@@ -3305,7 +3305,9 @@
       "external": "在新标签页中打开",
       "close": "关闭预览",
       "confirm": "关闭“{title}”？",
-      "restart": "请让 agent 重新启动该应用。",
+      "retry": "重试",
+      "restart": "让 agent 重新启动应用",
+      "restartPrompt": "端口 {port} 上的“{title}”预览（{state}）。请重新启动开发服务器并再次打开预览。",
       "gone": "此预览不可用。请刷新，或让 agent 重新启动它。",
       "failed": "操作失败，请重试。"
     }

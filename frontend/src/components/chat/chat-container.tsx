@@ -67,6 +67,7 @@ import { OpenConversationActions, useOpenConversationDialogs } from "./open-conv
 import { usePhoneChatBarSlot, usePhoneChatBarTitle } from "./phone-chat-bar";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { SandboxPreviewProvider } from "./sandbox-preview-context";
+import { ComposerDraftContext, useComposerDraftSlot } from "./composer-draft-context";
 import { SandboxPreviewPanel } from "./sandbox-preview-panel";
 import { WorkspaceFiles } from "./workspace-files";
 import { FilePreviewDialog } from "./file-preview-dialog";
@@ -1256,6 +1257,7 @@ interface ChatUIProps {
 }
 
 function ChatUI(props: ChatUIProps) {
+  const [compose, composerDraft] = useComposerDraftSlot(props.composerDraft);
   return (
     <ChatWorkspaceProvider
       shared
@@ -1268,7 +1270,9 @@ function ChatUI(props: ChatUIProps) {
         target={props.environmentControls?.target}
       >
         <SandboxPreviewProvider conversationId={props.conversationId}>
-          <ChatUIContent {...props} />
+          <ComposerDraftContext value={compose}>
+            <ChatUIContent {...props} composerDraft={composerDraft} />
+          </ComposerDraftContext>
         </SandboxPreviewProvider>
       </CurrentBrowserAdmissionProvider>
     </ChatWorkspaceProvider>

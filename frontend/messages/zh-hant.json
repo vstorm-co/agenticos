@@ -3305,7 +3305,9 @@
       "external": "在新分頁中開啟",
       "close": "關閉預覽",
       "confirm": "關閉「{title}」？",
-      "restart": "請讓 agent 重新啟動該應用程式。",
+      "retry": "重試",
+      "restart": "讓 agent 重新啟動應用程式",
+      "restartPrompt": "連接埠 {port} 上的「{title}」預覽（{state}）。請重新啟動開發伺服器並再次開啟預覽。",
       "gone": "此預覽無法使用。請重新整理，或讓 agent 重新啟動它。",
       "failed": "操作失敗，請再試一次。"
     }

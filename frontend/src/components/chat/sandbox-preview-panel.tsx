@@ -5,6 +5,7 @@ import { ExternalLink, RefreshCw, X } from "lucide-react";
 import { ApiError } from "@/lib/api-client";
 import { Badge, ConfirmDialog, IconButton } from "@/components/ui";
 import { ChatWorkspaceFrame } from "./chat-workspace-frame";
+import { RestartPreview } from "./sandbox-preview-card";
 import { usePreviewWorkspace } from "./sandbox-preview-context";
 
 export function SandboxPreviewPanel({ contained }: { contained: boolean }) {
@@ -135,8 +136,8 @@ function Panel({ previews }: { previews: Previews }) {
           ) : (
             current.state !== "starting" && (
               <div className="space-y-2 overflow-auto p-4 text-sm wrap-anywhere">
-                <p>{current.reason}</p>
-                <p>{t("restart")}</p>
+                <RestartPreview preview={current} />
+                {current.reason && <pre className="whitespace-pre-wrap">{current.reason}</pre>}
               </div>
             )
           )}

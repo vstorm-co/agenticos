@@ -3305,7 +3305,9 @@
       "external": "Open in new tab",
       "close": "Close preview",
       "confirm": "Close “{title}”?",
-      "restart": "Ask the agent to start the app again.",
+      "retry": "Retry",
+      "restart": "Ask the agent to restart the app",
+      "restartPrompt": "Preview “{title}” on port {port} ({state}). Please restart the dev server and open the preview again.",
       "gone": "This preview is unavailable. Refresh or ask the agent to start it again.",
       "failed": "The action failed. Try again."
     }

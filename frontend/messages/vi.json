@@ -3278,7 +3278,9 @@
       "external": "Mở trong thẻ mới",
       "close": "Đóng bản xem trước",
       "confirm": "Đóng “{title}”?",
-      "restart": "Hãy yêu cầu agent khởi động lại ứng dụng.",
+      "retry": "Thử lại",
+      "restart": "Yêu cầu agent khởi động lại ứng dụng",
+      "restartPrompt": "Bản xem trước “{title}” trên cổng {port} ({state}). Hãy khởi động lại máy chủ phát triển và mở lại bản xem trước.",
       "gone": "Bản xem trước này không khả dụng. Hãy làm mới hoặc yêu cầu agent khởi động lại.",
       "failed": "Thao tác thất bại. Vui lòng thử lại."
     }

@@ -13366,7 +13366,9 @@
       "external": "Yeni sekmede aç",
       "close": "Önizlemeyi kapat",
       "confirm": "“{title}” kapatılsın mı?",
-      "restart": "Agent’tan uygulamayı yeniden başlatmasını isteyin.",
+      "retry": "Yeniden dene",
+      "restart": "Agent’tan uygulamayı yeniden başlatmasını iste",
+      "restartPrompt": "{port} numaralı bağlantı noktasındaki “{title}” önizlemesi ({state}). Lütfen geliştirme sunucusunu yeniden başlat ve önizlemeyi tekrar aç.",
       "gone": "Bu önizlemeye erişilemiyor. Yenileyin veya agent’tan yeniden başlatmasını isteyin.",
       "failed": "İşlem başarısız oldu. Tekrar deneyin."
     }

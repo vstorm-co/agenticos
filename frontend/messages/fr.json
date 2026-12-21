@@ -3233,7 +3233,9 @@
       "external": "Ouvrir dans un nouvel onglet",
       "close": "Fermer l’aperçu",
       "confirm": "Fermer « {title} » ?",
-      "restart": "Demandez à l’agent de relancer l’application.",
+      "retry": "Réessayer",
+      "restart": "Demander à l’agent de relancer l’application",
+      "restartPrompt": "Aperçu « {title} » sur le port {port} ({state}). Merci de redémarrer le serveur de développement et de rouvrir l’aperçu.",
       "gone": "Cet aperçu est indisponible. Actualisez-le ou demandez à l’agent de le relancer.",
       "failed": "L’action a échoué. Réessayez."
     }

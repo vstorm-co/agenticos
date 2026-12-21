@@ -38,6 +38,7 @@ function usePreviewState(conversation: string, base: string) {
     visited,
     refetch,
     pending: query.isPending,
+    discoveryFailed: query.isError,
     available: shown || selected !== null || items.length > 0,
     open(id: string) {
       select(id);
