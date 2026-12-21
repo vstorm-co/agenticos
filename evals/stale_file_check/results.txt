@@ -29,3 +29,34 @@ state-20x50KiB                   p50    60.33  p95    77.71  p95 spread 71.53-82
 state-1x4KiB-beside-50MiB        p50   155.17  p95   178.06  p95 spread 162.28-184.38 ms  load 2.6-4.3  repeated 0  traced peak 453.8 KiB  max RSS +0.0 MiB  repository p95 178.64 ms
     statement 1: 107.136 ms, 310 hit / 0 read blocks
     statement 2: 37.808 ms, 106 hit / 0 read blocks
+#
+# Stored projects checked by digest, 17:04-17:16, load 2.0-4.7
+# Before: the same harness on the code that read the files column
+state-1x4KiB                     p50    14.02  p95    26.93  p95 spread 24.64-27.47 ms  load 3.9-4.7  repeated 1  traced peak 574.0 KiB  max RSS +0.4 MiB  repository p95 16.94 ms
+    statement 1: 0.316 ms, 4 hit / 0 read blocks
+    statement 2: 0.089 ms, 4 hit / 0 read blocks
+state-20x4KiB                    p50    17.39  p95    22.51  p95 spread 21.57-23.62 ms  load 3.3-3.9  repeated 0  traced peak 2814.7 KiB  max RSS +4.5 MiB  repository p95 18.13 ms
+    statement 1: 3.11 ms, 124 hit / 0 read blocks
+    statement 2: 0.604 ms, 44 hit / 0 read blocks
+state-20x50KiB                   p50    78.72  p95    88.72  p95 spread 84.83-92.76 ms  load 2.2-3.2  repeated 0  traced peak 5919.3 KiB  max RSS +0.1 MiB  repository p95 83.57 ms
+    statement 1: 35.574 ms, 243 hit / 0 read blocks
+    statement 2: 9.051 ms, 83 hit / 0 read blocks
+state-1x4KiB-beside-50MiB        p50   139.55  p95   149.14  p95 spread 145.38-150.93 ms  load 2.0-2.8  repeated 0  traced peak 559.4 KiB  max RSS +4.8 MiB  repository p95 142.07 ms
+    statement 1: 88.285 ms, 318 hit / 0 read blocks
+    statement 2: 25.563 ms, 108 hit / 0 read blocks
+# After: one query for the tracked paths' digests
+state-1x4KiB                     p50    11.94  p95    20.13  p95 spread 18.98-21.81 ms  load 2.4-2.6  repeated 1  traced peak 396.7 KiB  max RSS +0.0 MiB  repository p95 11.23 ms
+    statement 1: 0.125 ms, 4 hit / 0 read blocks
+state-20x4KiB                    p50    12.27  p95    21.18  p95 spread 19.83-22.16 ms  load 2.5-2.6  repeated 2  traced peak 386.6 KiB  max RSS +0.0 MiB  repository p95 10.67 ms
+    statement 1: 0.162 ms, 4 hit / 0 read blocks
+state-20x50KiB                   p50    12.49  p95    20.87  p95 spread 18.73-22.28 ms  load 2.6-2.7  repeated 0  traced peak 471.8 KiB  max RSS +0.0 MiB  repository p95 11.67 ms
+    statement 1: 0.071 ms, 4 hit / 0 read blocks
+state-1x4KiB-beside-50MiB        p50    12.44  p95    21.39  p95 spread 20.04-24.19 ms  load 2.7-2.8  repeated 0  traced peak 406.1 KiB  max RSS +0.0 MiB  repository p95 11.58 ms
+    statement 1: 0.174 ms, 4 hit / 0 read blocks
+state-1x4KiB-beside-2000x1KiB    p50    12.57  p95    20.76  p95 spread 18.49-22.24 ms  load 2.7-2.8  repeated 0  traced peak 464.7 KiB  max RSS +0.0 MiB  repository p95 11.17 ms
+    statement 1: 0.79 ms, 9 hit / 0 read blocks
+state-5x4KiB                     p50    12.30  p95    20.42  p95 spread 18.45-22.88 ms  load 2.6-2.7  repeated 0  traced peak 448.8 KiB  max RSS +0.2 MiB  repository p95 10.56 ms
+    statement 1: 0.318 ms, 4 hit / 0 read blocks
+state-20x4KiB-changed            p50    12.49  p95    21.50  p95 spread 19.25-23.84 ms  load 3.3-4.1  repeated 2  traced peak 463.2 KiB  max RSS +0.0 MiB  repository p95 14.68 ms
+    statement 1: 0.269 ms, 4 hit / 0 read blocks
+# Backfill of migration 0500 on one row, compressible data: 50 MiB text file 689.7 ms, 50 MiB binary file 1499.7 ms, 2000 files of 1 KiB 22.8 ms

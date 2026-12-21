@@ -102,11 +102,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 - The documentation now gives the measured cost of `PROJECT_STALE_FILE_NOTICES`.
   Each check adds 20-400 ms to a model request: about 110-390 ms on a sandboxd
-  project, growing with the number of tracked files, and 22-78 ms on a stored
-  project. A large untracked file in a stored project adds about 150 ms more,
-  in Postgres. The setting stays off by default. The harness that measured it
+  project, growing with the number of tracked files, and about 20 ms on a
+  stored project. The setting stays off by default. The harness that measured it
   is in `evals/stale_file_check`. See
   [Projects](docs/projects.md#what-a-check-costs).
+- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
+  no longer reads the project's files. It compares a SHA-256 digest that the
+  platform now keeps beside each stored file, in one query. A check takes about
+  20 ms whatever the size of the project's files; with an untracked 50 MiB file
+  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
+  now checked too. See [Projects](docs/projects.md#what-a-check-costs).
 
 ### Fixed
 
@@ -185,6 +190,11 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0492_artifact_workspace.py` before using the new Apps editor.
   Existing read grants keep discussions hidden.
 - Apply `0499_artifact_files.py` to store files in Apps.
+- Apply `0500_workspace_file_digests.py`. It computes a SHA-256 digest of every
+  file stored in a `state` workspace, in one transaction, so its time grows
+  with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
+  50 MiB binary file, measured on a laptop. A stored file whose base64 does not
+  decode gets no digest and is never reported as changed.
 
 ## [1.129.0] - 2026-12-19
 
