@@ -37,9 +37,10 @@ Two things are versioned separately from this file and worth knowing about:
   to edit it or select a numbered slide in a custom presentation.
   Attachments share a limit of 5 GiB and 10,000 files per organization.
   Draft histories share a separate limit of 1 GiB across up to 10,000 Apps.
-- **Soft** is the default in light and dark modes. Choose **Deep**, **Contrast**
-  or **Classic** under **Appearance → Shades** in the account menu. Your device
-  keeps an existing shade selection, theme and style.
+- **Soft** is the default in light and dark modes. In dark mode, the sidebar
+  and message box use lighter shades of gray than the page. Choose **Deep**,
+  **Contrast** or **Classic** under **Appearance → Shades** in the account menu.
+  Your device keeps an existing shade selection, theme and style.
 - Choose an offer or adjust an allocation in chat. Reopen the conversation
   with your choices intact or save them in a private App draft. Chat
   remembers table sorting and the Code or Preview tab on this device.

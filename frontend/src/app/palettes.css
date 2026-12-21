@@ -44,16 +44,16 @@
   --palette-composer: #f7f7f7;
   --palette-line: #e1e1e1;
   @variant palette-night {
-    --palette-page: #212121;
-    --palette-nav: #171717;
-    --palette-panel: #303030;
-    --palette-text: #f7f7f7;
-    --palette-muted: #d1d1d1;
-    --palette-fill: #ffffff;
-    --palette-link: #f3f3f3;
-    --palette-bubble: #303030;
+    --palette-page: #191919;
+    --palette-nav: #202020;
+    --palette-panel: #202020;
+    --palette-text: #eeeeee;
+    --palette-muted: #adadad;
+    --palette-fill: #efefef;
+    --palette-link: #efefef;
+    --palette-bubble: #2c2c2c;
     --palette-composer: #303030;
-    --palette-line: #444444;
+    --palette-line: #303030;
   }
 }
 
