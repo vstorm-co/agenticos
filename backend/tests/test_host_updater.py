@@ -63,6 +63,7 @@ def instance(host, tmp_path, monkeypatch):
             self.workers = ["local-worker"]
             self.healthy = True
             self.installed, self.release = {}, {}
+            self.client: str | None = "0.3.0"
 
         def run(self, args, *, cwd, env=None, output=None, timeout=1200, user=None, group=None):
             self.calls.append(tuple(args))
@@ -82,6 +83,10 @@ def instance(host, tmp_path, monkeypatch):
                     checkout = Path(args[-2])
                     (checkout / "backend").mkdir(parents=True)
                     (checkout / "docker-compose-prod.updater.yml").write_text("services: {}")
+                    if self.client is not None:
+                        (checkout / "backend/uv.lock").write_text(
+                            f'[[package]]\nname = "pydantic-ai-backend"\nversion = "{self.client}"\n'
+                        )
                 if "checkout" in args:
                     self.head = args[-1]
                 return ""
@@ -165,6 +170,7 @@ def test_prepare_pins_images_backs_up_and_does_not_deploy(host, instance):
 
 SANDBOXD = "ghcr.io/vstorm-co/sandboxd"
 REFUSED = "infrastructure_change_requires_pipeline"
+PREPARE_RUNTIMES = "pydantic_ai_backends.remote.prepare"
 
 
 @pytest.mark.parametrize(
@@ -176,9 +182,21 @@ REFUSED = "infrastructure_change_requires_pipeline"
         ("sandboxd", None, f"{SANDBOXD}:0.3.0", REFUSED),
         ("sandboxd", f"{SANDBOXD}:0.2.40", f"{SANDBOXD}:latest", REFUSED),
         ("sandboxd", f"{SANDBOXD}:0.2.40", "ghcr.io/elsewhere/sandboxd:0.3.0", REFUSED),
+        ("sandboxd", f"{SANDBOXD}:0.3.0", f"{SANDBOXD}:0.3.1", REFUSED),
+        ("sandboxd", f"{SANDBOXD}:0.3.0", f"{SANDBOXD}:0.2.40", REFUSED),
+    ],
+    ids=[
+        "the-pinned-client-version",
+        "a-database-image",
+        "a-database-switched-to-sandboxd",
+        "a-new-sandboxd-service",
+        "a-moving-tag",
+        "another-repository",
+        "a-version-the-client-does-not-pin",
+        "an-older-version-than-the-client",
     ],
 )
-def test_prepare_carries_only_an_exact_sandboxd_version(
+def test_prepare_carries_only_the_sandboxd_version_its_client_pins(
     instance, name: str, installed: str | None, release: str, reason: str | None
 ) -> None:
     updater, commands = instance
@@ -188,6 +206,126 @@ def test_prepare_carries_only_an_exact_sandboxd_version(
     updater.tick()
     assert updater.operation.reason == reason
     assert updater.operation.phase == ("failed" if reason else "ready")
+
+
+@pytest.mark.parametrize(
+    "client", [None, "0.4.0"], ids=["a-release-without-a-lock", "a-client-the-image-lags"]
+)
+def test_an_unchanged_sandboxd_still_has_to_match_the_releases_client(
+    instance, client: str | None
+) -> None:
+    updater, commands = instance
+    commands.client = client
+    commands.installed = commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert (updater.operation.phase, updater.operation.reason) == ("failed", REFUSED)
+
+
+VOLUMES = [{"type": "bind", "source": "/srv/workspaces", "target": "/srv/workspaces"}]
+
+
+@pytest.mark.parametrize(
+    "change,reason",
+    [
+        ({"volumes": [{"type": "bind", "source": "/srv/other", "target": "/srv/other"}]}, REFUSED),
+        ({"ports": [{"target": 8080, "published": "8080"}]}, REFUSED),
+        ({"user": "0"}, REFUSED),
+        (
+            {
+                "environment": {"SANDBOXD_PERSIST_BROWSER_PROFILES": "true"},
+                "depends_on": {"browser-egress": {"condition": "service_healthy"}},
+                "networks": {"default": None, "browser_sessions": None},
+            },
+            None,
+        ),
+    ],
+    ids=["moved-workspaces", "a-published-port", "another-user", "its-configuration"],
+)
+def test_a_sandboxd_bump_keeps_where_its_state_lives_and_who_owns_it(
+    instance, change: dict[str, object], reason: str | None
+) -> None:
+    updater, commands = instance
+    installed = {"image": f"{SANDBOXD}:0.2.40", "volumes": VOLUMES, "user": "10001"}
+    commands.installed = {"sandboxd": installed}
+    commands.release = {"sandboxd": installed | change | {"image": f"{SANDBOXD}:0.3.0"}}
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert updater.operation.reason == reason
+    assert updater.operation.phase == ("failed" if reason else "ready")
+
+
+def _live_project_files(updater, **values: str) -> None:
+    env = updater.config.app_dir / "backend/.env"
+    env.write_text(env.read_text() + "".join(f"{k}={v}\n" for k, v in values.items()))
+
+
+@pytest.mark.parametrize(
+    "exporter,reason",
+    [(f"{SANDBOXD}:0.3.0", None), (f"{SANDBOXD}:0.2.40", REFUSED)],
+    ids=["the-new-sandboxd", "the-old-sandboxd"],
+)
+def test_live_project_files_keep_their_network_and_an_exporter_on_the_new_sandboxd(
+    instance, exporter: str, reason: str | None
+) -> None:
+    updater, commands = instance
+    _live_project_files(
+        updater,
+        SANDBOXD_FILESYSTEM_GATEWAY_URL="https://agents.example.com/api/v1/project-filesystem",
+        SANDBOXD_FILESYSTEM_EXPORT_IMAGE=exporter,
+    )
+    commands.installed = {"sandboxd": {"image": f"{SANDBOXD}:0.2.40"}}
+    commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert updater.operation.reason == reason
+    overlay = str(updater.config.state_dir / "project-filesystem.json")
+    backend = [call for call in commands.calls if "config" in call or "pull" in call]
+    assert backend and all(overlay in call for call in backend if "agenticos-frontend" not in call)
+    assert not any(overlay in call for call in backend if "agenticos-frontend" in call)
+
+
+def test_live_project_files_configured_by_half_are_refused(instance) -> None:
+    updater, _commands = instance
+    _live_project_files(updater, SANDBOXD_FILESYSTEM_EXPORT_IMAGE=f"{SANDBOXD}:0.3.0")
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert (updater.operation.phase, updater.operation.reason) == (
+        "failed",
+        "unsupported_configuration",
+    )
+
+
+def test_the_updaters_project_filesystem_overlay_is_the_repositorys(host) -> None:
+    yaml = pytest.importorskip("yaml")
+    shipped = Path(__file__).resolve().parents[2] / "docker-compose.project-filesystem.yml"
+    assert yaml.safe_load(shipped.read_text()) == host.PROJECT_FILESYSTEM
+
+
+@pytest.mark.parametrize("fails", [False, True], ids=["prepared", "left-to-sandboxd"])
+def test_prepare_builds_the_new_sandbox_runtimes_without_depending_on_it(
+    instance, fails: bool
+) -> None:
+    updater, commands = instance
+    commands.installed = {"sandboxd": {"image": f"{SANDBOXD}:0.2.40"}}
+    commands.release = {"sandboxd": {"image": f"{SANDBOXD}:0.3.0"}}
+    if fails:
+        commands.fail = lambda args: PREPARE_RUNTIMES in args
+    updater.prepare("1.33.0")
+    updater.tick()
+    [built] = [call for call in commands.calls if PREPARE_RUNTIMES in call]
+    checkout = updater.config.state_dir / updater.operation.id / "checkout"
+    assert built[built.index("--project-directory") + 1] == str(checkout)
+    assert updater.operation.phase == "ready"
+    assert not any("up" in call for call in commands.calls)
+
+
+def test_prepare_builds_no_runtimes_without_sandboxd(instance) -> None:
+    updater, commands = instance
+    updater.prepare("1.33.0")
+    updater.tick()
+    assert updater.operation.phase == "ready"
+    assert not any(PREPARE_RUNTIMES in call for call in commands.calls)
 
 
 def test_update_drains_then_refreshes_backup_before_migration_and_health_checks(host, instance):
