@@ -159,6 +159,22 @@ def _frame_ancestors() -> tuple[bytes, bytes]:
     return (b"content-security-policy", f"frame-ancestors {_console_origin()}".encode())
 
 
+# Previews share a site, and the cookie goes with any request to its host, so a
+# page in one preview could load another's scripts with `<script src>`: no
+# Origin is sent, and the response runs in the loading page. This header has the
+# browser refuse to hand any response to another origin, the server's own check
+# of `Sec-Fetch-*` below refusing the request before it reaches the app.
+_SAME_ORIGIN_ONLY = (b"cross-origin-resource-policy", b"same-origin")
+
+
+def _foreign_subresource(scope: Scope) -> bool:
+    """A request another origin's page made for a resource, rather than a navigation."""
+    site = _header(scope, b"sec-fetch-site")
+    if site is None or site.lower() in ("same-origin", "none"):
+        return False
+    return (_header(scope, b"sec-fetch-mode") or "").lower() != "navigate"
+
+
 async def _page(send: Send, status: int, message: str) -> None:
     """A small page in the frame instead of a blank one or a JSON error."""
     body = (
@@ -180,6 +196,7 @@ async def _page(send: Send, status: int, message: str) -> None:
                     f"frame-ancestors {_console_origin()}".encode(),
                 ),
                 (b"x-content-type-options", b"nosniff"),
+                _SAME_ORIGIN_ONLY,
             ],
         }
     )
@@ -206,13 +223,15 @@ def _location(value: str, own_origin: str) -> str | None:
 
 
 def _response_headers(response: httpx.Response, own_origin: str) -> list[tuple[bytes, bytes]] | str:
-    headers: list[tuple[bytes, bytes]] = [_frame_ancestors()]
+    headers: list[tuple[bytes, bytes]] = [_frame_ancestors(), _SAME_ORIGIN_ONLY]
     # The raw bytes: a decoded value may hold characters Latin-1 cannot encode
     # again, and latin-1 round-trips any byte the app sent.
     for raw_name, raw_value in response.headers.raw:
         name = raw_name.decode("latin-1").lower()
         value = raw_value.decode("latin-1")
         if name in _HOP_BY_HOP or name.startswith("x-sandbox-"):
+            continue
+        if name == _SAME_ORIGIN_ONLY[0].decode():
             continue
         if name == "set-cookie" and (
             "domain=" in value.lower() or value.lstrip().startswith(f"{COOKIE}=")
@@ -253,6 +272,11 @@ class SandboxPreviewProxy:
                 if origin is not None and origin.lower() != preview_origin(preview_id):
                     await self._refuse(
                         scope, receive, send, 403, "Another site cannot reach this preview."
+                    )
+                    return
+                if scope["type"] == "http" and _foreign_subresource(scope):
+                    await self._refuse(
+                        scope, receive, send, 403, "Another site cannot load this preview's files."
                     )
                     return
                 if scope["type"] == "http":

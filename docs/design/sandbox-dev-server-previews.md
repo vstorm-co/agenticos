@@ -166,6 +166,11 @@ WebSockets are rechecked on the same interval as
 The proxy strips `Cookie`, `Authorization` and every `X-Sandbox-*` header before
 forwarding, drops `Set-Cookie` with a `Domain` attribute from responses, refuses
 redirects to other hosts, and sets its own CSP `frame-ancestors` to the console.
+Previews share a site, so the cookie goes with a request from another preview's
+page too, and a `<script src>` sends no `Origin`. Each response carries
+`Cross-Origin-Resource-Policy: same-origin` in place of the app's own, and a
+request whose `Sec-Fetch-Site` names another origin is refused unless it is a
+navigation, which the console's frame is.
 The iframe uses `allow-scripts allow-same-origin allow-forms allow-modals`:
 `allow-same-origin` is safe here only because the origin is unique to one
 preview and outside the console's site.

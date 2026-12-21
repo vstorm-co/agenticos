@@ -408,6 +408,16 @@ class TestRelay:
         assert response.headers["content-security-policy"] == (
             "frame-ancestors https://app.example.com"
         )
+        assert response.headers.get_list("cross-origin-resource-policy") == ["same-origin"]
+
+    async def test_the_app_cannot_share_its_files_with_other_origins(
+        self, access: Access, sandboxd
+    ) -> None:
+        sandboxd(lambda _: _answer(200, headers={"Cross-Origin-Resource-Policy": "cross-origin"}))
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get("/", headers={"Cookie": f"{COOKIE}={_token(preview_id)}"})
+        assert response.headers.get_list("cross-origin-resource-policy") == ["same-origin"]
 
     async def test_a_positive_answer_is_reused_briefly(self, access: Access, sandboxd) -> None:
         sandboxd(lambda _: _answer(204))
@@ -540,6 +550,42 @@ class TestRelay:
         assert response.status_code == status
         if status == 403:
             assert "Another site" in response.text and access.calls == 0
+
+    @pytest.mark.parametrize(
+        ("site", "mode", "status"),
+        [
+            ("same-site", "no-cors", 403),
+            ("cross-site", "cors", 403),
+            ("same-site", "navigate", 204),
+            ("cross-site", "navigate", 204),
+            ("same-origin", "no-cors", 204),
+            ("none", "navigate", 204),
+            (None, None, 204),
+        ],
+        ids=[
+            "other-preview-script",
+            "other-site-fetch",
+            "other-preview-link",
+            "console-frame",
+            "own-script",
+            "typed-address",
+            "no-metadata",
+        ],
+    )
+    async def test_another_preview_cannot_load_its_files(
+        self, access: Access, sandboxd, site: str | None, mode: str | None, status: int
+    ) -> None:
+        # `<script src>` from another preview sends the cookie and no Origin.
+        sandboxd(lambda _: _answer(204))
+        preview_id = uuid4()
+        headers = {"Cookie": f"{COOKIE}={_token(preview_id)}"}
+        if site is not None and mode is not None:
+            headers |= {"Sec-Fetch-Site": site, "Sec-Fetch-Mode": mode}
+        async with _browser(preview_id) as browser:
+            response = await browser.get("/assets/app.js", headers=headers)
+        assert response.status_code == status
+        if status == 403:
+            assert "cannot load this preview" in response.text and access.calls == 0
 
     @pytest.mark.parametrize("allowed", [True, False])
     async def test_a_long_response_is_rechecked(
