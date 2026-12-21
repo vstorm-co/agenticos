@@ -67,6 +67,12 @@ def upgrade() -> None:
             sa.Column("source_room_ids", postgresql.ARRAY(sa.Uuid()), nullable=True),
         )
     op.add_column("agent_runs", sa.Column("room_prompt_id", sa.Uuid(), nullable=True))
+    op.create_index(
+        "ix_agent_runs_room_prompt_id",
+        "agent_runs",
+        ["room_prompt_id"],
+        postgresql_where=sa.text("room_prompt_id IS NOT NULL"),
+    )
     op.create_foreign_key(
         "fk_agent_run_room_prompt",
         "agent_runs",
@@ -167,6 +173,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint("fk_agent_run_room_prompt", "agent_runs", type_="foreignkey")
+    op.drop_index("ix_agent_runs_room_prompt_id", table_name="agent_runs")
     op.drop_column("agent_runs", "room_prompt_id")
     op.drop_column("dataset_cases", "from_room")
     op.drop_column("dataset_cases", "generated_room_ids")

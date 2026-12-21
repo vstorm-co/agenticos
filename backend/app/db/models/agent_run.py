@@ -584,6 +584,11 @@ class AgentRun(Base, TimestampMixin):
             "conversation_id",
             postgresql_where=text("conversation_id IS NOT NULL"),
         ),
+        Index(
+            "ix_agent_runs_room_prompt_id",
+            "room_prompt_id",
+            postgresql_where=text("room_prompt_id IS NOT NULL"),
+        ),
         CheckConstraint(
             "routine_kind IN ('trigger', 'watch') AND "
             "(routine_kind != 'watch' OR (routine_origin_id IS NOT NULL AND routine_policy IS NOT NULL))",

@@ -13,7 +13,7 @@ default and any number of them may share a title.
 import uuid
 
 import pytest
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -76,6 +76,16 @@ async def _refused(db: AsyncSession, row: object) -> None:
         async with db.begin_nested():
             db.add(row)
             await db.flush()
+
+
+async def test_retention_can_find_runs_referencing_a_deleted_room_prompt(db: AsyncSession) -> None:
+    index = await db.scalar(
+        text(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() "
+            "AND tablename = 'agent_runs' AND indexname = 'ix_agent_runs_room_prompt_id'"
+        )
+    )
+    assert index and "(room_prompt_id) WHERE (room_prompt_id IS NOT NULL)" in index
 
 
 async def test_an_existing_conversation_is_an_ordinary_chat(db: AsyncSession) -> None:
