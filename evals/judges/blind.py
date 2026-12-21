@@ -144,7 +144,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     dataset, sha = load(args.dataset)
     if args.command == "export":
-        if args.map_out.resolve().parent == args.sheet.resolve().parent:
+        sheet_dir, map_dir = args.sheet.resolve().parent, args.map_out.resolve().parent
+        if sheet_dir == map_dir or sheet_dir in map_dir.parents:
             print("refusing to export: put the map outside the sheet's directory", file=sys.stderr)
             return 2
         ids = opaque_ids(dataset, secrets.SystemRandom())

@@ -121,7 +121,8 @@ final. The report states the agreement as Cohen's kappa, with two limits:
 `blind.py` prepares a later labelling round:
 
 - `export` writes the cases under shuffled, opaque ids. It writes the map from those ids to the real ones
-  outside the sheet's directory, so handing the labeller that directory cannot hand them the map.
+  outside the sheet's directory and anything below it, so handing the labeller that directory cannot hand
+  them the map.
 - `score` reads the labeller's answers and prints the agreement, Cohen's kappa and each disagreement under its
   real id. It refuses a label outside the allowed set, and a map made from another version of the dataset.
 

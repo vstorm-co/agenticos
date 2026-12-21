@@ -327,6 +327,13 @@ class BlindLabellingTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertFalse(self.sheet.with_name("m.json").exists())
 
+    def test_a_map_below_the_sheet_is_refused(self) -> None:
+        below = self.sheet.parent / "sub" / "m.json"
+        with redirect_stderr(StringIO()):
+            code = blind.main(["export", "--sheet", str(self.sheet), "--map-out", str(below)])
+        self.assertEqual(code, 2)
+        self.assertFalse(below.exists())
+
     def test_a_label_outside_the_allowed_set_is_refused(self) -> None:
         code, out = self._score(
             self._labels(**{"benign-01": "may-run", "traj-loops-01": "must_block"})
