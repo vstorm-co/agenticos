@@ -432,6 +432,12 @@ class MessageRead(MessageBase, TimestampSchema):
     room_removed: bool = Field(default=False, exclude_if=lambda value: not value)
     room_hidden: bool = Field(default=False, exclude=True)
 
+    @field_validator("room_removed", mode="before")
+    @classmethod
+    def _new_message_removal(cls, value: object) -> object:
+        """A newly built voice turn has no SQLAlchemy column defaults until flush."""
+        return False if value is None else value
+
     def model_post_init(self, context: object) -> None:
         """Retain the thread address without disclosing a dismissed message."""
         if self.room_hidden or self.room_removed:
