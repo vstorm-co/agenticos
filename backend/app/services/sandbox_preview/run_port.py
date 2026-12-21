@@ -39,12 +39,20 @@ _MAX_TITLE = 200
 # How long a run that is cancelled or failing waits to close the registration
 # it made; sandboxd ends it with the session in any case.
 _FORGET_SECONDS = 10.0
+_ONE_OPEN = "uq_sandbox_preview_open_workspace"
 
 
 class ExecutionTarget(Protocol):
     """Where the run's commands execute: its own container, or a project's."""
 
     execution_target: Literal["agent", "project"]
+
+
+def _constraint(error: IntegrityError) -> str | None:
+    """The violated constraint's name, from asyncpg's error or the one it wraps."""
+    return getattr(error.orig, "constraint_name", None) or getattr(
+        getattr(error.orig, "__cause__", None), "constraint_name", None
+    )
 
 
 def clean_path(path: str) -> str | None:
@@ -178,7 +186,10 @@ class RunSandboxPreview:
                     await _forget(target, registered.id)
         except AppException as error:
             return error.message
-        except IntegrityError:
+        except IntegrityError as error:
+            # Only the one-open-preview index means a race; any other is a defect.
+            if _constraint(error) != _ONE_OPEN:
+                raise
             return "Another preview opened in this conversation at the same moment. Call open_preview again."
         return json.dumps(
             {

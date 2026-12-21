@@ -307,6 +307,15 @@ class TestSandboxd:
         with pytest.raises(PreviewsUnsupportedError, match=message):
             await remote.register(_connection(), session_id="s", port=22)
 
+    async def test_a_long_reason_is_kept_to_what_the_row_holds(self, sandboxd) -> None:
+        reason = "Build failed\n" + "x" * 2000
+        sandboxd(
+            lambda _: httpx.Response(200, json={"id": "r1", "state": "error", "reason": reason})
+        )
+        answered = await remote.register(_connection(), session_id="s", port=5173)
+        assert answered.reason is not None and len(answered.reason) == 1000
+        assert answered.reason.startswith("Build failed\n") and answered.reason.endswith("…")
+
     async def test_a_refused_credential_is_named(self, sandboxd) -> None:
         sandboxd(lambda _: httpx.Response(401))
         with pytest.raises(BadRequestError, match="refused this connection's credential"):
@@ -314,7 +323,13 @@ class TestSandboxd:
 
     @pytest.mark.parametrize(
         "response",
-        [httpx.Response(500), httpx.Response(200, json={"id": "r1", "state": "asleep"})],
+        [
+            httpx.Response(500),
+            httpx.Response(200, json={"id": "r1", "state": "asleep"}),
+            httpx.Response(200, json={"id": "r" * 129, "state": "ready"}),
+            httpx.Response(200, json={"id": "", "state": "ready"}),
+        ],
+        ids=["error", "unknown-state", "long-id", "empty-id"],
     )
     async def test_other_answers_are_the_service_failing(
         self, sandboxd, response: httpx.Response
@@ -915,6 +930,14 @@ class TestAuthorize:
             await SandboxPreviewService(MagicMock()).authorize(self._claim(row))
 
 
+class _DriverViolation(Exception):
+    """asyncpg's integrity error, which names the constraint it broke."""
+
+    def __init__(self, constraint_name: str) -> None:
+        super().__init__(constraint_name)
+        self.constraint_name = constraint_name
+
+
 @pytest.fixture
 def run(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     previews = MagicMock()
@@ -1126,10 +1149,33 @@ class TestRunPort:
         assert await _port().open_preview(5173, path="/", title=None) == "The sandbox went away."
         assert "registration r left open: close timed out" in caplog.text
 
-    async def test_a_concurrent_open_is_retried_by_the_agent(self, run) -> None:
+    @staticmethod
+    def _violation(constraint: str, *, wrapped: bool = False) -> IntegrityError:
+        # asyncpg's error names the constraint; SQLAlchemy's adapter wraps it.
+        driver = _DriverViolation(constraint)
+        if not wrapped:
+            return IntegrityError("insert", {}, driver)
+        adapted = Exception("adapted")
+        adapted.__cause__ = driver
+        return IntegrityError("insert", {}, adapted)
+
+    @pytest.mark.parametrize("wrapped", [False, True], ids=["driver", "adapted"])
+    async def test_a_concurrent_open_is_retried_by_the_agent(self, run, wrapped: bool) -> None:
         run.settle.return_value = RemotePreview(id="r", state="ready")
-        run.previews.record.side_effect = IntegrityError("insert", {}, Exception("unique"))
+        run.previews.record.side_effect = self._violation(
+            "uq_sandbox_preview_open_workspace", wrapped=wrapped
+        )
         assert "Call open_preview again" in await _port().open_preview(5173, path="/", title=None)
+
+    async def test_any_other_integrity_error_is_a_defect(self, run, monkeypatch) -> None:
+        close = AsyncMock()
+        monkeypatch.setattr(run_port.remote, "close", close)
+        run.settle.return_value = RemotePreview(id="r", state="ready")
+        run.previews.record.side_effect = self._violation("fk_sandbox_previews_conversation")
+        with pytest.raises(IntegrityError):
+            await _port().open_preview(5173, path="/", title=None)
+        # Nothing records the registration, so it is still closed.
+        close.assert_awaited_once()
 
 
 class TestTheTool:

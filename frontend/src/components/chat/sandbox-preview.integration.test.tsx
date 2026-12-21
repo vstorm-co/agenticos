@@ -191,6 +191,14 @@ it("refetches on card arrival and handles missing previews, refused lists and in
   await waitFor(() => expect(get).toHaveBeenCalledWith(entry, { cache: "no-store" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("unavailable");
   expect(screen.queryByTitle("Demo")).toBeNull();
+  // A gateway failure is worth another try, not a restart of the app.
+  get.mockImplementation(async (path) => {
+    if (path === entry) throw new ApiError(502, "gateway");
+    return { items: [app], total: 1 };
+  });
+  fireEvent.click(button("Refresh"));
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("failed"));
+  expect(screen.queryByTitle("Demo")).toBeNull();
 });
 it("offers no Open on a card whose preview the list does not return", async () => {
   const { get } = setup([old]);

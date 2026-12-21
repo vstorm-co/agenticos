@@ -14,11 +14,11 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from http.cookiejar import CookieJar, DefaultCookiePolicy
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 import httpx
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
 from app.core.exceptions import BadRequestError, ExternalServiceError
 from app.services.sandbox_connection import ResolvedConnection
@@ -38,14 +38,27 @@ class PreviewsUnsupportedError(BadRequestError):
     code = "SANDBOX_PREVIEWS_UNSUPPORTED"
 
 
+_REASON_LIMIT = 1000
+
+
+def _shortened(reason: str | None) -> str | None:
+    return (
+        reason
+        if reason is None or len(reason) <= _REASON_LIMIT
+        else reason[: _REASON_LIMIT - 1] + "…"
+    )
+
+
 class RemotePreview(BaseModel):
     """What sandboxd reports about one registration."""
 
     model_config = ConfigDict(extra="ignore")
 
-    id: str
+    # The row's `remote_id` and `reason` columns: an id past it is not one this
+    # deployment can record, while a long reason is build output worth its start.
+    id: str = Field(min_length=1, max_length=128)
     state: RemoteState
-    reason: str | None = None
+    reason: Annotated[str | None, AfterValidator(_shortened)] = None
 
 
 @dataclass(frozen=True)

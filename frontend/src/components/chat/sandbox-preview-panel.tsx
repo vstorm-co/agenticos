@@ -43,12 +43,7 @@ function Panel({ previews }: { previews: Previews }) {
       tab.location.replace(await entry(id));
     } catch (error) {
       tab.close();
-      // 404: the preview is gone; 409: it is closed, stopped or expired.
-      setFailure(
-        error instanceof ApiError && (error.status === 404 || error.status === 409)
-          ? "gone"
-          : "failed",
-      );
+      setFailure(entryFailure(error));
     }
   }
   return (
@@ -147,27 +142,35 @@ function Panel({ previews }: { previews: Previews }) {
   );
 }
 
+/** 404: the preview is gone; 409: it is closed, stopped or expired; anything else may pass. */
+function entryFailure(error: unknown): "gone" | "failed" {
+  return error instanceof ApiError && (error.status === 404 || error.status === 409)
+    ? "gone"
+    : "failed";
+}
+
 function LiveFrame({ id, title, entry }: { id: string; title: string; entry: Previews["entry"] }) {
   const t = useTranslations("chat.sandboxPreview");
-  const [src, setSrc] = useState<string | null>();
+  const [src, setSrc] = useState<string>();
+  const [failure, setFailure] = useState<"gone" | "failed">();
   useEffect(() => {
     let active = true;
     void entry(id).then(
       (url) => {
         if (active) setSrc(url);
       },
-      () => {
-        if (active) setSrc(null);
+      (error: unknown) => {
+        if (active) setFailure(entryFailure(error));
       },
     );
     return () => {
       active = false;
     };
   }, [entry, id]);
-  if (src === null)
+  if (failure)
     return (
       <p role="alert" className="p-3">
-        {t("gone")}
+        {t(failure)}
       </p>
     );
   return src ? (
