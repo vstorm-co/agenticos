@@ -140,7 +140,9 @@ joins its services there. Deploy that step with `scripts/deploy.sh`.
    compose file, the `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` examples and the licence
    inventory in one change. `backend/tests/test_sandboxd_compat.py` fails when
    they differ.
-2. Do not change the service's volumes, ports or user in the same release.
+2. Do not change the service's volumes, ports or user in the same release. Keep
+   its bind mounts on absolute host paths: the helper resolves a relative one
+   against two different checkouts, so it would refuse every later update.
 3. Under `### Upgrading` in the changelog, name the new version. Tell hosts with
    live project files to set `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to it before they
    prepare, and hosts with a remote sandbox host to upgrade that host first
@@ -153,11 +155,12 @@ The helper never installs an older release. To go back after a release that move
 
 1. Recover the database and media as described in
    [Backups and recovery](#backups-and-recovery) if the release migrated.
-2. Check out the previous release's tag. Its compose files name the previous
-   `sandboxd`, and its lock names the matching client.
-3. Set `AGENTICOS_VERSION` to that release, and `SANDBOXD_FILESYSTEM_EXPORT_IMAGE`
-   to its `sandboxd` image if live project files are on.
-4. Run `scripts/deploy.sh`, which keeps your proxy overlays and profiles.
+2. If live project files are on, set `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` in
+   `backend/.env` to the previous release's `sandboxd` image.
+3. Run `scripts/deploy.sh <the previous release tag's commit>` as its header
+   describes. It checks out that commit, whose compose files name the previous
+   `sandboxd` and whose lock names the matching client, pins its images and
+   keeps your proxy overlays and profiles.
 
 Retained sandbox state stays on the host: the helper's backups leave out
 `SANDBOX_WORKSPACE_ROOT`, and neither direction changes it. Moving between
