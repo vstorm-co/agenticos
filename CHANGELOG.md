@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose WorldRouter in a model profile to list models with your vault key.
+  The picker keeps routing suffixes. Set token prices on the profile to use
+  a spending limit. See [Models](docs/models.md).
+
 ### Changed
 
 - Health Vietnam lists 12 read-only tools. The catalog now explains which

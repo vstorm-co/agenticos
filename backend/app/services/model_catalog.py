@@ -454,6 +454,7 @@ CUSTOM_LISTINGS: dict[str, bool] = {
     "atlara": True,
     "straitly": True,
     "bf16": True,
+    "worldrouter": True,
     "cheaper_inference": True,
     "chutes": True,
     "synthetic": True,

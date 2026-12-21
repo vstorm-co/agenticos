@@ -472,6 +472,7 @@ COMPATIBLE_ENDPOINTS: dict[str, str] = {
     "atlara": "https://api.atlara.ai/v1",
     "straitly": "https://api.straitly.ai/v1",
     "bf16": "https://api.bf16.ai/v1",
+    "worldrouter": "https://inference-api.worldrouter.ai/v1",
     "cheaper_inference": "https://api.cheaperinference.com/v1",
     "chutes": "https://llm.chutes.ai/v1",
     "synthetic": "https://api.synthetic.new/openai/v1",
@@ -486,7 +487,7 @@ plan's endpoint, so the default is the plan's, never the vendor's general API.
 
 
 PROFILE_PRICED_GATEWAYS = frozenset(
-    {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference"}
+    {"martllm", "requesty", "atlara", "straitly", "bf16", "cheaper_inference", "worldrouter"}
 )
 """Gateways that need profile rates because their bill can differ from the model maker's."""
 
@@ -564,6 +565,9 @@ PROVIDERS: dict[str, ProviderSpec] = {
         _api_key("atlara", "Atlara", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("straitly", "Straitly", base_url_param="base_url", model_prefix="openai-chat"),
         _api_key("bf16", "bf16.ai", base_url_param="base_url", model_prefix="openai-chat"),
+        _api_key(
+            "worldrouter", "WorldRouter", base_url_param="base_url", model_prefix="openai-chat"
+        ),
         _api_key(
             "cheaper_inference",
             "Cheaper Inference",
