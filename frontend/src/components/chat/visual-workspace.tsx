@@ -12,6 +12,7 @@ import {
 import { Code2, Shapes, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { HighlightedCode } from "@/components/files/code-highlight";
 import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PortalContainerContext } from "@/components/ui/portal-container";
 import { ConsoleToaster } from "@/components/ui/console-toaster";
@@ -27,6 +28,7 @@ export function VisualWorkspace({
   visualId,
   title,
   content,
+  language,
   code,
   onCodeChange,
   actions,
@@ -39,6 +41,7 @@ export function VisualWorkspace({
   visualId: string;
   title: string;
   content: string;
+  language: string | null;
   code: boolean;
   onCodeChange: (code: boolean) => void;
   actions: ReactNode;
@@ -187,10 +190,10 @@ export function VisualWorkspace({
               className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
             >
               <pre
-                className="bg-foreground/[0.04] h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap"
+                className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
                 style={workspace.open ? { maxHeight: "none" } : undefined}
               >
-                {content}
+                <HighlightedCode text={content} language={language} />
               </pre>
             </TabsContent>
           </Tabs>

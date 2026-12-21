@@ -26,8 +26,11 @@
   border-radius: 20px;
   box-shadow: 0 5px 18px #00000008;
 }
-.chat-layout .chat-answer-copy {
+.chat-layout .chat-agent-reply,
+.chat-agent-steps-sheet {
   font-family: var(--chat-answer-font, var(--font-body));
+}
+.chat-layout .chat-answer-copy {
   font-size: clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem);
   font-weight: 400;
   line-height: 1.5;
@@ -45,9 +48,6 @@
 }
 .chat-layout .chat-answer-copy strong {
   font-weight: 600;
-}
-.chat-layout .chat-answer-copy :is(table, button, [role="toolbar"], figcaption, a > span) {
-  font-family: var(--font-body);
 }
 .chat-layout .chat-answer-copy a[href]:not([data-console-link]) {
   color: var(--color-document-link);

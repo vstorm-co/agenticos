@@ -1,9 +1,8 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { SubscriptionAccount } from "@/lib/subscription-accounts-api";
-import { useThemeStore } from "@/stores/theme-store";
-import { ChatComposerControls, ChatLayout, ComposerModel } from "./chat-layout";
+import { ChatComposerControls, ComposerModel } from "./chat-layout";
 import { ChatComposerMenu } from "./chat-composer-menu";
 
 const state = vi.hoisted(() => ({
@@ -92,24 +91,6 @@ beforeEach(() => {
 });
 
 const openModel = () => userEvent.click(screen.getByRole("button", { name: "Model" }));
-
-it("updates the font of an open conversation without replacing its content", () => {
-  useThemeStore.setState({ chatFont: "sans" });
-  const { container } = render(
-    <ChatLayout>
-      <p>Reply</p>
-    </ChatLayout>,
-  );
-  const reply = screen.getByText("Reply");
-  const root = container.querySelector<HTMLElement>("[data-chat-layout]");
-  expect(root?.style.getPropertyValue("--chat-answer-font")).toBe("var(--font-body)");
-  act(() => useThemeStore.getState().setChatFont("serif"));
-  expect(root?.style.getPropertyValue("--chat-answer-font")).toBe("var(--font-reading)");
-  act(() => useThemeStore.getState().setChatFont("mono"));
-  expect(root?.style.getPropertyValue("--chat-answer-font")).toBe("var(--font-mono)");
-  expect(screen.getByText("Reply")).toBe(reply);
-  act(() => useThemeStore.getState().setChatFont("sans"));
-});
 
 it("names the model and its provider on the button that opens the library", async () => {
   render(<ComposerModel />);

@@ -1,5 +1,5 @@
 ---
-source_sha: "9d2b757493ca"
+source_sha: "d2574e208566"
 ---
 
 # Aplikacje { #artifacts }
@@ -185,6 +185,8 @@ i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobacz
 sekundy i strefę czasową.
 
 **Enter** wysyła komentarz lub odpowiedź. **Shift+Enter** zaczyna nowy wiersz.
+W otwartym menu `@` wybierz osobę lub agenta strzałkami.
+**Enter** lub **Tab** wstawia nazwę. **Esc** zamyka menu.
 
 Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
 wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka

@@ -1,5 +1,5 @@
 ---
-source_sha: "033c36c4f4b4"
+source_sha: "74eb4883aad9"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -950,9 +950,10 @@ Konsola śledzi wysokość widocznego obszaru i jego przesunięcie w pionie. Po 
 
 **Rysunki.** Agent z [Wizualizacjami](reference/capabilities.md#visuals) rysuje pod
 swoją wiadomością - diagram, explainer z suwakami, scenę 3D - a ty widzisz, jak powstaje
-w trakcie pisania; jego skrypty startują po zakończeniu. Panel pokazuje cały rysunek,
-najwyżej na szerokość kolumny, z przyciskami w jego rogu do otwarcia w panelu bocznym, pokazania kodu, pobrania,
-skopiowania SVG jako obrazu, powiększenia i zapisu jako
+w trakcie pisania. Skrypty uruchamiają się po ukończeniu rysunku. Przycisk
+w prawym górnym rogu otwiera panel boczny. Karta **Kod** wyróżnia kolorami
+składnię SVG i HTML. W panelu możesz też pobrać rysunek, skopiować SVG jako
+obraz, powiększyć rysunek lub zapisać go w formie
 [aplikacji](artifacts.md#visuals) z linkiem do udostępnienia. Gdy rysunek zgłosi błąd,
 agent już o nim wie; **Napraw** prosi go ponownie. Gdy agent poprawia rysunek w tej
 samej odpowiedzi, widać tylko poprawioną wersję. Na telefonie stuknięcie otwiera go w
@@ -1709,7 +1710,7 @@ Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy c
 
 Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Łagodne**. Masz też do wyboru **Głębokie**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
 
-W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajdziesz w **Ustawienia → Profil → Wygląd**. Domyślna czcionka odpowiedzi agenta to **Inter**. Wybierz **Szeryfowa** lub **Mono**, żeby zobaczyć zmianę w otwartym czacie. Przeglądarka pamięta wybór na tym urządzeniu. Bloki kodu i raporty zachowują własne czcionki.
+W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajdziesz w **Ustawienia → Profil → Wygląd**. Domyślnie treść odpowiedzi, kroki agenta i tabele są wyświetlane czcionką **Inter**. Wybierz **Szeryfowa** lub **Mono**, żeby zobaczyć zmianę w otwartym czacie. Przeglądarka pamięta wybór na tym urządzeniu. Bloki kodu i raporty zachowują własne czcionki.
 
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 

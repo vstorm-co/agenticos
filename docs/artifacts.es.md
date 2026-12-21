@@ -1,5 +1,5 @@
 ---
-source_sha: "9d2b757493ca"
+source_sha: "d2574e208566"
 ---
 
 # Aplicaciones { #artifacts }
@@ -193,6 +193,8 @@ ver los segundos y la zona horaria.
 
 Pulsa **Intro** para enviar un comentario o una respuesta.
 **Mayús+Intro** inserta un salto de línea.
+Con el menú `@` abierto, usa las flechas para elegir una persona o un agente.
+Pulsa **Intro** o **Tab** para insertar el nombre y **Esc** para cerrar el menú.
 
 El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
 Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de

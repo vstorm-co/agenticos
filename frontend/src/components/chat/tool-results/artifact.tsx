@@ -61,7 +61,7 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
     <section
       aria-label={label}
       className={cn(
-        "font-body @container relative isolate my-1 flex w-full max-w-lg items-center gap-2 overflow-hidden rounded-xl border p-3 transition-colors motion-reduce:transition-none max-md:py-2",
+        "@container relative isolate my-1 flex w-full max-w-lg items-center gap-2 overflow-hidden rounded-xl border p-3 transition-colors motion-reduce:transition-none max-md:py-2",
         expanded ? "border-transparent bg-blue-500/10" : "bg-card border-foreground/10",
         !data &&
           "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200",

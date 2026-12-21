@@ -488,6 +488,7 @@ function VisualPanel({ call }: { call: ToolCall }) {
         visualId={call.id}
         title={shown.title}
         content={shown.content}
+        language={streaming && !unfinished ? null : shown.kind}
         code={code}
         onCodeChange={setCodeSelected}
         actions={actions}

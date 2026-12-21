@@ -271,11 +271,13 @@ describe("a turn in the transcript", () => {
   it("renders an answer as Markdown and a question as plain text", () => {
     const { unmount } = item();
     expect(screen.getByTestId("markdown")).toHaveTextContent("Refunds run to thirty days.");
+    expect(screen.getByTestId("markdown").closest(".chat-agent-reply")).not.toBeNull();
     unmount();
 
     item({ role: "user", content: "How long?" });
     expect(screen.queryByTestId("markdown")).toBeNull();
     expect(screen.getByText("How long?")).toBeInTheDocument();
+    expect(screen.getByText("How long?").closest(".chat-agent-reply")).toBeNull();
   });
 
   it("lets the test panel pin a question, and unpin it, from the question's menu (#2075)", async () => {

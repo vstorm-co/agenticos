@@ -252,6 +252,21 @@ describe("TurnVisuals", () => {
     expect(lastFrame()).toMatchObject({ fill: false, zoom: 1 });
   });
 
+  it("colours SVG tags, attributes, values and comments without rendering the source", async () => {
+    const content = '<svg viewBox="0 0 10 10">\n  <!-- Sky -->\n  <rect fill="#87CEEB"/>\n</svg>';
+    show([call({ args: { title: "Flow", kind: "svg", content } })]);
+    const panel = openPanel();
+    await userEvent.click(within(panel).getByRole("tab", { name: "Code" }));
+    const source = within(panel).getByRole("code");
+    const tokens = within(source);
+    expect(await tokens.findByText("rect")).toHaveClass("hljs-name");
+    expect(tokens.getByText("fill")).toHaveClass("hljs-attr");
+    expect(tokens.getByText('"#87CEEB"')).toHaveClass("hljs-string");
+    expect(tokens.getByText("<!-- Sky -->")).toHaveClass("hljs-comment");
+    expect(source.textContent).toBe(content);
+    expect(source.querySelector("svg")).toBeNull();
+  });
+
   it("returns to the live preview and restores focus when closing from Code", async () => {
     const user = userEvent.setup();
     show([call()]);
@@ -260,12 +275,14 @@ describe("TurnVisuals", () => {
     opener.focus();
     await user.keyboard("{Enter}");
     await user.click(screen.getByRole("tab", { name: "Code" }));
-    expect(screen.getByText(SVG, { selector: "pre" })).toBeVisible();
+    const source = screen.getByRole("code");
+    expect(source).toBeVisible();
+    expect(source.textContent).toBe(SVG);
     expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
     expect(lastFrame().watchdogPaused).toBe(true);
     await user.keyboard("{Escape}");
     await waitFor(() => expect(opener).toHaveFocus());
-    expect(screen.queryByText(SVG, { selector: "pre" })).toBeNull();
+    expect(screen.queryByRole("code")).toBeNull();
     expect(screen.getByTestId("frame")).toBe(frame);
     expect(frame).toBeVisible();
     expect(lastFrame().watchdogPaused).toBe(false);
@@ -583,7 +600,7 @@ describe("TurnVisuals", () => {
     await user.click(screen.getByRole("button", { name: "Open side panel" }));
     expect(screen.getByTestId("full-frame")).toBe(frame);
     await user.click(screen.getByRole("tab", { name: "Code" }));
-    expect(screen.getByText(SVG, { selector: "pre" })).toBeVisible();
+    expect(screen.getByRole("code").textContent).toBe(SVG);
     await user.click(screen.getByRole("tab", { name: "Preview" }));
     expect(screen.getByTestId("full-frame")).toBe(frame);
     await user.click(screen.getByRole("button", { name: "Save to Apps" }));

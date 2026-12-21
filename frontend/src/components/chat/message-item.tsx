@@ -435,6 +435,7 @@ export const MessageItem = memo(function MessageItem({
             "overflow-hidden",
             compact ? "space-y-1.5" : "space-y-2",
             isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
+            !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
         >

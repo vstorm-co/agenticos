@@ -21,11 +21,14 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
-- Choose Inter, Serif or Mono for agent replies in **Appearance**. Inter is
-  the default. The browser remembers your choice on this device.
+- Choose Inter, Serif or Mono for agent replies, including steps and tables,
+  in **Appearance**. Inter is the default. The browser remembers your choice
+  on this device.
 
 ### Changed
 
+- Use the chat's `@` menu in App comments. Pick a person or agent by name
+  or avatar and see the selection in the comment.
 - App cards show the title and status or version. Select a card to preview
   the document in the side panel or use its link to open that version in full.
 
@@ -33,6 +36,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Show drawing progress once above the graphic in chat. Open the tools
   from the top-right corner and keep the text close to the drawing.
+- Highlight SVG and HTML syntax in the drawing panel's **Code** tab.
 - Keep Markdown reports and theme-aware HTML in sync with the reader's light
   or dark theme, from the first preview to the full page and public links.
   Readers can still choose a different theme for the open app.

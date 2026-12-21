@@ -166,6 +166,8 @@ text in the preview when the passage occurs once. Each comment and reply
 shows its date and local time. Hover over the time for seconds and time zone.
 
 Press **Enter** to post a comment or reply. **Shift+Enter** starts a new line.
+When the `@` menu is open, use the arrow keys to select a person or agent.
+**Enter** or **Tab** inserts the name. **Esc** closes the menu.
 
 The editor opens with comments collapsed unless you follow a thread link. In a
 document, select an avatar beside the text to open the corresponding thread. The back

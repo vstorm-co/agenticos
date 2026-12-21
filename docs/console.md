@@ -932,9 +932,10 @@ The console tracks both the visible viewport’s height and its vertical offset.
 
 **Drawings.** An agent with [Visuals](reference/capabilities.md#visuals) draws
 under its message - a diagram, an explainer with sliders, a 3D scene - and you watch
-it appear while it is written; its scripts start once it is complete. The panel shows
-the whole drawing, at most a column wide, with buttons over its corner to open it in the side
-panel, show its code, download it, copy an SVG as an image, zoom in, and save it as an
+it appear. Its scripts start when the drawing is complete. Use the button in the
+top-right corner to open the side panel. The **Code** tab highlights SVG and
+HTML syntax. In the panel you can also download the drawing, copy an SVG as
+an image, zoom in and save the drawing as an
 [app](artifacts.md#visuals) with a link you can share. When a drawing reports an
 error, the agent has already been told; **Fix it** asks again. When the agent revises
 a drawing in the same answer, only the revision is shown. On a phone a tap opens
@@ -1677,7 +1678,7 @@ Sidebar groups expand and collapse smoothly, and so do the chat list's groups an
 
 In **Settings → Profile → Appearance**, choose **Shades**. **Soft** is the default in light and dark modes. The other options are **Deep**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
 
-Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies use **Inter** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
+Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Inter** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

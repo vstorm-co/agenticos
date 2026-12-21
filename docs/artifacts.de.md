@@ -1,5 +1,5 @@
 ---
-source_sha: "9d2b757493ca"
+source_sha: "d2574e208566"
 ---
 
 # Apps { #artifacts }
@@ -199,6 +199,8 @@ Zeigen Sie auf die Uhrzeit, um die Sekunden und die Zeitzone zu sehen.
 
 Mit **Enter** senden Sie einen Kommentar oder eine Antwort.
 **Umschalt+Enter** fügt einen Zeilenumbruch ein.
+Wählen Sie im geöffneten `@`-Menü mit den Pfeiltasten eine Person oder einen
+Agenten aus. **Enter** oder **Tab** fügt den Namen ein. **Esc** schließt das Menü.
 
 Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
 Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der
