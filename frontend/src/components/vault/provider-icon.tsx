@@ -49,6 +49,7 @@ const SERVICE_MARKS: Readonly<Record<string, LucideIcon>> = {
   atlara: Route,
   straitly: Route,
   bf16: Route,
+  worldrouter: Route,
   cheaper_inference: Route,
   synthetic: Atom,
   // Custom endpoints identify a server rather than a model maker.

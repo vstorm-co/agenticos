@@ -24,6 +24,9 @@ Two things are versioned separately from this file and worth knowing about:
 - Choose Inter, Serif or Mono for agent replies, including steps and tables,
   in **Appearance**. Inter is the default. The browser remembers your choice
   on this device.
+- Choose WorldRouter in a model profile to list models with your vault key.
+  The picker keeps routing suffixes. Set token prices on the profile to use
+  a spending limit. See [Models](docs/models.md).
 
 ### Changed
 
@@ -36,6 +39,11 @@ Two things are versioned separately from this file and worth knowing about:
   or avatar and see the selection in the comment.
 - App cards show the title and status or version. Select a card to preview
   the document in the side panel or use its link to open that version in full.
+- Health Vietnam lists 12 read-only tools. The catalog now explains which
+  personal information to leave out of requests.
+- [Project file checks](docs/projects.md#what-a-check-costs) stay off by
+  default. The guide reports how much time they added to model requests in
+  tests with stored files and sandboxd. (#4229)
 
 ### Fixed
 
@@ -45,6 +53,25 @@ Two things are versioned separately from this file and worth knowing about:
 - Keep Markdown reports and theme-aware HTML in sync with the reader's light
   or dark theme, from the first preview to the full page and public links.
   Readers can still choose a different theme for the open app.
+- The account drawer shows the server commands for granting and revoking
+  deployment admin access. The old buttons reported success without
+  changing the account's access.
+- When `PROJECT_STALE_FILE_NOTICES` is enabled, a shared file check limits
+  content reads to 1 MiB in total. It skips unbounded reads, including shell
+  fallbacks. See [Project files](docs/projects.md#when-a-shared-file-changes-during-a-run).
+  (#4263)
+- The host updater checks the sandboxd image against the release's client,
+  keeps the project filesystem network and checks that the service retains
+  its volumes, ports and user. Preparation pins the sandboxd image and its
+  optional exporter by digest. The new image starts only when the update
+  is applied. (#3546)
+
+### Upgrading
+
+- On hosts using the updater, run `deploy/updater/install.py` again and
+  restart `agenticos-updater`. With live project files, set
+  `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's sandboxd image before
+  preparing the update. If you edit `backend/.env`, prepare the update again.
 
 ## [1.130.0] - 2026-12-21
 

@@ -990,7 +990,7 @@ are only for a container-backed one.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds. Off by default: each check adds 20-400 ms to a model request ([measured](projects.md#what-a-check-costs)) |
 
 **The percentage in the chat is two different ceilings, and it says which.** A
 stored workspace fills up against `SANDBOX_STATE_MAX_BYTES` above — bytes, and

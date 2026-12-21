@@ -291,6 +291,13 @@
     "auth_header": "Authorization",
     "auth_template": "Bearer {key}"
   },
+  "worldrouter": {
+    "url": "https://inference-api.worldrouter.ai/v1/models",
+    "array_path": "data",
+    "id_field": "id",
+    "auth_header": "Authorization",
+    "auth_template": "Bearer {key}"
+  },
   "cheaper_inference": {
     "url": "https://api.cheaperinference.com/v1/models?type=text",
     "array_path": "data",

@@ -120,6 +120,7 @@ describe("ProviderIcon", () => {
     "atlara",
     "straitly",
     "bf16",
+    "worldrouter",
     "cheaper_inference",
     "typesafe",
     "system-one",
