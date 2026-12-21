@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose Hopscotch in a model profile to list its Chat Completions models
+  with your vault key, at the default endpoint or your own URL. Set token
+  prices on the profile to use a spending limit. See [Models](docs/models.md).
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

@@ -1,5 +1,5 @@
 ---
-source_sha: "9b964904fe1b"
+source_sha: "bdb6b096bd2b"
 ---
 
 # Modelle und Provider { #models-and-providers }
@@ -494,6 +494,7 @@ Standard-Provider verwenden die Modell- und Provider-Ableitung von Pydantic AI. 
 | bf16.ai | `bf16` | API-Key | ✓ |
 | WorldRouter | `worldrouter` | API-Key | ✓ |
 | Cheaper Inference | `cheaper_inference` | API-Key | ✓ |
+| Hopscotch | `hopscotch` | API-Key | ✓ |
 | Mistral | `mistral` | API-Key | |
 | MiniMax | `minimax` | API-Key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API-Key | ✓ |
@@ -539,7 +540,7 @@ Ein Planschlüssel ist nicht mit dem nutzungsabhängigen API-Schlüssel des Anbi
 
 OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-Header ändern die erlaubte Nutzung des Abonnements nicht; ein Go-Profil ist keine uneingeschränkte Inferenz-API für allgemeine Zwecke.
 
-**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
+**Weitere OpenAI-kompatible Konten.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Hopscotch, Chutes und Synthetic nehmen den Schlüssel aus der Konsole des jeweiligen Dienstes. Ein leerer Endpoint verwendet die Standardadresse unten, und die Modellliste stammt aus dem Katalog des Schlüssels. Abos von Nous Portal, Chutes und Synthetic gelten als unbepreist. AgenticOS bepreist Cline-Guthaben und Inception-Nutzung, wenn der Modellpreis bekannt ist.
 
 | Provider | Standard-Endpunkt |
 |---|---|
@@ -553,6 +554,7 @@ OpenCode Go ist für typische Coding-Agent-Anfragen vorgesehen. Diese Routing-He
 | bf16.ai | `https://api.bf16.ai/v1` |
 | WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
+| Hopscotch | `https://api.hopscotchlabs.ai/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -574,6 +576,8 @@ verfügbar und ihre Kosten unbepreist.
 **bf16.ai-Preise.** bf16.ai berechnet eigene Tokenpreise, die vom Tarif des Modellanbieters abweichen können, und Routing-Aliase wie `bf16/auto` wählen pro Anfrage ein Modell aus. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre bf16.ai-Kosten gelten als unbepreist. Siehe [bf16.ai-Preise](https://bf16.ai/pricing) und [bf16.ai-Dokumentation](https://bf16.ai/docs).
 
 **Preise von Cheaper Inference.** Die Liste enthält Modelle, die Chat Completions unterstützen. Die [Preise](https://api.cheaperinference.com/public/models) können je nach Route variieren. Lege im Profil die Preise für Eingabe- und Ausgabetoken fest, um ein Kostenlimit zu nutzen. Ohne diese Preise bleiben Läufe ohne Kostenlimit möglich, aber es gibt keine Kostenschätzung.
+
+**Hopscotch-Preise.** Die Liste enthält die Hopscotch-Modelle, die Chat Completions unterstützen; Embedding-Modelle erscheinen dort nicht. Modell-IDs werden als `provider/model` angegeben, zum Beispiel `z-ai/glm-5.3`. Lege für Läufe mit einem Kostenlimit eigene Tokenpreise im Profil fest. Ohne diese Preise bleiben Läufe ohne Kostenlimit verfügbar, und ihre Hopscotch-Kosten gelten als unbepreist. Siehe die [Hopscotch-Dokumentation](https://docs.hopscotchlabs.ai/integrations/overview).
 
 **MartLLM-Preise.** Die Marktplatzpreise hängen von der Route ab. AgenticOS berechnet keine Rechnung aus der Preisliste des Modellherstellers oder dem gleitenden Katalogdurchschnitt. Lege für Runs mit einem Dollar-Limit eigene Tokenpreise im Profil fest; ohne diese bleiben Runs ohne Kostenlimit verfügbar und ihre Kosten unbepreist. Eigene Preise sind deine Abrechnungsregel, keine bestätigte Marktplatzrechnung. Siehe [MartLLM-Abrechnung und Preislimits](https://martllm.com/docs/pricing).
 
@@ -892,7 +896,7 @@ Live-Katalog-Endpunkte liefern aktuelle Modelllisten für diese Provider:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `hopscotch`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Die Antwortformen sind uneinheitlich — das Array liegt bei `data`, bei `models`
 oder in der Dokumentwurzel; die Id ist `id`, `name` oder `model`; Gemini stellt
