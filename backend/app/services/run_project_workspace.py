@@ -417,9 +417,8 @@ class RunProjectWorkspace(Workspace):
             except AppException as error:
                 raise PermissionError(error.message) from error
             if probe is not None and project.backend == "state":
-                # The check compares digests and reads no file, so it gets an empty
-                # document that is never attached or flushed. Authorization and
-                # generation checks above still precede the read.
+                # Digests replace file reads, so this empty document is never flushed.
+                # The authorization and generation checks above still run first.
                 probe.digests = await workspace_repo.tracked_file_digests(
                     db,
                     organization_id=ctx.organization_id,
