@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Download, FileX2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Skeleton } from "@/components/ui";
-import { useFileActions } from "@/hooks/use-file-content";
-import type { FileAccess } from "@/lib/file-access";
 import { resolveFileKind, suffixOf } from "@/lib/file-kinds";
 import {
   listedEntry,
@@ -16,8 +12,7 @@ import {
   type PresentedFile,
 } from "@/lib/presented-file";
 
-import { FileIcon } from "./file-icon";
-import { FileViewer } from "./file-viewer";
+import { FileResultCard, type FilePanel } from "./file-result-card";
 
 /**
  * An existing file shown as a card, read where it is kept (#3686, #3712).
@@ -34,9 +29,16 @@ import { FileViewer } from "./file-viewer";
  * than a guess: neither "deleted or moved" from a listing read before the file
  * existed, nor controls that a moment later give way to that sentence.
  */
-export function PresentedFileCard({ file, live = false }: { file: PresentedFile; live?: boolean }) {
+export function PresentedFileCard({
+  file,
+  live = false,
+  panel,
+}: {
+  file: PresentedFile;
+  live?: boolean;
+  panel?: FilePanel | null;
+}) {
   const t = useTranslations("files");
-  const [opened, setOpened] = useState(false);
   const listing = useQuery({ ...presentedFileListing(file), retry: false });
   const { refetch } = listing;
   // Set while rendering rather than in an effect: the render in which the turn
@@ -72,7 +74,6 @@ export function PresentedFileCard({ file, live = false }: { file: PresentedFile;
     !listing.data.truncated &&
     listing.data.unreadable_reason === null;
   const path = entry?.path ?? file.path;
-  const access = presentedFileAccess(file, path);
   const suffix = suffixOf(file.name);
   const place =
     file.origin.kind === "project"
@@ -82,90 +83,28 @@ export function PresentedFileCard({ file, live = false }: { file: PresentedFile;
         : t("presented.inWorkspace");
 
   return (
-    <div
-      className="border-foreground/12 flex items-center gap-3 rounded-xl border p-2.5"
-      data-testid="presented-file"
-      aria-busy={checking}
-    >
-      <span className="bg-foreground/5 text-foreground/60 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-        {unavailable || missing ? (
-          <FileX2 className="h-4 w-4" aria-hidden />
-        ) : (
-          <FileIcon name={file.name} className="h-4 w-4" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">{file.name}</span>
-        <span className="text-muted-foreground block truncate text-xs">
-          {unavailable
+    <div data-testid="presented-file" aria-busy={checking}>
+      <FileResultCard
+        file={{
+          name: file.name,
+          path,
+          size: entry?.size ?? file.size,
+          modifiedAt: entry?.modified_at ?? null,
+        }}
+        panel={panel}
+        access={unavailable || missing || checking ? null : presentedFileAccess(file, path)}
+        checking={checking}
+        missing={unavailable || missing}
+        detail={
+          unavailable
             ? t("presented.unavailable")
             : missing
               ? t("presented.missing", { place })
               : [t(`kinds.${resolveFileKind(file.name)}`), suffix.toUpperCase(), place]
                   .filter(Boolean)
-                  .join(" · ")}
-        </span>
-      </span>
-      {checking && (
-        <span className="flex shrink-0 items-center gap-1" aria-hidden>
-          <Skeleton className="h-7 w-12" />
-          <Skeleton className="h-7 w-24" />
-        </span>
-      )}
-      {!unavailable && !missing && !checking && (
-        // Keyed by the path read: a refusal of the turn-time spelling is not the
-        // answer for the listing's, and would otherwise sit beside working buttons.
-        <PresentedFileActions
-          key={path}
-          access={access}
-          name={file.name}
-          onOpen={() => setOpened(true)}
-        />
-      )}
-      {opened && (
-        <FileViewer
-          file={{
-            name: file.name,
-            path,
-            size: entry?.size ?? file.size,
-            modifiedAt: entry?.modified_at ?? null,
-          }}
-          access={access}
-          onClose={() => setOpened(false)}
-        />
-      )}
+                  .join(" · ")
+        }
+      />
     </div>
-  );
-}
-
-function PresentedFileActions({
-  access,
-  name,
-  onOpen,
-}: {
-  access: FileAccess;
-  name: string;
-  onOpen: () => void;
-}) {
-  const t = useTranslations("files");
-  const tc = useTranslations("common");
-  const { download, error } = useFileActions(access);
-  return (
-    <span className="flex shrink-0 items-center gap-1">
-      {error !== null && <span className="text-destructive mr-1 text-xs">{error}</span>}
-      <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={onOpen}>
-        {t("open")}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-7 text-xs"
-        aria-label={tc("downloadNamed", { name })}
-        onClick={download}
-      >
-        <Download className="h-3.5 w-3.5" />
-        {t("download")}
-      </Button>
-    </span>
   );
 }

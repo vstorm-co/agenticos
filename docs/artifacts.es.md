@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "d2574e208566"
 ---
 
 # Aplicaciones { #artifacts }
@@ -193,6 +193,8 @@ ver los segundos y la zona horaria.
 
 Pulsa **Intro** para enviar un comentario o una respuesta.
 **Mayús+Intro** inserta un salto de línea.
+Con el menú `@` abierto, usa las flechas para elegir una persona o un agente.
+Pulsa **Intro** o **Tab** para insertar el nombre y **Esc** para cerrar el menú.
 
 El editor se abre con los comentarios plegados salvo que sigas un enlace a un hilo.
 Selecciona el avatar junto al texto del documento para abrir el hilo. La flecha de
@@ -220,12 +222,15 @@ Los visores públicos de aplicaciones muestran por defecto una insignia flotante
 
 ## Apariencia de la app { #app-appearance }
 
-La vista autenticada de la app y su enlace público tienen controles
-independientes **light** y **dark**. Las apps se abren con una preferencia clara,
-independientemente del tema de la consola o del sistema. Cambiarla solo modifica
-la preferencia `prefers-color-scheme` de la página integrada: no recarga la app
-ni reescribe su HTML, CSS o versiones guardadas. Los colores fijos se conservan;
-las apps que admiten ambos modos pueden responder a la preferencia seleccionada.
+La vista previa del chat, la vista completa y los enlaces públicos siguen el
+tema **claro** u **oscuro** del lector. Con **Sistema**, siguen el tema del
+dispositivo. En la vista completa o en un enlace público, usa el botón de tema
+para cambiarlo solo en la app abierta. Se conservan la posición de lectura,
+el tema de la consola y las versiones guardadas.
+
+Los informes en Markdown y las plantillas HTML incluidas admiten ambos modos.
+El HTML personalizado puede responder a `prefers-color-scheme`. Los colores
+fijos se mantienen.
 
 El contraste sigue siendo responsabilidad de la página. En los estilos
 incluidos, `--ao-muted` es un color de fondo; el texto secundario usa
@@ -1324,8 +1329,8 @@ En el móvil se abre manualmente.
 La vista previa se actualiza sin recargar la página. El cursor con el avatar del
 agente sigue el último texto visible. Desplázate hacia arriba para leer una
 sección mientras el agente escribe. Vuelve al final para seguir el texto nuevo.
-La tarjeta del chat muestra el inicio de la página. Tras la publicación, el
-avatar permanece en la cabecera del panel.
+La tarjeta del chat muestra el título y el progreso. Tras la publicación
+muestra la versión y el avatar permanece en la cabecera del panel.
 
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier
@@ -1413,29 +1418,22 @@ que sus scripts se ejecuten, exactamente como en la página guardada. El marco i
 su tamaño, sus errores y un latido; un dibujo que deja de latir se cierra en lugar de
 bloquear la pestaña.
 
-**En el chat.** Un dibujo está en la propia conversación, sin tarjeta alrededor ni
-línea de texto debajo, desde el borde izquierdo del texto del mensaje y con 672
-píxeles de ancho como máximo: un SVG se ajusta por su `viewBox` y se reduce por
-encima de 480 píxeles, una página se compone a ese ancho y se reduce por encima de
-640. *Mostrar código*, *Descargar* (`.svg`, `.html` o la fuente Mermaid), *Copiar
-como imagen* para un SVG, *Guardar en Apps*, *Abrir panel lateral* y el zoom están
-en una fila debajo, visible mientras el puntero está sobre el dibujo o un botón de
-la fila tiene el foco del teclado - nunca sobre el dibujo, donde taparían sus
-propios botones. Antes de que llegue nada, el marco está a su altura inicial con una
-luz que pasa por encima; sigue cubierto hasta que algo se ve en la página, entonces
-el dibujo aparece y lo que llega después entra suavemente en su sitio. Mientras se
-transmite, una línea debajo dice que se está dibujando, y el dibujo conserva la
-altura que declaró su llamada, para que la conversación no se mueva bajo el lector. Cuando el agent revisa un dibujo en la misma respuesta - casi siempre
-para arreglar lo que el dibujo informó -, solo se muestra la revisión. En un
-teléfono, un toque en la vista previa lo abre sobre la conversación, con los mismos
-botones en su cabecera. El zoom dibuja un SVG más grande y escala una página, y el
-marco se desplaza cuando el dibujo lo supera. Un error que el dibujo informa llega
-al agent mientras corre el turno; *Arreglarlo* en la fila se lo vuelve a pedir.
+**En el chat.** El dibujo se alinea con el texto y mide como máximo 672 píxeles
+de ancho. La vista previa ajusta el SVG según su `viewBox` hasta 480 píxeles de
+alto y la página hasta 640. Reserva el espacio inicial hasta que aparece el
+primer contenido. El progreso aparece encima del dibujo. Si el agente lo corrige
+en la misma respuesta, solo ves la última versión.
 
-Para un SVG terminado, **Descargar** ofrece el archivo vectorial o un PNG de
-2000 píxeles de ancho con las mismas proporciones. El PNG se prepara en el navegador
-y también se puede descargar desde el panel lateral. Durante la preparación,
-la descarga queda desactivada. Si la exportación falla, un mensaje indica que puedes intentarlo de nuevo.
+Abre el panel lateral desde la esquina superior derecha del dibujo o toca la
+vista previa en el móvil. El panel permite ampliar y desplazar la imagen,
+consultar el código, guardar el dibujo en Apps y descargar el código fuente SVG,
+HTML o Mermaid. El agente recibe los errores de renderizado durante el turno.
+**Corregir** añade una solicitud con el error al cuadro de mensaje.
+
+También puedes copiar la imagen SVG terminada o descargar un PNG de 2000 píxeles
+de ancho con las mismas proporciones. **Descargar** se desactiva mientras el
+navegador prepara el PNG. Si la exportación falla, un mensaje explica cómo
+volver a intentarlo.
 
 **Abrir panel lateral** muestra la visualización junto a la conversación y el cuadro de mensaje en pantallas anchas. En la respuesta queda una línea en su lugar con su nombre y **Mostrar aquí**, que la devuelve. Arrastra el borde o ajusta el ancho con las flechas y cambia entre **Vista previa** y **Código**. Los chats estrechos usan toda la ventana. La misma página permanece montada al cambiar de vista y cerrar el panel; se conservan los formularios, controles deslizantes y posiciones de cámara 3D. Abrir otra visualización no reinicia la anterior. Cambiar de conversación termina ese workspace.
 
@@ -1463,8 +1461,7 @@ itinerario con el crédito del servidor debajo. Sin él, la misma llamada dibuja
 contorno de las paradas - chinchetas y la línea entre ellas, sin calles - y lo mismo
 hace un mapa cuyas teselas no cargan. El agent lo dice en su respuesta: que no hay
 un servidor de mapas conectado y que un administrador activa los mapas reales con
-este ajuste. La imagen de un mapa en una app de chat se
-dibuja terminada, con todas las chinchetas en su sitio.
+este ajuste. La miniatura del mapa en la lista de apps muestra todas las chinchetas.
 
 **Los mapas del mundo no necesitan ninguno.** Para todo lo que trate de países - clientes por país, oficinas, una ruta entre dos ciudades - `AOWorldMap` dibuja un mapa en SVG a partir de contornos de países que el despliegue sirve por sí mismo: sin servidor de teselas, sin red y sin contenedor adicional. Es la opción predeterminada para mapas nuevos, incluidos itinerarios entre ciudades. El agente carga los contornos de países incluidos y dibuja puntos y rutas sin configuración adicional. El administrador puede activar el mapa de calles mediante `VISUAL_MAP_TILES`; si las teselas no están disponibles, el agente debe usar este mapa SVG.
 
@@ -1768,7 +1765,7 @@ sesión del lector.
   emiten una dirección nueva cada vez que dibujan el frame, y emitirla a través
   de un enlace público ya está limitado por enlace.
 
-Las tarjetas de **Apps** y del chat usan una imagen en caché de la versión
+Las tarjetas de la lista **Apps** usan una imagen en caché de la versión
 publicada. Sin un renderizador de capturas, la tarjeta de una presentación
 creada en el editor muestra la primera diapositiva sin archivos adjuntos
 ni gráficos que requieran datos en directo. Las demás páginas se cargan en
@@ -1941,7 +1938,10 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Carga de vistas previas y uso compartido { #preview-loading-and-sharing }
 
-Una App que publicó una ejecución en el chat aparece bajo la respuesta como una vista previa de enlace: una imagen pequeña e inactiva de la versión que escribió esa ejecución, dibujada en el mismo marco aislado que el visor de Apps, junto a su título, su versión y **Abrir el app**, que la abre en una pestaña nueva. La imagen solo se carga cuando su tarjeta se acerca a la pantalla, así que una conversación larga no ejecuta todas las Apps que creó.
+Selecciona la tarjeta de la App bajo una respuesta para abrir o cerrar esa
+versión en el panel lateral. **Abrir el app** abre la misma versión en una
+pestaña nueva del navegador o en la aplicación móvil. La tarjeta por sí sola
+no carga el documento ni una miniatura.
 
 Las vistas previas de visuales reservan espacio mientras carga el renderizador y aparecen gradualmente al terminar el renderizado; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
 

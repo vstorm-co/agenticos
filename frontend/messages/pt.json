@@ -18597,9 +18597,15 @@
     "reducedMotion": "Desligado enquanto a redução de movimento estiver ativada"
   },
   "appearance": {
-    "description": "Sua conta salva o tema, o estilo e o idioma. Este navegador guarda a paleta e as configurações de movimento.",
+    "description": "Sua conta salva o tema, o estilo e o idioma. Este navegador guarda os tons, a fonte das respostas e as configurações de movimento.",
     "palette": "Tons",
-    "paletteHint": "Profundo é o padrão. No estilo padrão, o fundo e os painéis também mudam. Escolha Clássico para restaurar as cores originais.",
+    "chatFont": "Fonte das respostas",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serifada",
+      "mono": "Mono"
+    },
+    "paletteHint": "Suave é o padrão. No estilo padrão, o fundo e os painéis também mudam. Escolha Clássico para restaurar as cores originais.",
     "palettes": {
       "deep": "Profundo",
       "soft": "Suave",

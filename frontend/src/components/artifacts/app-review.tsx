@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEventHandler } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEventHandler,
+} from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AtSign, Bot, Check, ChevronDown, CornerDownRight, MessageSquare, X } from "lucide-react";
 import Link from "next/link";
@@ -11,6 +18,16 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { AgentAvatar } from "@/components/agents/agent-avatar";
+import { ComposerEditor, type ComposerEditorHandle } from "@/components/chat/composer-editor";
+import { MentionPalette } from "@/components/chat/mention-palette";
+import {
+  insertMention,
+  matching,
+  mentionAt,
+  stillMentioned,
+  type MentionQuery,
+} from "@/lib/mentions";
+import type { Mentionable } from "@/types/mention";
 import { Button, EntityAvatar, IconButton, Textarea, Spinner } from "@/components/ui";
 import { useAgents } from "@/hooks/use-agents";
 import { useMembers } from "@/hooks/use-members";
@@ -54,11 +71,6 @@ interface ReviewProps {
   disabled?: boolean;
   savedRevision?: () => Promise<Draft | null>;
   toggle?: () => void;
-}
-interface Mention {
-  id: string;
-  name: string;
-  agent: boolean;
 }
 interface Note {
   body: string;
@@ -236,51 +248,42 @@ function AgentChanges({
   });
 }
 
-function MentionPicker({
-  query,
-  allowAgent,
-  choose,
-}: {
-  query: string;
-  allowAgent: boolean;
-  choose: (item: Mention) => void;
-}) {
-  const t = useTranslations("appWorkspace");
+const MAX_COMMENT = 8000;
+const MAX_COMMENT_MENTIONS = 12;
+
+function useCommentOptions(query: MentionQuery | null, allowAgent: boolean) {
   const org = useOrgStore((s) => s.activeOrgId);
-  const { members } = useMembers(org ?? "");
-  const { agents } = useAgents({ enabled: allowAgent });
-  const options = [
-    ...agents
-      .filter(
-        (a) =>
-          allowAgent && a.can_run && a.status === "published" && (a.kind ?? "agent") === "agent",
-      )
-      .map((a) => ({ id: a.id, name: a.name, agent: true })),
-    ...members.map((m) => ({ id: m.user_id, name: m.full_name || m.email, agent: false })),
-  ].filter((m) => m.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-  return (
-    <div
-      className="bg-popover max-h-36 overflow-y-auto rounded-lg border p-1"
-      role="group"
-      aria-label={t("mention")}
-    >
-      {options.map((m) => (
-        <button
-          type="button"
-          className="hover:bg-muted flex w-full items-center gap-2 rounded-md p-2 text-start text-sm"
-          key={m.id}
-          onClick={() => choose(m)}
-        >
-          {m.agent ? (
-            <Bot aria-label={t("ask")} className="size-4" />
-          ) : (
-            <AtSign className="size-4" />
-          )}
-          {m.name}
-        </button>
-      ))}
-    </div>
-  );
+  const people = useMembers(query ? (org ?? "") : "");
+  const agents = useAgents({ enabled: !!query && allowAgent });
+  if (!query) return { items: [], isLoading: false, failed: false };
+  const options: Mentionable[] = people.members.map((member) => ({
+    kind: "member",
+    id: member.user_id,
+    name: member.full_name || member.email,
+    detail: member.full_name ? member.email : null,
+    has_avatar: !!member.avatar_url,
+    avatar_color: member.avatar_color,
+  }));
+  if (allowAgent) {
+    for (const agent of agents.agents) {
+      if (!agent.can_run || agent.status !== "published" || (agent.kind ?? "agent") !== "agent")
+        continue;
+      options.push({
+        kind: "agent",
+        id: agent.id,
+        name: agent.name,
+        detail: agent.description,
+        slug: agent.slug,
+        has_avatar: agent.has_avatar,
+        avatar_color: agent.avatar_color,
+      });
+    }
+  }
+  return {
+    items: matching(options, query.query),
+    isLoading: people.isLoading || (allowAgent && agents.isLoading),
+    failed: Boolean(people.error || (allowAgent && agents.error)),
+  };
 }
 
 function CommentTime({ value }: { value: string }) {
@@ -323,26 +326,77 @@ function WriteComment({
   const t = useTranslations("appWorkspace");
   const [body, setBody] = useState("");
   const [replacement, setReplacement] = useState<string | null>(null);
-  const [mentions, setMentions] = useState<Mention[]>([]);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const phone = usePhoneLayout();
-  const search = body.match(/(?:^|\s)@([^@\s]*)$/u)?.[1];
-  const agent = mentions.find((m) => m.agent);
-  const anchor = reply ? "" : quote.trim().slice(0, 8000);
+  const [mentions, setMentions] = useState<Mentionable[]>([]);
+  const [query, setQuery] = useState<MentionQuery | null>(null);
+  const [index, setIndex] = useState(0);
+  const field = useRef<ComposerEditorHandle>(null);
+  const caret = useRef<number | null>(null);
+  const menuId = useId();
+  const nav = useTranslations("nav");
+  const common = useTranslations("common");
+  const agent = mentions.find((m) => m.kind === "agent");
+  const anchor = reply ? "" : quote.trim().slice(0, MAX_COMMENT);
   const propose = !!anchor && !agent;
+  const options = useCommentOptions(query, propose && replacement === null);
+  const selected = index < options.items.length ? index : 0;
+  const tooLong = body.length > MAX_COMMENT;
   const disabled =
-    busy || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor);
-  const sendOnEnter: KeyboardEventHandler<HTMLTextAreaElement> = (event) => {
-    if (
-      event.key !== "Enter" ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing ||
-      event.keyCode === 229 ||
-      event.defaultPrevented
-    )
-      return;
+    busy || tooLong || !body.trim() || (!!agent && !anchor) || (propose && replacement === anchor);
+  const canMention = !busy && mentions.length < MAX_COMMENT_MENTIONS;
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    field.current?.setCaret(caret.current);
+    caret.current = null;
+  }, [body]);
+  const change = (next: string, at: number) => {
+    const named = stillMentioned(next, mentions);
+    setBody(next);
+    setMentions(named);
+    setQuery(named.length < MAX_COMMENT_MENTIONS ? mentionAt(next, at) : null);
+    setIndex(0);
+  };
+  const pick = (item: Mentionable) => {
+    if (!query || !canMention) return;
+    // Chips are rebuilt from their visible tokens after each edit. Keep
+    // namesakes distinct without putting a member's email in the comment.
+    const existing = mentions.find((m) => m.id === item.id && m.kind === item.kind);
+    let name = item.name;
+    for (let suffix = 2; mentions.some((m) => m.name === name); suffix++) {
+      name = `${item.name} (${suffix})`;
+    }
+    const picked = existing ?? { ...item, name };
+    const next = insertMention(body, query, picked);
+    if (next.text.length > MAX_COMMENT) return;
+    setBody(next.text);
+    setQuery(null);
+    if (!existing) setMentions([...mentions, picked]);
+    caret.current = next.caret;
+  };
+  const sendOnEnter: KeyboardEventHandler<HTMLElement> = (event) => {
+    if (event.nativeEvent.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (query) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setQuery(null);
+        return;
+      }
+      const count = options.items.length;
+      if (count && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        event.preventDefault();
+        setIndex((selected + (event.key === "ArrowDown" ? 1 : -1) + count) % count);
+        return;
+      }
+      if (!event.shiftKey && (event.key === "Enter" || event.key === "Tab")) {
+        const item = options.items[selected];
+        if (item || event.key === "Enter") event.preventDefault();
+        if (item && !event.repeat) pick(item);
+        return;
+      }
+    }
+    if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
-    if (!event.repeat && !disabled) event.currentTarget.form?.requestSubmit();
+    if (!event.repeat && !disabled) event.currentTarget.closest("form")?.requestSubmit();
   };
   const focused = useRef(0);
   useEffect(() => {
@@ -357,7 +411,7 @@ function WriteComment({
   };
   return (
     <form
-      className="bg-background space-y-2 border-t p-3 max-md:max-h-[65%] max-md:overflow-y-auto max-md:p-2"
+      className="bg-background flex min-h-0 flex-col gap-2 p-3 max-md:p-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (disabled) return;
@@ -367,80 +421,102 @@ function WriteComment({
           agent_id: agent?.id ?? null,
           replacement: propose ? replacement : null,
           parent_id: reply?.id ?? null,
-          mentions: mentions.filter((m) => !m.agent).map((m) => m.id),
+          mentions: mentions.filter((m) => m.kind === "member").map((m) => m.id),
         });
       }}
     >
-      {(reply || anchor) && (
-        <div className="text-muted-foreground flex items-start justify-between gap-2 rounded-md border-s-2 ps-2 text-xs">
-          <span className="line-clamp-3 break-words">{reply ? reply.body : anchor}</span>
-          <IconButton type="button" aria-label={t("clear")} onClick={reply ? cancelReply : clear}>
-            <X />
-          </IconButton>
-        </div>
-      )}
-      {search !== undefined && mentions.length < 12 && (
-        <MentionPicker
-          query={search}
-          allowAgent={!reply && !!anchor && !agent && replacement === null}
-          choose={(person) => {
-            if (!mentions.some((m) => m.id === person.id)) setMentions([...mentions, person]);
-            setBody(body.slice(0, body.lastIndexOf("@")) + "@" + person.name + " ");
-            field.current?.focus();
+      {query && (
+        <MentionPalette
+          id={menuId}
+          placement="inline"
+          labels={{
+            menu: t("mention"),
+            agent: nav("agents"),
+            loading: common("loading"),
+            failed: t("requestFailed"),
+            nothing: nav("noMatches"),
           }}
+          items={options.items}
+          selectedIndex={selected}
+          onSelectIndex={setIndex}
+          onPick={pick}
+          isLoading={options.isLoading}
+          failed={options.failed}
         />
       )}
-      <Textarea
-        ref={field}
-        onKeyDown={sendOnEnter}
-        disabled={busy}
-        rows={phone ? 1 : 2}
-        className="max-md:max-h-28 max-md:min-h-11"
-        maxLength={8000}
-        value={body}
-        placeholder={t(reply ? "reply" : "comment")}
-        aria-label={t(reply ? "reply" : "comment")}
-        onChange={(event) => {
-          const value = event.target.value;
-          setBody(value);
-          setMentions(mentions.filter((m) => value.includes("@" + m.name)));
-        }}
-      />
-      {propose && replacement !== null && (
-        <Textarea
-          value={replacement}
-          onKeyDown={sendOnEnter}
-          maxLength={8000}
-          aria-label={t("replacement")}
-          placeholder={t("replacement")}
-          onChange={(e) => setReplacement(e.target.value)}
-        />
-      )}
-      <div className="flex flex-wrap items-center gap-1">
-        <IconButton
-          type="button"
-          aria-label={t("mention")}
-          onClick={() => {
-            setBody(body.trimEnd() + (body.trim() ? " @" : "@"));
-            field.current?.focus();
-          }}
-        >
-          <AtSign />
-        </IconButton>
-        {propose && (
-          <Button
-            size="sm"
-            variant="ghost"
-            type="button"
-            aria-pressed={replacement !== null}
-            onClick={() => setReplacement(replacement === null ? "" : null)}
-          >
-            {t(replacement === null ? "suggest" : "cancel")}
-          </Button>
+      <div className="bg-foreground/[0.04] border-foreground/10 focus-within:border-foreground/25 max-h-[min(42dvh,22rem)] shrink-0 space-y-1 overflow-y-auto rounded-2xl border p-2 transition-colors">
+        {(reply || anchor) && (
+          <div className="text-muted-foreground flex items-start justify-between gap-2 rounded-md border-s-2 ps-2 text-xs">
+            <span className="line-clamp-3 break-words">{reply ? reply.body : anchor}</span>
+            <IconButton type="button" aria-label={t("clear")} onClick={reply ? cancelReply : clear}>
+              <X />
+            </IconButton>
+          </div>
         )}
-        <Button type="submit" className="ms-auto" size="sm" disabled={disabled}>
-          {t(agent ? "ask" : "post")}
-        </Button>
+        <div className="px-1.5">
+          <ComposerEditor
+            ref={field}
+            onBlur={() => setQuery(null)}
+            onKeyDown={sendOnEnter}
+            disabled={busy}
+            value={body}
+            mentions={mentions}
+            placeholder={t(reply ? "reply" : "comment")}
+            suggestions={
+              query
+                ? { id: menuId, activeIndex: options.items.length ? selected : undefined }
+                : undefined
+            }
+            className="sm:min-h-14 sm:text-sm"
+            onChange={change}
+          />
+        </div>
+        {propose && replacement !== null && (
+          <Textarea
+            value={replacement}
+            onKeyDown={sendOnEnter}
+            maxLength={MAX_COMMENT}
+            aria-label={t("replacement")}
+            placeholder={t("replacement")}
+            onChange={(e) => setReplacement(e.target.value)}
+          />
+        )}
+        <div className="flex flex-wrap items-center gap-1">
+          <IconButton
+            type="button"
+            aria-label={t("mention")}
+            disabled={!canMention || body.length >= MAX_COMMENT - 1}
+            onClick={() => {
+              const at = field.current?.selection()?.to ?? body.length;
+              const prefix = body.slice(0, at);
+              const before = prefix + (prefix && !/\s$/.test(prefix) ? " @" : "@");
+              field.current?.focus();
+              change(before + body.slice(at), before.length);
+              caret.current = before.length;
+            }}
+          >
+            <AtSign />
+          </IconButton>
+          {propose && (
+            <Button
+              size="sm"
+              variant="ghost"
+              type="button"
+              aria-pressed={replacement !== null}
+              onClick={() => setReplacement(replacement === null ? "" : null)}
+            >
+              {t(replacement === null ? "suggest" : "cancel")}
+            </Button>
+          )}
+          {tooLong && (
+            <span role="alert" className="text-destructive ms-auto text-xs tabular-nums">
+              {body.length} / {MAX_COMMENT}
+            </span>
+          )}
+          <Button type="submit" className="ms-auto" size="sm" disabled={disabled}>
+            {t(agent ? "ask" : "post")}
+          </Button>
+        </div>
       </div>
       {!anchor && !reply && (
         <p className="text-muted-foreground hidden text-xs md:block">{t("selectHint")}</p>
@@ -587,7 +663,7 @@ export function AppReview({
   return (
     <aside
       aria-label={t("comments")}
-      className="bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:motion-safe:slide-in-from-right-2 absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl md:static md:z-auto md:h-auto md:w-88 md:shrink-0 md:rounded-none md:border-0 md:border-s md:shadow-none"
+      className="bg-background motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 md:motion-safe:slide-in-from-right-2 absolute inset-x-0 bottom-0 z-10 flex h-[min(60dvh,100%)] min-h-0 flex-col overflow-hidden rounded-t-2xl border shadow-xl max-md:focus-within:min-h-[min(24rem,100%)] md:static md:z-auto md:h-auto md:w-88 md:shrink-0 md:rounded-none md:border-0 md:border-s md:shadow-none"
     >
       <header className="flex items-center gap-2 border-b px-4 py-1.5 text-sm font-medium md:py-3">
         <MessageSquare className="size-4" />

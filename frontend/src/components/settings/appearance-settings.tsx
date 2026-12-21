@@ -12,6 +12,7 @@ import { SectionCard } from "@/components/settings/settings-section";
 import { useMounted } from "@/hooks/use-mounted";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
+import { CHAT_FONT_FAMILY, CHAT_FONTS } from "@/lib/appearance";
 import { useMotionStore, type MotionPreference } from "@/stores/motion-store";
 import { useThemeStore, type Theme } from "@/stores/theme-store";
 import { useVoiceGlowStore, type VoiceGlowStyle } from "@/stores/voice-glow-store";
@@ -51,8 +52,8 @@ function Setting({
  * How the console looks and moves for this person: the theme, the style, the
  * voice glow, Motion preference and how workflow steps are drawn, side by side.
  *
- * Theme and style synchronize with the account. Palette, voice glow, Motion and node
- * style remain local to this browser. Every choice applies immediately. Gated on `useMounted` for the reason the account menu's
+ * Theme and style synchronize with the account. Other choices stay local
+ * to this browser. Every choice applies immediately. Gated on `useMounted` for the reason the account menu's
  * Appearance submenu is: the stored values are unknown on the server, so
  * before hydration nothing is shown as checked.
  *
@@ -65,7 +66,8 @@ export function AppearanceSettings() {
   const tTheme = useTranslations("theme");
   const tGlow = useTranslations("voiceGlow");
   const mounted = useMounted();
-  const { theme, setTheme, look, setLook, palette, setPalette } = useThemeStore();
+  const { theme, setTheme, look, setLook, palette, setPalette, chatFont, setChatFont } =
+    useThemeStore();
   const resolved = useResolvedTheme();
   const { style, setStyle } = useVoiceGlowStore();
   const { motion, setMotion } = useMotionStore();
@@ -90,6 +92,21 @@ export function AppearanceSettings() {
               labelledBy="appearance-palette"
               value={mounted ? palette : undefined}
               onChange={setPalette}
+            />
+          </Setting>
+          <Setting id="appearance-chat-font" label={t("chatFont")}>
+            <ChoiceGroup
+              labelledBy="appearance-chat-font"
+              value={mounted ? chatFont : undefined}
+              options={CHAT_FONTS.map((value) => ({
+                value,
+                label: (
+                  <span style={{ fontFamily: CHAT_FONT_FAMILY[value] }}>
+                    {t(`chatFonts.${value}`)}
+                  </span>
+                ),
+              }))}
+              onChange={setChatFont}
             />
           </Setting>
           <Setting id="appearance-look" label={t("look")} hint={t("lookHint")}>

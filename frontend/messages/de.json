@@ -18307,9 +18307,15 @@
     "reducedMotion": "Aus, solange Bewegung reduziert ist"
   },
   "appearance": {
-    "description": "Design, Stil und Sprache sind in Ihrem Konto gespeichert. Dieser Browser speichert Ihre Farbpalette und Animationseinstellungen.",
+    "description": "Ihr Konto speichert Design, Stil und Sprache. Dieser Browser merkt sich Graustufen, die Schrift für Antworten und die Animationseinstellungen.",
     "palette": "Graustufen",
-    "paletteHint": "Tief ist die Voreinstellung. Beim Stil Standard ändern sich auch Hintergrund und Bereiche. Klassisch stellt die ursprünglichen Farben wieder her.",
+    "chatFont": "Schrift für Antworten",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serifen",
+      "mono": "Mono"
+    },
+    "paletteHint": "Sanft ist die Voreinstellung. Beim Stil Standard ändern sich auch Hintergrund und Bereiche. Klassisch stellt die ursprünglichen Farben wieder her.",
     "palettes": {
       "deep": "Tief",
       "soft": "Sanft",

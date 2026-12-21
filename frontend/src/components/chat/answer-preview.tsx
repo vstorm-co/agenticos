@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui";
 import { Eye, Code2 } from "lucide-react";
 import { IconButton } from "@/components/ui";
-import { useHighlighted } from "@/components/files/code-highlight";
+import { HighlightedCode } from "@/components/files/code-highlight";
 import { CopyButton } from "./copy-button";
 import { AnswerChoice } from "./answer-choice";
 import { choice } from "./answer-choice-model";
@@ -204,15 +204,6 @@ export function AnswerPreview({
   );
 }
 
-function Source({ code, language }: { code: string; language: string }) {
-  const highlighted = useHighlighted(code, language);
-  return (
-    <pre className="bg-foreground/3 border-foreground/10 m-0 max-h-80 overflow-auto border-t p-4 text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
-      <code className="hljs bg-transparent">{highlighted ?? code}</code>
-    </pre>
-  );
-}
-
 function PreviewTabs({
   storageKey,
   start,
@@ -263,7 +254,9 @@ function PreviewTabs({
         </>
       )}
       {showCode && (
-        <Source code={result.source} language={result.kind === "ui" ? "json" : "html"} />
+        <pre className="bg-foreground/3 border-foreground/10 m-0 max-h-80 overflow-auto border-t p-4 text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap">
+          <HighlightedCode text={result.source} language={result.kind === "ui" ? "json" : "html"} />
+        </pre>
       )}
     </div>
   );

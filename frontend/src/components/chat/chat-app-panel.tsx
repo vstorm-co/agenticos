@@ -93,8 +93,8 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
         format={format}
         cursor={
           <span className="absolute -top-3 left-0.5 flex h-6 items-center gap-1">
-            <span className="h-5 w-0.5 rounded-full bg-indigo-500 shadow-[0_0_0_1px_#fff9]" />
-            <span className="flex rounded-full bg-white shadow-sm ring-1 ring-black/10 group-data-end/cursor:absolute group-data-end/cursor:right-1 group-data-end/cursor:bottom-full">
+            <span className="bg-document-link h-5 w-0.5 rounded-full" />
+            <span className="bg-card ring-border flex rounded-full shadow-sm ring-1 group-data-end/cursor:absolute group-data-end/cursor:right-1 group-data-end/cursor:bottom-full">
               <AgentAvatar {...avatar} size="sm" className="size-5" />
             </span>
           </span>

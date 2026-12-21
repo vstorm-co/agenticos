@@ -77,6 +77,24 @@ afterEach(() => {
   Reflect.deleteProperty(document, "visibilityState");
 });
 
+it("keeps the reply font available to the transcript and portalled steps without remounting", () => {
+  useThemeStore.setState({ chatFont: "sans" });
+  const { getByText } = render(
+    <ThemeProvider>
+      <p>Reply</p>
+    </ThemeProvider>,
+  );
+  const reply = getByText("Reply");
+  const font = () => root().style.getPropertyValue("--chat-answer-font");
+  expect(font()).toBe("var(--font-body)");
+  act(() => useThemeStore.getState().setChatFont("serif"));
+  expect(font()).toBe("var(--font-reading)");
+  act(() => useThemeStore.getState().setChatFont("mono"));
+  expect(font()).toBe("var(--font-mono)");
+  expect(getByText("Reply")).toBe(reply);
+  act(() => useThemeStore.getState().setChatFont("sans"));
+});
+
 describe("the animated theme switch", () => {
   it("applies the first paint directly - there is nothing on screen to sweep away", () => {
     const transition = stubViewTransition();

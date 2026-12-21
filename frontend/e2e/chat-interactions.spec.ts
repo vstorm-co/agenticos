@@ -612,7 +612,9 @@ for (const columnWidth of [300, 400]) {
 
 test("a live App follows the text without reloading or moving a reader", async ({ page }) => {
   await page.setViewportSize({ width: 1640, height: 940 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // A browser-wide media override also forces the scheme inside child frames.
+  await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: null });
+  await readAppearanceAs(page, "dark");
   await page.goto("/chat?answerer=agenticos");
   await expect(seededChatAgent(page)).toBeVisible();
   const created = await page.request.post("/api/conversations", {
@@ -625,6 +627,17 @@ test("a live App follows the text without reloading or moving a reader", async (
     await expect(
       page.locator("[data-chat-scroller]").getByText(/^History fixture 6\./),
     ).toBeVisible();
+    // The conversation has its full reading width until the App panel opens.
+    await expect
+      .poll(() =>
+        page.locator("[data-main-transcript]").evaluate((transcript) => {
+          const style = getComputedStyle(transcript);
+          const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return (transcript.clientWidth - padding) / rem;
+        }),
+      )
+      .toBeCloseTo(60, 1);
     send("model_request_start", {});
     const opening = {
       name: "revenue",
@@ -649,8 +662,15 @@ test("a live App follows the text without reloading or moving a reader", async (
         has: page.getByRole("button", { name: /Preview · Revenue report · Writing/ }),
       })
       .last();
-    const thumbnail = card.frameLocator("iframe");
-    await expect(thumbnail.getByText("Quarter")).toBeVisible();
+    await expect(card).toBeVisible();
+    await expect(card.locator("iframe")).toHaveCount(0);
+    await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+    await expect(panel.locator("iframe")).toHaveCSS("color-scheme", "dark");
+    await expect
+      .poll(() =>
+        frame.locator("body").evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches),
+      )
+      .toBe(true);
     const lastWord = frame.getByText("Quarter");
     await expect(lastWord).toBeVisible();
     const cursor = panel.locator("[data-app-cursor]");
@@ -681,9 +701,8 @@ test("a live App follows the text without reloading or moving a reader", async (
     await expect(cursor).toBeHidden();
     more("<p>Next quarter</p>");
     await expect(frame.getByText("Next quarter")).toBeAttached();
-    await expect(thumbnail.getByText("Next quarter")).toBeAttached();
+    await expect(card.locator("iframe")).toHaveCount(0);
     expect(await frame.locator("html").evaluate((n) => n.scrollTop)).toBe(120);
-    expect(await thumbnail.locator("html").evaluate((n) => n.scrollTop)).toBe(0);
     await expect(panel.locator("[data-preview-skeleton]")).toHaveCount(0);
     await expect(card.locator("[data-preview-skeleton]")).toHaveCount(0);
     expect(navigations).toEqual([]);

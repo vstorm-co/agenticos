@@ -12,6 +12,10 @@ import {
   type ReactNode,
 } from "react";
 
+import type { FilePanel, FilePreview } from "@/components/files/file-result-card";
+import { useAuthStore } from "@/stores/auth-store";
+import { useFilePreviewStore } from "@/stores/file-preview-store";
+import { useOrgStore } from "@/stores/org-store";
 import { useResponsiveChatShell } from "@/components/layout/responsive-chat-shell";
 import type { ChatApp } from "./chat-apps";
 import { useMainChat } from "./main-chat-context";
@@ -38,6 +42,7 @@ interface Workspace {
   openPanel: (panel: WorkspacePanel, from?: HTMLElement | null) => void;
   close: () => void;
   browserId: string | null;
+  filePanel: FilePanel | null;
   apps: readonly ChatApp[];
   selectedApp?: ChatApp;
   showApp: (id: string, from?: HTMLElement) => void;
@@ -148,6 +153,44 @@ export function ChatWorkspaceProvider({
     },
     [rememberOpener, closeSources],
   );
+  // A file from an answer keeps its original reader. A different location in
+  // the Files browser can contain a completely different file at that path.
+  const owner = useAuthStore((state) => state.sessionOwnerId ?? state.user?.id);
+  const org = useOrgStore((state) => state.activeOrgId);
+  const closeAttachment = useFilePreviewStore((state) => state.close);
+  const [output, setOutput] = useState<{
+    preview: FilePreview;
+    group?: FilePreview[];
+    owner: typeof owner;
+    org: typeof org;
+  } | null>(null);
+  if (output && (owner !== output.owner || org !== output.org)) setOutput(null);
+  const group = output?.group;
+  const filePanel: FilePanel | null = shared
+    ? {
+        id: `${id}-panel-files`,
+        active: activePanel === "files",
+        current: output?.preview ?? null,
+        open: (preview, from, group) => {
+          closeAttachment();
+          setOutput({ preview, group, owner, org });
+          openPanel("files", from);
+        },
+        navigation:
+          output && group && group.length > 1
+            ? {
+                names: group.map(({ file }) => file.path ?? file.name),
+                index: group.indexOf(output.preview),
+                onSelect: (index) => {
+                  const preview = group[index];
+                  if (preview) setOutput({ ...output, preview });
+                },
+              }
+            : undefined,
+        back: () => setOutput(null),
+        close,
+      }
+    : null;
   const [appId, setAppId] = useState<string | null>(null);
   const selectedApp = appId === null ? apps[0] : apps.find((app) => app.id === appId);
   // A refused or interrupted attempt must not look like an earlier success.
@@ -199,6 +242,7 @@ export function ChatWorkspaceProvider({
     setPreviousConversation(conversationId);
     if (previousConversation !== null) {
       setSelection(null);
+      setOutput(null);
       setAppId(null);
       setLastPanel(null);
       setEnvironment(null);
@@ -229,6 +273,7 @@ export function ChatWorkspaceProvider({
         close,
         browserId,
         selection,
+        filePanel,
         apps,
         selectedApp,
         showApp,

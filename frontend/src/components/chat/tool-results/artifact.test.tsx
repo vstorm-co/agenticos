@@ -4,12 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import * as shell from "@/hooks/use-shell";
 import { ChatAppCard, parsePublishedArtifact, publishedApps } from "./artifact";
 
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  ArtifactThumbnail: ({ artifactId, versionId }: { artifactId: string; versionId: string }) => (
-    <span data-testid="app-thumbnail">{`${artifactId}@${versionId}`}</span>
-  ),
-}));
-
 const PUBLISHED = {
   kind: "artifact",
   artifact_id: "a1",
@@ -66,7 +60,7 @@ function card(data: typeof DATA = DATA) {
   };
 }
 describe("ChatAppCard", () => {
-  it("shows a picture of the version this run published, and opens it in a new tab", () => {
+  it("shows the title and opens the pinned version in a new tab", () => {
     render(<ChatAppCard app={card()} />);
     const link = screen.getByRole("link", { name: /Open the app/ });
     expect(link).toHaveAttribute("href", "/apps/a1?version=v%203");
@@ -74,8 +68,7 @@ describe("ChatAppCard", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText("Version 3")).toBeInTheDocument();
-    expect(screen.getByTestId("app-thumbnail")).toHaveTextContent("a1@v 3");
-    expect(screen.getByTestId("app-thumbnail").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("Weekly report")).toBeVisible();
   });
 
   it("keeps the app card in the phone webview", () => {
@@ -92,11 +85,10 @@ describe("ChatAppCard", () => {
     }
   });
 
-  it("keeps a published snapshot inert and leaves the interactive frame to the panel", () => {
+  it("leaves the document and its thumbnail out of the transcript", () => {
     const { container } = render(<ChatAppCard app={card()} />);
     expect(screen.getByRole("region", { name: "Weekly report" })).toBeInTheDocument();
-    expect(container.querySelector("iframe")).toBeNull();
-    expect(screen.getByTestId("app-thumbnail").closest("[inert]")).toBeInTheDocument();
+    expect(container.querySelector("iframe, img")).toBeNull();
   });
 
   it("says when nothing changed and no version was added", () => {

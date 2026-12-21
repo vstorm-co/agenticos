@@ -14414,9 +14414,15 @@
     "reducedMotion": "Wyłączona, gdy animacje są ograniczone"
   },
   "appearance": {
-    "description": "Motyw, styl i język są zapisane na koncie. Ta przeglądarka pamięta paletę i ustawienia animacji.",
+    "description": "Motyw, styl i język zapisujesz na koncie. Przeglądarka pamięta odcienie, czcionkę odpowiedzi i ustawienia animacji.",
     "palette": "Odcienie",
-    "paletteHint": "Domyślne odcienie to Głębokie. W stylu standardowym zmieniają się też tło i panele. Wybierz Klasyczne, aby przywrócić poprzednie kolory.",
+    "chatFont": "Czcionka odpowiedzi",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Szeryfowa",
+      "mono": "Mono"
+    },
+    "paletteHint": "Domyślne odcienie to Łagodne. W stylu standardowym zmieniają się też tło i panele. Wybierz Klasyczne, aby przywrócić poprzednie kolory.",
     "palettes": {
       "deep": "Głębokie",
       "soft": "Łagodne",
