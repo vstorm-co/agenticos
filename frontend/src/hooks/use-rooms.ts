@@ -34,14 +34,13 @@ export function useRooms({ enabled = true }: { enabled?: boolean } = {}) {
   return { rooms: data ?? [], isLoading, error, refetch };
 }
 
-/** Fetch one page on demand. The room event invalidates both lists after a join. */
-export function useRoomDirectory(page: number, enabled: boolean) {
+/** Keep page zero warm for the Browse button. Fetch later pages on demand. */
+export function useRoomDirectory(page: number) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.rooms.directory(orgId, page),
     queryFn: ({ signal }) => listJoinableRooms(orgId, page, signal),
     refetchInterval: 60_000,
-    enabled,
   });
   return {
     rooms: data?.items ?? [],

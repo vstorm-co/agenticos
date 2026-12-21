@@ -1,5 +1,5 @@
 ---
-source_sha: "f45de0782aef"
+source_sha: "87fe142f4986"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -419,7 +419,7 @@ Agents zuerst und durchsucht Namen und Beschreibungen.
 
 Der Bereich **Agents** in der Chat-Seitenleiste zeigt die Agents, die für Sie arbeiten: die angehefteten, die fünf zuletzt in den letzten zwei Wochen genutzten, die fünf, die Sie in dieser Zeit angelegt und bearbeitet haben (auch Entwürfe), und jeden Agent mit einem Run in Ihrem Auftrag. Wer am meisten braucht, steht oben: wartet auf Sie, dann angehalten, arbeitet, denkt, eine ungeöffnete Antwort, zuletzt untätig. Es zählen nur Ihre eigenen Runs: Chats, die Sie begonnen haben, Routinen, die Sie angelegt haben, und Arbeit, die ein Agent für Sie delegiert hat. Der Run einer anderen Person mit einem geteilten Agent erscheint auf der Seite des Agents, nicht hier.
 
-Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
+Er zeigt jeden Agenten, der arbeitet, wartet, angehalten hat oder eine fertige Antwort hat, jeden angehefteten und sonst die ersten drei; der Rest wartet hinter **N weitere Agenten**. Der Bereich erscheint, solange **Chats nach Projekt gruppieren** eingeschaltet ist; eine einfache Chatliste lässt ihn weg. Unter **Filtern und sortieren → Layout** verschieben Sie ihn unter die Chats, blenden ihn aus oder zeigen ihn über einer einfachen Liste. Dort blenden Sie auch **Mit Ihnen geteilt** aus und schalten die Überschriften nach Tag ab. Seine Überschrift klappt ihn ein wie die Chatgruppen darunter, und die Wahl wird mit ihnen gespeichert.
 
 Ein Ring um jedes Gesicht zeigt den Zustand: ein Bogen in der Farbe des Agenten dreht sich, während er denkt oder ein Werkzeug ausführt, ein bernsteinfarbener Ring atmet, während er auf Ihre Freigabe oder Antwort wartet, ein roter Ring bleibt, wenn er angehalten hat, und ein grüner Haken sitzt an der Ecke, solange eine fertige Antwort ungeöffnet ist. Ein untätiger Agent hat nichts um sein Gesicht, ein unveröffentlichter Entwurf ist ausgegraut. Mit reduzierter Bewegung ist der Bogen ein stiller Ring. Der Bereich fragt neu, sobald ein Chat-Zug beginnt oder endet, sodass der Ring Ihren eigenen Chats sofort folgt.
 
@@ -1428,7 +1428,7 @@ Nur der Eigentümer kann einen Chat teilen. Ein Projekt-Chat wird über sein Pro
 
 ### Wer erreichbar ist { #presence }
 
-Wenn Sie Zugriff auf das Verzeichnis haben, öffnen Sie **Verfügbar** unten in der gruppierten Chatliste. Dort sehen Sie verfügbare Personen aus der gesamten Organisation, auch außerhalb des aktuellen Raums. Wählen Sie einen Namen, um die zugehörige Karte zu öffnen. Die Zahl schließt Sie selbst sowie Personen in Besprechungen, im Fokus oder mit dem Status Abwesend aus.
+Wenn Sie Zugriff auf das Verzeichnis haben, öffnen Sie **Räume** und klappen **Verfügbar** unter der Liste auf. Dort sehen Sie verfügbare Personen aus der gesamten Organisation, auch außerhalb des aktuellen Raums. Wählen Sie einen Namen, um die zugehörige Karte zu öffnen. Die Zahl schließt Sie selbst sowie Personen in Besprechungen, im Fokus oder mit dem Status Abwesend aus.
 
 Das Gesicht einer Person trägt einen Punkt, der zeigt, ob sie gerade erreichbar ist. Grün heißt **Verfügbar**: Die Konsole ist geöffnet. Ein dunkler Punkt heißt **Fokus**, ein hohler grauer Ring **Abwesend**; beide setzt die Person selbst mit einer Endzeit, und sie bleiben bis dahin bestehen, auch wenn die Person offline ist. Kein Punkt heißt **Offline**: Seit fünf Minuten war ihre Konsole nicht zu sehen. Ein Screenreader liest den Zustand, seine Endzeit und die Textzeile der Person vor.
 
@@ -1462,10 +1462,12 @@ Die Board-Schaltfläche oben in der Liste öffnet das **Chat-Board**: eine Spalt
 
 ### Räume { #rooms }
 
-Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** steht in der Chatliste unter Ihren Agents und listet die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum.
+Ein Raum ist ein Gespräch, das Personen über ihre Mitgliedschaft teilen. **Räume** hat einen eigenen Platz in der Navigation, unter `/room`, getrennt von Ihren Chats mit Agents unter `/chat`. Die Liste zeigt die Räume, in denen Sie sind. Ein Schloss kennzeichnet einen privaten Raum. Ein Link, der einen Raum im Chat öffnete, funktioniert weiterhin und führt zum Raum.
 
-- **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen, optional eine Beschreibung, und wählen Sie, wer ihn finden kann: **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
-- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. In der Seitenleiste stehen alle Räume, denen Sie angehören.
+Durchsuchen Sie die Liste nach Namen. **Filtern und sortieren** neben der Überschrift zeigt nur offene oder private Räume, ordnet sie nach Name, ungelesenen Nachrichten oder Erwähnungen und setzt die verfügbaren Personen über die Liste, darunter oder blendet sie aus. Die Auswahl wird für Ihr Konto in diesem Browser gespeichert, getrennt von der Chatliste. Auf dem Smartphone füllt die Liste den Bildschirm, und der Pfeil im geöffneten Raum führt zu ihr zurück.
+
+- **Neuer Raum** eröffnet einen. Geben Sie ihm einen Namen und wählen Sie, wer ihn finden kann; eine Beschreibung steht unter **Erweiterte Optionen**. **Offene** Räume werden allen in der Organisation angezeigt, die ihnen beitreten können; in **privaten** Räumen sind nur die Personen, die Sie hinzufügen. Sie sind sein Eigentümer. Alle integrierten Rollen außer Viewer können Räume eröffnen. Eigene Rollen benötigen die Berechtigung `rooms:create`.
+- **Räume durchsuchen** listet die offenen Räume, in denen Sie nicht sind, mit ihrem Zweck und der Zahl ihrer Mitglieder. **Beitreten** nimmt Sie in den Raum auf und öffnet ihn. Mit den Pfeilen unter der Liste sehen Sie die nächsten zehn Räume. Die Liste enthält immer alle Räume, denen Sie angehören. Die Schaltfläche ist deaktiviert, wenn es keinen Raum zum Beitreten gibt.
 - Das Menü eines Raums in der Liste hat **Mitglieder**: alle darin, und **Raum verlassen**. Sein Eigentümer fügt dort auch Personen hinzu und entfernt sie und ändert unter **Einstellungen** Namen, Beschreibung und Sichtbarkeit oder archiviert ihn.
 
 Offene Räume haben innerhalb der Organisation eindeutige Namen. Private Räume können wie andere Räume heißen. Wenn Sie einen privaten Raum öffnen, wählen Sie einen Namen, den noch kein offener Raum verwendet.

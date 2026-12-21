@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { NativeDisclosure } from "@/components/ui/native-disclosure";
 import { useTranslations } from "next-intl";
 import { Hash, Lock } from "lucide-react";
 
@@ -28,7 +29,11 @@ export function RoomFields({
   draft,
   onChange,
   errors,
+  creating = false,
+  children,
 }: {
+  creating?: boolean;
+  children?: ReactNode;
   idPrefix: string;
   draft: RoomDraft;
   onChange: (next: RoomDraft) => void;
@@ -36,6 +41,25 @@ export function RoomFields({
 }) {
   const t = useTranslations("rooms");
   const visibilityLabel = useId();
+  const advanced = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (errors.description && advanced.current) advanced.current.open = true;
+  }, [errors]);
+  const description = (
+    <FormField
+      label={t("description")}
+      htmlFor={`${idPrefix}-description`}
+      error={errors.description}
+    >
+      <Textarea
+        value={draft.description}
+        onChange={(event) => onChange({ ...draft, description: event.target.value })}
+        placeholder={t("descriptionPlaceholder")}
+        maxLength={ROOM_DESCRIPTION_MAX}
+        rows={2}
+      />
+    </FormField>
+  );
   return (
     <>
       <FormField label={t("name")} htmlFor={`${idPrefix}-name`} error={errors.name}>
@@ -46,19 +70,7 @@ export function RoomFields({
           maxLength={ROOM_NAME_MAX}
         />
       </FormField>
-      <FormField
-        label={t("description")}
-        htmlFor={`${idPrefix}-description`}
-        error={errors.description}
-      >
-        <Textarea
-          value={draft.description}
-          onChange={(event) => onChange({ ...draft, description: event.target.value })}
-          placeholder={t("descriptionPlaceholder")}
-          maxLength={ROOM_DESCRIPTION_MAX}
-          rows={2}
-        />
-      </FormField>
+      {!creating && description}
       <div className="space-y-1.5">
         <Label id={visibilityLabel}>{t("whoFindsIt")}</Label>
         <ChoiceGroup
@@ -74,6 +86,15 @@ export function RoomFields({
           {draft.visibility === "open" ? t("openHint") : t("privateHint")}
         </p>
       </div>
+      {children}
+      {creating && (
+        <NativeDisclosure ref={advanced}>
+          <summary className="text-muted-foreground hover:text-foreground text-[13px]">
+            {t("advanced")}
+          </summary>
+          <div className="pt-2">{description}</div>
+        </NativeDisclosure>
+      )}
     </>
   );
 }

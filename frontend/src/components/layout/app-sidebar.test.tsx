@@ -115,19 +115,31 @@ describe("isActive", () => {
 });
 
 describe("SidebarNav", () => {
-  it("limits the phone chat menu to conversations and inbox until Developer is selected", () => {
+  it("limits the phone chat menu to conversations, rooms and inbox until Developer is selected", () => {
     can.mockReturnValue(true);
     const { rerender } = render(<SidebarNav chatOnly />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/chat",
+      "/room",
       "/inbox",
     ]);
     rerender(<SidebarNav chatOnly embeddedChats />);
     expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/room",
       "/inbox",
     ]);
     rerender(<SidebarNav chatOnly={false} />);
     expect(screen.getByRole("link", { name: "agents" })).toBeVisible();
+  });
+
+  it("links directly between the localised room and chat pages", () => {
+    currentPath.mockReturnValue("/pl/room");
+    render(<SidebarNav chatOnly />);
+    const rooms = screen.getByRole("link", { name: "rooms" });
+    expect(rooms).toHaveAttribute("aria-current", "page");
+    expect(rooms).toHaveAttribute("href", "/pl/room");
+    expect(screen.getByRole("link", { name: "chat" })).toHaveAttribute("href", "/pl/chat");
+    currentPath.mockReturnValue("/dashboard");
   });
 
   it("shows every destination the caller is entitled to", () => {
@@ -402,7 +414,7 @@ describe("the navigation definition", () => {
   });
 
   it("gives every platform destination a permission to hide behind", () => {
-    // Dashboard, Chat and Organizations are open to any member by design, and so
+    // Dashboard, Chat, Rooms and Organizations are open to any member by design, and so
     // is Documents: it lists the files an agent kept *for the person looking*,
     // and the backend narrows it to what they are part of - a permission here
     // would hide somebody's own files behind an operator's authority. Groups too:
@@ -414,6 +426,7 @@ describe("the navigation definition", () => {
     const open = new Set([
       "dashboard",
       "chat",
+      "rooms",
       "explore",
       "inbox",
       "backgroundWork",
@@ -472,9 +485,10 @@ describe("daily-work navigation", () => {
     sidebar.openGroups = [];
     renderNav();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.slice(0, 9)).toEqual([
+    expect(hrefs.slice(0, 10)).toEqual([
       "/dashboard",
       "/chat",
+      "/room",
       "/explore",
       "/inbox",
       "/projects",

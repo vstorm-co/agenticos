@@ -84,6 +84,8 @@ vi.mock("@/lib/api-client", () => ({
   apiClient: { get, post: vi.fn(), upload, patch: vi.fn(), put: vi.fn(), delete: vi.fn() },
   ApiError: class extends Error {},
 }));
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }));
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => router }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("sonner", () => ({ toast }));
 
@@ -2456,7 +2458,13 @@ describe("the chat container - a conversation shared with the reader", () => {
     window.history.replaceState(null, "", "/chat?id=c-room");
     const { container } = mount(room.id, true, <ConversationSidebar />);
 
-    await screen.findAllByText(room.name);
+    await waitFor(() =>
+      expect(container.querySelector("[data-room-transcript]")).toHaveAttribute(
+        "aria-busy",
+        "true",
+      ),
+    );
+    expect(screen.queryByText(room.name)).toBeNull();
     expect(container.querySelector("[data-chat-floating-controls]")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     await act(async () => transcript.resolve());
@@ -2467,6 +2475,43 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(await screen.findByText(text)).toBeVisible();
     expect(container.querySelector("[data-room-transcript]")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("sends an old chat link to a room on to the room, answer and language kept", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    window.history.replaceState(null, "", "/pl/chat?id=c-theirs&message=m-9#reply");
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ChatContainer redirectRooms requestedConversationId="c-theirs" />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(
+      () => expect(router.replace).toHaveBeenCalledWith("/pl/room?id=c-theirs&message=m-9#reply"),
+      SETTLE,
+    );
+    // A bare /chat afterwards starts clean instead of coming back here.
+    expect(useConversationStore.getState().currentConversationId).toBeNull();
+  });
+
+  it("leaves an AI chat's link on the chat page", async () => {
+    openShared({ share_permission: "edit", is_archived: false });
+    window.history.replaceState(null, "", "/chat?id=c-theirs");
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ChatContainer redirectRooms requestedConversationId="c-theirs" />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(
+      () => expect(screen.getByRole("textbox")).not.toHaveAttribute("aria-disabled", "true"),
+      SETTLE,
+    );
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("lets a room's members write to each other, with nobody to pick to answer", async () => {

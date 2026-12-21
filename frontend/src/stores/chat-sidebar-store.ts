@@ -1,5 +1,6 @@
 "use client";
 
+import { z } from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -71,7 +72,26 @@ export const useChatBandsStore = create<ChatBandsState>()(
   ),
 );
 
+export const ROOM_ORDERS = ["name", "unread", "mentions", "reverse"] as const;
+export const POSITIONS = ["above", "below", "hidden"] as const;
+export const ROOM_FILTERS = ["all", "open", "private"] as const;
+const layoutSchema = z.object({
+  agents: z.enum(POSITIONS).optional(),
+  shared: z.boolean().optional(),
+  days: z.boolean().optional(),
+  people: z.enum(POSITIONS).optional(),
+  roomOrder: z.enum(ROOM_ORDERS).optional(),
+  roomFilter: z.enum(ROOM_FILTERS).optional(),
+});
+export type ChatListLayout = z.infer<typeof layoutSchema>;
+
+export function readChatLayout(saved: unknown): ChatListLayout {
+  return layoutSchema.safeParse(saved).data ?? {};
+}
+
 interface ChatListPreferences {
+  layoutByUser: Record<string, ChatListLayout>;
+  setLayout: (userId: string, layout: ChatListLayout | null) => void;
   groupedByUser: Record<string, boolean>;
   /** Who folded the conversation list to its rail (false) or opened it again (true). */
   expandedByUser: Record<string, boolean>;
@@ -89,6 +109,14 @@ interface ChatListPreferences {
 export const useChatListPreferencesStore = create<ChatListPreferences>()(
   persist(
     (set) => ({
+      layoutByUser: {},
+      setLayout: (userId, layout) =>
+        set((state) => {
+          const layoutByUser = { ...state.layoutByUser };
+          if (layout) layoutByUser[userId] = layout;
+          else delete layoutByUser[userId];
+          return { layoutByUser };
+        }),
       groupedByUser: {},
       expandedByUser: {},
       setGrouped: (userId, grouped) =>
@@ -103,6 +131,7 @@ export const useChatListPreferencesStore = create<ChatListPreferences>()(
     {
       name: "chat-list-preferences",
       partialize: (state) => ({
+        layoutByUser: state.layoutByUser,
         groupedByUser: state.groupedByUser,
         expandedByUser: state.expandedByUser,
       }),

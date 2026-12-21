@@ -15,15 +15,15 @@ import { PersonFace } from "./person-face";
 
 const BAND = "presence:people";
 
-export function AvailablePeople() {
+export function AvailablePeople({ pinned = true }: { pinned?: boolean }) {
   const orgId = useOrgStore((state) => state.activeOrgId);
   const me = useAuthStore((state) => state.user?.id);
   const { can } = usePermissions();
   if (!orgId || !me || !can(Perm.membersView)) return null;
-  return <AvailableList key={orgId} orgId={orgId} me={me} />;
+  return <AvailableList key={orgId} orgId={orgId} me={me} pinned={pinned} />;
 }
 
-function AvailableList({ orgId, me }: { orgId: string; me: string }) {
+function AvailableList({ orgId, me, pinned }: { orgId: string; me: string; pinned: boolean }) {
   const t = useTranslations("dashboard.widgets.reachable");
   const common = useTranslations("common");
   const locale = useLocale();
@@ -49,7 +49,10 @@ function AvailableList({ orgId, me }: { orgId: string; me: string }) {
   if (isLoading || pending || (!error && others.length === 0)) return null;
   const heading = t("states.available");
   return (
-    <section aria-label={heading} className="border-border shrink-0 border-t px-3 py-2">
+    <section
+      aria-label={heading}
+      className={pinned ? "border-border shrink-0 border-t px-3 py-2" : "pb-2"}
+    >
       {error || failed ? (
         <button
           type="button"

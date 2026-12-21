@@ -90,6 +90,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { labelKey: "dashboard", href: ROUTES.DASHBOARD, icon: LayoutDashboard },
       { labelKey: "chat", href: ROUTES.CHAT, icon: MessageSquare },
+      { labelKey: "rooms", href: ROUTES.ROOM, icon: MessagesSquare },
       { labelKey: "explore", href: ROUTES.EXPLORE, icon: Compass },
       {
         labelKey: "inbox",

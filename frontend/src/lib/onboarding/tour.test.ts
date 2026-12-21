@@ -326,10 +326,10 @@ describe("stepsForPage", () => {
   });
 
   it("returns every highlight on a standalone page — launch and '?'-only — never an interstitial", () => {
+    expect(stepsForPage(ROUTES.ROOM, () => true).map((step) => step.id)).toContain("chat-rooms");
     expect(stepsForPage(ROUTES.CHAT, () => true).map((step) => step.id)).toEqual([
       "chat-start",
       "chat-agent-picker",
-      "chat-rooms",
       "chat-composer",
       "chat-local-skills",
       "chat-coding-accounts",

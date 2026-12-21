@@ -88,6 +88,7 @@ import type { WorkspaceEnvironment } from "./chat-workspace-context";
 import type { EnvironmentExecutionTarget } from "@/lib/conversation-environments-api";
 import { SourcesPanel } from "./sources-panel";
 import type { ComposerCall } from "./composer-sheet";
+import { pathInCurrentLocale } from "@/lib/locale-routing";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { AnswerReader, ReaderContext, supportsReader, type Reader } from "./answer-reader";
 import { TurnList, useChatTurns } from "./message-list";
@@ -141,7 +142,7 @@ import {
   useOrgStore,
 } from "@/stores";
 import { useLiveCallStore } from "@/stores/live-call-store";
-import { useInChatScope } from "@/stores/chat-scope-context";
+import { useInChatScope, useRoomPage } from "@/stores/chat-scope-context";
 import { useComposerIntentStore } from "@/stores/composer-intent-store";
 import { cn } from "@/lib/utils";
 import { useConversations } from "@/hooks";
@@ -186,6 +187,8 @@ export interface ChatPrompt {
 }
 
 interface ChatContainerProps {
+  /** Upgrade old room links opened on the personal chat page. */
+  redirectRooms?: boolean;
   composerDraft?: ComposerDraft;
   /** Keep the welcome screen out of a saved conversation's initial load. */
   requestedConversationId?: string | null;
@@ -224,6 +227,7 @@ export interface PinnedPrompts {
 }
 
 export function ChatContainer({
+  redirectRooms = false,
   composerDraft,
   requestedConversationId = null,
   requestedMessageId = null,
@@ -240,7 +244,8 @@ export function ChatContainer({
   // What another app shared with the phone app (#2097): held here once the
   // store hands it over, so leaving the chat and coming back does not attach
   // it twice. A caller's own files win.
-  const shared = useComposerIntentStore((state) => state.shared);
+  const roomPage = useRoomPage();
+  const shared = useComposerIntentStore((state) => (roomPage ? null : state.shared));
   const clearShared = useComposerIntentStore((state) => state.clearShared);
   const [sharedHere, setSharedHere] = useState<IncomingFiles | null>(null);
   if (shared !== null && shared !== sharedHere) setSharedHere(shared);
@@ -256,6 +261,8 @@ export function ChatContainer({
   } = useConversationStore();
   const rereadMessages = useChatStore((state) => state.rereadMessages);
   const chatApi = useChatStore.useApi();
+  const conversationApi = useConversationStore.useApi();
+  const router = useConsoleRouter();
   // The model the picker holds (or the member-setup default). The gauge divides
   // by the tighter of that model's window and the explicit compaction override.
   const { modelProfileId } = useSavedChatControls();
@@ -350,7 +357,23 @@ export function ChatContainer({
   // A room's members write to each other, and no agent answers (#3902): its
   // messages go out as room messages, past the agent, workflow and folder choices.
   const inRoom = (access.conversation?.kind ?? listed?.kind) === "room";
-  const readOnly = isArchived || viewOnly || !accessKnown;
+  const readOnly =
+    isArchived ||
+    viewOnly ||
+    !accessKnown ||
+    (roomPage && (!inRoom || currentConversationId !== requestedConversationId)) ||
+    (redirectRooms && inRoom);
+  useEffect(() => {
+    if (!redirectRooms || !inRoom || !currentConversationId) return;
+    const url = new URL(window.location.href);
+    const target = url.searchParams.get("id");
+    if (target && target !== currentConversationId) return;
+    url.searchParams.set("id", currentConversationId);
+    router.replace(pathInCurrentLocale(url.pathname, ROUTES.ROOM) + url.search + url.hash);
+    // A subsequent bare /chat must not resume a room or redirect back to it.
+    conversationApi.getState().reset();
+    chatApi.getState().clearMessages();
+  }, [redirectRooms, inRoom, currentConversationId, router, conversationApi, chatApi]);
   // The one agent a conversation used, when it used exactly one. Recovered from the
   // conversation rather than the message, which is the only source history has left.
   const conversationAgents = [
@@ -432,11 +455,11 @@ export function ChatContainer({
   );
   const handleVoiceTurnSaved = useCallback(() => {
     const id = openCallRef.current?.conversationId ?? null;
-    if (id !== null && useConversationStore.getState().currentConversationId === id) {
+    if (id !== null && conversationApi.getState().currentConversationId === id) {
       void rereadConversation(id);
     }
     void refreshConversations();
-  }, [rereadConversation, refreshConversations]);
+  }, [rereadConversation, refreshConversations, conversationApi]);
   const voice = useVoiceSession({
     onTurnSaved: handleVoiceTurnSaved,
     onConversation: handleVoiceConversation,
@@ -721,7 +744,7 @@ export function ChatContainer({
         // clears every message and briefly replaces the transcript with a loader.
         await rereadConversation(id);
         if (!waiting) return;
-        const tail = useConversationStore.getState().currentMessages.at(-1);
+        const tail = conversationApi.getState().currentMessages.at(-1);
         if (tail?.role === "assistant" || tail?.run_status === "failed") return;
       }
       // The run ended and wrote nothing: its process died under it and the
@@ -731,7 +754,7 @@ export function ChatContainer({
     return () => {
       waiting = false;
     };
-  }, [runningSince, currentConversationId, rereadConversation, hasForegroundTurn]);
+  }, [runningSince, currentConversationId, rereadConversation, hasForegroundTurn, conversationApi]);
   // Until something else is asked or answered there: then the transcript no
   // longer ends with the question nobody answered.
   const unanswered = messages.at(-1);
@@ -1614,7 +1637,8 @@ function ChatUIContent({
     (candidate) => candidate.id === (openingConversationId ?? conversationId),
   );
   const room = inRoom && openingConversationId === null ? targetRoom : undefined;
-  const openingRoom = checkingLayout && (loadingRooms || !!targetRoom);
+  const roomPage = useRoomPage();
+  const openingRoom = checkingLayout && (roomPage || loadingRooms || !!targetRoom);
   const isLoadingConversation = openingConversationId !== null || loadingMessages || openingRoom;
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;

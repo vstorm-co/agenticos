@@ -3,7 +3,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Inbox, Menu, SquarePen } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { pathInCurrentLocale } from "@/lib/locale-routing";
+import { ArrowLeft, Inbox, Menu, SquarePen } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { InboxCount } from "@/components/inbox/inbox-count";
@@ -41,13 +43,20 @@ const control =
   "pressable-icon pointer-events-auto relative inline-flex size-11 shrink-0 items-center justify-center rounded-full transition-colors active:bg-accent focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
 
 /** Keep the conversation and its unsent attachments mounted under Inbox. */
-export function PhoneChatBar({ openingThread = false }: { openingThread?: boolean }) {
+export function PhoneChatBar({
+  openingThread = false,
+  room = false,
+}: {
+  openingThread?: boolean;
+  room?: boolean;
+}) {
+  const pathname = usePathname();
   const t = useTranslations("nav");
   const chat = useTranslations("chat");
   const common = useTranslations("common");
   const toggleMenu = useSidebarStore((state) => state.toggle);
   const hasThread = useConversationStore(
-    (state) => openingThread || state.currentConversationId !== null,
+    (state) => openingThread || (!room && state.currentConversationId !== null),
   );
   const unread = useUnreadNotificationCount();
   const slot = useContext(PhoneChatBarSlot);
@@ -62,19 +71,35 @@ export function PhoneChatBar({ openingThread = false }: { openingThread?: boolea
       className="pointer-events-none absolute inset-x-0 top-0 z-30 pb-5 md:hidden"
     >
       <div className="relative flex items-center px-1.5 py-2">
-        <button type="button" onClick={toggleMenu} aria-label={t("toggleMenu")} className={control}>
-          <Menu aria-hidden />
-          {unread.count > 0 && (
-            <span
-              aria-hidden
-              className="bg-destructive ring-background absolute top-2 right-2 size-2 rounded-full ring-2"
-            />
-          )}
-        </button>
+        {room && hasThread ? (
+          <Link
+            href={pathInCurrentLocale(pathname, ROUTES.ROOM)}
+            prefetch={false}
+            aria-label={t("rooms")}
+            className={control}
+          >
+            <ArrowLeft aria-hidden />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={toggleMenu}
+            aria-label={t("toggleMenu")}
+            className={control}
+          >
+            <Menu aria-hidden />
+            {unread.count > 0 && (
+              <span
+                aria-hidden
+                className="bg-destructive ring-background absolute top-2 right-2 size-2 rounded-full ring-2"
+              />
+            )}
+          </button>
+        )}
         <div
           ref={slot?.set}
           data-phone-chat-bar
-          className={cn("flex min-w-0 flex-1 justify-center", hasThread && "ms-11")}
+          className={cn("flex min-w-0 flex-1 justify-center", hasThread && !room && "ms-11")}
         />
         <button
           type="button"
@@ -89,9 +114,9 @@ export function PhoneChatBar({ openingThread = false }: { openingThread?: boolea
             <InboxCount collapsed />
           </span>
         </button>
-        {hasThread && (
+        {hasThread && !room && (
           <Link
-            href={ROUTES.CHAT + "?new=workspace"}
+            href={pathInCurrentLocale(pathname, ROUTES.CHAT) + "?new=workspace"}
             prefetch={false}
             aria-label={chat("newChat")}
             className={control}

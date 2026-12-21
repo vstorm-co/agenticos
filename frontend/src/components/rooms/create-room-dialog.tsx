@@ -98,6 +98,7 @@ export function CreateRoomDialog({
         >
           <legend className="sr-only">{t("newRoom")}</legend>
           <RoomFields
+            creating
             idPrefix="new-room"
             draft={draft}
             onChange={(next) => {
@@ -105,30 +106,31 @@ export function CreateRoomDialog({
               setErrors({});
             }}
             errors={errors}
-          />
-          {mayInvite && (
-            <div className="space-y-1.5 [&>button]:w-full [&>button]:justify-start">
-              <Label>{t("people")}</Label>
-              <MemberPicker
-                members={candidates}
-                selected={people}
-                onToggle={(userId) =>
-                  setPeople((chosen) =>
-                    chosen.includes(userId)
-                      ? chosen.filter((id) => id !== userId)
-                      : [...chosen, userId],
-                  )
-                }
-                label={(count) => (count === 0 ? t("choosePeople") : t("chosen", { count }))}
-                scope={t("newRoom")}
-              />
-              {errors.member_ids && (
-                <p role="alert" className="text-destructive text-xs">
-                  {errors.member_ids}
-                </p>
-              )}
-            </div>
-          )}
+          >
+            {mayInvite && (
+              <div className="space-y-1.5 [&>button]:w-full [&>button]:justify-start">
+                <Label>{t("people")}</Label>
+                <MemberPicker
+                  members={candidates}
+                  selected={people}
+                  onToggle={(userId) =>
+                    setPeople((chosen) =>
+                      chosen.includes(userId)
+                        ? chosen.filter((id) => id !== userId)
+                        : [...chosen, userId],
+                    )
+                  }
+                  label={(count) => (count === 0 ? t("choosePeople") : t("chosen", { count }))}
+                  scope={t("newRoom")}
+                />
+                {errors.member_ids && (
+                  <p role="alert" className="text-destructive text-xs">
+                    {errors.member_ids}
+                  </p>
+                )}
+              </div>
+            )}
+          </RoomFields>
         </fieldset>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={create.isPending}>

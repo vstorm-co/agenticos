@@ -21,6 +21,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Open **Rooms** from the navigation at `/room`, apart from chats with
+  agents at `/chat`. Search the list, show only open or private rooms and
+  order it by name, unread messages or mentions. Links that opened a room
+  in the chat lead to the room. **Filter and sort → Layout** in the chat
+  list moves or hides agents, shared chats and day headings. (#4076)
 - Start an open or private room, invite colleagues and reply in threads.
   Mention an agent to run it with your own access. Room members see its
   response. Each MCP call needs approval, including reads. Bound context
@@ -35,7 +40,7 @@ Two things are versioned separately from this file and worth knowing about:
   Consecutive posts by one person up to five minutes apart share one
   heading. Each post keeps its own actions, including files sent alone.
 - See who is available, in a meeting, focused or away. The **Available**
-  section in the chat sidebar lists colleagues across the organization
+  section in Rooms lists colleagues across the organization
   for readers with directory access. Open a colleague's card for their
   local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.
@@ -50,6 +55,8 @@ Two things are versioned separately from this file and worth knowing about:
 - When Anthropic declines a reasoning block returned through OpenRouter,
   the agent can now retry once without that block before streaming begins.
   The original conversation stays intact. (#3563)
+- Update `parse5` to 8.1.1, which fixes a denial of service in HTML parsing
+  (GHSA-wp8c-jm64-5g84).
 
 ### Upgrading
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "f45de0782aef"
+source_sha: "87fe142f4986"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -428,7 +428,7 @@ chat muestra esos agentes primero y busca por nombre y descripción.
 
 La sección **Agents** de la barra lateral del chat muestra los agents que trabajan para ti: los que fijaste, los cinco que usaste más recientemente en las últimas dos semanas, los cinco que creaste y editaste en ese tiempo (también borradores) y cualquier agent con una ejecución en tu nombre. Primero el que más te necesita: esperándote, después detenido, trabajando, pensando, con una respuesta sin abrir y, al final, inactivo. Solo cuentan tus propias ejecuciones: los chats que empezaste, las rutinas que creaste y el trabajo que un agent delegó por ti. La ejecución de otra persona con un agent compartido aparece en la página del agent, no aquí.
 
-Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
+Muestra cada agente que trabaja, espera, se detuvo o tiene una respuesta lista, cada agente fijado y, si no, los tres primeros; el resto espera tras **N more agents**. La sección aparece mientras **Group chats by project** está activado; una lista simple de chats la omite. En **Filter and sort → Layout** puedes moverla debajo de los chats, ocultarla o mostrarla sobre una lista simple. Esa pestaña también oculta **Shared with you** y desactiva los encabezados por día. Su encabezado la pliega como los grupos de chats debajo, y la elección se recuerda junto con ellos.
 
 Un anillo alrededor de cada cara muestra el estado: un arco del color del agent gira mientras piensa o usa una herramienta, un anillo ámbar respira mientras espera tu aprobación o tu respuesta, un anillo rojo se queda cuando se detuvo, y una marca verde se sienta en su esquina mientras una respuesta terminada siga sin abrir. Un agent inactivo no tiene nada alrededor de la cara, y un borrador sin publicar aparece en gris. Con movimiento reducido el arco es un anillo quieto. La sección vuelve a preguntar en cuanto un turno del chat empieza o termina, así que el anillo sigue tus propios chats al momento.
 
@@ -1393,7 +1393,7 @@ Solo el propietario puede compartir un chat. El chat de un proyecto se comparte 
 
 ### Quién está disponible { #presence }
 
-Si tienes acceso al directorio, abre **Available** al pie de la lista de chats agrupados. Verás a las personas disponibles en toda la organización, incluidas las que no están en la sala actual. Selecciona un nombre para abrir la ficha de esa persona. El recuento excluye tu cuenta y a quienes están en una reunión, en modo de concentración o ausentes.
+Si tienes acceso al directorio, abre **Salas** y despliega **Available** debajo de la lista. Verás a las personas disponibles en toda la organización, incluidas las que no están en la sala actual. Selecciona un nombre para abrir la ficha de esa persona. El recuento excluye tu cuenta y a quienes están en una reunión, en modo de concentración o ausentes.
 
 La cara de una persona lleva un punto que indica si se le puede contactar ahora. Verde significa **Disponible**: tiene la consola abierta. Un punto oscuro significa **Concentración** y un anillo gris hueco, **Ausente**; ambos los fija la propia persona con una hora de fin y duran hasta entonces, incluso sin conexión. Sin punto significa **Desconectado**: nadie ha visto su consola en cinco minutos. Un lector de pantalla lee el estado, su hora de fin y la línea de texto de la persona.
 
@@ -1429,10 +1429,12 @@ El botón del tablero, en la parte superior de la lista, abre el **Chat board**:
 
 ### Salas { #rooms }
 
-Una sala es una conversación que las personas comparten por pertenencia. **Salas** aparece en la lista de chats bajo tus agentes y muestra las salas en las que estás. Un candado marca una sala privada.
+Una sala es una conversación que las personas comparten por pertenencia. **Salas** tiene su propio lugar en la navegación, en `/room`, separado de tus chats con agentes en `/chat`. La lista muestra las salas en las que estás. Un candado marca una sala privada. Un enlace que abría una sala en el chat sigue funcionando y lleva a la sala.
 
-- **Nueva sala** abre una. Dale un nombre, una descripción opcional y elige quién puede encontrarla: las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
-- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La barra lateral siempre muestra todas las salas a las que perteneces.
+Busca en la lista por nombre. **Filter and sort**, junto al encabezado, muestra solo las salas abiertas o privadas, las ordena por nombre, mensajes sin leer o menciones y coloca a las personas disponibles encima de la lista, debajo o las oculta. La elección se guarda para tu cuenta en este navegador, aparte de la lista de chats. En el móvil la lista ocupa la pantalla y la flecha de una sala abierta vuelve a ella.
+
+- **Nueva sala** abre una. Dale un nombre y elige quién puede encontrarla; la descripción está en **Advanced options**. Las salas **Abiertas** aparecen para toda la organización, que puede unirse; en las **Privadas** solo están las personas que añadas. Tú eres su propietario. Todos los roles integrados salvo Viewer pueden abrir una sala. Los roles personalizados necesitan el permiso `rooms:create`.
+- **Explorar salas** muestra las salas abiertas en las que no estás, con su propósito y cuántas personas tiene. **Unirse** te añade a la sala y la abre. Usa las flechas bajo la lista para ver las diez salas siguientes. La lista siempre muestra todas las salas a las que perteneces. El botón está desactivado cuando no hay ninguna sala a la que unirse.
 - El menú de una sala en la lista tiene **Miembros**: todos los que están en ella, y **Salir de la sala**. Su propietario también añade y quita personas ahí, y en **Ajustes** cambia el nombre, la descripción y la visibilidad, o la archiva.
 
 Las salas abiertas tienen nombres únicos en la organización. Las salas privadas pueden compartir nombre con otras salas. Para abrir una sala privada, elige un nombre que no use ninguna sala abierta.

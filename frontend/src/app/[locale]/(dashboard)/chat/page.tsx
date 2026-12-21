@@ -68,6 +68,7 @@ export default function ChatPage() {
           {phone && <PhoneChatBar openingThread={!!requestedConversationId} />}
           <ChatLayout>
             <ChatContainer
+              redirectRooms
               composerDraft={composerDraft}
               requestedConversationId={requestedConversationId}
               requestedMessageId={params.get("message")}

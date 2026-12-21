@@ -660,7 +660,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     defaultSpan: "s4",
     defaultRows: "r3",
     category: "workspace",
-    seeAll: ROUTES.CHAT,
+    seeAll: ROUTES.ROOM,
   },
   // The person's briefing (#2301): what their watches found and the nightly look
   // proposed - their own, so anybody who may talk to an agent may see it.

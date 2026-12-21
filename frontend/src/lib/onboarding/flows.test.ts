@@ -365,16 +365,15 @@ describe("explore-chat", () => {
     expect(flow.steps.map((step) => step.id)).toEqual([
       "flow-chat-needs-agent",
       "flow-chat-start",
-      "flow-chat-room",
       "flow-chat-agent",
       "flow-chat-controls",
       "flow-chat-composer",
+      "flow-chat-room",
     ]);
-    // Nothing is created here, so every step lives on the chat page and advances on
-    // a click rather than a resource appearing.
+    // Finish the chat controls before crossing to the optional room step.
     for (const step of flow.steps) {
       expect(step.signal).toBeUndefined();
-      expect(step.page).toBe(ROUTES.CHAT);
+      expect(step.page).toBe(step.id === "flow-chat-room" ? ROUTES.ROOM : ROUTES.CHAT);
     }
   });
 

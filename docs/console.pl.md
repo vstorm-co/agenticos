@@ -1,5 +1,5 @@
 ---
-source_sha: "f45de0782aef"
+source_sha: "87fe142f4986"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -405,7 +405,7 @@ listy i pozwala wyszukiwać po nazwie i opisie.
 
 Sekcja **Agenci** w pasku bocznym czatu pokazuje agentów, którzy pracują dla ciebie: przypiętych, pięciu ostatnio używanych w ciągu dwóch tygodni, pięciu utworzonych i edytowanych przez ciebie w tym czasie (także szkice) i każdego agenta z runem w twoim imieniu. Najpierw ci, którzy najbardziej potrzebują uwagi: czekający na ciebie, potem zatrzymani, pracujący, myślący, z nieotwartą odpowiedzią, a na końcu bezczynni. Liczą się tylko twoje runy: czaty, które zacząłeś, rutyny, które utworzyłeś, i praca, którą agent zlecił w twoim imieniu. Run współdzielonego agenta uruchomiony przez inną osobę widać na stronie agenta, nie tutaj.
 
-Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
+Pokazuje każdego agenta, który pracuje, czeka, zatrzymał się lub ma gotową odpowiedź, każdego przypiętego, a poza nimi pierwszych trzech; reszta czeka pod **Więcej agentów: N**. Sekcja jest widoczna, gdy włączone jest **Grupuj chaty według projektu**; zwykła lista czatów jej nie pokazuje. Aby przenieść ją pod czaty, ukryć albo pokazać nad zwykłą listą, otwórz **Filtruj i sortuj → Układ**. Ta karta ukrywa też **Udostępnione Tobie** i wyłącza nagłówki dni. Jej nagłówek zwija ją jak grupy czatów pod nią, a wybór jest zapamiętywany razem z nimi.
 
 Pierścień wokół twarzy pokazuje stan: łuk w kolorze agenta obraca się, gdy agent myśli lub używa narzędzia, bursztynowy pierścień oddycha, gdy czeka na twoją akceptację lub odpowiedź, czerwony pierścień zostaje, gdy się zatrzymał, a zielony ptaszek siedzi w rogu, dopóki gotowa odpowiedź jest nieotwarta. Bezczynny agent nie ma nic wokół twarzy, a nieopublikowany szkic jest wyszarzony. Przy ograniczonym ruchu łuk jest nieruchomym pierścieniem. Sekcja pyta ponownie, gdy tura czatu się zaczyna lub kończy, więc pierścień od razu nadąża za twoimi czatami.
 
@@ -1341,7 +1341,7 @@ Czat może udostępnić tylko jego właściciel. Czat projektu udostępnia się 
 
 ### Kto jest osiągalny { #presence }
 
-Jeśli masz dostęp do katalogu, rozwiń sekcję **Dostępni** u dołu pogrupowanej listy czatów. Zobaczysz tam dostępne osoby z całej organizacji, również spoza bieżącego pokoju. Kliknij imię i nazwisko, aby otworzyć kartę osoby. Licznik pomija Ciebie oraz osoby na spotkaniu, w trybie skupienia lub nieobecne.
+Jeśli masz dostęp do katalogu, otwórz **Pokoje** i rozwiń sekcję **Dostępni** pod listą. Zobaczysz tam dostępne osoby z całej organizacji, również spoza bieżącego pokoju. Kliknij imię i nazwisko, aby otworzyć kartę osoby. Licznik pomija Ciebie oraz osoby na spotkaniu, w trybie skupienia lub nieobecne.
 
 Twarz osoby ma kropkę, która mówi, czy można się z nią teraz skontaktować. Zielona oznacza **Dostępność**: osoba ma otwartą konsolę. Ciemna kropka oznacza **Skupienie**, a pusty szary pierścień **Nieobecność**; oba ustawia sama osoba, z godziną końca, i trwają do tej godziny, także gdy osoba jest offline. Brak kropki oznacza **Offline**: nikt nie widział jej konsoli od pięciu minut. Czytnik ekranu odczytuje stan, godzinę jego końca i linijkę tekstu osoby.
 
@@ -1375,10 +1375,12 @@ Przycisk tablicy u góry listy otwiera **Tablicę czatów**: kolumnę na każdy 
 
 ### Pokoje { #rooms }
 
-Pokój to rozmowa, którą ludzie dzielą przez członkostwo. Sekcja **Pokoje** stoi na liście czatów pod twoimi agentami i pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny.
+Pokój to rozmowa, którą ludzie dzielą przez członkostwo. **Pokoje** mają własne miejsce w nawigacji, pod adresem `/room`, osobno od rozmów z agentami pod `/chat`. Lista pokazuje pokoje, w których jesteś. Kłódka oznacza pokój prywatny. Link, który otwierał pokój w czacie, nadal działa i prowadzi do pokoju.
 
-- **Nowy pokój** otwiera pokój. Nadaj mu nazwę, opcjonalny opis i wybierz, kto może go znaleźć: pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
-- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na pasku bocznym zawsze znajdziesz wszystkie pokoje, do których należysz.
+Listę przeszukasz po nazwie. **Filtruj i sortuj** obok nagłówka zostawia same otwarte lub prywatne pokoje, układa je według nazwy, nieprzeczytanych wiadomości lub wzmianek i umieszcza dostępne osoby nad listą, pod nią albo je ukrywa. Wybór jest zapamiętywany dla twojego konta w tej przeglądarce, osobno od listy czatów. Na telefonie lista zajmuje cały ekran, a strzałka w otwartym pokoju do niej wraca.
+
+- **Nowy pokój** otwiera pokój. Nadaj mu nazwę i wybierz, kto może go znaleźć; opis jest w **Opcjach zaawansowanych**. Pokoje **Otwarte** widzi cała organizacja i każdy może do nich dołączyć; w pokojach **Prywatnych** są tylko osoby, które dodasz. Zostajesz właścicielem. Pokój mogą utworzyć osoby z dowolną rolą wbudowaną poza Viewer. Rola własna wymaga uprawnienia `rooms:create`.
+- **Przeglądaj pokoje** pokazuje otwarte pokoje, w których cię nie ma, z opisem i liczbą osób. **Dołącz** dodaje cię do pokoju i go otwiera. Strzałkami pod listą przejdziesz do kolejnych dziesięciu pokojów. Na liście zawsze znajdziesz wszystkie pokoje, do których należysz. Przycisk jest wyłączony, gdy nie ma do czego dołączyć.
 - Menu pokoju na liście ma **Członkowie**: wszystkich w pokoju i **Opuść pokój**. Właściciel dodaje tam i usuwa osoby, a w **Ustawieniach** zmienia nazwę, opis i widoczność albo archiwizuje pokój.
 
 Nazwy otwartych pokoi są unikalne w organizacji. Prywatne pokoje mogą mieć takie same nazwy jak inne pokoje. Gdy otwierasz prywatny pokój dla organizacji, wybierz nazwę wolną wśród otwartych pokoi.

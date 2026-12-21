@@ -44,7 +44,7 @@ function rooms(list: Room[], extra: Partial<{ isLoading: boolean; error: unknown
 function widget() {
   return render(
     <TooltipProvider>
-      <RoomsWidget title="Rooms" hint="Your rooms" period={PERIOD} seeAll="/chat" />
+      <RoomsWidget title="Rooms" hint="Your rooms" period={PERIOD} seeAll="/room" />
     </TooltipProvider>,
   );
 }
@@ -68,9 +68,9 @@ describe("RoomsWidget", () => {
     const links = roomLinks();
     const [named, busy, quiet] = links as [HTMLElement, HTMLElement, HTMLElement];
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
-      "/chat?id=r-named",
-      "/chat?id=r-busy",
-      "/chat?id=r-quiet",
+      "/room?id=r-named",
+      "/room?id=r-busy",
+      "/room?id=r-quiet",
     ]);
     expect(within(named).getByRole("status")).toHaveAccessibleName(
       "1 unread message, it mentions you",

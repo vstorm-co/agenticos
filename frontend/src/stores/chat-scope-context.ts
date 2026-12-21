@@ -12,6 +12,8 @@ import type { SourcesPanelState } from "./sources-panel-store";
 
 /** The stores a conversation on screen keeps its state in. */
 export interface ChatScopeStores {
+  /** Rooms own the address bar and use the full transcript with separate stores. */
+  roomPage?: boolean;
   chat: StoreApi<ChatState>;
   conversation: StoreApi<ConversationState>;
   agentSelection: StoreApi<AgentSelectionState>;
@@ -33,7 +35,12 @@ export const ChatScopeContext = createContext<ChatScopeStores | null>(null);
  * the window is open over.
  */
 export function useInChatScope(): boolean {
-  return useContext(ChatScopeContext) !== null;
+  const scope = useContext(ChatScopeContext);
+  return scope !== null && !scope.roomPage;
+}
+
+export function useRoomPage(): boolean {
+  return useContext(ChatScopeContext)?.roomPage === true;
 }
 
 /**

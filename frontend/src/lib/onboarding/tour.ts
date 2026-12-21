@@ -447,7 +447,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "chat-agent-picker", page: ROUTES.CHAT, target: "chat-agent-picker", inTour: true },
   // "?"-only and optional: the section is drawn only for somebody in a room, with
   // one to join, or allowed to open one (#3902).
-  { id: "chat-rooms", page: ROUTES.CHAT, target: "chat-rooms", optional: true },
+  { id: "chat-rooms", page: ROUTES.ROOM, target: "chat-rooms", optional: true },
   { id: "chat-composer", page: ROUTES.CHAT, target: "chat-composer" },
   {
     id: "chat-local-skills",
