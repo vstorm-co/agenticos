@@ -1,14 +1,190 @@
 # Apps { #artifacts }
 
-An **app** is a page an agent published: a report, a small dashboard, a
-one-page summary somebody opens in a browser. It has a link that stays the same
-when the agent publishes it again, so "every Monday, publish the week's numbers
-to this page" is one link people bookmark rather than a new one each week.
+An **app** is a page you or an agent can publish, such as a weekly report,
+a dashboard or a presentation. Readers can bookmark one link and open it
+again after you publish the next version. You decide [who can open it](#who-can-open-it).
 
-An app is not a file. A chart, a generated PDF and a workspace file already
-have a home in the chat and in the [workspace](sandbox.md). An app is the
-thing that is *served*: it has an owner, a visibility and grants like an agent
-or a skill, and it can be given a public link for somebody with no account.
+## Create and edit an app { #create-and-edit-an-app }
+
+In **Apps → New app**, choose **Document**, **Slides** or **HTML**. You need
+a member account with `artifacts:create` to create an app. You own the new app.
+It starts private, with a working draft and no published version.
+
+You can also start from existing content.
+
+- On a published app, **Edit draft** opens the working copy for everyone with
+  edit access. **Use as template** creates a separate private draft from the
+  published source you can read. Comments, grants, live queries and actions
+  stay with the original.
+- In chat, adjust an allocation or select an offer and choose **… → Save to Apps**.
+  This saves your choice as a private Markdown draft. Moving a slider or
+  selecting an offer doesn't send your choice to the agent.
+
+Only editors can see the draft, who else is editing and the **Edit history**.
+The editor saves automatically and can merge changes to separate parts of
+the source. If changes overlap or someone publishes a newer version, the
+editor stops the conflicting save. Use **Save a copy** to keep your work
+in a private draft before reloading. The history keeps up to 50 saves,
+with a 16 MiB limit that can shorten the list.
+Select a save in the history to compare it with the previous one.
+
+One organization can keep draft history for up to 10,000 Apps. The saved
+revisions share 1 GiB, including those in unpublished Apps. A save that exceeds
+either limit leaves the previous history unchanged.
+
+Wait for **Saved**, review the draft and confirm **Publish changes**.
+If the draft changes in the meantime, publication stops. Readers see the
+previous version until you publish and any required [data consent](#consent-the-owner-decides-who-reads-the-data)
+is in place. Publishing preserves the audience. To change it, use **Share**.
+A public link pinned to an earlier version still opens that version.
+
+### Documents and slides { #documents-and-slides }
+
+Use the pencil and eye icons to switch between editing and previewing a draft.
+This keeps the current slide and leaves the published version unchanged.
+
+**Document** stores Markdown. Format headings, lists, quotations and text in
+the visual editor, or edit the source. **Insert a visual** copies a recent
+[visual](#visuals) into the document. Everyone who can open the published
+document can see that copy. Updating the original leaves the copy unchanged.
+
+**DOCX** imports body text and tables at the selection and exports editable
+paragraphs and tables. Imports accept files up to 10 MiB. Check the formatting
+after conversion. Page layout and embedded media don't carry over, and Word
+gets a caption for each visual.
+
+**Slides** opens a 16:9 canvas. Add, duplicate or reorder slides, then move
+and resize text boxes, PNG or JPEG images and single-series charts. A deck
+can have up to 50 slides, 50 objects per slide and 300 objects in total.
+Each chart holds up to 24 points. Use images under 3 MB and up to 16 megapixels.
+The [app size limit](#supported-formats) includes the embedded images.
+
+Select an object on the slide or in **Layers**. Change the font, size, colour,
+alignment and emphasis of text. Edit chart labels and values, then choose a
+column, bar, line or area chart. You can also add a rectangle, ellipse, arrow
+or line.
+
+Under **Presentation files**, review the number of skipped objects before
+confirming a PPTX import. It replaces the slides in the draft. **Export PPTX**
+creates editable PowerPoint objects. You can edit all four chart types. Fonts
+and layout can change. Keep the original file if you need unsupported objects.
+
+**Download HTML template** saves the editable deck with its player. If you ask
+an agent to adapt it, have it change only the `agenticos-slides` JSON and
+keep the player intact. Other HTML pages, including custom browser decks,
+have no PPTX export.
+
+In the **HTML** editor, click text in the preview or choose it from the list. You can
+change text, colour and font size without rebuilding the page. Select a slide by
+number when its HTML uses `data-slide` or the `slide` class. An agent can choose its
+own components and layout. Use **Source** for nested markup, stylesheets or scripts.
+The draft preview blocks App scripts and remote requests. Test interactions on a
+private published version. DOCX and PPTX conversion requires `artifacts:view`.
+
+DOCX and PPTX share a limit of 6 imports per member and 30 per organization
+each minute. Exports have separate limits with the same counts. Each API worker
+accepts one active export per organization and at most two across organizations.
+If an export is busy, wait for the time in the 429 response's `Retry-After` header.
+Send the JSON body within 30 seconds. Its limit is twice the App size limit
+plus 1 KiB for JSON, up to 10 MiB plus 1 KiB.
+
+Apps reject archives with more than 1,024 parts,
+over 24 MiB of expanded content or excessive compression. Deployment limits
+can be lower.
+
+Choose **Insert file** (paperclip) in a document, slide or HTML page. Pick a file or
+drop it in the dialog. Select **Preview**, **File card** or **Link**. You can change
+the display later. Adjust width in a document or page, or move and resize the object
+on a slide. A PDF shows its first page and a link to the original.
+
+Supported files include PDF, PNG, JPEG, GIF, WebP, MP4, WebM, MP3, M4A, Ogg, Opus and
+WAV. Playback depends on your browser. The limit is 100 MiB per file or the
+deployment upload limit if lower. Each App can store 500 MiB including covers.
+Across all Apps, one organization can store up to 5 GiB and 10,000 files.
+Upload requests are limited to six per member and thirty per organization per minute.
+PDF previews count toward the byte limits.
+
+Each organization has two separate attachment download limits per minute.
+Members can download 512 MiB and public links can serve another 512 MiB.
+The server reserves the requested range up front. If a download stops early,
+it returns the unused part to the same limit for that minute.
+Each API worker serves up to 16 simultaneous downloads. A single
+organization can use 10 slots. A draft editor or a signed viewing token can
+use six. Public links share 10 slots across the worker and eight per organization.
+The API returns 429 with `Retry-After` when a limit is reached.
+
+Versions share the same files. Removing a block leaves earlier versions intact and
+does not free storage. **Use as template** copies each file in the published
+source once. When you save a private copy after an editing conflict, the copy
+includes the files referenced by your working draft. These files and their PDF
+previews count toward the new App's and the organization's storage limits.
+DOCX and PPTX exports use the file name as a caption.
+
+### Table values in a draft { #table-values-in-a-draft }
+
+To include a figure from [Virtual Tables](virtual-tables.md), choose **Link data**
+and select a table, record and column. The reference looks like
+`{{table:<tableUUID>:<recordUUID>:<columnUUID>}}`. In a document, insert it
+in plain Markdown text. For slides, copy the reference and paste it into a
+text box or use it as a numeric chart value.
+
+You can use up to 20 distinct references in a draft. Choose a cell with a
+single value of up to 2,000 characters. References don't work in URLs, code,
+embedded visuals or arbitrary HTML.
+
+Each editor loads the values with their own table permissions. **Freeze values**
+replaces the references in the draft with the displayed values, so all editors
+can read them.
+
+The editor checks linked cells every 10 seconds. If a reference can't be
+resolved, fix it or remove it before publishing. The confirmation shows
+the exact values that will be published. If you keep the references in
+the draft, you can publish again when the figures change.
+
+!!! warning "Check the audience before publishing"
+
+    Confirming publication includes the values you see in the published
+    version. Anyone who can open that version can read them, even without
+    table access. A subsequent change in the table leaves that version
+    unchanged. For a dashboard that refreshes as readers open it, use
+    [live data](#live-data), which has separate owner consent rules.
+
+### Comments and suggestions { #comments-and-suggestions }
+
+In **Share**, choose access for a member or group. Direct and group grants
+combine with the member's role. A public link carries no discussion access.
+
+| Access | What it allows |
+|---|---|
+| **View** | Open the published page without comments. |
+| **Comment** | Also read the discussion, start a thread, reply, mention someone and suggest changes. |
+| **Edit** | Also edit drafts, review suggestions and publish. |
+
+Select text in the editor or on a published page, then choose **Add a comment**.
+The field opens with the selection attached. Open threads highlight matching
+text in the preview when the passage occurs once. Each comment and reply
+shows its date and local time. Hover over the time for seconds and time zone.
+
+Press **Enter** to post a comment or reply. **Shift+Enter** starts a new line.
+
+The editor opens with comments collapsed unless you follow a thread link. In a
+document, select an avatar beside the text to open the corresponding thread. The back
+arrow returns to the list or the chat you came from.
+
+Comments stay with their published version. **Editors only** keeps notes in
+the working copy across publications. Mentions notify only people who can see
+the discussion. The thread author with comment access or an editor can resolve
+and reopen a thread independently of the suggested change.
+
+Select text and type `@` in a new comment. Choose an agent you can run,
+describe the change and select **Ask an agent**. The instruction and selection
+appear in the thread and go to the agent. Review the result privately and
+choose **Share suggestion** for each proposal you want others to see.
+
+An editor accepts or rejects each suggestion separately. Acceptance changes
+only the draft and requires exactly one match for the original text in the
+current source. If the selection has changed or occurs more than once, make
+the edit manually. Use the source editor for HTML markup.
 
 ## Shared-page attribution { #shared-page-attribution }
 
@@ -27,13 +203,14 @@ The page still owns contrast. In the bundled page styles, `--ao-muted` is a
 background color; secondary text uses `--ao-muted-fg` or the `.ao-muted` class.
 Using the background token as text can make it unreadable in either mode.
 
-## Publishing one
+## Publish from an agent { #publishing-one }
 
-Turn on the **Apps** capability for the agent. It adds five tools:
-`publish_artifact`, which the model calls when the result is something a person
-should open rather than read once in the chat; `read_artifact`, which reads a
-published page back; `list_artifacts`, which names the pages a run may open; and
-`preview_artifact`, which draws a page and says what went wrong in it.
+Enable the **Apps** capability for your agent. It can publish
+(`publish_artifact`), find (`list_artifacts`), read (`read_artifact`) and
+preview (`preview_artifact`) published pages. It can also request sharing
+(`share_artifact`) or export a PDF to its [workspace](sandbox.md)
+(`export_artifact`). These tools work with published versions. An agent
+can publish directly while you have a draft open.
 
 The page comes from one of three places:
 
@@ -357,13 +534,9 @@ grant (below). Republishing queries the owner already confirmed is still consent
 
 #### Data editors
 
-The sharing dialog has a grant level above `edit`: **Can edit, including data**
-(`edit_data`), for pages only. It is a standing consent to that person's
-republishes, a change of query included. Only the owner, or an Owner or Admin, as
-themselves, grants it, after a popup: "Alex can change the data everyone sees
-on this page, including new tables and columns, without asking you. This also
-covers their API runs." For a group the popup says "Anyone in Sales, now or later,
-can change ...". The grant is audited with the confirmed text.
+The sharing menu offers View, Comment and Edit. Existing `edit_data` grants still
+allow a person or group to change data queries on republication. Choosing Edit does
+not grant that additional consent.
 
 A republish by someone with `edit_data` is consented automatically, recorded as made
 through their grant. They still have to read every table the query reaches, and the
@@ -373,10 +546,10 @@ edit the page lowers or removes it, and an ownership switch drops every
 
 ### Who owns a page
 
-A page's owner is the person the first publishing run acted for. It never changes
-by itself and it is the page's single data owner: the person whose access reads
-the data and whose consent shares it. If the owner is deleted, the page has none.
-Nobody can claim a page.
+The first owner is the member who created the draft or the person the
+first publishing run acted for. The owner's permissions apply to live
+queries, and the owner consents to sharing the results. Ownership never
+changes automatically. If you delete the owner, the page has no owner.
 
 The owner hands it to another active member of the organization with **Change
 owner** in the viewer's menu, and an Owner or Admin may reassign any page, one
@@ -569,13 +742,15 @@ the person behind the run reads every table the query reaches, checked when the
 page is published or a version restored. Revoking either later does not stop
 pages already published; the owner's access is checked again on every load.
 
-A bound page can be **changed** only by a run
-acting for a member (an unchanged republish, with the same bytes and queries, needs
-no person): the signed-in member (web chat, HTTP API), a linked channel
-sender or a schedule's creator. A widget, embed or hosted-page visitor, an
-unlinked channel sender and an agent event trigger's delivery (GitHub, email,
-webhook relay) do not count, and neither does a workflow run admitted by a public
-door or anywhere in such a run's chain.
+Publishing a draft in the console rechecks the existing queries and actions.
+When an agent changes a bound page, its run must act for a member. This can
+be a signed-in member in chat or the HTTP API, a linked channel sender or a
+schedule's creator. An unchanged republish needs no person.
+
+A visitor to a widget, embed or hosted page, an unlinked channel sender
+and an agent event delivery (GitHub, email or webhook relay) do not qualify.
+The same applies throughout a chain of workflow runs started through a public
+entry point.
 
 ## Copy an App { #copy-an-app }
 
@@ -954,11 +1129,11 @@ it at once. Replacing the form's own link changes nothing here: the page never k
 
 ## One name, one link
 
-The identity of an app is its **name within the agent** - `weekly-report`,
-`churn-dashboard`. Publishing under the same name updates the same app,
-from any surface: the chat, the API, a [trigger](triggers.md) or a workflow. A
-new name makes a new page. The name is lower-case letters, digits and hyphens,
-up to 64 characters.
+An app you create in the editor gets a unique name automatically. An agent
+identifies an app by its **name within the agent**, such as `weekly-report`
+or `churn-dashboard`. Publishing under that name from chat, the API, a
+[trigger](triggers.md) or a workflow updates the same app. A new name
+creates a new page. Names use up to 64 lowercase letters, digits and hyphens.
 
 The name is also **within the environment** the run answered from. A run in a
 named [environment](environments.md) - `staging`, `dev` - publishes a page of its
@@ -973,13 +1148,11 @@ rule as managing it in the console. Anybody else's run is told the name is taken
 and publishes under another one, so a colleague asking the same shared agent for
 a `weekly-report` cannot replace the page behind your link.
 
-Every publication is a new **version**. Nothing is overwritten, so the version
-list on the app's page is the page's history. Two things keep that history
-bounded:
+The version list records publications separately from the draft's
+[edit history](#create-and-edit-an-app).
 
-- Publishing exactly the bytes the current version holds adds no version. The
-  result says `unchanged`, and a schedule that found nothing new leaves the
-  history alone. It still counts as a publication, so retention's clock restarts.
+- If an agent republishes identical content, queries and actions, the result
+  says `unchanged`. This resets the retention period without adding a version.
 - Only the newest versions are kept, `ARTIFACT_MAX_VERSIONS` of them (20 by
   default). An older version is removed when a new one lands - except one the
   public link is pinned to. A conversation that links to a removed version says
@@ -996,8 +1169,8 @@ and the API gives its `restored_from` number, which a publish leaves empty.
 
 | Format | What is stored | What is served |
 |---|---|---|
-| HTML (`.html`, `.htm`, or `format: html`) | The document as the agent wrote it | The same document, behind a short platform script (see [How the page is isolated](#how-the-page-is-isolated)) |
-| Markdown (`.md`, `.markdown`, or `format: markdown`) | The Markdown source | The source rendered into a plain page, tables included. Raw HTML in it is escaped |
+| HTML (`.html`, `.htm`, or `format: html`) | Published HTML, including the player and slide data for a Slides deck | The document with a short [platform script](#how-the-page-is-isolated) |
+| Markdown (`.md`, `.markdown`, or `format: markdown`) | Published Markdown | A page with tables and isolated visual snapshots. Raw HTML is escaped. |
 
 One version is one self-contained document of at most `ARTIFACT_MAX_BYTES`
 (5 MiB by default). There are no multi-file bundles: inline your own script,
@@ -1061,19 +1234,24 @@ skill to describe your own brand, and the agent follows it.
 
 ### The page contract and the publish warnings
 
-The agent cannot see the page it publishes, so the platform tells it what a page
-must look like and what looks wrong in the one it sent.
+The Apps capability and the `publish_artifact` tool explain how to write an
+editable Markdown report, an HTML page or a slide deck. The instructions include
+a page skeleton, common kit classes, Lucide icons and `AO.records` for bound
+data. Agents can also define their own components and CSS. `artifact-pages`
+offers additional templates and brand guidance. Loading the skill is optional.
 
-The Apps capability gives every agent that has it a short **page contract**
-in its instructions, whether or not the skill is bound: the skeleton (doctype,
-viewport, `lang`, the kit's stylesheet and script in order, `main.ao-page` and
-the header), a closed list of the kit's most-used classes, Lucide icons rather
-than emoji, and `AO.records` for bound data.
+On desktop, the **Apps** tab opens in chat as the agent writes a new page.
+The agent's avatar and status show when writing gives way to publication.
+When the model streams `content`, the panel renders a static preview of the
+incoming text. Scripts and live data wait for publication. For a file path
+or a patch, the panel shows progress until the version is available. You can
+close the panel at any time and reopen it from the workspace. On a phone,
+open it manually.
 
-When the agent's run offers the `artifact-pages` skill and has not loaded it,
-its first whole HTML page is sent back once with a request to load the skill
-and rebuild. That happens once per run; each new message is a new run, so it
-can happen again on a later turn. An edit is never sent back.
+The live preview updates in place. The cursor and agent avatar follow the last
+visible text. Scroll up to keep reading a section as the agent writes. Scroll
+back to the bottom to follow new text again. The chat card keeps showing the top
+of the page. After publication the avatar stays in the panel header.
 
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:
@@ -1135,7 +1313,7 @@ off in the capability's settings for a model that cannot read images; the
 report still comes back. `agenticos cmd doctor` says whether the renderer
 answers.
 
-Three more bundled skills build a **slide deck** as an app: `presentation-decks` (the varied 16:9 HTML deck from `artifact-pages`, with keyboard navigation, overview, palette selection and one slide per printed page), `deck-storyline` (the audience, the decision and a storyline of claims before any slide exists) and `deck-review` (titles that read as the argument, one message per slide, every number traced, readable from a distance). They add no library and no PowerPoint export.
+Three more bundled skills build a **slide deck** as an app: `presentation-decks` (the varied 16:9 HTML deck from `artifact-pages`, with keyboard navigation, overview, palette selection and one slide per printed page), `deck-storyline` (the audience, the decision and a storyline of claims before any slide exists) and `deck-review` (titles that read as the argument, one message per slide, every number traced, readable from a distance). Use [Slides](#documents-and-slides) for an editable PowerPoint file.
 
 ## Visuals
 
@@ -1247,13 +1425,12 @@ conversation.
 
 ## Who can open it
 
-A new app is **private** to the person the publishing run acted for: the
-person in the chat, or the creator of a trigger. A private page is also visible
-to the Owner, Admin, Builder and Operator roles: their `artifacts:view` is at scope
-`ALL`, so they open every page in the organization whatever its visibility and
-grants (see [scopes](permissions.md#scope)). A Member or Viewer opens only what is
-shared with them. Those four roles are always part of a page's audience, and every
-disclosure names them.
+Every new app starts **private**. Owner, Admin, Builder and Operator roles
+can also read private published pages because their `artifacts:view` has
+[scope](permissions.md#scope) `ALL`. Members and Viewers can open their own
+pages and pages shared with them. Reading a page alone never gives access
+to its draft. Members with organization-wide edit rights, including Owners
+and Admins, can edit private drafts.
 
 Its link - the one the chat card and the agent's reply point at - opens the page
 itself (from the chat card, in a new tab), filling the window under one strip with its title, its version and
@@ -1261,16 +1438,15 @@ itself (from the chat card, in a new tab), filling the window under one strip wi
 member the rules below already let in. It names the organization the app is
 in (`?org=`), so a member of several lands in the right one.
 
-Someone who can edit the app renames it in that strip: clicking its title, or
-**Rename** under **More actions**, opens the title as a field, where Enter or clicking
-away saves and Escape leaves it as it was. Only the title changes; the page itself
-changes when the agent publishes it again.
+To rename an app you can edit, click the title or choose **More actions →
+Rename**. Press Enter or click outside the field to save, or Escape to cancel.
+Renaming preserves the content and the link.
 
 Under **Share**, anybody who may manage it can share it three ways:
 
 | Reach | How | Who |
 |---|---|---|
-| Specific people | A grant, at `read`, `edit`, or for a page, `edit_data` ("Can edit, including data") | Those members, in this organization |
+| Members or groups | `read` with optional [discussion access](#comments-and-suggestions), `edit` or `edit_data` | Members of this organization |
 | The organization | Visibility set to the whole organization | Every member whose role reaches shared apps |
 | Anyone with the link | **Create a public link** | Anybody holding the address, without an account |
 
@@ -1280,14 +1456,11 @@ its public link and its settings, restoring a version, deleting it - needs
 `artifacts:edit` on that app, from the role or from an `edit` grant.
 Opening it needs `artifacts:view`.
 
-The agent cannot widen who reads a page. It publishes, and `share_artifact` only
-files a request; a person decides who sees it. This is why the capability does not
-ask for approval by default: a first publication is private, and what a bound page
-shows is gated by its owner's [consent](#consent-the-owner-decides-who-reads-the-data).
-An author who wants a person to approve each republish
-of an already shared page, or of a bound page, sets `tool_approval` on
-`publish_artifact` in the spec. A bound page can be republished only by a run
-acting for a member (see [Live data](#live-data)).
+The agent's `share_artifact` files a request. A person decides whether to
+share the app. A first publication by an agent is private, and [live data](#live-data)
+requires [consent](#consent-the-owner-decides-who-reads-the-data). To require
+human approval for each agent publication, set `tool_approval` on
+`publish_artifact` in the spec.
 
 ### Sharing a live page
 
@@ -1438,9 +1611,9 @@ already serves as many data loads as it may, a binding that needs a read comes b
 
 ## How the page is isolated
 
-An app is HTML with script in it, written by a model that may have read
-something hostile. It is served so that nothing it does can reach the console or
-the person looking at it:
+App HTML can include scripts written by a person or generated by an
+agent. The platform isolates the page from the console and the reader's
+session.
 
 - The bytes come from a separate route, `/api/v1/artifact-content/<token>`,
   that reads no cookie and no session. The token is signed, names one version,
@@ -1500,13 +1673,11 @@ the person looking at it:
   fresh address each time they draw the frame, and minting one through a public
   link is itself limited per link.
 
-The **Apps** list draws each card's current page as a live thumbnail
-through the same kind of frame, with script and nothing else: no dialogs, no
-popups, no forms. Script, so a dashboard whose charts a library draws is not an
-empty canvas on its card. The thumbnail is inert - no pointer events, out of the
-tab order, hidden from assistive technology - and exists only while its card is
-near the viewport, so a long list runs the few a reader can see and stops a page
-that scrolled away.
+Cards in **Apps** and chat use a cached image of the published version.
+Without a screenshot renderer, the card shows the first slide of a native
+presentation, omitting file attachments and charts that need live data.
+Other pages open in a sandbox without scripts, interaction or live data.
+Open the App to see charts drawn by scripts.
 
 On top of that, a deployment can serve content from a **separate registrable
 domain** by setting `ARTIFACT_ORIGIN` - for example
@@ -1595,19 +1766,18 @@ under `artifacts/<organization>/<artifact>/`.
 - **One self-contained document per version.** No bundles, and no network from
   inside the page beyond the served library set and the [live data](#live-data)
   the console hands it.
-- **Live data is bounded.** Five bindings, 1,000 records each and about 5 s a
-  load; see the [limits](#limits). Data that is not bound is the page as
-  published, and changes when the agent publishes again.
-- **Everyone reads the owner's view of the data.** A page query is read with the
-  owner's access, so a page is for data everyone who can open it may see. A page
-  query has no free-text search, no per-viewer filter such as "me" or "today", and
-  no row- or column-level limit beyond the query itself.
-- **A public link or an embed gets data only after two confirmations.** The organization has to
-  allow it and the page's owner has to confirm it for the link; until then a bound page
-  shows "unavailable" there. What it shows is as of the load, with no refresh, up to 30
-  seconds old, and read with the owner's access for people the owner does not know.
-  A deployment that cannot accept that leaves the switch off. See
-  [live data on a public link](#live-data-on-a-public-link).
+- **Live data is bounded.** Each page can use five bindings with 1,000 records
+  each and about 5 s per load. See the [limits](#limits). [Values copied at
+  publication](#table-values-in-a-draft) stay fixed for that version.
+- **Live queries use the owner's access.** Everyone who can open the page
+  sees the same records. Page queries have no free-text search, no per-viewer
+  filters such as "me" or "today", and no row or column restrictions beyond
+  the query itself.
+- **Public links and embeds need two confirmations for live data.** The
+  organization must allow it and the owner must confirm it for the link.
+  Until then, a bound page shows "unavailable". The data is read with the
+  owner's access when the page loads, can be up to 30 seconds old and does
+  not refresh. See [live data on a public link](#live-data-on-a-public-link).
 - **A page acts only through its declared actions.** A form or a button has nowhere
   to send what it collects, except to start one of up to five workflows its publisher
   declared, which the person confirms every time and which run as them. It cannot
@@ -1635,12 +1805,11 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Recap
 
-- One capability, five tools: `publish_artifact`, from a workspace file, inline
-  or as edits; `read_artifact` to read a page back; `list_artifacts` to find
-  one; `preview_artifact` to see it drawn, with its errors; and `share_artifact`
-  to ask for a page to be shared.
-- The agent, the environment and the name are the identity; publishing again
-  keeps the link and adds a version, and any kept version can be restored.
+- Editors work on a shared draft, review suggestions and publish a saved
+  revision. Readers see published versions.
+- An agent publishes with `publish_artifact`. Its environment and the page
+  name determine which of its apps it updates. The link stays the same and
+  you can restore any retained version.
 - Private by default; shared with grants, the organization or a public link, by
   a person. The public link can expire, pin a version, ask for a password and be
   embedded on listed sites.
@@ -1673,7 +1842,7 @@ Visual previews reserve their space while the renderer loads and fade in only wh
 
 Temporary renderer failures and timeouts receive at most two automatic retries with increasing delays. An unconfigured renderer and refused access are not retried. Returning to a card or changing its visibility does not restart an exhausted retry budget. Successful images remain cached for their authorized version.
 
-The Apps skill includes interactive HTML slide decks, print styles for PDF and reusable component examples. PDF export needs the configured renderer; a validation-only preview does not prove that a script executed successfully. Use the actual rendered preview to verify charts, tables and interactive content. PowerPoint export is not included.
+The Apps skill includes interactive HTML slide decks, print styles for PDF and reusable component examples. PDF export needs the configured renderer; a validation-only preview does not prove that a script executed successfully. Use the actual rendered preview to verify charts, tables and interactive content. For PPTX export, open a deck in the [slide editor](#documents-and-slides).
 
 The platform MCP tool `create_app_public_link` requires edit access and explicit confirmation that the App may be shared publicly. It reuses an existing link and preserves its password, expiry and pinned version. Live data requires separate owner consent. A call is successful only when the API confirms the public URL.
 

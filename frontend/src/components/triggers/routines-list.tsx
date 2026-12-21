@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Search } from "lucide-react";
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { cadenceText } from "@/lib/trigger-format";
+import { AlertTriangle, Eye, CalendarClock, Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -25,7 +29,7 @@ import { getErrorMessage } from "@/lib/api-error";
 import { setUrlParam } from "@/lib/utils";
 import type { Watch } from "@/lib/watches-api";
 import type { Trigger } from "@/types/triggers";
-import { TriggerRow } from "./trigger-row";
+import { TriggerMark, TriggerRow } from "./trigger-row";
 
 type Routine = { kind: "task"; row: Trigger } | { kind: "monitor"; row: Watch };
 
@@ -53,6 +57,7 @@ function RoutineResults({
   routineId,
   agentId,
 }: RoutinesListProps & { routineId: string | null; agentId: string | null }) {
+  const phone = usePhoneLayout();
   const t = useTranslations("triggers");
   const tw = useTranslations("watches");
   const tErrors = useTranslations("errors");
@@ -108,6 +113,7 @@ function RoutineResults({
         controls={
           !filtered ? (
             <SearchInput
+              phoneDock
               value={list.query}
               onChange={list.setQuery}
               placeholder={t("searchRoutines")}
@@ -159,38 +165,98 @@ function RoutineResults({
                 cta={{ label: t("clearSearch"), onClick: () => list.setQuery("") }}
               />
             ) : (
-              <ul className="space-y-3">
-                {list.visible.map((item) =>
-                  item.kind === "task" ? (
-                    <li key={`task:${item.row.id}`} className="list-none">
-                      <TriggerRow
-                        trigger={item.row}
-                        showAgent={agentId === null}
-                        blockers={readiness(item.row)}
+              <ul className="space-y-2 md:space-y-3">
+                {list.visible.map((item) => {
+                  if (item.kind === "monitor") {
+                    const watch = item.row;
+                    const entry = (
+                      <WatchRow
+                        className={phone ? "p-0" : "border-foreground/8 bg-card rounded-xl border"}
+                        key={`monitor:${watch.id}`}
+                        watch={watch}
+                        lapsed={connections.some(
+                          (connection) =>
+                            connection.id === watch.connection_id && !connection.authorized,
+                        )}
+                        onEdit={() => setEditing(watch)}
+                        onToggle={(on) => {
+                          void act(
+                            () => monitoring.update({ id: watch.id, changes: { is_active: on } }),
+                            tw(on ? "resumed" : "paused"),
+                          );
+                        }}
+                        onRemove={() => {
+                          void act(() => monitoring.remove(watch.id), tw("removed"));
+                        }}
                       />
-                    </li>
-                  ) : (
-                    <WatchRow
-                      className="border-foreground/8 bg-card rounded-xl border"
-                      key={`monitor:${item.row.id}`}
-                      watch={item.row}
-                      lapsed={connections.some(
-                        (connection) =>
-                          connection.id === item.row.connection_id && !connection.authorized,
-                      )}
-                      onEdit={() => setEditing(item.row)}
-                      onToggle={(on) => {
-                        void act(
-                          () => monitoring.update({ id: item.row.id, changes: { is_active: on } }),
-                          tw(on ? "resumed" : "paused"),
-                        );
-                      }}
-                      onRemove={() => {
-                        void act(() => monitoring.remove(item.row.id), tw("removed"));
-                      }}
+                    );
+                    if (!phone) return entry;
+                    const unsuccessful =
+                      watch.last_attempt_status && watch.last_attempt_status !== "completed";
+                    const subtitle = unsuccessful
+                      ? tw(`attempt.${watch.last_attempt_status}`)
+                      : watch.is_active
+                        ? watch.connection_name
+                        : tw("paused");
+                    return (
+                      <li key={`monitor:${watch.id}`}>
+                        <PhoneResourceDetails
+                          name={watch.title}
+                          subtitle={subtitle}
+                          avatar={
+                            <PhoneResourceIcon>
+                              <Eye />
+                            </PhoneResourceIcon>
+                          }
+                        >
+                          <ul>{entry}</ul>
+                        </PhoneResourceDetails>
+                      </li>
+                    );
+                  }
+                  const trigger = item.row;
+                  const blockers = readiness(trigger);
+                  const entry = (
+                    <TriggerRow
+                      trigger={trigger}
+                      showAgent={agentId === null}
+                      blockers={blockers}
                     />
-                  ),
-                )}
+                  );
+                  const issue = blockers.find((b) => b.severity === "blocked") ?? blockers[0];
+                  return (
+                    <li key={`task:${trigger.id}`} className="list-none">
+                      {phone ? (
+                        <PhoneResourceDetails
+                          name={trigger.name || trigger.agent_name || trigger.prompt}
+                          subtitle={
+                            !trigger.is_active
+                              ? t("paused")
+                              : issue
+                                ? t(`blockers.${issue.code}`, {
+                                    count: issue.count ?? 0,
+                                    held: issue.severity === "blocked" ? "yes" : "no",
+                                  })
+                                : cadenceText(trigger, t)
+                          }
+                          avatar={
+                            <PhoneResourceIcon>
+                              {issue && issue.severity !== "unknown" ? (
+                                <AlertTriangle className="text-warning-ink" />
+                              ) : (
+                                <TriggerMark trigger={trigger} />
+                              )}
+                            </PhoneResourceIcon>
+                          }
+                        >
+                          {entry}
+                        </PhoneResourceDetails>
+                      ) : (
+                        entry
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <Pager

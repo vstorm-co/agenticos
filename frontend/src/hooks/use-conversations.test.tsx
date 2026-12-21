@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import {
   useConversations,
+  useWidgetConversations,
   useConversationSearch,
   type ConversationQuery,
 } from "./use-conversations";
@@ -46,6 +47,41 @@ function conversation(id: string, overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe("iOS recent conversations", () => {
+  it("requests newest active chats independent of the sidebar and stops on privacy changes", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => "muted" + i);
+    const get = vi
+      .mocked(apiClient.get)
+      .mockResolvedValueOnce({ items: ids.map((id) => conversation(id)), total: 40 })
+      .mockResolvedValueOnce({ items: [conversation("new"), conversation("older")], total: 40 });
+    const { result, rerender } = renderHook(
+      ({ hidden }) =>
+        useWidgetConversations("owner", { hide_previews: hidden, muted_conversations: ids }),
+      { wrapper, initialProps: { hidden: true } },
+    );
+    expect(get).not.toHaveBeenCalled();
+    rerender({ hidden: false });
+    await waitFor(() => expect(result.current?.map((chat) => chat.id)).toEqual(["new", "older"]));
+    const path =
+      "/conversations?limit=30&sort_by=updated_at&sort_dir=desc&favourites_first=false&hide_api=true&skip=";
+    expect(get.mock.calls.map(([url]) => url)).toEqual([path + "0", path + "30"]);
+    rerender({ hidden: true });
+    expect(result.current).toBeUndefined();
+  });
+  it("bounds reads when a server repeats a muted page", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => "quiet" + i);
+    const get = vi
+      .mocked(apiClient.get)
+      .mockResolvedValue({ items: ids.map((id) => conversation(id)), total: 200 });
+    const { result } = renderHook(
+      () => useWidgetConversations("owner", { hide_previews: false, muted_conversations: ids }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current).toEqual([]));
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+});
 
 /** The list route, plus whatever `/messages` should answer with. */
 function serve({

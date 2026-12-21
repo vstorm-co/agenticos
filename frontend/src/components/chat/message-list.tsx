@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
+import { Fragment, memo, useMemo } from "react";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -95,6 +95,7 @@ export function endsTurn(messages: ChatMessage[], index: number): boolean {
 export function coalesceActivity(
   messages: ChatMessage[],
   threadRoots?: ReadonlySet<string>,
+  join = joinSegments,
 ): ChatMessage[] {
   const result: ChatMessage[] = [];
   let start = 0;
@@ -108,9 +109,7 @@ export function coalesceActivity(
       continuesTurn(messages, index + 1)
     )
       continue;
-    result.push(
-      start === index ? message : joinSegments(messages.slice(start, index + 1), message),
-    );
+    result.push(start === index ? message : join(messages.slice(start, index + 1), message));
     start = index + 1;
   }
   return result;
@@ -157,6 +156,25 @@ function joinSegments(segments: ChatMessage[], last: ChatMessage): ChatMessage {
       ),
     ),
     thinking: thinking.join("\n\n") || undefined,
+  };
+}
+
+// A token replaces the live message. Previously every completed, multi-part
+// turn also got a new object, defeating MessageItem's memoization. Keep one
+// projection per final segment, checking earlier segments for edits too.
+function createTurnJoiner() {
+  const cache = new WeakMap<ChatMessage, { segments: ChatMessage[]; turn: ChatMessage }>();
+  return (segments: ChatMessage[], last: ChatMessage): ChatMessage => {
+    const saved = cache.get(last);
+    if (
+      saved &&
+      saved.segments.length === segments.length &&
+      segments.every((segment, index) => segment === saved.segments[index])
+    )
+      return saved.turn;
+    const turn = joinSegments(segments, last);
+    cache.set(last, { segments, turn });
+    return turn;
   };
 }
 
@@ -217,9 +235,21 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
   });
 }
 
-export function MessageList({
-  messages: sourceMessages,
-  threadRoots,
+export function useChatTurns(messages: ChatMessage[], threadRoots?: ReadonlySet<string>) {
+  const join = useMemo(() => createTurnJoiner(), []);
+  return useMemo(
+    () => coalesceActivity(messages, threadRoots, join),
+    [messages, threadRoots, join],
+  );
+}
+
+export function MessageList(props: MessageListProps) {
+  const turns = useChatTurns(props.messages, props.threadRoots);
+  return <TurnList {...props} messages={turns} />;
+}
+
+export const TurnList = memo(function TurnList({
+  messages,
   delegations,
   onRegenerate,
   onFork,
@@ -228,10 +258,6 @@ export function MessageList({
 }: MessageListProps) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
-  const messages = useMemo(
-    () => coalesceActivity(sourceMessages, threadRoots),
-    [sourceMessages, threadRoots],
-  );
   // Agents are resolved here rather than stamped onto the message, so a renamed
   // agent is labelled by its current name and a new picture appears on old
   // turns. The query is the one the agent picker already made, so this costs a
@@ -342,7 +368,7 @@ export function MessageList({
       ))}
     </div>
   );
-}
+});
 
 /** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
 function DaySeparator({ at, now }: { at: Date; now: Date }) {

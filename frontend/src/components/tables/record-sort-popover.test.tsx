@@ -1,3 +1,4 @@
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -36,6 +37,30 @@ function Harness({ change }: { change: (sort: RecordSort) => void }) {
 }
 
 describe("record sorting", () => {
+  it("changes direction from a phone sheet and closes without losing the choice", async () => {
+    const media = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...media(query),
+      matches: query === PHONE_QUERY,
+    }));
+    try {
+      const user = userEvent.setup();
+      const change = vi.fn();
+      render(<Harness change={change} />);
+      await user.click(screen.getByRole("button", { name: "Sort" }));
+      expect(screen.getByRole("dialog", { name: "Sort" })).toHaveAttribute(
+        "data-mobile-presentation",
+        "sheet",
+      );
+      await user.click(screen.getByRole("radio", { name: "Descending" }));
+      expect(change).toHaveBeenLastCalledWith({ by: "created_at", direction: "desc" });
+      await user.click(screen.getByRole("button", { name: "Done" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("changes the ordering column and direction and can restore the default", async () => {
     const user = userEvent.setup();
     const change = vi.fn();

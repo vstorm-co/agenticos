@@ -204,6 +204,25 @@ beforeEach(() => {
   serve([conversation("c-1", "Quarterly numbers")]);
 });
 
+it("offers the same conversations away from chat without opening the page's id", async () => {
+  urlParams = new URLSearchParams("id=admin-item&view=archived&agent=unrelated");
+  window.history.replaceState({}, "", "/admin?" + urlParams);
+  const visit = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <ConversationSidebar drawerVisit={visit} />
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByText("Quarterly numbers"));
+  expect(visit).toHaveBeenCalledWith("id", "c-1");
+  expect(useConversationStore.getState().currentConversationId).toBeNull();
+  expect(window.location.pathname + window.location.search).toBe("/admin?" + urlParams);
+  expect(vi.mocked(apiClient.get).mock.calls.some(([path]) => path.includes("/admin-item/"))).toBe(
+    false,
+  );
+});
+
 describe("the list the URL asks for", () => {
   it("opens a routine run log supplied by the authorized chat listing", async () => {
     serve([conversation("routine-log", "Weekly routine report")]);
@@ -885,7 +904,7 @@ describe("the collapsed rail", () => {
     await waitFor(() => expect(older).toHaveAttribute("aria-current", "true"));
   });
 
-  it("uses the listed agent avatars and coding logo, and the brand mark for a general chat", async () => {
+  it("uses the listed faces and reserves an unbranded avatar slot for an unknown participant", async () => {
     serve([
       {
         ...conversation("c-1", "Research notes"),
@@ -908,14 +927,22 @@ describe("the collapsed rail", () => {
     ).toEqual(["researcher", "writer"]);
     expect(within(research).getByRole("img", { name: "Codex" })).toBeVisible();
     const general = within(rail).getByRole("button", { name: "General notes" });
-    expect(within(general).getByTestId("brand-glyph")).toBeVisible();
+    expect(within(general).queryByTestId("brand-glyph")).toBeNull();
+    expect(general.querySelector("[data-conversation-placeholder]")).toHaveClass(
+      "size-9",
+      "rounded-full",
+    );
     expect(general.querySelector("[data-agent-avatar]")).toBeNull();
 
     await userEvent.click(
       within(rail).getByRole("button", { name: "Expand conversations sidebar" }),
     );
     const expanded = within(list()).getByRole("button", { name: "General notes" });
-    expect(expanded.parentElement?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
+    expect(expanded.parentElement?.querySelector('[data-testid="brand-glyph"]')).toBeNull();
+    expect(expanded.parentElement?.querySelector("[data-conversation-placeholder]")).toHaveClass(
+      "size-7",
+      "rounded-full",
+    );
   });
 
   it("shows a shared chat with a new answer too", async () => {
@@ -1271,19 +1298,32 @@ describe("who a row is with", () => {
     },
   );
 
-  it("keeps the brand mark when a chat without participants is opened and an agent is picked", async () => {
-    mount();
+  it("replaces the placeholder only when the conversation reports who answered", async () => {
+    const { client } = mount();
 
     const chat = await within(list()).findByRole("button", { name: "Quarterly numbers" });
     const row = chat.parentElement;
-    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
+    expect(row?.querySelector("[data-conversation-placeholder]")).toBeVisible();
+    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeNull();
     await userEvent.click(chat);
     await waitFor(() => expect(chat).toHaveAttribute("aria-current", "page"));
     act(() => useAgentSelectionStore.setState({ selectedAgentId: "a-1" }));
 
-    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeVisible();
+    expect(row?.querySelector("[data-conversation-placeholder]")).toBeVisible();
+    expect(row?.querySelector('[data-testid="brand-glyph"]')).toBeNull();
     expect(row?.querySelector("[data-agent-avatar]")).toBeNull();
     expect(row).not.toHaveTextContent("Analyst");
+
+    serve([
+      {
+        ...conversation("c-1", "Quarterly numbers"),
+        agents: [{ id: "a-2", slug: "writer", name: "Writer", has_avatar: false }],
+      },
+    ]);
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(row?.querySelector('[data-agent-avatar="a-2"]')).toBeVisible());
+    expect(row?.querySelector("[data-conversation-placeholder]")).toBeNull();
+    expect(row).toHaveTextContent("Writer");
   });
 });
 

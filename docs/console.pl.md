@@ -1,5 +1,5 @@
 ---
-source_sha: "bb62ffe0344a"
+source_sha: "f8adee0f9feb"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -36,7 +36,7 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
-Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Ich zakładki to pasek ikon wzdłuż prawej krawędzi panelu, z Zamknij na dole, a każdy panel ma własny nagłówek: tytuł, linię o tym, gdzie jest, i własne narzędzia. Zmiana zakładki zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran.
+Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Zakładki po prawej przełączają między aplikacjami, wizualizacjami, przeglądarką, pulpitem i plikami. Każdy panel ma własny tytuł, status i narzędzia. Zmiana zakładki zachowuje szerokość panelu i widoczność listy rozmów. Na telefonie panel zajmuje cały ekran, a zakładki są na dole. Dotknij **Czat**, aby wrócić do rozmowy.
 
 Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
 
@@ -46,7 +46,22 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Workspace jest nieaktywny, dopóki w rozmowie nie pojawi się wiadomość; jego otwarcie nie tworzy pustej konwersacji. Potem przycisk folderu otwiera lub zamyka panel i przywraca ostatnią zakładkę. Na pasku panelu otwarta zakładka zamyka go ponownie, podobnie jak ikona zwinięcia na górze paska. Jeśli w czacie dostępny jest Desktop, kliknięcie zrzutu z Computer use otwiera ten panel.
+Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel.
+
+Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
+żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje
+wersję z tej odpowiedzi. Zależnie od uprawnień możesz z panelu przejść do
+edycji bieżącego szkicu, komentarzy i udostępniania aplikacji.
+
+Jeśli w rozmowie jest kilka aplikacji, kliknij tytuł nad podglądem, żeby
+wybrać inną. Przy otwartej aplikacji zobaczysz znacznik wyboru. Na liście
+każda aplikacja pojawia się raz, również gdy agent jeszcze ją tworzy.
+Żeby zobaczyć wersję z wcześniejszej odpowiedzi, kliknij kartę w tej odpowiedzi.
+
+W panelu **Pliki** aplikacje z rozmowy mają osobną sekcję. Wybierz aplikację,
+żeby zobaczyć wersję udostępnioną przez agenta. Rozmiar w nagłówku obejmuje
+tylko pliki na liście. Gdy pliki pochodzą z kilku lokalizacji, kliknij nazwę
+pod tytułem, żeby zmienić lokalizację.
 
 Files automatycznie wybiera domyślną lokalizację wskazaną przez serwer, gdy po raz pierwszy staje się ona dostępna w rozmowie. Jeśli wcześniej wybrana lokalizacja znika, wybierz inną jawnie; panel nie przekierowuje wybranej ścieżki pliku do innego źródła.
 
@@ -154,7 +169,7 @@ i połączenia kont pozostają pod kontrolkami uprawnień.
 
 Ustawienia chatu mają stały nagłówek i przycisk zamknięcia nad przewijaną zawartością. Ikony informacji objaśniają model, Browser, Work on i tryby uprawnień; opis wybranego trybu pozostaje widoczny. W **Knowledge bases → Integrations** integracje i połączenia usług mają zwarte panele dopasowane do zawartości, z objaśnieniami pod ikonami informacji.
 
-Agenci rozmowy są uporządkowani według ostatniej wiadomości lub uruchomienia głównego agenta, od najnowszego. Zwinięty pasek chatu zachowuje pełny rozmiar avatarów, nakłada maksymalnie trzy i ukrywa starszych uczestników; pełna lista pozostaje dostępna w podpowiedzi.
+Agenci rozmowy są uporządkowani według ostatniej wiadomości lub uruchomienia głównego agenta, od najnowszego. Zwinięty pasek chatu zachowuje pełny rozmiar avatarów, nakłada maksymalnie trzy i ukrywa starszych uczestników; pełna lista pozostaje dostępna w podpowiedzi. Dopóki nie wiadomo, kto odpowiada w rozmowie, w miejscu awatara na pasku bocznym widać neutralne kółko.
 
 Gdy **Approve everything** jest niedostępne, ustawienia chatu rozróżniają brak uprawnienia do zatwierdzania i politykę organizacji wyłączającą stałą zgodę. Osoba z uprawnieniem do zatwierdzania otrzymuje odnośnik do **Budżetu i zatwierdzeń**, gdzie może jawnie zmienić tę politykę. Chat nie zmienia polityki organizacji automatycznie.
 
@@ -198,7 +213,7 @@ Na telefonie fokus w polu wiadomości przełącza czat w zwarty wiersz pisania z
 
 Wejście do głównego czatu ustawia fokus w polu wiadomości, gdy tylko można w nim pisać, także jeśli podczas łączenia fokus pozostał na przycisku nawigacji. Kontrolka świadomie użyta podczas łączenia zachowuje fokus.
 
-Na telefonie przytrzymaj palec na wiadomości, żeby na nią zareagować albo otworzyć jej akcje, a przeciągnij ją w bok, żeby odpowiedzieć; zobacz [Reakcje i akcje wiadomości](#reactions). Na komputerze te same akcje pojawiają się po najechaniu kursorem na wiadomość.
+Na telefonie stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok wiadomości, by otworzyć jej akcje. Zobacz [Reakcje i akcje wiadomości](#reactions). Na komputerze najedź kursorem na wiadomość, by zobaczyć jej akcje.
 
 W podglądzie HTML ścieżki względne do obrazów zaczynają się w folderze pliku HTML. Obrazy wczytują się zgodnie z Twoimi uprawnieniami. Jeśli brakuje obrazu, reszta strony pozostaje widoczna.
 
@@ -816,7 +831,7 @@ Cofnięcie działa jako trwałe zadanie w izolowanym workspace rozmowy. Snapshot
 
 Snapshoty do cofania mają limit 2 MiB na plik i 16 MiB łącznie dla danych przed zmianą i po niej; większe zmiany można przeglądać bez cofania. Weryfikacja ogranicza też odczyty starszych snapshotów. Przyjmowanych jest sześć żądań na osobę i dwadzieścia na organizację na minutę, z lokalnym limitem podczas awarii Redis. W organizacji działa najwyżej jedno zadanie cofania naraz.
 
-Czat używa tej samej chronologicznej osi na żywo i w historii. Zwykłe wywołania narzędzi i rozumowanie pozostają pod zwiniętymi kontrolkami pracy. Komunikaty o postępie, odpowiedzi, podsumowania pytań i wyniki wizualne zachowują miejsce po zakończeniu uruchomienia. Rozwinięcie pracy pokazuje wywołania bez automatycznego otwierania argumentów. Pytania i zatwierdzenia zachowują stan oczekiwania do rozstrzygnięcia.
+Czat grupuje komunikaty o postępie z wywołaniami narzędzi. Podczas pracy agenta widać najnowszy komunikat. Rozwiń wiersz pracy, aby przejrzeć wcześniejsze komunikaty i wywołania w kolejności ich wystąpienia. Odpowiedź końcowa, pytania, prośby o zatwierdzenie i wyniki wizualne pozostają widoczne. Po zatrzymaniu lub błędzie czat oznacza niedokończony tekst.
 
 Rozwinięty krok narzędzia pokazuje wynik w czytelnej postaci: wyszukiwanie w sieci lub w wiedzy pokazuje źródła i fragmenty, a każde inne narzędzie, także z serwera MCP, pokazuje dane wejściowe i wynik jako pola, tabele, linki i tekst, z wyrenderowanym Markdownem. **Pokaż surowe dane** obok kroku pokazuje dokładne argumenty i wynik. Wykresy, wygenerowane multimedia, utworzone pliki i raporty zmian kodu pojawiają się raz w rozmowie, poza szczegółami pracy. Podglądy korzystają z tego samego uwierzytelnionego lub osadzonego dostępu co rozmowa.
 
@@ -1023,6 +1038,50 @@ Odpowiedź to Markdown, a kilka jego elementów jest rysowanych, a nie wypisywan
   otwiera **Źródła** na tym fragmencie. Na telefonie dotknięcie od razu otwiera
   **Źródła**.
 
+W głównym czacie dotknij miniatury, aby powiększyć obraz. W zamkniętym
+bloku `html` wybierz **Podgląd**, aby zobaczyć prosty tekst ze znacznikami,
+np. `<details>` z `<summary>`. Nieobsługiwane znaczniki, skrypty i style
+pozostają w widoku kodu.
+
+**Intelligent UI.** Opisz, co chcesz ustalić. Możesz napisać „Mam 90 minut
+na spacer i obiad. Zacznijmy od 45 minut na każde. Chcę sprawdzić różne
+proporcje”. Agent może sam dodać suwak. Możesz też podzielić pulę na 3–8
+części. Przesunięcie jednego suwaka zmienia pozostałe tak, by suma pozostała
+stała. Poproś o przedstawienie 2–6 ofert na kartach i wybierz jedną z nich.
+
+Na tym urządzeniu przeglądarka zapamiętuje ustawienia suwaków, wybraną
+kartę, sortowanie tabeli i zakładkę **Kod** lub **Podgląd** dla każdej
+wiadomości. Każde konto i organizacja mają własne ustawienia. Wyczyszczenie
+danych witryny je usuwa. Agent pozna Twój wybór, gdy mu o nim napiszesz.
+
+Jeśli masz prawo tworzenia aplikacji, wybierz **… → Zapisz w Apps**. Powstanie prywatny
+szkic w Markdown z bieżącymi wartościami lub wybraną ofertą. Aby go edytować,
+wybierz **Otwórz szkic**. Do prywatnych szkiców mają też dostęp właściciele
+i administratorzy organizacji. Zobacz [Apps](artifacts.pl.md).
+
+W głównym czacie tekstowym agenci otrzymują te wskazówki przy każdej
+wiadomości. Dotyczy to też wcześniej opublikowanych agentów. Agent może
+wybrać tabelę do porównania dokładnych wartości lub wykres do pokazania
+trendu, jeśli ma dostęp do wykresów. Nadal możesz poprosić o sam tekst.
+Aby poprosić wprost o suwak, podaj agentowi poniższy wzór JSON z liczbami
+całkowitymi i poproś o blok kodu oznaczony `ui`.
+
+```json
+{"type":"allocation","label":"Spacer","remainder":"Obiad","value":45,"total":90,"unit":"min"}
+```
+
+Przy co najmniej trzech częściach zastąp pola `label`, `remainder` i `value`
+na najwyższym poziomie polami `title` i `items`. Każdy element ma własną
+etykietę `label` i liczbę całkowitą `value`. Suma liczb musi być równa
+`total`. Przykład kart ofert to
+`{"type":"offers","title":"Wsparcie","options":[{"label":"Podstawowe","price":"10 zł"},{"label":"Plus","detail":"Pomoc telefoniczna"}]}`.
+
+Na telefonie przewiń w górę, aby zatrzymać automatyczne przewijanie.
+Strzałka w dół przenosi na koniec. Na obsługiwanym urządzeniu przytrzymaj
+odpowiedź i wybierz **Czytaj na głos**. Odtwarzacz nad polem wiadomości
+używa lokalnego głosu. W wygenerowanych nagraniach z tekstem źródłowym
+podświetlenie słowa jest przybliżone i zależy od długości nagrania.
+
 ### Dyktowanie { #dictation }
 
 Mikrofon stoi obok Wyślij przy każdym agencie, a także w menu `+`. Zamienia mowę
@@ -1212,7 +1271,7 @@ Najedź na wiadomość, żeby zareagować: buźka otwiera sześć emoji (**+** p
 
 Jeśli po przekazaniu rozmowy wystąpi błąd, **Ponów** kieruje pytanie do agenta, który przerwał odpowiedź. Używa zapisanej wiadomości i jej załączników. Przy błędzie modelu (HTTP 404) przed ponowieniem wybierz dostępny model.
 
-Długa odpowiedź powtarza ten rząd na końcu, więc nie trzeba przewijać do góry: najpierw kopiowanie, potem reakcje, **Odpowiedz** i **⋯**, a obok czas i koszt. Na telefonie przytrzymaj palec na wiadomości, żeby dostać te same reakcje i akcje, a przeciągnij ją w bok, żeby odpowiedzieć.
+Pod ostatnią odpowiedzią na telefonie są skróty do kopiowania, reakcji i odpowiadania. Pozostałe akcje znajdziesz w menu **⋯**. Na komputerze pod długą odpowiedzią pasek pojawia się ponownie wraz z godziną i kosztem.
 
 Reakcje są społeczne. Siedzą na wiadomości z twarzami osób, które zareagowały, a dodać je może każdy, kto może czytać czat. Reakcja nigdy nie liczy się jako ocena. Agent, który napisał odpowiedź, czyta reakcje na nią na początku swojej następnej tury, jako każde emoji, liczbę osób, które je dodały, i ich imiona, wydzielone jako dane z konsoli, więc imię nigdy nie czyta się jak słowa tej osoby. Oceny zostają tam, gdzie czytają je dashboardy, ewaluacje i datasety: czat pyta **Czy to pomogło?** pod najnowszą odpowiedzią, gdy wskaźnik na niej spoczywa, a **Oceń tę odpowiedź** w **⋯** pyta pod każdą inną.
 
@@ -1717,6 +1776,8 @@ Edytor agenta wyróżnia Test, Otwórz w czacie i Publikuj; Otwórz w czacie i w
 Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji opisuje każdy widok przed jego otwarciem. Sekcje ustawień są kartami w ramkach, a działania nieodwracalne zachowują ramę ostrzeżenia. W czacie kontekst projektu znajduje się nad polem wiadomości, a zużycie w Ustawieniach czatu. Nawigacja zachowuje wspólny układ bez wygaszania treści.
 
 Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy czatów i jej sekcja Agenci. Zwinięcie lub rozwinięcie nawigacji albo listy czatów płynnie zmienia jej szerokość, a panel plików, przeglądarki lub komputera w czacie wsuwa się przy otwarciu. Ukryte miejsca nie przyjmują fokusu, a po zwinięciu paska bieżąca strona pozostaje widoczna. Animacje respektują ustawienia Wyglądu; ograniczenie ruchu pozostawia kontrolki nieruchome.
+
+Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Łagodne**. Masz też do wyboru **Głębokie**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
 
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 

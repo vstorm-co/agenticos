@@ -7,9 +7,13 @@ import { Fragment, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAuthStore } from "@/stores/auth-store";
 import {
   Archive,
+  LayoutList,
+  Search,
+  Table2,
   Building2,
   Download,
   Lock,
@@ -116,7 +120,6 @@ import {
 import { DIALOG_FORM, DIALOG_SCROLL } from "@/lib/dialog-sizes";
 import { CreateTaskDialog } from "@/components/tasks/create-task-dialog";
 import { useDurableTasks } from "@/hooks/use-durable-tasks";
-import { useNarrowScreen } from "@/hooks/use-narrow-screen";
 import { useUrlState } from "@/hooks/use-url-state";
 import { useViewing } from "@/hooks/use-table-viewers";
 import { READ_ONLY_TYPES, MAX_TABLE_LABEL, emptyViewConfig } from "@/types/tables";
@@ -139,6 +142,11 @@ import type {
 
 const VISIBILITY_ICON = { private: Lock, team: Users, org: Building2 } as const;
 const ALL_RECORDS_VIEW_ID = "all";
+
+// Mount only after tapping Search. Keep the table in place as the keyboard opens.
+function focusRecordSearch(container: HTMLDivElement | null) {
+  container?.querySelector<HTMLInputElement>("[data-search-input]")?.focus({ preventScroll: true });
+}
 const VIEW_TABS = (["table", "kanban", "list", "calendar", "timeline"] as const).map((kind) => ({
   kind,
   icon: VIEW_KIND_ICON[kind],
@@ -215,6 +223,10 @@ export function TableDetail({
   actionsSlot?: HTMLElement | null;
 }) {
   const t = useTranslations("pages.tables.detail");
+  const phone = usePhoneLayout();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [showGrid, setShowGrid] = useState(false);
+  const tGrid = useTranslations("tables.grid");
   const tViews = useTranslations("pages.tables.views");
   const meId = useAuthStore((state) => state.user?.id ?? null);
   const tp = useTranslations("pages.tables");
@@ -227,7 +239,6 @@ export function TableDetail({
   const taskBoards = useDurableTasks().boards;
   const taskBoard = taskBoards.data?.find((board) => board.table_id === id);
   const tMenu = useTranslations("tables.columnMenu");
-  const narrowScreen = useNarrowScreen();
 
   const [tabParam, setTabParam] = useUrlState("view");
   const setTab = (next: ViewKind) => setTabParam(next);
@@ -331,7 +342,7 @@ export function TableDetail({
   const tab: ViewKind = embedded
     ? "kanban"
     : tabParam === null
-      ? (requestedView?.kind ?? (narrowScreen ? "list" : "table"))
+      ? (requestedView?.kind ?? "table")
       : parseTab(tabParam);
   const activeView = requestedView?.kind === tab ? requestedView : null;
   // A view's settings as last asked for, until the save that carries them lands:
@@ -794,47 +805,62 @@ export function TableDetail({
           <Icon className="h-4 w-4" /> {label}
         </Button>
       ))}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            className="max-md:hidden"
-            aria-label={t("more")}
-            title={t("more")}
-            data-tour="table-columns"
+      {!phone && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-md:hidden"
+              aria-label={t("more")}
+              title={t("more")}
+              data-tour="table-columns"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            // "Rename" opens the title as a field: focus goes there, not
+            // back to this menu's button, which would close it at once.
+            onCloseAutoFocus={(event) => {
+              if (!titleField.current) return;
+              event.preventDefault();
+              titleField.current.focus();
+            }}
           >
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          // "Rename" opens the title as a field: focus goes there, not
-          // back to this menu's button, which would close it at once.
-          onCloseAutoFocus={(event) => {
-            if (!titleField.current) return;
-            event.preventDefault();
-            titleField.current.focus();
-          }}
-        >
-          {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
-            <Fragment key={key}>
-              {(key === "archive" || (key === "share" && canManage)) && <DropdownMenuSeparator />}
-              <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
-                <Icon className="h-4 w-4" /> {label}
-              </DropdownMenuItem>
-            </Fragment>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+            {menuActions.map(({ key, icon: Icon, label, onSelect, disabled }) => (
+              <Fragment key={key}>
+                {(key === "archive" || (key === "share" && canManage)) && <DropdownMenuSeparator />}
+                <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+                  <Icon className="h-4 w-4" /> {label}
+                </DropdownMenuItem>
+              </Fragment>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </>
   );
-  const primaryAction = canEdit && (
+  const phoneWorkspace = phone && !embedded;
+  const phoneTable = phoneWorkspace && tab === "table";
+  // Empty grid and list views already offer Add record in the centre.
+  // A task board's New task opens a different form and stays available.
+  const inlineAdd =
+    phoneWorkspace &&
+    !taskBoard &&
+    ((tab === "table" && !grid.error && !grid.isLoading && grid.records.length === 0) ||
+      (tab === "list" && !recordsError && !recordsLoading && records.length === 0));
+  const primaryAction = canEdit && !inlineAdd && (
     <Button
-      size={embedded ? "default" : "sm"}
+      size={phoneWorkspace ? "icon" : embedded ? "default" : "sm"}
+      data-phone-create={phoneWorkspace || undefined}
       onClick={() => (taskBoard ? setCreatingTask(true) : addRecord())}
     >
-      <Plus className="h-4 w-4" /> {taskBoard ? tTasks("newTask") : t("addRecord")}
+      <Plus className="h-4 w-4" />{" "}
+      <span className={phoneWorkspace ? "sr-only" : undefined}>
+        {taskBoard ? tTasks("newTask") : t("addRecord")}
+      </span>
     </Button>
   );
   // Embedded, the board has no header of its own: Triggers and the table's
@@ -923,7 +949,7 @@ export function TableDetail({
         {/* One bar: the format, then search, filter, sort and settings, and the
             saved view at its end - where three stacked bands used to be. */}
         <div className={TABLE_TOOLBAR}>
-          <div className="contents">
+          <div className="flex w-full min-w-0 items-center gap-2 sm:contents">
             {!embedded && (
               <div className="flex flex-col gap-1" data-tour="table-view-tabs">
                 <span id="table-format-label" className="sr-only">
@@ -931,14 +957,17 @@ export function TableDetail({
                 </span>
                 <div className="sm:hidden">
                   <Select value={tab} onValueChange={(next) => changeFormat(parseTab(next))}>
-                    <SelectTrigger aria-label={t("formatLabel")} className="w-24 text-[13px]">
+                    <SelectTrigger
+                      aria-label={t("formatLabel")}
+                      className="w-[7.75rem] gap-1 px-2.5 text-[13px] max-[390px]:w-24 max-[390px]:px-1.5 max-[390px]:[&>span_svg]:hidden"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {VIEW_TABS.map(({ kind, icon: Icon }) => (
                         <SelectItem key={kind} value={kind}>
                           <span className="flex items-center gap-1.5">
-                            <Icon aria-hidden className="hidden size-3.5 shrink-0 sm:block" />
+                            <Icon aria-hidden className="text-muted-foreground size-4 shrink-0" />
                             {t(`tabs.${kind}`)}
                           </span>
                         </SelectItem>
@@ -977,7 +1006,7 @@ export function TableDetail({
             {/* On a phone the format and the saved view are the first row and
                 search sits with its filter, sort and settings on the second -
                 where search alone took a row and the icons a third. */}
-            <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[calc(100%-6.5rem)] max-sm:justify-end">
+            <div className="order-last ml-auto max-sm:order-none max-sm:flex max-sm:min-w-0 max-sm:flex-1 max-sm:justify-end">
               <ViewSelect
                 kind={tab}
                 views={embedded ? views.filter((view) => view.kind === "kanban") : views}
@@ -1031,12 +1060,37 @@ export function TableDetail({
             </div>
           </div>
           <div data-table-view-toolbar className="contents [&>button]:min-h-9">
-            <SearchInput
-              value={searchDraft}
-              onChange={setSearchDraft}
-              placeholder={t("search")}
-              className={`${TABLE_SEARCH} max-sm:[&>input]:h-11`}
-            />
+            {phoneTable && (
+              <Button
+                type="button"
+                size="icon"
+                className="size-9"
+                variant="outline"
+                aria-label={showGrid ? tGrid("cards") : t("tabs.table")}
+                onClick={() => setShowGrid((value) => !value)}
+              >
+                {showGrid ? <LayoutList /> : <Table2 />}
+              </Button>
+            )}
+            {phoneWorkspace ? (
+              <Button
+                type="button"
+                size="icon"
+                variant={searchDraft ? "secondary" : "outline"}
+                aria-label={t("search")}
+                aria-expanded={searchOpen}
+                onClick={() => setSearchOpen((open) => !open)}
+              >
+                <Search className="size-4" aria-hidden />
+              </Button>
+            ) : (
+              <SearchInput
+                value={searchDraft}
+                onChange={setSearchDraft}
+                placeholder={t("search")}
+                className={`${TABLE_SEARCH} max-sm:[&>input]:h-11`}
+              />
+            )}
             <RecordFiltersPopover
               columns={liveColumns.filter(filterable)}
               filters={filters}
@@ -1219,6 +1273,7 @@ export function TableDetail({
                 // A bounded height, so the grid scrolls its own rows and draws only those in view.
                 <div className="flex min-h-0 flex-1 flex-col">
                   <TableGridView
+                    cards={phoneTable && !showGrid}
                     recordColumns={liveColumns}
                     tableId={id}
                     viewId={activeView?.id ?? ALL_RECORDS_VIEW_ID}
@@ -1461,6 +1516,16 @@ export function TableDetail({
                 </>
               )}
             </>
+          )}
+          {phoneWorkspace && searchOpen && (
+            <div ref={focusRecordSearch} className="flex shrink-0 items-center gap-2 px-3 pb-3">
+              <SearchInput
+                value={searchDraft}
+                onChange={setSearchDraft}
+                placeholder={t("search")}
+                className="min-w-0 flex-1 [&>input]:h-12 [&>input]:rounded-2xl [&>input]:shadow-sm"
+              />
+            </div>
           )}
         </div>
       </div>

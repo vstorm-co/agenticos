@@ -161,7 +161,7 @@ it("keeps the docked editor focused until a starter click prefills it", async ()
   target.remove();
 });
 
-it("keeps the two-prompt mobile policy on loading and portaled home suggestions", async () => {
+it("keeps all four starters reachable in the horizontal phone dock", async () => {
   const onPick = vi.fn();
   const target = document.createElement("div");
   document.body.append(target);
@@ -182,14 +182,14 @@ it("keeps the two-prompt mobile policy on loading and portaled home suggestions"
   };
   const view = render(<ChatWelcome {...props} loading />);
   const pending = target.querySelector("[data-chat-welcome-hints]");
-  expect(pending).toHaveClass("max-sm:[&>*:nth-child(n+3)]:hidden");
+  expect(pending).not.toHaveClass("max-sm:[&>*:nth-child(n+3)]:hidden");
   expect(pending?.children).toHaveLength(4);
   view.rerender(<ChatWelcome {...props} />);
   const loaded = target.querySelector("[data-chat-welcome-hints]");
-  expect(loaded).toHaveClass("max-sm:[&>*:nth-child(n+3)]:hidden");
+  expect(loaded).not.toHaveClass("max-sm:[&>*:nth-child(n+3)]:hidden");
   expect(loaded?.children).toHaveLength(4);
-  await userEvent.click(screen.getByRole("button", { name: /Two/ }));
-  expect(onPick).toHaveBeenCalledWith("Send Two");
+  await userEvent.click(screen.getByRole("button", { name: /Four/ }));
+  expect(onPick).toHaveBeenCalledWith("Send Four");
   view.unmount();
   target.remove();
 });

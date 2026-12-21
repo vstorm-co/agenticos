@@ -489,6 +489,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
   { id: "chat-plan", page: ROUTES.CHAT, target: "chat-plan", optional: true },
   // Only where an agent has drawn something in the conversation on screen.
   { id: "chat-visual", page: ROUTES.CHAT, target: "chat-visual", optional: true },
+  {
+    id: "chat-choice",
+    page: ROUTES.CHAT,
+    target: "chat-choice",
+    permission: Perm.artifactsCreate,
+    optional: true,
+  },
   { id: "chat-mcp-app", page: ROUTES.CHAT, target: "chat-mcp-app", optional: true },
   { id: "chat-environments", page: ROUTES.CHAT, target: "chat-environments", optional: true },
   {
@@ -1181,13 +1188,18 @@ export const TOUR_STEPS: readonly TourStep[] = [
   },
 
   { id: "explore", page: ROUTES.EXPLORE, target: "explore" },
-  // Published artifacts - pages agents wrote. Nothing to create here (a run
-  // publishes one), so a single describing stop on the list, view-gated.
   {
     id: "artifacts-list",
     page: ROUTES.ARTIFACTS,
     target: "artifacts-list",
     permission: Perm.artifactsView,
+  },
+  {
+    id: "app-create",
+    page: ROUTES.ARTIFACTS,
+    target: "app-create",
+    permission: Perm.artifactsCreate,
+    optional: true,
   },
   // Grouping by department (#2124): only where the organization has groups.
   {

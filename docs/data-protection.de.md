@@ -1,5 +1,5 @@
 ---
-source_sha: "292d888bf83f"
+source_sha: "ca21be3fff10"
 ---
 
 # Datenschutz { #data-protection }
@@ -61,6 +61,8 @@ entsprechend, und die Software macht mit:
 | Suche, Browsing, Memory, Tools | Binden Sie kein `search`-Secret, keine Capability `web_fetch` oder `browser_use`, keine MCP-Verbindung. Der Webbrowser kann bleiben, wenn jede Seite, die er öffnen darf, auf `allowed_domains` steht und seine Schritte an ein Modell gehen, das Sie selbst betreiben |
 | E-Mail | Ihr eigenes SMTP-Relay |
 | Sprache, Bilder und Video | Für Spracherkennung gar kein Provider: Diktat auf `off` oder `browser` lassen und Kanal-Bots ausschalten, denn ein selbst gehosteter Spracherkennungsserver lässt sich noch nicht benennen (ein geplanter Folgeschritt). Für Sprachausgabe und Video keine Capability `text_to_speech` oder `video_generation`. Für Bilder ein Profil bei einem Provider, den Sie betreiben, oder gar kein solches Profil |
+
+Beim Diktieren mit iOS in der [iPhone-App](mobile.md) erkennt das Gerät die Sprache nach Möglichkeit lokal. Andernfalls kann iOS die Aufnahme mit Ihrer Erlaubnis an Apple senden. Der Text erreicht das Deployment, wenn Sie die Nachricht senden.
 
 Embeddings eingeschlossen: Der Katalog nennt OpenRouter und OpenAI, die eine Collection
 mit einem Vault-Schlüssel erreicht, und `ollama`, das eine Collection an einer

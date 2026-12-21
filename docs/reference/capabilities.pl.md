@@ -1,5 +1,5 @@
 ---
-source_sha: "3d7844df4547"
+source_sha: "db0edf411cda"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -168,7 +168,7 @@ zatrzymania po przejściu przez granicę sandboxa.
 | `follow_ups` | Następne kroki | narzędzia | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | niedostępna |
 
 Siedem z nich celowo nie ma narzędzi. `thinking` zmienia sposób, w jaki model
-pracuje, a nie to, do czego sięga, `clock` wstawia datę do instrukcji,
+pracuje, a nie to, do czego sięga, `clock` dodaje do instrukcji dzień tygodnia, datę i godzinę,
 `tool_search` wnosi swoją funkcję wyszukiwania dopiero wtedy, gdy opakuje zestaw
 narzędzi zawierający narzędzia odroczone — w izolacji nie deklaruje niczego —
 `guardrails` bada i przepisuje tekst płynący przez run, `compaction` przepisuje
@@ -1726,6 +1726,12 @@ them._
 
 Rysuje liczby, które model już ma. Nie pobiera, nie liczy i nie agreguje — do tego
 połącz je z `code_execution` albo `knowledge`. Bez konfiguracji.
+
+Agent może dodać do serii pole `sources`. Podaj jedno źródło dla całej
+serii albo po jednym dla każdej wartości. Jeśli źródło jest nieznane, użyj
+`null`. Podaj nazwę `name` i, jeśli ją znasz, datę pobrania `retrieved_at`
+z przesunięciem względem UTC. W czacie kliknij punkt lub wybierz go z listy
+**Źródła danych**, aby zobaczyć te informacje.
 
 Liczby przychodzą jako **kolumny** — jedna lista `x_values` na oś, jedna lista
 `values` na serię — bo dowolnego argumentu `data` nie da się opisać schematem JSON,

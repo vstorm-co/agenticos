@@ -47,10 +47,7 @@ class ArtifactsConfig(BaseModel):
     tools=(
         CapabilityToolInfo(
             id="publish_artifact",
-            description=(
-                "Publish a finished page - a report, a small dashboard, a summary - under a "
-                "stable link."
-            ),
+            description="Publish a report, page or deck as an App without loading a skill.",
         ),
         CapabilityToolInfo(
             id="read_artifact",

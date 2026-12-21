@@ -2,6 +2,8 @@
 
 import { useMoney } from "@/components/providers/currency-provider";
 
+import Link from "next/link";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -26,7 +28,7 @@ import { RUN_HISTORY_PAGE } from "@/lib/workflows/runs-api";
 import type { WorkflowRunRead, WorkflowRunStatus } from "@/lib/workflows/types";
 
 import { CancelRunButton } from "./cancel-run-button";
-import { RunIdentity, RunSource } from "./run-reference";
+import { RunIdentity, RunSource, shortRunId } from "./run-reference";
 import { WorkflowRunStatusBadge, RUN_DOT } from "./run-status";
 
 const ALL = "all";
@@ -104,6 +106,7 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
   const { workflows } = useWorkflows({ enabled: workflowId === undefined });
   const names = new Map(workflows.map((workflow) => [workflow.id, workflow.name]));
   const { nodes } = useNodeCatalog();
+  const onPhone = usePhoneLayout();
 
   const modeLabel = (run: WorkflowRunRead) => {
     const step = run.tested_step;
@@ -257,29 +260,87 @@ export function RunHistory({ workflowId }: { workflowId?: string }) {
         </div>
       }
     >
-      <DataTable
-        fillHeight
-        // A phone gave five columns a third of their width each and cut the
-        // start time mid-date; stacked, each run is a labelled block.
-        stackOnNarrow
-        columns={columns}
-        rows={runs}
-        getRowKey={(run) => run.id}
-        loading={isLoading}
-        error={
-          error ? (
-            <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
-          ) : undefined
-        }
-        onRowClick={(run) => router.push(ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id))}
-        empty={
-          filtered ? (
-            <EmptyState title={t("runsNoMatch")} description={t("runsNoMatchDetail")} />
-          ) : (
-            <EmptyState title={t("runsEmpty")} description={t("runsEmptyDetail")} />
-          )
-        }
-      />
+      {onPhone && !isLoading && !error && runs.length > 0 ? (
+        <ul
+          className={
+            workflowId === undefined
+              ? "divide-border min-h-0 flex-1 divide-y overflow-y-auto"
+              : "min-h-0 flex-1 space-y-3 overflow-y-auto"
+          }
+          aria-label={t("runsTitle")}
+        >
+          {runs.map((run) => (
+            <li
+              key={run.id}
+              className={
+                workflowId === undefined
+                  ? "py-2"
+                  : "bg-card border-border rounded-2xl border px-4 py-3"
+              }
+            >
+              <Link
+                href={ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id)}
+                prefetch={false}
+                className="active:bg-accent/60 flex min-h-11 items-center gap-2 rounded-lg"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {workflowId === undefined
+                      ? (names.get(run.workflow_id) ?? t("runTitle", { id: shortRunId(run.id) }))
+                      : run.started_at
+                        ? formatDateTime(run.started_at, locale)
+                        : t("runTitle", { id: shortRunId(run.id) })}
+                  </span>
+                  <span className="text-muted-foreground block text-xs wrap-anywhere">
+                    {modeLabel(run)}
+                    {workflowId === undefined ? (
+                      run.started_at && <> · {formatDateTime(run.started_at, locale)}</>
+                    ) : (
+                      <>
+                        {" "}
+                        · {formatRunDuration(run.started_at, run.ended_at, locale)} ·{" "}
+                        {money.runCost(run.spent_cost, run.cost_is_partial, locale)}
+                      </>
+                    )}
+                  </span>
+                </span>
+                <WorkflowRunStatusBadge status={run.status} />
+              </Link>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+                <RunIdentity runId={run.id} workflowId={run.workflow_id} />
+                {run.retry_of_run_id !== null && <span>{t("runRetryMark")}</span>}
+                <span className="min-w-0 wrap-anywhere">
+                  <RunSource run={run} />
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <DataTable
+          fillHeight
+          // A phone gave five columns a third of their width each and cut the
+          // start time mid-date; stacked, each run is a labelled block.
+          stackOnNarrow
+          columns={columns}
+          rows={runs}
+          getRowKey={(run) => run.id}
+          loading={isLoading}
+          error={
+            error ? (
+              <ErrorState cta={{ label: tc("retry"), onClick: () => void refetch() }} />
+            ) : undefined
+          }
+          onRowClick={(run) => router.push(ROUTES.WORKFLOW_RUN_DETAIL(run.workflow_id, run.id))}
+          empty={
+            filtered ? (
+              <EmptyState title={t("runsNoMatch")} description={t("runsNoMatchDetail")} />
+            ) : (
+              <EmptyState title={t("runsEmpty")} description={t("runsEmptyDetail")} />
+            )
+          }
+        />
+      )}
       <div className="mt-auto shrink-0 pt-4">
         <PaginationBar
           page={page}

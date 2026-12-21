@@ -19,6 +19,7 @@ from pydantic import (
 
 from app.schemas.agent import ParkedQuestion
 from app.schemas.app_task import AppTaskDeliverable, ProjectFiling, ProjectFilingUpdate
+from app.schemas.artifact_slides import SlidePage
 from app.schemas.base import BaseSchema
 from app.schemas.presented_file import PresentedFile
 from app.schemas.virtual_table import (
@@ -861,6 +862,7 @@ class ArtifactDetail(ArtifactRead):
     everyone else - null when none is available to them yet.
     """
 
+    discussion: Literal["hidden", "view", "comment", "edit"] = "hidden"
     can_edit: bool = Field(
         description=(
             "Whether the caller may retitle, share, link, restore or delete it - the role "
@@ -1078,6 +1080,10 @@ class ArtifactThumbnailRead(BaseSchema):
     version_id: UUID
     state: Literal["ready", "unavailable"]
     image: str | None
+    first_slide: SlidePage | None = Field(
+        default=None,
+        description="Static objects on the first native slide when the screenshot renderer is disabled",
+    )
     retryable: bool = Field(
         default=False,
         description="A temporary renderer failure may be retried with a bounded delay",

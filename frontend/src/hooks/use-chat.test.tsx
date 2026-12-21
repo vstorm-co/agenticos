@@ -607,6 +607,18 @@ describe("useChat - the streamed answer", () => {
     expect(useChatStore.getState().messages).toEqual([]);
   });
 
+  it("copies only the settled answer and keeps the preamble in the timeline", () => {
+    renderHook(() => useChat(), { wrapper });
+    receive("model_request_start", {});
+    receive("text_delta", { index: 0, content: "Checking." });
+    receive("tool_call", { tool_call_id: "tc-1", tool_name: "lookup", args: {} });
+    receive("tool_result", { tool_call_id: "tc-1", content: "{}" });
+    receive("model_request_start", {});
+    receive("final_result", { output: "Result." });
+    expect(streaming()?.content).toBe("Result.");
+    expect(streaming()?.parts?.map((p) => p.phase)).toEqual(["progress", undefined, "final"]);
+  });
+
   it("takes the answer from the final frame when nothing was streamed", () => {
     // A model that answers in one piece sends no deltas at all.
     renderHook(() => useChat(), { wrapper });
@@ -667,6 +679,72 @@ describe("useChat - the streamed answer", () => {
       },
     ]);
     expect(streaming()?.parts?.filter((part) => part.type === "tool")).toHaveLength(1);
+  });
+
+  it("streams a visible App starting with the opening JSON but skips private and generic tools", () => {
+    vi.useFakeTimers();
+    try {
+      useVisualStreamStore.setState({ args: {} });
+      renderHook(() => useChat(), { wrapper });
+      receive("model_request_start", {});
+      const first = {
+        part_type: "ToolCallPart",
+        tool_name: "publish_artifact",
+        args_delta: '{"title":"Polska","content":"<h1>',
+      };
+      receive("part_start", {
+        ...first,
+        index: 1,
+        tool_call_id: "other",
+        presentation_kind: "generic",
+      });
+      receive("part_start", {
+        ...first,
+        index: 2,
+        tool_call_id: "hidden",
+        ui_visibility: "redacted",
+      });
+      receive("part_start", {
+        ...first,
+        index: 3,
+        tool_call_id: "report",
+        tool_name: "report_page",
+        tool_id: "publish_artifact",
+        presentation_kind: "platform",
+      });
+      for (const index of [1, 2, 3]) receive("tool_call_delta", { index, args_delta: "Historia" });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args).toEqual({
+        report: first.args_delta + "Historia",
+      });
+      receive("response_replaced", {});
+      expect(useVisualStreamStore.getState().args).toEqual({});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops the App preview and any queued text when a turn stops mid-publication", () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useChat(), { wrapper });
+      receive("model_request_start", {});
+      receive("part_start", {
+        index: 0,
+        part_type: "ToolCallPart",
+        tool_name: "publish_artifact",
+        tool_call_id: "stopped-app",
+        args_delta: '{"content":"Draft',
+      });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args["stopped-app"]).toContain("Draft");
+      receive("tool_call_delta", { index: 0, args_delta: " content" });
+      receive("complete", { stopped: true });
+      act(() => vi.advanceTimersByTime(100));
+      expect(useVisualStreamStore.getState().args["stopped-app"]).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("gathers a drawing's arguments for its panel, and drops them once the call is whole", () => {

@@ -4,6 +4,7 @@ import { normalizeIdentifier } from "@/lib/normalize-identifier";
 import { useId, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import styles from "./settings-tables.module.css";
 
 import {
   Button,
@@ -289,7 +290,7 @@ export function SlashCommandsManager() {
           clientPagination
           fillHeight
           columns={columns}
-          className="rounded-none border-0 bg-transparent"
+          className={`${styles.commands} rounded-none border-0 bg-transparent`}
           rows={rows}
           getRowKey={(row) => row.name}
           loading={isLoading}

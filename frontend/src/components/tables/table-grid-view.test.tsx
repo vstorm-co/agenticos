@@ -111,6 +111,73 @@ beforeEach(() => {
 });
 
 describe("TableGridView", () => {
+  it("uses the first two visible fields after the badge for card metadata", () => {
+    const notes: ColumnDef = { ...columns[0]!, id: "c3", type: "rich_text", label: "Notes" };
+    const status: ColumnDef = { ...columns[0]!, id: "c4", label: "Status" };
+    const extra: ColumnDef = { ...columns[0]!, id: "c5", label: "Extra" };
+    const props = gridProps({
+      cards: true,
+      columns: [...columns, notes, status, extra],
+      records: [
+        {
+          ...records[0]!,
+          values: { ...records[0]!.values, c3: "# Proposal\nDetails", c4: "Sent", c5: "Hidden" },
+        },
+        { ...records[0]!, id: "r2", values: { c1: "Kim", c3: null, c4: "New" } },
+      ],
+    });
+    render(
+      <TableDisplayContext value={{ ...DEFAULT_TABLE_DISPLAY, wrap_text: true }}>
+        <TableGridView {...props} />
+      </TableDisplayContext>,
+      { wrapper },
+    );
+    const ada = screen.getByRole("button", { name: /Open record.*Ada/ });
+    expect(ada).toHaveAccessibleName(/Rush.*Notes\s*Proposal.*Status\s*Sent/);
+    expect(within(ada).getByText("Proposal")).toHaveClass("whitespace-pre-wrap");
+    expect(ada).not.toHaveTextContent(/Details|Hidden/);
+    expect(screen.getByRole("button", { name: /Open record.*Kim/ })).toHaveAccessibleName(
+      /Notes\s*—.*Status\s*New/,
+    );
+  });
+
+  it("opens an unnamed card even when all columns are hidden", async () => {
+    const props = renderEditable({
+      cards: true,
+      canEdit: false,
+      columns: [],
+      recordColumns: columns,
+    });
+    await userEvent.click(screen.getByRole("button", { name: /Open record.*Unnamed record/ }));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+    expect(screen.queryByText("Ada")).toBeNull();
+  });
+
+  it("selects records without opening a card and keeps the open action separate", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({ cards: true });
+    expect(screen.getByText("Rush")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select row" }));
+    expect(screen.getByRole("toolbar", { name: "1 selected" })).toBeInTheDocument();
+    expect(props.onOpenRecord).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    await user.click(screen.getByText("Ada"));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
+  it("shows only visible fields and no bulk controls on read-only cards", async () => {
+    const user = userEvent.setup();
+    const props = renderEditable({
+      cards: true,
+      canEdit: false,
+      columns: columns.slice(0, 1),
+      recordColumns: columns,
+    });
+    expect(screen.queryByText("Rush")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Open record.*Ada/ }));
+    expect(props.onOpenRecord).toHaveBeenCalledWith(records[0]);
+  });
   it("shows system metadata without exposing a cell editor", () => {
     renderEditable({ columns: [...columns, ...TABLE_SYSTEM_COLUMNS] });
     expect(screen.getByRole("columnheader", { name: /^Created$/ })).toBeVisible();

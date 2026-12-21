@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { ConnectionsTable } from "./connections-table";
 import type { SandboxConnectionRecord } from "@/lib/sandbox-connections-api";
 
@@ -28,6 +29,34 @@ function mount(rows: SandboxConnectionRecord[]) {
 }
 
 describe("ConnectionsTable", () => {
+  it("lets a phone reader inspect a host without exposing its credentials or edit actions", async ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const host = connection();
+    const inspect = vi.fn();
+    render(
+      <ConnectionsTable
+        connections={[host, connection({ id: "c-2", name: "Spare", is_active: false })]}
+        canManage={false}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onInspect={inspect}
+      />,
+    );
+    const row = screen.getByRole("button", { name: "Local Docker" });
+    expect(row).toHaveAccessibleDescription(/Container service/);
+    expect(screen.getByRole("button", { name: "Spare" })).toHaveAccessibleDescription(/Off/);
+    await userEvent.click(row);
+    const details = within(screen.getByRole("dialog", { name: /Local Docker/ }));
+    expect(details.getByText("In the vault")).toBeVisible();
+    expect(details.queryByText("s-1")).toBeNull();
+    expect(details.queryByRole("button", { name: /Edit|Delete/ })).toBeNull();
+    await userEvent.click(details.getByRole("button", { name: "What Local Docker allows" }));
+    expect(inspect).toHaveBeenCalledWith(host);
+  });
+
   it("keeps the real column headers while the rows are loading", () => {
     render(
       <ConnectionsTable

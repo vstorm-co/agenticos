@@ -93,7 +93,8 @@ class ArtifactShareRequest(Base, TimestampMixin):
     # The digest of the page queries when it was made; null for a page without any.
     query_fingerprint: Mapped[str | None] = mapped_column(String(64), nullable=True)
     requested_visibility: Mapped[str | None] = mapped_column(String(16), nullable=True)
-    # `{"people": [{"user_id", "level"}], "groups": [{"group_id", "level"}]}`.
+    # Each person or group names an id and a level. Readers may also have an optional
+    # `discussion` field. Older requests without it grant no discussion access.
     requested_subjects: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(

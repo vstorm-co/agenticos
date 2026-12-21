@@ -1,5 +1,5 @@
 ---
-source_sha: "de59cd54a44f"
+source_sha: "f0d97fb66daa"
 ---
 
 # Berechtigungen { #permissions }
@@ -644,14 +644,12 @@ Grant zum Bearbeiten der Seite genügt nicht. Jeder Editor darf sie zurückziehe
 da das Zurückziehen nur einschränkt; dabei fällt auch jeder `edit_data`-Grant auf
 der Seite auf `edit`.
 
-**`edit_data` ist eine Grant-Stufe, keine Rolle.** „Can edit, including data“ liegt
-über `edit` und wird nur für Seiten akzeptiert (eine Datenbank-Constraint lehnt es
-anderswo ab). Es ist eine dauerhafte Einwilligung in die erneuten
-Veröffentlichungen dieser Person oder dieser Gruppe. Nur der Besitzer oder ein
-Owner oder Admin, als er selbst, erteilt oder erhöht es, nachdem er bestätigt hat,
-was es erlaubt. Wer bearbeiten darf, senkt es. Es wird als Grant-Stufe
-(`grant_level`) gelesen, nie über `resolve_access`, und kein Rollenscope
-impliziert es.
+**`edit_data`** ist ein eigener Grant für Apps. Die Freigabe bietet Ansehen,
+Kommentieren und Bearbeiten. Bestehende Daten-Grants erlauben bei erneuter
+Veröffentlichung weiterhin Änderungen an Abfragen. Die API verlangt die Bestätigung
+durch den Besitzer, einen Owner oder einen Admin. Jeder mit Bearbeitungsrecht kann
+den Grant herabsetzen. Prüfen Sie `grant_level`. Die Rolle allein gewährt dieses
+Recht nicht.
 
 **Der Besitzer wird gewechselt, nie beansprucht.** Der Besitzer oder für jede Seite
 ein Owner oder Admin übergibt sie als er selbst an ein aktives Mitglied; ein Grant

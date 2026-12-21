@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { useArtifactThumbnail } from "@/hooks/use-artifacts";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useArtifactThumbnail, useThumbnailFrame } from "@/hooks/use-artifacts";
+import { slideCover } from "@/types/artifact-slides";
 import { cn } from "@/lib/utils";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
+
+const SlideThumbnail = lazy(async () => ({ default: (await import("./slide-canvas")).Thumbnail }));
 
 /** Whether the element has come near the viewport once: a preview starts no work before. */
 export function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
@@ -24,15 +27,57 @@ export function useSeen(ref: React.RefObject<HTMLElement | null>): boolean {
   return seen;
 }
 
+/** The document has a separate authorization check. Keep its scripts, forms,
+ * storage and navigation disabled even when the App itself is interactive. */
+function ThumbnailFrame({
+  artifactId,
+  versionId,
+  title,
+  onPreviewSettled,
+}: {
+  artifactId: string;
+  versionId: string;
+  title: string;
+  onPreviewSettled?: () => void;
+}) {
+  const view = useThumbnailFrame(artifactId, versionId);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (view.isError || loaded) onPreviewSettled?.();
+  }, [loaded, view.isError, onPreviewSettled]);
+  if (view.isError) return <div data-unavailable className="bg-muted h-full" />;
+  return (
+    <div inert aria-hidden className="pointer-events-none relative h-full overflow-hidden">
+      {view.data && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- load only removes the placeholder. The thumbnail has no input handlers.
+        <iframe
+          sandbox=""
+          referrerPolicy="no-referrer"
+          tabIndex={-1}
+          scrolling="no"
+          title={title}
+          src={view.data.url}
+          onLoad={() => setLoaded(true)}
+          style={{ colorScheme: "light" }}
+          className="absolute top-0 left-0 h-[300%] w-[300%] origin-top-left scale-[0.333333] border-0 bg-white"
+        />
+      )}
+      {!loaded && !onPreviewSettled && <PreviewSkeleton live className="rounded-none" />}
+    </div>
+  );
+}
+
 /** A cached image: opening a listing never runs every App's scripts again. */
 export function ArtifactThumbnail({
   artifactId,
   title,
   versionId = null,
+  onPreviewSettled,
 }: {
   artifactId: string;
   title: string;
   versionId?: string | null;
+  onPreviewSettled?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const seen = useSeen(box);
@@ -42,13 +87,39 @@ export function ArtifactThumbnail({
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const loading =
     (seen && query.isPending) || (image !== null && decoded !== image && failedImage !== image);
-  const line = cn(
-    "bg-muted rounded",
-    loading && "motion-safe:animate-pulse motion-safe:[animation-iteration-count:2]",
-  );
+  const fallback =
+    seen &&
+    !query.isError &&
+    query.data?.state === "unavailable" &&
+    query.data.retryable === false &&
+    (!versionId || query.data.version_id === versionId)
+      ? query.data.version_id
+      : null;
+  const cover =
+    fallback && query.data?.first_slide && slideCover.safeParse(query.data.first_slide).data;
+  const settled = seen && !loading && !fallback;
+  useEffect(() => {
+    if (settled) onPreviewSettled?.();
+  }, [settled, onPreviewSettled]);
+  const line = "bg-muted rounded";
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden">
-      {image && failedImage !== image ? (
+      {cover ? (
+        <Suspense
+          fallback={onPreviewSettled ? null : <PreviewSkeleton live className="rounded-none" />}
+        >
+          <SlideThumbnail page={cover} />
+          {onPreviewSettled && <SlideReady onReady={onPreviewSettled} />}
+        </Suspense>
+      ) : fallback ? (
+        <ThumbnailFrame
+          key={fallback}
+          artifactId={artifactId}
+          versionId={fallback}
+          title={title}
+          onPreviewSettled={onPreviewSettled}
+        />
+      ) : image && failedImage !== image ? (
         <Image
           src={image}
           alt=""
@@ -60,7 +131,7 @@ export function ArtifactThumbnail({
           onError={() => setFailedImage(image)}
           className={cn(
             "absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-300 ease-out motion-reduce:transition-none",
-            decoded === image ? "opacity-100" : "opacity-0",
+            decoded === image || onPreviewSettled ? "opacity-100" : "opacity-0",
           )}
         />
       ) : (
@@ -83,7 +154,13 @@ export function ArtifactThumbnail({
           </div>
         </div>
       )}
-      {loading && <PreviewSkeleton />}
+      {loading && !onPreviewSettled && <PreviewSkeleton live className="rounded-none" />}
     </div>
   );
+}
+
+// Commit only after the lazy slide canvas has resolved inside Suspense.
+function SlideReady({ onReady }: { onReady: () => void }) {
+  useEffect(onReady, [onReady]);
+  return null;
 }

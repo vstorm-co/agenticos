@@ -138,6 +138,7 @@ export function PendingMessages({
               return (
                 <li
                   key={message.id}
+                  data-send-failed={waitingForNetwork || message.refused !== undefined || undefined}
                   draggable={onMove !== undefined}
                   onDragStart={(event) => {
                     event.dataTransfer.effectAllowed = "move";
@@ -169,7 +170,7 @@ export function PendingMessages({
                   <span className="text-muted-foreground w-4 shrink-0 text-center font-mono text-[11px] tabular-nums">
                     {index + 1}
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span data-queued-body className="min-w-0 flex-1">
                     <span className="text-foreground block truncate text-[13px]">
                       {message.content}
                     </span>
@@ -224,6 +225,7 @@ export function PendingMessages({
                       <button
                         type="button"
                         onClick={() => onRetry(message.id)}
+                        data-queued-retry
                         title={t("queuedRetry")}
                         className={cn(ROW_ACTION, "w-auto gap-1 px-1.5 text-xs")}
                       >

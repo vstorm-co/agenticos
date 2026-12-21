@@ -200,21 +200,34 @@ describe("the chat controls trigger", () => {
     expect(document.querySelector("[data-chat-settings-trigger]")).toBe(found);
   });
 
-  it("stays open under the page tour's caption, and closes on an outside click otherwise", async () => {
+  it("stays open under a tour or coding account dialog and closes on other outside clicks", async () => {
     // The tour walks the popover's sections: its caption sits outside the popover,
     // and closing on it left the next stop pinned to a section that had gone.
-    render(<ChatControls onModelProfileChange={vi.fn()} />);
-    const caption = document.createElement("div");
-    caption.className = "driver-popover";
-    caption.style.pointerEvents = "auto";
-    document.body.appendChild(caption);
+    render(
+      <>
+        <ChatControls onModelProfileChange={vi.fn()} />
+        <button type="button" className="driver-popover">
+          Next tip
+        </button>
+        <div data-coding-account-connect>
+          <button type="button">Connect account</button>
+        </div>
+        <button type="button">Outside</button>
+      </>,
+    );
     await userEvent.click(trigger());
+    const caption = screen.getByText("Next tip");
     await userEvent.click(caption);
     expect(screen.getByText("Changes are saved automatically")).toBeInTheDocument();
 
-    caption.remove();
-    await userEvent.keyboard("{Escape}");
+    caption.classList.remove("driver-popover");
+    await userEvent.click(screen.getByText("Connect account"));
+    expect(screen.getByText("Changes are saved automatically")).toBeInTheDocument();
+    await userEvent.click(screen.getByText("Outside"));
     expect(screen.queryByText("Changes are saved automatically")).toBeNull();
+    await userEvent.click(trigger());
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Chat controls" })).toBeNull();
   });
 
   it("is one icon, titled 'Chat controls' when the agent's model could not be read", () => {

@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { qk } from "@/lib/query-keys";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useAgentSelectionStore } from "@/stores/agent-selection-store";
 import type { AgentCard } from "@/types/agents";
 import { AgentAccessPage } from "./agent-access-page";
 
 const { push, builderMounted } = vi.hoisted(() => ({ push: vi.fn(), builderMounted: vi.fn() }));
 vi.mock("@/lib/api-client", () => ({ apiClient: { get: vi.fn() } }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn() }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
 vi.mock("@/hooks/use-organizations", () => ({ useOrganizationList: () => ({ data: [] }) }));
 
@@ -49,11 +51,38 @@ function mount(client = new QueryClient({ defaultOptions: { queries: { retry: fa
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(usePhoneLayout).mockReturnValue(false);
   vi.mocked(apiClient.get).mockResolvedValue(card);
   useAgentSelectionStore.getState().select(null);
 });
 
 describe("agent discovery and configuration access", () => {
+  it("lets a phone return to the catalog or start chatting from the public profile", async () => {
+    vi.mocked(usePhoneLayout).mockReturnValue(true);
+    vi.mocked(apiClient.get).mockResolvedValue({
+      ...card,
+      categories: ["Help"],
+      tags: ["Help", "English", "Customer service", "Other"],
+    });
+    const slot = document.createElement("div");
+    slot.id = "mobile-back-slot";
+    document.body.append(slot);
+    try {
+      mount();
+      const back = await within(slot).findByRole("link", { name: "Agents" });
+      expect(back).toHaveAttribute("href", "/agents");
+      expect(screen.getByText("Help")).toBeVisible();
+      expect(screen.getAllByRole("listitem").filter((item) => item.closest("ul"))).toHaveLength(3);
+      expect(screen.queryByText("Other")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Open in chat" }));
+      expect(useAgentSelectionStore.getState().selectedAgentId).toBe(card.id);
+      expect(push).toHaveBeenCalledWith("/chat");
+      expect(builderMounted).not.toHaveBeenCalled();
+    } finally {
+      slot.remove();
+    }
+  });
+
   it("shows a public profile without mounting or requesting the Builder", async () => {
     mount();
     expect(await screen.findByRole("heading", { name: "Support" })).toBeVisible();

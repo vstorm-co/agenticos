@@ -10,6 +10,7 @@ import {
   type DictationSend,
   type RecordingFormat,
 } from "@/lib/dictation-api";
+import { SpeechError } from "@/lib/mobile/dictation";
 import { createResampler, mixToMono, toPcm16, wavBlob } from "@/lib/wav-encoder";
 
 /** Below this smoothed level the room counts as quiet. Speech sits well above it. */
@@ -50,7 +51,7 @@ const UPLOAD_QUIET_MS = 1000;
 /** How long "Inserted N words" stays under the box, unless a key goes first. */
 const INSERTED_MS = 4000;
 /** These failures keep the recording, because sending it again can succeed. */
-const RETRYABLE: ReadonlySet<DictationReason> = new Set([
+const RETRYABLE: ReadonlySet<DictationReason | "speech_denied"> = new Set([
   "provider_error",
   "timeout",
   "rate_limited",
@@ -101,7 +102,7 @@ export interface DictationState {
   silent: boolean;
   /** Smoothed input level, for the waveform and the 5-step indicator. */
   meter: LevelMeter;
-  reason: DictationReason | MicFailure | null;
+  reason: DictationReason | MicFailure | "speech_denied" | null;
   /** True when a failed recording is held for Retry. */
   canRetry: boolean;
   /** Seconds after which a rate-limited retry is allowed, else null. */
@@ -270,7 +271,7 @@ export function wordCount(text: string): number {
 }
 
 /** A failure the hook knows, or `"mic"`: the browser refused, and `mic` says why. */
-type Failure = DictationReason | "mic" | "mic_insecure" | "mic_busy";
+type Failure = DictationReason | "speech_denied" | "mic" | "mic_insecure" | "mic_busy";
 
 /**
  * Why the microphone did not open, told apart because each has a different fix:
@@ -418,7 +419,7 @@ export function useDictation({ mic, send: sendTo, maxSeconds, format }: UseDicta
         moveTo("idle");
       } catch (error) {
         if (session !== sessionRef.current) return;
-        const reason = dictationReason(error);
+        const reason = error instanceof SpeechError ? error.reason : dictationReason(error);
         if (reason === null) {
           blobRef.current = null;
           moveTo("idle");

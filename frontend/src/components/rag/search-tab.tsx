@@ -114,7 +114,7 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
           void runSearch();
         }}
       >
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex items-center gap-2">
           <Input
             placeholder={t("placeholder")}
             aria-label={t("queryLabel")}
@@ -123,15 +123,17 @@ export function KBSearchTab({ kbId, collectionName }: { kbId: string; collection
               resetSearch();
               setQuery(e.target.value);
             }}
-            className="rounded-xl"
+            className="min-w-0 rounded-xl max-md:h-11"
           />
           <Button
             type="submit"
             disabled={status === "searching" || !query.trim()}
-            className="h-10 shrink-0 rounded-xl"
+            className="h-10 shrink-0 rounded-xl max-md:size-11 max-md:p-0"
           >
             <Search className="size-4" />
-            {status === "searching" ? t("searching") : t("button")}
+            <span className="max-md:sr-only">
+              {status === "searching" ? t("searching") : t("button")}
+            </span>
           </Button>
         </div>
       </form>

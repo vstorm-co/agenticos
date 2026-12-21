@@ -7,6 +7,7 @@ import {
   DESKTOP_SETUP_ATTRIBUTE,
   isDesktopSetupPath,
   LOOK_ATTRIBUTE,
+  PALETTE_ATTRIBUTE,
   THEME_STORAGE_KEY,
   type Look,
 } from "@/lib/appearance";
@@ -88,7 +89,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     () => true,
     () => false,
   );
-  const { theme, look } = useThemeStore();
+  const { theme, look, palette } = useThemeStore();
   const setupPage = isDesktopSetupPath(usePathname());
   useLayoutEffect(() => {
     const shell = readShellInfo();
@@ -101,6 +102,13 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   useEffect(() => {
     if (hydrated) applyLook(look);
   }, [look, hydrated]);
+
+  useLayoutEffect(() => {
+    if (!hydrated) return;
+    const root = document.documentElement;
+    if (palette === "classic") root.removeAttribute(PALETTE_ATTRIBUTE);
+    else root.setAttribute(PALETTE_ATTRIBUTE, palette);
+  }, [palette, hydrated]);
 
   // The desktop app's console window draws its material and its title bar in
   // the chosen mode, and builds itself that way on the next launch - so the

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, Mic, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
 
@@ -249,7 +249,22 @@ const PILL_BUTTON =
 const PILL_DONE =
   "h-9 w-9 shrink-0 rounded-full touch-hit bg-background text-foreground hover:bg-background/90";
 
-/** A red dot and the time: what a recorder shows while it records. */
+function LiveMic({ level, reduced }: { level: number; reduced: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className="bg-destructive/10 text-destructive mx-1 grid size-8 shrink-0 place-items-center rounded-full transition-shadow duration-100 motion-reduce:transition-none md:hidden"
+      style={{
+        // i18n-exempt: CSS halo radius driven by the microphone level.
+        boxShadow: `0 0 0 ${reduced ? 0 : 2 + Math.min(1, level) * 6}px color-mix(in srgb,currentColor 16%,transparent)`,
+      }}
+    >
+      <Mic className="size-4" />
+    </span>
+  );
+}
+
+/** A red dot and the elapsed recording time. */
 function Recording({ seconds, live }: { seconds: number; live: boolean }) {
   const t = useTranslations("chat.dictation");
   return (
@@ -359,6 +374,7 @@ export function DictationPill({
             transition={swap}
             className={cn("flex items-center gap-2", subtle && "min-w-0 flex-1")}
           >
+            {subtle && live && <LiveMic level={level} reduced={reduced} />}
             <Recording seconds={state.elapsed} live={live} />
             {reduced ? (
               <span className="w-14">
@@ -419,6 +435,7 @@ export function BrowserDictationPill({
         if (event.key === "Escape") onDone();
       }}
     >
+      {subtle && <LiveMic level={level} reduced={reduced} />}
       <span className="inline-flex items-center gap-1.5 text-[13px] font-medium">
         <span
           aria-hidden="true"

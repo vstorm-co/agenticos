@@ -1,0 +1,151 @@
+.app-document .ProseMirror {
+  min-height: 20rem;
+  padding: clamp(1.5rem, 3.5vw, 2.75rem) 3.25rem 5rem;
+  line-height: 1.7;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.app-document .ProseMirror:focus-visible {
+  box-shadow: none;
+}
+@media (max-width: 767px) {
+  .app-document .ProseMirror {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 1.25rem 1.125rem 3rem;
+    line-height: 1.6;
+  }
+  .app-document:has([data-thread-anchor]) .ProseMirror {
+    padding-inline-end: 3rem;
+  }
+}
+.app-document .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+}
+.app-document .ProseMirror h1 {
+  font-size: 2rem;
+}
+.app-document .ProseMirror h2 {
+  font-size: 1.5rem;
+}
+.app-document .ProseMirror h3 {
+  font-size: 1.25rem;
+}
+.app-document .ProseMirror h4 {
+  font-size: 1.1rem;
+}
+.app-document .ProseMirror h6 {
+  font-size: 0.9rem;
+}
+.app-document .ProseMirror > * + * {
+  margin-block-start: 1rem;
+}
+.app-document .ProseMirror > :is(h1, h2, h3):not(:first-child) {
+  margin-block-start: 1.75rem;
+}
+.app-document .ProseMirror ul {
+  list-style-type: disc;
+}
+.app-document .ProseMirror ol {
+  list-style-type: decimal;
+}
+.app-document .ProseMirror :is(ul, ol) {
+  padding-inline-start: 1.6rem;
+}
+.app-document .ProseMirror blockquote {
+  border-inline-start: 3px solid var(--color-border);
+  padding-inline-start: 1rem;
+  color: var(--color-muted-foreground);
+}
+.app-document .ProseMirror code {
+  border-radius: 0.3rem;
+  background: var(--color-muted);
+  padding-inline: 0.25rem;
+  font-size: 0.875em;
+}
+.app-document .ProseMirror pre {
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--color-muted);
+}
+.app-document .ProseMirror table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.app-document .ProseMirror td {
+  border-block-end: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  padding: 0.5rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-document .ProseMirror tr:first-child td {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--color-muted-foreground);
+  background: color-mix(in srgb, var(--color-muted) 50%, transparent);
+}
+.app-document .ProseMirror tr:first-child td:first-child {
+  border-start-start-radius: 0.625rem;
+}
+.app-document .ProseMirror tr:first-child td:last-child {
+  border-start-end-radius: 0.625rem;
+}
+.app-document .app-quote {
+  background: color-mix(in srgb, var(--color-amber-400) 10%, transparent);
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--color-amber-400) 55%, transparent);
+}
+.app-document .app-quote-active {
+  background: color-mix(in srgb, var(--color-amber-400) 28%, transparent);
+}
+.app-document .ProseMirror-selectednode {
+  outline-color: var(--color-ring);
+}
+
+.app-document .ProseMirror:has(> p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  pointer-events: none;
+  position: absolute;
+  color: var(--color-muted-foreground);
+}
+
+.app-document-reference {
+  display: none;
+}
+.app-document-value {
+  background: var(--color-muted);
+  border-radius: 0.3rem;
+  padding-inline: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.app-document-cursor {
+  position: relative;
+  display: inline-block;
+  vertical-align: text-bottom;
+  block-size: 1.15em;
+  inline-size: 0;
+  border-inline-start: 2px solid var(--color-primary);
+  margin-inline-end: -2px;
+  pointer-events: none;
+  user-select: none;
+  color: transparent;
+  white-space: nowrap;
+}
+.app-document-cursor > span {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -2px;
+  z-index: 1;
+  border-radius: 0.25rem 0.25rem 0.25rem 0;
+  max-inline-size: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0.05rem 0.35rem;
+  font:
+    normal 500 0.75rem/1.35 var(--font-body, system-ui),
+    sans-serif;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}

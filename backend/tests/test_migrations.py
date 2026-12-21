@@ -74,7 +74,7 @@ def _historical_conversation(db: DatabaseSession, **values: object) -> SimpleNam
     The ORM writes NULL into every nullable column the model has at head, and a
     column added after the revision under test does not exist yet. Inserting
     through the model's table names those too when they carry a Python default -
-    `kind` does since `0500_rooms` - so the insert goes through a table of the
+    `kind` does since `0502_rooms` - so the insert goes through a table of the
     columns the revision has, with the defaults of those alone.
     """
     from sqlalchemy import column, table
@@ -5033,7 +5033,7 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
         # database already past it, so the migration under test would never run.
         top = _alembic("upgrade", "head")
         assert top.returncode == 0, top.stderr
-        before = _alembic("downgrade", "0498_user_statuses")
+        before = _alembic("downgrade", "0500_user_statuses")
         assert before.returncode == 0, before.stderr
         people = {
             name: uuid4()
@@ -5076,7 +5076,7 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
                             "token": token,
                         },
                     )
-            up = _alembic("upgrade", "0499_user_calendar_presence")
+            up = _alembic("upgrade", "0501_user_calendar_presence")
             assert up.returncode == 0, up.stderr
             later = uuid4()
             with engine.begin() as connection:
@@ -5094,7 +5094,7 @@ class TestCalendarPresenceStartsOffForExistingCalendars:
                 )
             assert set(shown) == {*people.values(), later}
             assert all(value is False for value in shown.values())
-            again = _alembic("downgrade", "0498_user_statuses")
+            again = _alembic("downgrade", "0500_user_statuses")
             assert again.returncode == 0, again.stderr
         finally:
             engine.dispose()

@@ -2412,6 +2412,10 @@ UNAUTHENTICATED_ROUTES: frozenset[tuple[str, str]] = frozenset(
         # carries a `sandbox` policy with no `allow-same-origin`, and a bucket per
         # address bounds one replayed on a loop.
         ("GET", f"{V1}/artifact-content/{{token}}"),
+        # Media inside the sandbox cannot rely on a session cookie either.
+        # Every range or preview request needs the same signed view token and
+        # a file owned by the App and referenced in that token's version.
+        ("GET", f"{V1}/artifact-content/{{token}}/files/{{file_id}}"),
         # An MCP server's page for a tool call (#3450), cookieless for the same
         # reason: a third party's script in an opaque origin. Authorised by a
         # five-minute token signed for the call and the person it was minted for,

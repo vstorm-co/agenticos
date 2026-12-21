@@ -6,12 +6,17 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { WorkflowRunRead } from "@/lib/workflows/types";
+import { formatDateTime } from "@/lib/utils";
 
 import { RunHistory } from "./run-history";
 
 function render(ui: ReactNode) {
   const client = new QueryClient();
-  const result = renderRaw(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  const result = renderRaw(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
   const filters = screen.queryByRole("button", { name: /^Filters/ });
   if (filters?.getAttribute("aria-expanded") === "false") fireEvent.click(filters);
   return result;
@@ -32,6 +37,7 @@ const history = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   query: vi.fn(),
+  isLoading: false,
   isPlaceholderData: false,
 }));
 vi.mock("@/hooks", () => ({
@@ -44,7 +50,7 @@ vi.mock("@/hooks", () => ({
     return {
       runs: history.runs,
       total: history.total,
-      isLoading: false,
+      isLoading: history.isLoading,
       isPlaceholderData: history.isPlaceholderData,
       error: history.error,
       refetch: history.refetch,
@@ -81,17 +87,91 @@ function run(overrides: Partial<WorkflowRunRead> = {}): WorkflowRunRead {
   };
 }
 
+const viewport = vi.hoisted(() => ({ phone: false }));
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => viewport.phone }));
+
 beforeEach(() => {
+  viewport.phone = false;
   url.values = {};
   url.set.mockReset();
   push.mockReset();
   history.runs = [];
+  history.isLoading = false;
   history.total = 0;
   history.error = null;
   history.refetch.mockReset();
 });
 
 describe("RunHistory", () => {
+  it("uses the short run ID when the workflow or continued step is unavailable", () => {
+    viewport.phone = true;
+    const started = "2026-10-28T13:15:00Z";
+    const id = "12345678-1234-4321-afed-123456789abc";
+    history.runs = [
+      run({
+        id,
+        workflow_id: "missing",
+        started_at: started,
+        retry_of_run_id: "old",
+        tested_step: { node_id: "n1", definition_id: null, label: null, continued: true },
+      }),
+    ];
+    history.total = 1;
+    const view = renderRaw(<RunHistory />);
+    const link = screen.getByRole("link", { name: /Run 12345678.*Failed/ });
+    expect(link).toHaveTextContent("Draft (test) · continued");
+    expect(link).toHaveTextContent(formatDateTime(started, "en"));
+    expect(link).toHaveAttribute("href", `/workflows/missing/runs/${id}`);
+    expect(screen.getByText("retry")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Run old" })).toHaveAttribute(
+      "href",
+      "/workflows/missing/runs/old",
+    );
+
+    view.rerender(<RunHistory workflowId="missing" />);
+    expect(screen.queryByText("Run 12345678")).toBeNull();
+    expect(screen.getByText(formatDateTime(started, "en"))).toBeVisible();
+  });
+
+  it("keeps a pending history separate from an empty one and shows the start time on arrival", () => {
+    history.isLoading = true;
+    const view = render(<RunHistory />);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByText("No runs yet")).toBeNull();
+
+    const started = "2026-10-28T13:15:00Z";
+    history.isLoading = false;
+    history.runs = [run({ workflow_id: "missing", started_at: started })];
+    history.total = 1;
+    view.rerender(<RunHistory />);
+    expect(screen.getByText(formatDateTime(started, "en"))).toBeVisible();
+    expect(screen.getByRole("cell", { name: /Workflow.*—/ })).toBeVisible();
+  });
+
+  it("uses compact links for all workflows on a phone and cards for an individual history", async () => {
+    viewport.phone = true;
+    const id = "12345678-1234-4321-afed-123456789abc";
+    history.runs = [run({ id })];
+    history.total = 1;
+    const user = userEvent.setup();
+    const view = renderRaw(<RunHistory />);
+    expect(screen.getByRole("link", { name: /Lead intake/ })).toHaveAttribute(
+      "href",
+      "/workflows/wf/runs/" + id,
+    );
+    await user.click(screen.getByRole("button", { name: "Copy full ID for run 12345678" }));
+    expect(await navigator.clipboard.readText()).toBe(id);
+    expect(push).not.toHaveBeenCalled();
+    view.rerender(<RunHistory workflowId="wf" />);
+    expect(screen.queryByRole("columnheader")).toBeNull();
+    expect(screen.queryByText("Lead intake")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copied to clipboard" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /12345678.*Failed/i })).toHaveAttribute(
+      "href",
+      "/workflows/wf/runs/" + id,
+    );
+  });
+
   it("lists every workflow's runs with the workflow each belongs to, and opens one", async () => {
     history.runs = [run(), run({ id: "r2", retry_of_run_id: "r1", status: "succeeded" })];
     history.total = 2;

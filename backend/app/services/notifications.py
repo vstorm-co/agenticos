@@ -2173,6 +2173,36 @@ class NotificationService:
             use_savepoint=True,
         )
 
+    async def mentioned_in_app(
+        self,
+        *,
+        recipient: UUID,
+        app: Artifact,
+        comment: UUID,
+        version_id: UUID | None,
+        author: UUID,
+    ) -> None:
+        """Link to the selected thread. The notification carries no comment body or draft content."""
+        version = f"&version={version_id}" if version_id else "&draft=1"
+        await self._center.write(
+            recipients=[recipient],
+            event_type=NotificationEventType.MENTIONED,
+            occurrence_id=f"app-comment:{comment}:{recipient}",
+            summary=f"You were mentioned in a comment on '{app.title}'.",
+            context_url=self._link(
+                f"/apps/{app.id}?comment={comment}{version}", app.organization_id
+            ),
+            render_context={
+                "resource_kind": "app_comment",
+                "artifact_id": str(app.id),
+                "version_id": str(version_id) if version_id else None,
+                "comment_id": str(comment),
+            },
+            organization_id=app.organization_id,
+            actor_user_id=author,
+            use_savepoint=True,
+        )
+
     async def mentioned_in_comment(
         self,
         *,

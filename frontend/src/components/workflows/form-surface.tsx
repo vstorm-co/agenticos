@@ -26,7 +26,7 @@ export function FormSurface({
         "mx-auto w-full",
         appearance?.width === "wide" ? "max-w-3xl" : "max-w-xl",
         appearance?.layout !== "plain" && "bg-card rounded-2xl border shadow-sm",
-        preview ? "p-5" : "p-6 sm:p-10",
+        preview ? "p-5" : "p-4 sm:p-10",
         accent && "border-t-4",
       )}
       style={style}

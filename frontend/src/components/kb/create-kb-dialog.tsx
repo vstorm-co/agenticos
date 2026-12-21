@@ -343,7 +343,7 @@ export function CreateKBDialog({ open, onOpenChange, onCreated }: CreateKBDialog
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t("productDocs")}
                     maxLength={MAX_NAME}
-                    autoFocus
+                    data-initial-focus
                   />
                 </FormField>
               </div>

@@ -20,6 +20,27 @@ function raw(overrides: Partial<RawMessage> = {}): RawMessage {
   };
 }
 
+it("recovers the accepted answer on reload without treating a cancelled tail as final", () => {
+  const stored = raw({
+    content: "Ready.",
+    run_status: "completed",
+    parts: [
+      { type: "text", text: "Checking." },
+      { type: "tool", tool_call_id: "a" },
+      { type: "text", text: "Ready." },
+    ],
+    tool_calls: [{ tool_call_id: "a", tool_name: "lookup", args: {}, status: "completed" }],
+  });
+  expect(conversationMessageToChatMessage(stored).parts?.map((p) => p.phase)).toEqual([
+    "progress",
+    undefined,
+    "final",
+  ]);
+  expect(
+    conversationMessageToChatMessage({ ...stored, run_status: "cancelled" }).parts?.at(-1)?.phase,
+  ).toBeUndefined();
+});
+
 it("retains names for a missing answer without inventing calls or results", () => {
   const item = conversationMessageToChatMessage(raw({ role: "user", run_step_names: ["lookup"] }));
   expect(item.runStepNames).toEqual(["lookup"]);

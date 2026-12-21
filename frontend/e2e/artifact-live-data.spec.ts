@@ -883,11 +883,15 @@ test.describe("artifact live data", () => {
 
   test("the list shows Live without running the App or loading its data", async ({ page }) => {
     const reads: string[] = [];
-    const contentLoads: string[] = [];
+    const previewVersions: (string | null)[] = [];
     page.on("request", (request) => {
       const pathname = new URL(request.url()).pathname;
       if (DATA_PATH.test(pathname)) reads.push(request.url());
-      if (pathname.includes("/artifact-content/")) contentLoads.push(request.url());
+      if (pathname === `/api/apps/${fixture.artifactId}/view`) {
+        const params = new URL(request.url()).searchParams;
+        if (params.has("data")) reads.push(pathname);
+        previewVersions.push(params.get("version_id"));
+      }
     });
     const thumbnailResponse = page.waitForResponse(
       (response) =>
@@ -903,9 +907,19 @@ test.describe("artifact live data", () => {
     const preview = await response.json();
     expect(["ready", "unavailable"]).toContain(preview.state);
     expect(preview.version_id).toBe(new URL(response.url()).searchParams.get("version_id"));
-    await expect(card.locator("iframe")).toHaveCount(0);
+    const frame = card.locator("iframe");
+    if (preview.state === "unavailable" && preview.retryable === false && !preview.first_slide) {
+      // Without a screenshot renderer only a sandboxed, data-free version may load.
+      await expect(frame).toHaveAttribute("sandbox", "");
+      await expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
+      await expect(frame).toHaveAttribute("src", /\/artifact-content\//);
+      await expect(card.locator("[data-preview-skeleton]")).toHaveCount(0);
+      expect(previewVersions).toEqual([preview.version_id]);
+    } else {
+      await expect(frame).toHaveCount(0);
+      expect(previewVersions).toEqual([]);
+    }
     expect(reads, "the list read a page's live data").toEqual([]);
-    expect(contentLoads, "the list executed an App frame").toEqual([]);
   });
 
   test("an editor's republish that reads more waits for the owner's review", async ({

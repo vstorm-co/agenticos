@@ -14,9 +14,11 @@ const state = vi.hoisted(() => ({
   accept: vi.fn(),
   dismiss: vi.fn(),
   dialogs: 0,
+  phone: false,
   catalogLoading: false,
 }));
 
+vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: () => state.phone }));
 vi.mock("@/hooks/use-suggestions", () => ({
   useSuggestions: () => ({ suggestions: [], accept: state.accept, dismiss: state.dismiss }),
 }));
@@ -58,6 +60,7 @@ function item(id: string, overrides: Partial<Suggestion> = {}): Suggestion {
 }
 
 beforeEach(() => {
+  state.phone = false;
   state.catalogLoading = false;
   state.accept.mockReset().mockResolvedValue(undefined);
   state.dismiss.mockReset().mockResolvedValue(undefined);
@@ -76,18 +79,23 @@ describe("SuggestionRows", () => {
     expect(state.dismiss).not.toHaveBeenCalled();
   });
 
-  it("keeps Discuss in the row's menu too, where a phone shows it instead of on the row", async () => {
-    // #3959 round 3: a phone keeps one control on the row, the menu.
+  it("leads a phone finding with its conversation and keeps a new discussion in the menu", async () => {
+    state.phone = true;
     const id = "f3333ec4-01dd-42d5-a543-af449cc44eda";
-    render(<SuggestionRows items={[item(id)]} />);
-    expect(screen.getByRole("link", { name: "Discuss with agent" })).toHaveClass("max-sm:hidden");
+    const chat = "94f1c95d-c042-467b-bd10-79d7ffedcc38";
+    render(
+      <SuggestionRows
+        items={[item(id, { kind: "finding", payload: { conversation_id: chat } })]}
+      />,
+    );
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/chat?id=" + chat);
     await userEvent.click(screen.getByRole("button", { name: /More actions/ }));
-    const inMenu = await screen.findByRole("menuitem", { name: "Discuss with agent" });
-    expect(inMenu).toHaveAttribute(
+    expect(await screen.findByRole("menuitem", { name: "Discuss with agent" })).toHaveAttribute(
       "href",
       `/chat?new=inbox-${id}&discuss=${id}&answerer=agenticos`,
     );
-    expect(inMenu).toHaveClass("sm:hidden");
+    expect(state.accept).not.toHaveBeenCalled();
+    expect(state.dismiss).not.toHaveBeenCalled();
   });
 
   it("shows one line of a suggestion, unfolds it when pressed and keeps its actions", async () => {

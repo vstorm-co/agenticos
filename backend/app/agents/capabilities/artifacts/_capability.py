@@ -32,9 +32,8 @@ class Artifacts(AbstractCapability[AgentDepsT]):
     def get_instructions(self) -> str:
         """The page contract: skeleton, classes, icons and bound data, before the first page.
 
-        The tool text alone reached a model that skipped the `artifact-pages` skill,
-        and every page it wrote looked broken; this reaches it whether or not the
-        skill is bound. Static, so the cached prompt prefix keeps it.
+        This static prefix gives every Apps agent the same authoring rules,
+        including runs with no page skill or with deferred tools.
         """
         return PAGE_CONTRACT
 

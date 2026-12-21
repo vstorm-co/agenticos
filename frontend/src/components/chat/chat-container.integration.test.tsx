@@ -50,17 +50,17 @@ import {
 // Off for every test but the one that runs in the desktop app.
 const shell = vi.hoisted(() => ({
   desktop: false,
-  phone: false,
+  ios: false,
   local: vi.fn(),
   consented: true,
   consentFailed: false,
 }));
 vi.mock("@/hooks/use-shell", () => ({
   useShell: () =>
-    shell.desktop
-      ? { platform: "macos", window: "main" }
-      : shell.phone
-        ? { platform: "ios", window: "main" }
+    shell.ios
+      ? { platform: "ios", window: "main", nativeDictation: true }
+      : shell.desktop
+        ? { platform: "macos", window: "main" }
         : null,
 }));
 vi.mock("@/hooks/use-moderation", async (original) => ({
@@ -328,24 +328,26 @@ beforeEach(() => {
   // one that owns the session, which would clear the conversation - and so the
   // panels - for a reason that has nothing to do with this test.
   get.mockImplementation((url: string) =>
-    url.startsWith("/auth/me")
-      ? Promise.resolve({ ...SIGNED_IN, access_token: "t-1" })
-      : url === "/conversations/background-tasks"
-        ? Promise.resolve([])
-        : url === "/me/permissions"
-          ? // A real shape, not the list fallback: `usePermissions` reads
-            // `data.permissions` off whatever this answers.
-            Promise.resolve({
-              organization_id: "org-1",
-              role: "member",
-              is_app_admin: false,
-              permissions: [],
-            })
-          : url === "/orgs" && organization.current !== null
-            ? Promise.resolve({ items: [organization.current], total: 1 })
-            : /^\/agents\/[^/]+\/dictation$/.test(url)
-              ? Promise.resolve(readiness.current)
-              : Promise.resolve({ items: [], total: 0 }),
+    url === "/users/me/ai-processing"
+      ? Promise.resolve({ providers: [], consented_at: "2026-01-01T00:00:00Z" })
+      : url.startsWith("/auth/me")
+        ? Promise.resolve({ ...SIGNED_IN, access_token: "t-1" })
+        : url === "/conversations/background-tasks"
+          ? Promise.resolve([])
+          : url === "/me/permissions"
+            ? // A real shape, not the list fallback: `usePermissions` reads
+              // `data.permissions` off whatever this answers.
+              Promise.resolve({
+                organization_id: "org-1",
+                role: "member",
+                is_app_admin: false,
+                permissions: [],
+              })
+            : url === "/orgs" && organization.current !== null
+              ? Promise.resolve({ items: [organization.current], total: 1 })
+              : /^\/agents\/[^/]+\/dictation$/.test(url)
+                ? Promise.resolve(readiness.current)
+                : Promise.resolve({ items: [], total: 0 }),
   );
   organization.current = null;
   readiness.current = {
@@ -1003,6 +1005,29 @@ describe("the chat container - server dictation", () => {
 
     await waitFor(() => expect(dictation.start).toHaveBeenCalledOnce());
     expect(useComposerIntentStore.getState().intent).toBeNull();
+  });
+
+  it("uses the iPhone recorder for browser dictation and keeps the configured server provider", async () => {
+    const { dictateOnIOS } = await import("@/lib/mobile/dictation");
+    shell.ios = true;
+    try {
+      const server = { ...readiness.current, format: "webm" };
+      readiness.current = { ...server, engine: "browser", requested: false };
+      const view = mount();
+      await waitFor(() => expect(dictation.send).toBe(dictateOnIOS));
+      expect(dictation.format).toBe("wav");
+      fireEvent.click(await screen.findByRole("button", { name: "Voice input" }));
+      expect(dictation.start).toHaveBeenCalledOnce();
+      expect(upload).not.toHaveBeenCalled();
+      view.unmount();
+
+      readiness.current = server;
+      mount();
+      await waitFor(() => expect(dictation.format).toBe("webm"));
+      expect(dictation.send).not.toBe(dictateOnIOS);
+    } finally {
+      shell.ios = false;
+    }
   });
 
   it("dictates in the browser for an agent whose switch is off or has no provider", async () => {
@@ -3025,7 +3050,7 @@ describe("the chat container - a conversation shared with the reader", () => {
   it.each([false, true])(
     "sends a human room post on a phone before AI consent (lookup failed: %s)",
     async (failed) => {
-      shell.phone = true;
+      shell.ios = true;
       shell.consented = false;
       shell.consentFailed = failed;
       const user = userEvent.setup();
@@ -3043,7 +3068,7 @@ describe("the chat container - a conversation shared with the reader", () => {
           screen.queryByRole("button", { name: "Agree and continue" }),
         ).not.toBeInTheDocument();
       } finally {
-        shell.phone = false;
+        shell.ios = false;
         shell.consented = true;
         shell.consentFailed = false;
       }
@@ -3053,7 +3078,7 @@ describe("the chat container - a conversation shared with the reader", () => {
   it("keeps a thread's question to its agent behind consent to AI processing on a phone", async () => {
     // On a phone nothing reaches a provider before its reader agrees; a reply under
     // an agent's message asks that agent, so it is held like the main composer.
-    shell.phone = true;
+    shell.ios = true;
     shell.consented = false;
     const user = userEvent.setup();
     openShared({ user_id: null, kind: "room", is_archived: false });
@@ -3093,7 +3118,7 @@ describe("the chat container - a conversation shared with the reader", () => {
         expect.objectContaining({ message: "And Monday?" }),
       );
     } finally {
-      shell.phone = false;
+      shell.ios = false;
       shell.consented = true;
     }
   });
@@ -3131,7 +3156,7 @@ describe("the chat container - a conversation shared with the reader", () => {
   });
 
   it("keeps a phone draft when an explicit room mention needs consent", async () => {
-    shell.phone = true;
+    shell.ios = true;
     shell.consented = false;
     try {
       openRoomWithAgent(null);
@@ -3146,7 +3171,7 @@ describe("the chat container - a conversation shared with the reader", () => {
         expect.objectContaining({ message: "Ask @AgenticOS about lunch" }),
       );
     } finally {
-      shell.phone = false;
+      shell.ios = false;
       shell.consented = true;
     }
   });

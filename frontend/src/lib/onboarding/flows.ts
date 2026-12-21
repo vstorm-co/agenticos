@@ -2,6 +2,7 @@ import { ROUTES } from "@/lib/constants";
 import { canSetUpTracker } from "@/lib/project-tracking-eligibility";
 import {
   AGENT_BUILDER,
+  ARTIFACT_DETAIL,
   DATASET_DETAIL,
   SKILL_DETAIL,
   EVAL_RUN,
@@ -48,6 +49,7 @@ export type FlowId =
   | "create-project-tracker"
   | "create-routine"
   | "create-dataset"
+  | "create-app"
   | "create-table"
   | "create-event-source"
   | "create-memory"
@@ -862,6 +864,34 @@ export const FLOWS: Record<FlowId, CreationFlow> = {
       ...mcpDialogSteps(ROUTES.MCP_SERVERS),
     ],
   },
+  "create-app": {
+    id: "create-app",
+    permission: Perm.artifactsCreate,
+    steps: [
+      {
+        id: "flow-app-open",
+        page: ROUTES.ARTIFACTS,
+        target: "app-create",
+        permission: Perm.artifactsCreate,
+        signal: { kind: "opened" },
+      },
+      {
+        id: "flow-app-format",
+        page: ROUTES.ARTIFACTS,
+        target: "app-create-fields",
+        permission: Perm.artifactsCreate,
+        inOverlay: true,
+        blockSubmit: "app-create-submit",
+      },
+      {
+        id: "flow-app-submit",
+        target: "app-create-submit",
+        permission: Perm.artifactsCreate,
+        inOverlay: true,
+        signal: { kind: "arrived", page: ARTIFACT_DETAIL },
+      },
+    ],
+  },
   // The walk goes on past the empty dataset into its first case: an empty dataset
   // is the part nobody needs help with.
   "create-dataset": {
@@ -1407,6 +1437,8 @@ export function flowForPage(pageId: string, systemAgent = false): FlowId | null 
       return "create-event-source";
     case ROUTES.ROUTINES:
       return "create-routine";
+    case ROUTES.ARTIFACTS:
+      return "create-app";
     case ROUTES.DATASETS:
     case DATASET_DETAIL:
       return "create-dataset";

@@ -49,9 +49,9 @@ export default function GroupsPage() {
         }
         actions={
           canManage ? (
-            <Button onClick={() => setEditing("new")} data-tour="groups-new">
+            <Button data-phone-create onClick={() => setEditing("new")} data-tour="groups-new">
               <Plus className="h-4 w-4" />
-              {t("newGroup")}
+              <span className="max-md:sr-only">{t("newGroup")}</span>
             </Button>
           ) : null
         }

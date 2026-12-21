@@ -383,6 +383,42 @@ describe("workflows in the chat's picker", () => {
     expect(selectWorkflow).toHaveBeenCalledWith("w1");
   });
 
+  it("finds runnable workflows in the phone sheet and clears search before dismissing", async () => {
+    listed.mockReturnValue(
+      Array.from({ length: 7 }, (_, index) => agent(String(index), `Agent ${index}`)),
+    );
+    selectedId.mockReturnValue("0");
+    const onOpenChange = vi.fn();
+    render(
+      <AgentPicker
+        header={{
+          title: "New chat",
+          label: "Chat controls",
+          attention: false,
+          open: true,
+          onOpenChange,
+          actions: <span>Conversation actions</span>,
+        }}
+      />,
+    );
+    const searchBox = screen.getByPlaceholderText("Search");
+    await userEvent.type(searchBox, "new leads");
+    expect(screen.getAllByRole("radio")).toHaveLength(1);
+    expect(screen.queryByText("No matches")).not.toBeInTheDocument();
+    expect(screen.getByText("Conversation actions")).not.toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByText("Conversation actions")).toBeVisible();
+    await userEvent.type(searchBox, "Inbound");
+    expect(screen.getByText("No matches")).toBeVisible();
+    await userEvent.clear(searchBox);
+    await userEvent.type(searchBox, "triage{ArrowDown}");
+    expect(screen.getByRole("radio", { name: "Lead triage" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(selectWorkflow).toHaveBeenCalledWith("w1");
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it("names the workflow on the trigger once it answers, and unmarks the agent", async () => {
     selectedWorkflowId.mockReturnValue("w1");
     await open();
@@ -507,4 +543,28 @@ it("searches descriptions and narrows agents by department without changing sele
   await userEvent.selectOptions(screen.getByRole("combobox"), "Service");
   expect(screen.getAllByRole("radio")).toHaveLength(1);
   expect(select).not.toHaveBeenCalled();
+});
+
+it("previews the answerer in the phone title and closes after choosing another agent", async () => {
+  listed.mockReturnValue(PUBLISHED);
+  selectedId.mockReturnValue("a1");
+  const onOpenChange = vi.fn();
+  const header = {
+    title: "New chat",
+    label: "Chat controls",
+    attention: false,
+    open: false,
+    onOpenChange,
+    actions: <span>Conversation actions</span>,
+  };
+  const { rerender } = render(<AgentPicker header={header} />);
+  const trigger = screen.getByRole("button", { name: "Support · Chat controls" });
+  expect(trigger).toHaveTextContent(/^Support$/);
+  await userEvent.click(trigger);
+  expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  rerender(<AgentPicker header={{ ...header, open: true }} />);
+  expect(screen.getByText("Conversation actions")).toBeVisible();
+  await userEvent.click(screen.getByRole("radio", { name: /Sales/ }));
+  expect(select).toHaveBeenCalledWith("a2");
+  expect(onOpenChange).toHaveBeenLastCalledWith(false);
 });

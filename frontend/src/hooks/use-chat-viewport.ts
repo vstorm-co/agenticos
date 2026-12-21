@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { prefersReducedMotion } from "@/lib/motion";
+import { PHONE_QUERY } from "./use-phone-layout";
 import type { ChatMessage } from "@/types";
 
 interface ViewportOptions {
+  mainChat?: boolean;
   conversationId: string | null;
   messages: readonly ChatMessage[];
   sentTurnId: string | null | undefined;
@@ -22,9 +25,41 @@ interface ViewportOptions {
 type Anchor = { element: HTMLElement; offset: number };
 type Mode = "following" | "reading" | "sent";
 
+/** Find the first visible turn without forcing layout of all the offscreen
+ * Markdown. Only the turn crossing the top can have an earlier inner anchor. */
+export function readingAnchor(transcript: HTMLElement, top: number, bottom: number): Anchor | null {
+  const rows = transcript.querySelectorAll<HTMLElement>(
+    "[data-message-id], [data-chat-anchor]:not([data-message-id] *)",
+  );
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (rows.item(middle).getBoundingClientRect().bottom <= top) low = middle + 1;
+    else high = middle;
+  }
+  let containing: Anchor | null = null;
+  for (let index = low; index < rows.length; index++) {
+    const element = rows.item(index);
+    const rect = element.getBoundingClientRect();
+    if (rect.top >= bottom) break;
+    if (rect.bottom <= top) continue;
+    if (rect.top >= top - 1) return { element, offset: rect.top - top };
+    containing = { element, offset: rect.top - top };
+    for (const part of element.querySelectorAll<HTMLElement>("[data-chat-anchor]")) {
+      const bounds = part.getBoundingClientRect();
+      if (bounds.top >= bottom) break;
+      if (bounds.bottom <= top) continue;
+      const inner = { element: part, offset: bounds.top - top };
+      if (bounds.top >= top - 1) return inner;
+      containing = inner;
+    }
+  }
+  return containing;
+}
+
 /** One owner for following, intentional sends, reading anchors and dock resizing. */
 export function useChatViewport(options: ViewportOptions) {
-  const [dockHeight, setDockHeight] = useState(0);
   // Whether the latest message is more than half a screen below what is in
   // view: the jump-to-latest button shows then, and only then.
   const [behind, setBehind] = useState(false);
@@ -86,15 +121,7 @@ export function useChatViewport(options: ViewportOptions) {
     const remember = () => {
       const top = viewportTop();
       const bottom = top + scrolling.clientHeight;
-      const rows = [
-        ...transcript.querySelectorAll<HTMLElement>("[data-chat-anchor], [data-message-id]"),
-      ].map((element) => ({ element, rect: element.getBoundingClientRect() }));
-      const visible = rows.find(
-        ({ rect }) => rect.top >= top - 1 && rect.top < bottom && rect.bottom > top,
-      );
-      const containing = rows.findLast(({ rect }) => rect.top < top && rect.bottom > top);
-      const row = visible ?? containing;
-      anchor = row ? { element: row.element, offset: row.rect.top - top } : null;
+      anchor = readingAnchor(transcript, top, bottom);
     };
     const write = (top: number) => {
       writtenTop = Math.max(0, top);
@@ -103,12 +130,46 @@ export function useChatViewport(options: ViewportOptions) {
       writtenTop = lastTop;
       writtenExtent = scrolling.scrollHeight;
     };
+    // Retarget one animation as lines arrive. Repeated smooth scrollTo calls
+    // restart the browser's easing and never catch up to a fast stream.
+    let travel: number | null = null;
+    let destination = 0;
+    let started = 0;
+    let origin = 0;
+    let duration = 0;
+    const stopTravel = () => {
+      if (travel !== null) cancelAnimationFrame(travel);
+      travel = null;
+    };
+    const advance = () => {
+      travel = null;
+      if (mode !== "following" || pointerActive || nativeControlScroll) return;
+      const progress = Math.min(1, Math.max(0, (performance.now() - started) / duration));
+      const next = destination - (destination - origin) * (1 - progress) ** 3;
+      write(next);
+      if (progress < 1 && destination - next > 1) travel = requestAnimationFrame(advance);
+      else {
+        write(destination);
+        report();
+      }
+    };
+    const phone = () => current.current.mainChat && window.matchMedia?.(PHONE_QUERY).matches;
+    const follow = (target: number, jump: boolean) => {
+      if (travel !== null && target === destination && !jump) return;
+      stopTravel();
+      destination = target;
+      duration = jump ? 205 : 145;
+      origin = scrolling.scrollTop;
+      started = performance.now();
+      travel = requestAnimationFrame(advance);
+    };
     const read = () => {
+      stopTravel();
       mode = "reading";
       writtenExtent = scrolling.scrollHeight;
       remember();
     };
-    const resize = () => {
+    const resize = (jump = false) => {
       // Native scrollIntoView may run before pointerdown. Moving the viewport
       // again before click changes the hit target between press and release.
       if (pointerActive || nativeControlScroll) return;
@@ -128,11 +189,20 @@ export function useChatViewport(options: ViewportOptions) {
       // The scroller reserves equal gutters for non-overlay scrollbars. The
       // floating dock sits outside it and needs the same inline inset.
       const gutter = (scrolling.offsetWidth - scrolling.clientWidth) / 2;
-      docking.style.setProperty("--chat-scroll-gutter", `${gutter}px`);
       const height = docking.offsetHeight;
-      setDockHeight((previous) => (previous === height ? previous : height));
-      scrolling.style.paddingBottom = `${height}px`;
+      // The keyboard can move the dock every frame. Update the scroller's
+      // padding and fade together without rendering the conversation again.
+      const inset = String(gutter) + "px";
+      if (docking.style.getPropertyValue("--chat-scroll-gutter") !== inset)
+        docking.style.setProperty("--chat-scroll-gutter", inset);
+      const bottom = String(height) + "px";
+      const dockChanged = scrolling.style.paddingBottom !== bottom;
+      if (dockChanged) {
+        scrolling.style.paddingBottom = bottom;
+        scrolling.style.setProperty("--chat-dock-height", bottom);
+      }
       if (current.current.empty) {
+        stopTravel();
         space.style.height = "0px";
         write(0);
         return;
@@ -168,7 +238,32 @@ export function useChatViewport(options: ViewportOptions) {
       }
       if (mode === "following") {
         space.style.height = "0px";
-        write(scrolling.scrollHeight - scrolling.clientHeight);
+        if (scrolling.hasAttribute("data-keyboard-underlay")) {
+          // Shrinking the visible area must not pull the transcript up
+          // with the floating editor. Leave the new scroll range usable.
+          const extent = scrolling.scrollHeight;
+          if (!dockChanged && extent !== writtenExtent) report();
+          stopTravel();
+          writtenExtent = extent;
+        } else {
+          const extent = scrolling.scrollHeight;
+          const bottom = extent - scrolling.clientHeight;
+          const live = current.current.messages.at(-1)?.isStreaming;
+          if (
+            phone() &&
+            (jump || (live && !dockChanged && !questionPending) || travel !== null) &&
+            bottom > scrolling.scrollTop + 1 &&
+            !prefersReducedMotion()
+          ) {
+            // A scrollbar drag can precede the animation's first write. This
+            // growth has already been measured, so the drag is reader intent.
+            writtenExtent = extent;
+            follow(bottom, jump);
+          } else {
+            stopTravel();
+            write(bottom);
+          }
+        }
       } else if (anchor?.element.isConnected) {
         const desired =
           scrolling.scrollTop +
@@ -185,15 +280,27 @@ export function useChatViewport(options: ViewportOptions) {
         const kept = space.offsetHeight;
         space.style.height = `${needed === kept - 1 ? kept : needed}px`;
         write(desired);
+        if (current.current.mainChat) report();
       } else {
         space.style.height = `${reserve}px`;
         writtenExtent = scrolling.scrollHeight;
+        if (current.current.mainChat) report();
       }
     };
     const lockReadingAnchor = (target: Element, restore = true) => {
       // Pointer/click may arrive after the browser scrolls a focused control.
       // Keep an existing lock until a deliberate reader gesture releases it.
-      if (!preserveAnchor || !anchor?.element.isConnected) {
+      // After "Show less" the preceding text may shrink by several screens.
+      // Keep the control under the finger instead of reserving that empty space.
+      stopTravel();
+      const collapse = target.closest<HTMLElement>('[data-partial-toggle][aria-expanded="true"]');
+      if (collapse) {
+        mode = "reading";
+        anchor = {
+          element: collapse,
+          offset: collapse.getBoundingClientRect().top - viewportTop(),
+        };
+      } else if (!preserveAnchor || !anchor?.element.isConnected) {
         read();
         const question = target.closest<HTMLElement>(
           "[data-chat-question], [data-question-pending]",
@@ -259,6 +366,7 @@ export function useChatViewport(options: ViewportOptions) {
       if (event.deltaY < 0 || (event.deltaY > 0 && mode === "sent")) read();
     };
     const onTouchStart = (event: TouchEvent) => {
+      if (travel !== null) read();
       touchY = event.touches[0]?.clientY ?? null;
     };
     const onTouchMove = (event: TouchEvent) => {
@@ -319,9 +427,11 @@ export function useChatViewport(options: ViewportOptions) {
         }
       }
     };
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(() => resize());
     observer.observe(transcript);
-    observer.observe(scrolling);
+    // The dock changes the scroller's padding. Watching its content box
+    // would feed that write back into the same WebKit resize cycle.
+    observer.observe(scrolling, { box: "border-box" });
     observer.observe(docking);
     scrolling.addEventListener("scroll", onScroll, { passive: true });
     scrolling.addEventListener("scroll", report, { passive: true });
@@ -335,11 +445,18 @@ export function useChatViewport(options: ViewportOptions) {
     window.addEventListener("pointercancel", finishPointer, true);
     controller.current = {
       sent: (id) => {
+        stopTravel();
         cancelRelease();
         pointerActive = false;
         nativeControlScroll = false;
         preserveAnchor = false;
         sentKey = id;
+        if (current.current.mainChat) {
+          const sent = [...transcript.querySelectorAll<HTMLElement>("[data-message-id]")].find(
+            (row) => row.dataset.chatMessageKey === id || row.dataset.messageId === id,
+          );
+          if (sent) sent.dataset.justSent = "";
+        }
         pausedForQuestion = false;
         mode = "sent";
         resize();
@@ -347,13 +464,14 @@ export function useChatViewport(options: ViewportOptions) {
       // Back to the newest message, and following it again from there.
       latest: () => {
         cancelRelease();
+        scrolling.removeAttribute("data-keyboard-underlay");
         pointerActive = false;
         nativeControlScroll = false;
         preserveAnchor = false;
         pausedForQuestion = false;
         sentKey = null;
         mode = "following";
-        resize();
+        resize(true);
         report();
       },
     };
@@ -362,6 +480,7 @@ export function useChatViewport(options: ViewportOptions) {
     report();
     return () => {
       readingSent.current = mode === "reading" ? sentKey : null;
+      stopTravel();
       observer.disconnect();
       scrolling.removeEventListener("scroll", onScroll);
       scrolling.removeEventListener("scroll", report);
@@ -394,5 +513,5 @@ export function useChatViewport(options: ViewportOptions) {
   }, [options.messages, options.sentTurnId, options.anchorSent]);
 
   const jumpToLatest = useCallback(() => controller.current?.latest(), []);
-  return { dockHeight, bindScroller, behind, jumpToLatest };
+  return { bindScroller, behind, jumpToLatest };
 }

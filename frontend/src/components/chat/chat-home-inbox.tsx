@@ -137,7 +137,7 @@ export function ChatHomeInbox({
       title: (
         <button
           type="button"
-          className="hover:text-foreground/80 flex max-w-full min-w-0 items-center text-start"
+          className="phone-press hover:text-foreground/80 flex max-w-full min-w-0 items-center text-start max-md:rounded-lg"
           onClick={() => onDiscuss(suggestionChatPrompt(item, draft))}
         >
           {item.urgent && (

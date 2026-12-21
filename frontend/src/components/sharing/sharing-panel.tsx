@@ -29,11 +29,6 @@ interface SharingPanelProps {
    * permission it is depends on the resource type.
    */
   canManage: boolean;
-  /**
-   * Whether the caller may give "including data", a page's level above edit: the
-   * server's answer for the page, so it is offered only to its owner or an Owner or Admin.
-   */
-  mayGrantEditData?: boolean;
   /** A page's data has no owner consent that would let it be shared; see `useSharing`. */
   onConsentRequired?: () => void;
 }
@@ -99,7 +94,6 @@ export function SharingPanel({
   resourceType,
   resourceId,
   canManage,
-  mayGrantEditData = false,
   onConsentRequired,
 }: SharingPanelProps) {
   const t = useTranslations("sharing");
@@ -175,7 +169,6 @@ export function SharingPanel({
       {canManage && (
         <AddShare
           resourceType={resourceType}
-          mayGrantEditData={mayGrantEditData}
           members={memberCandidates}
           groups={groupCandidates}
           pending={share.isPending}
@@ -206,10 +199,6 @@ export function SharingPanel({
               key={grant.id}
               resourceType={resourceType}
               grant={grant}
-              mayGrantEditData={mayGrantEditData}
-              fullName={
-                members.find((member) => member.user_id === grant.subject_user_id)?.full_name
-              }
               groupIcon={groups.find((group) => group.id === grant.subject_group_id)?.icon ?? null}
               canManage={canManage}
               revoking={revoke.isPending}

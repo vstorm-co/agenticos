@@ -14,8 +14,8 @@ checked to be `focus` or `away`: Available and Offline are computed, never store
 The downgrade drops the table, which loses only statuses that would have ended
 within 30 days anyway.
 
-Revision ID: 0498_user_statuses
-Revises: 0497_interactions_model_api
+Revision ID: 0500_user_statuses
+Revises: 0499_artifact_files
 Create Date: 2026-12-11
 """
 
@@ -24,8 +24,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0498_user_statuses"
-down_revision: str = "0497_interactions_model_api"
+revision: str = "0500_user_statuses"
+down_revision: str = "0499_artifact_files"
 branch_labels: None = None
 depends_on: None = None
 

@@ -61,7 +61,7 @@ export function ViewSwitcher({
     // On a phone the controls take a row under the tabs: beside them, three
     // icon buttons clipped the last tab to "Deploym".
     <div className="border-border mb-4 grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:border-b md:gap-x-4">
-      <div className="border-border min-w-0 max-sm:border-b">
+      <div className="min-w-0">
         <div
           ref={strip}
           data-tab-indicator="line"
@@ -95,7 +95,7 @@ export function ViewSwitcher({
           })}
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-2 max-sm:pt-3 sm:min-h-12 sm:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:pt-2 sm:min-h-12">
         {view === "group" && groupId !== null ? (
           <Select value={groupId} onValueChange={onGroupChange}>
             <SelectTrigger className="h-8 w-auto max-w-40 sm:min-w-44" aria-label={t("group.pick")}>

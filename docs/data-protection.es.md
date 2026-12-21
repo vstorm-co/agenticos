@@ -1,5 +1,5 @@
 ---
-source_sha: "292d888bf83f"
+source_sha: "ca21be3fff10"
 ---
 
 # Protección de datos { #data-protection }
@@ -60,6 +60,8 @@ configura así y el software coopera:
 | Búsqueda, navegación, memoria, herramientas | No vincules ningún secreto `search`, ninguna capability `web_fetch` ni `browser_use`, ninguna conexión MCP. El navegador web puede quedarse si cada sitio que puede abrir está en `allowed_domains` y sus pasos van a un modelo que alojas tú |
 | Correo | Tu propio relay SMTP |
 | Voz, imágenes y vídeo | Para la voz a texto, ningún provider: deja el dictado en `off` o `browser` y los bots de canal desactivados, porque todavía no se puede nombrar un servidor propio de voz a texto (un paso previsto). Para la síntesis de voz y el vídeo, ninguna capability `text_to_speech` ni `video_generation`. Para las imágenes, perfiles en un provider que alojes tú, o ningún perfil de ese tipo |
+
+Cuando usas el dictado de iOS en la [aplicación para iPhone](mobile.md), el teléfono reconoce la voz en el dispositivo si es compatible. En caso contrario, iOS puede enviar el audio a Apple con tu permiso. El texto llega al servidor de AgenticOS al enviar el mensaje.
 
 Los embeddings incluidos: el catálogo nombra OpenRouter y OpenAI, a los que una
 colección llega con una clave del vault, y `ollama`, al que una colección llega a través

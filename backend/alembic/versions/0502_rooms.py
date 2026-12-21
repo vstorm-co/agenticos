@@ -25,8 +25,8 @@ who joined first decides who inherits a room its last owner leaves.
 The downgrade deletes every room first: without `kind` they would read as
 ownerless chats, and without their members nobody could reach them.
 
-Revision ID: 0500_rooms
-Revises: 0499_user_calendar_presence
+Revision ID: 0502_rooms
+Revises: 0501_user_calendar_presence
 """
 
 from collections.abc import Sequence
@@ -36,8 +36,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0500_rooms"
-down_revision: str | None = "0499_user_calendar_presence"
+revision: str = "0502_rooms"
+down_revision: str | None = "0501_user_calendar_presence"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

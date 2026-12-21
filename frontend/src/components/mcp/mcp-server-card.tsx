@@ -1,5 +1,7 @@
 "use client";
 
+import { PhoneResourceDetails } from "@/components/ui/phone-resource-details";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import type { ReactNode } from "react";
 
 import { McpServerIcon } from "@/components/mcp/mcp-server-icon";
@@ -13,7 +15,7 @@ import { StatusRing, type RingTone } from "@/components/ui/status-ring";
 import { cn } from "@/lib/utils";
 
 interface McpServerCardProps {
-  presentation?: "card" | "onboarding";
+  presentation?: "card" | "onboarding" | "catalog";
   name: string;
   icon: string | null;
   category?: string;
@@ -70,6 +72,7 @@ export function McpServerCard({
   onOpen,
   dataTour,
 }: McpServerCardProps) {
+  const phone = usePhoneLayout();
   if (presentation === "onboarding")
     return (
       <div
@@ -105,6 +108,36 @@ export function McpServerCard({
         <div className="shrink-0">{actions}</div>
       </div>
     );
+  const logo = (
+    <Ringed ring={ring}>
+      <span className="border-foreground/10 grid size-10 shrink-0 place-items-center rounded-xl border bg-white">
+        {mark ?? (
+          <McpServerIcon
+            icon={icon}
+            category={category}
+            name={name}
+            url={url}
+            className="size-6 text-neutral-900"
+          />
+        )}
+      </span>
+    </Ringed>
+  );
+  if (phone && presentation === "catalog") {
+    return (
+      <PhoneResourceDetails name={name} avatar={logo} subtitle={ring?.label} data-tour={dataTour}>
+        <div className="flex items-center gap-3">
+          {logo}
+          <h3 className="flex min-w-0 flex-wrap items-center gap-2 font-semibold">
+            {name}
+            {badge}
+          </h3>
+        </div>
+        <p className="text-muted-foreground mt-3">{description}</p>
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">{actions}</div>
+      </PhoneResourceDetails>
+    );
+  }
   return (
     <ResourceCard
       role="group"
@@ -125,20 +158,7 @@ export function McpServerCard({
     >
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <ResourceCardHeader>
-          {/* A white tile in both themes: the logos are drawn for a light ground. */}
-          <Ringed ring={ring}>
-            <span className="border-foreground/10 grid size-10 shrink-0 place-items-center rounded-xl border bg-white">
-              {mark ?? (
-                <McpServerIcon
-                  icon={icon}
-                  category={category}
-                  name={name}
-                  url={url}
-                  className="size-6 text-neutral-900"
-                />
-              )}
-            </span>
-          </Ringed>
+          {logo}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="min-w-0 text-sm leading-5 font-semibold [overflow-wrap:anywhere]">

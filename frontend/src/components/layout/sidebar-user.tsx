@@ -18,7 +18,7 @@ import { ServerSwitch } from "@/components/desktop/server-switch";
 import { useAuth } from "@/hooks";
 import { cn, isAppAdmin } from "@/lib/utils";
 import { ROUTES } from "@/lib/constants";
-import { AppearanceMenu, LanguageMenu } from "@/components/layout/account-preferences";
+import { AccountPreferences } from "@/components/layout/account-preferences";
 import { CustomStatusDialog } from "@/components/layout/custom-status-dialog";
 import { StatusMenu } from "@/components/layout/status-menu";
 import { PresenceDot } from "@/components/presence/presence-dot";
@@ -44,7 +44,13 @@ import type { User } from "@/types";
  * `compact` is the collapsed rail, where it does not: the avatar alone opens
  * the same menu. Its identity header keeps the account visible on either layout.
  */
-export function SidebarUser({ compact = false }: { compact?: boolean }) {
+export function SidebarUser({
+  compact = false,
+  onNavigate,
+}: {
+  compact?: boolean;
+  onNavigate?: () => void;
+}) {
   const { user, logout } = useAuth();
   const avatarVersion = useAuthStore((s) => s.avatarVersion);
   const t = useTranslations("nav");
@@ -93,7 +99,7 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
           align="start"
           sideOffset={8}
           collisionPadding={12}
-          className="w-68 p-1.5 [&_[role=menuitem]]:min-h-9 [&_[role=separator]]:opacity-60"
+          className="w-[calc(var(--phone-drawer-width,100vw)-1.5rem)] p-1.5 max-md:max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(var(--app-height,100dvh)-var(--fullscreen-inset-top,0px)-var(--safe-bottom)-6rem))] md:w-68 [&_[role=menuitem]]:min-h-9 max-md:[&_[role=menuitemradio]]:min-h-11 [&_[role=separator]]:opacity-60"
         >
           <div className="flex min-w-0 items-center gap-3 px-2.5 py-3">
             <EntityAvatar
@@ -123,22 +129,21 @@ export function SidebarUser({ compact = false }: { compact?: boolean }) {
             glyphs in a strip at the foot of the column; here they are named,
             each showing its current value, in the menu that already answers
             "who am I and how do I want this". */}
-          <AppearanceMenu />
-          <LanguageMenu />
+          <AccountPreferences />
           <DropdownMenuSeparator />
           {/* One entry, not two. `/profile` redirects to `/settings/profile` and
             `/settings` opens on the same tab, so the menu offered a choice
             between two labels for one destination - which reads as two places
             until you click both. */}
           <DropdownMenuItem asChild>
-            <Link href={ROUTES.SETTINGS_PROFILE}>
+            <Link href={ROUTES.SETTINGS_PROFILE} onClick={onNavigate}>
               <UserCircle className="h-4 w-4" />
               {t("profileAndSettings")}
             </Link>
           </DropdownMenuItem>
           {isAppAdmin(user) && (
             <DropdownMenuItem asChild>
-              <Link href={ROUTES.ADMIN}>
+              <Link href={ROUTES.ADMIN} onClick={onNavigate}>
                 <ShieldCheck className="h-4 w-4" aria-hidden />
                 {t("adminOverview")}
               </Link>

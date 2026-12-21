@@ -51,7 +51,7 @@ export function OpenedArtifact({
     enabled: !artifact.interactive_url && artifact.view.form_enabled === true,
   });
   return (
-    <main className="bg-background flex h-dvh flex-col gap-3 p-4">
+    <main className="bg-background h-app-view flex flex-col gap-3 p-4 pb-[max(1rem,var(--safe-bottom))]">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-foreground max-w-full min-w-0 text-lg font-medium wrap-anywhere">
           {artifact.title}
@@ -148,7 +148,7 @@ function PasswordGate({ publicKey }: { publicKey: string }) {
         : null;
 
   return (
-    <main className="bg-background flex min-h-dvh items-center justify-center p-4">
+    <main className="bg-background min-h-app-view flex items-center justify-center p-4">
       <form
         className="w-full max-w-sm space-y-4"
         onSubmit={(event) => {

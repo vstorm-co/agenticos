@@ -223,6 +223,20 @@ describe("FLOWS", () => {
   });
 });
 
+it("guides app creators from the private draft form to the editor", () => {
+  const flow = FLOWS["create-app"];
+  expect(canOfferFlow(flow, (permission) => permission === Perm.artifactsCreate)).toBe(true);
+  expect(canOfferFlow(flow, deny)).toBe(false);
+  expect(stepsForFlow(flow, EMPTY, deny, {})).toEqual([]);
+  expect(flow.steps.map((s) => s.target)).toEqual([
+    "app-create",
+    "app-create-fields",
+    "app-create-submit",
+  ]);
+  expect(flow.steps[1]?.blockSubmit).toBe(flow.steps[2]?.target);
+  expect(flow.steps[2]?.signal).toEqual({ kind: "arrived", page: "artifact-detail" });
+});
+
 describe("create-dataset", () => {
   it("goes on past the empty dataset into its first case, field group by field group", () => {
     const steps = FLOWS["create-dataset"].steps;
@@ -293,6 +307,7 @@ describe("flowForPage", () => {
     expect(flowForPage(ROUTES.ROUTINES)).toBe("create-routine");
     expect(flowForPage(ROUTES.EVENT_SOURCES)).toBe("create-event-source");
     expect(flowForPage(ROUTES.SETTINGS_MEMORY)).toBe("create-memory");
+    expect(flowForPage(ROUTES.ARTIFACTS)).toBe("create-app");
     expect(flowForPage(ROUTES.DATASETS)).toBe("create-dataset");
     expect(flowForPage(ROUTES.WORKFLOWS)).toBe("create-workflow");
     expect(flowForPage(ROUTES.ORGS)).toBe("create-org");

@@ -1,3 +1,4 @@
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { describe, expect, it, vi } from "vitest";
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -26,8 +27,43 @@ function renderSheet(open: boolean) {
 }
 
 describe("the sheet", () => {
+  it("opens details from the bottom on phones and returns focus to the list", async () => {
+    const media = window.matchMedia.bind(window);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...media(query),
+      matches: query === PHONE_QUERY,
+    }));
+    function List() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Details</button>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetContent side="right">
+              <SheetTitle>Details</SheetTitle>
+              <input aria-label="Name" />
+            </SheetContent>
+          </Sheet>
+        </>
+      );
+    }
+    try {
+      const view = render(<List />);
+      const trigger = screen.getByRole("button");
+      await userEvent.click(trigger);
+      const panel = screen.getByRole("dialog");
+      expect(panel).toHaveAttribute("data-side", "bottom");
+      expect(panel).toHaveFocus();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(trigger).toHaveFocus());
+      view.unmount();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it("closes on Escape", async () => {
     const onOpenChange = renderSheet(true);
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-side", "right");
 
     await userEvent.keyboard("{Escape}");
 

@@ -647,3 +647,54 @@ it("keeps mute and end available on Minimal's subtle call surface", () => {
   fireEvent.click(screen.getByRole("button", { name: "End call" }));
   expect(end).toHaveBeenCalledOnce();
 });
+
+it("keeps the same live audio on minimize, interruption and pending approval", () => {
+  const media = vi.spyOn(window, "matchMedia");
+  const original = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.mockImplementation((query) => ({
+    ...original,
+    matches: query === "(max-width: 767px)",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const renderBar = (call: CallState) => (
+    <VoiceCallBar
+      pill
+      subtle
+      session={fake(call)}
+      agentName="Studio"
+      canDecide
+      avatar={<span>Face</span>}
+      onShowApproval={() => {}}
+    />
+  );
+  try {
+    const active = {
+      ...live(state({ type: "state", state: "agent_speaking" })),
+      captions: [
+        {
+          role: "assistant" as const,
+          part: 0,
+          turnId: "turn",
+          text: "A few words about Lisbon",
+          final: false,
+        },
+      ],
+    };
+    const { rerender, container } = render(renderBar(active));
+    const audio = screen.getByTestId("voice-call-audio");
+    expect(screen.getByText("words about Lisbon")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Minimize call" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand call" }));
+    rerender(renderBar(live(state({ type: "state", state: "interrupted" }))));
+    expect(container.querySelector("[data-call-speaker]")).toHaveAttribute(
+      "data-call-speaker",
+      "user",
+    );
+    rerender(renderBar(live(frame(APPROVAL))));
+    expect(screen.queryByRole("button", { name: "Minimize call" })).toBeNull();
+    expect(screen.getByTestId("voice-call-audio")).toBe(audio);
+  } finally {
+    media.mockRestore();
+  }
+});
