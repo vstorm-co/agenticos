@@ -222,6 +222,39 @@ describe("@-mentions in the composer", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("keeps a partial room mention in the composer until suggestions arrive", () => {
+    const { box, marked, onSend, view } = composer({
+      agentId: null,
+      mentionButton: true,
+      loadingPeople: true,
+    });
+    setText(box, "@Mar");
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box).toHaveTextContent("@Mar");
+    expect(screen.getByRole("listbox", { name: "Mention someone" })).toHaveTextContent("Loading");
+    view.rerender(
+      <ChatInput
+        onSend={onSend}
+        agentId={null}
+        mentionButton
+        people={[{ kind: "member", id: "m", name: "Maria Nowak", detail: null }]}
+      />,
+    );
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(marked()).toEqual(["@Maria Nowak"]);
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("allows literal text after dismissing a loading mention menu", () => {
+    const { box, onSend } = composer({ mentionButton: true, loadingPeople: true });
+    setText(box, "@Mar");
+    fireEvent.keyDown(box, { key: "Escape" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(onSend.mock.calls[0]?.[0]).toBe("@Mar");
+  });
+
   it("says it is loading, says when the list failed, and picks with the mouse", async () => {
     offered.mockReturnValue({ items: [], isLoading: true, isError: false });
     const { box, marked } = composer();

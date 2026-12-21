@@ -394,6 +394,7 @@ export function ChatInput({
   const minimal = useMinimalComposer();
   const tErrors = useTranslations("errors");
   const t = useTranslations("chat.input");
+  const nav = useTranslations("nav");
   const consent = useTranslations("chat.aiConsent");
   // The message this turn will answer, chosen with Reply on it.
   const replyTo = useChatStore((state) => state.replyTo);
@@ -624,6 +625,9 @@ export function ChatInput({
     );
   }, [mentionOpen, mentionQuery, offered.items, participants, people, projects, roomMentions]);
   const mentionMatches = mentionOffer.items;
+  const loadingMentions = offered.isLoading || !!loadingPeople;
+  // Enter picks the highlighted suggestion. Don't post a half-typed name while it loads.
+  const waitingForMention = mentionOpen && !mentionMatches.length && loadingMentions;
   const mentionIndex = Math.max(
     mentionMatches.findIndex((item) => mentionKeyOf(item) === mentionKey),
     0,
@@ -776,7 +780,7 @@ export function ChatInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (dictating || pendingMentionSubmission.current) return;
+    if (dictating || pendingMentionSubmission.current || waitingForMention) return;
     if (showPalette && filteredCommands[paletteIndex]) {
       runSlashCommand(filteredCommands[paletteIndex]);
       return;
@@ -1295,7 +1299,13 @@ export function ChatInput({
           ? t("waitingForAttachments")
           : t("send");
   const sendDisabled =
-    needsRecipient || disabled || isUploading || isReading || confirmingMentions || !hasDraft;
+    needsRecipient ||
+    disabled ||
+    isUploading ||
+    isReading ||
+    confirmingMentions ||
+    waitingForMention ||
+    !hasDraft;
 
   const stopButtonRef = useRef<HTMLButtonElement>(null);
   const sendHadFocus = useRef(false);
@@ -1384,7 +1394,18 @@ export function ChatInput({
           selectedIndex={mentionIndex}
           onSelectIndex={setMentionIndex}
           onPick={pickMention}
-          isLoading={offered.isLoading || !!loadingPeople}
+          labels={
+            roomMentions
+              ? {
+                  menu: t("mention"),
+                  agent: nav("agents"),
+                  loading: common("loading"),
+                  failed: tErrors("requestFailed"),
+                  nothing: nav("noMatches"),
+                }
+              : undefined
+          }
+          isLoading={loadingMentions}
           failed={offered.isError}
           full={full ? MAX_MENTIONS : undefined}
         />
