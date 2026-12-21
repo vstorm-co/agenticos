@@ -111,7 +111,9 @@ Two things are versioned separately from this file and worth knowing about:
   platform now keeps beside each stored file, in one query. A check takes about
   20 ms whatever the size of the project's files; with an untracked 50 MiB file
   beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
-  now checked too. See [Projects](docs/projects.md#what-a-check-costs).
+  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
+  70 bytes plus the path for each file. See
+  [Projects](docs/projects.md#what-a-check-costs).
 
 ### Fixed
 

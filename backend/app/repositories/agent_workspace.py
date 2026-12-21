@@ -45,6 +45,13 @@ async def get_by_key(
     return result.scalar_one_or_none()
 
 
+_WITHOUT_DOCUMENT = (
+    defer(AgentWorkspace.files, raiseload=True),
+    defer(AgentWorkspace.file_digests, raiseload=True),
+)
+"""Leave out the stored document, which can be as large as the storage cap, from metadata reads."""
+
+
 def file_digests(
     files: Mapping[str, FileData],
     *,
@@ -263,7 +270,7 @@ async def active_for_projects(
     result = await db.execute(
         _active_project_workspaces(organization_id)
         .where(Project.id.in_(project_ids))
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
         .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
     )
     rows: dict[UUID, AgentWorkspace] = {}
@@ -392,7 +399,7 @@ async def project_recovery_candidates(
             AgentWorkspace.project_id.is_not(None),
             AgentWorkspace.recovery_of_id.is_not(None),
         )
-        .options(defer(AgentWorkspace.files, raiseload=True))
+        .options(*_WITHOUT_DOCUMENT)
     )
     return list(result.scalars().all())
 
@@ -506,9 +513,7 @@ async def list_for_reader(
     # workspace a person can see read all of it to show a page of 25 - or, for an
     # access check, none. `files_for` reads it for the rows that need it.
     result = await db.execute(
-        query.options(defer(AgentWorkspace.files, raiseload=True)).order_by(
-            AgentWorkspace.last_used_at.desc().nullslast()
-        )
+        query.options(*_WITHOUT_DOCUMENT).order_by(AgentWorkspace.last_used_at.desc().nullslast())
     )
     return list(result.scalars().all())
 

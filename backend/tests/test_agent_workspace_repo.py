@@ -446,3 +446,25 @@ async def test_idle_session_publish_is_tenant_and_original_session_fenced(initia
     else:
         assert initial in compiled.params.values()
     db.commit.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_metadata_reads_load_neither_the_files_nor_their_digests() -> None:
+    """Both columns can grow to the storage cap; a listing or picker needs neither."""
+    organization_id = uuid.uuid4()
+    session = _RecordingSession(SimpleNamespace(scalars=list), _scalars([]), _scalars([]))
+    await agent_workspace_repo.active_for_projects(
+        session, organization_id=organization_id, project_ids=[uuid.uuid4()]
+    )
+    await agent_workspace_repo.project_recovery_candidates(session, organization_id=organization_id)
+    await agent_workspace_repo.list_for_reader(
+        session, organization_id=organization_id, user_id=uuid.uuid4(), see_all=True
+    )
+
+    assert len(session.statements) == 3
+    for statement in session.statements:
+        selected = str(statement).split(" FROM ", 1)[0].removeprefix("SELECT ")
+        columns = {column.strip() for column in selected.split(",")}
+        assert "agent_workspaces.id" in columns
+        assert "agent_workspaces.files" not in columns
+        assert "agent_workspaces.file_digests" not in columns
