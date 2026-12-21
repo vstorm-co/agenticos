@@ -13,6 +13,9 @@ from app.core.config import settings
 from app.core.exceptions import ConfigurationError
 
 ENTRY_PATH = "/__agenticos/enter"
+# Characters a URL path, query or fragment may carry as they are; anything else,
+# a non-ASCII character included, is percent-encoded so the address is ASCII.
+PATH_SAFE = "/?#[]@!$&'()*+,;=:%~"
 
 
 def _base() -> str:

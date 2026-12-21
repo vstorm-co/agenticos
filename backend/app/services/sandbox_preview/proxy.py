@@ -35,7 +35,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from time import monotonic
 from typing import Literal
-from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit, urlunsplit
 from uuid import UUID
 
 import anyio
@@ -53,7 +53,12 @@ from app.core.security import (
     read_sandbox_preview_token,
 )
 from app.db.session import get_db_context
-from app.services.sandbox_preview.origin import ENTRY_PATH, preview_id_from_host, preview_origin
+from app.services.sandbox_preview.origin import (
+    ENTRY_PATH,
+    PATH_SAFE,
+    preview_id_from_host,
+    preview_origin,
+)
 from app.services.sandbox_preview.remote import PREVIEW_ERROR_HEADER, PreviewUpstream, relay_client
 from app.services.sandbox_preview.service import AuthorizedPreview, SandboxPreviewService
 
@@ -329,7 +334,8 @@ class SandboxPreviewProxy:
                 "type": "http.response.start",
                 "status": 303,
                 "headers": [
-                    (b"location", authorized.path.encode("latin-1")),
+                    # Stored encoded; quoted again so a row from anywhere is ASCII.
+                    (b"location", quote(authorized.path, safe=PATH_SAFE).encode("ascii")),
                     (b"set-cookie", cookie.encode("latin-1")),
                     (b"cache-control", b"no-store"),
                     (b"referrer-policy", b"no-referrer"),
@@ -351,6 +357,11 @@ class SandboxPreviewProxy:
     ) -> None:
         raw_path = (scope.get("raw_path") or scope["path"].encode()).decode("latin-1")
         url = upstream.http_url(raw_path, scope["query_string"].decode("latin-1"))
+        if not upstream.within(url):
+            # `__call__` refuses dot segments first; this is the last word before
+            # the connection's token is attached.
+            await _page(send, 400, "That address is not part of this preview.")
+            return
         dropped = _DROP_REQUEST | {settings.API_KEY_HEADER.lower()}
         headers = [
             (key, value)
@@ -455,9 +466,13 @@ class SandboxPreviewProxy:
             return
         upstream = result[1].upstream
         raw_path = (scope.get("raw_path") or scope["path"].encode()).decode("latin-1")
+        url = upstream.ws_url(raw_path, scope["query_string"].decode("latin-1"))
+        if not upstream.within(url):
+            await send({"type": "websocket.close", "code": 4400})
+            return
         try:
             connection = await _connect_without_redirects(
-                upstream.ws_url(raw_path, scope["query_string"].decode("latin-1")),
+                url,
                 subprotocols=scope.get("subprotocols") or None,
                 additional_headers=upstream.headers,
                 proxy=None,
@@ -507,6 +522,7 @@ class SandboxPreviewProxy:
                         key = "text" if isinstance(data, str) else "bytes"
                         await send({"type": "websocket.send", key: data})
                 except ConnectionClosed:
+                    # An abrupt end; the close code below says how it ended.
                     pass
                 code = connection.close_code or 1000
                 ending.append(

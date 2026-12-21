@@ -247,6 +247,10 @@ dependencies = [
     # MPL-2.0, reviewed in licenses/policy.toml.
     "pywebpush>=2",
     "pyotp>=2.9,<3",
+    # The public suffix list with its own snapshot, no network: a sandbox preview
+    # host must be on another registrable domain than the console (#3184).
+    # MPL-2.0, reviewed in licenses/policy.toml.
+    "publicsuffixlist>=1.1.2",
 ]
 
 [project.optional-dependencies]

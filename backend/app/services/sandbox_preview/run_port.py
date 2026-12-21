@@ -24,6 +24,7 @@ from app.core.permissions import AuthContext
 from app.db.session import get_db_context
 from app.schemas.sandbox_preview import SandboxPreviewRead
 from app.services.sandbox_preview import remote
+from app.services.sandbox_preview.origin import PATH_SAFE
 from app.services.sandbox_preview.service import (
     READY_WAIT_SECONDS,
     PreviewTarget,
@@ -35,9 +36,9 @@ logger = logging.getLogger(__name__)
 
 _MAX_PATH = 2048
 _MAX_TITLE = 200
-# Characters a URL path, query or fragment may carry as they are; anything else,
-# a non-ASCII character included, is percent-encoded so the address is ASCII.
-_URL_SAFE = "/?#[]@!$&'()*+,;=:%~"
+# How long a run that is cancelled or failing waits to close the registration
+# it made; sandboxd ends it with the session in any case.
+_FORGET_SECONDS = 10.0
 
 
 class ExecutionTarget(Protocol):
@@ -47,35 +48,51 @@ class ExecutionTarget(Protocol):
 
 
 def clean_path(path: str) -> str | None:
-    """A path on the preview's own host, or `None` for one that could leave it."""
+    """A path on the preview's own host, or `None` for one that could leave it.
+
+    The length is checked once encoded, as stored: one `ą` is six characters then.
+    """
     path = path.strip() or "/"
     if not path.startswith("/"):
         path = f"/{path}"
     if (
         path.startswith("//")
         or "\\" in path
-        or len(path) > _MAX_PATH
         or any(char.isspace() or ord(char) < 32 for char in path)
     ):
         return None
-    return quote(path, safe=_URL_SAFE)
+    encoded = quote(path, safe=PATH_SAFE)
+    return None if len(encoded) > _MAX_PATH else encoded
 
 
 async def _forget(target: PreviewTarget, remote_id: str) -> None:
-    try:
-        await remote.close(target.connection, session_id=target.session_id, remote_id=remote_id)
-    except AppException as error:
-        logger.warning("sandbox preview registration %s left open: %s", remote_id, error.message)
+    """Close a registration no row names, even from a cancelled run.
+
+    Shielded so a cancellation cannot skip it, and bounded so it cannot hold the
+    cancellation up; the caller raises the cancellation again afterwards.
+    """
+    with anyio.move_on_after(_FORGET_SECONDS, shield=True) as scope:
+        try:
+            await remote.close(target.connection, session_id=target.session_id, remote_id=remote_id)
+        except AppException as error:
+            logger.warning(
+                "sandbox preview registration %s left open: %s", remote_id, error.message
+            )
+    if scope.cancelled_caught:
+        logger.warning("sandbox preview registration %s left open: close timed out", remote_id)
 
 
 def _message(preview: SandboxPreviewRead) -> str:
     if preview.state == "ready":
-        return "The app is open in the Preview tab beside the chat."
+        return (
+            "The app is ready. Tell the person to open it with Open on the preview "
+            "card in the chat."
+        )
     if preview.state == "starting":
         return (
             f"Nothing answered on port {preview.port} within {int(READY_WAIT_SECONDS)} "
-            "seconds. The Preview tab shows the app once the server listens; read the "
-            "server's log if it does not start."
+            "seconds. Tell the person to open it with Open on the preview card once "
+            "the server listens; read the server's log if it does not start."
         )
     return (
         f"{preview.reason or 'The server is not running.'} Read the server's log, start "
@@ -152,8 +169,9 @@ class RunSandboxPreview:
                         title=name,
                         ttl=timedelta(seconds=settings.SANDBOX_PREVIEW_TTL_SECONDS),
                     )
-            except Exception:
-                # No row will name this registration, so nothing else could close it.
+            except BaseException:
+                # No row will name this registration, so nothing else could close
+                # it; a cancelled run included, which `Exception` would miss.
                 await _forget(target, registered.id)
                 raise
         except AppException as error:

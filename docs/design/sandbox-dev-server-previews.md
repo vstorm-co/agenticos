@@ -35,7 +35,7 @@ an app.
 | Authority for a session | `SandboxWorkspaceService.recorded_for_task` / `open_recorded` (`services/sandbox_workspace.py:757-859`): conversation for write, workspace row for the session, `scope == "conversation"`, matching conversation |
 | Socket authority with rechecks | `services/conversation_environment_stream.py:141-189`: refuses API keys, re-reads membership and the environment periodically and before commands |
 | Relay into a container | `pydantic_ai_backends/backends/docker/_browser_bridge.py`: a fixed helper run through Docker exec that connects to `127.0.0.1:9222` inside the container |
-| Session credential | `SandboxdWorkspace.session_access()` (`workspaces/_sandboxd.py:393`): the session's scoped token, after the workspace is opened, never the service token |
+| Session credential | `SandboxdWorkspace.session_access()` (`workspaces/_sandboxd.py:393`): the session's scoped token, only from a workspace this process has opened. Not used by previews: see "Which credential the relay sends" |
 | Older sandboxd detection | `services/sandboxd_compat.py:93-140` |
 
 What does not exist: an HTTP reverse proxy anywhere in the API (today's relays
@@ -66,7 +66,7 @@ Consequences:
 ### 2. The sandboxd contract (upstream, pydantic-ai-backend)
 
 New routes under `/sessions/{session_id}/previews`, authenticated with the
-session token:
+connection's `X-Sandbox-Token`, as every other sandboxd call AgenticOS makes:
 
 | Route | Behaviour |
 | --- | --- |
@@ -248,6 +248,19 @@ reach a preview. The person needs write and turn access to the conversation.
   accepts the request without the agent configuring it (open question 3);
 - answer `404` or `405` on the routes while it does not support previews, which
   AgenticOS reports as unsupported.
+
+**Which credential the relay sends.** The connection's token, not the
+session-scoped one from `session_access()`. A relayed request arrives from the
+browser with no run behind it, and `session_access()` returns a token only for a
+workspace this process has opened; opening one to get it could attach or wake
+the session, which a preview must never do. The token's reach is kept to one
+registration by AgenticOS instead: the row's organization, conversation and
+workspace decide the session and registration ids, the finished upstream
+address must still be under `/sessions/{session}/previews/{id}/http/` or
+`/ws/` (`PreviewUpstream.within`), browser `X-Sandbox-*` headers are dropped,
+and redirects are refused so the token cannot follow one. The token never
+reaches the browser or the dev server. If sandboxd later stores a session token
+AgenticOS can read without opening the session, the relay can move to it.
 
 ## Delivery
 

@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, MagicMock
 from uuid import UUID, uuid4
 
 import anyio
+import anyio.lowlevel
 import httpx
 import jwt
 import pytest
@@ -143,13 +144,43 @@ class TestTheSetting:
             ("https://app.example.com", "https://app.example.com"),
             ("https://p.app.example.com", "https://app.example.com"),
             ("https://example.com", "https://app.example.com"),
+            # Siblings: a preview could set a cookie for the domain they share.
+            ("https://preview.example.com", "https://console.example.com"),
+            ("https://preview.example.co.uk", "https://console.example.co.uk"),
+            ("https://preview.firma.com.pl", "https://firma.com.pl"),
         ],
     )
     def test_a_preview_site_overlapping_the_console_is_refused(
         self, preview: str, console: str
     ) -> None:
-        with pytest.raises(SettingsError):
+        with pytest.raises(SettingsError, match="registrable domain of its own"):
             Settings(SANDBOX_PREVIEW_BASE_URL=preview, FRONTEND_URL=console)
+
+    def test_a_preview_site_beside_the_api_is_refused(self) -> None:
+        with pytest.raises(SettingsError, match="registrable domain of its own"):
+            Settings(
+                SANDBOX_PREVIEW_BASE_URL="https://preview.example.com",
+                FRONTEND_URL="https://console.example.net",
+                PUBLIC_BASE_URL="https://api.example.com",
+            )
+
+    @pytest.mark.parametrize(
+        ("preview", "console"),
+        [
+            ("https://preview.example.net", "https://console.example.com"),
+            ("https://example-preview.co.uk", "https://example.co.uk"),
+            # A private suffix: each name under github.io is a site of its own.
+            ("https://previews.github.io", "https://console.github.io"),
+            ("https://preview.example.net", "https://10.0.0.5"),
+        ],
+    )
+    def test_a_preview_site_on_another_registrable_domain_is_kept(
+        self, preview: str, console: str
+    ) -> None:
+        configured = Settings(
+            SANDBOX_PREVIEW_BASE_URL=preview, FRONTEND_URL=console, PUBLIC_BASE_URL=console
+        )
+        assert preview == configured.SANDBOX_PREVIEW_BASE_URL
 
     def test_a_local_console_may_use_a_localhost_preview_site(self) -> None:
         configured = Settings(
@@ -353,6 +384,17 @@ class TestUpstream:
         second = remote.relay_client()
         assert second is not first
         await second.aclose()
+
+    async def test_shutdown_closes_the_relay_client(self, monkeypatch) -> None:
+        client = remote.relay_client()
+        await remote.close_relay_client()
+        assert client.is_closed and remote._relay_client is None
+        await remote.close_relay_client()  # nothing open: nothing to do
+        # A client whose loop has gone cannot be closed, only dropped.
+        stale = remote.relay_client()
+        monkeypatch.setattr(stale, "aclose", AsyncMock(side_effect=RuntimeError("loop closed")))
+        await remote.close_relay_client()
+        assert remote._relay_client is None and remote._relay_loop is None
 
     async def test_the_relay_client_keeps_no_cookies(self) -> None:
         # One client serves every tenant's preview; a kept cookie would reach the next.
@@ -585,6 +627,7 @@ class TestListAndRecord:
         ctx = _ctx()
         conversation_id = uuid4()
         world.list_for_conversation.return_value = [_row(conversation_id=conversation_id)]
+        world.workspace.return_value = _workspace(conversation_id)
         listed = await SandboxPreviewService(MagicMock()).list(ctx, conversation_id)
         assert listed.total == 1 and listed.items[0].state == "ready"
         world.conversations.get_conversation.assert_awaited_once_with(
@@ -618,6 +661,34 @@ class TestListAndRecord:
         assert listed.items[0].state == "stopped"
         assert listed.items[0].reason == "The sandbox ended the preview."
 
+    @pytest.mark.parametrize("workspace", ["gone", "no session"])
+    async def test_a_preview_whose_container_is_gone_is_stopped(
+        self, world, workspace: str
+    ) -> None:
+        # Known gone, unlike sandboxd not answering: the list must not say ready
+        # while entry refuses it.
+        conversation_id = uuid4()
+        world.list_for_conversation.return_value = [_row(conversation_id=conversation_id)]
+        world.workspace.return_value = (
+            None if workspace == "gone" else _workspace(conversation_id, session_id=None)
+        )
+        listed = await SandboxPreviewService(MagicMock()).list(_ctx(), conversation_id)
+        assert listed.items[0].state == "stopped"
+        assert "Ask the agent to start the app again" in (listed.items[0].reason or "")
+        world.inspect.assert_not_awaited()
+
+    async def test_a_preview_already_stopped_for_its_container_is_not_rewritten(
+        self, world
+    ) -> None:
+        conversation_id = uuid4()
+        world.list_for_conversation.return_value = [
+            _row(conversation_id=conversation_id, state="stopped", reason=service._CONTAINER_GONE)
+        ]
+        world.workspace.return_value = None
+        listed = await SandboxPreviewService(MagicMock()).list(_ctx(), conversation_id)
+        assert listed.items[0].state == "stopped"
+        world.set_state.assert_not_awaited()
+
     async def test_the_last_state_stands_when_sandboxd_cannot_be_asked(self, world) -> None:
         conversation_id = uuid4()
         world.list_for_conversation.return_value = [
@@ -633,7 +704,7 @@ class TestListAndRecord:
     async def test_an_impersonation_cannot_list_or_close(
         self, world, monkeypatch, action: str
     ) -> None:
-        monkeypatch.setattr(service, "current_impersonation", lambda: object())
+        monkeypatch.setattr(service, "current_impersonation", object)
         previews = SandboxPreviewService(MagicMock())
         with pytest.raises(AuthorizationError, match="your own sign-in"):
             if action == "list":
@@ -684,7 +755,7 @@ class TestListAndRecord:
 class TestEntry:
     async def test_an_impersonation_is_refused(self, world, monkeypatch) -> None:
         # The proxy accepts only an ordinary sign-in, so the address would not open.
-        monkeypatch.setattr(service, "current_impersonation", lambda: object())
+        monkeypatch.setattr(service, "current_impersonation", object)
         row = _row()
         with pytest.raises(AuthorizationError, match="your own sign-in"):
             await SandboxPreviewService(MagicMock()).entry(
@@ -876,7 +947,7 @@ def _port(
         _ctx(),
         conversation_id=uuid4(),
         agent_workspace_id=uuid4(),
-        workspace=cast("Workspace", SimpleNamespace(ref=ref)),
+        workspace=cast(Workspace, SimpleNamespace(ref=ref)),
         created_by_id=uuid4(),
         execution=execution,
     )
@@ -900,6 +971,9 @@ class TestRunPort:
             ("/a b", None),
             ("/a\x00", None),
             ("/" + "a" * 2048, None),
+            # Stored encoded: 341 `ą` fill 2,047 characters, 342 would be 2,053.
+            ("/" + "ą" * 341, "/" + "%C4%85" * 341),
+            ("/" + "ą" * 342, None),
         ],
     )
     def test_a_path_stays_on_the_preview(self, path: str, cleaned: str | None) -> None:
@@ -908,7 +982,7 @@ class TestRunPort:
     @pytest.mark.parametrize(
         ("state", "reason", "said"),
         [
-            ("ready", None, "open in the Preview tab"),
+            ("ready", None, "open it with Open on the preview card"),
             ("starting", None, "Nothing answered on port 5173"),
             ("error", "Port 5173 refused the connection.", "Port 5173 refused the connection."),
             ("stopped", None, "The server is not running."),
@@ -1010,6 +1084,47 @@ class TestRunPort:
         run.settle.side_effect = BadRequestError(message="The sandbox went away.")
         assert await _port().open_preview(5173, path="/", title=None) == "The sandbox went away."
         assert "registration r left open: down" in caplog.text
+
+    async def test_a_cancelled_run_still_closes_its_registration(self, run, monkeypatch) -> None:
+        # Cancelled at the readiness barrier, before any row names the registration.
+        closed: list[str] = []
+
+        async def close(*_args: Any, remote_id: str, **_kwargs: Any) -> None:
+            await anyio.lowlevel.checkpoint()  # only a shielded close gets past it
+            closed.append(remote_id)
+
+        monkeypatch.setattr(run_port.remote, "close", close)
+        settling = anyio.Event()
+
+        async def settle(*_args: Any) -> RemotePreview:
+            settling.set()
+            await anyio.sleep_forever()
+            raise AssertionError("not reached")
+
+        run.settle.side_effect = settle
+        answered: list[str] = []
+
+        async def call() -> None:
+            answered.append(await _port().open_preview(5173, path="/", title=None))
+
+        async with anyio.create_task_group() as group:
+            group.start_soon(call)
+            await settling.wait()
+            group.cancel_scope.cancel()
+
+        assert closed == ["r"]
+        assert answered == []  # the cancellation went on, it was not turned into an answer
+        run.previews.record.assert_not_awaited()
+
+    async def test_a_close_that_hangs_gives_up_in_time(self, run, monkeypatch, caplog) -> None:
+        async def close(*_args: Any, **_kwargs: Any) -> None:
+            await anyio.sleep_forever()
+
+        monkeypatch.setattr(run_port.remote, "close", close)
+        monkeypatch.setattr(run_port, "_FORGET_SECONDS", 0.01)
+        run.settle.side_effect = BadRequestError(message="The sandbox went away.")
+        assert await _port().open_preview(5173, path="/", title=None) == "The sandbox went away."
+        assert "registration r left open: close timed out" in caplog.text
 
     async def test_a_concurrent_open_is_retried_by_the_agent(self, run) -> None:
         run.settle.return_value = RemotePreview(id="r", state="ready")

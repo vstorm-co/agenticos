@@ -31,8 +31,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Migration `0498_sandbox_previews` adds the `sandbox_previews` table. Nothing
   changes until you set `SANDBOX_PREVIEW_BASE_URL`, which needs a wildcard DNS
-  record and certificate on a domain separate from the console's; see
-  [Configuration](docs/configuration.md#agent-workspaces).
+  record and certificate on a registrable domain separate from the console's
+  and the API's. Startup refuses one that shares it, a sibling host included;
+  see [Configuration](docs/configuration.md#agent-workspaces).
 
 ## [1.129.0] - 2026-12-19
 

@@ -86,6 +86,7 @@ class Access:
             base_url=base_url, token="sandbox-secret", session_id="sess", remote_id="reg"
         )
         self.refusal: str | None = None
+        self.path = "/dashboard?tab=1"
         self.calls = 0
 
     async def authorize(self, claim: SandboxPreviewClaim) -> AuthorizedPreview:
@@ -94,7 +95,7 @@ class Access:
             raise ConflictError(message=self.refusal)
         return AuthorizedPreview(
             upstream=self.upstream,
-            path="/dashboard?tab=1",
+            path=self.path,
             expires_at=datetime.now(UTC) + timedelta(minutes=30),
         )
 
@@ -173,6 +174,18 @@ class TestEntry:
             assert attribute in cookie
         session = cookie.split(";")[0].removeprefix(f"{COOKIE}=")
         assert read_sandbox_preview_token(session, "session") is not None
+
+    async def test_a_unicode_path_is_sent_encoded(self, access: Access) -> None:
+        # A `Location` header is bytes a browser reads as ASCII; a raw `日本語`
+        # would fail to encode and lose the whole answer.
+        access.path = "/日本語?q=ą"
+        preview_id = uuid4()
+        async with _browser(preview_id) as browser:
+            response = await browser.get(
+                "/__agenticos/enter", params={"token": _token(preview_id, "entry")}
+            )
+        assert response.status_code == 303
+        assert response.headers["location"] == "/%E6%97%A5%E6%9C%AC%E8%AA%9E?q=%C4%85"
 
     @pytest.mark.parametrize(
         ("params", "said"),
@@ -270,6 +283,26 @@ class TestGuards:
         sent = await _asgi("websocket", uuid4(), b"/../../sessions/other/ws")
         assert sent == [{"type": "websocket.close", "code": 4400}]
         assert access.calls == 0
+
+    async def test_an_address_outside_the_preview_is_never_sent(
+        self, access: Access, sandboxd, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # The last check before the token is attached, should the first miss one.
+        monkeypatch.setattr(proxy, "_climbs", lambda _scope: False)
+        seen = sandboxd(lambda _: _answer(200))
+        sent = await _asgi("http", uuid4(), b"/a/../../../../../sessions/other/exec")
+        assert sent[0]["status"] == 400 and b"not part of this preview" in sent[1]["body"]
+        assert seen == []
+
+    async def test_a_socket_outside_the_preview_is_never_opened(
+        self, access: Access, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(proxy, "_climbs", lambda _scope: False)
+        connect = AsyncMock()
+        monkeypatch.setattr(proxy, "_connect_without_redirects", connect)
+        sent = await _asgi("websocket", uuid4(), b"/../../sessions/other/ws")
+        assert sent == [{"type": "websocket.close", "code": 4400}]
+        connect.assert_not_called()
 
     async def test_dots_inside_a_name_are_relayed(self, access: Access, sandboxd) -> None:
         seen = sandboxd(lambda _: _answer(200))

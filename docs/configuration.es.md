@@ -1,5 +1,5 @@
 ---
-source_sha: "b48abbaa3c1e"
+source_sha: "128eed726127"
 ---
 
 # Configuración { #configuration }
@@ -1031,7 +1031,7 @@ los ajustes de abajo son solo para uno respaldado por contenedor.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes por lectura o escritura nativa en un host sandboxd con los archivos Compose incluidos. Revisa los hosts remotos por separado |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Por workspace **guardado**. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Por encima de esto una imagen adjunta se escribe en el workspace y no se envía además en línea |
-| `SANDBOX_PREVIEW_BASE_URL` | (vacío) | El sitio desde el que se sirven las [vistas previas en vivo de aplicaciones](sandbox.md#live-app-previews), como `https://preview.example.net`. Vacío desactiva las vistas previas. Solo un origen: `https`, o `http` en un host `localhost` para desarrollo; sin ruta. El arranque rechaza un sitio que sea el host de la consola, esté dentro de él o sea un dominio padre suyo |
+| `SANDBOX_PREVIEW_BASE_URL` | (vacío) | El sitio desde el que se sirven las [vistas previas en vivo de aplicaciones](sandbox.md#live-app-previews), como `https://preview.example.net`. Vacío desactiva las vistas previas. Solo un origen: `https`, o `http` en un host `localhost` para desarrollo; sin ruta. El arranque rechaza un sitio en el dominio registrable de la consola o de la API, incluido uno hermano como `preview.example.com` junto a `console.example.com` |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Cuánto tiempo sigue abierta una vista previa, de 60 a 86400. Volver a abrirla inicia una nueva |
 | `PROJECT_STALE_FILE_NOTICES` | `false` | Antes de cada solicitud al modelo, comprueba los archivos del proyecto que el run leyó y nombra los que otro miembro cambió ([proyectos](projects.md#when-a-shared-file-changes-during-a-run)). La comprobación termina a los dos segundos |
 
@@ -1039,9 +1039,12 @@ los ajustes de abajo son solo para uno respaldado por contenedor.
 desde un host propio, `<preview id>.<the site's host>`, así que
 `SANDBOX_PREVIEW_BASE_URL` necesita un registro DNS comodín
 (`*.preview.example.net`) y un certificado TLS comodín, que emite un desafío
-DNS-01, ambos apuntando a esta API. Usa un dominio registrable distinto del de la
-consola, por el mismo motivo que `ARTIFACT_ORIGIN`: si no, una página en un host
-hermano de la consola podría fijar cookies que la consola lee. Fija la variable
+DNS-01, ambos apuntando a esta API. Debe estar en un dominio registrable distinto
+del de la consola y del de la API, por el mismo motivo por el que debería estarlo
+`ARTIFACT_ORIGIN`: si no, una página en un host hermano de la consola podría
+fijar cookies que la consola lee. El arranque lo comprueba con la lista de
+sufijos públicos (public suffix list), así que `example.co.uk` cuenta como un
+dominio y `github.io` no. Fija la variable
 en el entorno del backend y en el del frontend; la consola añade el sitio a su
 `frame-src`, y un valor en solo uno de los dos muestra una pestaña Preview
 vacía. Para desarrollo, `http://preview.localhost:8000` funciona sin DNS, porque

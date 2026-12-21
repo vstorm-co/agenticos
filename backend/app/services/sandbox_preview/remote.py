@@ -11,6 +11,7 @@ preview that is gone.
 """
 
 import asyncio
+import logging
 from dataclasses import dataclass, field
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from typing import Literal
@@ -88,6 +89,20 @@ class PreviewUpstream:
             return "wss://" + url.removeprefix("https://")
         return "ws://" + url.removeprefix("http://")
 
+    def within(self, url: str) -> bool:
+        """Whether a relay address, as a client would send it, stays in this preview.
+
+        Parsed the way httpx sends it, dot segments resolved, so a path that climbs
+        out to another sandboxd route is caught before the token goes with it.
+        """
+        sent, own = httpx.URL(url), httpx.URL(self._prefix)
+        path = sent.raw_path.partition(b"?")[0]
+        return (sent.host, sent.port) == (own.host, own.port) and path.startswith(
+            (own.raw_path + b"/http/", own.raw_path + b"/ws/")
+        )
+
+
+logger = logging.getLogger(__name__)
 
 _relay_client: httpx.AsyncClient | None = None
 _relay_loop: asyncio.AbstractEventLoop | None = None
@@ -113,6 +128,22 @@ def relay_client() -> httpx.AsyncClient:
         )
         _relay_loop = loop
     return _relay_client
+
+
+async def close_relay_client() -> None:
+    """Close the shared relay client at shutdown, like `close_sandboxd_client`.
+
+    A client whose loop has already gone has nothing left to release, and
+    `aclose` says so by raising; dropping the reference is the close then.
+    """
+    global _relay_client, _relay_loop
+    if _relay_client is not None and not _relay_client.is_closed:
+        try:
+            await _relay_client.aclose()
+        except RuntimeError:
+            logger.debug("preview relay client outlived its event loop; dropping it unclosed")
+    _relay_client = None
+    _relay_loop = None
 
 
 def _sessions_url(connection: ResolvedConnection, session_id: str) -> str:

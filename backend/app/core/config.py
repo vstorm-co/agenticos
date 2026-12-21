@@ -3,6 +3,7 @@
 
 import ipaddress
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -16,6 +17,7 @@ from pydantic import (
     model_validator,
     ValidationInfo,
 )
+from publicsuffixlist import PublicSuffixList
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.currency import CurrencyCode, CurrencySettings
@@ -51,6 +53,23 @@ def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) 
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     return any(address in network for network in listed.networks)
+
+
+@cache
+def _public_suffixes() -> PublicSuffixList:
+    return PublicSuffixList()
+
+
+def _registrable_domain(host: str) -> str:
+    """The domain a cookie for `host` could be set on: `example.com` for `a.example.com`.
+
+    An address, or a name that is itself a public suffix, is only itself.
+    """
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return _public_suffixes().privatesuffix(host) or host
+    return host
 
 
 def find_env_file() -> Path | None:
@@ -343,11 +362,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_sandbox_preview_site(self) -> Settings:
-        """A preview host nested in the console's, or the console in the preview's wildcard, is refused.
+        """A preview host on the console's or the API's registrable domain is refused.
 
-        Either way a preview's code would run on the console's site. A sibling under
-        one registrable domain is not caught here - that needs the public suffix
-        list - which is why `docs/configuration.md` asks for a domain of its own.
+        A preview's code could otherwise set a cookie for that whole domain, such
+        as a session cookie the console then sends as its own. Siblings count:
+        `preview.example.com` beside `console.example.com` shares `example.com`.
+        The public suffix list says where a registrable domain begins, so
+        `a.example.co.uk` and `b.example.co.uk` share one and `foo.github.io` and
+        `bar.github.io` do not.
         """
         if self.SANDBOX_PREVIEW_BASE_URL is None:
             return self
@@ -360,10 +382,12 @@ class Settings(BaseSettings):
                 console == preview
                 or console.endswith(f".{preview}")
                 or preview.endswith(f".{console}")
+                or _registrable_domain(console) == _registrable_domain(preview)
             ):
                 raise ValueError(
-                    "SANDBOX_PREVIEW_BASE_URL must be on a domain of its own, not the "
-                    "console's or the API's, nor a subdomain of either"
+                    "SANDBOX_PREVIEW_BASE_URL must be on a registrable domain of its own, "
+                    "not the console's or the API's: preview.example.net beside "
+                    "console.example.com, not preview.example.com"
                 )
         return self
 

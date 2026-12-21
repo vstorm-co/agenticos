@@ -990,16 +990,18 @@ are only for a container-backed one.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Native read or write on a sandboxd host in the supplied Compose files, in bytes. Check remote hosts separately |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Per **stored** workspace. Past it a write is refused with a message the model reads |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
-| `SANDBOX_PREVIEW_BASE_URL` | (empty) | The site [live app previews](sandbox.md#live-app-previews) are served from, such as `https://preview.example.net`. Empty turns previews off. An origin only: `https`, or `http` on a `localhost` host for development; no path. Startup refuses a site that is the console's host, inside it, or a parent of it |
+| `SANDBOX_PREVIEW_BASE_URL` | (empty) | The site [live app previews](sandbox.md#live-app-previews) are served from, such as `https://preview.example.net`. Empty turns previews off. An origin only: `https`, or `http` on a `localhost` host for development; no path. Startup refuses a site on the console's or the API's registrable domain, a sibling such as `preview.example.com` beside `console.example.com` included |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | How long one preview stays open, from 60 to 86400. Opening it again starts a new one |
 | `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds |
 
 **A preview site needs a wildcard.** Each preview is served from a host of its
 own, `<preview id>.<the site's host>`, so `SANDBOX_PREVIEW_BASE_URL` needs a
 wildcard DNS record (`*.preview.example.net`) and a wildcard TLS certificate,
-which a DNS-01 challenge issues, both pointing at this API. Use a registrable
-domain separate from the console's, for the reason `ARTIFACT_ORIGIN` is: a page
-on a sibling host of the console could otherwise set cookies the console reads.
+which a DNS-01 challenge issues, both pointing at this API. It must be on a
+registrable domain separate from the console's and the API's, for the reason
+`ARTIFACT_ORIGIN` should be: a page on a sibling host of the console could
+otherwise set cookies the console reads. Startup checks this against the public
+suffix list, so `example.co.uk` counts as one domain and `github.io` does not.
 Set the variable in the backend's environment and in the frontend's; the
 console adds the site to its `frame-src`, and a value in only one of them shows
 an empty Preview tab. For development, `http://preview.localhost:8000` works

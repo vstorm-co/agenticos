@@ -58,6 +58,10 @@ ENTRY_LIFETIME = timedelta(minutes=1)
 READY_WAIT_SECONDS = 20.0
 _POLL_SECONDS = 0.5
 _EXPIRED = "This preview's time ran out. Ask the agent to open it again."
+_CONTAINER_GONE = (
+    "The sandbox container this preview ran in has stopped. Ask the agent to start "
+    "the app again and open a new preview."
+)
 _ENDED: frozenset[SandboxPreviewState] = frozenset({"closed", "expired"})
 
 
@@ -304,13 +308,22 @@ class SandboxPreviewService:
         )
 
     async def _refresh(self, ctx: AuthContext, row: SandboxPreview) -> SandboxPreview:
-        """The row with what sandboxd says now about its registration."""
-        container = _usable_workspace(
-            await agent_workspace_repo.get(
-                self.db, row.agent_workspace_id, organization_id=ctx.organization_id
-            ),
-            row.conversation_id,
+        """The row with what sandboxd says now about its registration.
+
+        A workspace that no longer has the container is known, not an outage of
+        sandboxd, so the preview is stopped rather than left as it last was.
+        """
+        workspace = await agent_workspace_repo.get(
+            self.db, row.agent_workspace_id, organization_id=ctx.organization_id
         )
+        try:
+            container = _usable_workspace(workspace, row.conversation_id)
+        except BadRequestError:
+            if (row.state, row.reason) != ("stopped", _CONTAINER_GONE):
+                row = await preview_repo.set_state(
+                    self.db, row, state="stopped", reason=_CONTAINER_GONE
+                )
+            return row
         connection = await SandboxConnectionService(self.db).resolve(
             ctx, container.connection_id, ensure_default=False
         )
