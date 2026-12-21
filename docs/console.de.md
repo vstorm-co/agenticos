@@ -1,5 +1,5 @@
 ---
-source_sha: "1737e32540a2"
+source_sha: "454978979c45"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1489,6 +1489,8 @@ Nur aktuelle Raummitglieder sehen den Aufruf und können darüber entscheiden. D
 Bei Aufrufen im Raum ist der Verteiler des Agenten auf aktuelle Mitglieder beschränkt. Wer den eigenen Plattformaufruf freigeben muss, erhält ebenfalls eine Nachricht, solange die Mitgliedschaft besteht. Nach dem Austritt verschwindet die Benachrichtigung und ausstehende E-Mails entfallen.
 
 Nur aktuelle Raummitglieder können das Ergebnis eines Runs im Raum einsehen oder ändern, einschließlich Bewertung und Notizen.
+
+Auch wer den Browser oder Desktop eines Runs im Raum ansehen oder steuern will, muss noch Mitglied sein. Das gilt auch für die Person, die den Run gestartet hat. Der Server prüft die Mitgliedschaft beim Verbinden, vor jedem Befehl und beim Zuschauen alle 30 Sekunden. API-Schlüssel der Organisation können diese Ansicht nicht öffnen. Nach dem Austritt aus einem Raum verschwinden dessen Runs aus der Agentenaktivität.
 
 In der mobilen App kannst du anderen Personen ohne Einwilligung in die KI-Verarbeitung schreiben. Die App fragt nach deiner Einwilligung, wenn du einen Agenten erwähnst oder in seinem Thread antwortest. Dein Entwurf bleibt im Eingabefeld.
 

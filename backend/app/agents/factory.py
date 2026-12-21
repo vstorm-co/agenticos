@@ -545,6 +545,10 @@ def build_agent(
         run_started_at=run_started_at,
         conversation_id=conversation_id,
         user_id=user_id,
+        source_room_ids=(
+            ((conversation_id,) if in_room else ())
+            + (isolation.source_room_ids if isolation is not None else ())
+        ),
         user_name=user_name,
         acts_as_agent=acts_as_agent,
         audience=bound_audience,

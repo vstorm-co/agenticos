@@ -1371,6 +1371,8 @@ For room calls, the agent's notification list is limited to current members. The
 
 Only current members can read or change the outcome of a room run, including its rating and notes.
 
+Watching or controlling the browser or desktop of a room run also requires current membership, even for the person who started it. The server checks when you connect, before every command and every 30 seconds while you watch. Organization API keys cannot open a room view. When you leave a room, its runs disappear from agent activity.
+
 In the mobile app you can write to people without agreeing to AI processing. The app asks for consent when you name an agent or reply in an agent’s thread. Your draft stays in the message box while you decide.
 
 The live update feed allows eight connections per person across all tabs and API keys, and 256 per organization. Close an unused tab before reconnecting if you reach the limit.

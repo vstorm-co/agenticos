@@ -431,6 +431,21 @@ class TestFactory:
         assert built.agent.name == "Support"
         assert [type(c).__name__ for c in built.capabilities] == ["Clock", "Knowledge"]
 
+    @pytest.mark.security
+    @pytest.mark.parametrize("in_room", [True, False])
+    def test_view_audience_reaches_the_agent_and_delegates(self, in_room: bool) -> None:
+        conversation_id = uuid.uuid4()
+        built = build_agent(
+            AgentSpec(name="Support"),
+            _model_spec(),
+            organization_id=uuid.uuid4(),
+            conversation_id=conversation_id,
+            in_room=in_room,
+        )
+        expected = (conversation_id,) if in_room else ()
+        assert built.deps.source_room_ids == expected
+        assert built.deps.clone_for_subagent().source_room_ids == expected
+
     def test_the_runs_stored_start_reaches_the_deps_and_its_delegates(self):
         """The clock reads the run's start from its deps, so it must arrive there
         from the runner and survive the clone a delegate is handed."""

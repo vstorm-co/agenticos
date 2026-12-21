@@ -1,5 +1,5 @@
 ---
-source_sha: "1737e32540a2"
+source_sha: "454978979c45"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1456,6 +1456,8 @@ Solo los miembros actuales de la sala pueden ver la llamada y decidir sobre ella
 En las llamadas de sala, la lista de destinatarios del agente se limita a los miembros actuales. Quien deba aprobar su propia llamada a la plataforma también recibe un aviso mientras siga en la sala. Al salir, el aviso desaparece y se omite el correo pendiente.
 
 Solo los miembros actuales de la sala pueden consultar o cambiar el resultado de una ejecución en ella, incluidas la valoración y las notas.
+
+Para ver o controlar el navegador o el escritorio de una ejecución en la sala también debes seguir siendo miembro, aunque hayas iniciado la ejecución. El servidor comprueba tu pertenencia al conectarte, antes de cada comando y cada 30 segundos mientras observas. Las claves de API de la organización no permiten abrir esta vista. Al salir de la sala, sus ejecuciones desaparecen de la actividad de los agentes.
 
 En la aplicación móvil puedes escribir a otras personas sin dar tu consentimiento para el tratamiento de datos con IA. La aplicación te pide permiso cuando mencionas a un agente o respondes en su hilo. El borrador permanece en el cuadro de texto.
 
