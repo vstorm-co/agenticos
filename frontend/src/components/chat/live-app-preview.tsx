@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { ArtifactTheme } from "@/types/artifact";
 import { clientUuid } from "@/lib/ids";
 import { liveAppFrame } from "./live-app-frame";
 import MarkdownIt from "markdown-it";
@@ -9,7 +10,7 @@ import { inspectHtml } from "@/components/artifacts/html-editor-source";
 
 // Treat every prefix as untrusted. Only the published viewer gets the App
 // runtime. A partial script, binding or external asset must never run here.
-function frameDocument(channel: string, panel: boolean) {
+function frameDocument(channel: string) {
   const nonce =
     document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce ||
     clientUuid().replaceAll("-", "");
@@ -19,11 +20,18 @@ function frameDocument(channel: string, panel: boolean) {
 html{overflow-x:hidden!important;scrollbar-width:none!important;overflow-anchor:none;scroll-behavior:auto!important}
 html::-webkit-scrollbar{display:none}
 *{box-sizing:border-box;animation:none!important;transition:none!important}
-body{margin:0;padding:clamp(16px,5vw,40px);font:16px/1.6 system-ui;color:#20232b;overflow-wrap:anywhere}
-h1,h2,h3{line-height:1.2;letter-spacing:-.03em}h1{font-size:clamp(1.65rem,6vw,2.4rem)}
-h1:first-child{margin-top:0}img,svg{max-width:100%;height:auto}pre{white-space:pre-wrap}
-table{width:100%;border-collapse:collapse;font-size:.9em}td,th{padding:.5rem;border-bottom:1px solid #8884}
-.ao-eyebrow,.ao-meta,.ao-muted,.ao-note,.ao-stat-label{color:#686c79;font-size:.85em}
+:root{color-scheme:light dark;--paper:#fff;--ink:#242424;--subtle:#626262;--rule:#dedede;--wash:#f6f6f6}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#101010;--ink:#ededed;--subtle:#aaa;--rule:#303030;--wash:#1b1b1b}
+}
+body{margin:0 auto;max-width:50rem;padding:clamp(18px,7vw,56px);font:16px/1.6 system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Charter,Georgia,Cambria,serif;font-weight:500;line-height:1.2;letter-spacing:-.02em;margin:1.55em 0 .65em}
+h1{font-size:clamp(1.75rem,5.5vw,2.25rem);margin-top:0}h2{font-size:1.5rem}h3{font-size:1.25rem}
+img,svg{max-width:100%;height:auto}pre{white-space:pre-wrap;background:var(--wash);padding:.75rem}
+table{width:100%;border-collapse:collapse;font-size:.9375rem}
+td,th{padding:.45rem .65rem;border:1px solid var(--rule);vertical-align:top}
+th{font-weight:500;text-align:start;color:var(--subtle);background:var(--wash)}
+.ao-eyebrow,.ao-meta,.ao-muted,.ao-note,.ao-stat-label{color:var(--subtle);font-size:.85em}
 .ao-eyebrow{letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .ao-section,section[data-slide]{margin-block:1.5rem}
 .ao-grid-2,.ao-grid-3{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -33,7 +41,7 @@ table{width:100%;border-collapse:collapse;font-size:.9em}td,th{padding:.5rem;bor
 .ao-card>.ao-stat:only-child{padding:0;border:0}
 .ao-stat-value{font-size:1.6em;font-weight:650}
 .ao-callout,blockquote{background:#8582d510;border-left:3px solid #8582d5;padding:.75em 1em;margin-inline:0}
-</style><body><script nonce="${nonce}" data-channel="${channel}" ${panel ? "data-panel" : ""}>${liveAppFrame}</script></body>`;
+</style><body><script nonce="${nonce}" data-channel="${channel}">${liveAppFrame}</script></body>`;
 }
 
 const markdown = new MarkdownIt({ html: false });
@@ -42,6 +50,7 @@ export default function LiveAppPreview({
   content,
   format,
   title,
+  theme,
   cursor,
   painted,
   onPaint,
@@ -49,6 +58,7 @@ export default function LiveAppPreview({
   content: string;
   format: string;
   title: string;
+  theme: ArtifactTheme;
   cursor?: ReactNode;
   painted: boolean;
   onPaint: (painted: boolean) => void;
@@ -65,7 +75,7 @@ export default function LiveAppPreview({
   const frame = useRef<HTMLIFrameElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const [channel] = useState(() => clientUuid());
-  const [source] = useState(() => frameDocument(channel, !!cursor));
+  const [source] = useState(() => frameDocument(channel));
   const [port, setPort] = useState<MessagePort | null>(null);
 
   useLayoutEffect(() => {
@@ -122,7 +132,8 @@ export default function LiveAppPreview({
     <>
       <iframe
         ref={frame}
-        className="min-h-0 w-full flex-1 border-0 bg-white"
+        className="min-h-0 w-full flex-1 border-0 [background-color:Canvas]"
+        style={{ colorScheme: theme }}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         title={title}

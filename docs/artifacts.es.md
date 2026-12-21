@@ -1,5 +1,5 @@
 ---
-source_sha: "63cd688c05c1"
+source_sha: "9d2b757493ca"
 ---
 
 # Aplicaciones { #artifacts }
@@ -220,12 +220,15 @@ Los visores públicos de aplicaciones muestran por defecto una insignia flotante
 
 ## Apariencia de la app { #app-appearance }
 
-La vista autenticada de la app y su enlace público tienen controles
-independientes **light** y **dark**. Las apps se abren con una preferencia clara,
-independientemente del tema de la consola o del sistema. Cambiarla solo modifica
-la preferencia `prefers-color-scheme` de la página integrada: no recarga la app
-ni reescribe su HTML, CSS o versiones guardadas. Los colores fijos se conservan;
-las apps que admiten ambos modos pueden responder a la preferencia seleccionada.
+La vista previa del chat, la vista completa y los enlaces públicos siguen el
+tema **claro** u **oscuro** del lector. Con **Sistema**, siguen el tema del
+dispositivo. En la vista completa o en un enlace público, usa el botón de tema
+para cambiarlo solo en la app abierta. Se conservan la posición de lectura,
+el tema de la consola y las versiones guardadas.
+
+Los informes en Markdown y las plantillas HTML incluidas admiten ambos modos.
+El HTML personalizado puede responder a `prefers-color-scheme`. Los colores
+fijos se mantienen.
 
 El contraste sigue siendo responsabilidad de la página. En los estilos
 incluidos, `--ao-muted` es un color de fondo; el texto secundario usa
@@ -1324,8 +1327,8 @@ En el móvil se abre manualmente.
 La vista previa se actualiza sin recargar la página. El cursor con el avatar del
 agente sigue el último texto visible. Desplázate hacia arriba para leer una
 sección mientras el agente escribe. Vuelve al final para seguir el texto nuevo.
-La tarjeta del chat muestra el inicio de la página. Tras la publicación, el
-avatar permanece en la cabecera del panel.
+La tarjeta del chat muestra el título y el progreso. Tras la publicación
+muestra la versión y el avatar permanece en la cabecera del panel.
 
 Después se comprueba la página HTML publicada, y el resultado lleva un `warning`
 con una línea por cada problema encontrado. La página se publica en cualquier
@@ -1456,8 +1459,7 @@ itinerario con el crédito del servidor debajo. Sin él, la misma llamada dibuja
 contorno de las paradas - chinchetas y la línea entre ellas, sin calles - y lo mismo
 hace un mapa cuyas teselas no cargan. El agent lo dice en su respuesta: que no hay
 un servidor de mapas conectado y que un administrador activa los mapas reales con
-este ajuste. La imagen de un mapa en una app de chat se
-dibuja terminada, con todas las chinchetas en su sitio.
+este ajuste. La miniatura del mapa en la lista de apps muestra todas las chinchetas.
 
 **Los mapas del mundo no necesitan ninguno.** Para todo lo que trate de países - clientes por país, oficinas, una ruta entre dos ciudades - `AOWorldMap` dibuja un mapa en SVG a partir de contornos de países que el despliegue sirve por sí mismo: sin servidor de teselas, sin red y sin contenedor adicional. Es la opción predeterminada para mapas nuevos, incluidos itinerarios entre ciudades. El agente carga los contornos de países incluidos y dibuja puntos y rutas sin configuración adicional. El administrador puede activar el mapa de calles mediante `VISUAL_MAP_TILES`; si las teselas no están disponibles, el agente debe usar este mapa SVG.
 
@@ -1761,7 +1763,7 @@ sesión del lector.
   emiten una dirección nueva cada vez que dibujan el frame, y emitirla a través
   de un enlace público ya está limitado por enlace.
 
-Las tarjetas de **Apps** y del chat usan una imagen en caché de la versión
+Las tarjetas de la lista **Apps** usan una imagen en caché de la versión
 publicada. Sin un renderizador de capturas, la tarjeta de una presentación
 creada en el editor muestra la primera diapositiva sin archivos adjuntos
 ni gráficos que requieran datos en directo. Las demás páginas se cargan en
@@ -1934,7 +1936,10 @@ del despliegue, bajo `artifacts/<organization>/<artifact>/`.
 
 ## Carga de vistas previas y uso compartido { #preview-loading-and-sharing }
 
-Una App que publicó una ejecución en el chat aparece bajo la respuesta como una vista previa de enlace: una imagen pequeña e inactiva de la versión que escribió esa ejecución, dibujada en el mismo marco aislado que el visor de Apps, junto a su título, su versión y **Abrir el app**, que la abre en una pestaña nueva. La imagen solo se carga cuando su tarjeta se acerca a la pantalla, así que una conversación larga no ejecuta todas las Apps que creó.
+Selecciona la tarjeta de la App bajo una respuesta para abrir o cerrar esa
+versión en el panel lateral. **Abrir el app** abre la misma versión en una
+pestaña nueva del navegador o en la aplicación móvil. La tarjeta por sí sola
+no carga el documento ni una miniatura.
 
 Las vistas previas de visuales reservan espacio mientras carga el renderizador y aparecen gradualmente al terminar el renderizado; la preferencia de movimiento reducido desactiva la animación. Las listas de Apps usan miniaturas estáticas en caché por versión, en lugar de ejecutar cada aplicación al volver a la lista.
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "63cd688c05c1"
+source_sha: "9d2b757493ca"
 ---
 
 # Apps { #artifacts }
@@ -230,13 +230,15 @@ HTML-Markup bearbeiten Sie im Quelltexteditor.
 
 ## App-Darstellung { #app-appearance }
 
-Die angemeldete App-Ansicht und ihr öffentlicher Link haben unabhängige
-Schaltflächen für **helle** und **dunkle** Darstellung. Apps starten mit einer
-hellen Präferenz, unabhängig vom Konsolen- oder Systemdesign. Ein Wechsel
-ändert nur die `prefers-color-scheme`-Präferenz der eingebetteten Seite: Die App
-wird weder neu geladen noch werden HTML, CSS oder gespeicherte Versionen
-umgeschrieben. Festgelegte Farben bleiben erhalten; Apps mit Unterstützung
-beider Modi können auf die Auswahl reagieren.
+Die Chatvorschau, die Vollansicht und öffentliche Links übernehmen das **helle**
+oder **dunkle** Design des Lesers. Bei **System** folgen sie der Geräteeinstellung.
+In der Vollansicht und auf einer öffentlichen Seite können Sie das Design über
+die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
+Konsolendesign und die gespeicherten Versionen bleiben erhalten.
+
+Markdown-Berichte und die mitgelieferten HTML-Vorlagen unterstützen beide Modi.
+Eigenes HTML kann mit `prefers-color-scheme` reagieren. Fest eingestellte Farben
+bleiben unverändert.
 
 Den Kontrast bestimmt weiterhin die Seite. In den mitgelieferten Stilen ist
 `--ao-muted` eine Hintergrundfarbe; sekundärer Text verwendet `--ao-muted-fg`
@@ -1425,8 +1427,8 @@ es manuell.
 Die Vorschau aktualisiert sich ohne erneutes Laden der Seite. Der Cursor mit
 dem Avatar des Agenten folgt dem letzten sichtbaren Text. Scrollen Sie nach oben,
 um einen Abschnitt in Ruhe zu lesen. Am Seitenende folgt die Ansicht wieder dem
-neuen Text. Die Chatkarte zeigt weiter den Seitenanfang. Nach der Veröffentlichung
-bleibt der Avatar in der Kopfzeile des Panels.
+neuen Text. Die Chatkarte zeigt Titel und Fortschritt. Nach der Veröffentlichung
+zeigt sie die Version und der Avatar bleibt in der Kopfzeile des Panels.
 
 Eine veröffentlichte HTML-Seite wird danach geprüft, und das Ergebnis trägt eine
 `warning` mit einer Zeile für jedes gefundene Problem. Die Seite wird so oder so
@@ -1561,8 +1563,8 @@ Route mit der Quellenangabe des Servers darunter. Ohne die Einstellung zeichnet
 derselbe Aufruf einen Umriss der Stopps - Pins und die Linie dazwischen, keine
 Straßen - und ebenso eine Karte, deren Kacheln nicht laden. Der Agent sagt das in
 seiner Antwort: dass kein Kartenserver angebunden ist und dass ein Administrator
-echte Karten mit dieser Einstellung einschaltet. Das Bild einer Karte in
-einer Chat-App wird fertig gezeichnet, mit allen Pins an ihrem Platz.
+echte Karten mit dieser Einstellung einschaltet. Das Vorschaubild der Karte
+in der App-Liste zeigt alle Pins.
 
 **Weltkarten brauchen keinen.** Für alles rund um Länder - Kunden nach Land, Standorte, eine Route zwischen zwei Städten - zeichnet `AOWorldMap` eine SVG-Karte aus Ländergrenzen, die das Deployment selbst ausliefert: kein Kachelserver, kein Netz, kein zusätzlicher Container. Dies ist der Standard für neue Karten, auch für Reiserouten zwischen Städten. Der Agent lädt die mitgelieferten Ländergrenzen und zeichnet Pins und Verbindungen ohne zusätzliche Konfiguration. Straßenkarten bleiben über `VISUAL_MAP_TILES` eine Option für Administratoren; bei nicht verfügbaren Kacheln soll der Agent diese SVG-Karte verwenden.
 
@@ -1885,7 +1887,7 @@ Die Plattform isoliert die Seite von der Konsole und der Sitzung des Lesers.
   Frame zeichnen, und das Ausstellen über einen öffentlichen Link ist selbst pro
   Link begrenzt.
 
-Karten in **Apps** und im Chat verwenden ein zwischengespeichertes Bild der
+Karten in der Liste **Apps** verwenden ein zwischengespeichertes Bild der
 veröffentlichten Version. Ohne Screenshot-Renderer zeigt die Karte bei einer
 im Editor erstellten Präsentation die erste Folie ohne Dateianhänge und
 Diagramme mit Live-Daten. Andere Seiten werden in einer Sandbox ohne Skripte,
@@ -2070,7 +2072,10 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 
 ## Vorschauen laden und teilen { #preview-loading-and-sharing }
 
-Eine App, die ein Run im Chat veröffentlicht hat, erscheint unter der Antwort als Linkvorschau: ein kleines, inaktives Bild der Version, die dieser Run geschrieben hat, gezeichnet im selben isolierten Frame wie der App-Viewer, neben Titel, Version und **App öffnen**, das sie in einem neuen Tab öffnet. Das Bild lädt erst, wenn seine Karte in die Nähe des Bildschirms kommt, damit ein langes Gespräch nicht jede App ausführt, die es erstellt hat.
+Wählen Sie die App-Karte unter einer Antwort, um die zugehörige Version in der
+Seitenleiste zu öffnen oder zu schließen. **App öffnen** öffnet dieselbe Version
+in einem neuen Browsertab oder in der mobilen App. Die Karte selbst lädt weder
+das Dokument noch ein Vorschaubild.
 
 Visual-Vorschauen reservieren Platz, während der Renderer lädt, und werden nach dem Rendern eingeblendet; die Einstellung für reduzierte Bewegung deaktiviert die Animation. App-Listen verwenden zwischengespeicherte statische Vorschaubilder pro Version, statt beim Zurückkehren jede App erneut auszuführen.
 

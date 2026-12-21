@@ -414,6 +414,7 @@
   --color-field-border: color-mix(in oklab, var(--color-card) 50%, var(--color-foreground));
   --color-field: color-mix(in oklab, var(--color-card) 94%, var(--color-foreground));
   --color-sidebar-secondary: color-mix(in oklab, var(--color-sidebar) 45%, var(--color-background));
+  --color-document-link: oklch(from var(--color-foreground) calc(l * 0.4 + 0.39) 0.13 250);
   /* Dataset accents follow the foreground lightness, keeping their hue visible in both themes. */
   --color-dataset-blue-foreground: oklch(
     from var(--color-foreground) calc(l * 0.4 + 0.38) 0.17 250
@@ -790,6 +791,10 @@
     outline: 2px solid var(--color-ring);
     outline-offset: 2px;
   }
+}
+
+:root {
+  --font-reading: Charter, Georgia, Cambria, serif;
 }
 
 /* Bricolage Grotesque has no Cyrillic. Inter keeps Ukrainian headings in one face. */

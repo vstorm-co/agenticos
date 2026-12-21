@@ -1,5 +1,5 @@
 ---
-source_sha: "63cd688c05c1"
+source_sha: "9d2b757493ca"
 ---
 
 # Aplikacje { #artifacts }
@@ -213,12 +213,14 @@ Publiczne podglądy aplikacji domyślnie pokazują pływające oznaczenie z logo
 
 ## Wygląd aplikacji { #app-appearance }
 
-Widok aplikacji po zalogowaniu i jej publiczny link mają niezależne przyciski
-motywu **jasnego** i **ciemnego**. Aplikacje otwierają się z jasną preferencją,
-niezależnie od motywu konsoli lub systemu. Przełączenie zmienia wyłącznie
-preferencję `prefers-color-scheme` osadzonej strony: nie przeładowuje aplikacji
-ani nie przepisuje jej HTML, CSS lub zapisanych wersji. Aplikacja ze stałymi
-kolorami zachowuje je; aplikacje obsługujące oba motywy mogą reagować na wybór.
+Podgląd w czacie, pełny widok i strony otwarte z publicznego linku korzystają
+z **jasnego** lub **ciemnego** motywu czytelnika. Przy ustawieniu **Systemowy**
+podążają za motywem urządzenia. W pełnym widoku i na stronie publicznej możesz
+przyciskiem zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
+w dokumencie, motyw konsoli i zapisane wersje.
+
+Raporty Markdown i wbudowane szablony HTML obsługują oba motywy. Własny HTML
+może reagować na `prefers-color-scheme`. Stałe kolory pozostają bez zmian.
 
 Za kontrast nadal odpowiada strona. W dołączonych stylach `--ao-muted` jest
 kolorem tła; tekst pomocniczy używa `--ao-muted-fg` lub klasy `.ao-muted`.
@@ -1307,8 +1309,9 @@ roboczym. Na telefonie otwierasz go ręcznie.
 
 Podgląd aktualizuje się bez przeładowywania strony. Kursor z awatarem agenta
 wskazuje koniec widocznego tekstu. Przewiń w górę, żeby czytać wybraną sekcję,
-gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta na czacie
-pokazuje początek strony. Po publikacji awatar zostaje w nagłówku panelu.
+gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta w czacie
+pokazuje tytuł i postęp pracy. Po publikacji zamiast postępu zobaczysz numer
+wersji, a awatar pozostanie w nagłówku panelu.
 
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.
@@ -1433,8 +1436,7 @@ gdzie, a kit map rysuje na nim trasę z atrybucją serwera pod spodem. Bez tego 
 samo wywołanie rysuje zarys przystanków - pinezki i linię między nimi, bez ulic -
 i tak samo mapa, której kafelki się nie ładują. Agent mówi o tym w odpowiedzi: że
 nie podłączono serwera map i że administrator włącza prawdziwe mapy tym
-ustawieniem. Obraz mapy w aplikacji czatowej
-jest rysowany w stanie końcowym, ze wszystkimi pinezkami.
+ustawieniem. Miniatura mapy na liście aplikacji pokazuje wszystkie pinezki.
 
 **Mapy świata nie potrzebują żadnej.** Do wszystkiego, co dotyczy krajów - klienci według kraju, biura, trasa między dwoma miastami - `AOWorldMap` rysuje mapę w SVG z konturów krajów, które wdrożenie serwuje samo: bez serwera kafelków, sieci i dodatkowego kontenera. To domyślny wariant nowych map, także tras między miastami. Agent ładuje lokalne kontury krajów i rysuje pinezki oraz połączenia bez dodatkowej konfiguracji. Administrator może włączyć podkład uliczny przez `VISUAL_MAP_TILES`; gdy kafelki są niedostępne, agent powinien użyć mapy SVG.
 
@@ -1730,7 +1732,7 @@ czytelnika.
   wydają świeży adres za każdym razem, gdy rysują ramkę, a wydanie go przez
   publiczny link samo jest ograniczone per link.
 
-Karty w **Aplikacjach** i czacie korzystają z zapisanego obrazu opublikowanej
+Karty na liście **Aplikacje** korzystają z zapisanego obrazu opublikowanej
 wersji. Gdy na serwerze brakuje usługi generującej obrazy, karta prezentacji
 z edytora pokazuje pierwszy slajd bez załączników i wykresów zależnych od
 danych na żywo. Pozostałe strony wczytują się w izolowanej ramce bez skryptów,
@@ -1900,7 +1902,10 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jak podgląd linku: mały, nieaktywny obrazek wersji zapisanej przez ten run, rysowany w tej samej izolowanej ramce co podgląd Apps, obok tytułu, wersji i przycisku **Otwórz appkę**, który otwiera ją w nowej karcie. Obrazek ładuje się dopiero, gdy jego karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+Wybierz kartę aplikacji pod odpowiedzią, żeby otworzyć lub zamknąć tę wersję
+w panelu bocznym. **Otwórz appkę** otwiera tę samą wersję w nowej karcie
+przeglądarki lub w aplikacji mobilnej. Sama karta nie wczytuje dokumentu ani
+miniatury.
 
 Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 

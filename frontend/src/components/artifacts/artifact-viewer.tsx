@@ -27,8 +27,10 @@ import {
   LiveRefreshButton,
   ViewerNotice,
 } from "@/components/artifacts/live-data-controls";
-import { ArtifactThemeToggle } from "@/components/artifacts/artifact-theme-toggle";
-import type { ArtifactTheme } from "@/types/artifact";
+import {
+  ArtifactThemeToggle,
+  useArtifactTheme,
+} from "@/components/artifacts/artifact-theme-toggle";
 import { OtherOrganizations } from "@/components/artifacts/other-organizations";
 import { ArtifactShareDialog } from "@/components/artifacts/artifact-share-dialog";
 import { ArtifactViewerBar } from "@/components/artifacts/artifact-viewer-bar";
@@ -95,7 +97,7 @@ export function ArtifactViewer({
   const [activeThread, setActiveThread] = useState(commentLink);
   const [compose, setCompose] = useState(0);
   const [quote, setQuote] = useState("");
-  const [theme, setTheme] = useState<ArtifactTheme>("light");
+  const [theme, setTheme] = useArtifactTheme();
   const [versionId, setVersionId] = useState(initialVersionId);
   const [sharing, setSharing] = useState(false);
   const [openingRequests, setOpeningRequests] = useState(openRequests);

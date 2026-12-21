@@ -385,8 +385,10 @@ export const MessageItem = memo(function MessageItem({
           {avatar}
           <span
             className={cn(
-              "truncate font-medium",
-              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+              "truncate",
+              compact
+                ? "text-muted-foreground text-xs font-medium"
+                : "text-muted-foreground text-sm font-normal",
             )}
           >
             {teammate

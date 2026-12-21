@@ -192,12 +192,14 @@ Public app viewers show a floating badge with the AgenticOS logo and a GitHub li
 
 ## App appearance { #app-appearance }
 
-The signed-in app viewer and its public link have independent **light** and
-**dark** controls. Apps open with a light preference, regardless of the console
-or operating-system theme. Switching changes only the embedded page's
-`prefers-color-scheme` preference: it neither reloads the app nor rewrites its
-HTML, CSS or stored versions. An app with fixed colors keeps those colors;
-apps that support both modes can respond to the selected preference.
+The chat preview, the full viewer and public links follow the reader's
+**light** or **dark** theme. With **System** selected, they follow the device.
+In the full viewer or on a public link, use the theme button to override
+that preference for the open app. Switching keeps your place in the document
+and leaves the console theme and saved versions unchanged.
+
+Markdown reports and the bundled HTML templates support both modes. Custom
+HTML can respond to `prefers-color-scheme`. Fixed colors stay as written.
 
 The page still owns contrast. In the bundled page styles, `--ao-muted` is a
 background color; secondary text uses `--ao-muted-fg` or the `.ao-muted` class.
@@ -1249,9 +1251,10 @@ close the panel at any time and reopen it from the workspace. On a phone,
 open it manually.
 
 The live preview updates in place. The cursor and agent avatar follow the last
-visible text. Scroll up to keep reading a section as the agent writes. Scroll
-back to the bottom to follow new text again. The chat card keeps showing the top
-of the page. After publication the avatar stays in the panel header.
+visible text. Scroll up to read a section as the agent writes. Scroll back
+to the bottom to follow new text again. The chat card shows the title and
+progress. After publication it shows the version, and the avatar stays in the
+panel header.
 
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:
@@ -1374,7 +1377,7 @@ underneath. Without it, the same call draws an outline of the stops - pins and
 the line between them, no streets - and so does a map whose tiles do not load.
 The agent says so in its answer: that no map server is connected, and that an
 administrator turns real maps on with this setting.
-A chat app's picture of a map is drawn finished, with every pin in place.
+The map in an Apps list thumbnail shows every pin in place.
 
 **World maps need none.** For anything about countries - customers by country, offices, a route between two cities - `AOWorldMap` draws a map in SVG from country outlines the deployment serves itself: no tile server, no network and no extra container. This is the default for new maps, including itineraries between cities. The agent loads the bundled country outlines and draws pins and routes without requiring configuration. Street-level maps remain an administrator opt-in through `VISUAL_MAP_TILES`; an unavailable tile service should fall back to this SVG map.
 
@@ -1664,7 +1667,7 @@ session.
   fresh address each time they draw the frame, and minting one through a public
   link is itself limited per link.
 
-Cards in **Apps** and chat use a cached image of the published version.
+Cards in the **Apps** list use a cached image of the published version.
 Without a screenshot renderer, the card shows the first slide of a native
 presentation, omitting file attachments and charts that need live data.
 Other pages open in a sandbox without scripts, interaction or live data.
@@ -1827,7 +1830,9 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-An App a chat run published appears under the answer as a link preview: a small, inert picture of the version that run wrote, drawn by the same sandboxed frame as the App viewer, beside its title, its version and **Open the app**, which opens it in a new tab. The picture loads only once its card comes near the screen, so a long conversation does not run every App it made.
+Select an App card under an answer to open or close that version in the side
+panel. **Open the app** opens the same version in a new browser tab or in the
+mobile app. The card itself loads no document or thumbnail.
 
 Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 

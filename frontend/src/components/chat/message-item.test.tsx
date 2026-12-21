@@ -25,9 +25,6 @@ vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
 vi.mock("@/components/artifacts/artifact-frame", () => ({
   ArtifactFrame: ({ title }: { title: string }) => <span>page of {title}</span>,
 }));
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  ArtifactThumbnail: ({ title }: { title: string }) => <span>thumbnail of {title}</span>,
-}));
 vi.mock("@/hooks/use-knowledge-bases", () => ({ useKnowledgeBaseFor: () => () => undefined }));
 // Who the reader blocked, and the report a flag files: the chat folds a blocked
 // teammate's turn and offers Report on what is not the reader's own.
@@ -815,7 +812,8 @@ describe("an app the turn published", () => {
     item(publishing);
 
     const card = screen.getByRole("region", { name: "Revenue dashboard" });
-    expect(card).toHaveTextContent("thumbnail of Revenue dashboard");
+    expect(card).toHaveTextContent("Version 2");
+    expect(card.querySelector("iframe, img")).toBeNull();
     expect(within(card).getByRole("link", { name: /Open the app/ })).toHaveAttribute(
       "href",
       "/apps/app-1?version=v-2",
