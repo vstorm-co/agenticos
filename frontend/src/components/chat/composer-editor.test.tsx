@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Mentionable } from "@/types/mention";
 import { ComposerEditor, messageOf, type ComposerEditorHandle } from "./composer-editor";
@@ -54,7 +54,116 @@ const chips = (kind: string) =>
     (chip) => chip.dataset.text,
   );
 
+describe("phone drafts", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("applies only the latest editor measurement on the next frame and cancels pending writes", () => {
+    vi.useFakeTimers();
+    const phone = Object.assign(new EventTarget(), { matches: true });
+    vi.stubGlobal("matchMedia", () => phone);
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    type EditorEntry = { borderBoxSize: { blockSize: number }[] };
+    const observeSize = vi.fn<(callback: (entries: EditorEntry[]) => void) => void>();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = observe;
+        disconnect = disconnect;
+        constructor(callback: (entries: EditorEntry[]) => void) {
+          observeSize(callback);
+        }
+      },
+    );
+    const view = render(
+      <div data-main-composer>
+        <Harness />
+      </div>,
+    );
+    const editor = box();
+    const shell = editor.parentElement!;
+    const height = () => shell.style.getPropertyValue("--draft-height");
+    expect(observe).toHaveBeenCalledWith(editor, { box: "border-box" });
+    const resize = observeSize.mock.calls[0]![0];
+    const measure = (blockSize: number) => resize([{ borderBoxSize: [{ blockSize }] }]);
+    measure(32);
+    measure(72);
+    expect(height()).toBe("");
+    vi.advanceTimersToNextFrame();
+    expect(height()).toBe("72px");
+    Object.defineProperty(editor, "offsetHeight", { value: 44 });
+    resize([]);
+    vi.advanceTimersToNextFrame();
+    expect(height()).toBe("44px");
+    phone.matches = false;
+    phone.dispatchEvent(new Event("change"));
+    expect(height()).toBe("");
+    expect(disconnect).toHaveBeenCalledOnce();
+    phone.matches = true;
+    phone.dispatchEvent(new Event("change"));
+    expect(observe).toHaveBeenCalledTimes(2);
+    measure(48);
+    vi.advanceTimersToNextFrame();
+    expect(height()).toBe("48px");
+    measure(0);
+    vi.advanceTimersToNextFrame();
+    expect(height()).toBe("");
+    measure(120);
+    view.unmount();
+    vi.advanceTimersToNextFrame();
+    expect(height()).toBe("");
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets a phone control focus and dismiss the draft programmatically", () => {
+    const handle = createRef<ComposerEditorHandle>();
+    render(<Harness handle={handle} initial="Draft" />);
+    handle.current?.focus({ preventScroll: true });
+    expect(box()).toHaveFocus();
+    handle.current?.blur();
+    expect(box()).not.toHaveFocus();
+  });
+
+  it("highlights only live words and a newly inserted transcript without changing the draft", () => {
+    const highlights = new Map<string, Set<Range>>();
+    vi.stubGlobal("CSS", { ...CSS, highlights });
+    vi.stubGlobal("Highlight", Set);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: !query.includes("reduced-motion"),
+    }));
+    const marked = () => Array.from(highlights.get("composer-transcript") ?? [], String);
+    const props = { mentions: [], onChange: vi.fn(), placeholder: "Type a message..." };
+    const view = render(<ComposerEditor {...props} value={"Draft \u200Bhello there"} listening />);
+    expect(marked()).toEqual(["there"]);
+    const dictated = { at: 17, length: 11 };
+    view.rerender(<ComposerEditor {...props} value="Draft hello there!" dictated={dictated} />);
+    expect(marked()).toEqual(["hello", "there"]);
+    expect(messageOf(box())).toBe("Draft hello there!");
+    view.rerender(<ComposerEditor {...props} value="Draft hello there!" dictated={null} />);
+    expect(marked()).toEqual([]);
+    expect(props.onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("the composer's editor", () => {
+  it("reads a plain caret without cloning the draft on every input", () => {
+    const onCaret = vi.fn();
+    render(<Harness initial="A😀 B" onCaret={onCaret} />);
+    const editor = box();
+    window.getSelection()?.collapse(editor.firstChild, 3);
+    const clone = vi.spyOn(Range.prototype, "cloneContents");
+    try {
+      fireEvent.input(editor);
+      expect(onCaret).toHaveBeenLastCalledWith(3);
+      expect(clone).not.toHaveBeenCalled();
+    } finally {
+      clone.mockRestore();
+    }
+  });
+
   it("shows its placeholder only while empty", async () => {
     render(<Harness />);
     expect(screen.getByText("Type a message...")).toBeInTheDocument();
@@ -292,6 +401,12 @@ describe("the composer's editor", () => {
     const clipboardData = { setData: vi.fn() };
     fireEvent.copy(box(), { clipboardData });
     fireEvent.cut(box(), { clipboardData });
+    const unavailable = vi.spyOn(window, "getSelection").mockReturnValueOnce(null);
+    try {
+      fireEvent.copy(box(), { clipboardData });
+    } finally {
+      unavailable.mockRestore();
+    }
     expect(clipboardData.setData).not.toHaveBeenCalled();
     expect(messageOf(box())).toBe("Keep this message");
   });
@@ -315,7 +430,11 @@ describe("the composer's editor", () => {
   });
 
   it("is not editable while disabled", () => {
-    render(<Harness disabled />);
+    const handle = createRef<ComposerEditorHandle>();
+    render(<Harness handle={handle} disabled />);
+    const focus = vi.spyOn(box(), "focus");
+    handle.current?.focus();
+    expect(focus).not.toHaveBeenCalled();
     expect(box()).toHaveAttribute("contenteditable", "false");
     expect(box()).toHaveAttribute("aria-disabled", "true");
   });
@@ -362,6 +481,14 @@ describe("the editor's selection", () => {
 });
 
 describe("Markdown drafts", () => {
+  it("replaces the selected part of a list item without continuing the marker", () => {
+    render(<Harness initial="- first" />);
+    const text = box().firstChild!;
+    window.getSelection()!.setBaseAndExtent(text, 2, text, 7);
+    fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
+    expect(messageOf(box())).toBe("- \n");
+  });
+
   it.each([
     ["- first", "- first\n- "],
     ["* first", "* first\n* "],

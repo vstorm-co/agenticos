@@ -58,3 +58,41 @@ export function highlightComposer(root: HTMLElement) {
     }
   };
 }
+
+/** A short wave over the recognised words. Highlight ranges leave caret,
+ * the user's undo stack and the plain text consumed by Send untouched. */
+export function highlightDictation(root: HTMLElement, from: number, to: number, limit: number) {
+  if (!globalThis.CSS?.highlights || typeof Highlight === "undefined") return;
+  // Skip decorated drafts: an address chip has different displayed offsets.
+  if (Array.from(root.childNodes).some((child) => !(child instanceof Text))) return;
+  const ranges: Range[] = [];
+  let base = 0;
+  for (const child of root.childNodes) {
+    if (!(child instanceof Text)) continue;
+    const start = Math.max(0, from - base);
+    const end = Math.min(child.length, to - base);
+    if (end > start) {
+      for (const hit of child.data.slice(start, end).matchAll(/\S+/g)) {
+        const range = new Range();
+        range.setStart(child, start + hit.index);
+        range.setEnd(child, start + hit.index + hit[0].length);
+        ranges.push(range);
+        if (ranges.length > limit) ranges.shift();
+      }
+    }
+    base += child.length;
+  }
+  if (!ranges.length) return;
+  const name = "composer-transcript";
+  const mark = CSS.highlights.get(name) ?? new Highlight();
+  CSS.highlights.set(name, mark);
+  const timers = ranges.map((range, index) => {
+    mark.add(range);
+    return window.setTimeout(() => mark.delete(range), 90 + index * 44);
+  });
+  return () => {
+    timers.forEach((id) => window.clearTimeout(id));
+    ranges.forEach((range) => mark.delete(range));
+    if (!mark.size) CSS.highlights.delete(name);
+  };
+}

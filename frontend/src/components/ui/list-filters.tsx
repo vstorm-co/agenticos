@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { FILTER_CONTROL } from "./control-styles";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { PhoneFilters } from "./filter-panel";
 import { cn } from "@/lib/utils";
 
 /** Secondary list controls are disclosed on demand at every screen size. */
@@ -24,11 +24,11 @@ export function ListFilters({
   children: ReactNode;
   /** Leave room for search in narrow catalog toolbars. */
   compact?: boolean;
-  /** Show the filters in a popover on phones, without moving the results down. */
+  /** Include the desktop controls in the phone sheet even when there are no other filters. */
   mobilePopover?: boolean;
   /** Open the fields on a line of their own under the toolbar, not among its controls. */
   below?: boolean;
-  /** Filters with room in the desktop toolbar that belong in the phone popover. */
+  /** Filters with room in the desktop toolbar that belong in the phone sheet. */
   desktopInline?: { controls: ReactNode; active: number };
   /** A parent may reveal a field containing a refused filter. */
   open?: boolean;
@@ -43,7 +43,7 @@ export function ListFilters({
     setOwn(next);
     onOpenChange?.(next);
   };
-  const count = active + (mobilePopover && phone ? (desktopInline?.active ?? 0) : 0);
+  const count = active + (phone ? (desktopInline?.active ?? 0) : 0);
   const badge = count > 0 && (
     <>
       {" "}
@@ -53,32 +53,32 @@ export function ListFilters({
     </>
   );
 
-  if (mobilePopover && phone) {
+  if (phone && (mobilePopover || children)) {
     return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
+      <PhoneFilters
+        title={t("filters")}
+        open={open}
+        onOpenChange={setOpen}
+        trigger={
           <button
             type="button"
+            data-filters-active={count > 0 || undefined}
             className={cn(
               FILTER_CONTROL,
               "touch-hit data-[state=open]:bg-accent inline-flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 border px-2.5",
             )}
           >
             <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
-            <span className="sr-only">{t("filters")}</span>
+            <span className={cn(compact && "sr-only")}>{t("filters")}</span>
             {badge}
           </button>
-        </PopoverTrigger>
-        <PopoverContent
-          aria-label={t("filters")}
-          align="end"
-          collisionPadding={8}
-          className="grid gap-2 p-2.5 [&_[role=combobox]]:h-11 [&_[role=combobox]]:w-full"
-        >
+        }
+      >
+        <div className="grid min-w-0 gap-3 [&_[role=combobox]]:w-full">
           {desktopInline?.controls}
           {children}
-        </PopoverContent>
-      </Popover>
+        </div>
+      </PhoneFilters>
     );
   }
 

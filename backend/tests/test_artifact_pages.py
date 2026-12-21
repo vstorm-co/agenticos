@@ -1273,7 +1273,8 @@ class TestThePlatformScript:
             artifacts.base_platform_script() + '<script data-agenticos="data">('
         )
         call = ")(window, document, "
-        config = script[script.rindex(call) + len(call) : script.rindex(");</script>")]
+        start = script.rindex(call) + len(call)
+        config = script[start : script.index(");</script>", start)]
         for raw in ("<", ">", "&", "\u2028", "\u2029"):
             assert raw not in config
         assert "\\u003c/script\\u003e" in config
@@ -1295,7 +1296,8 @@ class TestPageActionsFlag:
     def _config(document: bytes) -> dict[str, object]:
         script = document.decode()
         call = ")(window, document, "
-        return json.loads(script[script.rindex(call) + len(call) : script.rindex(");</script>")])
+        start = script.rindex(call) + len(call)
+        return json.loads(script[start : script.index(");</script>", start)])
 
     async def _served(
         self,

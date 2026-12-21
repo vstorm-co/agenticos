@@ -2,7 +2,7 @@
 
 import { ContextHelp } from "@/components/ui/context-help";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AlertTriangle, SlidersHorizontal } from "lucide-react";
 
 import { Alert, AlertDescription, Button, DialogFooter, Input, Label } from "@/components/ui";
@@ -26,6 +26,8 @@ interface ContextEditorProps {
   onSave: (edit: ContextEdit) => Promise<void>;
   onCancel: () => void;
   onDelete?: () => void;
+  /** On the dedicated file page, move commands into the heading above the editor. */
+  renderHeading?: (commands: ReactNode) => ReactNode;
 }
 
 /**
@@ -53,6 +55,7 @@ export function ContextEditor({
   onSave,
   onCancel,
   onDelete,
+  renderHeading,
 }: ContextEditorProps) {
   const t = useTranslations("context");
   const [description, setDescription] = useState(file.description ?? "");
@@ -81,8 +84,22 @@ export function ContextEditor({
     },
   });
 
+  const commands = (
+    <>
+      <ShareResourceButton
+        compact={!renderHeading}
+        resourceType="context"
+        resourceId={file.id}
+        name={file.name}
+        canManage={canEdit}
+      />
+      {canEdit && <ImproveContextButton contextId={file.id} unsaved={changed} />}
+    </>
+  );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-file-editor className="flex min-h-0 flex-1 flex-col gap-3">
+      {renderHeading?.(commands)}
       {/* Above the pane rather than inside it: these are facts about the file,
           not about the body being read. Every column is label / control / helper
           from the top, so the controls share one line.
@@ -147,19 +164,14 @@ export function ContextEditor({
       )}
 
       <DialogFooter className="shrink-0 flex-row items-center max-md:pt-2">
-        <div className="mr-auto flex items-center gap-2">
-          <ShareResourceButton
-            compact
-            resourceType="context"
-            resourceId={file.id}
-            name={file.name}
-            canManage={canEdit}
-          />
-          {canEdit && <ImproveContextButton contextId={file.id} unsaved={changed} />}
-          {canEdit && onDelete && (
-            <ResourceActions name={file.name} onDelete={onDelete} disabled={isSaving} />
-          )}
-        </div>
+        {!renderHeading && (
+          <div className="mr-auto flex items-center gap-2">
+            {commands}
+            {canEdit && onDelete && (
+              <ResourceActions name={file.name} onDelete={onDelete} disabled={isSaving} />
+            )}
+          </div>
+        )}
         <Button variant="outline" onClick={onCancel}>
           {canEdit ? t("cancel") : t("close")}
         </Button>

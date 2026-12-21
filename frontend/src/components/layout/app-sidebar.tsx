@@ -30,7 +30,14 @@ import { scrollWithin } from "@/lib/scroll-within";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronRight, Ellipsis, Loader2, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Ellipsis,
+  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 
 import { ProjectRows } from "@/components/layout/project-rows";
 import { SidebarMore } from "@/components/layout/sidebar-more";
@@ -42,11 +49,9 @@ import { SidebarSearch } from "@/components/layout/sidebar-search";
 import { SidebarShell } from "@/components/layout/sidebar-shell";
 import { useResponsiveChatShell } from "./responsive-chat-shell";
 import { useMounted } from "@/hooks/use-mounted";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMotionReady } from "@/hooks/use-motion-ready";
-import { useSuggestions } from "@/hooks/use-suggestions";
-import { usePendingApprovals } from "@/hooks/use-pending-approvals";
-import { useWaitingChatQuestions } from "@/hooks/use-waiting-chat-questions";
-import { useWaitingWorkflowQuestions } from "@/hooks/use-waiting-workflow-questions";
+import { InboxCount } from "@/components/inbox/inbox-count";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 import { useSidebarStore } from "@/stores";
@@ -93,34 +98,10 @@ function NavLink({
       )}
     >
       <NavIcon icon={item.icon} />
-      {collapsed ? null : <span className="truncate">{label}</span>}
+      {collapsed ? null : <span className="flex-1 truncate">{label}</span>}
       {item.count === "inbox" && <InboxCount collapsed={collapsed} />}
+      {active && !collapsed && <Check className="phone-choice-check hidden" aria-hidden />}
     </Link>
-  );
-}
-
-/** How many open items wait in the inbox: a number in the column, a dot on the rail. */
-function InboxCount({ collapsed }: { collapsed: boolean }) {
-  const t = useTranslations("nav");
-  const { suggestions } = useSuggestions();
-  const approvals = usePendingApprovals();
-  const questions = useWaitingChatQuestions();
-  const workflowQuestions = useWaitingWorkflowQuestions();
-  const waiting = suggestions.length + approvals.count + questions.count + workflowQuestions.count;
-  if (waiting === 0) return null;
-  const label = t("inboxCount", { count: waiting });
-  return collapsed ? (
-    <span
-      className="bg-muted-foreground absolute top-1 right-1 h-1.5 w-1.5 rounded-full"
-      aria-label={label}
-    />
-  ) : (
-    <span
-      className="text-muted-foreground ml-auto px-1 text-xs font-medium tabular-nums"
-      aria-label={label}
-    >
-      {waiting}
-    </span>
   );
 }
 
@@ -142,11 +123,15 @@ function NavIcon({ icon: Icon }: { icon: NavItem["icon"] }) {
  * cannot drift into offering different destinations.
  */
 export function SidebarNav({
+  chatOnly = false,
+  embeddedChats = false,
   onNavigate,
   collapsed = false,
 }: {
   onNavigate?: () => void;
   collapsed?: boolean;
+  chatOnly?: boolean;
+  embeddedChats?: boolean;
 }) {
   const nav = useRef<HTMLElement>(null);
   const pathname = usePathname();
@@ -174,7 +159,7 @@ export function SidebarNav({
       grows.disconnect();
       for (const name of events) list.removeEventListener(name, stop);
     };
-  }, [collapsed, pathname]);
+  }, [chatOnly, collapsed, pathname]);
   const { can } = usePermissions();
   const t = useTranslations("nav");
 
@@ -193,7 +178,13 @@ export function SidebarNav({
   const groups = presentedNavigation(NAV_GROUPS, navigation)
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.permission || can(item.permission)),
+      items: group.items.filter(
+        (item) =>
+          (!chatOnly ||
+            (!embeddedChats && item.labelKey === "chat") ||
+            item.labelKey === "inbox") &&
+          (!item.permission || can(item.permission)),
+      ),
     }))
     .filter((group) => !group.switcherOnly && !group.adminOnly && group.items.length > 0);
 
@@ -204,7 +195,8 @@ export function SidebarNav({
       // On a touch screen a folded heading is already a 40px row; the gap on
       // top of it spaced headings 54px apart against 42px links.
       className={cn(
-        "touch:gap-0 flex flex-col gap-3 py-3",
+        "touch:gap-0 flex flex-col gap-3",
+        chatOnly ? "shrink-0 pb-2" : "py-3",
         collapsed ? "items-center px-2" : "px-3",
       )}
     >
@@ -216,7 +208,7 @@ export function SidebarNav({
           collapsed={collapsed}
         />
       ))}
-      <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />
+      {!chatOnly && <SidebarMore onNavigate={onNavigate} collapsed={collapsed} />}
     </nav>
   );
 }
@@ -370,6 +362,8 @@ export function AppSidebar() {
   const toggleCollapsed = useSidebarStore((state) => state.toggleCollapsed);
   const toggleChatNavigation = useSidebarStore((state) => state.toggleChatNavigation);
   useMenuSidebarToggle(automatic, preferRail);
+  const phone = usePhoneLayout();
+  if (phone) return null;
   const collapseControl = (
     <button
       type="button"

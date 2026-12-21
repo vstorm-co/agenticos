@@ -9,10 +9,10 @@ from pydantic_ai import RunContext
 from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.tools import AgentDepsT
 
-# Date, time, offset and zone name, in an unambiguous order. ISO-8601 rather
+# Weekday, date, time, offset and zone name, in an unambiguous order. ISO-8601 rather
 # than prose because a model asked to compute "14 days from now" does
 # noticeably better arithmetic on 2026-07-27 than on "27 July 2026".
-_FORMAT = "%Y-%m-%d %H:%M:%S %z (%Z)"
+_FORMAT = "%A, %Y-%m-%d %H:%M:%S %z (%Z)"
 
 _RUNS_REMEMBERED = 64
 

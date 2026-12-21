@@ -12,6 +12,7 @@ player asked for (#2310).
 """
 
 import re
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import PurePosixPath
 from typing import Annotated, Literal
 from uuid import UUID
@@ -161,6 +162,24 @@ async def streamed_file_response(
         FileNotFoundError: The backend no longer holds the file. Raised before
             the response starts, so the caller can still answer 404.
     """
+
+    async def open_range(start: int, end: int) -> AsyncIterator[bytes]:
+        return await get_file_storage().open_range(storage_path, start, end)
+
+    return await ranged_file_response(
+        open_range, size=size, path=path, download=download, byte_range=byte_range
+    )
+
+
+async def ranged_file_response(
+    open_range: Callable[[int, int], Awaitable[AsyncIterator[bytes]]],
+    *,
+    size: int,
+    path: str,
+    download: bool,
+    byte_range: str | None,
+) -> Response:
+    """Resolve the inclusive HTTP range before asking the source to open it."""
     # Not `FileResponse`, even for the local backend: its own Range handling
     # answers a multi-range request and a bad range differently from
     # `file_response`, and the two routes must give the same answers.
@@ -179,7 +198,7 @@ async def streamed_file_response(
     if span is not None:
         start, end = span
         status, ranged = 206, {"Content-Range": f"bytes {start}-{end}/{size}"}
-    chunks = await get_file_storage().open_range(storage_path, start, end)
+    chunks = await open_range(start, end)
     return StreamingResponse(
         chunks,
         status_code=status,

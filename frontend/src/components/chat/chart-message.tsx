@@ -12,7 +12,25 @@ const chartPayload = z.object({
   data: z.array(z.record(z.string(), z.unknown())).min(1),
   x_key: z.string().default("x"),
   series: z
-    .array(z.object({ key: z.string(), label: z.string().nullish(), color: z.string().nullish() }))
+    .array(
+      z.object({
+        key: z.string(),
+        label: z.string().nullish(),
+        color: z.string().nullish(),
+        sources: z
+          .array(
+            z
+              .object({
+                name: z.string().trim().min(1).max(160),
+                retrieved_at: z.iso.datetime({ offset: true }).nullish(),
+              })
+              .nullable(),
+          )
+          .min(1)
+          .max(500)
+          .nullish(),
+      }),
+    )
     .default([]),
   style: z
     .object({

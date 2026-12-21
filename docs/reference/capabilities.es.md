@@ -1,5 +1,5 @@
 ---
-source_sha: "e8f73fd4ea76"
+source_sha: "e6f46a168234"
 ---
 
 # El catálogo de capabilities { #the-capability-catalog }
@@ -171,7 +171,7 @@ contabilidad. El modo de código mantiene esas paradas al cruzar el límite del 
 | `follow_ups` | Follow-ups | utility | `offer_buttons`, `suggest_next_steps`, `propose_setup` | — | — | no disponible |
 
 Siete de ellas no tienen herramientas a propósito. `thinking` cambia cómo trabaja
-el modelo, no qué puede alcanzar, `clock` pone la fecha en las instrucciones,
+el modelo, no qué puede alcanzar, `clock` añade el día de la semana, la fecha y la hora a las instrucciones,
 `tool_search` aporta su función de búsqueda solo cuando envuelve un toolset con
 herramientas diferidas — por sí sola no declara nada —, `guardrails` inspecciona y
 reescribe el texto que circula por un run, `compaction` reescribe el historial que
@@ -1767,6 +1767,12 @@ pueda verlos._
 
 Representa números que el modelo ya tiene. No descarga, ni calcula, ni agrega: para
 eso, combínalo con `code_execution` o `knowledge`. Sin configuración.
+
+El agente puede incluir `sources` en una serie. Indica una fuente para
+toda la serie o una por valor, con `null` si se desconoce. Cada fuente
+incluye `name` y, si se conoce, la fecha y hora de consulta `retrieved_at`
+con su desfase respecto de UTC. En el chat, pulsa un punto o elígelo en
+**Data sources** para ver estos datos.
 
 Los números llegan como **columnas** — una lista `x_values` para el eje y una lista
 `values` por serie — porque un argumento `data` de forma libre no es algo que un

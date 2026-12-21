@@ -1,4 +1,5 @@
 "use client";
+import { SpeechPlayer } from "./speech-player";
 import { AudioLines } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -37,7 +38,13 @@ export function parseGeneratedSpeech(
 }
 
 /** A clip of generated speech, played where a generated image would be shown. */
-export function GeneratedSpeechResult({ data }: { data: GeneratedSpeechPayload }) {
+export function GeneratedSpeechResult({
+  data,
+  transcript,
+}: {
+  data: GeneratedSpeechPayload;
+  transcript?: string;
+}) {
   const t = useTranslations("chat.tools");
   if (data.url === null) {
     return (
@@ -50,7 +57,11 @@ export function GeneratedSpeechResult({ data }: { data: GeneratedSpeechPayload }
 
   return (
     <figure className="py-1">
-      <audio src={data.url} controls preload="metadata" className="w-full max-w-md" />
+      {transcript?.trim() ? (
+        <SpeechPlayer key={data.url} url={data.url} text={transcript} />
+      ) : (
+        <audio src={data.url} controls preload="metadata" className="w-full max-w-md" />
+      )}
       {data.voice && (
         <figcaption className="text-muted-foreground mt-1 text-xs leading-relaxed">
           {t("spokenBy", { voice: data.voice })}

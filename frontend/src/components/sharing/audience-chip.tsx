@@ -87,6 +87,7 @@ export function useAudienceAccess(
   groups: string[] = [],
 ): PageAccess | undefined {
   const t = useTranslations("audience");
+  const tAgents = useTranslations("agents");
   if (visibility === undefined) return undefined;
   const everyone = visibility === "org";
   const departments = groups.length > 0 ? groupsLabel(groups, t) : null;
@@ -96,6 +97,8 @@ export function useAudienceAccess(
       label: departments ? `${t("everyone")} · ${departments}` : t("everyone"),
     };
   }
+  if (visibility === "team" && !departments)
+    return { icon: Users, label: tAgents("visibilityTeam") };
   return departments
     ? { icon: Users, label: departments }
     : { icon: Lock, label: t("chipPrivate") };

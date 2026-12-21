@@ -1,7 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef } from "react";
 
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { stripLocale } from "@/lib/active-route";
 import { directionFor } from "@/lib/navigation-direction";
 import { PAGE_CLEARANCE } from "@/lib/page-clearance";
@@ -45,9 +47,39 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
   const workflowRunPage = /^\/workflows\/(?:runs|[^/]+\/runs(?:\/[^/]+)?)\/?$/.test(
     stripLocale(pathname),
   );
-  // The phone app slides a page in from the side it came from (`desktop.css`);
-  // everywhere else the attribute changes nothing.
+  const frame = useRef<HTMLDivElement>(null);
   const direction = directionFor(pathname);
+
+  // The shared layout survives navigation. A CSS entrance alone would only play
+  // on the first mount and when switching direction, skipping consecutive links.
+  useLayoutEffect(() => {
+    const node = frame.current;
+    const root = document.documentElement;
+    if (
+      !node?.animate ||
+      !(
+        root.matches('[data-shell="ios"], [data-shell="android"]') ||
+        window.matchMedia(PHONE_QUERY).matches
+      ) ||
+      root.dataset.motion === "reduce" ||
+      root.hasAttribute("data-phone-pop") ||
+      root.hasAttribute("data-edge-drawer") ||
+      document.querySelector("[data-edge-drawer-panel]")
+    )
+      return;
+
+    const motion = node.animate(
+      [
+        {
+          opacity: 0.88,
+          transform: direction === "back" ? "translateX(-12px)" : "translateX(18px)",
+        },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.2, 0.75, 0.18, 1)" },
+    );
+    return () => motion.cancel();
+  }, [pathname, direction]);
 
   return (
     // Everywhere else the room under a page is declared here, and this is the
@@ -58,11 +90,13 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     // the last card at every width (#933). This box grows with its content, so
     // padding here is painted after the last element.
     <div
-      data-direction={direction}
+      ref={frame}
       className={cn(
         "page-enter flex flex-1 flex-col",
         OWN_SCROLL_PANE.test(pathname) && !workflowRunPage && "min-h-0",
         (!OWN_BOTTOM_ROOM.test(pathname) || workflowRunPage) && PAGE_CLEARANCE,
+        /^\/dashboard\/?$/.test(stripLocale(pathname)) &&
+          "max-md:pb-[calc(var(--phone-dock-bottom)+var(--phone-dock-height)+1rem)]",
       )}
     >
       {children}

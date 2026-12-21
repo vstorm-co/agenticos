@@ -5,6 +5,7 @@ import { FileText, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui";
+import { hostOf } from "@/lib/link-brands";
 import type { SourceItem } from "@/lib/chat-sources";
 import { cn } from "@/lib/utils";
 import { CollapsibleBlock } from "./collapsible-block";
@@ -145,6 +146,7 @@ export function CitationMark({
     },
     [],
   );
+  const domain = source?.type === "web" && source.url ? hostOf(source.url) : null;
   const button = (
     <button
       type="button"
@@ -162,6 +164,7 @@ export function CitationMark({
       title={source ? undefined : title}
     >
       {children}
+      {domain && <span className="ml-1 max-w-36 truncate font-sans font-medium">{domain}</span>}
     </button>
   );
   if (!source) return button;

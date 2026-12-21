@@ -41,6 +41,7 @@ import {
 import { useChanged } from "@/hooks/use-changed";
 import { useDictation } from "@/hooks/use-dictation";
 import { useFocusAfterCall } from "@/hooks/use-focus-after-call";
+import { useOnScreenKeyboard } from "@/hooks/use-on-screen-keyboard";
 import { useVoiceSession } from "@/hooks/use-voice-session";
 import { dictateOnPage, type DictationSend } from "@/lib/dictation-api";
 import { MediaSurfaceContext, type MediaSurface } from "@/lib/generated-media";
@@ -403,6 +404,7 @@ function suppliedFromUrl(allowed: string[]): Record<string, string> {
  * itself would be one nobody could turn off.
  */
 export function HostedChat({ config }: { config: HostedPageConfig }) {
+  useOnScreenKeyboard();
   const t = useTranslations("hosted");
   const tDictation = useTranslations("hosted.dictation");
   const tVoice = useTranslations("hosted.voice");
@@ -810,7 +812,7 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
     // a hex on both the client field and the server, so interpolating it here is
     // safe.
     <div
-      className="mx-auto flex h-dvh max-w-3xl flex-col px-4"
+      className="h-app-view mx-auto flex max-w-3xl flex-col px-4 pb-[var(--safe-bottom)]"
       style={{ "--hosted-accent": config.accent } as CSSProperties}
     >
       <header className="flex items-center gap-3 border-b py-3">
@@ -988,11 +990,11 @@ export function HostedChat({ config }: { config: HostedPageConfig }) {
                   aria-label={t("placeholder")}
                   disabled={closed !== null}
                   rows={2}
-                  className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0"
+                  className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:ring-0 max-sm:text-base"
                 />
                 <div
                   data-hosted-composer-controls
-                  className="flex shrink-0 items-center justify-end gap-0.5"
+                  className="flex shrink-0 items-center justify-end gap-0.5 max-sm:[&_button]:size-11"
                 >
                   {config.allow_files && (
                     <>
@@ -1144,7 +1146,7 @@ function HostedTurn({
       </div>
       <div
         className={cn(
-          "max-w-[88%] flex-1 space-y-2 overflow-hidden sm:max-w-[85%]",
+          "max-w-[88%] min-w-0 flex-1 space-y-2 overflow-hidden sm:max-w-[85%]",
           isUser && "flex flex-col items-end",
         )}
       >

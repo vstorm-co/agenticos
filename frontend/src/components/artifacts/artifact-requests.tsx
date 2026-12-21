@@ -34,7 +34,7 @@ function AudienceAsk({ request }: { request: ArtifactShareRequest }) {
     ...request.requested_subjects.map((subject) =>
       t("askSubject", {
         who: subject.email ?? subject.group_name ?? "",
-        level: subject.level,
+        level: subject.discussion ?? subject.level,
       }),
     ),
   ];

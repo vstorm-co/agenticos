@@ -14,9 +14,9 @@ API share the same rules. This page describes the service and its HTTP routes
 under `/api/v1/tables`; the OpenAPI document is the contract for them.
 
 
-The table workspace fills the available area by default, without an expansion button. A record opens in a side panel, which fills the screen on a phone. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area and shows a pager only when more than one page exists.
+The table workspace fills the available area by default, without an expansion button. Record details slide up from the bottom on phones and open at the side on larger screens. Table rows sit directly below the toolbar, without a second frame or padded empty panel. The catalog fills the available page area and shows a pager only when more than one page exists.
 
-On phones, the table opens in **List** when there is no saved default or format selected in the link. Use **Format** to switch to **Table** for the editable grid.
+On phones, **Table** shows record cards by default. A saved default or a link to a specific format takes priority. Tap a card for details or use its checkbox to select it. Use the grid button for inline edits or choose **List** under **Format** for compact rows. Search and add records at the bottom of the table.
 
 Every table shows locked `created_at`, `updated_at`, `created_by` and `updated_by` fields from the record. They are the same properties shown above Markdown, not editable copies in cell values. Before the first update, `updated_at` displays the creation time. These fields stay visible when custom columns are hidden. Their names are reserved for newly added or renamed columns; existing legacy names remain readable.
 
