@@ -1,0 +1,1 @@
+# Harness judges benchmark: one report per --record run, appended by run.py. See README.md for the method.
