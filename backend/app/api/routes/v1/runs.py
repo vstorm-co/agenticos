@@ -682,9 +682,10 @@ async def can_stop_parked_run(run_id: UUID, service: AgentRunnerSvc, ctx: Auth) 
 async def cancel_parked_run(run_id: UUID, service: AgentRunnerSvc, ctx: Auth) -> Any:
     """Stop a run waiting for a question or approval, without resuming it.
 
-    Console sessions only. The initiating person can stop their run; an approval
-    decider can stop one waiting on approval. Completed and running runs are
-    refused. Spend is preserved, pending calls are closed and the stop is audited.
+    Console sessions only. The initiating person can stop their run. An approval
+    decider can also stop a run awaiting approval. In a room, the decider must
+    still be a member. Completed and running runs are refused. Spend is preserved,
+    pending calls are closed and the stop is audited.
     Returns the persisted tool result, or null if the run was already cancelled.
     """
     return await service.cancel_parked(ctx, run_id)

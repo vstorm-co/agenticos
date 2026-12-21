@@ -10411,21 +10411,25 @@ class AgentRunnerService:
                 details={"run_id": str(run.id), "status": run.status},
             ) from exc
 
+    async def _may_stop_parked(self, ctx: AuthContext, run: AgentRun) -> bool:
+        """A decider may stop someone else's run only while its input is visible."""
+        if run.user_id == ctx.user_id:
+            return True
+        return (
+            run.status in (RunStatus.AWAITING_APPROVAL.value, RunStatus.CANCELLED.value)
+            and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
+            and not await room_input_hidden(self.db, ctx, run)
+        )
+
     async def can_stop_parked(self, ctx: AuthContext, run_id: UUID) -> bool:
         """Whether this session may stop a parked run, without exposing its data."""
-        if ctx.api_key_id is not None:
+        if ctx.api_key_id is not None or ctx.user_id is None:
             return False
         run = await agent_run_repo.get_run(self.db, run_id, organization_id=ctx.organization_id)
         return (
             run is not None
             and run.status in (RunStatus.AWAITING_ANSWER.value, RunStatus.AWAITING_APPROVAL.value)
-            and (
-                run.user_id == ctx.user_id
-                or (
-                    run.status == RunStatus.AWAITING_APPROVAL.value
-                    and PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE)
-                )
-            )
+            and await self._may_stop_parked(ctx, run)
         )
 
     async def cancel_parked(self, ctx: AuthContext, run_id: UUID) -> str | None:
@@ -10436,7 +10440,7 @@ class AgentRunnerService:
         The same row lock as resume serializes stopping against a continuation;
         a second stop is idempotent, while a run already resumed is refused.
         """
-        if ctx.api_key_id is not None:
+        if ctx.api_key_id is not None or ctx.user_id is None:
             raise AuthorizationError(
                 message="Stop this run from a signed-in session", details={"run_id": run_id}
             )
@@ -10445,13 +10449,9 @@ class AgentRunnerService:
         )
         if run is None:
             raise NotFoundError(message="Run not found", details={"run_id": run_id})
-        decider = PrincipalService.holds(ctx, Perm.APPROVALS_DECIDE) and run.status in (
-            RunStatus.AWAITING_APPROVAL.value,
-            RunStatus.CANCELLED.value,
-        )
-        if run.user_id != ctx.user_id and not decider:
+        if not await self._may_stop_parked(ctx, run):
             raise AuthorizationError(
-                message="Only the person who started this run may stop it",
+                message="You do not have permission to stop this run",
                 details={"run_id": run_id},
             )
         if run.status == RunStatus.CANCELLED.value:

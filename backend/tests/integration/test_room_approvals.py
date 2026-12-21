@@ -255,6 +255,33 @@ class TestReadingWhatARoomRunWaitsOn:
         with pytest.raises(NotFoundError):
             await approvals.decide(operator, row.id, approved=True)
 
+    async def test_stopping_another_members_run_requires_current_room_membership(
+        self, db: AsyncSession
+    ) -> None:
+        org = await _org(db)
+        ada = await org.person(db, "Ada", OrgRoleName.MEMBER)
+        operator = await org.person(db, "Operator", OrgRoleName.OPERATOR)
+        grace = await org.person(db, "Grace", OrgRoleName.OPERATOR)
+        room_id = await _room_with(db, org, "Ada", "Operator", "Grace")
+        run = await _parked_in(
+            db, org, ada, room_id, tool_id="send_email", platform_call=False, always_asks=False
+        )
+        service = AgentRunnerService(db)
+        assert await service.can_stop_parked(operator, run.id)
+
+        await RoomService(db).leave(operator, room_id)
+        with pytest.raises(AuthorizationError):
+            await service.cancel_parked(operator, run.id)
+        assert not await service.can_stop_parked(operator, run.id)
+        assert run.status == RunStatus.AWAITING_APPROVAL.value
+        assert await service.can_stop_parked(ada, run.id)
+        assert await service.can_stop_parked(grace, run.id)
+        await service.cancel_parked(grace, run.id)
+        assert run.status == RunStatus.CANCELLED.value
+        assert await service.cancel_parked(grace, run.id) is None
+        with pytest.raises(AuthorizationError):
+            await service.cancel_parked(operator, run.id)
+
     async def test_nobody_outside_the_room_reads_it_without_approvals_decide(
         self, db: AsyncSession
     ) -> None:

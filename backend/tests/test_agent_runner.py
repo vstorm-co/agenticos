@@ -12545,6 +12545,14 @@ class TestCancelParkedRun:
             assert await AgentRunnerService(_db()).can_stop_parked(ctx, run.id) is allowed
         assert read.await_args.kwargs["organization_id"] == ctx.organization_id
 
+    async def test_a_missing_identity_cannot_claim_a_run_without_an_initiator(self):
+        ctx = AuthContext(user_id=None, organization_id=uuid.uuid4(), role="member")
+        service = AgentRunnerService(_db())
+        run_id = uuid.uuid4()
+        assert await service.can_stop_parked(ctx, run_id) is False
+        with pytest.raises(AuthorizationError):
+            await service.cancel_parked(ctx, run_id)
+
     async def test_stopping_authority_reveals_no_foreign_run_and_refuses_keys(self):
         ctx = AuthContext(user_id=uuid.uuid4(), organization_id=uuid.uuid4(), role="owner")
         service = AgentRunnerService(_db())

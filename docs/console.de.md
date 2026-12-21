@@ -1,5 +1,5 @@
 ---
-source_sha: "54835d21b4d3"
+source_sha: "adca57439951"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1089,9 +1089,10 @@ genauso behalten. Dafür braucht das Deployment seinen Anmelde-Browser
 Agent auf eine Antwort, eine Genehmigung oder eine Kontoverbindung wartet. Das gilt auch
 nach dem Neuladen einer ausstehenden Frage oder Genehmigung. Das Stoppen schließt
 ausstehende Aufrufe, ohne das Modell fortzusetzen, und erhält die bereits erfassten
-Kosten. Sie können eigene Läufe stoppen; Genehmigungsberechtigte können außerdem Läufe
-stoppen, die auf eine Genehmigung warten. Verhindert ein vorübergehender Fehler das
-Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
+Kosten. Sie können eigene Läufe stoppen. Genehmigungsberechtigte können außerdem Läufe
+stoppen, die auf eine Genehmigung warten. Um in einem Raum den Lauf einer anderen Person
+zu stoppen, müssen sie weiterhin Mitglied des Raums sein. Verhindert ein vorübergehender
+Fehler das Stoppen, bleibt die Karte für einen erneuten Versuch verfügbar.
 
 ### Was eine Antwort zeigen kann { #answer-rendering }
 

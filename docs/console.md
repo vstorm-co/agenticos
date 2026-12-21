@@ -1001,8 +1001,9 @@ is kept the same way. It needs the deployment's sign-in browser
 for your answer, an approval or an account connection. It also works after you reload a
 parked question or approval. Stopping a parked run closes its pending calls without
 asking the model to continue and preserves the cost already recorded. You can stop your
-own run; approval deciders can also stop a run awaiting approval. If a temporary error
-prevents stopping, the card stays available for retry.
+own run. People who can decide approvals can also stop a run awaiting approval.
+In a room, they must still be members to stop someone else's run. If a temporary
+error prevents stopping, the card stays available for retry.
 
 ### What an answer can show { #answer-rendering }
 

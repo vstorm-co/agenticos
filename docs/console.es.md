@@ -1,5 +1,5 @@
 ---
-source_sha: "54835d21b4d3"
+source_sha: "adca57439951"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1066,9 +1066,10 @@ navegador de inicio de sesión del despliegue
 agente espera una respuesta, una aprobación o la conexión de una cuenta. También
 funciona al recargar una pregunta o aprobación pendiente. Detenerla cierra las llamadas
 pendientes sin reanudar el modelo y conserva el coste registrado. Puedes detener tus
-propias ejecuciones; quienes pueden aprobar también pueden detener una ejecución
-pendiente de aprobación. Si un error temporal impide detenerla, la tarjeta sigue
-disponible para volver a intentarlo.
+propias ejecuciones. Quienes pueden aprobar también pueden detener una ejecución
+pendiente de aprobación. Para detener la ejecución de otra persona en una sala,
+deben seguir siendo miembros de esa sala. Si un error temporal impide detenerla,
+la tarjeta sigue disponible para volver a intentarlo.
 
 ### Lo que puede mostrar una respuesta { #answer-rendering }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "54835d21b4d3"
+source_sha: "adca57439951"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1024,9 +1024,10 @@ Wymaga przeglądarki wdrożenia do logowania
 agent czeka na odpowiedź, zatwierdzenie lub połączenie konta. Działa również po
 odświeżeniu strony z oczekującym pytaniem lub zatwierdzeniem. Zatrzymanie zamyka
 oczekujące wywołania bez wznawiania modelu i zachowuje zapisany koszt. Możesz zatrzymać
-własne uruchomienie; osoby uprawnione do zatwierdzania mogą też zatrzymać uruchomienie
-oczekujące na zatwierdzenie. Jeśli tymczasowy błąd uniemożliwi zatrzymanie, karta
-pozostaje dostępna do ponownej próby.
+własne uruchomienie. Osoby uprawnione do zatwierdzania mogą też zatrzymać uruchomienie
+oczekujące na zatwierdzenie. Żeby zatrzymać cudze uruchomienie w pokoju, muszą nadal
+do niego należeć. Jeśli tymczasowy błąd uniemożliwi zatrzymanie, karta pozostaje
+dostępna do ponownej próby.
 
 ### Co może pokazać odpowiedź { #answer-rendering }
 
