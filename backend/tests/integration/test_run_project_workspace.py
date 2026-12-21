@@ -1,6 +1,8 @@
 """Run-local project files persist and lose access on real membership changes."""
 
-from uuid import uuid4
+import json
+from collections.abc import Sequence
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai_backends import StateBackend
@@ -231,3 +233,70 @@ async def test_project_staged_uploads_are_visible_and_final_close_preserves_late
     assert "edited by project tool" in await selector.read_file("existing.md")
     assert "added by project tool" in await selector.read_file("later.md")
     assert "staged upload" in await selector.read_file("uploads/input.txt")
+
+
+async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_tracked_one(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import run_project_workspace
+
+    monkeypatch.setattr(run_project_workspace.settings, "PROJECT_STALE_FILE_NOTICES", True)
+    owner, _ = await _setup(db)
+    project = Project(
+        organization_id=owner.organization_id,
+        owner_user_id=owner.user_id,
+        name="Large export",
+        visibility="private",
+        backend="state",
+    )
+    db.add(project)
+    await db.commit()
+    scopes = frozenset({"projects:read", "projects:write"})
+    writer = RunProjectWorkspace(
+        document_workspace(),
+        owner,
+        audience=RunAudience(user_id=owner.user_id),
+        granted_scopes=scopes,
+    )
+    await writer.select(project.id)
+    await writer.write_file("notes.md", "first")
+    async with writer._open() as workspace:
+        await workspace.write_bytes("exports/archive.bin", b"\x00" * (4 * 1024 * 1024))
+    reader = RunProjectWorkspace(
+        document_workspace(),
+        owner,
+        audience=RunAudience(user_id=owner.user_id),
+        granted_scopes=scopes,
+    )
+    await reader.select(project.id)
+    await reader.read_file("notes.md")
+    await writer.write_file("notes.md", "second")
+    fetched: list[dict[str, object]] = []
+    tracked_project_files = agent_workspace.tracked_project_files
+
+    async def recording(
+        db: AsyncSession,
+        *,
+        organization_id: UUID,
+        project_id: UUID,
+        paths: Sequence[str],
+        budget: int,
+    ) -> tuple[dict[str, object], frozenset[str]]:
+        files, deferred = await tracked_project_files(
+            db,
+            organization_id=organization_id,
+            project_id=project_id,
+            paths=paths,
+            budget=budget,
+        )
+        fetched.append(files)
+        return files, deferred
+
+    monkeypatch.setattr(run_project_workspace.workspace_repo, "tracked_project_files", recording)
+
+    stale = await reader.stale_shared_files()
+
+    assert stale is not None
+    assert stale.changed == ("notes.md",)
+    assert [list(files) for files in fetched] == [["/notes.md"]]
+    assert len(json.dumps(fetched)) < 1024

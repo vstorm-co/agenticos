@@ -144,7 +144,7 @@ describe("what the drawer answers", () => {
   });
 });
 
-describe("the three privileged actions", () => {
+describe("account actions", () => {
   it("asks before suspending, and names what happens", async () => {
     mount();
     await screen.findByText("Acme");
@@ -161,16 +161,32 @@ describe("the three privileged actions", () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith("u-1", { is_active: false }));
   });
 
-  it("asks before granting deployment administration", async () => {
-    mount();
-    await screen.findByText("Acme");
-    await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
+  it.each([
+    {
+      admin: false,
+      command: "agenticos cmd create-app-admin EMAIL",
+      hint: /To grant deployment admin/,
+    },
+    {
+      admin: true,
+      command: "agenticos cmd create-app-admin EMAIL --revoke",
+      hint: /To revoke deployment admin/,
+    },
+  ])(
+    "shows CLI guidance for is_app_admin=$admin without offering a privilege change",
+    async ({ admin, command, hint }) => {
+      mount({ ...USER, is_app_admin: admin });
+      await screen.findByText("Acme");
+      expect(Boolean(screen.queryByText("Deployment admin"))).toBe(admin);
+      await userEvent.click(screen.getByRole("tab", { name: "Account actions" }));
 
-    await userEvent.click(screen.getByRole("button", { name: /Grant deployment admin/i }));
-
-    const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText(/every permission in every organization/)).toBeVisible();
-  });
+      expect(screen.queryByRole("button", { name: /deployment admin/i })).toBeNull();
+      expect(screen.getByText(hint)).toBeVisible();
+      expect(screen.getByRole("code").textContent).toBe(command);
+      expect(update).not.toHaveBeenCalled();
+      expect(apiClient.patch).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not ask before reactivating, which gives access back", async () => {
     // The recoverable direction. A confirmation on the button that undoes one

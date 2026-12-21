@@ -1,5 +1,5 @@
 ---
-source_sha: "d9b02e784e11"
+source_sha: "054471e2a9cf"
 ---
 
 # Konfiguration { #configuration }
@@ -1051,7 +1051,7 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes pro Lese- oder Schreibvorgang auf dem sandboxd-Host in den mitgelieferten Compose-Dateien. Prüfe entfernte Hosts separat |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Pro **gespeichertem** Workspace. Darüber hinaus wird ein Schreibvorgang mit einer Nachricht abgelehnt, die das Modell liest |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden. Standardmäßig aus: Jede Prüfung verlängert eine Modellanfrage um 20-400 ms ([Messung](projects.md#what-a-check-costs)) |
 
 **Der Prozentsatz im Chat sind zwei verschiedene Obergrenzen, und er sagt,
 welche.** Ein gespeicherter Workspace füllt sich gegen

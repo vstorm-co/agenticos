@@ -591,15 +591,14 @@ injection surface.
     Recovery is `agenticos cmd create-app-admin <email>` from a shell — the
     email is a required argument.
 
-`is_active` is enforced on the next request and `is_app_admin` is what the admin
-pages read, so an app admin acting on **their own** row from `/admin/users` could
-sign themselves out, drop `/admin`, or delete the account.
-`UserService.admin_update` and
-`admin_delete` refuse the self-suspend and the self-delete, and the drawer does
-not offer Suspend, Demote or Impersonate on your own row (Delete stays, visible
-and refused, because "why can I not delete myself" has an answer worth showing).
-The API refuses acting as yourself too — nobody acting as anybody is not an
-impersonation.
+On your own row in `/admin/users`, the drawer hides Suspend and Impersonate.
+The API refuses both actions and explains why you cannot delete your own account.
+
+For another account, open **Account actions** to see the CLI command for its
+current status. Run `agenticos cmd create-app-admin EMAIL` on the server to
+grant deployment admin access, or add `--revoke` to remove it. Replace `EMAIL`
+with the account's email address. Before revoking access, check that another
+active deployment admin can sign in.
 
 The deployment cannot be left with no app admin through the API at all: the one
 global privilege is granted only by CLI (`agenticos cmd create-app-admin`) and

@@ -17,7 +17,7 @@ program and configuration root-owned: the API must not be able to modify them.
 The helper preserves the repository's nginx/Traefik overlays and configured
 sandbox, browser and visual-render profiles. It refuses remote workers, external
 file storage, removed services and changes to infrastructure image versions,
-except `sandboxd` moving to another exact `ghcr.io/vstorm-co/sandboxd` version.
+except `sandboxd` moving with its client ([Sandbox service versions](#sandbox-service-versions)).
 Custom Compose overlays, multiple API hosts, external databases and custom
 storage require your deployment pipeline instead. Set `UPDATE_PIPELINE_URL` to
 an HTTPS pipeline page to expose a link; the API does not trigger that pipeline.
@@ -97,6 +97,91 @@ Preparation time and downtime depend on image downloads, active work, database
 size and migrations. The panel gives a qualitative estimate, not a guaranteed
 maintenance duration. During API recreation the panel may temporarily reconnect;
 progress remains on the host and is available again when the API returns.
+
+## Sandbox service versions
+
+`sandboxd` ships with the backend's sandbox client. Every compose file pins
+`ghcr.io/vstorm-co/sandboxd:<version>` at the `pydantic-ai-backend` version in
+`backend/uv.lock`, so a release that moves the client moves the image too. The
+helper carries the new image only when all of these hold:
+
+- The image is `ghcr.io/vstorm-co/sandboxd:<major>.<minor>.<patch>`, and that
+  version equals `pydantic-ai-backend` in the release's `backend/uv.lock`.
+- The service keeps its `volumes`, `ports` and `user`. They decide where
+  workspaces, desktop homes and browser profiles live and who owns them.
+- `SANDBOXD_FILESYSTEM_EXPORT_IMAGE`, when set, names the same image.
+
+If `backend/.env` changes after preparation, the updater stops before draining
+requests and reports `checkout_changed`. Prepare again with the new settings.
+
+Anything else is refused with `infrastructure_change_requires_pipeline`, and so
+is a release whose `sandboxd` image differs from its own lock. With live project
+files configured (`SANDBOXD_FILESYSTEM_GATEWAY_URL` and
+`SANDBOXD_FILESYSTEM_EXPORT_IMAGE`), the helper adds the same network overlay as
+`scripts/deploy.sh`. One of the two settings alone is refused with
+`unsupported_configuration`.
+
+Prepare also builds the release's sandbox runtimes with the new image while the
+running service keeps serving. If that fails, preparation still completes, and
+sandboxd builds a missing runtime when a session first asks for it.
+
+| From release | `pydantic-ai-backend` and `sandboxd` |
+|---|---|
+| 1.97.0 | 0.3.0 |
+| 1.94.0 | 0.2.40 |
+| 1.29.2 | 0.2.39 |
+| 1.23.0 | 0.2.37 |
+
+`git show vX.Y.Z:docker-compose-prod.yml` names the image of any other release.
+A host that runs the `sandbox` profile without the `browser` profile cannot cross
+from a release before 1.97.0 to 1.97.0 or later with the helper: `browser-egress`
+joins its services there. Deploy that step with `scripts/deploy.sh`.
+
+### Releasing a new sandboxd version
+
+1. Bump `pydantic-ai-backend` in `backend/uv.lock`, the `sandboxd` image in every
+   compose file, the `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` examples and the licence
+   inventory in one change. `backend/tests/test_sandboxd_compat.py` fails when
+   they differ.
+2. Do not change the service's volumes, ports or user in the same release. Keep
+   its bind mounts on absolute host paths: the helper resolves a relative one
+   against two different checkouts, so it would refuse every later update.
+3. Under `### Upgrading` in the changelog, name the new version. Tell hosts with
+   live project files to set `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to it before they
+   prepare, and hosts with a remote sandbox host to upgrade that host first
+   ([Run sandboxes on another host](https://github.com/vstorm-co/agenticos/blob/main/docs/howto/remote-sandbox.md#upgrade-with-the-deployment)).
+
+### Returning to the previous sandboxd
+
+The helper never installs an older release. To go back after a release that moved
+`sandboxd`:
+
+1. Recover the database and media as described in
+   [Backups and recovery](#backups-and-recovery) if the release migrated.
+2. If live project files are on, set `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` in
+   `backend/.env` to the previous release's `sandboxd` image.
+3. Run `scripts/deploy.sh <the previous release tag's commit>` as its header
+   describes. It checks out that commit, whose compose files name the previous
+   `sandboxd` and whose lock names the matching client, pins its images and
+   keeps your proxy overlays and profiles.
+
+Retained sandbox state stays on the host: the helper's backups leave out
+`SANDBOX_WORKSPACE_ROOT`, and neither direction changes it. Moving between
+`sandboxd` 0.3.0 and 0.4.0 with retained containers was checked in both
+directions:
+
+- A named workspace reattached by its session id, and files written under
+  either version stayed readable.
+- A persistent home (the mount `SANDBOXD_PERSIST_DESKTOP_HOME` gives a desktop)
+  kept what was written to it under either version. The check used a light
+  runtime with the same home mount, not the full desktop image.
+- A retained Browser profile came back with the cookies set under either version.
+- A session or Browser token issued before the service was recreated is refused
+  afterwards (401 for a session, 401 or 403 for Browser). AgenticOS keeps only
+  session ids and the connection's own token, so its sessions reattach; another
+  client reattaches with the service token to get a new one.
+
+Other version pairs were not checked; check yours on a disposable host first.
 
 ## Backups and recovery
 
