@@ -56,7 +56,7 @@ from pydantic import SecretStr
 from pydantic_ai.workspaces import Workspace, WorkspaceBackend, WorkspaceRef
 from pydantic_ai_backends import FileData, FileInfo, StateBackend
 from pydantic_ai_backends.remote.archive import DEFAULT_TIMEOUT_SECONDS, WorkspaceArchiveError
-from pydantic_ai_backends.remote.wire import MAX_TREES
+from pydantic_ai_backends.remote.wire import MAX_TREES, NOT_NATIVE_STATUS
 from pydantic_ai_backends.workspaces import (
     DaytonaWorkspace,
     FilesystemBinding,
@@ -178,20 +178,33 @@ async def _on_host_thread[T](call: Callable[..., T], *args: object) -> T:
     )
 
 
+@dataclass
+class ProjectProbe:
+    """What one stale-file read may still fetch, and what it has fetched so far.
+
+    Attributes:
+        remaining: Bytes the read may take before it is refused.
+        fetched: Bytes the read has taken from the service, refused or not.
+    """
+
+    remaining: int
+    fetched: int = 0
+
+
 # Only a stale-file probe sets this. The process-wide client also serves
 # unrelated tasks, which must keep their ordinary file transfer limits.
-project_probe_budget: ContextVar[int | None] = ContextVar("project_probe_budget", default=None)
+project_probe: ContextVar[ProjectProbe | None] = ContextVar("project_probe", default=None)
 
 
 class _ProbeStream(httpx.AsyncByteStream):
-    def __init__(self, source: httpx.AsyncByteStream, remaining: int) -> None:
+    def __init__(self, source: httpx.AsyncByteStream, probe: ProjectProbe) -> None:
         self.source = source
-        self.remaining = remaining
+        self.probe = probe
 
     async def __aiter__(self) -> AsyncIterator[bytes]:
         async for chunk in self.source:
-            self.remaining -= len(chunk)
-            if self.remaining < 0:
+            self.probe.fetched += len(chunk)
+            if self.probe.fetched > self.probe.remaining:
                 raise OSError("Project file grew beyond the notice budget")
             yield chunk
 
@@ -200,13 +213,26 @@ class _ProbeStream(httpx.AsyncByteStream):
 
 
 async def _limit_project_probe(response: httpx.Response) -> None:
-    remaining = project_probe_budget.get()
-    if remaining is None or not response.request.url.path.endswith("/files/read"):
+    """Hold a stale-file read to the service's native read and to what is left of its budget.
+
+    Any other answer during the read means the client is about to read the file
+    through shell commands, which no byte count bounds, so the read is refused
+    there instead.
+    """
+    probe = project_probe.get()
+    if probe is None:
         return
+    if not response.request.url.path.endswith("/files/read"):
+        raise OSError("Project file can only be checked through the service's native read")
+    if response.status_code == NOT_NATIVE_STATUS:
+        raise OSError("Project file can only be checked through the service's native read")
     if response.headers.get("content-encoding", "identity") != "identity":
         raise OSError("Compressed file cannot be checked within the notice budget")
+    length = response.headers.get("content-length", "")
+    if length.isdigit() and int(length) > probe.remaining:
+        raise OSError("Project file grew beyond the notice budget")
     assert isinstance(response.stream, httpx.AsyncByteStream)
-    response.stream = _ProbeStream(response.stream, remaining)
+    response.stream = _ProbeStream(response.stream, probe)
 
 
 _sandboxd_client: httpx.AsyncClient | None = None
