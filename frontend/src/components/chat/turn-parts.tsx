@@ -542,7 +542,10 @@ export function TextBubble({
         {replyTo && <ReplyQuote reply={replyTo} agents={replyAgents} embedded />}
         <p
           data-message-text
-          className={cn("break-words whitespace-pre-wrap", compact ? "text-[13px]" : "text-sm")}
+          className={cn(
+            "break-words whitespace-pre-wrap",
+            compact ? "text-[13px]" : "text-[0.9375rem] leading-relaxed font-normal",
+          )}
         >
           <RichText text={text} mentions={mentions ?? []} />
         </p>

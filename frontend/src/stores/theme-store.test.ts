@@ -38,6 +38,29 @@ it("preserves an explicit user choice in desktop", async () => {
   expect(useThemeStore.getState()).toMatchObject({ theme: "dark", look: "standard" });
 });
 
+it("keeps the reply font on this device without editing the account", async () => {
+  const { editRevision, setChatFont } = useThemeStore.getState();
+  setChatFont("serif");
+  useThemeStore.setState({ theme: "dark", palette: "deep" });
+  await useThemeStore.persist.rehydrate();
+  expect(useThemeStore.getState()).toMatchObject({
+    chatFont: "serif",
+    palette: "deep",
+    theme: "dark",
+    editRevision,
+  });
+});
+
+it.each([undefined, "unknown", false])("uses Inter when the saved font is %s", async (chatFont) => {
+  useThemeStore.getState().setChatFont("mono");
+  localStorage.setItem(
+    THEME_STORAGE_KEY,
+    JSON.stringify({ state: { chatFont, shade: "classic" } }),
+  );
+  await useThemeStore.persist.rehydrate();
+  expect(useThemeStore.getState()).toMatchObject({ chatFont: "sans", palette: "classic" });
+});
+
 it("keeps a local palette across reloads without requesting an account update", async () => {
   const revision = useThemeStore.getState().editRevision;
   useThemeStore.getState().setPalette("contrast");

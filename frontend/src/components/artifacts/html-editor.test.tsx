@@ -146,6 +146,7 @@ describe("HTML visual editor", () => {
     expect(preview()).toContain(
       "default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
     );
+    expect(preview()).toContain(":where(:root){color-scheme:light dark}");
     expect(preview()).toContain("<style>p {font-weight: bold}</style>");
     expect(preview()).toContain("data:image/png;base64,AA==");
     expect(preview()?.match(/<script/g)).toHaveLength(1);

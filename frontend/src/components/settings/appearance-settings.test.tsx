@@ -21,7 +21,7 @@ function group(name: string) {
 beforeEach(() => {
   env.reduced = false;
   env.mounted = true;
-  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft" });
+  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft", chatFont: "sans" });
   useVoiceGlowStore.setState({ style: "subtle" });
   useMotionStore.setState({ motion: "system" });
   useWorkflowNodeStyleStore.setState({ style: "colour" });
@@ -56,6 +56,19 @@ describe("AppearanceSettings", () => {
     expect(useThemeStore.getState().palette).toBe("classic");
     await userEvent.click(initial);
     expect(useThemeStore.getState().palette).toBe("soft");
+  });
+
+  it("lets a reader preview and pick a reply font with the keyboard", async () => {
+    render(<AppearanceSettings />);
+    const picker = within(group("Reply font"));
+    const initial = picker.getByRole("radio", { name: "Inter" });
+    expect(initial).toBeChecked();
+    initial.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(picker.getByRole("radio", { name: "Serif" })).toBeChecked();
+    expect(useThemeStore.getState().chatFont).toBe("serif");
+    await userEvent.click(picker.getByRole("radio", { name: "Mono" }));
+    expect(useThemeStore.getState().chatFont).toBe("mono");
   });
 
   it("switches the theme the account menu also switches", async () => {

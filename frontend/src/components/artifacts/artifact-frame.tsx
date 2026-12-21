@@ -10,7 +10,6 @@ import { ArtifactRunDialog } from "@/components/artifacts/artifact-run-dialog";
 import { FileViewer } from "@/components/files/file-viewer";
 import { EmptyState } from "@/components/states";
 import { PreviewSkeleton } from "@/components/ui/preview-skeleton";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ui";
 import { useAppTaskBridge } from "@/hooks/use-app-task-bridge";
 import {
@@ -234,7 +233,7 @@ export function useLinkRequests(
 }
 
 interface ArtifactFrameViewProps {
-  /** App preference, independent of the console; authored CSS stays in control. */
+  /** Override the console preference for this frame. Authored CSS stays in control. */
   theme?: ArtifactTheme;
   /** A signed content address the server minted for this viewer. */
   url: string;
@@ -259,7 +258,7 @@ export function ArtifactFrameView({
   title,
   className,
   bridge,
-  theme = "light",
+  theme,
 }: ArtifactFrameViewProps) {
   const own = useRef<HTMLIFrameElement>(null);
   const frame = bridge?.frame ?? own;
@@ -276,7 +275,10 @@ export function ArtifactFrameView({
         title={title}
         sandbox={ARTIFACT_SANDBOX}
         referrerPolicy="no-referrer"
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border bg-white", className)}
+        className={cn(
+          "h-full min-h-[32rem] w-full rounded-lg border [background-color:Canvas]",
+          className,
+        )}
       />
       <LinkRequestDialog pending={pending} onDone={close} />
     </>
@@ -567,13 +569,12 @@ export function ArtifactFrame({
   }, [settled, onPreviewSettled]);
 
   if (view.isLoading && onPreviewSettled) return null;
-  if (view.isLoading && previewSkeleton) return <PreviewSkeleton live className="rounded-none" />;
+  if (view.isLoading && previewSkeleton) return <PreviewSkeleton className="rounded-none" />;
   if (view.isLoading)
     return (
-      <Skeleton
-        role="status"
-        aria-label={ts("loading")}
-        className={cn("h-full min-h-[32rem] w-full rounded-lg border", className)}
+      <PreviewSkeleton
+        label={ts("loading")}
+        className={cn("relative h-full min-h-[32rem] w-full rounded-lg border", className)}
       />
     );
   if (view.data === undefined) {
@@ -595,7 +596,7 @@ export function ArtifactFrame({
         theme={theme}
       />
       {previewSkeleton && !onPreviewSettled && loadedNonce !== nonce && (
-        <PreviewSkeleton live className="pointer-events-none rounded-none" />
+        <PreviewSkeleton className="rounded-none" />
       )}
       {discussion && (
         <FrameComments key={discussion.version} frame={frame} id={artifactId} review={discussion} />

@@ -4,7 +4,6 @@
 export const liveAppFrame = String.raw`
 (() => {
   const script = document.currentScript;
-  const panel = script.hasAttribute("data-panel");
   const { port1: port, port2 } = new MessageChannel();
   parent.postMessage(script.dataset.channel, "*", [port2]);
   script.remove();
@@ -22,7 +21,7 @@ export const liveAppFrame = String.raw`
           if (child.startsWith(node.data)) node.appendData(child.slice(node.length));
           else node.data = child;
         }
-        if (panel && parent.localName !== "style" && child.trim()) targets.push(node);
+        if (parent.localName !== "style" && child.trim()) targets.push(node);
       } else {
         if (!node || node.localName !== child.tag || (node.namespaceURI === svg) !== child.svg) {
           const fresh = child.svg ? document.createElementNS(svg, child.tag) : document.createElement(child.tag);
@@ -36,7 +35,7 @@ export const liveAppFrame = String.raw`
         for (const [name, value] of child.attrs) {
           if (node.getAttribute(name) !== value) node.setAttribute(name, value);
         }
-        if (panel && ["hr","img","svg"].includes(child.tag)) targets.push(node);
+        if (["hr","img","svg"].includes(child.tag)) targets.push(node);
         patch(node, child.children);
       }
       node = node.nextSibling;
@@ -79,7 +78,7 @@ export const liveAppFrame = String.raw`
       scheduled = false;
       if (pending) {
         const page = document.documentElement;
-        const follow = panel && page.scrollHeight - innerHeight - scrollY <= 4;
+        const follow = page.scrollHeight - innerHeight - scrollY <= 4;
         targets.length = 0;
         patch(root, pending);
         pending = undefined;
@@ -92,10 +91,8 @@ export const liveAppFrame = String.raw`
     pending = event.data;
     schedule();
   };
-  if (panel) {
-    addEventListener("scroll", schedule, { passive: true });
-    addEventListener("resize", schedule);
-    root.addEventListener("load", schedule, true);
-  }
+  addEventListener("scroll", schedule, { passive: true });
+  addEventListener("resize", schedule);
+  root.addEventListener("load", schedule, true);
 })();
 `;

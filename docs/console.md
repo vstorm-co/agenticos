@@ -54,6 +54,11 @@ between them. A check mark identifies the open App. The list includes Apps
 the agent is still writing and shows each App once. To read a version from
 an earlier reply, select the card in that reply.
 
+Select a file card in chat to open it in **Files** beside the conversation.
+Select the card again to close the panel. **Download** saves the file directly.
+Links to files the agent wrote in that reply and entries in its list of changed
+files open in the same panel. Use the back arrow to return to the file list.
+
 **Files** lists Apps from the conversation separately. Select one to preview
 the version the agent shared. The size in the header counts the listed files
 only. When there are several file locations, use the location name under the
@@ -932,9 +937,10 @@ The console tracks both the visible viewport’s height and its vertical offset.
 
 **Drawings.** An agent with [Visuals](reference/capabilities.md#visuals) draws
 under its message - a diagram, an explainer with sliders, a 3D scene - and you watch
-it appear while it is written; its scripts start once it is complete. The panel shows
-the whole drawing, at most a column wide, with buttons over its corner to open it in the side
-panel, show its code, download it, copy an SVG as an image, zoom in, and save it as an
+it appear. Its scripts start when the drawing is complete. Use the button in the
+top-right corner to open the side panel. The **Code** tab highlights SVG and
+HTML syntax. In the panel you can also download the drawing, copy an SVG as
+an image, zoom in and save the drawing as an
 [app](artifacts.md#visuals) with a link you can share. When a drawing reports an
 error, the agent has already been told; **Fix it** asks again. When the agent revises
 a drawing in the same answer, only the revision is shown. On a phone a tap opens
@@ -1676,6 +1682,8 @@ On desktop, tabs label each destination. On phones, the section menu describes e
 Sidebar groups expand and collapse smoothly, and so do the chat list's groups and its Agents section. Folding or opening the navigation or the chat list slides it to its new width, and a chat's files, browser or computer panel slides in when it opens. Hidden destinations cannot receive focus, and collapsing the sidebar keeps the current destination visible. Motion follows your Appearance settings; reduced motion keeps these controls static.
 
 In **Settings → Profile → Appearance**, choose **Shades**. **Soft** is the default in light and dark modes. The other options are **Deep**, **Contrast** and **Classic**. Choose **Classic** to restore the original colors. In the **Standard** style, shades also change the background, sidebar and panels. Other styles keep their own surfaces. You can change shades from **Appearance** in the account menu. Your browser or app remembers your choice on this device.
+
+Choose **Reply font** in the account menu under **Appearance** or in **Settings → Profile → Appearance**. Agent replies, including steps and tables, use **Inter** by default. Switch to **Serif** or **Mono** to see the change in the open chat. The browser remembers your choice on this device. Code blocks and reports keep their own fonts.
 
 **API & MCP** opens on **MCP clients**; **API keys** is its second tab, and `?access=api` links straight to it. Mobile setup is linked from **Account & security**. Under **Admin → Users**, open a user to review organizations, sessions and recent conversations in **Overview**. **Account actions** contains password reset and access changes, with their consequences beside each action. Profile is one column of cards - identity, agent context, appearance, chat home, chat and coding accounts and personal model keys - whose forms share one save bar. Forgetting what agents remember about you sits under account deletion in **Account & security**. List workspaces stretch to the available height. Organizations and Groups are reached through **Manage organizations** in the workspace switcher rather than duplicated in the sidebar. Page, list and table empty states share the same decorative illustration. Directory waits for permissions and list data before presenting its single empty-state creation action.
 

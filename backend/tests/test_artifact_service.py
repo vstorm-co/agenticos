@@ -1301,6 +1301,10 @@ class TestRender:
             live=False,
         ).decode()
         assert "<h1>Sales</h1>" in document
+        assert "color-scheme: light dark" in document
+        assert "@media (prefers-color-scheme: dark)" in document
+        assert "@media print" in document
+        assert "background: var(--paper)" in document
         assert "<table>" in document
         assert "<script>x()</script>" not in document
         assert document.count("<script") == 2
