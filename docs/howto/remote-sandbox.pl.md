@@ -1,5 +1,5 @@
 ---
-source_sha: "ef29180cf46d"
+source_sha: "cf4618753e99"
 title: "Uruchamianie sandboxów na osobnej maszynie"
 description: "Przenieś wykonywanie kodu agentów na osobny host sandboxd za TLS i listą dozwolonych adresów IP, a potem zarejestruj go jako połączenie docker."
 ---
@@ -122,6 +122,13 @@ Host ze starymi plikami zostaje przy starym `sandboxd` i starych środowiskach.
 Sprawdzenie połączenia zgłasza wtedy brakujące endpointy albo jego sesje
 kończą się błędem. Zobacz
 [Usługa i backend zmieniają się razem](../sandbox.md#the-service-and-the-backend-move-together).
+
+Aktualizuj tę maszynę przed wdrożeniem, a wycofuj wdrożenie przed tą maszyną.
+Klient nowszy niż usługa może wywołać endpointy, których usługa jeszcze nie ma,
+więc usługa idzie pierwsza. Aktualizator hosta nie sięga tej maszyny; aktualizuje
+tylko własny host wdrożenia. Przejście między `sandboxd` 0.3.0 a 0.4.0 zachowuje
+zachowane workspace'y i profile Browser w obu kierunkach, więc przy każdej
+kolejności pliki zostają na miejscu.
 
 ## Zobacz też { #see-also }
 

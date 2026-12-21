@@ -110,6 +110,13 @@ or rolls back the backend by hand checks out that release's tag as well
 `scripts/quickstart.sh` sets one up, downloads that release's `docker-compose.yml`
 instead ([Install](install.md)).
 
+The host updater carries a new pin with its release. It refuses an image that
+differs from the release's lock, a release that changes the service's volumes,
+ports or user, and a live project exporter left on another version
+([operator guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)). Retained state stays on the host across the change:
+moving between 0.3.0 and 0.4.0 with retained containers kept a named
+workspace's files and a retained Browser profile in both directions.
+
 A moving tag broke this before (#2484). A cached `sandboxd:0.2` served an older
 API than the client spoke, and every command failed as `sandboxd session '…' is
 gone`, although the session was alive. The platform now tells the two apart. When

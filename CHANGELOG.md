@@ -19,6 +19,23 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- The host updater carries a new `sandboxd` image only at the
+  `pydantic-ai-backend` version in the release's lock, and only when the service
+  keeps its volumes, ports and user. On a host with live project files it keeps
+  the same network overlay as `scripts/deploy.sh` and refuses an exporter image
+  left on another version. Prepare also builds the new sandbox runtimes while
+  the running service keeps serving. The operator guide in `deploy/updater`
+  now has the release and recovery procedure. (#3546)
+
+### Upgrading
+
+- Hosts using the updater: run `deploy/updater/install.py` again and restart
+  `agenticos-updater` to install this version of the helper. With live project
+  files on, set `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's `sandboxd`
+  image before preparing an update that moves it.
+
 ## [1.130.0] - 2026-12-21
 
 ### Added

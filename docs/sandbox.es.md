@@ -1,5 +1,5 @@
 ---
-source_sha: "d4b284a854cc"
+source_sha: "7c591173e606"
 ---
 
 # La sandbox { #the-sandbox }
@@ -116,6 +116,14 @@ El pin vive en el checkout, no en `AGENTICOS_VERSION`, así que un host que fija
 o revierte el backend a mano hace también checkout de la etiqueta de esa release ([Fija una release](deploy.md#the-images)).
 Una instalación sin checkout, como la que prepara `scripts/quickstart.sh`, descarga
 en su lugar el `docker-compose.yml` de esa release ([Instalación](install.md)).
+
+El actualizador del host lleva la nueva versión fijada junto con su release.
+Rechaza una imagen distinta de la del lock de la release, una release que cambia
+los volúmenes, los puertos o el usuario del servicio, y un exportador de archivos
+de proyecto en vivo que se queda en otra versión
+([guía del operador](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)). El estado conservado se queda en el host: pasar entre
+0.3.0 y 0.4.0 con contenedores conservados mantuvo los archivos de un workspace
+con nombre y un perfil de Browser conservado en ambas direcciones.
 
 Una etiqueta móvil ya lo rompió una vez (#2484). Un `sandboxd:0.2` en caché
 servía una API más antigua que la que hablaba el cliente, y cada comando fallaba
