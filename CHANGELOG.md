@@ -37,6 +37,33 @@ Two things are versioned separately from this file and worth knowing about:
   calendar says you are busy. A status you set yourself takes precedence.
 - Connect to battle.training from the MCP catalog to read arena rules and
   match standings or manage bots with an account. (#4264)
+
+### Fixed
+
+- When Anthropic declines a reasoning block returned through OpenRouter,
+  the agent can now retry once without that block before streaming begins.
+  The original conversation stays intact. (#3563)
+
+### Upgrading
+
+- Apply `0500_user_statuses.py` and `0501_user_calendar_presence.py` in order.
+  Meeting status starts off for all accounts. The worker checks free/busy times
+  every five minutes for enabled personal calendars. It only stores the end
+  time of the current meeting.
+- Then apply `0502_rooms.py`. Existing conversations stay as chats.
+  Room creation defaults to 50 retained rooms per creator in an organization
+  and 500 per organization, including archives. Adjust `ROOMS_MAX_PER_MEMBER`
+  and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
+  Back up before rolling back this migration. Its downgrade deletes all
+  rooms, their messages and membership records.
+- Apply `0503_room_message_removal.py` for personal dismissals and shared
+  removal markers. Rolling back clears dismissals. It cannot restore
+  withdrawn content or deleted attachments.
+
+## [1.131.0] - 2026-12-21
+
+### Added
+
 - Choose Inter, Serif or Mono for agent replies, including steps and tables,
   in **Appearance**. Inter is the default. The browser remembers your choice
   on this device.
@@ -63,9 +90,6 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
-- When Anthropic declines a reasoning block returned through OpenRouter,
-  the agent can now retry once without that block before streaming begins.
-  The original conversation stays intact. (#3563)
 - Show drawing progress once above the graphic in chat. Open the tools
   from the top-right corner and keep the text close to the drawing.
 - Highlight SVG and HTML syntax in the drawing panel's **Code** tab.
@@ -91,22 +115,6 @@ Two things are versioned separately from this file and worth knowing about:
   restart `agenticos-updater`. With live project files, set
   `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's sandboxd image before
   preparing the update. If you edit `backend/.env`, prepare the update again.
-
-### Upgrading
-
-- Apply `0500_user_statuses.py` and `0501_user_calendar_presence.py` in order.
-  Meeting status starts off for all accounts. The worker checks free/busy times
-  every five minutes for enabled personal calendars. It only stores the end
-  time of the current meeting.
-- Then apply `0502_rooms.py`. Existing conversations stay as chats.
-  Room creation defaults to 50 retained rooms per creator in an organization
-  and 500 per organization, including archives. Adjust `ROOMS_MAX_PER_MEMBER`
-  and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
-  Back up before rolling back this migration. Its downgrade deletes all
-  rooms, their messages and membership records.
-- Apply `0503_room_message_removal.py` for personal dismissals and shared
-  removal markers. Rolling back clears dismissals. It cannot restore
-  withdrawn content or deleted attachments.
 
 ## [1.130.0] - 2026-12-21
 
@@ -25698,7 +25706,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...HEAD
+[1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
 [1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
 [1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
 [1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
