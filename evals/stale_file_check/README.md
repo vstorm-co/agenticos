@@ -23,7 +23,11 @@ You need Docker and uv. Run it from the repository root:
 1. It starts `pgvector/pgvector:pg16` and `ghcr.io/vstorm-co/sandboxd:0.3.0` on their own network.
 2. It migrates the database with the backend's Alembic chain.
 3. It runs `run.py` in the backend's environment.
-4. When it exits, pass or fail, it removes both containers, the sandboxes the service started and the network.
+4. When it exits, pass or fail, it removes both containers, the sandboxes the service started, the network and
+   the workspace directory.
+
+Each run gets a new workspace directory under `/tmp`, mounted at the same path in the service, and names its
+containers after it. Two runs need different ports, and a run that cannot start removes only what it started.
 
 The sandbox service gets a minimal `workbench` runtime (`python:3.12-slim`). File operations are served from the
 service's workspace directory on the host and do not run in the runtime, so the runtime's packages do not change
@@ -31,11 +35,10 @@ the result.
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `PROBE_PREFIX` | `agenticos-stale-check` | The container and network names |
+| `PROBE_PREFIX` | `agenticos-stale-check` | The start of the container, network and workspace directory names |
 | `PROBE_DB_PORT` | `55429` | The Postgres port on `127.0.0.1` |
 | `PROBE_SANDBOXD_PORT` | `18429` | The sandbox service port on `127.0.0.1` |
 | `PROBE_SANDBOXD_IMAGE` | `ghcr.io/vstorm-co/sandboxd:0.3.0` | The sandbox service image |
-| `PROBE_WORKSPACES` | `/tmp/<prefix>-workspaces` | The host directory for workspaces, mounted at the same path |
 
 `run.py` takes these arguments:
 
@@ -68,7 +71,8 @@ The report gives:
 - the load average at the start and end of each series.
 
 For a `state` project it also times `tracked_project_files` alone, the database queries a check makes. It
-runs both queries once more with `EXPLAIN (ANALYZE, BUFFERS)`.
+runs both queries once more with `EXPLAIN (ANALYZE, BUFFERS)`. These are timed in a pass of their own after the
+series, so the repository p95 can be at or above the check's p95.
 
 The harness takes the pooled database engines, as the API process does. Without them, every check would open a
 new database connection.
@@ -87,4 +91,6 @@ itself raises the load average. Other load on the machine shows in the spread be
 
 The recorded run used an Apple M1 Pro laptop with the containers in Docker Desktop's virtual machine, so its
 times are an upper estimate for that setup. It accepted a case when its series' p95 values were within 25% of each
-other. The load average is recorded for each series and does not reject one.
+other. The load average is recorded for each series and does not reject one. Its first case,
+`service-1x4KiB`, ran at load 6.3-22.2 and used all 5 repeats, so its time is high. The sandboxd case the default
+rests on, `service-20x4KiB`, ran at load 2.2-4.1.

@@ -1,6 +1,8 @@
 """Run-local project files persist and lose access on real membership changes."""
 
-from uuid import uuid4
+import json
+from collections.abc import Sequence
+from uuid import UUID, uuid4
 
 import pytest
 from pydantic_ai_backends import StateBackend
@@ -269,11 +271,24 @@ async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_trac
     await reader.select(project.id)
     await reader.read_file("notes.md")
     await writer.write_file("notes.md", "second")
-    fetched: list[dict[str, bytes]] = []
+    fetched: list[dict[str, object]] = []
     tracked_project_files = agent_workspace.tracked_project_files
 
-    async def recording(*args: object, **kwargs: object) -> tuple[dict[str, bytes], set[str]]:
-        files, deferred = await tracked_project_files(*args, **kwargs)  # type: ignore[arg-type]
+    async def recording(
+        db: AsyncSession,
+        *,
+        organization_id: UUID,
+        project_id: UUID,
+        paths: Sequence[str],
+        budget: int,
+    ) -> tuple[dict[str, object], frozenset[str]]:
+        files, deferred = await tracked_project_files(
+            db,
+            organization_id=organization_id,
+            project_id=project_id,
+            paths=paths,
+            budget=budget,
+        )
         fetched.append(files)
         return files, deferred
 
@@ -284,4 +299,4 @@ async def test_a_stale_check_beside_a_large_untracked_file_fetches_only_the_trac
     assert stale is not None
     assert stale.changed == ("notes.md",)
     assert [list(files) for files in fetched] == [["/notes.md"]]
-    assert sum(len(data) for files in fetched for data in files.values()) < 1024
+    assert len(json.dumps(fetched)) < 1024
