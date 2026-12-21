@@ -1,5 +1,5 @@
 ---
-source_sha: "f8adee0f9feb"
+source_sha: "54835d21b4d3"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -61,6 +61,12 @@ Vorschau, um die App zu wechseln. Ein Häkchen kennzeichnet die geöffnete
 App. Die Liste enthält jede App einmal, auch wenn der Agent noch daran
 arbeitet. Für die Version aus einer früheren Antwort wählen Sie die Karte
 in dieser Antwort.
+
+Wählen Sie im Chat eine Dateikarte, um die Datei unter **Dateien** neben dem
+Gespräch zu öffnen. Wählen Sie die Karte erneut, um den Bereich zu schließen.
+Mit **Herunterladen** speichern Sie die Datei direkt. Links zu Dateien, die der
+Agent in dieser Antwort erstellt hat, und Einträge in der Liste der geänderten
+Dateien öffnen sich im selben Bereich. Der Zurück-Pfeil führt zur Dateiliste.
 
 **Dateien** listet die Apps des Gesprächs separat auf. Wählen Sie eine App,
 um die vom Agenten geteilte Version zu sehen. Die Größenangabe in der Kopfzeile
@@ -1011,9 +1017,11 @@ Die Konsole berücksichtigt Höhe und vertikalen Versatz des sichtbaren Bereichs
 **Zeichnungen.** Ein Agent mit [Visuals](reference/capabilities.md#visuals)
 zeichnet unter seiner Nachricht - ein Diagramm, eine Erklärung mit Schiebereglern, eine
 3D-Szene - und Sie sehen sie entstehen, während sie geschrieben wird; ihre Skripte
-starten, wenn sie vollständig ist. Das Panel zeigt die ganze Zeichnung, höchstens
-eine Spalte breit, mit Schaltflächen in ihrer Ecke für den Seitenbereich, Code, Herunterladen, Kopieren eines SVG als
-Bild, Zoomen und Speichern als [App](artifacts.md#visuals) mit einem Link zum
+starten, wenn sie vollständig ist. Die Schaltfläche oben rechts öffnet den
+Seitenbereich. Der Tab **Code** hebt die Syntax von SVG und HTML farbig hervor.
+Im Seitenbereich können Sie die Zeichnung herunterladen, eine SVG als Bild
+kopieren, die Zeichnung vergrößern oder als [App](artifacts.md#visuals)
+speichern. Sie erhalten einen Link zum
 Teilen. Meldet eine Zeichnung einen Fehler, weiß der Agent schon davon; **Beheben**
 fragt erneut. Überarbeitet der Agent eine Zeichnung in derselben Antwort, wird nur
 die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen sie im Arbeitsbereich.
@@ -1888,6 +1896,8 @@ Am Desktop benennen Tabs die Ziele. Am Telefon beschreibt das Abschnittsmenü je
 Gruppen der Seitenleiste öffnen und schließen sich fließend, ebenso die Gruppen der Chatliste und ihr Bereich Agenten. Wird die Navigation oder die Chatliste ein- oder ausgeklappt, gleitet sie auf ihre neue Breite, und das Datei-, Browser- oder Computer-Panel eines Chats gleitet beim Öffnen herein. Verborgene Ziele erhalten keinen Fokus; beim Einklappen bleibt das aktuelle Ziel sichtbar. Animationen beachten deine Darstellungseinstellungen; bei reduzierter Bewegung bleiben diese Bedienelemente statisch.
 
 Öffnen Sie **Einstellungen → Profil → Erscheinungsbild → Graustufen**. Im hellen und dunklen Modus ist **Sanft** voreingestellt. Sie können auch **Tief**, **Kontrast** oder **Klassisch** wählen. **Klassisch** stellt die ursprünglichen Farben wieder her. Beim Stil **Standard** ändern sich auch Hintergrund, Seitenleiste und Bereiche. Andere Stile behalten ihre eigenen Hintergrundfarben. Sie können die Graustufen auch unter **Erscheinungsbild** im Kontomenü ändern. Der Browser oder die App speichert Ihre Auswahl auf diesem Gerät.
+
+Wählen Sie im Kontomenü unter **Erscheinungsbild** oder unter **Einstellungen → Profil → Erscheinungsbild** die **Schrift für Antworten**. Für die Antworten des Agenten, seine Schritte und Tabellen ist **Inter** voreingestellt. Wählen Sie **Serifen** oder **Mono**, um die Antworten des Agenten im offenen Chat in dieser Schrift zu lesen. Der Browser speichert Ihre Auswahl auf diesem Gerät. Codeblöcke und Berichte behalten ihre eigene Schrift.
 
 **API & MCP** öffnet mit den **MCP-Clients**; **API-Schlüssel** ist der zweite Tab, und `?access=api` führt direkt dorthin. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten und persönliche Modellschlüssel -, deren Formulare eine Speicherleiste teilen. Das Vergessen dessen, was Agenten über Sie wissen, steht unter dem Löschen des Kontos in **Konto und Sicherheit**. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 

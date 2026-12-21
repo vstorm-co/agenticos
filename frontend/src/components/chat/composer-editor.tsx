@@ -208,6 +208,7 @@ export function ComposerEditor({
   value,
   mentions,
   onChange,
+  onBlur,
   onKeyDown,
   onPaste,
   placeholder,
@@ -216,6 +217,7 @@ export function ComposerEditor({
   dictated,
   listening,
   enterKeyHint,
+  suggestions,
   className,
   ref,
 }: {
@@ -223,6 +225,7 @@ export function ComposerEditor({
   mentions: readonly Mentionable[];
   /** The new message and where the caret is in it. */
   onChange: (text: string, caret: number) => void;
+  onBlur?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
   onPaste?: (event: ClipboardEvent<HTMLDivElement>) => void;
   placeholder: string;
@@ -232,6 +235,7 @@ export function ComposerEditor({
   dictated?: { at: number; length: number } | null;
   listening?: boolean;
   enterKeyHint?: "enter" | "send";
+  suggestions?: { id: string; activeIndex?: number };
   className?: string;
   ref?: Ref<ComposerEditorHandle>;
 }) {
@@ -409,6 +413,13 @@ export function ComposerEditor({
         role="textbox"
         aria-multiline="true"
         aria-label={placeholder}
+        aria-autocomplete={suggestions ? "list" : undefined}
+        aria-controls={suggestions?.id}
+        aria-activedescendant={
+          suggestions?.activeIndex === undefined
+            ? undefined
+            : `${suggestions.id}-${suggestions.activeIndex}`
+        }
         aria-disabled={disabled || undefined}
         aria-readonly={readOnly || undefined}
         contentEditable={!disabled && !readOnly}
@@ -425,6 +436,7 @@ export function ComposerEditor({
         )}
         onBlur={(event) => {
           leftAt.current = selectionIn(event.currentTarget);
+          onBlur?.();
         }}
         onInput={(event) => {
           if (!composing.current) report(event.currentTarget);

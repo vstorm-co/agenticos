@@ -489,11 +489,15 @@ describe("WorkspaceBrowser", () => {
     expect(screen.getByText("Those files could not be read")).toBeVisible();
   });
 
-  it("waits without claiming the list is empty", async () => {
+  it("reserves rows for the initial workspace list without showing tiles or an empty state", () => {
     state.flat = null;
     state.flatLoading = true;
-    render(<WorkspaceBrowser />);
+    const { container } = render(<WorkspaceBrowser />);
 
+    const rows = container.querySelector('[aria-busy="true"] ul[aria-hidden="true"]');
+    expect(rows?.children).toHaveLength(4);
+    expect(rows?.querySelector("li")).toHaveClass("flex");
+    expect(container.querySelector(".grid")).toBeNull();
     expect(screen.queryByText(/No agent is holding/)).toBeNull();
   });
 

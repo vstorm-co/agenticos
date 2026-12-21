@@ -343,7 +343,7 @@ export const TurnList = memo(function TurnList({
           {index === messages.length - 1 &&
             message.role === "user" &&
             !!message.runStepNames?.length && (
-              <details className="text-muted-foreground max-w-2xl pb-3 text-xs">
+              <details className="chat-agent-reply text-muted-foreground max-w-2xl pb-3 text-xs">
                 <summary className="cursor-pointer">{t("turnRecentSteps")}</summary>
                 <ol className="mt-2 max-h-56 list-decimal space-y-1 overflow-y-auto pl-6">
                   {message.runStepNames.map((name, step) => (
@@ -353,7 +353,7 @@ export const TurnList = memo(function TurnList({
               </details>
             )}
           {failedUnanswered(messages, index) && (
-            <div className="pb-3">
+            <div className="chat-agent-reply pb-3">
               <RunFailedNotice
                 error={message.runError}
                 answered={false}

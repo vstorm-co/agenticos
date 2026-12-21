@@ -17322,9 +17322,15 @@
     "reducedMotion": "Désactivé tant que la réduction des animations est active"
   },
   "appearance": {
-    "description": "Votre compte conserve le thème, le style et la langue. Ce navigateur mémorise la palette et les réglages des animations.",
+    "description": "Votre compte conserve le thème, le style et la langue. Ce navigateur mémorise les nuances, la police des réponses et les réglages d’animation.",
     "palette": "Nuances",
-    "paletteHint": "Les tons intenses sont le choix par défaut. Le style standard adapte aussi le fond et les panneaux. Choisissez Classiques pour retrouver les couleurs d’origine.",
+    "chatFont": "Police des réponses",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Sérif",
+      "mono": "Mono"
+    },
+    "paletteHint": "Les nuances douces sont sélectionnées par défaut. Le style standard adapte aussi le fond et les panneaux. Choisissez Classiques pour retrouver les couleurs d’origine.",
     "palettes": {
       "deep": "Intenses",
       "soft": "Douces",

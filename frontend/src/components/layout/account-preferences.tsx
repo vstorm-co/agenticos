@@ -18,7 +18,15 @@ import { useMounted } from "@/hooks/use-mounted";
 import { useResolvedTheme } from "@/hooks/use-resolved-theme";
 import { LookPreview } from "@/components/settings/look-preview";
 import { PaletteSwatch } from "@/components/settings/palette-picker";
-import { isLook, isPalette, LOOKS, PALETTES } from "@/lib/appearance";
+import {
+  CHAT_FONT_FAMILY,
+  CHAT_FONTS,
+  isChatFont,
+  isLook,
+  isPalette,
+  LOOKS,
+  PALETTES,
+} from "@/lib/appearance";
 import { getLocaleFlag, getLocaleLabel, locales, type Locale } from "@/i18n";
 import { getResolvedTheme, useThemeStore, type Theme } from "@/stores/theme-store";
 
@@ -62,7 +70,8 @@ const THEME_LABEL: Record<Theme, string> = {
 function AppearanceMenu(props: SectionProps) {
   const t = useTranslations("theme");
   const ta = useTranslations("appearance");
-  const { theme, setTheme, look, setLook, palette, setPalette } = useThemeStore();
+  const { theme, setTheme, look, setLook, palette, setPalette, chatFont, setChatFont } =
+    useThemeStore();
   const resolved = useResolvedTheme();
   // `false` on the server, `true` once hydrated - `useMounted` says why.
   const mounted = useMounted();
@@ -130,6 +139,30 @@ function AppearanceMenu(props: SectionProps) {
           >
             <PaletteSwatch palette={option} checked={mounted && palette === option} />
             {ta(`palettes.${option}`)}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-muted-foreground text-xs">
+        {ta("chatFont")}
+      </DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        aria-label={ta("chatFont")}
+        className="grid grid-cols-3 gap-1"
+        value={mounted ? chatFont : undefined}
+        onValueChange={(next) => {
+          if (isChatFont(next)) setChatFont(next);
+        }}
+      >
+        {CHAT_FONTS.map((font) => (
+          <DropdownMenuRadioItem
+            key={font}
+            value={font}
+            onSelect={(event) => event.preventDefault()}
+            style={{ fontFamily: CHAT_FONT_FAMILY[font] }}
+            className="data-[state=checked]:bg-control-active justify-center rounded-lg px-1 text-sm max-md:min-h-11 [&>span[aria-hidden]]:hidden"
+          >
+            {ta(`chatFonts.${font}`)}
           </DropdownMenuRadioItem>
         ))}
       </DropdownMenuRadioGroup>

@@ -365,6 +365,7 @@ export function inspectHtml(source: string) {
       `'">`;
     const css =
       `<style>
+      :where(:root){color-scheme:light dark}
       html:not([data-preview]) [data-app-block]{cursor:pointer}
       html:not([data-preview]) [data-app-block]:hover,[data-selected]{outline:2px solid #8388fc;outline-offset:3px;border-radius:4px}
       [data-frame-file]{margin:12px auto;font:500 14px/1.5 system-ui;overflow-wrap:anywhere}

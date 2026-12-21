@@ -24,9 +24,12 @@ export function MentionPalette({
   more = {},
   placement = "above",
   id,
+  labels,
 }: {
   placement?: "above" | "inline";
   id?: string;
+  /** Comments address people and agents directly, without delegating a task. */
+  labels?: { menu: string; agent: string; loading: string; failed: string; nothing: string };
   items: Mentionable[];
   selectedIndex: number;
   onSelectIndex: (index: number) => void;
@@ -40,6 +43,7 @@ export function MentionPalette({
   more?: Partial<Record<MentionKind, number>>;
 }) {
   const t = useTranslations("chat.mentions");
+  const emptyLabel = failed ? "failed" : isLoading ? "loading" : "nothing";
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -56,20 +60,18 @@ export function MentionPalette({
     <div
       id={id}
       role="listbox"
-      aria-label={t("menu")}
+      aria-label={labels?.menu ?? t("menu")}
       className={cn(
         "chat-command-palette border-border bg-popover z-20 w-full overflow-hidden rounded-2xl border shadow-lg",
         placement === "inline"
-          ? "relative shrink-0"
+          ? "relative flex min-h-0 flex-col"
           : "absolute bottom-full left-0 mb-2 max-w-[25rem]",
       )}
     >
       {full !== undefined ? (
         <p className="text-muted-foreground p-3 text-xs">{t("full", { count: full })}</p>
       ) : items.length === 0 ? (
-        <p className="text-muted-foreground p-3 text-xs">
-          {failed ? t("failed") : isLoading ? t("loading") : t("nothing")}
-        </p>
+        <p className="text-muted-foreground p-3 text-xs">{labels?.[emptyLabel] ?? t(emptyLabel)}</p>
       ) : (
         <ul
           ref={listRef}
@@ -81,7 +83,11 @@ export function MentionPalette({
             const hidden = last ? (more[item.kind] ?? 0) : 0;
             return (
               <li key={`${item.kind}:${item.id}`}>
-                {heading && <p className={MENU_LABEL}>{t(`kind.${item.kind}`)}</p>}
+                {heading && (
+                  <p className={MENU_LABEL}>
+                    {item.kind === "agent" && labels ? labels.agent : t(`kind.${item.kind}`)}
+                  </p>
+                )}
                 <div
                   id={id ? `${id}-${index}` : undefined}
                   role="option"

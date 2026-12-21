@@ -1,5 +1,5 @@
 ---
-source_sha: "f8adee0f9feb"
+source_sha: "54835d21b4d3"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -62,6 +62,12 @@ Si el chat contiene varias Apps, pulsa el título sobre la vista previa
 para cambiar de App. Una marca indica cuál está abierta. La lista muestra
 cada App una sola vez, incluso si el agente aún la está creando. Para ver
 la versión de una respuesta anterior, pulsa la tarjeta de esa respuesta.
+
+Pulsa la tarjeta de un archivo en el chat para abrirlo en **Archivos**, junto
+a la conversación. Vuelve a pulsarla para cerrar el panel. **Descargar** guarda
+el archivo directamente. Los enlaces a archivos que el agente creó en esa
+respuesta y las entradas de la lista de archivos modificados se abren en el
+mismo panel. La flecha atrás te lleva a la lista de archivos.
 
 **Archivos** muestra las Apps de la conversación en una sección aparte. Elige
 una para ver la versión que compartió el agente. El tamaño de la cabecera solo
@@ -987,9 +993,10 @@ La consola sigue la altura y el desplazamiento vertical del área visible. Al en
 
 **Dibujos.** Un agente con [Visuals](reference/capabilities.md#visuals) dibuja bajo
 su mensaje - un diagrama, una explicación con controles deslizantes, una escena 3D - y
-usted lo ve aparecer mientras se escribe; sus scripts arrancan cuando está completo. El
-panel muestra el dibujo entero, como máximo del ancho de una columna, con botones en su esquina para abrirlo en el
-panel lateral, mostrar su código, descargarlo, copiar un SVG como imagen, ampliarlo
+usted lo ve aparecer mientras se escribe. Los scripts se ejecutan cuando termina
+el dibujo. El botón de la esquina superior derecha abre el panel lateral.
+La pestaña **Code** resalta la sintaxis de SVG y HTML. En el panel también
+puede descargar el dibujo, copiar un SVG como imagen, ampliar el dibujo
 y guardarlo como [aplicación](artifacts.md#visuals) con un enlace para
 compartir. Cuando un dibujo informa de un error, el agente ya lo sabe; **Corregir**
 vuelve a pedírselo. Cuando el agente revisa un dibujo en la misma respuesta, solo se
@@ -1850,6 +1857,8 @@ En el escritorio, las pestañas identifican cada destino. En el teléfono, el me
 Los grupos de la barra lateral se expanden y contraen con suavidad, igual que los grupos de la lista de chats y su sección Agentes. Al plegar o desplegar la navegación o la lista de chats, esta se desliza hasta su nuevo ancho, y el panel de archivos, navegador u ordenador de un chat entra deslizándose al abrirse. Los destinos ocultos no reciben el foco y, al contraer la barra, el destino actual sigue visible. Las animaciones respetan los ajustes de apariencia; el movimiento reducido mantiene estos controles estáticos.
 
 Abre **Ajustes → Perfil → Apariencia → Shades**. La opción predeterminada en modo claro y oscuro es **Soft**. Las demás opciones son **Deep**, **Contrast** y **Classic**. Elige **Classic** para recuperar los colores originales. Con el estilo **Standard** también cambian el fondo, la barra lateral y los paneles. Los demás estilos conservan sus propios fondos. Puedes cambiar los tonos en **Apariencia** en el menú de tu cuenta. El navegador o la aplicación recuerda tu elección en este dispositivo.
+
+Elige **Reply font** en **Apariencia** en el menú de la cuenta o en **Ajustes → Perfil → Apariencia**. Las respuestas del agente, incluidos los pasos y las tablas, usan **Inter** de forma predeterminada. Elige **Serif** o **Mono** para ver el cambio en el chat abierto. El navegador recuerda tu elección en este dispositivo. Los bloques de código y los informes conservan sus propias fuentes.
 
 **API y MCP** se abre en **Clientes MCP**; **Claves API** es la segunda pestaña y `?access=api` lleva directamente a ella. La configuración móvil está en **Cuenta y seguridad**. En **Administración → Usuarios**, abre un usuario para revisar sus organizaciones, sesiones y conversaciones recientes en **Resumen**. **Acciones de la cuenta** reúne el restablecimiento de contraseña y los cambios de acceso con sus consecuencias. El perfil es una columna de tarjetas - identidad, contexto de agentes, apariencia, inicio del chat, cuentas de chat y de programación y claves de modelo personales - cuyos formularios comparten una barra de guardado. Olvidar lo que los agentes recuerdan de ti está bajo la eliminación de la cuenta en **Cuenta y seguridad**. Las listas ocupan la altura disponible. Organizaciones y grupos se abren desde **Gestionar organizaciones** en el selector de espacio. Las páginas, listas y tablas vacías comparten ilustración. Directory espera permisos y datos antes de mostrar una única acción para crear una asignación.
 

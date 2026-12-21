@@ -18736,9 +18736,15 @@
     "reducedMotion": "Tắt khi giảm chuyển động đang bật"
   },
   "appearance": {
-    "description": "Chủ đề, kiểu và ngôn ngữ được lưu trong tài khoản. Trình duyệt này ghi nhớ bảng màu và cài đặt chuyển động.",
+    "description": "Tài khoản lưu chủ đề, kiểu và ngôn ngữ. Trình duyệt này ghi nhớ sắc độ, phông chữ trả lời và cài đặt chuyển động.",
     "palette": "Sắc độ",
-    "paletteHint": "Đậm là lựa chọn mặc định. Kiểu tiêu chuẩn cũng đổi nền và các bảng. Chọn Cổ điển để khôi phục màu ban đầu.",
+    "chatFont": "Phông chữ trả lời",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Có chân",
+      "mono": "Đơn cách"
+    },
+    "paletteHint": "Dịu là lựa chọn mặc định. Kiểu tiêu chuẩn cũng đổi nền và các bảng. Chọn Cổ điển để khôi phục màu ban đầu.",
     "palettes": {
       "deep": "Đậm",
       "soft": "Dịu",

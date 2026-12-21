@@ -446,8 +446,12 @@ export const MessageItem = memo(function MessageItem({
           )}
           <span
             className={cn(
-              "truncate font-medium",
-              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+              "truncate",
+              compact
+                ? "text-muted-foreground text-xs font-medium"
+                : flat && isUser
+                  ? "text-foreground text-sm font-medium"
+                  : "text-muted-foreground text-sm font-normal",
             )}
           >
             {teammate
@@ -510,6 +514,7 @@ export const MessageItem = memo(function MessageItem({
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
             flat && "pl-11",
+            !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
         >

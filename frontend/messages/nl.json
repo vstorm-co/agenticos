@@ -18659,9 +18659,15 @@
     "reducedMotion": "Uit zolang verminderde beweging aan staat"
   },
   "appearance": {
-    "description": "Je account bewaart het thema, de stijl en de taal. Deze browser onthoudt het kleurenpalet en de instellingen voor animaties.",
+    "description": "Je account bewaart het thema, de stijl en de taal. Deze browser onthoudt de tinten, het lettertype voor antwoorden en de animatie-instellingen.",
     "palette": "Tinten",
-    "paletteHint": "Diep is de standaardkeuze. Bij de standaardstijl veranderen ook de achtergrond en panelen. Kies Klassiek voor de oorspronkelijke kleuren.",
+    "chatFont": "Lettertype voor antwoorden",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Schreef",
+      "mono": "Mono"
+    },
+    "paletteHint": "Zacht is de standaardkeuze. Bij de standaardstijl veranderen ook de achtergrond en panelen. Kies Klassiek voor de oorspronkelijke kleuren.",
     "palettes": {
       "deep": "Diep",
       "soft": "Zacht",

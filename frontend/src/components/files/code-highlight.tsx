@@ -70,3 +70,9 @@ export function useHighlighted(text: string, language: string | null): ReactNode
   // Keyed, so a file opened after another never shows the previous one's colours.
   return done?.key === key ? done.nodes : null;
 }
+
+/** Mount inside the active source view so previews never load the grammars. */
+export function HighlightedCode({ text, language }: { text: string; language: string | null }) {
+  const highlighted = useHighlighted(text, language);
+  return <code className="hljs bg-transparent">{highlighted ?? text}</code>;
+}

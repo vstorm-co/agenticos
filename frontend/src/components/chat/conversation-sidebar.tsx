@@ -404,9 +404,9 @@ function ConversationItem({
                 weight is the second half of the mark, as in a mail client. */}
           <span
             className={cn(
-              "text-[13px] leading-5",
+              "text-sm leading-5",
               layout === "comfortable" || inSheet ? "line-clamp-2" : "truncate",
-              unread ? "text-foreground font-semibold" : "font-medium",
+              unread ? "text-foreground font-semibold" : "font-normal",
               !unread && (isActive ? "text-foreground" : "text-foreground/80"),
             )}
           >
