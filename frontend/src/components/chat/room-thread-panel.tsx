@@ -48,6 +48,7 @@ export function RoomThreadPanel({
   const workspace = useChatWorkspace();
   // Escape returns to the thread before dismissing it. Keep the editor mounted.
   const dismiss = workspace?.activePanel ? workspace.close : onClose;
+  const dropArea = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const scrolledUp = useRef(false);
@@ -81,7 +82,7 @@ export function RoomThreadPanel({
     <ChatSidePanel label={t("title")} contained={contained} onClose={dismiss} sizing="sources">
       {/* The sidebar's shade, not the card's: the room stays the brightest, the
           thread reads as the column beside it. */}
-      <div className="bg-sidebar flex min-h-0 flex-1 flex-col">
+      <div ref={dropArea} className="bg-sidebar relative flex min-h-0 flex-1 flex-col">
         <ChatPanelHeader
           title={t("title")}
           icon={<MessagesSquare className="size-4" />}
@@ -108,7 +109,7 @@ export function RoomThreadPanel({
         <div className="shrink-0 p-3">
           <TypingIndicator people={typing} />
           <div className="panel composer-box focus-within:border-foreground/20 rounded-2xl px-2.5 pt-1 pb-0.5 transition-colors">
-            <ChatInput {...composer} onSend={sendReply} />
+            <ChatInput {...composer} dropArea={dropArea} onSend={sendReply} />
           </div>
         </div>
       </div>

@@ -1782,6 +1782,7 @@ function ChatUIContent({
   const { agents: knownAgents } = useAgents({ includeArchived: true });
   // The agent this thread is addressed to, which is the one handing work out.
   const delegatingAgentId = useAgentSelectionStore((state) => state.selectedAgentId);
+  const roomDropArea = useRef<HTMLDivElement>(null);
   const threadKey = draftScope + ":" + threadRoot?.id;
   const callAgent = knownAgents.find((agent) => agent.id === selectedAgentId);
   const router = useConsoleRouter();
@@ -1976,6 +1977,7 @@ function ChatUIContent({
           centred transcript - not at a window width, which says nothing about
           a column narrowed by the sidebar and the conversation list. */}
         <div
+          ref={roomDropArea}
           className={cn(
             "@container/chat relative flex h-full min-w-0 flex-1 flex-col",
             showWorkspaceHome && "chat-home-column overflow-y-auto",
@@ -2091,7 +2093,7 @@ function ChatUIContent({
                   )}
                 </div>
               ) : (
-                <LiveBrowsesProvider value={{ browses, onComment: commentOnPage }}>
+                <>
                   {hasEarlierMessages && (
                     <button
                       type="button"
@@ -2133,7 +2135,7 @@ function ChatUIContent({
                       </ReaderContext>
                     </RoomThreadsContext>
                   </QuestionInteractionContext>
-                </LiveBrowsesProvider>
+                </>
               )}
               {/* After the transcript, not inside it: a delegation is a second agent's
                 conversation happening inside one turn of this one, and it can still be
@@ -2509,6 +2511,7 @@ function ChatUIContent({
                                 }
                                 mentionRequest={mentionRequest}
                                 roomId={inRoom ? (conversationId ?? undefined) : undefined}
+                                dropArea={threadRoot ? roomDropArea : undefined}
                                 disabled={
                                   isStopping ||
                                   isLoadingConversation ||
@@ -2868,7 +2871,9 @@ function ChatUIContent({
             }
       }
     >
-      <RoomPreviewPreferences scope={draftScope}>{surface}</RoomPreviewPreferences>
+      <LiveBrowsesProvider value={{ browses, onComment: commentOnPage }}>
+        <RoomPreviewPreferences scope={draftScope}>{surface}</RoomPreviewPreferences>
+      </LiveBrowsesProvider>
     </ConversationVisualsProvider>
   );
 }

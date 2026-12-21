@@ -2906,6 +2906,94 @@ describe("the chat container - a conversation shared with the reader", () => {
     expect(await screen.findByText("Thanks!")).toBeVisible();
   });
 
+  async function openThreadBesideRoom() {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    const root: ConversationMessage = {
+      id: "request",
+      conversation_id: "c-theirs",
+      role: "user",
+      content: "Check the plan",
+      created_at: "2026-11-06T10:00:00Z",
+    };
+    const started = "2026-11-06T10:01:00Z";
+    useConversationStore.getState().setCurrentMessages([
+      root,
+      {
+        id: "reply",
+        conversation_id: root.conversation_id,
+        role: "assistant",
+        content: "Checking the schedule.",
+        created_at: started,
+        reply_to: { message_id: root.id, role: root.role, excerpt: root.content },
+        tool_calls: [
+          {
+            id: "lookup",
+            message_id: "reply",
+            tool_call_id: "calendar",
+            tool_name: "browser_open",
+            args: { url: "https://example.com/schedule" },
+            started_at: started,
+            status: "running",
+          },
+        ],
+      },
+    ]);
+    mount("c-theirs", true);
+    await userEvent.click(await screen.findByRole("button", { name: "1 reply" }, SETTLE));
+    return screen.findByRole("complementary", { name: "Thread" });
+  }
+
+  it("sends a file drop to only the room or the thread under the pointer", async () => {
+    const thread = await openThreadBesideRoom();
+    const main = screen.getAllByRole("textbox").find((editor) => !thread.contains(editor))!;
+    const reply = within(thread).getByText("Checking the schedule.");
+    const drop = (target: HTMLElement, filename: string) => {
+      const file = new File(["draft"], filename, { type: "text/plain" });
+      const stored = {
+        id: filename,
+        filename,
+        mime_type: file.type,
+        file_type: "text",
+        text: "draft",
+      };
+      upload.mockResolvedValueOnce(stored);
+      const dataTransfer = { types: ["Files"], files: [file], getData: () => "" };
+      fireEvent.dragEnter(target, { dataTransfer });
+      fireEvent.dragOver(target, { dataTransfer });
+      const overlay = screen.getByTestId("file-drop-overlay");
+      expect(thread.contains(overlay)).toBe(thread.contains(target));
+      fireEvent.drop(target, { dataTransfer });
+    };
+
+    drop(reply, "thread.txt");
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(1));
+    expect(upload).toHaveBeenCalledWith("/rooms/c-theirs/files", expect.any(File));
+    expect(await within(thread).findByText("thread.txt")).toBeVisible();
+    expect(screen.getAllByText("thread.txt")).toHaveLength(1);
+    drop(main, "main.txt");
+    await waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("main.txt")).toBeVisible();
+    expect(within(thread).queryByText("main.txt")).toBeNull();
+    expect(screen.queryByTestId("file-drop-overlay")).toBeNull();
+  });
+
+  it("reopens the live browser from a room thread after the panel is closed", async () => {
+    const thread = await openThreadBesideRoom();
+    receive("browser_opened", {
+      kind: "browser_opened",
+      call_id: "calendar",
+      step: 0,
+      navigable: true,
+      title: "Live schedule",
+      url: "https://example.com/schedule",
+    });
+    const control = await within(thread).findByRole("button", { name: "Live schedule" });
+    if (control.getAttribute("aria-expanded") === "true") await userEvent.click(control);
+    expect(control).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(control);
+    await waitFor(() => expect(control).toHaveAttribute("aria-expanded", "true"));
+  });
+
   it("opens the App published inside a room thread without copying its reply into the room", async () => {
     openShared({ user_id: null, kind: "room", is_archived: false });
     const read = get.getMockImplementation()!;

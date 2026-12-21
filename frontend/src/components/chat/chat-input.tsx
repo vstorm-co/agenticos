@@ -9,7 +9,7 @@ import {
   useCallback,
   useMemo,
 } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { isRenderSafeImage } from "@/lib/file-kinds";
 import { getErrorMessage } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
@@ -170,6 +170,7 @@ interface ChatInputProps {
   /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
   mentionButton?: boolean;
   roomId?: string;
+  dropArea?: RefObject<HTMLElement | null>;
   agentThread?: boolean;
   /** A phone can post to people before it may send a question to an agent. */
   roomConsentRequired?: (mentions: Mentionable[]) => boolean;
@@ -343,6 +344,7 @@ export function ChatInput({
   mentionRequest = 0,
   mentionButton = false,
   roomId,
+  dropArea,
   agentThread = false,
   roomConsentRequired,
   missingRecipient = false,
@@ -1268,7 +1270,8 @@ export function ChatInput({
   // default for a dropped file is to open it, so the tab left the conversation.
   // Nothing is accepted while the composer is disabled or takes words alone,
   // and the overlay not appearing is what says so.
-  const { isDragging } = useFileDrop({
+  const { isDragging, dropArea: overlayArea } = useFileDrop({
+    area: dropArea,
     onFiles: (files) => void uploadFiles(files),
     // Words alone go from here: a file taken would be dropped again at Send.
     disabled: disabled || confirmingMentions || textOnly,
@@ -1381,6 +1384,7 @@ export function ChatInput({
         </div>
       )}
       <FileDropOverlay
+        area={overlayArea}
         active={isDragging}
         title={t("dropFilesAttach")}
         hint={
