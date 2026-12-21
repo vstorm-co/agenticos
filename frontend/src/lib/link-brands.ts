@@ -102,6 +102,29 @@ export function isAppLink(href: string, origin: string): boolean {
 }
 
 /**
+ * A local deployment can publish localhost URLs while the phone reaches that
+ * same console over HTTPS. Only map app IDs confirmed by this turn's result.
+ */
+export function publishedAppPath(href: string, apps: readonly { artifactId: string }[]): string {
+  let link: URL;
+  try {
+    link = new URL(href);
+  } catch {
+    return href;
+  }
+  if (
+    !["http:", "https:"].includes(link.protocol) ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(link.hostname) ||
+    link.username ||
+    link.password ||
+    !APP_PATH.test(link.pathname) ||
+    !apps.some(({ artifactId }) => artifactId === link.pathname.split("/")[2])
+  )
+    return href;
+  return link.pathname + link.search + link.hash;
+}
+
+/**
  * The web page on another site an `href` opens, as the browser resolves it
  * against the console, or `null` for a page here, an address that opens no web
  * page (`mailto:`) and one that does not parse, which the browser does not follow.

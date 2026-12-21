@@ -262,6 +262,14 @@ export function dictationHint(input: DictationHintInput, t: Translate): StripHin
   if (state.phase !== "failed") return null;
 
   switch (state.reason) {
+    case "speech_denied":
+      return {
+        key: "speechDenied",
+        tone: "error",
+        icon: Lock,
+        message: t("hint.speechDenied"),
+        actions: dismiss,
+      };
     case "mic_denied":
       return {
         key: "micDenied",

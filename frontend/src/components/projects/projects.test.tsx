@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { useUnsavedChangesStore } from "@/stores/unsaved-changes-store";
 
 import { ApiError } from "@/lib/api-error";
@@ -198,6 +199,18 @@ beforeEach(() => {
 });
 
 describe("ProjectCard", () => {
+  it("names the departments on a phone link without repeating the chat count", ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    wrap(<ProjectCard project={aProject({ shared_groups: ["HR", "Sales", "Finance"] })} />);
+    const row = screen.getByRole("link", { name: "Launch" });
+    expect(row).toHaveAttribute("href", "/projects/p-1");
+    expect(row).toHaveAccessibleDescription(/HR, Sales \+1/);
+    expect(screen.queryByText("2 chats")).toBeNull();
+  });
+
   it("names the project, its chats, the agent it starts with and who it reaches", () => {
     wrap(
       <ProjectCard

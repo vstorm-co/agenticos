@@ -104,6 +104,7 @@ export function VoiceCallStatus({
           <span
             className={cn(
               "font-mono text-xs tabular-nums opacity-60",
+              call.warningSecondsLeft === null && "max-[375px]:sr-only",
               call.warningSecondsLeft !== null && "text-warning font-semibold opacity-100",
             )}
           >

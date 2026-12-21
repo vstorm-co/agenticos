@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { useMicrophone } from "@/components/ui/voice-glow";
 import { useDictation } from "@/hooks/use-dictation";
 import { useDictationStatus } from "@/hooks/use-dictation-status";
 import { useOrganizationList } from "@/hooks/use-organizations";
 import { dictate, type DictationSend } from "@/lib/dictation-api";
+import { useShell } from "@/hooks/use-shell";
+import { dictateOnIOS } from "@/lib/mobile/dictation";
 import { useOrgStore } from "@/stores/org-store";
 
 /**
@@ -35,34 +37,43 @@ export function useAgentDictation(agentId: string | null) {
   const activeOrgId = useOrgStore((state) => state.activeOrgId);
   const { data: orgs } = useOrganizationList();
   const activeOrg = orgs?.find((org) => org.id === activeOrgId) ?? null;
-  const maxSeconds = activeOrg?.dictation_max_seconds ?? DEFAULT_DICTATION_SECONDS;
+  const limit = activeOrg?.dictation_max_seconds ?? DEFAULT_DICTATION_SECONDS;
+  const shell = useShell();
   const { status, failed } = useDictationStatus(agentId);
-  const engine = status?.engine ?? "browser";
+  // Preserve an agent's published provider. In its absence WKWebView
+  // exposes a Web Speech constructor but refuses recognition on iOS.
+  const engine =
+    status?.engine === "server" ? "server" : status && shell?.nativeDictation ? "ios" : "browser";
+  const maxSeconds = engine === "ios" ? Math.min(limit, 60) : limit;
   // Opened by the microphone button; the glow around the box reads its level.
   // With the browser engine it is a second capture (see `VoiceGlow`); with the
   // server engine it is the one being recorded.
-  const mic = useMicrophone(engine === "server" ? DICTATION_CONSTRAINTS : undefined);
+  const mic = useMicrophone(engine !== "browser" ? DICTATION_CONSTRAINTS : undefined);
   const send = useMemo<DictationSend | null>(
     () =>
       agentId === null
         ? null
-        : (recording, seconds, signal, onProgress) =>
-            dictate(agentId, recording, seconds, signal, onProgress),
-    [agentId],
+        : engine === "ios"
+          ? dictateOnIOS
+          : (recording, seconds, signal, onProgress) =>
+              dictate(agentId, recording, seconds, signal, onProgress),
+    [agentId, engine],
   );
   const { state, actions } = useDictation({
     mic,
     send,
     maxSeconds,
-    format: status?.format ?? "wav",
+    format: engine === "ios" ? "wav" : (status?.format ?? "wav"),
   });
-  // The agent left `server` mid-dictation: the composer draws the browser's
-  // microphone now, and a recording with no Stop button would run on to the
-  // limit unseen, so it goes.
+  // A change of agent or transcription destination must not reroute
+  // a recording already underway.
+  const destination = `${agentId}:${engine}`;
+  const previous = useRef(destination);
   const phase = state.phase;
   const cancel = actions.cancel;
   useEffect(() => {
-    if (engine !== "server" && phase !== "idle") cancel();
-  }, [engine, phase, cancel]);
-  return { status, failed, engine, mic, maxSeconds, state, actions };
+    if (phase !== "idle" && (engine === "browser" || previous.current !== destination)) cancel();
+    previous.current = destination;
+  }, [destination, engine, phase, cancel]);
+  return { status, failed, engine, mic, maxSeconds, state, actions } as const;
 }

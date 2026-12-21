@@ -1,14 +1,25 @@
 "use client";
 
-import { usePreviewWorkspace } from "./sandbox-preview-context";
-import { AppWindow, FolderOpen, Globe, Monitor, PanelRightClose, Shapes } from "lucide-react";
+import { AppIcon } from "@/components/icons/product-icons";
+import {
+  AppWindow,
+  ArrowLeft,
+  FolderOpen,
+  Globe,
+  Monitor,
+  PanelRightClose,
+  Shapes,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton, IconTooltip } from "@/components/ui";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 import { useChatWorkspace, type WorkspacePanel } from "./chat-workspace-context";
+import { usePreviewWorkspace } from "./sandbox-preview-context";
 
-const PANELS = ["visuals", "preview", "browser", "desktop", "files"] as const;
+const PANELS = ["apps", "visuals", "preview", "browser", "desktop", "files"] as const;
 const ICONS = {
+  apps: AppIcon,
   preview: AppWindow,
   visuals: Shapes,
   browser: Globe,
@@ -16,8 +27,8 @@ const ICONS = {
   files: FolderOpen,
 };
 
-/** Room the rail takes at the panel's right edge, for the content beside it. */
-export const WORKSPACE_RAIL = "pr-13";
+/** The phone tab bar participates in layout. Only the desktop rail overlays the frame. */
+export const WORKSPACE_RAIL = "md:pr-13";
 
 /** Up and Down move along the rail; Left and Right too, as a tab list's arrows do. */
 const RAIL_STEPS: Readonly<Record<string, number>> = {
@@ -27,53 +38,61 @@ const RAIL_STEPS: Readonly<Record<string, number>> = {
   ArrowRight: 1,
 };
 
-/**
- * The workspace's tabs as a rail of icons down the panel's right edge, with
- * Close at its foot, so the surface beside it keeps its full height and each
- * panel's own header carries its title and tools. It is laid over the panel,
- * not wrapped around it - a drawing's frame must not remount as the panel
- * opens - so the panel leaves `WORKSPACE_RAIL` of room for it.
- */
+/** Keep the same tabs and preview mounted when rotating or resizing the window. */
 export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const t = useTranslations("chat.workspace");
+  const nav = useTranslations("nav");
+  const phone = usePhoneLayout();
   const workspace = useChatWorkspace();
   const previews = usePreviewWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
   const available = PANELS.filter((one) =>
-    one === "preview"
-      ? previews?.available
-      : one === "visuals"
-        ? workspace.selection !== null
-        : one === "browser"
-          ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
-          : one === "desktop"
-            ? workspace.environmentPanels.includes("desktop")
-            : true,
+    one === "apps"
+      ? workspace.apps.length > 0
+      : one === "preview"
+        ? previews?.available
+        : one === "visuals"
+          ? workspace.selection !== null
+          : one === "browser"
+            ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
+            : one === "desktop"
+              ? workspace.environmentPanels.includes("desktop")
+              : true,
   );
   return (
     <nav
       aria-label={t("title")}
       data-workspace-rail
-      className="bg-muted/25 absolute inset-y-0 right-0 z-40 flex w-13 flex-col items-center gap-1 border-l py-2"
+      className="border-foreground/10 md:bg-muted/25 z-40 flex shrink-0 items-center gap-1 max-md:order-last max-md:border-t max-md:px-2 max-md:py-1 md:absolute md:inset-y-0 md:right-0 md:w-13 md:flex-col md:border-l md:py-2"
     >
-      {/* At the top, where the left column keeps its own collapse: a close at the
-          foot of the rail read as closing the chat. The open tab closes it too. */}
-      <IconTooltip label={t("close")}>
-        <IconButton
-          className="touch-hit mb-1 size-10 shrink-0"
-          aria-label={t("close")}
+      {phone ? (
+        <button
+          type="button"
+          className="pressable-control text-muted-foreground active:bg-accent flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium"
+          aria-label={`${nav("chat")} · ${t("close")}`}
           onClick={workspace.close}
         >
-          <PanelRightClose />
-        </IconButton>
-      </IconTooltip>
+          <ArrowLeft className="size-[18px]" aria-hidden />
+          {nav("chat")}
+        </button>
+      ) : (
+        <IconTooltip label={t("close")}>
+          <IconButton
+            className="touch-hit mb-1 size-10 shrink-0"
+            aria-label={t("close")}
+            onClick={workspace.close}
+          >
+            <PanelRightClose />
+          </IconButton>
+        </IconTooltip>
+      )}
       <div
         role="tablist"
         tabIndex={-1}
         aria-label={t("title")}
-        aria-orientation="vertical"
+        aria-orientation={phone ? "horizontal" : "vertical"}
         data-tour="chat-workspace-tabs"
-        className="flex flex-col items-center gap-1"
+        className="border-foreground/10 flex min-w-0 items-center gap-1 max-md:flex-1 max-md:border-s max-md:ps-1 md:flex-col"
         onKeyDown={(event) => {
           const step = RAIL_STEPS[event.key];
           const current = available.indexOf(panel);
@@ -111,13 +130,16 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
                 // The open tab closes the panel, as a toolbar toggle does.
                 onClick={() => (selected ? workspace.close() : workspace.openPanel(one))}
                 className={cn(
-                  "focus-visible:ring-ring flex size-10 items-center justify-center rounded-lg transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  "focus-visible:ring-ring flex min-w-0 items-center justify-center rounded-xl transition-colors focus-visible:ring-2 focus-visible:outline-none max-md:min-h-11 max-md:flex-1 max-md:flex-col max-md:gap-0.5 md:size-10 md:rounded-lg",
                   selected
-                    ? "bg-foreground text-background"
+                    ? "bg-accent text-foreground md:bg-foreground md:text-background"
                     : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
                 )}
               >
                 <Icon className="size-[18px]" aria-hidden />
+                {phone && (
+                  <span className="max-w-full truncate text-[11px] font-medium">{t(one)}</span>
+                )}
               </button>
             </IconTooltip>
           );

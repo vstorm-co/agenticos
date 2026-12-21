@@ -148,7 +148,7 @@ export function InviteMemberDialog({ open, onOpenChange, orgId }: InviteMemberDi
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t("colleagueExampleCom")}
-                autoFocus
+                data-initial-focus
               />
             </FormField>
             <div className="space-y-1.5">

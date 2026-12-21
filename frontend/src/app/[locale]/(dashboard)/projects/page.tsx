@@ -57,22 +57,20 @@ export default function ProjectsPage() {
     <PageHeader
       title={t("title")}
       description={t("pageDescription")}
+      secondaryActions={
+        canCreate ? (
+          <Button data-tour="projects-import" variant="outline" onClick={() => setImportOpen(true)}>
+            <Upload className="size-4" />
+            {tp("importProjectTitle")}
+          </Button>
+        ) : undefined
+      }
       actions={
         canCreate ? (
-          <>
-            <Button
-              data-tour="projects-import"
-              variant="outline"
-              onClick={() => setImportOpen(true)}
-            >
-              <Upload className="size-4" />
-              {tp("importProjectTitle")}
-            </Button>
-            <Button data-tour="projects-new" onClick={() => setCreateOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t("newProject")}
-            </Button>
-          </>
+          <Button data-phone-create data-tour="projects-new" onClick={() => setCreateOpen(true)}>
+            <Plus className="h-4 w-4" />
+            <span className="max-md:sr-only">{t("newProject")}</span>
+          </Button>
         ) : undefined
       }
     />
@@ -106,6 +104,7 @@ export default function ProjectsPage() {
         controls={
           isSearching || total > 0 ? (
             <SearchInput
+              phoneDock
               value={query}
               onChange={(next) => {
                 setQuery(next);
@@ -140,7 +139,7 @@ export default function ProjectsPage() {
           />
         ) : (
           <>
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {projects.map((project) => (
                 <ProjectCard key={project.id} project={project} />
               ))}

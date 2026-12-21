@@ -22,7 +22,7 @@ export default function InvitationLayout({ children }: { children: ReactNode }) 
       <ActiveOrgGuard />
       <AccountLocale />
       <AccountAppearance />
-      <main className="bg-background text-foreground min-h-dvh">{children}</main>
+      <main className="bg-background text-foreground min-h-app-view">{children}</main>
     </AuthGuard>
   );
 }

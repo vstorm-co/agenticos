@@ -14,7 +14,7 @@ preserve their hierarchy, branding and meaningful content when editing.
 | Deliverable | Route |
 | --- | --- |
 | Inline explanation or comparison | Text, chart or `draw`; load `visual-design` |
-| Reusable report or interactive dashboard | `publish_artifact`; load `artifact-pages` |
+| Reusable report or interactive dashboard | `publish_artifact` with `content`. Optional templates in `artifact-pages` |
 | Browser presentation with keyboard navigation and print to PDF | `presentation-decks`, plus `deck-storyline` and `deck-review` |
 | Editable `.pptx` | Workspace generation with an available presentation library; actual PPTX validation and rendering |
 | Paper or substantial mathematical document | LaTeX source and bibliography, compiled PDF when a compiler exists |

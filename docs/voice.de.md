@@ -2,7 +2,7 @@
 title: "Sprachgespräche"
 seo_title: "Sprachgespräche: mit einem veröffentlichten Agent sprechen"
 description: "Einen veröffentlichten Agent anrufen und mit ihm sprechen: Realtime-Modelle, Freigaben im Anruf, Zeitlimits und Budgets, Auflege-Sicherungen, Transkripte als Text."
-source_sha: "72fd73331dd8"
+source_sha: "f34af69a7c6e"
 ---
 
 # Sprachgespräche { #voice-conversations }
@@ -34,6 +34,12 @@ Ein Organisations- oder Kontowechsel beendet den Konsolenanruf und bricht
 laufenden Aufbau sowie Wiederverbindungen ab. Wird die Mikrofonfreigabe erst
 danach erteilt, werden die Spuren gestoppt, ohne einen Anruf der vorherigen
 Organisation zu öffnen. Öffentliche Einbettungen behalten ihren eigenen Besucherbereich.
+
+Auf dem Telefon reagiert der Ring um den Avatar in `/chat` auf die sprechende
+Person. In der Mitte steht der letzte Teil der Untertitel. Tippe auf die
+Pfeile nach unten, um den Anruf zu minimieren, und auf die Pfeile nach oben,
+um ihn wieder zu vergrößern. Die Verbindung bleibt bestehen. Du kannst in
+beiden Ansichten das Mikrofon stummschalten oder auflegen.
 
 ## Einschalten { #turn-it-on }
 

@@ -2,11 +2,12 @@
 
 import { Check, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, type ComponentProps, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type MouseEvent } from "react";
 
 import { Button } from "@/components/ui";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { readTable, tableToHtml, tableToMarkdown } from "@/lib/table-copy";
+import { useAnswerBlock, useAnswerPreference } from "./use-answer-preference";
 
 /**
  * A table from an answer, with a copy button that appears on hover.
@@ -16,39 +17,57 @@ import { readTable, tableToHtml, tableToMarkdown } from "@/lib/table-copy";
  * streamed answer's words joined back up - and it copies both forms a
  * destination might want (see `table-copy.ts`).
  */
-export function MarkdownTable({ children, ...props }: ComponentProps<"table">) {
+export function MarkdownTable({
+  sourceOffset,
+  ...props
+}: ComponentProps<"table"> & { sourceOffset?: number }) {
+  const { renderKey, storageKey } = useAnswerBlock("sort", sourceOffset);
+  return <SortableTable key={renderKey} storageKey={storageKey} {...props} />;
+}
+
+function SortableTable({
+  children,
+  storageKey,
+  ...props
+}: ComponentProps<"table"> & { storageKey?: string }) {
   const t = useTranslations("chat.copy");
   const table = useRef<HTMLTableElement>(null);
   const { copy, copied } = useCopyToClipboard();
 
-  // A header sorts its column, the third click restoring the order it was written
-  // in. The rows are moved in the DOM rather than re-rendered: they are the
-  // answer's own markup, and the order is a view of it, not a change to it.
+  // +/- the one-based column selects ascending/descending. Zero restores source order.
+  const [order, setOrder] = useAnswerPreference(storageKey, (stored) =>
+    stored && /^-?[1-9][0-9]{0,4}$/.test(stored) ? Number(stored) : 0,
+  );
   const sortByHeader = (event: MouseEvent<HTMLTableElement>) => {
     const header = (event.target as HTMLElement).closest("thead th");
+    if (!(header instanceof HTMLTableCellElement) || header.closest("table") !== table.current)
+      return;
+    const column = header.cellIndex + 1;
+    setOrder(order === column ? -column : order === -column ? 0 : column);
+  };
+  // Reapply after streaming appends rows. Preserve the renderer's original nodes
+  // so copying still reads resolved citations and formatted values.
+  useLayoutEffect(() => {
+    const head = table.current?.tHead?.rows[0];
     const body = table.current?.tBodies[0];
-    if (!(header instanceof HTMLTableCellElement) || !body) return;
-    const column = header.cellIndex;
-    const next =
-      header.getAttribute("aria-sort") === "ascending"
-        ? "descending"
-        : header.getAttribute("aria-sort") === "descending"
-          ? "none"
-          : "ascending";
-    for (const other of header.parentElement?.children ?? []) other.removeAttribute("aria-sort");
+    if (!head || !body || (!order && !head.querySelector("[aria-sort]"))) return;
+    const column = Math.abs(order) - 1;
+    const header = head.cells[column];
+    if (order && !header) return;
+    for (const other of head.cells) other.removeAttribute("aria-sort");
     const rows = [...body.rows];
     rows.forEach((row, index) => (row.dataset.order ??= String(index)));
     rows.sort((a, b) => {
-      if (next === "none") return Number(a.dataset.order) - Number(b.dataset.order);
-      const order = compareCells(
+      if (!order) return Number(a.dataset.order) - Number(b.dataset.order);
+      const delta = compareCells(
         a.cells[column]?.textContent ?? "",
         b.cells[column]?.textContent ?? "",
       );
-      return next === "ascending" ? order : -order;
+      return order > 0 ? delta : -delta;
     });
-    if (next !== "none") header.setAttribute("aria-sort", next);
+    header?.setAttribute("aria-sort", order > 0 ? "ascending" : "descending");
     body.append(...rows);
-  };
+  }, [order, children]);
 
   const copyTable = async () => {
     /* v8 ignore next -- the button is only clickable once the table is mounted */

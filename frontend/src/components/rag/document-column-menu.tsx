@@ -18,7 +18,7 @@ const parsers = [
 ] as const;
 const statuses = ["processing", "parsing", "done", "stored", "error", "missing_pictures"] as const;
 const row =
-  "hover:bg-muted focus-visible:bg-muted flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm aria-pressed:bg-muted";
+  "hover:bg-muted focus-visible:bg-muted flex w-full touch:min-h-11 items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm aria-pressed:bg-muted";
 
 export function DocumentColumnMenu({
   field,

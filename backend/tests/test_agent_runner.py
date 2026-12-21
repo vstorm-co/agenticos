@@ -644,6 +644,75 @@ class TestPrepare:
         assert assemble.await_args.kwargs["model_profile_id"] == (selected if overrides else None)
 
     @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("surface", "public_origin", "structured", "expects_ui"),
+        [
+            (RunSurface.WEB, False, False, True),
+            (RunSurface.WEB, False, True, False),
+            (RunSurface.WEB, True, False, False),
+            (RunSurface.EMBED, False, False, False),
+            (RunSurface.API, False, False, False),
+            (RunSurface.SLACK, False, False, False),
+        ],
+    )
+    async def test_only_console_text_answers_get_interactive_guidance(
+        self, surface: RunSurface, public_origin: bool, structured: bool, expects_ui: bool
+    ) -> None:
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(
+            name="Planner",
+            instructions="Use the supplied values.",
+            capabilities=[
+                CapabilityBindingSpec(id=key) for key in ("charts", "visuals", "artifacts")
+            ],
+        )
+        received: list[str] = []
+
+        def capture(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            received.append(info.instructions or "")
+            return ModelResponse(parts=[TextPart("Done")])
+
+        model = _resolved_model(transport_model=FunctionModel(capture))
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch("app.services.visual.conversation_of_run", new=AsyncMock(return_value=None)),
+            patch.object(service.models, "resolve", new=AsyncMock(return_value=model)),
+            patch.object(service.skills, "resolve_for_agent", new=AsyncMock(return_value=[])),
+            patch(
+                "app.services.agent_runner.agent_run_repo.create_run",
+                new=AsyncMock(return_value=MagicMock(id=uuid.uuid4(), exposure_id=None)),
+            ),
+        ):
+            prepared = await service.prepare(
+                _ctx(),
+                agent.id,
+                surface=surface,
+                conversation_id=uuid.uuid4(),
+                public_origin=public_origin,
+                output_schema={"type": "object", "properties": {"x": {"type": "string"}}}
+                if structured
+                else None,
+            )
+            assert spec.instructions == "Use the supplied values."
+            assert ("## Intelligent UI" in prepared.spec.instructions) is expects_ui
+            if expects_ui:
+                await prepared.built.agent.run("Plan my week", deps=prepared.deps)
+                assert len(received) == 1
+                prompt = received[0]
+                assert prompt.count("## Intelligent UI") == 1
+                assert spec.instructions in prompt
+                assert "```ui" in prompt
+                for tool in ("create_chart", "draw", "publish_artifact"):
+                    assert f"Use `{tool}` when available" in prompt
+
+    @pytest.mark.anyio
     async def test_preparing_a_run_opens_its_row_on_the_version_that_will_execute(self):
         """Accounting and history hang off that row, so it exists before a token is spent.
 
@@ -1198,6 +1267,10 @@ class TestPrepare:
         # agent silently short of tools.
         assert build.call_args.kwargs["extra_toolsets"] == ["surface-toolset", "linear-toolset"]
 
+        if resumed:
+            assert ("## Intelligent UI" in build.call_args.args[0].instructions) is (
+                surface is RunSurface.WEB and resumed != "voice"
+            )
         assert build.call_args.args[0].mcp_servers == refs
 
     @pytest.mark.anyio

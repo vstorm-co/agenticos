@@ -13,7 +13,9 @@ is why every write in this API used to be acknowledged before it was durable
 """
 # ruff: noqa: I001 - Imports structured for Jinja2 template conditionals
 
+import asyncio
 from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import AsyncExitStack
 from datetime import UTC, datetime
 from typing import Annotated, Any
 
@@ -22,7 +24,7 @@ from fastapi import Header
 from fastapi import Query
 from fastapi import WebSocket, Cookie, WebSocketException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, OAuth2PasswordBearer
-from pydantic import SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError as ModelValidationError
 
 from app.core.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -70,7 +72,7 @@ transactions that can half-commit.
 from uuid import UUID
 
 from app.db.session import get_db_context
-from fastapi import Request
+from fastapi import Request, UploadFile
 
 from app.clients.redis import RedisClient
 
@@ -590,8 +592,11 @@ from app.core.exceptions import (
     BadRequestError,
     NotFoundError,
     RateLimitError,
+    ValidationError,
 )
 from app.services import rate_limit
+from app.services.office_archive import check_app_import
+from zipfile import BadZipFile
 from app.api.embed_cors import allow_embed_origin
 from app.core.audit import current_impersonator, set_api_key
 from app.core.security import encode_untrusted, verify_token, read_mcp_app_page_identity
@@ -1997,6 +2002,90 @@ async def limit_eval_comparison(ctx: Auth) -> AsyncGenerator[None]:
         yield
 
 
+async def limit_app_upload(ctx: Auth) -> None:
+    """Bound multipart uploads across all Apps before parsing or spooling any bytes."""
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 6),
+        (f"org:{ctx.organization_id}", 30),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface="app_upload", caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, "Too many App uploads. Wait and try again.")
+
+
+async def _limit_office(ctx: AuthContext, *, surface: str, message: str) -> None:
+    for caller, attempts in (
+        (f"org:{ctx.organization_id}:user:{ctx.subject_id}", 6),
+        (f"org:{ctx.organization_id}", 30),
+    ):
+        decision = await rate_limit.consume_with_local_floor(
+            surface=surface, caller=caller, limit=rate_limit.Limit(attempts=attempts)
+        )
+        _refuse_if_over(decision, message)
+
+
+async def limit_office_import(ctx: Auth) -> None:
+    """Share one file-worker budget across document and slide imports."""
+    await _limit_office(
+        ctx, surface="app_office_import", message="Too many Office imports. Wait and try again."
+    )
+
+
+async def limit_office_export(ctx: Auth) -> AsyncGenerator[None]:
+    """Check both export rates before admitting any body to the file worker."""
+    await _limit_office(
+        ctx, surface="app_office_export", message="Too many Office exports. Wait and try again."
+    )
+    with rate_limit.office_export_slot(ctx.organization_id):
+        yield
+
+
+_OFFICE_BODY_TIMEOUT = 30
+
+
+async def read_office_export[T: BaseModel](request: Request, model: type[T]) -> T:
+    """Bound even chunked JSON before decoding. A body parameter would bypass admission."""
+    media = (
+        request.headers.get("content-type", "application/json").partition(";")[0].strip().lower()
+    )
+    if media != "application/json" and not (
+        media.startswith("application/") and media.endswith("+json")
+    ):
+        raise ValidationError(message="Expected a JSON Office export", details={})
+    # Reserve room for JSON escaping and the content envelope, without scaling
+    # the process memory budget up if a deployment raises its App size setting.
+    maximum = 2 * min(settings.ARTIFACT_MAX_BYTES, 5 * 1024 * 1024) + 1024
+    body = bytearray()
+    try:
+        # A stalled upload must not keep an organization's only slot indefinitely.
+        async with asyncio.timeout(_OFFICE_BODY_TIMEOUT):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > maximum:
+                    raise BadRequestError(
+                        message="Office export body is too large", details={"max_bytes": maximum}
+                    )
+                body.extend(chunk)
+    except TimeoutError as exc:
+        raise BadRequestError(message="Office export upload timed out", details={}) from exc
+    try:
+        return model.model_validate_json(body)
+    except ModelValidationError as exc:
+        raise ValidationError(message="Invalid Office export content", details={}) from exc
+
+
+async def read_office_import(file: UploadFile, maximum: int) -> bytes:
+    """Admit bounded Office archives before scheduling expensive conversion."""
+    data = await file.read(maximum + 1)
+    if len(data) > maximum:
+        raise BadRequestError(message="The Office file exceeds the upload limit")
+    try:
+        check_app_import(data)
+    except BadZipFile, ValueError, NotImplementedError:
+        raise BadRequestError(message="The Office archive is invalid or too large") from None
+    return data
+
+
 async def limit_coding_revert(ctx: Auth) -> None:
     """Bound queued file verification per person and organization, even without Redis."""
     for caller, attempts in (
@@ -2258,6 +2347,23 @@ async def limit_artifact_content(token: str) -> None:
     """Refuse a signed artifact address loaded too often. Per address, before any read."""
     _refuse_if_over(
         await rate_limit.artifact_content_allowed(token),
+        "Too many requests. Try again shortly.",
+    )
+
+
+async def artifact_stream_scope() -> AsyncGenerator[AsyncExitStack]:
+    """Settle the download and release its slot after the final send or disconnect."""
+    async with AsyncExitStack() as scope:
+        yield scope
+
+
+ArtifactStreamScope = Annotated[AsyncExitStack, Depends(artifact_stream_scope, scope="request")]
+
+
+async def limit_artifact_file(token: str) -> None:
+    """Count media seeks and previews before storage reads, independently of page loads."""
+    _refuse_if_over(
+        await rate_limit.artifact_file_allowed(token),
         "Too many requests. Try again shortly.",
     )
 

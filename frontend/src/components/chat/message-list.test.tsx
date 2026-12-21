@@ -602,6 +602,21 @@ it("only redraws the streaming row when the end of a conversation changes", () =
   expect(state.rendered.map((entry) => entry.id)).toEqual(["live"]);
 });
 
+it("reuses completed multi-segment turns across deltas and refreshes edited segments", () => {
+  const first = message({ id: "first", runId: "previous", content: "Opening" });
+  const last = message({ id: "last", runId: "previous", content: "Ready" });
+  const prompt = message({ id: "prompt", role: "user" });
+  const live = message({ id: "live", content: "", isStreaming: true });
+  const { rerender } = render(<MessageList messages={[first, last, prompt, live]} />);
+  state.rendered = [];
+  const delta = { ...live, content: "More" };
+  rerender(<MessageList messages={[first, last, prompt, delta]} />);
+  expect(state.rendered.map((entry) => entry.id)).toEqual(["live"]);
+  state.rendered = [];
+  rerender(<MessageList messages={[{ ...first, content: "Changed" }, last, prompt, delta]} />);
+  expect(state.rendered.map((entry) => entry.id)).toEqual(["last"]);
+});
+
 it("visits tool calls linearly when joining many segments of a single run", () => {
   const reads = vi.fn();
   const messages = Array.from({ length: 100 }, (_, index) => {

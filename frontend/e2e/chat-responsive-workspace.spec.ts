@@ -63,7 +63,7 @@ test("sidebars yield in order before a workspace can cover the conversation", as
     await expect(nav).not.toBeVisible();
     await expect(list).toHaveCount(0);
     await expect(panel).toBeVisible();
-    await panel.getByRole("button", { name: "Close workspace", exact: true }).click();
+    await panel.getByRole("button", { name: "Chat · Close workspace", exact: true }).click();
     await expect(page.getByRole("textbox", { name: /^Message / })).toBeVisible();
   } finally {
     const deleted = await page.request.delete(`/api/conversations/${id}`);

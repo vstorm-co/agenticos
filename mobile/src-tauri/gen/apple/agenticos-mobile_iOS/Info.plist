@@ -39,6 +39,8 @@
 	<string>To scan the pairing code your console shows, and to take a photo for a message.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>To unlock AgenticOS.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To transcribe a dictated message. If on-device recognition is unavailable, iOS may send the recording to Apple.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To dictate a message and talk to your agents by voice.</string>
 	<key>NSSupportsLiveActivities</key>

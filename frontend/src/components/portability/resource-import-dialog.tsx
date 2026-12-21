@@ -12,7 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Input,
   Label,
 } from "@/components/ui";
 import { ImportResourceChoice } from "./import-resource-choice";
@@ -282,7 +281,7 @@ function ImportResourceContent({
                 <Upload className="size-5 shrink-0" />
                 <span className="break-words">{fileName ?? t("chooseFile")}</span>
               </Button>
-              <Input
+              <input
                 ref={fileInput}
                 type="file"
                 disabled={busy}

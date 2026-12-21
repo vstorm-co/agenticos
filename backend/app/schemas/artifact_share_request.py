@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.db.models.artifact_share_request import (
     MAX_NOTE_LENGTH,
@@ -22,7 +22,7 @@ from app.schemas.artifact import (
     WorkflowLogParts,
 )
 from app.schemas.base import BaseSchema
-from app.schemas.resource_grant import VisibilityLiteral
+from app.schemas.resource_grant import DiscussionAccess, VisibilityLiteral
 
 Effect = Literal["widens", "narrows", "neutral"]
 
@@ -39,10 +39,20 @@ class ShareRequestSubject(BaseSchema):
     """One person or group an `audience` request asks to share the page with."""
 
     level: GrantLevelLiteral
+    discussion: DiscussionAccess | None = Field(
+        default=None,
+        description="For readers, view or comment on published discussions. Omitted on older requests.",
+    )
     user_id: UUID | None = None
     email: str | None = None
     group_id: UUID | None = None
     group_name: str | None = None
+
+    @model_validator(mode="after")
+    def discussion_for_readers(self) -> ShareRequestSubject:
+        if self.discussion is not None and self.level != "read":
+            raise ValueError("Discussion access applies only to a read grant")
+        return self
 
 
 class ArtifactShareRequestRead(BaseSchema):

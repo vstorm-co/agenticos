@@ -44,6 +44,11 @@ same mistake has nowhere to live. The row format is unchanged on the wire:
 `_rows` zips the columns back into one row per x value, because that is what
 Recharts and the PNG renderer read.
 
+Each series can carry `sources`. One entry covers the entire series. A list
+with an entry for each value can include `null` for unknown origins. Each source
+has a plain-text `name` and an optional timezone-aware `retrieved_at`. The web
+chat shows them on demand. No fetch runs when someone opens a source.
+
 ## Configuration
 
 None. What a chart looks like is decided per chart by the model (`chart_type`,

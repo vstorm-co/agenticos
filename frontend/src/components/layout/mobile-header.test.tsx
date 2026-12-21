@@ -9,8 +9,6 @@ import { MobileHeader } from "./mobile-header";
 
 const pathname = vi.hoisted(() => ({ current: "/chat" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
-vi.mock("@/components/layout/brand-link", () => ({ BrandLink: () => null }));
-vi.mock("@/components/layout/notification-bell", () => ({ NotificationBell: () => null }));
 
 const architect = vi.hoisted(() => ({
   assistant: null as Pick<AssistantState, "can_use" | "agent_id" | "status"> | null,
@@ -45,7 +43,7 @@ describe("MobileHeader", () => {
     const { container } = mount();
 
     expect(container.querySelector("[data-scrolled-title]")).toHaveTextContent("Agents");
-    expect(container.querySelector("[inert]")).not.toBeNull();
+    expect(container.querySelectorAll("button, a")).toHaveLength(1);
     scrolled.title = null;
   });
 

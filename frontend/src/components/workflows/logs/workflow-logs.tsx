@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useMemo, useState } from "react";
 import { ListFilters } from "@/components/ui/list-filters";
 import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
@@ -223,6 +225,23 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
     setPage(null);
   };
 
+  const phone = usePhoneLayout();
+  const runFilter = (entry: WorkflowLogEntry) => (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-11 md:size-7"
+      aria-label={t("logShowOnlyRun")}
+      title={t("logShowOnlyRun")}
+      onClick={(event) => {
+        // The row opens its run; this narrows the log to it instead.
+        event.stopPropagation();
+        setRunFilter(entry.run_id, true);
+      }}
+    >
+      <ListFilter className="h-3.5 w-3.5" />
+    </Button>
+  );
   const columns: Column<WorkflowLogEntry>[] = [
     {
       key: "time",
@@ -250,22 +269,7 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
       key: "actions",
       header: <span className="sr-only">{t("logColumns.actions")}</span>,
       align: "right",
-      cell: (entry) => (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          aria-label={t("logShowOnlyRun")}
-          title={t("logShowOnlyRun")}
-          onClick={(event) => {
-            // The row opens its run; this narrows the log to it instead.
-            event.stopPropagation();
-            setRunFilter(entry.run_id, true);
-          }}
-        >
-          <ListFilter className="h-3.5 w-3.5" />
-        </Button>
-      ),
+      cell: (entry) => runFilter(entry),
     },
   ];
 
@@ -371,23 +375,62 @@ export function WorkflowLogs({ workflowId }: { workflowId: string }) {
           />
         ) : (
           <>
-            <DataTable
-              fillHeight
-              columns={columns}
-              rows={entries}
-              getRowKey={(entry) => entry.id}
-              loading={isLoading}
-              onRowClick={(entry) =>
-                router.push(ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id))
-              }
-              empty={
-                filtered ? (
-                  <EmptyState title={t("logsNoMatch")} description={t("logsNoMatchDetail")} />
-                ) : (
-                  <EmptyState title={t("logsEmpty")} description={t("logsEmptyDetail")} />
-                )
-              }
-            />
+            {phone && !isLoading && entries.length > 0 ? (
+              <ul className="divide-border min-h-0 flex-1 divide-y overflow-y-auto">
+                {entries.map((entry) => (
+                  <li key={entry.id} className="py-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        className="min-w-0 flex-1 text-sm font-medium wrap-anywhere active:underline"
+                        href={ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id)}
+                        prefetch={false}
+                      >
+                        {logStepName(entry, tNode)}
+                        <time
+                          dateTime={entry.created_at}
+                          className="text-muted-foreground block text-xs"
+                        >
+                          {formatDateTimeSeconds(entry.created_at, locale)}
+                        </time>
+                      </Link>
+                      <LogOutcome entry={entry} label={labels.get(entry.outcome)} />
+                      {runFilter(entry)}
+                    </div>
+                    <details className="group/log bg-muted/50 rounded-xl px-3">
+                      <summary className="cursor-pointer truncate py-3 text-xs font-medium">
+                        <span className="font-mono group-open/log:hidden">
+                          {entry.message || t("logColumns.message")}
+                        </span>
+                        <span className="hidden group-open/log:inline">
+                          {t("logColumns.message")}
+                        </span>
+                      </summary>
+                      <pre className="pb-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
+                        {entry.message}
+                      </pre>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <DataTable
+                fillHeight
+                columns={columns}
+                rows={entries}
+                getRowKey={(entry) => entry.id}
+                loading={isLoading}
+                onRowClick={(entry) =>
+                  router.push(ROUTES.WORKFLOW_RUN_DETAIL(entry.workflow_id, entry.run_id))
+                }
+                empty={
+                  filtered ? (
+                    <EmptyState title={t("logsNoMatch")} description={t("logsNoMatchDetail")} />
+                  ) : (
+                    <EmptyState title={t("logsEmpty")} description={t("logsEmptyDetail")} />
+                  )
+                }
+              />
+            )}
             <div className="mt-auto shrink-0 pt-4">
               <PaginationBar
                 page={page}

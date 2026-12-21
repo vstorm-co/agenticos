@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useTranslations } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
+import * as layout from "@/hooks/use-phone-layout";
 import { AgentCard, accessSummary, type AgentCardActions } from "./agent-card";
 import type { Agent } from "@/types/agents";
 
@@ -80,6 +81,41 @@ function mount(overrides: Partial<Agent> = {}, { canCreate = true, busy = false 
  * the accessible names, which is the only way that stays true.
  */
 describe("AgentCard", () => {
+  it("keeps the edit tour and alerts specific to the agent on a phone", async ({
+    onTestFinished,
+  }) => {
+    const phone = vi.spyOn(layout, "usePhoneLayout").mockReturnValue(true);
+    onTestFinished(() => phone.mockRestore());
+    const { rerender } = render(<AgentCard agent={agent({})} canCreate busy />);
+    const row = screen.getByRole("link", { name: "Open Support" });
+    expect(row).toHaveAttribute("data-tour", "agent-card-edit");
+    expect(row).toHaveAttribute("aria-busy", "true");
+    expect(screen.queryByRole("button")).toBeNull();
+
+    rerender(
+      <AgentCard
+        agent={agent({ can_edit: false, can_view_configuration: false })}
+        canCreate={false}
+        attention={{
+          agent_id: "a1",
+          name: "Support",
+          rated_down: 0,
+          failed_runs: 2,
+          failing_suites: 0,
+          can_edit: false,
+        }}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Open Support" });
+    expect(link).toHaveAttribute("href", "/agents/a1");
+    expect(link).toHaveAttribute("data-agent-id", "a1");
+    expect(link).not.toHaveAttribute("data-tour");
+    const warning = screen.getByRole("button", { name: "Needs attention: 2 failed runs" });
+    expect(link).not.toContainElement(warning);
+    await userEvent.click(warning);
+    expect(screen.getByRole("dialog")).toHaveTextContent("2 failed runs");
+  });
+
   it("explains attention on touch without navigating away from the card", async () => {
     render(
       <AgentCard

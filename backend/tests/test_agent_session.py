@@ -122,6 +122,7 @@ from app.core.exceptions import (
     SystemAgentRestrictedError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
+from app.core.tool_identity import GENERIC_TOOL, ToolIdentity
 from app.db.models.agent import AgentKind
 from app.db.models.agent_run import RunStatus
 from app.repositories import conversation as conversation_repo
@@ -2678,6 +2679,41 @@ class TestStreamingAModelResponse:
 
         assert _sent_events(session) == []
         assert thinking is None
+
+    async def test_live_app_keeps_the_first_chunk_of_its_arguments(self):
+        session = _session()
+        part = ToolCallPart("publish_artifact", '{"content":"<h1>', tool_call_id="page")
+        await self._stream(session, PartStartEvent(index=0, part=part))
+        [(kind, data)] = _sent_events(session)
+        assert kind == "part_start"
+        assert data["args_delta"] == part.args
+
+    @pytest.mark.parametrize(
+        "identity",
+        [
+            GENERIC_TOOL,
+            ToolIdentity(tool_id="read_file", presentation_kind="platform"),
+            ToolIdentity(tool_id="publish_artifact", ui_visibility="redacted"),
+            ToolIdentity(tool_id="publish_artifact", ui_visibility="private"),
+        ],
+    )
+    @pytest.mark.security
+    async def test_the_first_chunk_is_reserved_for_visible_app_calls(
+        self, identity: ToolIdentity
+    ) -> None:
+        part = ToolCallPart("publish_artifact", {"content": "private"}, tool_call_id="page")
+
+        async def events() -> AsyncIterator[PartStartEvent]:
+            yield PartStartEvent(index=0, part=part)
+
+        emit = AsyncMock()
+        frames = RunFrames(emit=emit)
+        with patch.object(frames, "identity", return_value=identity):
+            await frames.request(events(), set())
+        [sent] = emit.await_args_list
+        kind, data = sent.args
+        assert kind == "part_start"
+        assert "args_delta" not in data
 
     async def test_tool_arguments_are_forwarded_as_they_arrive(self):
         session = _session()

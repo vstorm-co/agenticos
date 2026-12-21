@@ -1,4 +1,6 @@
 "use client";
+import { PHONE_QUERY } from "@/hooks/use-phone-layout";
+import { prefersReducedMotion } from "@/lib/motion";
 
 import {
   useCallback,
@@ -17,7 +19,7 @@ import { readableLink, richSegments } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 
-import { highlightComposer } from "./composer-highlight";
+import { highlightComposer, highlightDictation } from "./composer-highlight";
 import { codeBlocks, listEdit } from "./composer-markdown";
 import { LinkFavicon } from "./link-favicon";
 import { MentionMark } from "./mention-chip";
@@ -127,6 +129,9 @@ function shapeOf(pieces: readonly Piece[]): string {
 
 /** How many characters of the message come before `node` at `nodeOffset`: the slice of the DOM before it, read. */
 function offsetOf(root: HTMLElement, node: Node, nodeOffset: number): number {
+  // Plain typing in the first text node needs no cloned DOM fragment.
+  // Non-breaking spaces normalise one-to-one, preserving UTF-16 offsets.
+  if (node instanceof Text && root.firstChild === node) return nodeOffset;
   const range = document.createRange();
   range.setStart(root, 0);
   range.setEnd(node, nodeOffset);
@@ -167,6 +172,7 @@ function selectionIn(root: HTMLElement): { from: number; to: number } | null {
   if (!selection || !anchorNode || !focusNode) return null;
   if (!root.contains(anchorNode) || !root.contains(focusNode)) return null;
   const anchor = offsetOf(root, anchorNode, selection.anchorOffset);
+  if (selection.isCollapsed) return { from: anchor, to: anchor };
   const focus = offsetOf(root, focusNode, selection.focusOffset);
   return { from: Math.min(anchor, focus), to: Math.max(anchor, focus) };
 }
@@ -207,6 +213,8 @@ export function ComposerEditor({
   placeholder,
   disabled = false,
   readOnly = false,
+  dictated,
+  listening,
   enterKeyHint,
   className,
   ref,
@@ -221,11 +229,54 @@ export function ComposerEditor({
   disabled?: boolean;
   /** Shown, focusable and dimmed, but not editable - the box while a dictation runs. */
   readOnly?: boolean;
+  dictated?: { at: number; length: number } | null;
+  listening?: boolean;
   enterKeyHint?: "enter" | "send";
   className?: string;
   ref?: Ref<ComposerEditorHandle>;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const editor = rootRef.current;
+    const shell = editor?.parentElement;
+    if (
+      !editor ||
+      !shell ||
+      !editor.closest("[data-main-composer]") ||
+      typeof ResizeObserver === "undefined" ||
+      !window.matchMedia
+    )
+      return;
+
+    // WebKit measures the dock in the same delivery. Resize its shell on the
+    // next frame to avoid a second layout pass inside the observer.
+    const phone = window.matchMedia(PHONE_QUERY);
+    let frame: number | undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry?.borderBoxSize?.[0]?.blockSize ?? editor.offsetHeight;
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        if (height > 0) shell.style.setProperty("--draft-height", height + "px");
+        else shell.style.removeProperty("--draft-height");
+      });
+    });
+    const disconnect = () => {
+      observer.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      shell.style.removeProperty("--draft-height");
+    };
+    const sync = () => {
+      if (phone.matches) observer.observe(editor, { box: "border-box" });
+      else disconnect();
+    };
+    sync();
+    phone.addEventListener("change", sync);
+    return () => {
+      phone.removeEventListener("change", sync);
+      disconnect();
+    };
+  }, []);
   const [hosts, setHosts] = useState<ChipHost[]>([]);
   // What this editor last reported, and where its caret was then: a rebuild for
   // a value it reported itself (a space typed after an address) keeps the caret;
@@ -265,6 +316,17 @@ export function ComposerEditor({
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (root === null || composing.current) return;
+    // Let WebKit own plain typing, selection and undo. Only decorated or
+    // externally changed content needs parsing and DOM reconciliation.
+    if (
+      mentions.length === 0 &&
+      root.childNodes.length === 1 &&
+      root.firstChild instanceof Text &&
+      root.firstChild.data === value &&
+      !value.includes("://") &&
+      !value.endsWith("\n")
+    )
+      return;
     const pieces = piecesOf(value, mentions);
     const held = read(root);
     if (held.text === value && held.shape === shapeOf(pieces)) return;
@@ -298,6 +360,25 @@ export function ComposerEditor({
   useEffect(() => {
     if (rootRef.current && !isComposing) return highlightComposer(rootRef.current);
   }, [value, mentions, isComposing]);
+
+  const lastInsert = useRef(dictated);
+  useLayoutEffect(() => {
+    const fresh = lastInsert.current !== dictated;
+    lastInsert.current = dictated;
+    const root = rootRef.current;
+    if (
+      !root ||
+      (!listening && !fresh) ||
+      isComposing ||
+      prefersReducedMotion() ||
+      !window.matchMedia?.(PHONE_QUERY).matches
+    )
+      return;
+    if (listening)
+      return highlightDictation(root, Math.max(0, value.lastIndexOf("\u200B")), value.length, 1);
+    if (dictated && fresh)
+      return highlightDictation(root, dictated.at - dictated.length, dictated.at, 8);
+  }, [dictated, isComposing, listening, value]);
 
   /** Tell the composer what the editor now says, and where its caret is. */
   const report = (root: HTMLElement) => {

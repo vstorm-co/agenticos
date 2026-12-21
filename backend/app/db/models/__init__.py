@@ -196,6 +196,12 @@ from app.db.models.oauth import (
     OAuthGrant,
     OAuthRefreshToken,
 )
+from app.db.models.artifact_workspace import (
+    ArtifactComment,
+    ArtifactFile,
+    ArtifactPresence,
+    ArtifactRevision,
+)
 from app.db.models.artifact import (
     Artifact,
     ArtifactFollower,
@@ -309,6 +315,10 @@ __all__ = [
     "ArtifactMediaType",
     "ArtifactShareRequest",
     "ChannelBindingRequest",
+    "ArtifactComment",
+    "ArtifactPresence",
+    "ArtifactFile",
+    "ArtifactRevision",
     "ArtifactVersion",
     "CaseGeneration",
     "CaseKeyDraft",
