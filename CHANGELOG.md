@@ -19,6 +19,8 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+## [1.130.0] - 2026-12-21
+
 ### Added
 
 - Watch an agent write an App in chat. Click its card to open or close the
@@ -25607,7 +25609,8 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...HEAD
+[1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
 [1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
 [1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
