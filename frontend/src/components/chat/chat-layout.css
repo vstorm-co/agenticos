@@ -1,6 +1,6 @@
 /* Main chat composition, using the account's light/dark theme. */
 .chat-layout {
-  --chat-content-width: 48rem;
+  --chat-content-width: 60rem;
   -webkit-font-smoothing: antialiased;
   color: var(--color-foreground);
   background: var(--color-background);
@@ -27,8 +27,8 @@
   box-shadow: 0 5px 18px #00000008;
 }
 .chat-layout .chat-answer-copy {
-  font-family: var(--font-reading);
-  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+  font-family: var(--chat-answer-font, var(--font-body));
+  font-size: clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem);
   font-weight: 400;
   line-height: 1.5;
 }

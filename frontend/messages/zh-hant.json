@@ -18301,7 +18301,7 @@
     "reducedMotion": "已開啟減少動態效果時為關閉"
   },
   "appearance": {
-    "description": "主題、樣式和語言會隨帳戶同步。此瀏覽器會記住配色和動態效果設定。",
+    "description": "主題、樣式和語言會隨帳戶同步。此瀏覽器會記住色調、回覆字型和動態效果設定。",
     "theme": "主題",
     "voiceGlowHint": "聽寫時，聊天框對你聲音的反應方式",
     "motion": "動效",
@@ -18340,7 +18340,13 @@
     "advancedTitle": "介面細節",
     "advancedHint": "動效、語音光效和工作流步驟的外觀。",
     "palette": "色調",
-    "paletteHint": "預設使用深邃色調。在標準樣式下，背景和面板也會隨之變更。選擇經典可還原原來的顏色。",
+    "chatFont": "回覆字型",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "襯線",
+      "mono": "等寬"
+    },
+    "paletteHint": "預設使用柔和色調。在標準樣式下，背景和面板也會隨之變更。選擇經典可還原原來的顏色。",
     "palettes": {
       "deep": "深邃",
       "soft": "柔和",

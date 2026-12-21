@@ -1,5 +1,5 @@
 ---
-source_sha: "262b5e40ff26"
+source_sha: "033c36c4f4b4"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1708,6 +1708,8 @@ Na komputerze zakładki nazywają poszczególne widoki. Na telefonie menu sekcji
 Grupy paska bocznego rozwijają się i zwijają płynnie, podobnie grupy listy czatów i jej sekcja Agenci. Zwinięcie lub rozwinięcie nawigacji albo listy czatów płynnie zmienia jej szerokość, a panel plików, przeglądarki lub komputera w czacie wsuwa się przy otwarciu. Ukryte miejsca nie przyjmują fokusu, a po zwinięciu paska bieżąca strona pozostaje widoczna. Animacje respektują ustawienia Wyglądu; ograniczenie ruchu pozostawia kontrolki nieruchome.
 
 Wybierz **Ustawienia → Profil → Wygląd → Odcienie**. W trybie jasnym i ciemnym domyślne są **Łagodne**. Masz też do wyboru **Głębokie**, **Kontrast** i **Klasyczne**. Wybierz **Klasyczne**, aby wrócić do pierwotnych kolorów. W stylu standardowym zmieniają się też tło, pasek boczny i panele. Pozostałe style zachowują własne tła. Odcienie możesz zmienić również w sekcji **Wygląd** w menu konta. Przeglądarka lub aplikacja zapamięta wybór na tym urządzeniu.
+
+W menu konta wybierz **Wygląd → Czcionka odpowiedzi**. Tę samą opcję znajdziesz w **Ustawienia → Profil → Wygląd**. Domyślna czcionka odpowiedzi agenta to **Inter**. Wybierz **Szeryfowa** lub **Mono**, żeby zobaczyć zmianę w otwartym czacie. Przeglądarka pamięta wybór na tym urządzeniu. Bloki kodu i raporty zachowują własne czcionki.
 
 **API i MCP** otwiera się na **Klientach MCP**; **Klucze API** to druga karta, a `?access=api` prowadzi prosto do niej. Konfiguracja telefonu jest w **Konto i bezpieczeństwo**. W **Administracja → Użytkownicy** otwórz użytkownika, aby sprawdzić organizacje, sesje i ostatnie rozmowy w **Przeglądzie**. **Działania na koncie** zawierają reset hasła i zmiany dostępu wraz z opisem skutków każdej akcji.
 

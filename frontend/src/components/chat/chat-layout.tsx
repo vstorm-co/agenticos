@@ -4,7 +4,7 @@ import { AgentPicker } from "./agent-picker";
 import { useComposerOverlay } from "./use-composer-overlay";
 import { NativeDisclosure } from "@/components/ui/native-disclosure";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import "./chat-layout.css";
 import {
@@ -25,6 +25,8 @@ import { useTranslations } from "next-intl";
 import { useChatModelOverride, useSavedChatControls } from "@/hooks/use-saved-chat-controls";
 import { useModelProviders, usePermissions, useProviderModels } from "@/hooks";
 import { useAgentSelectionStore } from "@/stores";
+import { useThemeStore } from "@/stores/theme-store";
+import { CHAT_FONT_FAMILY } from "@/lib/appearance";
 import { useAgents } from "@/hooks/use-agents";
 import { useSubscriptionAccounts } from "@/hooks/use-subscription-accounts";
 import { ModelIcon } from "@/components/icons/model-icon";
@@ -56,9 +58,17 @@ const ChatModelPicker = dynamic(
 
 /** The main chat composition; embedded agent and Architect chats stay independent. */
 export function ChatLayout({ children }: { children: ReactNode }) {
+  const font = useThemeStore((state) => state.chatFont);
+  const style: CSSProperties & { "--chat-answer-font": string } = {
+    "--chat-answer-font": CHAT_FONT_FAMILY[font],
+  };
   return (
     <MainChatContext.Provider value={true}>
-      <div className="chat-layout relative flex h-full min-h-0 flex-1 flex-col" data-chat-layout>
+      <div
+        className="chat-layout relative flex h-full min-h-0 flex-1 flex-col"
+        data-chat-layout
+        style={style}
+      >
         <div className="chat-layout-content min-h-0 flex-1">{children}</div>
       </div>
     </MainChatContext.Provider>

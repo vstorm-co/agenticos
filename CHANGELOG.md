@@ -19,11 +19,15 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Choose Inter, Serif or Mono for agent replies in **Appearance**. Inter is
+  the default. The browser remembers your choice on this device.
+
 ### Changed
 
-- Read agent replies in a serif typeface with a shorter line length. App cards
-  show the title and status or version. Select a card to preview the document
-  in the side panel or use its link to open that version in full.
+- App cards show the title and status or version. Select a card to preview
+  the document in the side panel or use its link to open that version in full.
 
 ### Fixed
 

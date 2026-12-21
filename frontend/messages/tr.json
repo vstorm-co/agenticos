@@ -16661,9 +16661,15 @@
     "needsModel": "Henüz modeli yok; bu nedenle yanıt veremez. Agent Builder’daki Model bölümünden bir model seçin."
   },
   "appearance": {
-    "description": "Tema, stil ve dil hesabınıza kaydedilir. Bu tarayıcı paletinizi ve hareket ayarlarınızı hatırlar.",
+    "description": "Tema, stil ve dil hesabınıza kaydedilir. Bu tarayıcı tonları, yanıt yazı tipini ve hareket ayarlarını hatırlar.",
     "palette": "Tonlar",
-    "paletteHint": "Varsayılan ton Derin’dir. Standart stilde arka plan ve paneller de değişir. Özgün renklere dönmek için Klasik’i seçin.",
+    "chatFont": "Yanıt yazı tipi",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serif",
+      "mono": "Mono"
+    },
+    "paletteHint": "Varsayılan ton Yumuşak’tır. Standart stilde arka plan ve paneller de değişir. Özgün renklere dönmek için Klasik’i seçin.",
     "palettes": {
       "deep": "Derin",
       "soft": "Yumuşak",

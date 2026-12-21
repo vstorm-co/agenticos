@@ -627,6 +627,17 @@ test("a live App follows the text without reloading or moving a reader", async (
     await expect(
       page.locator("[data-chat-scroller]").getByText(/^History fixture 6\./),
     ).toBeVisible();
+    // The conversation has its full reading width until the App panel opens.
+    await expect
+      .poll(() =>
+        page.locator("[data-main-transcript]").evaluate((transcript) => {
+          const style = getComputedStyle(transcript);
+          const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+          const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return (transcript.clientWidth - padding) / rem;
+        }),
+      )
+      .toBeCloseTo(60, 1);
     send("model_request_start", {});
     const opening = {
       name: "revenue",

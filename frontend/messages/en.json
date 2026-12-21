@@ -18717,9 +18717,15 @@
     "reducedMotion": "Off while reduced motion is on"
   },
   "appearance": {
-    "description": "Theme, style and language follow your account. This browser remembers your palette and motion settings.",
+    "description": "Theme, style and language follow your account. This browser remembers your shades, reply font and motion settings.",
     "palette": "Shades",
-    "paletteHint": "Deep is the default. In Standard, shades also change the background and panels. Choose Classic for the original colors.",
+    "chatFont": "Reply font",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "Serif",
+      "mono": "Mono"
+    },
+    "paletteHint": "Soft is the default. In Standard, shades also change the background and panels. Choose Classic for the original colors.",
     "palettes": {
       "deep": "Deep",
       "soft": "Soft",

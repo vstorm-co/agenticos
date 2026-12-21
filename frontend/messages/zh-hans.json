@@ -18301,7 +18301,7 @@
     "reducedMotion": "已开启减少动态效果时为关闭"
   },
   "appearance": {
-    "description": "主题、样式和语言跟随你的账户。此浏览器会记住配色和动效设置。",
+    "description": "主题、样式和语言跟随你的账户。此浏览器会记住色调、回复字体和动效设置。",
     "theme": "主题",
     "voiceGlowHint": "听写时，聊天框对你声音的反应方式",
     "motion": "动效",
@@ -18340,7 +18340,13 @@
     "advancedTitle": "界面细节",
     "advancedHint": "动效、语音光效和工作流步骤的外观。",
     "palette": "色调",
-    "paletteHint": "默认使用深邃色调。在标准样式下，背景和面板也会随之变化。选择经典可恢复原来的颜色。",
+    "chatFont": "回复字体",
+    "chatFonts": {
+      "sans": "Inter",
+      "serif": "衬线",
+      "mono": "等宽"
+    },
+    "paletteHint": "默认使用柔和色调。在标准样式下，背景和面板也会随之变化。选择经典可恢复原来的颜色。",
     "palettes": {
       "deep": "深邃",
       "soft": "柔和",
