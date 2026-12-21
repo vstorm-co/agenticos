@@ -1,5 +1,5 @@
 ---
-source_sha: "e16f49d21591"
+source_sha: "5e3261548c58"
 ---
 
 # Sandbox { #the-sandbox }
@@ -112,6 +112,18 @@ Pin żyje w checkoucie, nie w `AGENTICOS_VERSION`, więc host, który ręcznie
 przypina albo wycofuje backend, robi też checkout tagu tego wydania ([Przypnij wydanie](deploy.md#the-images)).
 Instalacja bez checkoutu, taka jak ta z `scripts/quickstart.sh`, pobiera zamiast
 tego `docker-compose.yml` tego wydania ([Instalacja](install.md)).
+
+Aktualizator hosta przenosi nowe przypięcie razem z wydaniem. Odmawia obrazu
+innego niż w locku wydania, wydania, które zmienia wolumeny, porty albo
+użytkownika usługi, oraz eksportera plików projektu na żywo pozostawionego na
+innej wersji ([przewodnik operatora](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Zachowany stan zostaje na hoście:
+przejście między 0.3.0 a 0.4.0 z zachowanymi kontenerami zachowało pliki
+nazwanego workspace'u, jego trwały katalog domowy i zachowany profil Browser w
+obu kierunkach. Tokeny sesji wydane przed odtworzeniem usługi są potem
+odrzucane; platforma przechowuje tylko identyfikatory sesji i podłącza się
+ponownie własnym tokenem połączenia.
 
 Ruchomy tag już raz to zepsuł (#2484). Zapisany w pamięci podręcznej
 `sandboxd:0.2` obsługiwał starsze API niż to, którym mówił klient, i każde

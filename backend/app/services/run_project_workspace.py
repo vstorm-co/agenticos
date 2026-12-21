@@ -31,7 +31,7 @@ from pydantic_ai.workspaces import (
     WorkspaceUnavailableError,
 )
 from pydantic_ai_backends import FileInfo, StateBackend
-from pydantic_ai_backends.workspaces import StateWorkspaceBackend
+from pydantic_ai_backends.workspaces import SandboxdWorkspaceBackend, StateWorkspaceBackend
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.audience import RunAudience
@@ -62,15 +62,21 @@ from app.services.channels.attachments import workspace_snapshot
 from app.services.project_workspace_guard import project_for_workspace
 from app.services.sandbox_workspace import (
     OpenWorkspace,
+    ProjectProbe,
     SandboxWorkspaceService,
     WorkspaceFlushFailure,
     browsable,
     hidden_from_browser,
-    project_probe_budget,
+    project_probe,
 )
 from app.services.virtual_tables.imports import project_csv_metadata
 
 logger = logging.getLogger(__name__)
+
+# A probe's state projection is already in memory, and sandboxd's native read
+# is held to the budget by the shared client. Any other backend reads through
+# commands that take their own size, so a file growing meanwhile is read whole.
+_BOUNDED_READS = (StateWorkspaceBackend, SandboxdWorkspaceBackend)
 
 MAX_TRANSFER_BYTES = 100 * 1024 * 1024
 
@@ -1429,12 +1435,14 @@ class RunProjectWorkspace(Workspace):
 async def _stale_state(
     workspace: Workspace, path: str, digest: bytes, budget: int
 ) -> tuple[_StaleState, int]:
-    """Whether the file at `path` still holds `digest`, and how many bytes were read to tell.
+    """Whether the file at `path` still holds `digest`, and how many bytes were fetched to tell.
 
     `dropped` when the path now leads elsewhere, so a check never follows a new
-    link; `unknown`, to check again later, when it cannot be read now or does
-    not fit in `budget`.
+    link; `unknown`, to check again later, when it cannot be read now, does not
+    fit in `budget`, or sits where no read can be held to `budget`. The bytes
+    fetched count even when the read was refused part way.
     """
+    probe = ProjectProbe(remaining=budget)
     try:
         if await workspace.realpath(path) != path:
             return "dropped", 0
@@ -1443,15 +1451,18 @@ async def _stale_state(
             return "deleted", 0
         if entry.size is None or entry.size > budget:
             return "unknown", 0
-        with project_probe_budget.set(budget):
+        if not isinstance(workspace.backend, _BOUNDED_READS):
+            return "unknown", 0
+        with project_probe.set(probe):
             data = await workspace.read_bytes(path)
     except FileNotFoundError, NotADirectoryError:
-        return "deleted", 0
+        return "deleted", probe.fetched
     except OSError, WorkspaceError:
-        return "unknown", 0
+        return "unknown", probe.fetched
+    fetched = max(probe.fetched, len(data))
     if len(data) > budget:
-        return "unknown", len(data)
-    return ("fresh" if sha256(data).digest() == digest else "changed"), len(data)
+        return "unknown", fetched
+    return ("fresh" if sha256(data).digest() == digest else "changed"), fetched
 
 
 def _stored_state(digests: dict[str, str | None], path: str, digest: bytes) -> _StaleState:

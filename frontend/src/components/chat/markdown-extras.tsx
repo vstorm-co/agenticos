@@ -160,11 +160,11 @@ export function CitationMark({
       onPointerLeave={source ? () => later(false, 150) : undefined}
       onFocus={source ? () => setOpen(true) : undefined}
       onBlur={source ? () => setOpen(false) : undefined}
-      className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle font-mono text-[0.72em] font-semibold tabular-nums transition-colors"
+      className="bg-foreground/10 text-foreground/70 hover:bg-foreground/20 mx-0.5 inline-flex h-[1.1em] cursor-pointer items-center rounded px-1 align-middle text-[0.72em] font-semibold tabular-nums transition-colors"
       title={source ? undefined : title}
     >
       {children}
-      {domain && <span className="ml-1 max-w-36 truncate font-sans font-medium">{domain}</span>}
+      {domain && <span className="ml-1 max-w-36 truncate font-medium">{domain}</span>}
     </button>
   );
   if (!source) return button;

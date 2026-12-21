@@ -1,5 +1,5 @@
 ---
-source_sha: "e16f49d21591"
+source_sha: "5e3261548c58"
 ---
 
 # Der Sandbox { #the-sandbox }
@@ -117,6 +117,20 @@ von Hand pinnt oder zurückrollt, checkt deshalb auch den Tag dieses Releases au
 ([Ein Release pinnen](deploy.md#the-images)). Eine Installation ohne Checkout, wie
 `scripts/quickstart.sh` sie einrichtet, lädt stattdessen die `docker-compose.yml`
 dieses Releases herunter ([Installation](install.md)).
+
+Der Host-Updater übernimmt eine neue Pinning-Version mit ihrem Release. Er
+verweigert ein Image, das vom Lock des Releases abweicht, ein Release, das
+Volumes, Ports oder Benutzer des Dienstes ändert, und einen Exporter für live
+eingebundene Projektdateien, der auf einer anderen Version bleibt
+([Betriebsanleitung](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#sandbox-service-versions)).
+
+Aufbewahrter Zustand bleibt auf dem Host: Der
+Wechsel zwischen 0.3.0 und 0.4.0 mit aufbewahrten Containern behielt die Dateien
+eines benannten Workspaces, sein persistentes Home-Verzeichnis und ein
+aufbewahrtes Browser-Profil in beiden Richtungen. Session-Tokens, die vor dem
+Neuerstellen des Dienstes ausgegeben wurden, werden danach abgelehnt; die
+Plattform speichert nur Session-IDs und verbindet sich mit dem eigenen Token der
+Verbindung erneut.
 
 Ein beweglicher Tag hat das schon einmal kaputt gemacht (#2484). Ein
 zwischengespeichertes `sandboxd:0.2` bediente eine ältere API, als der Client

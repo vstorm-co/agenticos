@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useThemeStore } from "@/stores/theme-store";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactElement } from "react";
@@ -214,7 +215,9 @@ describe("the frame", () => {
     const pending = renderLive(
       <ArtifactFrame previewSkeleton artifactId="a1" versionId="v2" title="Report" />,
     );
-    expect(pending.container.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
+    const skeleton = pending.container.querySelector("[data-preview-skeleton]");
+    expect(skeleton).toHaveClass("skeleton-sheen");
+    expect(skeleton).toBeEmptyDOMElement();
     pending.unmount();
     useArtifactViewMock.mockReturnValue({
       isLoading: false,
@@ -1707,16 +1710,27 @@ describe("the public page", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
-  it("lets an anonymous reader switch app theme without replacing the page", async () => {
-    render(<PublicArtifact artifact={opened} publicKey="k" />);
-    const frame = screen.getByTitle("Weekly report");
-    expect(frame).toHaveStyle({ colorScheme: "light" });
-    await userEvent.click(screen.getByRole("button", { name: "Use dark app theme" }));
-    expect(screen.getByTitle("Weekly report")).toBe(frame);
-    expect(frame).toHaveStyle({ colorScheme: "dark" });
-    await userEvent.click(screen.getByRole("button", { name: "Use light app theme" }));
-    expect(frame).toHaveStyle({ colorScheme: "light" });
-  });
+  it.each([undefined, "https://embed.test/report"])(
+    "follows the reader's theme and lets them override it in the public viewer (%s)",
+    async (interactive_url) => {
+      const initialTheme = useThemeStore.getState().theme;
+      useThemeStore.setState({ theme: "dark" });
+      try {
+        render(<PublicArtifact artifact={{ ...opened, interactive_url }} publicKey="k" />);
+        const frame = screen.getByTitle("Weekly report");
+        expect(frame).toHaveAttribute("src", interactive_url ?? opened.view.url);
+        expect(frame).toHaveStyle({ colorScheme: "dark" });
+        await userEvent.click(screen.getByRole("button", { name: "Use light app theme" }));
+        expect(screen.getByTitle("Weekly report")).toBe(frame);
+        expect(frame).toHaveStyle({ colorScheme: "light" });
+        expect(useThemeStore.getState().theme).toBe("dark");
+        await userEvent.click(screen.getByRole("button", { name: "Use dark app theme" }));
+        expect(frame).toHaveStyle({ colorScheme: "dark" });
+      } finally {
+        act(() => useThemeStore.setState({ theme: initialTheme }));
+      }
+    },
+  );
 
   it("asks for the password first and says nothing else about the page", async () => {
     const mutate = vi.fn();

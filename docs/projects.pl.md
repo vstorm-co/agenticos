@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "f44ec1c3ae77"
+source_sha: "93d534209d9a"
 ---
 
 # Projekty { #projects }
@@ -307,6 +307,11 @@ Ograniczenia:
   przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
   utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
   Ustawienie jest domyślnie wyłączone, z powodów opisanych w następnej sekcji.
+- Podczas jednego sprawdzenia platforma odczytuje łącznie do 1 MiB treści
+  plików. Jeśli plik urośnie ponad pozostały limit, platforma może ponowić
+  próbę przy kolejnym sprawdzeniu. W sandboxd wymagany jest bezpośredni
+  odczyt bez kompresji ze znanym rozmiarem odpowiedzi. Jeśli odczyt wymaga
+  poleceń powłoki, platforma pomija treść, ale nadal zgłasza usunięcie pliku.
 
 #### Ile kosztuje sprawdzenie { #what-a-check-costs }
 

@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "d2574e208566"
 ---
 
 # Apps { #artifacts }
@@ -199,6 +199,8 @@ Zeigen Sie auf die Uhrzeit, um die Sekunden und die Zeitzone zu sehen.
 
 Mit **Enter** senden Sie einen Kommentar oder eine Antwort.
 **Umschalt+Enter** fügt einen Zeilenumbruch ein.
+Wählen Sie im geöffneten `@`-Menü mit den Pfeiltasten eine Person oder einen
+Agenten aus. **Enter** oder **Tab** fügt den Namen ein. **Esc** schließt das Menü.
 
 Der Editor öffnet die Kommentare nur über einen direkten Link zu einem Thread.
 Klicken Sie im Dokument auf einen Avatar neben dem Text, um den Thread zu öffnen. Der
@@ -230,13 +232,15 @@ HTML-Markup bearbeiten Sie im Quelltexteditor.
 
 ## App-Darstellung { #app-appearance }
 
-Die angemeldete App-Ansicht und ihr öffentlicher Link haben unabhängige
-Schaltflächen für **helle** und **dunkle** Darstellung. Apps starten mit einer
-hellen Präferenz, unabhängig vom Konsolen- oder Systemdesign. Ein Wechsel
-ändert nur die `prefers-color-scheme`-Präferenz der eingebetteten Seite: Die App
-wird weder neu geladen noch werden HTML, CSS oder gespeicherte Versionen
-umgeschrieben. Festgelegte Farben bleiben erhalten; Apps mit Unterstützung
-beider Modi können auf die Auswahl reagieren.
+Die Chatvorschau, die Vollansicht und öffentliche Links übernehmen das **helle**
+oder **dunkle** Design des Lesers. Bei **System** folgen sie der Geräteeinstellung.
+In der Vollansicht und auf einer öffentlichen Seite können Sie das Design über
+die Schaltfläche nur für die geöffnete App ändern. Die Leseposition, das
+Konsolendesign und die gespeicherten Versionen bleiben erhalten.
+
+Markdown-Berichte und die mitgelieferten HTML-Vorlagen unterstützen beide Modi.
+Eigenes HTML kann mit `prefers-color-scheme` reagieren. Fest eingestellte Farben
+bleiben unverändert.
 
 Den Kontrast bestimmt weiterhin die Seite. In den mitgelieferten Stilen ist
 `--ao-muted` eine Hintergrundfarbe; sekundärer Text verwendet `--ao-muted-fg`
@@ -1425,8 +1429,8 @@ es manuell.
 Die Vorschau aktualisiert sich ohne erneutes Laden der Seite. Der Cursor mit
 dem Avatar des Agenten folgt dem letzten sichtbaren Text. Scrollen Sie nach oben,
 um einen Abschnitt in Ruhe zu lesen. Am Seitenende folgt die Ansicht wieder dem
-neuen Text. Die Chatkarte zeigt weiter den Seitenanfang. Nach der Veröffentlichung
-bleibt der Avatar in der Kopfzeile des Panels.
+neuen Text. Die Chatkarte zeigt Titel und Fortschritt. Nach der Veröffentlichung
+zeigt sie die Version und der Avatar bleibt in der Kopfzeile des Panels.
 
 Eine veröffentlichte HTML-Seite wird danach geprüft, und das Ergebnis trägt eine
 `warning` mit einer Zeile für jedes gefundene Problem. Die Seite wird so oder so
@@ -1518,32 +1522,22 @@ der gespeicherten Seite. Der Rahmen meldet seine Größe, seine Fehler und einen
 Herzschlag; eine Zeichnung, die nicht mehr schlägt, wird geschlossen, statt den Tab
 festzuhalten.
 
-**Im Chat.** Eine Zeichnung steht im Gespräch selbst, ohne Karte darum und ohne
-Textzeile darunter, ab dem linken Rand des Nachrichtentexts und höchstens 672
-Pixel breit: ein SVG wird nach seiner `viewBox` eingepasst und über 480 Pixeln
-verkleinert, eine Seite wird in dieser Breite gesetzt und über 640 verkleinert.
-*Code anzeigen*, *Herunterladen* (`.svg`, `.html` oder die Mermaid-Quelle), *Als
-Bild kopieren* für ein SVG, *In Apps speichern*, *Seitenbereich öffnen* und der
-Zoom sitzen in einer Zeile darunter, sichtbar, solange der Zeiger über der
-Zeichnung ist oder eine Schaltfläche der Zeile den Tastaturfokus hat - nie auf der
-Zeichnung, wo sie deren eigene Schaltflächen verdecken würden. Bevor etwas davon
-ankommt, steht der Rahmen in seiner Anfangshöhe, über den ein Licht gleitet; er
-bleibt verdeckt, bis auf der Seite etwas zu sehen ist, dann blendet die Zeichnung
-ein, und was danach hereinströmt, gleitet an seinen Platz. Während sie gestreamt
-wird, sagt eine Zeile darunter, dass sie gezeichnet wird, und die Zeichnung behält
-die Höhe, die ihr Aufruf angegeben hat, damit sich das Gespräch unter dem Leser
-nicht verschiebt. Überarbeitet der Agent
-eine Zeichnung in derselben Antwort - meist, um einen gemeldeten Fehler zu
-beheben -, wird nur die Überarbeitung gezeigt. Auf einem Telefon öffnet ein Tippen
-auf die Vorschau sie über dem Gespräch, mit denselben Schaltflächen in ihrer
-Kopfzeile. Der Zoom zeichnet ein SVG größer und skaliert eine Seite, und der Rahmen
-scrollt, sobald die Zeichnung ihm entwächst. Ein Fehler, den die Zeichnung meldet,
-geht während des Durchlaufs an den Agent; *Beheben* in der Zeile fragt ihn erneut.
+**Im Chat.** Die Zeichnung beginnt am linken Textrand und ist höchstens 672
+Pixel breit. Die Vorschau passt ein SVG anhand seiner `viewBox` bis zu einer
+Höhe von 480 Pixeln an, eine Seite bis zu 640 Pixeln. Sie hält Platz frei,
+bis der erste Inhalt eingeblendet wird. Der Fortschritt steht über der
+Zeichnung. Bei Korrekturen in derselben Antwort sehen Sie nur die letzte Fassung.
 
-Für ein fertiges SVG bietet **Herunterladen** die Vektorquelle oder ein PNG mit
-2000 Pixeln Breite und denselben Proportionen. Das PNG wird im Browser erstellt und
-ist auch im Seitenbereich verfügbar. Während der Vorbereitung ist das Herunterladen
-gesperrt. Schlägt der Export fehl, weist eine Meldung auf die erneute Versuchsmöglichkeit hin.
+Öffnen Sie den Seitenbereich oben rechts in der Zeichnung oder tippen Sie auf
+dem Smartphone auf die Vorschau. Im Seitenbereich können Sie zoomen, scrollen,
+den Code lesen, die Zeichnung in Apps speichern und den Quelltext als SVG, HTML
+oder Mermaid herunterladen. Der Agent erhält Darstellungsfehler während des
+Durchlaufs. **Beheben** fügt eine Bitte um Korrektur samt Fehler ins Eingabefeld ein.
+
+Ein fertiges SVG können Sie auch als Bild kopieren oder als PNG mit 2000 Pixeln
+Breite und denselben Proportionen herunterladen. **Herunterladen** ist deaktiviert,
+während der Browser das PNG erstellt. Bei einem Fehler erklärt eine Meldung, wie
+Sie es erneut versuchen können.
 
 **Seitenbereich öffnen** zeigt eine Visualisierung auf breiten Bildschirmen neben dem Chat und dem Eingabefeld. In der Antwort bleibt an ihrer Stelle eine Zeile mit ihrem Namen und **Hier anzeigen**, das sie zurückholt. Ziehen Sie die Begrenzung oder ändern Sie die Breite mit den Pfeiltasten und wechseln Sie zwischen **Vorschau** und **Code**. Schmale Chats nutzen das ganze Fenster. Dieselbe Seite bleibt beim Ansichtswechsel und beim Schließen des Bereichs geladen; Formularwerte, Regler und 3D-Kamerapositionen bleiben erhalten. Eine andere Visualisierung lässt die vorherige Seite unverändert. Ein Gesprächswechsel beendet diesen Workspace.
 
@@ -1571,8 +1565,8 @@ Route mit der Quellenangabe des Servers darunter. Ohne die Einstellung zeichnet
 derselbe Aufruf einen Umriss der Stopps - Pins und die Linie dazwischen, keine
 Straßen - und ebenso eine Karte, deren Kacheln nicht laden. Der Agent sagt das in
 seiner Antwort: dass kein Kartenserver angebunden ist und dass ein Administrator
-echte Karten mit dieser Einstellung einschaltet. Das Bild einer Karte in
-einer Chat-App wird fertig gezeichnet, mit allen Pins an ihrem Platz.
+echte Karten mit dieser Einstellung einschaltet. Das Vorschaubild der Karte
+in der App-Liste zeigt alle Pins.
 
 **Weltkarten brauchen keinen.** Für alles rund um Länder - Kunden nach Land, Standorte, eine Route zwischen zwei Städten - zeichnet `AOWorldMap` eine SVG-Karte aus Ländergrenzen, die das Deployment selbst ausliefert: kein Kachelserver, kein Netz, kein zusätzlicher Container. Dies ist der Standard für neue Karten, auch für Reiserouten zwischen Städten. Der Agent lädt die mitgelieferten Ländergrenzen und zeichnet Pins und Verbindungen ohne zusätzliche Konfiguration. Straßenkarten bleiben über `VISUAL_MAP_TILES` eine Option für Administratoren; bei nicht verfügbaren Kacheln soll der Agent diese SVG-Karte verwenden.
 
@@ -1895,7 +1889,7 @@ Die Plattform isoliert die Seite von der Konsole und der Sitzung des Lesers.
   Frame zeichnen, und das Ausstellen über einen öffentlichen Link ist selbst pro
   Link begrenzt.
 
-Karten in **Apps** und im Chat verwenden ein zwischengespeichertes Bild der
+Karten in der Liste **Apps** verwenden ein zwischengespeichertes Bild der
 veröffentlichten Version. Ohne Screenshot-Renderer zeigt die Karte bei einer
 im Editor erstellten Präsentation die erste Folie ohne Dateianhänge und
 Diagramme mit Live-Daten. Andere Seiten werden in einer Sandbox ohne Skripte,
@@ -2080,7 +2074,10 @@ Deployments, unter `artifacts/<organization>/<artifact>/`.
 
 ## Vorschauen laden und teilen { #preview-loading-and-sharing }
 
-Eine App, die ein Run im Chat veröffentlicht hat, erscheint unter der Antwort als Linkvorschau: ein kleines, inaktives Bild der Version, die dieser Run geschrieben hat, gezeichnet im selben isolierten Frame wie der App-Viewer, neben Titel, Version und **App öffnen**, das sie in einem neuen Tab öffnet. Das Bild lädt erst, wenn seine Karte in die Nähe des Bildschirms kommt, damit ein langes Gespräch nicht jede App ausführt, die es erstellt hat.
+Wählen Sie die App-Karte unter einer Antwort, um die zugehörige Version in der
+Seitenleiste zu öffnen oder zu schließen. **App öffnen** öffnet dieselbe Version
+in einem neuen Browsertab oder in der mobilen App. Die Karte selbst lädt weder
+das Dokument noch ein Vorschaubild.
 
 Visual-Vorschauen reservieren Platz, während der Renderer lädt, und werden nach dem Rendern eingeblendet; die Einstellung für reduzierte Bewegung deaktiviert die Animation. App-Listen verwenden zwischengespeicherte statische Vorschaubilder pro Version, statt beim Zurückkehren jede App erneut auszuführen.
 

@@ -10,7 +10,9 @@ It calls no model provider. It times `RunProjectWorkspace.stale_shared_files()`,
 
 ## Run it
 
-You need Docker and uv. Run it from the repository root:
+Use a disposable Docker host with uv installed. The sandbox service mounts
+`/var/run/docker.sock` and can control the host's containers. Only use an image
+you trust. Run the following command from the repository root.
 
 ```bash
 ./evals/stale_file_check/run.sh --out /tmp/stale-check.json
@@ -28,6 +30,7 @@ You need Docker and uv. Run it from the repository root:
 
 Each run gets a new workspace directory under `/tmp`, mounted at the same path in the service, and names its
 containers after it. Two runs need different ports, and a run that cannot start removes only what it started.
+Each service has a 60-second readiness deadline. If a service exits, the run stops.
 
 The sandbox service gets a minimal `workbench` runtime (`python:3.12-slim`). File operations are served from the
 service's workspace directory on the host and do not run in the runtime, so the runtime's packages do not change

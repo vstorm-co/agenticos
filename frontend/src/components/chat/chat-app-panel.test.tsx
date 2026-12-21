@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChatMessage, ToolCall } from "@/types";
+import type { ArtifactTheme } from "@/types/artifact";
+import { useThemeStore } from "@/stores/theme-store";
 import { useVisualStreamStore } from "@/stores/visual-stream-store";
 import { ChatAppPanel } from "./chat-app-panel";
 import { ChatAppCard } from "./tool-results/artifact";
@@ -11,19 +13,17 @@ import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspac
 
 const details = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/use-artifacts", () => ({ useArtifactDetail: details }));
-vi.mock("@/components/artifacts/artifact-thumbnail", () => ({
-  ArtifactThumbnail: ({ onPreviewSettled }: { onPreviewSettled?: () => void }) =>
-    onPreviewSettled ? <button onClick={onPreviewSettled}>Thumbnail loaded</button> : null,
-}));
 vi.mock("@/components/artifacts/artifact-frame", () => ({
   ArtifactFrame: ({
     versionId,
+    theme,
     onPreviewSettled,
   }: {
     versionId: string;
+    theme: ArtifactTheme;
     onPreviewSettled?: () => void;
   }) => (
-    <div>
+    <div style={{ colorScheme: theme }}>
       Published {versionId}
       {onPreviewSettled && <button onClick={onPreviewSettled}>Version loaded</button>}
     </div>
@@ -286,53 +286,63 @@ function transcript(messages: ChatMessage[]) {
   );
 }
 
-it("mounts the card with the sidebar, toggles it while writing and retains the card on publication", async () => {
-  const ui = render(transcript([message([call])]));
-  const trigger = screen.getByRole("button", { name: /Preview · Live preview/ });
-  const region = screen.getByRole("region");
-  expect(region.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
-  expect(trigger).toHaveAttribute("aria-expanded", "true");
-  expect(trigger).toHaveAttribute("aria-controls", screen.getByRole("tabpanel").id);
-  fireEvent.click(trigger);
-  expect(screen.queryByRole("tabpanel")).toBeNull();
-  act(() =>
-    useVisualStreamStore.setState({
-      args: {
-        c: { format: "html", title: "History", content: "<html><head><title>History</title>" },
-      },
-    }),
-  );
-  expect(region.querySelector("[data-preview-skeleton]")).toBeInTheDocument();
-  act(() =>
-    useVisualStreamStore.setState({ args: { c: { title: "History", content: "# Chapter 1" } } }),
-  );
-  const card = await screen.findByTitle<HTMLIFrameElement>("Live preview");
-  const bridge = connect(card);
-  expect(card.srcdoc).not.toContain("data-panel>");
-  expect(bridge.send).toHaveBeenCalledWith([
-    expect.objectContaining({ tag: "h1", children: ["Chapter 1"] }),
-    "\n",
-  ]);
-  bridge.reply(null);
-  await waitFor(() => expect(region.querySelector("[data-preview-skeleton]")).toBeNull());
-  bridge.dispose();
-  expect(trigger).toHaveAttribute("aria-expanded", "false");
-  expect(screen.queryByRole("link")).toBeNull();
-  ui.rerender(transcript([message([{ ...done(1), id: "c" }], { id: "saved", renderKey: "msg" })]));
-  expect(screen.getByTitle("Live preview")).toBe(card);
-  expect(region.querySelector("[data-preview-skeleton]")).toBeNull();
-  fireEvent.click(screen.getByText("Thumbnail loaded"));
-  expect(screen.queryByTitle("Live preview")).toBeNull();
-  expect(screen.getByRole("region")).toBe(region);
-  expect(screen.queryByRole("tabpanel")).toBeNull();
-  fireEvent.click(trigger);
-  expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v1");
-  expect(screen.getByRole("region").querySelector("a")).toHaveAttribute(
-    "href",
-    expect.stringContaining("version=v1"),
-  );
-  fireEvent.click(trigger);
-  expect(screen.queryByRole("tabpanel")).toBeNull();
+it("keeps a compact card and a single themed preview from draft to publication", async () => {
+  const initialTheme = useThemeStore.getState().theme;
+  useThemeStore.setState({ theme: "dark" });
+  try {
+    const ui = render(transcript([message([call])]));
+    const trigger = screen.getByRole("button", { name: /Preview · Live preview/ });
+    const region = screen.getByRole("region");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    expect(trigger).toHaveAttribute("aria-controls", screen.getByRole("tabpanel").id);
+    expect(region.querySelector("[data-preview-skeleton]")).toBeNull();
+    fireEvent.click(trigger);
+    act(() =>
+      useVisualStreamStore.setState({ args: { c: { title: "History", content: "# Chapter 1" } } }),
+    );
+    expect(region).toHaveTextContent("History");
+    expect(region).toHaveTextContent("Writing");
+    expect(ui.container.querySelector("iframe")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(trigger);
+    const draft = await screen.findByTitle<HTMLIFrameElement>("Live preview");
+    expect(screen.getByRole("tabpanel")).toContainElement(draft);
+    expect(draft).toHaveStyle({ colorScheme: "dark" });
+    const source = draft.srcdoc;
+    const bridge = connect(draft);
+    expect(bridge.send).toHaveBeenCalledWith([
+      expect.objectContaining({ tag: "h1", children: ["Chapter 1"] }),
+      "\n",
+    ]);
+    bridge.reply(null);
+    await waitFor(() => expect(ui.container.querySelector("[data-preview-skeleton]")).toBeNull());
+    act(() => useThemeStore.setState({ theme: "light" }));
+    expect(screen.getByTitle("Live preview")).toBe(draft);
+    expect(draft.srcdoc).toBe(source);
+    expect(draft).toHaveStyle({ colorScheme: "light" });
+    bridge.dispose();
+
+    ui.rerender(
+      transcript([message([{ ...done(1), id: "c" }], { id: "saved", renderKey: "msg" })]),
+    );
+    expect(screen.getByRole("region")).toBe(region);
+    expect(region.querySelector("iframe")).toBeNull();
+    expect(screen.getByTitle("Live preview")).toBe(draft);
+    fireEvent.click(screen.getByText("Version loaded"));
+    expect(screen.queryByTitle("Live preview")).toBeNull();
+    const published = screen.getByText("Published v1");
+    expect(published).toHaveStyle({ colorScheme: "light" });
+    act(() => useThemeStore.setState({ theme: "dark" }));
+    expect(published).toHaveStyle({ colorScheme: "dark" });
+    expect(within(region).getByRole("link")).toHaveAttribute(
+      "href",
+      expect.stringContaining("version=v1"),
+    );
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("tabpanel")).toBeNull();
+  } finally {
+    act(() => useThemeStore.setState({ theme: initialTheme }));
+  }
 });
 
 it("switches between pinned cards and only offers editing and sharing on the current version", () => {

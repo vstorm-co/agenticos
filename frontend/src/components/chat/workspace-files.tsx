@@ -106,10 +106,11 @@ function Files({
   const target = useWorkOnStore((state) => state.targetFor(conversationId));
   const localRoot =
     isDesktopShell(shell) && target !== null && !target.computer_grant ? target.folder : null;
+  const output = host.filePanel?.current;
   const visible = host.activePanel === "files" && !beforeFirstMessage;
   const cloud = useConversationWorkspace(
     !beforeFirstMessage && localRoot === null ? conversationId : null,
-    { originPicker: true, enabled: visible },
+    { originPicker: true, enabled: visible && !output },
   );
   const local = useLocalWorkspace(
     beforeFirstMessage ? null : localRoot,
@@ -149,6 +150,7 @@ function Files({
     localRoot === null ? cloud.contentKey : ["local", localRoot],
   );
   if (useChanged(sourceIdentity) && reading?.kind === "workspace") setReading(null);
+  if (useChanged(output) && output && reading) setReading(null);
   const [consumedAttachment, setConsumedAttachment] = useState(-1);
   if (consumedAttachment !== attachmentRequest && attachmentId !== null) {
     const file = availableAttachments.find((one) => one.id === attachmentId);
@@ -157,7 +159,10 @@ function Files({
       setReading({ kind: "attachment", file });
     }
   }
-  const showRequestedAttachment = useEffectEvent(() => host.openPanel("files"));
+  const showRequestedAttachment = useEffectEvent(() => {
+    host.filePanel?.back();
+    host.openPanel("files");
+  });
   useEffect(() => {
     if (consumedAttachment !== -1) showRequestedAttachment();
   }, [consumedAttachment]);
@@ -175,6 +180,7 @@ function Files({
     return () => window.removeEventListener("keydown", dismiss);
   }, [visible, host.close]);
   const selected = useMemo(() => {
+    if (output) return { ...output, key: JSON.stringify(output.access.textKey) };
     if (reading === null) return null;
     if (reading.kind === "attachment")
       return {
@@ -201,7 +207,7 @@ function Files({
               bytesKey: [...cloud.contentKey, "bytes", file.path],
             },
     };
-  }, [reading, sourceIdentity, cloud.contentKey]);
+  }, [reading, sourceIdentity, cloud.contentKey, output]);
 
   // Re-read when a turn ends rather than on a timer: the chat knows exactly when
   // the files could have changed, and a poll is wrong almost every time it fires.
@@ -346,7 +352,10 @@ function Files({
           <>
             {/* Its own header: the title and where the files are, the tools
                 beside them; in a shared workspace the rail holds the tabs. */}
-            <div className="border-foreground/10 mb-4 flex shrink-0 items-center gap-1 border-b py-3 pr-3 pl-4">
+            <div
+              hidden={host.shared && selected !== null}
+              className="border-foreground/10 mb-4 flex shrink-0 items-center gap-1 border-b py-3 pr-3 pl-4"
+            >
               <div className="min-w-0 flex-1">
                 <h2 className="text-sm font-semibold">{t("title")}</h2>
                 <div className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs">
@@ -433,17 +442,23 @@ function Files({
                 file={selected.file}
                 access={selected.access}
                 navigation={
-                  reading?.kind === "attachment"
-                    ? {
-                        names: availableAttachments.map((file) => file.filename),
-                        index: availableAttachments.findIndex(
-                          (file) => file.id === reading.file.id,
-                        ),
-                        onSelect: selectAttachment,
-                      }
-                    : undefined
+                  output
+                    ? host.filePanel?.navigation
+                    : reading?.kind === "attachment"
+                      ? {
+                          names: availableAttachments.map((file) => file.filename),
+                          index: availableAttachments.findIndex(
+                            (file) => file.id === reading.file.id,
+                          ),
+                          onSelect: selectAttachment,
+                        }
+                      : undefined
+                }
+                location={
+                  !output && reading?.kind === "workspace" ? workspace?.owner_label : undefined
                 }
                 onBack={() => {
+                  host.filePanel?.back();
                   setReading(null);
                   closeAttachment();
                 }}

@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "f44ec1c3ae77"
+source_sha: "93d534209d9a"
 ---
 
 # Projekte { #projects }
@@ -325,6 +325,12 @@ Einschränkungen:
   einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
   Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
   Einstellung ist standardmäßig aus, aus den Gründen im nächsten Abschnitt.
+- Pro Prüfung liest die Plattform insgesamt höchstens 1 MiB Dateiinhalt.
+  Wächst eine Datei über das verbleibende Limit hinaus, kann die nächste
+  Prüfung es erneut versuchen. Bei sandboxd muss der native Lesezugriff
+  eine unkomprimierte Antwort mit bekannter Größe liefern. Erfordert das
+  Lesen Shell-Befehle, überspringt die Plattform den Inhalt. Gelöschte
+  Dateien meldet sie weiterhin.
 
 #### Was eine Prüfung kostet { #what-a-check-costs }
 

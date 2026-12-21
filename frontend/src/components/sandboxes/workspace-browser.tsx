@@ -159,28 +159,29 @@ function FlatFiles() {
     return (
       <div aria-busy="true" className="flex flex-1 flex-col space-y-5">
         <div aria-hidden="true" className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-9 w-full sm:w-64" />
-          <Skeleton className="h-8 w-36 rounded-lg" />
-          <Skeleton className="h-8 w-36 rounded-lg" />
+          <Skeleton className="h-9 min-w-0 flex-1 sm:w-64 sm:flex-none" />
+          {onPhone ? (
+            <Skeleton className="size-10 rounded-lg" />
+          ) : (
+            <>
+              <Skeleton className="h-8 w-36 rounded-lg" />
+              <Skeleton className="h-8 w-36 rounded-lg" />
+              <Skeleton className="ml-auto h-3 w-16" />
+            </>
+          )}
         </div>
-        <div
-          aria-hidden="true"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-        >
-          {[0, 1, 2, 3].map((file) => (
-            <div key={file} className="border-border bg-card overflow-hidden rounded-xl border">
-              <Skeleton className="h-32 rounded-none max-md:hidden" />
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-                <div className="flex items-center justify-between pt-2 max-md:hidden">
-                  <Skeleton className="h-4 w-24" />
-                  <Skeleton className="size-8 rounded-lg" />
-                </div>
+        <ul aria-hidden="true" className="divide-border divide-y">
+          {[0, 1, 2, 3].map((row) => (
+            <li key={row} className="flex min-w-0 items-center gap-3 p-4 max-md:gap-4 max-md:p-3">
+              <Skeleton className="size-8 shrink-0 rounded-full max-md:size-10" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton className="h-4 w-56" />
+                <Skeleton className="h-3 w-36 max-md:hidden" />
               </div>
-            </div>
+              <Skeleton className="h-3 w-24 max-md:hidden" />
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     );
   if (error !== null)

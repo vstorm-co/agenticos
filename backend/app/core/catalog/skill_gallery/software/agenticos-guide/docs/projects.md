@@ -301,6 +301,11 @@ Limits:
   workspace once. It stops after two seconds. A timeout or connection failure
   postpones the notice until a later request. The setting is off by default,
   for the reasons in the next section.
+- One check reads at most 1 MiB of file contents in total. If a file grows
+  beyond the remaining budget, the next check can try again. On sandboxd
+  the check needs a native read with a known, uncompressed response size.
+  It skips file contents on backends that require shell commands. It can
+  still report deletions.
 
 #### What a check costs { #what-a-check-costs }
 

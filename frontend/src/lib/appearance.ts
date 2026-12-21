@@ -24,6 +24,19 @@ export function isPalette(value: unknown): value is Palette {
   return PALETTES.some((option) => option === value);
 }
 
+export const DEFAULT_CHAT_FONT = "sans";
+export const CHAT_FONTS = [DEFAULT_CHAT_FONT, "serif", "mono"] as const;
+export type ChatFont = (typeof CHAT_FONTS)[number];
+export const CHAT_FONT_FAMILY: Record<ChatFont, string> = {
+  sans: "var(--font-body)",
+  serif: "var(--font-reading)",
+  mono: "var(--font-mono)",
+};
+
+export function isChatFont(value: unknown): value is ChatFont {
+  return CHAT_FONTS.some((font) => font === value);
+}
+
 export const LOOKS = ["standard", "glass", "graphite", "midnight", "paper"] as const;
 export type Look = (typeof LOOKS)[number];
 

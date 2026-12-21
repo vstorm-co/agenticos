@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { messageOf } from "@/components/chat/composer-editor";
 import { levelOptions, shareInput } from "@/components/sharing/grants";
 import { useAppWorkspace, type Draft } from "@/hooks/use-app-workspace";
 import { apiClient } from "@/lib/api-client";
@@ -30,9 +31,10 @@ import { createDeck, parseDeck } from "./slide-format";
 vi.mock("@/hooks/use-phone-layout", () => ({ usePhoneLayout: vi.fn(() => false) }));
 vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/sharing/sharing-panel", () => ({ SharingPanel: () => null }));
-vi.mock("@/hooks/use-members", () => ({
-  useMembers: () => ({ members: [{ user_id: "person", full_name: "Mary" }] }),
-}));
+const useCommentMembers = vi.hoisted(() =>
+  vi.fn(() => ({ members: [{ user_id: "person", full_name: "Mary" }] })),
+);
+vi.mock("@/hooks/use-members", () => ({ useMembers: useCommentMembers }));
 vi.mock("@/hooks/use-agents", () => ({
   useAgents: () => ({
     agents: [
@@ -43,12 +45,25 @@ vi.mock("@/hooks/use-agents", () => ({
         status: "published",
         can_run: true,
       },
+      { id: "draft", name: "Unpublished", status: "draft", can_run: true },
+      { id: "restricted", name: "Restricted", status: "published", can_run: false },
+      { id: "team", name: "Team", status: "published", can_run: true, kind: "team" },
     ],
   }),
 }));
 vi.mock("./document-editor", () => ({ DocumentEditor: () => null }));
 vi.mock("./slide-editor", () => ({ SlideEditor: () => null }));
 vi.mock("./html-editor", () => ({ HtmlEditor: () => null }));
+
+function writeComment(input: HTMLElement, value: string) {
+  input.textContent = value;
+  const range = document.createRange();
+  range.selectNodeContents(input);
+  range.collapse(false);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+  fireEvent.input(input);
+}
 
 const draft: Draft = {
   revision: 1,
@@ -256,8 +271,8 @@ describe("Review", () => {
       fireEvent.submit(form);
       expect(post).not.toHaveBeenCalled();
       for (const value of ["@", "@Mary and @"]) {
-        fireEvent.change(input, { target: { value } });
-        fireEvent.click(await screen.findByText("Mary"));
+        writeComment(input, value);
+        fireEvent.mouseDown(await screen.findByRole("option", { name: "Mary" }));
       }
       fireEvent.submit(form);
       await waitFor(() =>
@@ -405,13 +420,13 @@ describe("Review", () => {
     };
     await tick(5);
     const input = screen.getByRole("textbox", { name: "Add a comment" });
-    fireEvent.change(input, { target: { value: "A draft" } });
+    writeComment(input, "A draft");
     await tick(5000);
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Post" })).toBeDisabled();
-    expect(screen.getByRole("textbox")).toHaveValue("A draft");
+    expect(messageOf(screen.getByRole("textbox"))).toBe("A draft");
     await tick(5000);
-    expect(screen.getByRole("textbox")).toHaveValue("A draft");
+    expect(messageOf(screen.getByRole("textbox"))).toBe("A draft");
     expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
     await tick(5000);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
@@ -474,7 +489,7 @@ describe("Review", () => {
       wrapper: wrapper(),
     });
     const input = await screen.findByRole("textbox", { name: "Add a comment" });
-    fireEvent.change(input, { target: { value: "Review this" } });
+    writeComment(input, "Review this");
     fireEvent.click(screen.getByRole("button", { name: "Post" }));
     await waitFor(() => expect(savedRevision).toHaveBeenCalledOnce());
     expect(post).not.toHaveBeenCalled();
@@ -555,7 +570,8 @@ describe("Review", () => {
     await user.click(screen.getByRole("button", { name: "Reply" }));
     const input = screen.getByRole("textbox", { name: "Reply" });
     await user.click(screen.getByRole("button", { name: "Mention someone" }));
-    await user.click(await screen.findByText("Mary"));
+    expect(screen.queryByRole("option", { name: "Proofreader" })).toBeNull();
+    await user.click(await screen.findByRole("option", { name: "Mary" }));
     await user.clear(input);
     await user.type(input, "Done{Enter}");
     await waitFor(() =>
@@ -605,6 +621,132 @@ describe("Review", () => {
     expect(await screen.findByText("Red blue")).toBeVisible();
   });
 
+  it("lists only runnable published agents and dismisses suggestions on blur without losing text", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "Ask @");
+    const menu = within(screen.getByRole("listbox", { name: "Mention someone" }));
+    expect(menu.getByRole("option", { name: "Proofreader" })).toBeVisible();
+    expect(menu.queryByRole("option", { name: /Unpublished|Restricted|Team/ })).toBeNull();
+    await user.click(document.body);
+    expect(input).not.toHaveFocus();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(messageOf(input)).toBe("Ask @");
+  });
+
+  it("keeps the end of a comment after an over-limit insertion and blocks submission", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    const original = "x".repeat(7997) + "YZ";
+    writeComment(input, original);
+    writeComment(input, "abc" + original);
+    expect(messageOf(input)).toBe("abc" + original);
+    expect(screen.getByText("8002 / 8000")).toBeVisible();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(post).not.toHaveBeenCalled();
+    writeComment(input, "a" + original);
+    expect(screen.getByRole("button", { name: "Post" })).toBeEnabled();
+  });
+
+  it("keeps distinct recipients with the same display name after editing", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    await useCommentMembers.withImplementation(
+      () => ({ members: ["one", "two"].map((user_id) => ({ user_id, full_name: "Alex" })) }),
+      async () => {
+        render(<AppReview {...props} />, { wrapper: wrapper() });
+        const input = await screen.findByRole("textbox", { name: "Add a comment" });
+        writeComment(input, "@");
+        fireEvent.mouseDown(screen.getAllByRole("option", { name: "Alex" })[0]!);
+        writeComment(input, messageOf(input) + "@");
+        fireEvent.mouseDown(screen.getAllByRole("option", { name: "Alex" })[1]!);
+        writeComment(input, messageOf(input) + "thanks");
+        fireEvent.click(screen.getByRole("button", { name: "Post" }));
+        await waitFor(() =>
+          expect(post).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ mentions: ["one", "two"] }),
+            expect.anything(),
+          ),
+        );
+      },
+    );
+  });
+
+  it("leaves the draft intact when a mention no longer fits or editing is disabled", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const { rerender } = render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    const full = "a".repeat(7998) + " @";
+    writeComment(input, full);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Mary" }));
+    expect(messageOf(input)).toBe(full);
+    writeComment(input, "Ask @");
+    const handled = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    handled.preventDefault();
+    fireEvent(input, handled);
+    expect(messageOf(input)).toBe("Ask @");
+    rerender(<AppReview {...props} disabled />);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "Mary" }));
+    expect(messageOf(input)).toBe("Ask @");
+    expect(input.querySelector('[data-chip="mention"]')).toBeNull();
+  });
+
+  it("uses the chat palette to select an agent without posting on the first Enter", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    const post = vi.spyOn(apiClient, "post").mockResolvedValue({ id: "created" });
+    render(<AppReview {...props} />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "Review @");
+    const menu = screen.getByRole("listbox", { name: "Mention someone" });
+    expect(menu).toHaveTextContent("People");
+    expect(menu).toHaveTextContent("Agents");
+    await user.keyboard("{ArrowDown}");
+    const option = within(menu).getByRole("option", { name: "Proofreader", selected: true });
+    expect(input).toHaveAttribute("aria-activedescendant", option.id);
+    await user.keyboard("{Enter}");
+    expect(post).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(input.querySelector('[data-chip="mention"]')).toHaveTextContent("Proofreader");
+    expect(messageOf(input)).toBe("Review @Proofreader ");
+    expect(screen.getByRole("button", { name: "Ask an agent" })).toBeEnabled();
+    await user.keyboard("{Enter}");
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        "/apps/" + id + "/comments",
+        expect.objectContaining({
+          agent_id: "editor",
+          mentions: [],
+          body: "Review @Proofreader",
+          quote: "blue",
+        }),
+        expect.anything(),
+      ),
+    );
+  });
+
+  it("dismisses suggestions and keeps typed text without offering agents for a general comment", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
+    render(<AppReview {...props} quote="" />, { wrapper: wrapper() });
+    const input = await screen.findByRole("textbox", { name: "Add a comment" });
+    await user.type(input, "Contact user@example.org");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    await user.keyboard(" @");
+    expect(screen.queryByRole("option", { name: "Proofreader" })).toBeNull();
+    await user.keyboard("Ma{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(messageOf(input)).toBe("Contact user@example.org @Ma");
+    await user.keyboard("r{Tab}");
+    expect(messageOf(input)).toBe("Contact user@example.org @Mary ");
+    expect(input).toHaveFocus();
+  });
+
   it("posts on Enter, keeps Shift+Enter line breaks and ignores composition and repeats", async () => {
     const user = userEvent.setup();
     vi.spyOn(apiClient, "get").mockResolvedValue({ access: "comment", comments: [] });
@@ -612,7 +754,7 @@ describe("Review", () => {
     render(<AppReview {...props} />, { wrapper: wrapper() });
     const input = await screen.findByRole("textbox", { name: "Add a comment" });
     await user.type(input, "{Enter}First{Shift>}{Enter}{/Shift}Second");
-    expect(input).toHaveValue("First\nSecond");
+    expect(messageOf(input)).toBe("First\nSecond");
     fireEvent.keyDown(input, { key: "Enter", isComposing: true });
     fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
     fireEvent.keyDown(input, { key: "Enter", repeat: true });
@@ -632,8 +774,8 @@ describe("Review", () => {
     render(<AppReview {...props} />, { wrapper: wrapper() });
     const input = await screen.findByRole("textbox", { name: "Add a comment" });
     expect(get.mock.calls[0]?.[0]).toBe("/apps/" + id + "/comments?version_id=v1");
-    fireEvent.change(input, { target: { value: "Look @" } });
-    fireEvent.click(await screen.findByText("Mary"));
+    writeComment(input, "Look @");
+    await userEvent.click(await screen.findByRole("option", { name: "Mary" }));
     fireEvent.click(screen.getByRole("button", { name: "Suggest an edit" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Suggested text" }), {
       target: { value: "green" },

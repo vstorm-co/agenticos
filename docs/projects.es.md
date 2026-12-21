@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "f44ec1c3ae77"
+source_sha: "93d534209d9a"
 ---
 
 # Proyectos { #projects }
@@ -326,6 +326,12 @@ Limitaciones:
   vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
   el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
   por defecto, por los motivos de la sección siguiente.
+- Cada comprobación lee un máximo de 1 MiB de contenido en total. Si un
+  archivo crece por encima del límite restante, se puede volver a intentar
+  en la siguiente comprobación. En sandboxd se requiere una lectura nativa
+  con una respuesta sin comprimir de tamaño conocido. Cuando la lectura
+  requiere comandos del intérprete, se omite el contenido, pero se sigue
+  avisando de los archivos eliminados.
 
 #### Cuánto cuesta una comprobación { #what-a-check-costs }
 

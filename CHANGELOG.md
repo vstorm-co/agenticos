@@ -19,6 +19,86 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
+  no longer reads the project's files. It compares a SHA-256 digest that the
+  platform now keeps beside each stored file, in one query. A check takes about
+  20 ms whatever the size of the project's files; with an untracked 50 MiB file
+  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
+  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
+  70 bytes plus the path for each file. See
+  [Projects](docs/projects.md#what-a-check-costs).
+
+### Upgrading
+
+- Apply `0500_workspace_file_digests.py`. It computes a SHA-256 digest of every
+  file stored in a `state` workspace, in one transaction, so its time grows
+  with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
+  50 MiB binary file, measured on a laptop. A stored file whose base64 does not
+  decode gets no digest and is never reported as changed. Each stored file now
+  counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
+  a workspace just under the limit can refuse a write it used to accept; a
+  write that makes it smaller still succeeds.
+
+## [1.131.0] - 2026-12-21
+
+### Added
+
+- Choose Inter, Serif or Mono for agent replies, including steps and tables,
+  in **Appearance**. Inter is the default. The browser remembers your choice
+  on this device.
+- Choose WorldRouter in a model profile to list models with your vault key.
+  The picker keeps routing suffixes. Set token prices on the profile to use
+  a spending limit. See [Models](docs/models.md).
+
+### Changed
+
+- Select a file card, a file link from the agent or a changed file in
+  chat to read it in the **Files** side panel. The download button
+  saves the file without opening the panel.
+- Image and App previews show a single sweep of light while loading.
+  Documents shows rows while it loads the workspace list.
+- Use the chat's `@` menu in App comments. Pick a person or agent by name
+  or avatar and see the selection in the comment.
+- App cards show the title and status or version. Select a card to preview
+  the document in the side panel or use its link to open that version in full.
+- Health Vietnam lists 12 read-only tools. The catalog now explains which
+  personal information to leave out of requests.
+- [Project file checks](docs/projects.md#what-a-check-costs) stay off by
+  default. The guide reports how much time they added to model requests in
+  tests with stored files and sandboxd. (#4229)
+
+### Fixed
+
+- Show drawing progress once above the graphic in chat. Open the tools
+  from the top-right corner and keep the text close to the drawing.
+- Highlight SVG and HTML syntax in the drawing panel's **Code** tab.
+- Keep Markdown reports and theme-aware HTML in sync with the reader's light
+  or dark theme, from the first preview to the full page and public links.
+  Readers can still choose a different theme for the open app.
+- The account drawer shows the server commands for granting and revoking
+  deployment admin access. The old buttons reported success without
+  changing the account's access.
+- When `PROJECT_STALE_FILE_NOTICES` is enabled, a shared file check limits
+  content reads to 1 MiB in total. It skips unbounded reads, including shell
+  fallbacks. See [Project files](docs/projects.md#when-a-shared-file-changes-during-a-run).
+  (#4263)
+- The host updater checks the sandboxd image against the release's client,
+  keeps the project filesystem network and checks that the service retains
+  its volumes, ports and user. Preparation pins the sandboxd image and its
+  optional exporter by digest. The new image starts only when the update
+  is applied. (#3546)
+
+### Upgrading
+
+- On hosts using the updater, run `deploy/updater/install.py` again and
+  restart `agenticos-updater`. With live project files, set
+  `SANDBOXD_FILESYSTEM_EXPORT_IMAGE` to the release's sandboxd image before
+  preparing the update. If you edit `backend/.env`, prepare the update again.
+
+## [1.130.0] - 2026-12-21
+
 ### Added
 
 - Watch an agent write an App in chat. Click its card to open or close the
@@ -98,23 +178,6 @@ Two things are versioned separately from this file and worth knowing about:
   Open the menu to see your conversations, notifications and
   guided setup. On iPhone, Photos and Files open at half height.
 
-### Changed
-
-- The documentation now gives the measured cost of `PROJECT_STALE_FILE_NOTICES`.
-  Each check adds 20-400 ms to a model request: about 110-390 ms on a sandboxd
-  project, growing with the number of tracked files, and about 20 ms on a
-  stored project. The setting stays off by default. The harness that measured it
-  is in `evals/stale_file_check`. See
-  [Projects](docs/projects.md#what-a-check-costs).
-- With `PROJECT_STALE_FILE_NOTICES` on, a check on a stored (`state`) project
-  no longer reads the project's files. It compares a SHA-256 digest that the
-  platform now keeps beside each stored file, in one query. A check takes about
-  20 ms whatever the size of the project's files; with an untracked 50 MiB file
-  beside a tracked one it took 149 ms before. A stored file larger than 1 MiB is
-  now checked too. The digests count toward `SANDBOX_STATE_MAX_BYTES`, about
-  70 bytes plus the path for each file. See
-  [Projects](docs/projects.md#what-a-check-costs).
-
 ### Fixed
 
 - Highlight the whole App card when opening its preview. On phones, the
@@ -192,14 +255,6 @@ Two things are versioned separately from this file and worth knowing about:
 - Apply `0492_artifact_workspace.py` before using the new Apps editor.
   Existing read grants keep discussions hidden.
 - Apply `0499_artifact_files.py` to store files in Apps.
-- Apply `0500_workspace_file_digests.py`. It computes a SHA-256 digest of every
-  file stored in a `state` workspace, in one transaction, so its time grows
-  with the stored data: about 0.7 s for a 50 MiB text file and 1.5 s for a
-  50 MiB binary file, measured on a laptop. A stored file whose base64 does not
-  decode gets no digest and is never reported as changed. Each stored file now
-  counts about 70 bytes plus its path more toward `SANDBOX_STATE_MAX_BYTES`, so
-  a workspace just under the limit can refuse a write it used to accept; a
-  write that makes it smaller still succeeds.
 
 ## [1.129.0] - 2026-12-19
 
@@ -25632,7 +25687,9 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.131.0...HEAD
+[1.131.0]: https://github.com/vstorm-co/agenticos/compare/v1.130.0...v1.131.0
+[1.130.0]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...v1.130.0
 [1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
 [1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
