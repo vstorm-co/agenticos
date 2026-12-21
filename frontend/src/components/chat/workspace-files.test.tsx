@@ -400,7 +400,7 @@ describe("the workspace panel", () => {
     ]);
     function CurrentApp() {
       const host = useRequiredChatWorkspace();
-      return host.activePanel === "apps" ? <div>{host.selectedApp?.id}</div> : null;
+      return host.activePanel === "apps" ? <div>{host.selectedApp?.call.id}</div> : null;
     }
     const client = new QueryClient();
     render(

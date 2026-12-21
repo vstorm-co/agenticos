@@ -228,7 +228,7 @@ export const MessageItem = memo(function MessageItem({
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
   const hasSources = sources.length > 0 && !message.isStreaming;
   const appCards = useMemo(
-    () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message.isStreaming, message.agentId)),
+    () => (isUser ? [] : appsOfTurn(toolCallsOf(message), message)),
     [isUser, message],
   );
   const apps = useMemo(

@@ -56,7 +56,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
         <button
           type="button"
           className="pressable-control text-muted-foreground active:bg-accent flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-medium"
-          aria-label={t("close")}
+          aria-label={`${nav("chat")} · ${t("close")}`}
           onClick={workspace.close}
         >
           <ArrowLeft className="size-[18px]" aria-hidden />

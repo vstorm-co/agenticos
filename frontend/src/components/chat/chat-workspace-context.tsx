@@ -155,9 +155,10 @@ export function ChatWorkspaceProvider({
   const showApp = useCallback(
     (id: string, from?: HTMLElement) => {
       setAppId(id);
-      openPanel("apps", from);
+      // An automatic switch while a portaled menu has focus must keep the original opener.
+      if (from || activePanel !== "apps") openPanel("apps", from);
     },
-    [openPanel],
+    [activePanel, openPanel],
   );
   const showVisual = useCallback(
     (id: string) => {

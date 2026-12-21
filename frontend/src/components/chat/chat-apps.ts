@@ -13,9 +13,9 @@ export interface ChatApp {
   published: PublishedArtifactPayload | null;
 }
 
-/** Keep one result per App in each answer. The call id survives publication,
- * so the loading card, its focus and the selected preview stay together. */
-export function appsOfTurn(calls: ToolCall[], streaming = false, agentId?: string): ChatApp[] {
+/** Providers may reuse call ids across turns. Use the transcript's stable key
+ * so a pending card stays selected when the server assigns its message id. */
+export function appsOfTurn(calls: ToolCall[], turn?: ChatMessage): ChatApp[] {
   const apps = new Map<string, ChatApp>();
   for (const call of calls) {
     if (call.ui_visibility || toolLookupName(call) !== "publish_artifact") continue;
@@ -23,11 +23,15 @@ export function appsOfTurn(calls: ToolCall[], streaming = false, agentId?: strin
       call.status === "completed" && typeof call.result === "string"
         ? parsePublishedArtifact(call.result)
         : null;
-    if (!published && !(streaming && (call.status === "pending" || call.status === "running")))
+    if (
+      !published &&
+      !(turn?.isStreaming && (call.status === "pending" || call.status === "running"))
+    )
       continue;
     const key = published ? `app:${published.artifactId}` : `pending:${call.id}`;
     apps.delete(key);
-    apps.set(key, { id: call.id, agentId, call, published });
+    const id = turn ? JSON.stringify([turn.renderKey ?? turn.id, call.id]) : call.id;
+    apps.set(key, { id, agentId: turn?.agentId, call, published });
   }
   return [...apps.values()];
 }
@@ -36,9 +40,7 @@ export function appsOfTurn(calls: ToolCall[], streaming = false, agentId?: strin
 export function conversationApps(messages: readonly ChatMessage[]): ChatApp[] {
   return messages
     .flatMap((message) =>
-      message.role === "assistant"
-        ? appsOfTurn(toolCallsOf(message), message.isStreaming, message.agentId)
-        : [],
+      message.role === "assistant" ? appsOfTurn(toolCallsOf(message), message) : [],
     )
     .reverse();
 }

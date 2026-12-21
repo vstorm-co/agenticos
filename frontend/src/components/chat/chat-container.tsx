@@ -86,7 +86,7 @@ import { SourcesPanel } from "./sources-panel";
 import type { ComposerCall } from "./composer-sheet";
 import { useConsoleRouter } from "@/hooks/use-console-router";
 import { AnswerReader, ReaderContext, supportsReader, type Reader } from "./answer-reader";
-import { MessageList, coalesceActivity } from "./message-list";
+import { TurnList, useChatTurns } from "./message-list";
 import { TurnRail } from "./turn-rail";
 import { DelegationPanels } from "./delegation-panel";
 import { LocalAccessDialog } from "./local-access-dialog";
@@ -1257,7 +1257,9 @@ interface ChatUIProps {
 }
 
 function ChatUI(props: ChatUIProps) {
-  const apps = useMemo(() => conversationApps(props.messages), [props.messages]);
+  // Cards, workspace selection and the rail must agree on which segments form a turn.
+  const transcript = useChatTurns(props.messages);
+  const apps = useMemo(() => conversationApps(transcript), [transcript]);
   return (
     <ChatWorkspaceProvider
       apps={apps}
@@ -1270,13 +1272,14 @@ function ChatUI(props: ChatUIProps) {
         agentId={props.environmentControls?.agentId ?? null}
         target={props.environmentControls?.target}
       >
-        <ChatUIContent {...props} />
+        <ChatUIContent {...props} transcript={transcript} />
       </CurrentBrowserAdmissionProvider>
     </ChatWorkspaceProvider>
   );
 }
 
 function ChatUIContent({
+  transcript,
   askAllLocked,
   environmentControls,
   hasEarlierMessages,
@@ -1362,7 +1365,7 @@ function ChatUIContent({
   incomingFiles,
   composerDraft,
   onVisualReport,
-}: ChatUIProps) {
+}: ChatUIProps & { transcript: ChatUIProps["messages"] }) {
   const composerFocusRequest = useConversationStore((state) => state.composerFocusRequest);
   // A new chat receiving its first server ID is still the same draft scope.
   const createdId = useConversationStore((state) => state.createdConversationId);
@@ -1597,7 +1600,7 @@ function ChatUIContent({
   const railEntries = useMemo(
     () =>
       showRail
-        ? coalesceActivity(messages).map((message) => ({
+        ? transcript.map((message) => ({
             id: message.id,
             author:
               message.role === "user"
@@ -1622,7 +1625,7 @@ function ChatUIContent({
                 : (message.agentId ?? message.id),
           }))
         : [],
-    [showRail, messages, agentNames, authUser, t],
+    [showRail, transcript, agentNames, authUser, t],
   );
   // The usage meter and closed Files button share the default listing. Only
   // the open panel needs to resolve and read a specific file location.
@@ -1875,8 +1878,8 @@ function ChatUIContent({
                       }
                     >
                       <ReaderContext value={allowReader ? reader : null}>
-                        <MessageList
-                          messages={messages}
+                        <TurnList
+                          messages={transcript}
                           delegations={delegations}
                           onRegenerate={onRegenerate}
                           onFork={onFork}

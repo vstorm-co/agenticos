@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { AppIcon } from "@/components/icons/product-icons";
@@ -22,51 +22,58 @@ export function ChatAppSwitcher({ app, label }: { app: ChatApp; label: string })
   const { apps, showApp } = useRequiredChatWorkspace();
   const choices = useMemo(() => latestApps(apps), [apps]);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (choices.length < 2) {
-    return (
-      <h2 className="truncate text-sm font-semibold" title={label}>
-        {label}
-      </h2>
-    );
-  }
+  const heading = useRef<HTMLHeadingElement>(null);
+  const bindTrigger = useCallback((button: HTMLButtonElement | null) => {
+    // Publishing a revision of the only App can remove the focused menu.
+    if (!button && trigger.current?.matches(':focus, [data-state="open"]')) {
+      heading.current?.focus({ preventScroll: true });
+    }
+    trigger.current = button;
+  }, []);
   return (
-    <DropdownMenu>
-      <h2 className="text-sm font-semibold">
-        <DropdownMenuTrigger
-          ref={trigger}
-          aria-label={`${label} · ${t("switchApp")}`}
-          title={label}
-          data-press-feedback="quiet"
-          className="group hover:after:bg-foreground/5 focus-visible:after:ring-ring data-[state=open]:after:bg-foreground/5 flex max-w-full items-center gap-1 text-start outline-none select-none after:absolute after:-inset-1 after:rounded-lg focus-visible:after:ring-2"
-        >
-          <span className="truncate">{label}</span>
-          <ChevronDown
-            aria-hidden
-            className="text-muted-foreground size-4 shrink-0 group-data-[state=open]:rotate-180"
-          />
-        </DropdownMenuTrigger>
-      </h2>
-      <DropdownMenuContent align="start" sideOffset={24} className="w-72" data-phone-actions>
-        <DropdownMenuLabel>
-          {t("apps")} · {choices.length}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={app.id}
-          onValueChange={(id) => showApp(id, trigger.current ?? undefined)}
-        >
-          {choices.map((choice) => (
-            <AppOption
-              key={choice.id}
-              app={
-                choice.published && choice.published.artifactId === app.published?.artifactId
-                  ? app
-                  : choice
-              }
+    <h2 ref={heading} tabIndex={-1} className="text-sm font-semibold">
+      {choices.length < 2 ? (
+        <span className="block truncate" title={label}>
+          {label}
+        </span>
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            ref={bindTrigger}
+            aria-label={`${label} · ${t("switchApp")}`}
+            title={label}
+            data-press-feedback="quiet"
+            className="group hover:after:bg-foreground/5 focus-visible:after:ring-ring data-[state=open]:after:bg-foreground/5 flex max-w-full items-center gap-1 text-start outline-none select-none after:absolute after:-inset-1 after:rounded-lg focus-visible:after:ring-2"
+          >
+            <span className="truncate">{label}</span>
+            <ChevronDown
+              aria-hidden
+              className="text-muted-foreground size-4 shrink-0 group-data-[state=open]:rotate-180"
             />
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" sideOffset={24} className="w-72" data-phone-actions>
+            <DropdownMenuLabel>
+              {t("apps")} · {choices.length}
+            </DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={app.id}
+              onValueChange={(id) => showApp(id, trigger.current ?? undefined)}
+            >
+              {choices.map((choice) => (
+                <AppOption
+                  key={choice.id}
+                  app={
+                    choice.published && choice.published.artifactId === app.published?.artifactId
+                      ? app
+                      : choice
+                  }
+                />
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </h2>
   );
 }
 

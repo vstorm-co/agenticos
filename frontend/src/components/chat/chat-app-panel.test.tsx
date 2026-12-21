@@ -318,7 +318,7 @@ it("mounts the card with the sidebar, toggles it while writing and retains the c
   bridge.dispose();
   expect(trigger).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("link")).toBeNull();
-  ui.rerender(transcript([message([{ ...done(1), id: "c" }])]));
+  ui.rerender(transcript([message([{ ...done(1), id: "c" }], { id: "saved", renderKey: "msg" })]));
   expect(screen.getByTitle("Live preview")).toBe(card);
   expect(region.querySelector("[data-preview-skeleton]")).toBeNull();
   fireEvent.click(screen.getByText("Thumbnail loaded"));
@@ -337,7 +337,7 @@ it("mounts the card with the sidebar, toggles it while writing and retains the c
 
 it("switches between pinned cards and only offers editing and sharing on the current version", () => {
   const history = [message([done(1)]), message([done(2)], { id: "next" })];
-  expect(latestApps(conversationApps(history)).map((x) => x.id)).toEqual(["page-2"]);
+  expect(latestApps(conversationApps(history)).map((x) => x.call.id)).toEqual(["page-2"]);
   details.mockReturnValue({
     data: { current_version: { id: "v2" }, archived_at: null, can_edit: true, discussion: "edit" },
   });
@@ -400,6 +400,59 @@ it("switches Apps in place, keeping the pinned version checked and each other Ap
   await waitFor(() => expect(first).toHaveFocus());
 });
 
+it("selects just one App when two messages reuse a provider call id", async () => {
+  const user = userEvent.setup();
+  render(
+    transcript([
+      message([{ ...done(1, "one", "First"), id: "call_0" }], { id: "m1" }),
+      message([{ ...done(2, "two", "Second"), id: "call_0" }], { id: "m2" }),
+    ]),
+  );
+  const first = screen.getByRole("button", { name: /Preview · First/ });
+  const second = screen.getByRole("button", { name: /Preview · Second/ });
+  await user.click(second);
+  const panel = within(screen.getByRole("tabpanel"));
+  await user.click(panel.getByRole("button", { name: /Switch app/ }));
+  expect(screen.getAllByRole("menuitemradio", { checked: true })).toHaveLength(1);
+  await user.click(screen.getByRole("menuitemradio", { name: /First/ }));
+  expect(first).toHaveAttribute("aria-expanded", "true");
+  expect(second).toHaveAttribute("aria-expanded", "false");
+  expect(panel.getByRole("link", { name: "Open the app" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("/apps/one?version=v1"),
+  );
+});
+
+it("keeps focus on the title when publication removes the focused switcher", async () => {
+  const user = userEvent.setup();
+  const history = message([done(1)]);
+  const ui = render(view([history, message([call], { id: "next" })]));
+  const switcher = screen.getByRole("button", { name: /Switch app/ });
+  await user.click(switcher);
+  await user.click(screen.getByRole("menuitemradio", { name: /History/ }));
+  await waitFor(() => expect(switcher).toHaveFocus());
+  ui.rerender(view([history, message([{ ...done(2), id: "c" }], { id: "next" })]));
+  expect(screen.queryByRole("button", { name: /Switch app/ })).toBeNull();
+  await waitFor(() => expect(screen.getByRole("heading", { name: "History" })).toHaveFocus());
+});
+
+it("restores focus to the card when another App starts while the menu has focus", async () => {
+  const user = userEvent.setup();
+  const history = message([done(1), done(2, "plan", "Plan")]);
+  const ui = render(transcript([history]));
+  const opener = screen.getByRole("button", { name: /Preview · History/ });
+  await user.click(opener);
+  screen.getByRole("button", { name: /Switch app/ }).focus();
+  await user.keyboard("{ArrowDown}");
+  const plan = screen.getByRole("menuitemradio", { name: /Plan/ });
+  await waitFor(() => expect(plan).toHaveFocus());
+  ui.rerender(transcript([history, message([call], { id: "next" })]));
+  await user.click(plan);
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Published v2");
+  await user.click(screen.getByRole("button", { name: "Close workspace" }));
+  await waitFor(() => expect(opener).toHaveFocus());
+});
+
 it("keeps a reader's selection when a parallel App publishes and clears it on a chat change", async () => {
   const user = userEvent.setup();
   const ui = render(view([message([done(1), call])]));
@@ -438,7 +491,7 @@ it("offers the same switcher on a phone and returns to chat from the labelled ta
   expect(screen.getByRole("menu")).toHaveAttribute("data-phone-actions");
   await user.click(screen.getByRole("menuitemradio", { name: /History/ }));
   expect(screen.getByText("Published v1")).toBeVisible();
-  await user.click(screen.getByRole("button", { name: "Close workspace" }));
+  await user.click(screen.getByRole("button", { name: /^Chat.*Close workspace/ }));
   expect(screen.queryByRole("tabpanel")).toBeNull();
 });
 

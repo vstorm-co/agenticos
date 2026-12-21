@@ -228,8 +228,18 @@ export function layoutMessages(messages: ChatMessage[]): MessageLayout[] {
   });
 }
 
-export const MessageList = memo(function MessageList({
-  messages: sourceMessages,
+export function useChatTurns(messages: ChatMessage[]) {
+  const join = useMemo(() => createTurnJoiner(), []);
+  return useMemo(() => coalesceActivity(messages, join), [messages, join]);
+}
+
+export function MessageList(props: MessageListProps) {
+  const turns = useChatTurns(props.messages);
+  return <TurnList {...props} messages={turns} />;
+}
+
+export const TurnList = memo(function TurnList({
+  messages,
   delegations,
   onRegenerate,
   onFork,
@@ -238,8 +248,6 @@ export const MessageList = memo(function MessageList({
 }: MessageListProps) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
-  const join = useMemo(() => createTurnJoiner(), []);
-  const messages = useMemo(() => coalesceActivity(sourceMessages, join), [sourceMessages, join]);
   // Agents are resolved here rather than stamped onto the message, so a renamed
   // agent is labelled by its current name and a new picture appears on old
   // turns. The query is the one the agent picker already made, so this costs a
