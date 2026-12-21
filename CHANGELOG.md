@@ -19,6 +19,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Show drawing progress once above the graphic in chat.
+
 ## [1.130.0] - 2026-12-21
 
 ### Added

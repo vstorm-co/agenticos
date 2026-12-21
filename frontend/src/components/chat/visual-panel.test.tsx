@@ -282,9 +282,10 @@ describe("TurnVisuals", () => {
     canPublish.mockReturnValue(true);
   });
 
-  it("holds a place while nothing has streamed yet", () => {
+  it("names the placeholder for screen readers without a visible drawing caption", () => {
     show([call({ args: {}, status: "pending" })]);
-    expect(screen.getByText("Drawing…")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Drawing…" })).toBeInTheDocument();
+    expect(screen.queryByText("Drawing…")).toBeNull();
   });
 
   it("draws what has streamed, inert, while the call is written", () => {
@@ -298,7 +299,7 @@ describe("TurnVisuals", () => {
       kind: "html",
       height: 300,
     });
-    expect(screen.getByText("Drawing…")).toBeInTheDocument();
+    expect(screen.queryByText("Drawing…")).toBeNull();
   });
 
   it("reads a provider that streams objects instead of text", () => {
@@ -325,7 +326,7 @@ describe("TurnVisuals", () => {
   it("holds a place for a revision of something not loaded", () => {
     useVisualStreamStore.setState({ args: { r1: '{"visual_id": "gone"' } });
     show([call({ id: "r1", name: "revise_visual", args: {}, status: "pending" })]);
-    expect(screen.getByText("Drawing…")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Drawing…" })).toBeInTheDocument();
   });
 
   it("shows a finished revision as the drawing it now is", () => {

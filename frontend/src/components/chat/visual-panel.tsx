@@ -397,10 +397,8 @@ function VisualPanel({ call }: { call: ToolCall }) {
   const savedHere = saved[call.id];
   const label = unfinished
     ? t("unfinished")
-    : !shown.done
-      ? toolLookupName(call) === REVISE
-        ? t("revising")
-        : t("drawing")
+    : !shown.done && toolLookupName(call) === REVISE
+      ? t("revising")
       : null;
 
   const reload = () => {
@@ -629,15 +627,17 @@ function VisualPanel({ call }: { call: ToolCall }) {
         )}
       </VisualWorkspace>
       {(label !== null || !workspace.open) && (
-        <div data-visual-bar className="mt-1 flex min-h-8 items-center gap-2">
-          <p
-            className={cn(
-              "text-muted-foreground min-w-0 flex-1 truncate text-xs",
-              label !== null && !shown.done && !unfinished && "shimmer-text",
-            )}
-          >
-            {label}
-          </p>
+        <div data-visual-bar className="mt-1 flex min-h-8 items-center justify-end gap-2">
+          {label !== null && (
+            <p
+              className={cn(
+                "text-muted-foreground min-w-0 flex-1 truncate text-xs",
+                !unfinished && "shimmer-text",
+              )}
+            >
+              {label}
+            </p>
+          )}
           {!workspace.open && bar}
         </div>
       )}
@@ -760,21 +760,21 @@ function VisualCard({
   );
 }
 
-/**
- * The drawing before a line of it has arrived: the box it will be drawn in, at
- * the frame's own starting height, with the same outline and caption the frame
- * shows while it streams - so the frame takes its place without a jump.
- */
+/** Reserve the frame and its toolbar so the first drawing arrives without a jump. */
 function DrawingPlaceholder({ label }: { label: string }) {
   return (
-    <div data-drawing-placeholder className="motion-safe:animate-in motion-safe:fade-in-0">
+    <div
+      data-drawing-placeholder
+      role="status"
+      aria-label={label}
+      className="motion-safe:animate-in motion-safe:fade-in-0 pb-9"
+    >
       <div
         className="bg-foreground/[0.03] relative w-full overflow-hidden rounded-xl"
         style={{ height: DEFAULT_HEIGHT }}
       >
         <PreviewSkeleton live className="rounded-xl bg-transparent" />
       </div>
-      <p className="shimmer-text text-muted-foreground mt-1.5 text-xs">{label}</p>
     </div>
   );
 }
