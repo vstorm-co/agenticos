@@ -1,5 +1,5 @@
 ---
-source_sha: "62ca4ae0fe52"
+source_sha: "c252cde92ba7"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -36,7 +36,7 @@ Krok wyświetlony przed wyborem organizacji lub dołączeniem do niej nie jest z
 
 Inbox zachowuje tę samą ramę listy, odstępy wierszy, oznaczenia źródeł, typografię tytułów i opisów oraz responsywne położenie akcji w zakładkach Wszystkie, Pilne, Wyniki rutyn, Sugestie i Zakończone. Zakończone zachowują status decyzji i przywracanie odrzuconych wpisów; źródło i czas są widoczne także na telefonie. Formularze zgód mają zgodne zewnętrzne odstępy, zachowując wymagane pola i kontrolę uprawnień.
 
-Apps, Browser, Desktop i Files mają wspólną szerokość workspace: początkowo 55%, z regulacją od 35% do 65%. Ich zakładki to pasek ikon wzdłuż prawej krawędzi panelu, z Zamknij na dole, a każdy panel ma własny nagłówek: tytuł, linię o tym, gdzie jest, i własne narzędzia. Zmiana zakładki zachowuje szerokość oraz ręczny wybór zwinięcia listy rozmów. Na wąskim desktopie panele mieszczą się w czacie; na telefonie zajmują cały ekran.
+Na komputerze panel roboczy zajmuje początkowo 55% szerokości czatu. Przeciągnij krawędź, żeby zmienić szerokość w zakresie od 35% do 65%. Zakładki po prawej przełączają między aplikacjami, wizualizacjami, przeglądarką, pulpitem i plikami. Każdy panel ma własny tytuł, status i narzędzia. Zmiana zakładki zachowuje szerokość panelu i widoczność listy rozmów. Na telefonie panel zajmuje cały ekran, a zakładki są na dole. Dotknij **Czat**, aby wrócić do rozmowy.
 
 Źródła pozostają osobnym zwartym panelem, a kliknięcie cytatu przewija tylko ich listę, zachowując pozycję konwersacji. Gdy przewiniesz o ponad pół ekranu w górę od najnowszej wiadomości, okrągła strzałka nad polem wiadomości wraca do niej i znów śledzi rozmowę.
 
@@ -46,7 +46,7 @@ Lista rozmów w /chat startuje rozwinięta, z przyciskiem zwinięcia, nowym czat
 
 /chat startuje też z nawigacją aplikacji zwiniętą do ikon, przy każdej szerokości okna, zostawiając szerokość rozmowie. Rozwinięcie jej tutaj jest zapamiętywane tylko dla czatu; inne strony zachowują własne ustawienie.
 
-Workspace jest nieaktywny, dopóki w rozmowie nie pojawi się wiadomość; jego otwarcie nie tworzy pustej konwersacji. Potem przycisk folderu otwiera lub zamyka panel i przywraca ostatnią zakładkę. Na pasku panelu otwarta zakładka zamyka go ponownie, podobnie jak ikona zwinięcia na górze paska. Jeśli w czacie dostępny jest Desktop, kliknięcie zrzutu z Computer use otwiera ten panel.
+Panel roboczy jest dostępny od pierwszej wiadomości. Przycisk folderu otwiera lub zamyka panel i zapamiętuje ostatnią zakładkę. Panel można też zamknąć, wybierając aktywną zakładkę lub klikając ikonę zwijania nad zakładkami na komputerze. Jeśli w czacie dostępny jest pulpit, kliknięcie zrzutu ekranu z Computer use otwiera ten panel.
 
 Kliknij kartę aplikacji w czacie, żeby otworzyć podgląd. Kliknij ponownie,
 żeby zamknąć panel. Karta pojawia się, gdy agent zaczyna pisać, i zachowuje

@@ -1,5 +1,5 @@
 ---
-source_sha: "62ca4ae0fe52"
+source_sha: "c252cde92ba7"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -38,7 +38,7 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
-Apps, Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Ihre Tabs sind eine Leiste aus Symbolen am rechten Rand des Panels, mit Schließen am Fuß, und jedes Panel hat seinen eigenen Kopf: Titel, eine Zeile dazu, wo es ist, und seine Werkzeuge. Beim Wechsel zwischen Tabs bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm.
+Auf dem Computer nimmt der Arbeitsbereich zunächst 55% der Chatbreite ein. Ziehen Sie die Trennlinie, um die Breite zwischen 35% und 65% einzustellen. Über die Tabs rechts wechseln Sie zwischen Apps, Visualisierungen, Browser, Desktop und Dateien. Jedes Panel hat einen eigenen Titel, Status und Werkzeuge. Beim Tabwechsel bleiben die Breite und die Sichtbarkeit der Gesprächsliste erhalten. Auf dem Smartphone füllt das Panel den Bildschirm aus. Die Tabs befinden sich unten. Tippen Sie auf **Chat**, um zum Gespräch zurückzukehren.
 
 Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs. Wer mehr als einen halben Bildschirm über die neueste Nachricht hinaus nach oben scrollt, bekommt über dem Eingabefeld einen runden Pfeil, der zu ihr zurückführt und dem Gespräch wieder folgt.
 
@@ -48,7 +48,7 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
-Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. In der Leiste des Panels schließt es der geöffnete Tab wieder, ebenso das Einklappsymbol oben in der Leiste. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
+Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel.
 
 Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
 zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent

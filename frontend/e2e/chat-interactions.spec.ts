@@ -687,6 +687,51 @@ test("a live App follows the text without reloading or moving a reader", async (
     await expect(panel.locator("[data-preview-skeleton]")).toHaveCount(0);
     await expect(card.locator("[data-preview-skeleton]")).toHaveCount(0);
     expect(navigations).toEqual([]);
+
+    // The title owns the click, but only its card-sized overlay should tint.
+    const preview = card.getByRole("button", { name: /Preview · Revenue report/ });
+    await preview.hover();
+    await page.mouse.down();
+    try {
+      await expect(preview).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+      const overlay = await preview.evaluate((button) => {
+        const style = getComputedStyle(button, "::after");
+        const surface = button.closest("section")!;
+        return [
+          parseFloat(style.width) - surface.clientWidth,
+          parseFloat(style.height) - surface.clientHeight,
+        ];
+      });
+      for (const delta of overlay) expect(Math.abs(delta)).toBeLessThan(1);
+    } finally {
+      await page.mouse.up();
+    }
+    await expect(panel).toBeHidden();
+    await preview.click();
+    await expect(panel).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--fullscreen-inset-top", "59px");
+      document.documentElement.style.setProperty("--safe-bottom", "34px");
+    });
+    await expect(panel.getByRole("tablist")).toHaveAttribute("aria-orientation", "horizontal");
+    await expect
+      .poll(() =>
+        panel.evaluate((element) => {
+          const header = element.querySelector("h2")!.getBoundingClientRect();
+          const preview = element.querySelector("iframe")!.getBoundingClientRect();
+          const tabs = element.querySelector("nav")!.getBoundingClientRect();
+          return (
+            header.top >= 59 &&
+            preview.width === element.clientWidth &&
+            preview.bottom <= tabs.top + 1 &&
+            tabs.bottom <= window.innerHeight - 34
+          );
+        }),
+      )
+      .toBe(true);
+    await panel.getByRole("button", { name: "Close workspace" }).click();
+    await expect(panel).toBeHidden();
   } finally {
     const removed = await page.request.delete(`/api/conversations/${conversationId}`);
     expect(removed.ok()).toBe(true);

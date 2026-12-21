@@ -1,5 +1,5 @@
 ---
-source_sha: "62ca4ae0fe52"
+source_sha: "c252cde92ba7"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -40,7 +40,7 @@ Un paso mostrado antes de elegir una organización o unirte a ella no se registr
 
 Inbox mantiene el mismo marco de lista, espaciado de filas, marcas de origen, tipografía de títulos y detalles y alineación adaptable de acciones en Todas, Urgentes, Resultados de rutinas, Sugerencias y Terminadas. Las terminadas conservan el estado de la decisión y la acción de recuperar elementos descartados; origen y hora también se ven en el teléfono. Los formularios de aprobación mantienen el mismo margen exterior, sus campos obligatorios y controles de permisos.
 
-Apps, Browser, Desktop y Archivos comparten el ancho del workspace: inicialmente el 55%, ajustable del 35% al 65%. Sus pestañas son una barra de iconos a lo largo del borde derecho del panel, con Cerrar al pie, y cada panel tiene su propia cabecera: título, una línea sobre dónde está y sus herramientas. Cambiar de pestaña conserva el ancho y tu elección manual de la lista de conversaciones. Los paneles de escritorio estrechos quedan dentro del chat; en teléfonos llenan la pantalla.
+En el ordenador, el espacio de trabajo ocupa inicialmente el 55% del ancho del chat. Arrastra el separador para ajustar el ancho entre el 35% y el 65%. Las pestañas de la derecha permiten cambiar entre aplicaciones, visualizaciones, navegador, escritorio y archivos. Cada panel tiene su propio título, estado y herramientas. Al cambiar de pestaña se conservan el ancho del panel y la visibilidad de la lista de conversaciones. En el móvil el panel ocupa toda la pantalla y las pestañas aparecen abajo. Toca **Chat** para volver a la conversación.
 
 Fuentes sigue siendo un panel compacto separado. Una cita desplaza solo su lista y conserva la posición de la conversación. Si te desplazas más de media pantalla por encima del mensaje más reciente, una flecha redonda sobre el cuadro de mensaje vuelve a él y sigue de nuevo la conversación.
 
@@ -50,7 +50,7 @@ La lista de conversaciones de /chat empieza desplegada, con el control para pleg
 
 /chat también empieza con la navegación de la aplicación en iconos, con cualquier ancho de ventana, y deja el ancho a la conversación. Desplegarla ahí se recuerda solo para el chat; las demás páginas conservan su propio ajuste.
 
-Workspace permanece desactivado hasta que la conversación contiene un mensaje; abrirlo no crea una conversación vacía. Después, el botón de carpeta abre o cierra el panel y recupera su última pestaña. En la barra del panel, la pestaña abierta lo vuelve a cerrar, igual que el icono de contraer en lo alto de la barra. Si Desktop está disponible en el chat, pulsar una captura de Computer use abre ese panel Desktop.
+El espacio de trabajo está disponible desde el primer mensaje. El botón de carpeta abre o cierra el panel y recuerda la última pestaña. Para cerrarlo, selecciona la pestaña activa o usa el icono para contraer el panel situado encima de las pestañas en el ordenador. Si el escritorio está disponible en el chat, al pulsar una captura de Computer use se abre ese panel.
 
 Pulsa la tarjeta de una App en el chat para abrir la vista previa. Vuelve
 a pulsarla para cerrar el panel. La tarjeta aparece cuando el agente empieza

@@ -2,6 +2,7 @@
 
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { FULLSCREEN_SAFE } from "@/lib/safe-area";
 import { cn } from "@/lib/utils";
 import { ChatPanelResize } from "./chat-panel-resize";
 import { ChatWorkspaceBoundary, useRequiredChatWorkspace } from "./chat-workspace-context";
@@ -66,10 +67,13 @@ function Frame({
       style={style}
       className={cn(
         "bg-background inset-0 z-50 flex min-h-0 min-w-0 flex-col",
-        workspace.shared && visible && WORKSPACE_RAIL,
         workspace.shared && workspace.arriving && visible && "workspace-arrive",
         contained ? "absolute" : "fixed",
-        !contained && workspace.shared && "md:absolute",
+        // Only a viewport-sized frame leaves the console's safe area.
+        !contained && FULLSCREEN_SAFE,
+        !contained && workspace.shared && "md:absolute md:p-0",
+        !contained && !workspace.shared && "@min-[900px]/browser-layout:p-0",
+        workspace.shared && visible && WORKSPACE_RAIL,
         !contained &&
           "@min-[900px]/browser-layout:relative @min-[900px]/browser-layout:inset-auto @min-[900px]/browser-layout:z-20 @min-[900px]/browser-layout:h-full @min-[900px]/browser-layout:w-(--browser-panel-width) @min-[900px]/browser-layout:shrink-0 @min-[900px]/browser-layout:border-l",
       )}

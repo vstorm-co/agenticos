@@ -32,7 +32,7 @@ A step shown before you choose or join an organization is not recorded as member
 
 Inbox keeps the same list frame, row spacing, source marks, title/detail typography and responsive action alignment across All, Urgent, Routine results, Suggestions and Done. Done retains its decision badge and Bring back action for dismissed items, with source and time visible on phones too. Approval forms keep the same outer inset while retaining their required fields and permission checks.
 
-Apps, Browser, Desktop and Files share one workspace width: initially 55%, adjustable from 35% to 65%. Their tabs are a rail of icons down the panel's right edge, with Close at its foot, and each panel heads itself with its title, a line on where it is, and its own tools. Switching tabs preserves that width and your manual conversation-list choice. Narrow desktop panels stay within the chat; phone panels fill the screen.
+The chat workspace opens at 55% of the chat width on desktop. Drag the divider to adjust it from 35% to 65%. The tabs on the right switch between Apps, Visuals, Browser, Desktop and Files. Each panel has its own title, status and tools. Switching tabs preserves the panel width and your choice to show or hide the conversation list. On phones the panel fills the screen, with tabs along the bottom. Tap **Chat** to return to the conversation.
 
 Sources remains a separate compact panel, and following a citation scrolls only its list while preserving the transcript position. Scrolled more than half a screen up from the newest message, a round arrow above the composer goes back to it and follows the conversation again.
 
@@ -42,7 +42,7 @@ The /chat conversation list starts open, with its fold control, New chat and sea
 
 /chat also starts the application navigation as icons, at any window width, leaving the width to the conversation. Widening it there is remembered for the chat alone; other pages keep their own setting.
 
-Workspace stays disabled until the conversation has a message; opening it never creates an empty conversation. The folder button then opens or closes the panel, restoring its last tab. In the panel's rail, the open tab closes it again, as does the collapse icon at the rail's top. In a chat with Desktop available, clicking a Computer use screenshot opens that Desktop panel.
+The workspace becomes available after the first message. The folder button opens or closes the panel and remembers the last tab. Select the active tab to close the panel, or use the collapse icon above the desktop tabs. When Desktop is available, clicking a Computer use screenshot opens that panel.
 
 Select an App card in chat to open its preview. Select it again to close
 the panel. The card appears when the agent starts writing and keeps the

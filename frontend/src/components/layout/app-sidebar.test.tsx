@@ -612,6 +612,7 @@ describe("the More row", () => {
     await userEvent.click(screen.getByRole("button", { name: "more" }));
 
     const menu = await screen.findByRole("menu");
+    expect(menu).not.toHaveClass("md:w-[28rem]");
     expect(
       within(menu)
         .getAllByRole("menuitem")
@@ -621,6 +622,35 @@ describe("the More row", () => {
       "href",
       "/agents",
     );
+  });
+
+  it("flows whole sections in reading order when many destinations are hidden", async () => {
+    can.mockReturnValue(true);
+    const destinations = [
+      "explore",
+      "agents",
+      "workflows",
+      "routines",
+      "eventSources",
+      "datasets",
+      "knowledgeBases",
+      "tables",
+      "skills",
+      "context",
+    ];
+    renderWithHidden(destinations);
+    await userEvent.click(screen.getByRole("button", { name: "more" }));
+    const menu = await screen.findByRole("menu");
+    expect(menu).toHaveClass("md:w-[28rem]");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(destinations);
+    const [main, build, knowledge] = within(menu).getAllByRole("group");
+    expect(main).toHaveClass("[column-span:all]");
+    expect(build).toHaveClass("break-inside-avoid-column");
+    expect(knowledge).toHaveClass("break-inside-avoid-column");
   });
 
   it("is absent when the reader's selection hides nothing", () => {

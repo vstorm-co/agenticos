@@ -60,7 +60,7 @@ function AppView({ app, agents }: { app: ChatApp; agents: Agents }) {
   const label = title || t("workspace.livePreview");
   return (
     <>
-      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-3 py-2">
+      <div className="border-foreground/10 flex shrink-0 items-center gap-2 border-b px-3 py-2 max-md:py-1.5 max-md:pe-1">
         <span className="relative shrink-0" title={agent?.name}>
           <AgentAvatar {...avatar} size="row" mood={published ? "done" : "working"} />
           {!published && (
@@ -118,7 +118,7 @@ function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: st
     <Link
       href={appLinkFromChat(base + query, origin)}
       prefetch={false}
-      className="hover:bg-foreground/5 focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 max-md:size-10"
+      className="pressable-icon hover:bg-foreground/5 active:bg-accent focus-visible:ring-ring inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:ring-2 max-md:size-11"
       title={label}
       aria-label={label}
     >
@@ -126,7 +126,7 @@ function AppActions({ app, origin }: { app: PublishedArtifactPayload; origin: st
     </Link>
   );
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className="flex shrink-0 items-center md:gap-0.5">
       {current &&
         page.can_edit &&
         page.discussion === "edit" &&

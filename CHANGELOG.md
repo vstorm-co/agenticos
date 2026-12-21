@@ -98,6 +98,10 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Fixed
 
+- Highlight the whole App card when opening its preview. On phones, the
+  preview uses the full width and keeps controls clear of the status bar
+  and home indicator. The **More** menu keeps related links together, and
+  empty lists use the same illustrations on desktop and mobile.
 - Limit DOCX and PPTX exports to six per member and thirty per organization
   each minute. Reject excess requests before reading the document or slides.
 - Give members and public links separate attachment download limits of

@@ -89,7 +89,8 @@ export function ChatAppCard({ app, returnTo }: { app: ChatApp; returnTo?: string
         {toggle ? (
           <button
             type="button"
-            className="hover:after:bg-foreground/5 focus-visible:after:ring-ring min-w-0 cursor-pointer text-start outline-none after:absolute after:inset-0 after:rounded-xl after:transition-colors focus-visible:after:ring-2 focus-visible:after:ring-inset motion-reduce:after:transition-none"
+            data-press-feedback="quiet"
+            className="hover:after:bg-foreground/5 active:after:bg-foreground/10 focus-visible:after:ring-ring min-w-0 cursor-pointer text-start outline-none select-none after:absolute after:inset-0 after:rounded-xl after:transition-colors focus-visible:after:ring-2 focus-visible:after:ring-inset motion-reduce:after:transition-none max-md:after:rounded-2xl"
             aria-label={`${t("answerMedia.preview")} · ${label} · ${version}`}
             aria-expanded={expanded}
             aria-controls={expanded ? `${host.id}-panel-apps` : undefined}
