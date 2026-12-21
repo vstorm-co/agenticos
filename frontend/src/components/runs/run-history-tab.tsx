@@ -223,6 +223,7 @@ export function RunHistoryTab({
               <>
                 {periodControl}
                 <ListFilters
+                  compact
                   mobilePopover
                   active={activeFilterCount(filters) + (agentId === null ? 0 : 1)}
                 >

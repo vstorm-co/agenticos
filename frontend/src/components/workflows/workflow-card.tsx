@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceRow } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import { ResourceIcon } from "@/components/ui/resource-icon";
 
 import Link from "next/link";
@@ -37,7 +40,7 @@ import type { WorkflowRead } from "@/lib/workflows/types";
 
 const VISIBILITY_ICON = { org: Building2, team: Users, private: Lock } as const;
 const ACTION_CLASS =
-  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 touch:size-11";
+  "text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring inline-flex size-8 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 touch:size-11 max-md:size-11";
 
 /**
  * One workflow in the catalog - the agents gallery's card, for a workflow.
@@ -76,6 +79,98 @@ export function WorkflowCard({
     workflow.visibility in VISIBILITY_ICON ? workflow.visibility : "private"
   ) as keyof typeof VISIBILITY_ICON;
   const VisibilityIcon = VISIBILITY_ICON[visibility];
+  const avatar = (
+    <StatusRing
+      tone={archived ? "off" : live ? "live" : "draft"}
+      label={archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft")}
+      shape="tile"
+    >
+      <ResourceIcon kind="workflow" icon={workflow.icon} className="max-md:size-10" />
+    </StatusRing>
+  );
+  const management =
+    canCreate || canEdit ? (
+      <>
+        {canCreate && (
+          <button
+            type="button"
+            aria-label={t("duplicateWorkflow", { name: workflow.name })}
+            title={t("duplicateWorkflow", { name: workflow.name })}
+            onClick={onDuplicate}
+            className={ACTION_CLASS}
+          >
+            <Copy className="size-4" aria-hidden />
+          </button>
+        )}
+        {canEdit && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t("moreFor", { name: workflow.name })}
+              className={ACTION_CLASS}
+            >
+              <MoreHorizontal className="size-4" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {archived ? (
+                <>
+                  <DropdownMenuItem onSelect={onRestore}>
+                    <ArchiveRestore className="h-4 w-4" /> {t("restore")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(true)}>
+                    <Trash2 className="h-4 w-4" /> {t("delete")}
+                  </DropdownMenuItem>
+                </>
+              ) : (
+                <DropdownMenuItem onSelect={onArchive}>
+                  <Archive className="h-4 w-4" /> {t("archive")}
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </>
+    ) : null;
+  const confirmDelete = (
+    <ConfirmDialog
+      open={deleting}
+      onOpenChange={setDeleting}
+      title={t("deleteTitle", { name: workflow.name })}
+      description={t("deleteDescription")}
+      confirmLabel={t("delete")}
+      destructive
+      onConfirm={() =>
+        onDelete().then(
+          () => setDeleting(false),
+          () => setDeleting(false),
+        )
+      }
+    />
+  );
+  if (usePhoneLayout()) {
+    return (
+      <>
+        <PhoneResourceRow
+          name={workflow.name}
+          avatar={avatar}
+          busy={busy}
+          href={ROUTES.WORKFLOW_DETAIL(workflow.id)}
+          label={tc("openNamed", { name: workflow.name })}
+          access={{ icon: VisibilityIcon, label: t(`visibility.${visibility}`) }}
+          actions={
+            <>
+              <CardAction
+                href={ROUTES.WORKFLOW_RUNS(workflow.id)}
+                label={t("runsFor", { name: workflow.name })}
+                icon={Activity}
+              />
+              {management}
+            </>
+          }
+        />
+        {confirmDelete}
+      </>
+    );
+  }
 
   return (
     <div className="h-full rounded-xl">
@@ -92,15 +187,9 @@ export function WorkflowCard({
           aria-label={tc("openNamed", { name: workflow.name })}
         />
         <ResourceCardHeader className="pointer-events-none">
-          <StatusRing
-            tone={archived ? "off" : live ? "live" : "draft"}
-            label={archived ? t("statusArchived") : live ? t("statusLive") : t("statusDraft")}
-            shape="tile"
-          >
-            <ResourceIcon kind="workflow" icon={workflow.icon} />
-          </StatusRing>
+          {avatar}
           <div className="min-w-0 flex-1 space-y-1.5">
-            <h3 className="text-foreground line-clamp-2 font-semibold break-words">
+            <h3 className="text-foreground line-clamp-2 font-semibold break-words max-md:line-clamp-3">
               {workflow.name}
             </h3>
             <span
@@ -125,63 +214,11 @@ export function WorkflowCard({
               icon={Activity}
             />
 
-            {canCreate && (
-              <button
-                type="button"
-                aria-label={t("duplicateWorkflow", { name: workflow.name })}
-                title={t("duplicateWorkflow", { name: workflow.name })}
-                onClick={onDuplicate}
-                className={ACTION_CLASS}
-              >
-                <Copy className="size-4" aria-hidden />
-              </button>
-            )}
-            {canEdit && (
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  aria-label={t("moreFor", { name: workflow.name })}
-                  className={ACTION_CLASS}
-                >
-                  <MoreHorizontal className="size-4" aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {archived ? (
-                    <>
-                      <DropdownMenuItem onSelect={onRestore}>
-                        <ArchiveRestore className="h-4 w-4" /> {t("restore")}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive"
-                        onSelect={() => setDeleting(true)}
-                      >
-                        <Trash2 className="h-4 w-4" /> {t("delete")}
-                      </DropdownMenuItem>
-                    </>
-                  ) : (
-                    <DropdownMenuItem onSelect={onArchive}>
-                      <Archive className="h-4 w-4" /> {t("archive")}
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            )}
+            {management}
           </div>
         </ResourceCardFooter>
       </ResourceCard>
-      <ConfirmDialog
-        open={deleting}
-        onOpenChange={setDeleting}
-        title={t("deleteTitle", { name: workflow.name })}
-        description={t("deleteDescription")}
-        confirmLabel={t("delete")}
-        destructive
-        onConfirm={() =>
-          onDelete().then(
-            () => setDeleting(false),
-            () => setDeleting(false),
-          )
-        }
-      />
+      {confirmDelete}
     </div>
   );
 }

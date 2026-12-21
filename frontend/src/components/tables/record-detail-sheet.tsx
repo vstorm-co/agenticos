@@ -100,16 +100,22 @@ export function RecordDetailSheet({
         <SheetHeader>
           <SheetTitle className="truncate">{heading || t("title")}</SheetTitle>
           {record && (
-            <Button variant="ghost" size="sm" className="ml-auto shrink-0" asChild>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto shrink-0 max-sm:size-11 max-sm:rounded-full max-sm:p-0"
+              asChild
+            >
               <Link href={ROUTES.TABLE_RECORD(tableId, record.id)} onClick={close}>
-                <Maximize2 className="size-3.5" /> {t("openAsPage")}
+                <Maximize2 aria-hidden className="size-4 sm:size-3.5" />{" "}
+                <span className="max-sm:sr-only">{t("openAsPage")}</span>
               </Link>
             </Button>
           )}
           <SheetClose onClick={close} />
         </SheetHeader>
         {record && (
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5 sm:p-6">
+          <div className="min-h-0 w-full min-w-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
             <RecordFieldList
               tableId={tableId}
               columns={columns}

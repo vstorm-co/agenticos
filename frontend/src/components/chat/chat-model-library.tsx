@@ -2,7 +2,7 @@
 
 import { useId, useState, useRef, useLayoutEffect, type ReactNode } from "react";
 import { Command } from "cmdk";
-import { Check, KeyRound, RefreshCw, Search } from "lucide-react";
+import { Check, KeyRound, RefreshCw, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ModelIcon } from "@/components/icons/model-icon";
 import { ProviderRow } from "@/components/vault/provider-row";
@@ -25,6 +25,7 @@ import {
   CONTROL_FOCUS,
   MENU_BUTTON_HOVER,
 } from "@/components/ui/control-styles";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import type { ProviderModel } from "@/hooks/use-model-providers";
 import type { ModelProfile } from "@/types/providers";
 import { modelIdIsWellFormed } from "@/components/agents/add-model";
@@ -96,7 +97,7 @@ export function ChatModelLibrary(props: ChatModelLibraryProps) {
           onValueChange={props.onProviderChange}
           disabled={props.loadingProviders}
         >
-          <SelectTrigger aria-label={t("provider")} className="min-h-10 w-full">
+          <SelectTrigger aria-label={t("provider")} className="min-h-10 w-full max-md:min-h-11">
             <SelectValue placeholder={t("provider")} />
           </SelectTrigger>
           <SelectContent>
@@ -185,6 +186,8 @@ export type ChatModelPaneProps = Omit<
 /** The same searchable model list is used for API keys and subscription accounts. */
 export function ChatModelPane(props: ChatModelPaneProps) {
   const t = useTranslations("chat.modelPicker");
+  const ui = useTranslations("ui");
+  const phone = usePhoneLayout();
   const [query, setQuery] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchButton = useRef<HTMLButtonElement>(null);
@@ -197,6 +200,9 @@ export function ChatModelPane(props: ChatModelPaneProps) {
   const hasAdvanced = Boolean(
     props.credentialPicker || props.credentialForm || props.catalogConnection,
   );
+  // A single "Models" tab costs a whole row above the keyboard.
+  const inlineSearch = phone && !hasAdvanced && !props.configurationForm;
+  const showSearch = inlineSearch || searchExpanded;
   const activeTab = tab === "advanced" && !hasAdvanced ? "catalog" : tab;
   useLayoutEffect(() => {
     if (searchExpanded && activeTab === "catalog") searchInput.current?.focus();
@@ -204,7 +210,8 @@ export function ChatModelPane(props: ChatModelPaneProps) {
   const closeSearch = () => {
     setSearchExpanded(false);
     setQuery("");
-    searchButton.current?.focus();
+    if (inlineSearch) searchInput.current?.blur();
+    else searchButton.current?.focus();
   };
   const needle = query.trim().toLowerCase();
   const profileProvider = subscriptionFromChoice(props.providerId)
@@ -235,6 +242,25 @@ export function ChatModelPane(props: ChatModelPaneProps) {
             : "catalogUnlisted",
       )
     : "";
+  const refresh = props.onRefresh && (
+    <Button
+      type="button"
+      size="icon-sm"
+      variant="ghost"
+      className="max-md:size-11"
+      aria-label={t("refreshCatalog")}
+      disabled={props.loading || props.catalogRefreshing}
+      onClick={props.onRefresh}
+    >
+      <RefreshCw
+        aria-hidden
+        className={cn(
+          "size-3.5",
+          props.catalogRefreshing && "animate-spin motion-reduce:animate-none",
+        )}
+      />
+    </Button>
+  );
   const row = (
     id: string,
     model: string,
@@ -251,16 +277,19 @@ export function ChatModelPane(props: ChatModelPaneProps) {
       }
       key={id}
       value={id}
+      data-current-model={selected || undefined}
       onSelect={onSelect}
       className={cn(
         COMMAND_ITEM_FOCUS,
-        "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5",
+        "phone-press flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.5 max-md:min-h-14 max-md:rounded-[0.875rem] max-md:px-3",
       )}
     >
       <ModelIcon model={model} provider={props.providerId} />
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{label}</span>
+      <span className="min-w-0 flex-1 text-[13px] font-medium max-md:text-sm max-md:[overflow-wrap:anywhere] md:truncate">
+        {label}
+      </span>
       {selected ? (
-        <Check className="size-3.5 shrink-0" aria-label={t("selected")} />
+        <Check className="phone-choice-check size-3.5 shrink-0" aria-label={t("selected")} />
       ) : context ? (
         <span className="text-muted-foreground shrink-0 text-[10px]">
           {contextWindowLabel(context)}
@@ -277,7 +306,11 @@ export function ChatModelPane(props: ChatModelPaneProps) {
       ) : (
         <Tabs value={activeTab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
           <div
-            className="border-border flex shrink-0 items-center gap-1 border-b pr-2"
+            className={cn(
+              "border-border shrink-0 items-center gap-1 border-b pr-2",
+              inlineSearch ? "hidden" : "flex",
+            )}
+            hidden={inlineSearch}
             data-model-toolbar
           >
             <TabsList className="min-w-0 flex-1 border-0 px-2 shadow-none" aria-label={t("model")}>
@@ -294,10 +327,11 @@ export function ChatModelPane(props: ChatModelPaneProps) {
               {t("catalogCount", { count: modelRows.length })}
               {catalogSource && ` · ${catalogSource}`}
             </span>
-            {activeTab === "catalog" && !props.configurationForm && (
+            {!inlineSearch && activeTab === "catalog" && !props.configurationForm && (
               <div className="flex shrink-0 items-center gap-0.5">
                 <Button
                   ref={searchButton}
+                  className="max-md:size-11"
                   type="button"
                   size="icon-sm"
                   variant="ghost"
@@ -308,24 +342,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                 >
                   <Search aria-hidden className="size-3.5" />
                 </Button>
-                {props.onRefresh && (
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={t("refreshCatalog")}
-                    disabled={props.loading || props.catalogRefreshing}
-                    onClick={props.onRefresh}
-                  >
-                    <RefreshCw
-                      aria-hidden
-                      className={cn(
-                        "size-3.5",
-                        props.catalogRefreshing && "animate-spin motion-reduce:animate-none",
-                      )}
-                    />
-                  </Button>
-                )}
+                {refresh}
               </div>
             )}
           </div>
@@ -361,12 +378,11 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                   <div
                     id={searchId}
                     data-model-search
-                    hidden={!searchExpanded}
-                    className={
-                      searchExpanded
-                        ? "border-border flex shrink-0 items-center gap-2 border-b px-3 py-2"
-                        : "hidden"
-                    }
+                    hidden={!showSearch}
+                    className={cn(
+                      "border-border shrink-0 items-center gap-2 border-b px-3 py-2 max-md:py-0 max-md:ps-4 max-md:pe-2",
+                      showSearch ? "flex" : "hidden",
+                    )}
                   >
                     <Search className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
                     <Command.Input
@@ -382,8 +398,30 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                           closeSearch();
                         }
                       }}
-                      className="h-7 min-w-0 flex-1 bg-transparent text-xs outline-none"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      autoCapitalize="none"
+                      className="h-7 min-w-0 flex-1 bg-transparent text-xs outline-none max-md:h-11 max-md:text-base"
                     />
+                    {phone && query ? (
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        className="size-11"
+                        aria-label={ui("clearSearch")}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          setQuery("");
+                          searchInput.current?.focus();
+                        }}
+                      >
+                        <X aria-hidden className="size-4" />
+                      </Button>
+                    ) : inlineSearch ? (
+                      refresh
+                    ) : null}
                   </div>
                   <Command.List className="min-h-0 flex-1 scrollbar-thin overflow-y-auto overscroll-contain p-1.5">
                     {activeTab === "catalog" && props.loading && (
@@ -427,7 +465,7 @@ export function ChatModelPane(props: ChatModelPaneProps) {
                           onSelect={() => props.onModelChange(query.trim())}
                           className={cn(
                             COMMAND_ITEM_FOCUS,
-                            "cursor-pointer rounded-lg px-3 py-3 text-xs",
+                            "phone-press cursor-pointer rounded-lg px-3 py-3 text-xs max-md:min-h-14 max-md:rounded-[0.875rem] max-md:[overflow-wrap:anywhere]",
                           )}
                         >
                           {t("customModel", { model: query.trim() })}

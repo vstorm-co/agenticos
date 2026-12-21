@@ -85,7 +85,7 @@ function initialFilter(param: string | null): Filter {
  * under Done, what they already took or declined - with the way back. One card,
  * read like a mailbox: the filters as tabs above it, a row per item.
  */
-export function InboxPage() {
+export function InboxPage({ preview = false }: { preview?: boolean }) {
   const phone = usePhoneLayout();
   const t = useTranslations("inbox");
   const ts = useTranslations("common");
@@ -93,7 +93,8 @@ export function InboxPage() {
   const suggested = useSuggestions();
   const { suggestions } = suggested;
   const [asked, setFilter] = useUrlState("filter");
-  const filter = initialFilter(asked);
+  // The chat sheet shows all pending items. Its host owns the URL.
+  const filter = preview ? "all" : initialFilter(asked);
   const open = filter === "done" ? [] : suggestions.filter(KEEPS[filter]);
   // A step or a tool call standing still until somebody decides is as urgent as
   // anything here, so it leads the list wherever urgent things are shown.
@@ -124,7 +125,12 @@ export function InboxPage() {
   };
 
   const list = (
-    <ListCard fill namedByPage title={t("title")} contentClassName="@container/inbox p-0">
+    <ListCard
+      fill={!preview}
+      namedByPage
+      title={t("title")}
+      contentClassName="@container/inbox p-0"
+    >
       {showsQuestions && <QuestionsWaiting questions={questions} />}
       {showsWorkflowQuestions && <WorkflowQuestionsWaiting questions={workflowQuestions} />}
       {showsApprovals && (
@@ -151,6 +157,8 @@ export function InboxPage() {
       )}
     </ListCard>
   );
+
+  if (preview) return list;
 
   return (
     <div className="flex flex-1 flex-col space-y-4">
@@ -185,10 +193,18 @@ export function InboxPage() {
           the card - the strip Runs and a project use - not pills inside it. */}
       {phone ? (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
-          <div className="flex shrink-0 items-center gap-2" data-tour="inbox-filters">
+          <div className="shrink-0" data-tour="inbox-filters">
             <Select value={filter} onValueChange={changeFilter}>
-              <SelectTrigger aria-label={t("filterLabel")} className="h-11 min-w-0 flex-1">
+              <SelectTrigger aria-label={t("filterLabel")} className="h-11 w-full min-w-0">
                 <SelectValue />
+                {filter === "all" && counted && (
+                  <span
+                    aria-label={t("waiting", { count: waiting })}
+                    className="bg-foreground/10 ms-auto rounded-full px-2 py-0.5 text-xs tabular-nums"
+                  >
+                    {waiting}
+                  </span>
+                )}
               </SelectTrigger>
               <SelectContent>
                 {FILTERS.map((value) => {
@@ -204,11 +220,6 @@ export function InboxPage() {
                 })}
               </SelectContent>
             </Select>
-            {counted && (
-              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {t("waiting", { count: waiting })}
-              </span>
-            )}
           </div>
           {list}
         </div>

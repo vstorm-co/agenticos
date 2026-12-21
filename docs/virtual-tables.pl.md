@@ -1,5 +1,5 @@
 ---
-source_sha: "d4d26e7d1cb1"
+source_sha: "d6aced28bc8e"
 ---
 
 # Virtual Tables { #virtual-tables }
@@ -18,9 +18,9 @@ workflow i publiczne API mają te same reguły. Ta strona opisuje serwis i jego 
 HTTP pod `/api/v1/tables`; dokument OpenAPI jest ich kontraktem.
 
 
-Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Rekord otwiera się w panelu bocznym, który na telefonie wypełnia ekran. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, i pokazuje paginację dopiero przy wielu stronach.
+Obszar tabeli domyślnie wypełnia dostępne miejsce, bez przycisku rozszerzania. Na telefonie szczegóły rekordu wysuwają się od dołu, a na większym ekranie otwierają się z boku. Wiersze leżą bezpośrednio pod paskiem, bez drugiej ramki i pustego panelu z marginesami. Katalog wypełnia dostępną wysokość strony, i pokazuje paginację dopiero przy wielu stronach.
 
-Na telefonie tabela otwiera się jako **Lista**, jeśli nie ustawiono domyślnego widoku ani nie wybrano formatu w linku. W menu **Format** wybierz **Tabela**, aby przejść do edytowalnej siatki.
+Na telefonie **Tabela** domyślnie pokazuje karty rekordów. Zapisany widok domyślny lub format wybrany w linku ma pierwszeństwo. Dotknij karty, żeby otworzyć szczegóły, lub zaznacz rekord polem wyboru. Ikona siatki włącza edycję komórek. Aby zobaczyć kompaktowe wiersze, w menu **Format** wybierz **Lista**. Na dole tabeli możesz wyszukiwać i dodawać rekordy.
 
 Każda tabela pokazuje zablokowane pola `created_at`, `updated_at`, `created_by` i `updated_by` z rekordu. To te same właściwości, które są nad Markdownem, a nie edytowalne kopie w komórkach. Przed pierwszą aktualizacją `updated_at` pokazuje datę utworzenia. Pola pozostają widoczne po ukryciu kolumn użytkownika. Ich nazwy są zarezerwowane przy dodawaniu i zmianie nazw kolumn; istniejące starsze nazwy pozostają czytelne.
 

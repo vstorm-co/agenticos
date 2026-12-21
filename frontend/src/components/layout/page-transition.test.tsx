@@ -20,6 +20,45 @@ function rootClasses(path: string): string {
 }
 
 describe("the page transition wrapper", () => {
+  it("keeps the last dashboard widget above the floating period control", () => {
+    expect(rootClasses("/en/dashboard")).toContain("var(--phone-dock-height)");
+    expect(rootClasses("/dashboard/")).toContain("var(--phone-dock-bottom)");
+    expect(rootClasses("/en/agents")).not.toContain("var(--phone-dock-height)");
+  });
+
+  it("animates consecutive phone routes once each and skips a drawer or a reduced-motion transition", () => {
+    const root = document.documentElement;
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel }));
+    pathname = "/settings";
+    const view = render(<PageTransition>Settings</PageTransition>);
+    const frame = view.container.firstElementChild!;
+    Object.defineProperty(frame, "animate", { value: animate });
+    root.dataset.shell = "ios";
+    try {
+      pathname = "/settings/profile";
+      view.rerender(<PageTransition>Profile</PageTransition>);
+      view.rerender(<PageTransition>Updated profile</PageTransition>);
+      pathname = "/settings/account";
+      view.rerender(<PageTransition>Account</PageTransition>);
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(cancel).toHaveBeenCalledOnce();
+      root.dataset.edgeDrawer = "settle";
+      pathname = "/apps";
+      view.rerender(<PageTransition>Apps</PageTransition>);
+      delete root.dataset.edgeDrawer;
+      root.dataset.motion = "reduce";
+      pathname = "/inbox";
+      view.rerender(<PageTransition>Inbox</PageTransition>);
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(cancel).toHaveBeenCalledTimes(2);
+    } finally {
+      delete root.dataset.shell;
+      delete root.dataset.edgeDrawer;
+      delete root.dataset.motion;
+    }
+  });
+
   it("preserves the shared layout DOM and unsaved input when the path changes", () => {
     pathname = "/settings/profile";
     const view = render(

@@ -89,6 +89,9 @@ export function useAiProcessing(enabled: boolean) {
   return useQuery({
     queryKey: qk.moderation.aiProcessing(org),
     queryFn: readAiProcessing,
+    // Surface the manual retry after a stalled resume, including when offline.
+    networkMode: "always",
+    retry: false,
     enabled: enabled && org !== null,
   });
 }

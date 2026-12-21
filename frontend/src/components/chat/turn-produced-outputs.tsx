@@ -1,5 +1,6 @@
 "use client";
 
+import { useMainChat } from "./main-chat-context";
 import { memo, useMemo } from "react";
 import type { ToolCall, TurnFileSource } from "@/types/chat";
 import { useMediaSurface } from "@/lib/generated-media";
@@ -139,6 +140,7 @@ const ProducedOutput = memo(function ProducedOutput({
   // The player cannot send the organization header. Subscribing here rebuilds
   // its address when the selection changes (#3823).
   const organizationId = useOrgStore((state) => state.activeOrgId);
+  const mainChat = useMainChat();
   const name = toolLookupName(call);
   const result = useMemo(() => resultText(call), [call]);
   if (name === "generate_image") {
@@ -147,7 +149,15 @@ const ProducedOutput = memo(function ProducedOutput({
   }
   if (name === "generate_speech") {
     const data = parseGeneratedSpeech(result, surface, organizationId);
-    return data && <GeneratedSpeechResult key={call.id} data={data} />;
+    return (
+      data && (
+        <GeneratedSpeechResult
+          key={call.id}
+          data={data}
+          transcript={mainChat && typeof call.args.text === "string" ? call.args.text : undefined}
+        />
+      )
+    );
   }
   if (name === "generate_video") {
     const data = parseGeneratedVideo(result, surface, organizationId);

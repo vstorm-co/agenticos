@@ -647,15 +647,16 @@ def test_the_consoles_english_wording_is_the_one_the_audit_records() -> None:
     )
 
 
-def test_the_consoles_english_edit_data_wording_is_the_one_the_audit_records() -> None:
-    messages = json.loads(
-        (Path(__file__).parents[2] / "frontend" / "messages" / "en.json").read_text("utf-8")
-    )["sharing"]
-    for key, wording in (
-        ("editDataConfirmPerson", consent.EDIT_DATA_PERSON_WORDING),
-        ("editDataConfirmGroup", consent.EDIT_DATA_GROUP_WORDING),
-    ):
-        assert messages[key] == consent.EDIT_DATA_TEXTS[wording]
+def test_edit_data_audit_keeps_the_wording_from_the_retired_console_dialog() -> None:
+    """The API still accepts these ids, including from older consoles."""
+    assert consent.EDIT_DATA_TEXTS["edit_data.person.v2"] == (
+        "{name} can change the data everyone sees on this page, including new tables and "
+        "columns, without asking you. This also covers their API runs."
+    )
+    assert consent.EDIT_DATA_TEXTS["edit_data.group.v2"] == (
+        "Anyone in {name}, now or later, can change the data everyone sees on this page, "
+        "including new tables and columns, without asking you. This also covers their API runs."
+    )
 
 
 def test_retired_wording_ids_still_resolve_but_are_not_the_current_ones() -> None:

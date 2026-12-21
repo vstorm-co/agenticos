@@ -215,7 +215,11 @@ export default function AgentsPage() {
     categoryOptions.length > 0 || tagOptions.length > 0 || categories.length > 0 || tags.length > 0;
 
   const galleryControls = (
-    <div data-tour="agents-filters" className="flex min-w-0 flex-wrap items-center gap-2">
+    <div
+      data-phone-search
+      data-tour="agents-filters"
+      className="flex min-w-0 flex-wrap items-center gap-2"
+    >
       <SearchInput
         value={query}
         onChange={setQuery}
@@ -289,13 +293,14 @@ export default function AgentsPage() {
         actions={
           canCreate ? (
             <Button
+              data-phone-create
               data-tour="agents-new"
               disabled={!ceilingKnown || atLimit}
               aria-describedby={atLimit ? AGENT_LIMIT_NOTICE_ID : undefined}
               onClick={() => setCreateOpen(true)}
             >
               <Plus className="h-4 w-4" />
-              {t("newAgent")}
+              <span className="max-md:sr-only">{t("newAgent")}</span>
             </Button>
           ) : undefined
         }
@@ -357,6 +362,7 @@ export default function AgentsPage() {
                     }
                   : canCreate && ceilingKnown && !atLimit
                     ? {
+                        repeatsPageCreate: true,
                         label: (
                           <>
                             <Plus className="h-3.5 w-3.5" />
@@ -369,7 +375,7 @@ export default function AgentsPage() {
               }
             />
           ) : (
-            <div className="rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <div className="phone-catalog rise-in grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {visible.map((agent) => (
                 <AgentCard
                   key={agent.id}

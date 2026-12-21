@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/dashboard/page-header";
+import { RestartTourButton } from "@/components/onboarding/restart-tour-button";
 import { ErrorState, LoadingState } from "@/components/states";
 import { Button, Card, Checkbox } from "@/components/ui";
 import { ChangeSelection } from "./change-selection";
@@ -82,9 +83,12 @@ export function ImprovementPage({ agentId, sessionId }: { agentId: string; sessi
       <PageHeader
         title={t("title", { name: agent.name })}
         actions={
-          <Button variant="outline" asChild>
-            <Link href={`/agents/${agentId}`}>{t("openAgent")}</Link>
-          </Button>
+          <>
+            <RestartTourButton at="narrow" />
+            <Button variant="outline" asChild>
+              <Link href={`/agents/${agentId}`}>{t("openAgent")}</Link>
+            </Button>
+          </>
         }
         breadcrumbs={[{ label: agent.name, href: `/agents/${agentId}` }, { label: t("heading") }]}
       />

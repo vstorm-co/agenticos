@@ -55,7 +55,7 @@ export function MeOpening({
   return (
     // Match the checklist while it is visible; a briefing on its own should not
     // keep the space of a checklist that has been completed or dismissed.
-    <div className="mt-6 flex flex-col gap-6 lg:flex-row [&>*]:min-w-0 [&>*]:shrink-0 lg:[&>*]:flex-1 [&>.dash-widget]:h-auto [&>.dash-widget]:max-h-[38rem]">
+    <div className="mt-4 flex flex-col gap-3 md:mt-6 md:gap-6 lg:flex-row [&>*]:min-w-0 [&>*]:shrink-0 lg:[&>*]:flex-1 [&>.dash-widget]:h-auto [&>.dash-widget]:max-h-[38rem]">
       {orgId && <StartChecklist orgId={orgId} className="mt-0" />}
       {orgId && <FinishSetup key={orgId} orgId={orgId} />}
       {can(Perm.agentsRun) && !deadBriefing && (

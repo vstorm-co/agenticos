@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { conversationApps } from "./chat-apps";
 import { WorkspaceFiles } from "./workspace-files";
 import { useConversationWorkspace } from "@/hooks/use-conversation-workspace";
 import { ChatWorkspaceProvider, useRequiredChatWorkspace } from "./chat-workspace-context";
@@ -366,7 +367,65 @@ describe("the workspace panel", () => {
     await waitFor(() => expect(screen.getByText(/This conversation/)).toBeVisible());
   });
 
-  it("reports what a stored workspace is holding in total", async () => {
+  it("lists the chat's App even when only reserved resources use quota", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(
+      workspace({
+        items: [{ path: "/workspace", is_dir: true, size: 0, modified_at: null }],
+        total: 1,
+        bytes_total: 1381139,
+      }),
+    );
+    const apps = conversationApps([
+      {
+        id: "m",
+        role: "assistant",
+        content: "",
+        timestamp: new Date(),
+        toolCalls: [
+          {
+            id: "p",
+            name: "publish_artifact",
+            args: {},
+            status: "completed",
+            result: JSON.stringify({
+              kind: "artifact",
+              artifact_id: "id",
+              version_id: "v",
+              version: 1,
+              title: "Historia Polski",
+            }),
+          },
+        ],
+      },
+    ]);
+    function CurrentApp() {
+      const host = useRequiredChatWorkspace();
+      return host.activePanel === "apps" ? <div>{host.selectedApp?.call.id}</div> : null;
+    }
+    const client = new QueryClient();
+    render(
+      <QueryClientProvider client={client}>
+        <ChatWorkspaceProvider shared apps={apps}>
+          <WorkspaceFiles
+            buttonSlot={document.body}
+            conversationId="c1"
+            attachments={[]}
+            revision={0}
+          />
+          <CurrentApp />
+        </ChatWorkspaceProvider>
+      </QueryClientProvider>,
+    );
+    await openPanel();
+    expect(await screen.findByText("This conversation")).toBeVisible();
+    expect(screen.queryByText(/stored/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show as a list" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Historia Polski/ }));
+    expect(screen.getByText("p")).toBeVisible();
+  });
+
+  it("reports only the bytes of listed files, excluding the internal part of the quota", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue(workspace({ bytes_total: 1381139 }));
     draw(
       <WorkspaceFiles
         buttonSlot={document.body}
@@ -1864,10 +1923,8 @@ it("selects a newly created workspace after a terminal turn instead of reporting
   });
   vi.mocked(apiClient.get).mockResolvedValue(workspace());
   rendered.rerender(view(1));
-  expect(await screen.findByRole("combobox", { name: "File location" })).toHaveTextContent(
-    "Agent files · Analyst",
-  );
   expect(await screen.findByRole("button", { name: /report.csv/ })).toBeVisible();
+  expect(screen.queryByRole("combobox", { name: "File location" })).toBeNull();
   expect(
     screen.queryByText("This file location is no longer available. Choose another location."),
   ).not.toBeInTheDocument();

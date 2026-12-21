@@ -97,8 +97,8 @@ EDIT_DATA_TEXTS: dict[str, str] = {
     ),
 }
 """Every wording ever offered for `edit_data`, by id, in English, with `{name}` for the person
-or group. The audit entry records the text with the name filled in; the console's English
-strings must read the same. Older ids stay so audit rows that name them still resolve."""
+or group. The API records the text with the name filled in. The console no longer offers
+this level. Keep the original text for older clients and existing audit entries."""
 
 
 @dataclass(frozen=True)

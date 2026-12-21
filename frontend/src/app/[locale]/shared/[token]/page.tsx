@@ -59,7 +59,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
 
   if (!data?.conversation) {
     return (
-      <main id="main" className="grid min-h-dvh place-items-center px-5 py-12">
+      <main id="main" className="min-h-app-view grid place-items-center px-5 py-12">
         <section className="bg-card border-border w-full max-w-sm rounded-2xl border p-6 text-center sm:p-8">
           <span className="bg-muted text-muted-foreground mx-auto grid size-11 place-items-center rounded-xl">
             <ChatIcon className="size-5" aria-hidden />
@@ -78,7 +78,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
   );
 
   return (
-    <main id="main" className="bg-background text-foreground min-h-dvh">
+    <main id="main" className="bg-background text-foreground min-h-app-view">
       <header className="border-border border-b">
         <div className="mx-auto flex w-full max-w-3xl items-start gap-3 px-5 py-6 sm:gap-4 sm:px-8 sm:py-9">
           <span className="bg-muted text-muted-foreground grid size-10 shrink-0 place-items-center rounded-xl sm:size-12">
@@ -96,7 +96,7 @@ export default async function SharedConversationPage({ params }: SharedConversat
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-3xl px-5 pt-6 pb-10 sm:px-8 sm:pt-9 sm:pb-14">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-4 pb-10 sm:px-8 sm:pt-9 sm:pb-14">
         {messages.length > 0 ? (
           <ol className="min-w-0 space-y-6 sm:space-y-8">
             {messages.map((msg) => {
@@ -128,9 +128,9 @@ export default async function SharedConversationPage({ params }: SharedConversat
                   {msg.content?.trim() && (
                     <div
                       className={cn(
-                        "max-w-full min-w-0 text-sm leading-relaxed wrap-anywhere sm:text-[15px]",
+                        "max-w-full min-w-0 text-[15px] leading-relaxed wrap-anywhere",
                         isUser
-                          ? "bg-muted w-fit rounded-2xl rounded-se-sm px-4 py-3 whitespace-pre-wrap sm:max-w-[85%]"
+                          ? "bg-muted w-fit rounded-2xl rounded-se-sm px-4 py-3 whitespace-pre-wrap max-sm:max-w-[90%] sm:max-w-[85%]"
                           : "w-full",
                       )}
                     >

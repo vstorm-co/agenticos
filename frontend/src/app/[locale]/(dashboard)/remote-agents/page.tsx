@@ -42,9 +42,13 @@ export default function RemoteAgentsPage() {
         description={t("pageDescription")}
         actions={
           canManage ? (
-            <Button data-tour="remote-agents-register" onClick={() => setRegistering(true)}>
+            <Button
+              data-phone-create
+              data-tour="remote-agents-register"
+              onClick={() => setRegistering(true)}
+            >
               <Plus className="h-4 w-4" />
-              {t("register")}
+              <span className="max-md:sr-only">{t("register")}</span>
             </Button>
           ) : undefined
         }

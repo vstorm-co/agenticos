@@ -56,7 +56,7 @@ from app.api.routes.v1 import stats
 from app.api.routes.v1 import context_changes, skill_changes, skill_checks
 from app.api.routes.v1 import workspaces as agent_workspaces
 from app.api.routes.v1 import skills as agent_skills
-from app.api.routes.v1 import artifacts
+from app.api.routes.v1 import artifact_documents, artifact_slides, artifact_workspace, artifacts
 from app.api.routes.v1 import visuals
 from app.api.routes.v1 import context as context_files
 from app.api.routes.v1 import datasets
@@ -213,6 +213,9 @@ v1_router.include_router(virtual_table_triggers.router, prefix="/tables", tags=[
 # Apps were called artifacts until #2071. The old paths stay as deprecated
 # aliases for the v1 policy's 90 days (docs/api.md), so a script written against
 # them keeps working while it is moved.
+v1_router.include_router(artifact_documents.router, prefix="/apps", tags=["apps"])
+v1_router.include_router(artifact_slides.router, prefix="/apps", tags=["apps"])
+v1_router.include_router(artifact_workspace.router, prefix="/apps", tags=["apps"])
 v1_router.include_router(artifacts.router, prefix="/apps", tags=["apps"])
 v1_router.include_router(app_tasks.router, tags=["apps:tasks"])
 v1_router.include_router(artifacts.public_router, prefix="/public/apps", tags=["apps:public"])

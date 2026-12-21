@@ -81,6 +81,25 @@ def zip_has_too_many_members(data: bytes, *, limit: int | None = None) -> bool:
     return count > limit or directory_bytes > limit * _DIRECTORY_BYTES_PER_MEMBER
 
 
+def check_app_import(data: bytes) -> None:
+    """Bound ZIP metadata and declared expansion before queuing an Office conversion.
+
+    No member is decompressed here. The worker still checks actual sizes through
+    safe_unzip. Small XML parts can compress very well, so allow 1 MiB of slack.
+    """
+    limit = min(settings.CHAT_ARCHIVE_MAX_MEMBERS, 1024)
+    if zip_has_too_many_members(data, limit=limit):
+        raise ValueError("Too many parts")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        parts = archive.infolist()
+        if len(parts) > limit or len({p.filename for p in parts}) != len(parts):
+            raise ValueError("Invalid Office directory")
+        if sum(p.file_size for p in parts) > 24 * 1024 * 1024:
+            raise ValueError("Office file expands beyond the import limit")
+        if sum(max(0, p.file_size - 150 * p.compress_size) for p in parts) > 1024 * 1024:
+            raise ValueError("Office compression ratio exceeds the import limit")
+
+
 def safe_unzip(data: bytes) -> io.BytesIO:
     """Validate a ZIP-backed office file's decompression, then hand back a stream.
 

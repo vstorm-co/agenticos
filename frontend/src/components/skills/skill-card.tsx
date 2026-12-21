@@ -1,13 +1,16 @@
 "use client";
 
+import { PhoneResourceRow, PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
+
 import Link from "next/link";
 import { RESOURCE_CARD_TRIGGER } from "@/components/ui/resource-card";
-import { Tag } from "lucide-react";
+import { BookOpen, Tag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge, BlankPeek, ResourceCard, DocPeek, TextPeek } from "@/components/ui";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { UsedBy } from "@/components/agents/used-by";
-import { AudienceChip } from "@/components/sharing/audience-chip";
+import { AudienceChip, useAudienceAccess } from "@/components/sharing/audience-chip";
 import type { SkillSummary } from "@/types/providers";
 import { categoryLabel } from "@/components/skills/category-input";
 import { ROUTES } from "@/lib/constants";
@@ -20,16 +23,31 @@ interface SkillCardProps {
 /** Preview, usage and the next action, with concise metadata beside the action. */
 export function SkillCard({ skill, onOpen }: SkillCardProps) {
   const t = useTranslations("skills");
+  const access = useAudienceAccess(skill.visibility, skill.shared_groups);
+  if (usePhoneLayout()) {
+    return (
+      <PhoneResourceRow
+        name={skill.name}
+        href={ROUTES.SKILL_DETAIL(skill.id)}
+        access={access}
+        avatar={
+          <PhoneResourceIcon>
+            <BookOpen />
+          </PhoneResourceIcon>
+        }
+      />
+    );
+  }
   const preview = (
     <>
       <DocPeek
         sheets={skill.file_count}
         badge={skill.file_count > 0 ? t("moreFiles", { count: skill.file_count }) : undefined}
-        className="h-32 max-sm:hidden"
+        className="h-32"
       >
         {skill.excerpt ? <TextPeek source={skill.excerpt} /> : <BlankPeek />}
       </DocPeek>
-      <span className="flex w-full flex-1 flex-col gap-1.5 p-5">
+      <span className="flex w-full min-w-0 flex-1 flex-col gap-1.5 p-5">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <span
             className="text-foreground max-w-full truncate text-base font-semibold"

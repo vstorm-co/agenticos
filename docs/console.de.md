@@ -1,5 +1,5 @@
 ---
-source_sha: "e2be1966f638"
+source_sha: "262b5e40ff26"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -38,7 +38,7 @@ Ein Schritt vor der Auswahl einer Organisation oder dem Beitritt wird nicht als 
 
 Der Posteingang verwendet in Alle, Dringend, Routinen-Ergebnisse, Vorschläge und Erledigt denselben Listenrahmen, Zeilenabstand, dieselben Quellenmarkierungen, Titel- und Beschreibungsschriften sowie dieselbe responsive Anordnung der Aktionen. Erledigte Einträge behalten ihren Entscheidungsstatus und die Wiederherstellung abgelehnter Einträge; Quelle und Zeit bleiben auch auf dem Telefon sichtbar. Freigabeformulare verwenden denselben äußeren Abstand und behalten ihre Pflichtfelder und Berechtigungsprüfungen.
 
-Browser, Desktop und Dateien teilen sich eine Workspace-Breite: anfangs 55%, verstellbar von 35% bis 65%. Ihre Tabs sind eine Leiste aus Symbolen am rechten Rand des Panels, mit Schließen am Fuß, und jedes Panel hat seinen eigenen Kopf: Titel, eine Zeile dazu, wo es ist, und seine Werkzeuge. Beim Wechsel zwischen Tabs bleiben diese Breite und Ihre manuelle Auswahl für die Gesprächsliste erhalten. Schmale Desktop-Panels bleiben innerhalb des Chats; auf Telefonen füllen sie den Bildschirm.
+Auf dem Computer nimmt der Arbeitsbereich zunächst 55% der Chatbreite ein. Ziehen Sie die Trennlinie, um die Breite zwischen 35% und 65% einzustellen. Über die Tabs rechts wechseln Sie zwischen Apps, Visualisierungen, Browser, Desktop und Dateien. Jedes Panel hat einen eigenen Titel, Status und Werkzeuge. Beim Tabwechsel bleiben die Breite und die Sichtbarkeit der Gesprächsliste erhalten. Auf dem Smartphone füllt das Panel den Bildschirm aus. Die Tabs befinden sich unten. Tippen Sie auf **Chat**, um zum Gespräch zurückzukehren.
 
 Quellen bleibt ein separates kompaktes Panel. Ein Zitat scrollt nur dessen Liste und erhält die Position des Gesprächsverlaufs. Wer mehr als einen halben Bildschirm über die neueste Nachricht hinaus nach oben scrollt, bekommt über dem Eingabefeld einen runden Pfeil, der zu ihr zurückführt und dem Gespräch wieder folgt.
 
@@ -48,7 +48,24 @@ Die Gesprächsliste in /chat startet aufgeklappt, oben mit Einklappsteuerung, ne
 
 /chat startet auch die Anwendungsnavigation als Symbole, bei jeder Fensterbreite, und überlässt die Breite dem Gespräch. Wird sie dort aufgeklappt, gilt das nur für den Chat; andere Seiten behalten ihre eigene Einstellung.
 
-Workspace bleibt deaktiviert, bis das Gespräch eine Nachricht enthält; das Öffnen erstellt kein leeres Gespräch. Danach öffnet oder schließt die Ordnerschaltfläche das Panel und stellt den letzten Tab wieder her. In der Leiste des Panels schließt es der geöffnete Tab wieder, ebenso das Einklappsymbol oben in der Leiste. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Computer-use-Screenshot dieses Desktop-Panel.
+Der Arbeitsbereich ist ab der ersten Nachricht verfügbar. Die Ordnerschaltfläche öffnet oder schließt das Panel und merkt sich den letzten Tab. Zum Schließen wählen Sie den aktiven Tab oder auf dem Computer das Symbol zum Einklappen über den Tabs. Ist Desktop im Chat verfügbar, öffnet ein Klick auf einen Screenshot von Computer use das Desktop-Panel.
+
+Klicken Sie im Chat auf eine App-Karte, um die Vorschau zu öffnen. Ein
+zweiter Klick schließt das Panel. Die Karte erscheint, sobald der Agent
+zu schreiben beginnt, und behält die Version aus dieser Antwort. Je nach
+Berechtigung gelangen Sie vom Panel aus zum aktuellen Entwurf, zu den
+Kommentaren oder zur Freigabe der App.
+
+Wenn der Chat mehrere Apps enthält, klicken Sie auf den Titel über der
+Vorschau, um die App zu wechseln. Ein Häkchen kennzeichnet die geöffnete
+App. Die Liste enthält jede App einmal, auch wenn der Agent noch daran
+arbeitet. Für die Version aus einer früheren Antwort wählen Sie die Karte
+in dieser Antwort.
+
+**Dateien** listet die Apps des Gesprächs separat auf. Wählen Sie eine App,
+um die vom Agenten geteilte Version zu sehen. Die Größenangabe in der Kopfzeile
+umfasst nur die aufgelisteten Dateien. Bei mehreren Speicherorten klicken Sie
+zum Wechseln auf den Namen unter dem Titel.
 
 Files wählt den vom Server vorgegebenen Standardort automatisch aus, sobald er im Gespräch erstmals verfügbar ist. Verschwindet ein zuvor ausgewählter Ort, wählen Sie ausdrücklich einen anderen; das Panel leitet einen ausgewählten Dateipfad niemals auf eine andere Quelle um.
 
@@ -160,7 +177,7 @@ Freigabeeinstellungen.
 
 Die Chat-Einstellungen haben eine feste Überschrift und Schließen-Schaltfläche über dem scrollbaren Inhalt. Informationssymbole erklären Modell, Browser, Work on und Berechtigungsmodi bei Bedarf; die Erklärung des ausgewählten Modus bleibt sichtbar. Unter **Knowledge bases → Integrations** passen sich kompakte Panels für Integrationen und Dienstverbindungen ihrem Inhalt an; Erläuterungen stehen hinter Informationssymbolen.
 
-Die Agenten einer Unterhaltung sind nach ihrer letzten Nachricht oder ihrem letzten übergeordneten Lauf sortiert, die neuesten zuerst. Die eingeklappte Chat-Leiste behält die volle Avatargröße bei, überlagert bis zu drei Bilder und blendet ältere Teilnehmer aus; die vollständige Liste bleibt im Tooltip verfügbar.
+Die Agenten einer Unterhaltung sind nach ihrer letzten Nachricht oder ihrem letzten übergeordneten Lauf sortiert, die neuesten zuerst. Die eingeklappte Chat-Leiste behält die volle Avatargröße bei, überlagert bis zu drei Bilder und blendet ältere Teilnehmer aus; die vollständige Liste bleibt im Tooltip verfügbar. Solange noch kein Teilnehmer der Unterhaltung bekannt ist, erscheint in der Seitenleiste ein neutraler Kreis an der Stelle des Avatars.
 
 Ist **Approve everything** nicht verfügbar, unterscheiden die Chat-Einstellungen zwischen fehlender Entscheidungsberechtigung und einer Organisationsrichtlinie, die pauschale Zustimmung deaktiviert. Wer Genehmigungen entscheiden darf, erhält einen Link zu **Budget und Genehmigungen**, um die Richtlinie ausdrücklich zu ändern. Der Chat ändert die Organisationsrichtlinie niemals automatisch.
 
@@ -204,7 +221,7 @@ Auf dem Telefon wechselt das Nachrichtenfeld beim Fokussieren in eine kompakte S
 
 Beim Öffnen des Hauptchats erhält das Eingabefeld den Fokus, sobald es beschreibbar ist, auch wenn während des Verbindungsaufbaus noch die Navigationsschaltfläche fokussiert war. Ein währenddessen bewusst verwendetes Bedienelement behält den Fokus.
 
-Auf dem Smartphone halten Sie einen Finger auf eine Nachricht, um darauf zu reagieren oder ihre Aktionen zu öffnen, und ziehen sie zur Seite, um zu antworten; siehe [Reaktionen und Nachrichtenaktionen](#reactions). Am Desktop erscheinen dieselben Aktionen, wenn der Zeiger auf einer Nachricht ruht.
+Tippen Sie auf dem Smartphone unter der letzten Antwort auf **Antworten** oder halten Sie den Bereich neben einer Nachricht gedrückt, um ihre Aktionen zu öffnen. Siehe [Reaktionen und Nachrichtenaktionen](#reactions). Am Desktop erscheinen die Aktionen, wenn der Zeiger auf der Nachricht ruht.
 
 Die HTML-Vorschau lädt Bilder mit relativen Pfaden ausgehend vom Ordner der HTML-Datei mit Ihren bestehenden Zugriffsrechten. Fehlt ein Bild, bleibt der Rest der Seite sichtbar.
 
@@ -864,7 +881,7 @@ Die Rücknahme läuft als dauerhafter Job in einem isolierten Unterhaltungs-Work
 
 Snapshots für Rücknahmen sind auf 2 MiB pro Datei und insgesamt 16 MiB für die Daten vor und nach der Änderung begrenzt; größere Änderungen bleiben ohne Rücknahme einsehbar. Die Prüfung begrenzt auch das Lesen älterer Snapshots. Pro Minute sind sechs Anfragen pro Person und zwanzig pro Organisation zulässig, mit einer lokalen Grenze bei Redis-Ausfällen. Jede Organisation führt höchstens einen Rücknahme-Job gleichzeitig aus.
 
-Der Chat verwendet live und im Verlauf dieselbe chronologische Zeitleiste. Normale Werkzeugaufrufe und Überlegungen bleiben hinter eingeklappten Arbeitsübersichten. Fortschrittsmeldungen, Antworten, Fragezusammenfassungen und visuelle Ergebnisse behalten nach Ende eines Laufs ihren Platz. Das Aufklappen zeigt einzelne Aufrufe, ohne deren Argumente automatisch zu öffnen. Fragen und Freigaben behalten ihren Wartestatus bis zur Entscheidung.
+Der Chat gruppiert Fortschrittsmeldungen mit den zugehörigen Werkzeugaufrufen. Während der Arbeit bleibt die neueste Meldung sichtbar. Klappe die Arbeitszeile auf, um frühere Meldungen und Aufrufe in ihrer Reihenfolge zu sehen. Die endgültige Antwort, Fragen, Freigaben und visuelle Ergebnisse bleiben sichtbar. Nach einem Abbruch oder Fehler kennzeichnet der Chat unvollständigen Text.
 
 Ein aufgeklappter Werkzeugschritt zeigt sein Ergebnis lesbar: Eine Web- oder Wissenssuche zeigt ihre Quellen und Passagen, jedes andere Werkzeug, auch das eines MCP-Servers, zeigt Eingabe und Ausgabe als Felder, Tabellen, Links und Text, mit gerendertem Markdown. **Rohdaten anzeigen** neben dem Schritt zeigt die genauen Argumente und die Ausgabe. Diagramme, erzeugte Medien, erstellte Dateien und Berichte über Codeänderungen erscheinen einmal im Gespräch, außerhalb der Arbeitsdetails. Vorschauen verwenden dieselbe authentifizierte oder eingebettete Zugriffsgrenze wie das Gespräch.
 
@@ -1086,6 +1103,53 @@ ausgegeben:
   Quelle; ein Klick öffnet **Quellen** an dieser Stelle. Auf dem Telefon öffnet ein
   Tippen **Quellen** direkt.
 
+Tippe im Hauptchat auf ein Vorschaubild, um es zu vergrößern. Wähle bei
+einem abgeschlossenen `html`-Block **Vorschau** für einfache Textelemente
+wie `<details>` mit `<summary>`. Nicht unterstützte Elemente, Skripte und
+Stile bleiben in der Codeansicht.
+
+**Intelligent UI.** Beschreibe, was du entscheiden möchtest. Schreibe
+zum Beispiel „Ich habe 90 Minuten für einen Spaziergang und das Mittagessen.
+Beginne mit je 45 Minuten. Ich möchte andere Aufteilungen ausprobieren.“
+Der Agent kann von sich aus einen Schieberegler einfügen. Bei drei bis
+acht Anteilen passen sich die übrigen Regler so an, dass die Summe gleich
+bleibt. Bitte um zwei bis sechs Angebote, um eine Karte auszuwählen.
+
+Auf diesem Gerät merkt sich dein Browser für jede Nachricht die Werte der
+Schieberegler, die ausgewählte Karte, die Sortierung der Tabelle und den
+Tab **Code** oder **Vorschau**. Die Einstellungen gelten getrennt für jedes
+Konto und jede Organisation. Wenn du die Websitedaten löschst, gehen sie
+verloren. Der Agent erfährt deine Wahl erst, wenn du sie ihm mitteilst.
+
+Mit dem Recht zum Erstellen von Apps kannst du über **… → In Apps speichern**
+einen privaten Markdown-Entwurf mit den aktuellen Werten oder dem gewählten
+Angebot erstellen. Wähle **Entwurf öffnen**, um ihn zu bearbeiten.
+Auch Inhaber und Administratoren der Organisation können private Entwürfe
+öffnen. Siehe [Apps](artifacts.de.md).
+
+Im Textchat der Hauptansicht erhalten auch bereits veröffentlichte Agenten
+diese Hinweise bei jeder Nachricht. Der Agent kann genaue Werte in einer
+Tabelle vergleichen oder mit der Diagrammfunktion einen Verlauf zeigen.
+Du kannst weiterhin um reinen Text bitten. Für einen Schieberegler kannst
+du auch direkt um einen mit `ui` markierten Codeblock mit ganzen Zahlen
+und folgender JSON-Struktur bitten.
+
+```json
+{"type":"allocation","label":"Spaziergang","remainder":"Mittagessen","value":45,"total":90,"unit":"min"}
+```
+
+Ab drei Anteilen ersetzt du `label`, `remainder` und `value` auf oberster
+Ebene durch `title` und `items`. Jeder Eintrag hat ein eindeutiges `label`
+und einen ganzzahligen `value`. Die Summe muss `total` ergeben. Für
+Angebotskarten kannst du zum Beispiel Folgendes verwenden
+`{"type":"offers","title":"Support","options":[{"label":"Basis","price":"10 €"},{"label":"Plus","detail":"Telefonischer Support"}]}`.
+
+Scrolle auf dem Telefon nach oben, um das automatische Scrollen anzuhalten.
+Der Pfeil nach unten bringt dich ans Ende. Halte auf unterstützten Geräten
+eine Antwort gedrückt und wähle **Vorlesen**. Der Player über dem Eingabefeld
+verwendet eine lokale Stimme. Bei erzeugten Aufnahmen mit Ausgangstext
+wird das aktuelle Wort anhand der Aufnahmedauer geschätzt.
+
 ### Diktieren { #dictation }
 
 Das Mikrofon steht bei jedem Agent neben Senden und im Menü `+`. Es macht aus
@@ -1293,7 +1357,7 @@ Zeigen Sie auf eine Nachricht, um zu reagieren: Das Gesicht öffnet sechs Emoji 
 
 Nach einer fehlgeschlagenen Übergabe richtet **Erneut versuchen** die gespeicherte Frage mit ihren Anhängen an den Agenten, dessen Antwort fehlgeschlagen ist. Wählen Sie bei einem Modellfehler (HTTP 404) zuerst ein verfügbares Modell.
 
-Eine lange Antwort wiederholt die Leiste an ihrem Ende, sodass Sie nicht zurückscrollen müssen: zuerst Kopieren, dann die Reaktionen, **Antworten** und **⋯**, daneben Zeitpunkt und Kosten. Auf dem Smartphone halten Sie einen Finger auf eine Nachricht für dieselben Reaktionen und Aktionen und ziehen sie zur Seite, um zu antworten.
+Auf dem Smartphone finden Sie unter der letzten Antwort Schaltflächen zum Kopieren, Reagieren und Antworten. Weitere Aktionen stehen unter **⋯**. Auf dem Desktop erscheint die Leiste am Ende langer Antworten erneut mit Uhrzeit und Kosten.
 
 Reaktionen sind sozial. Sie stehen mit den Gesichtern der Reagierenden an der Nachricht, und jeder, der den Chat lesen darf, kann eine hinzufügen. Eine Reaktion zählt nie als Bewertung. Der Agent, der eine Antwort geschrieben hat, liest die Reaktionen darauf zu Beginn seines nächsten Zugs, als jedes Emoji, wie viele es gesetzt haben und wer, als Daten aus der Konsole abgesetzt, damit ein Name nie wie die eigenen Worte der Person gelesen wird. Bewertungen bleiben dort, wo Dashboards, Evals und Datasets sie lesen: Der Chat fragt **War das hilfreich?** unter der neuesten Antwort, solange der Zeiger darauf ruht, und **Diese Antwort bewerten** in **⋯** fragt unter jeder anderen.
 
@@ -1752,6 +1816,8 @@ Der Agenteneditor hebt Test, Im Chat öffnen und Veröffentlichen hervor; Im Cha
 Am Desktop benennen Tabs die Ziele. Am Telefon beschreibt das Abschnittsmenü jedes Ziel vor dem Öffnen. Einstellungsabschnitte sind gerahmte Karten; destruktive Aktionen behalten ihren Warnrahmen. Im Chat steht der Projektkontext über dem Eingabefeld, die Nutzung findest du in den Chat-Einstellungen. Navigation erhält das gemeinsame Layout ohne Ausblenden der Inhalte.
 
 Gruppen der Seitenleiste öffnen und schließen sich fließend, ebenso die Gruppen der Chatliste und ihr Bereich Agenten. Wird die Navigation oder die Chatliste ein- oder ausgeklappt, gleitet sie auf ihre neue Breite, und das Datei-, Browser- oder Computer-Panel eines Chats gleitet beim Öffnen herein. Verborgene Ziele erhalten keinen Fokus; beim Einklappen bleibt das aktuelle Ziel sichtbar. Animationen beachten deine Darstellungseinstellungen; bei reduzierter Bewegung bleiben diese Bedienelemente statisch.
+
+Öffnen Sie **Einstellungen → Profil → Erscheinungsbild → Graustufen**. Im hellen und dunklen Modus ist **Sanft** voreingestellt. Sie können auch **Tief**, **Kontrast** oder **Klassisch** wählen. **Klassisch** stellt die ursprünglichen Farben wieder her. Beim Stil **Standard** ändern sich auch Hintergrund, Seitenleiste und Bereiche. Andere Stile behalten ihre eigenen Hintergrundfarben. Sie können die Graustufen auch unter **Erscheinungsbild** im Kontomenü ändern. Der Browser oder die App speichert Ihre Auswahl auf diesem Gerät.
 
 **API & MCP** öffnet mit den **MCP-Clients**; **API-Schlüssel** ist der zweite Tab, und `?access=api` führt direkt dorthin. Die mobile Einrichtung ist unter **Konto und Sicherheit** verlinkt. Unter **Admin → Benutzer** zeigt die **Übersicht** Organisationen, Sitzungen und letzte Unterhaltungen. Unter **Kontoaktionen** stehen das Zurücksetzen des Passworts und Zugriffsänderungen mit einer Erklärung der Folgen. Das Profil ist eine Spalte von Karten - Identität, Agentenkontext, Erscheinungsbild, Chat-Startseite, Chat- und Coding-Konten und persönliche Modellschlüssel -, deren Formulare eine Speicherleiste teilen. Das Vergessen dessen, was Agenten über Sie wissen, steht unter dem Löschen des Kontos in **Konto und Sicherheit**. Listen füllen die verfügbare Höhe. Organisationen und Gruppen öffnen über **Organisationen verwalten** im Workspace-Wechsler statt über doppelte Sidebar-Einträge. Leere Seiten, Listen und Tabellen teilen dieselbe Illustration. Directory wartet auf Berechtigungen und Daten, bevor es eine einzelne Aktion zum Erstellen einer Zuordnung zeigt.
 

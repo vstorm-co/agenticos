@@ -1,5 +1,5 @@
 ---
-source_sha: "b68d5f8c3e79"
+source_sha: "d8b650bc3c1b"
 ---
 
 # Uprawnienia { #permissions }
@@ -593,12 +593,11 @@ narzędzie agenta) i zapisana z członkostwem właściciela. Owner albo Admin �
 audytu jako takie. Grant na edycję strony nie wystarcza. Każdy edytor może zgodę wycofać,
 bo wycofanie tylko zawęża; obniża też każdy grant `edit_data` na stronie do `edit`.
 
-**`edit_data` to poziom grantu, nie rola.** „Może edytować, w tym dane" stoi nad
-`edit` i jest przyjmowane tylko dla stron (ograniczenie bazy odrzuca je gdzie indziej).
-To stała zgoda na republikacje tej osoby albo tej grupy. Tylko właściciel albo Owner
-lub Admin, jako oni sami, nadaje je lub podnosi, po potwierdzeniu, na co pozwala.
-Każdy, kto może edytować, je obniża. Jest czytane jako poziom grantu (`grant_level`),
-nigdy przez `resolve_access`, i żaden zakres roli go nie implikuje.
+**`edit_data`** to oddzielny grant w Apps. Menu udostępniania zawiera Podgląd,
+Komentowanie i Edycję. Dotychczasowe granty danych nadal pozwalają na zmianę zapytań
+przy ponownej publikacji. API wymaga potwierdzenia przez właściciela aplikacji,
+właściciela organizacji lub administratora. Każdy z prawem edycji może obniżyć grant.
+Sprawdź `grant_level`. Sama rola nie daje tego uprawnienia.
 
 **Własność się przekazuje, nigdy nie przejmuje.** Właściciel, albo Owner lub Admin dla
 dowolnej strony, przekazuje ją aktywnemu członkowi jako on sam; grant na edycję tego

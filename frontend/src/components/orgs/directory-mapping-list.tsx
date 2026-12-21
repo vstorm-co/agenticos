@@ -1,4 +1,6 @@
 "use client";
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
 
 import { useState } from "react";
 import { Network, Plus, Search, Trash2 } from "lucide-react";
@@ -130,16 +132,16 @@ export function DirectoryMappingList({
         !isLoading &&
         !error &&
         mappings.length > 0 && (
-          <Button onClick={onAdd} data-tour="org-directory-new">
+          <Button data-phone-create onClick={onAdd} data-tour="org-directory-new">
             <Plus aria-hidden />
-            {t("addMapping")}
+            <span className="max-md:sr-only">{t("addMapping")}</span>
           </Button>
         )
       }
       controls={
         !error && (isLoading || mappings.length > 0) ? (
-          <>
-            <search className="min-w-0 flex-1 sm:max-w-sm">
+          <div data-phone-search className="flex min-w-0 flex-1 items-center gap-2 md:contents">
+            <search className="min-w-0 flex-1 md:max-w-sm">
               <SearchInput
                 value={query}
                 onChange={setQuery}
@@ -155,7 +157,7 @@ export function DirectoryMappingList({
                 <p>{t("removal")}</p>
               </div>
             </ContextHelp>
-          </>
+          </div>
         ) : null
       }
     >
@@ -193,6 +195,19 @@ export function DirectoryMappingList({
             )
           }
           columns={columns}
+          phoneRow={(mapping) => (
+            <PhoneResourceDetails
+              name={mapping.external_group}
+              subtitle={mapping.custom_role_name ?? mapping.role}
+              avatar={
+                <PhoneResourceIcon>
+                  <Network />
+                </PhoneResourceIcon>
+              }
+            >
+              <PhoneTableDetails row={mapping} columns={columns} />
+            </PhoneResourceDetails>
+          )}
           rows={visible}
           loading={isLoading}
           skeletonRows={3}

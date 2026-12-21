@@ -22,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useModelProviders, useOrganizationList, usePermissions } from "@/hooks";
 import { useAgentSelectionStore, useOrgStore } from "@/stores";
 import { useAgents } from "@/hooks/use-agents";
+import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import type { PublishedModel } from "@/types/agents";
 import { Perm } from "@/types/permissions";
@@ -110,6 +111,7 @@ export function ChatControls({
   const panel = useRef<HTMLDivElement>(null);
   const tCommon = useTranslations("common");
   const waiverHintId = useId();
+  const phone = usePhoneLayout();
   const tOnboarding = useTranslations("onboarding");
   const pathname = usePathname();
   const openPage = useOnboardingStore((state) => state.openPage);
@@ -177,7 +179,6 @@ export function ChatControls({
         desktop={desktop}
         harnesses={harnesses}
         agentCapabilities={agentCapabilities}
-        onModelProfileChange={onModelProfileChange}
       />
     );
 
@@ -435,7 +436,7 @@ export function ChatControls({
               {/* Chat has no PageHeader, so its tips are replayed from here - beside
               the other controls, rather than under the composer (#2301). Closed
               first: the tour walks through these settings. */}
-              {pageHasSteps(stripLocale(pathname ?? "/")) && (
+              {!phone && pageHasSteps(stripLocale(pathname ?? "/")) && (
                 <div className="border-foreground/10 mt-4 border-t pt-3">
                   <button
                     type="button"

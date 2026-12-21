@@ -1,5 +1,5 @@
 ---
-source_sha: "76f2a27835c6"
+source_sha: "d9f7675f2dbb"
 ---
 
 # Aplikacja na telefon { #the-phone-app }
@@ -190,6 +190,13 @@ agentem przypiętym na jego stronie; na Androidzie przypięcie stawia też skró
 launcherze z twarzą agenta. Liczby pochodzą z konsoli i odświeżają się, ilekroć je
 odczyta.
 
+Na iPhonie widżet szybkiego czatu otwiera nową rozmowę, skrzynkę lub listę
+agentów. Przyciski głosowe uruchamiają dyktowanie lub połączenie. Widżet
+ostatnich rozmów prowadzi do maksymalnie dwóch twoich czatów. Widać w nim
+nazwę agenta i czas, bez tytułu ani treści wiadomości. Pomija rozmowy wyciszone
+i zarchiwizowane. Ukrycie podglądu powiadomień ukrywa też listę rozmów.
+Otwórz aplikację, żeby ją odświeżyć.
+
 **Skróty.** Menu długiego przytrzymania ikony, Skróty i Siri, przycisk czynności i
 Centrum sterowania na iOS oraz kafelek Szybkich ustawień na Androidzie zaczynają
 rozmowę głosową, dyktowanie, nowy czat albo akceptacje.
@@ -200,7 +207,12 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
 
 ## W aplikacji { #in-the-app }
 
+- **Kto odpowiada.** U góry czatu, na środku, widać wybranego agenta. Stuknij jego nazwę, aby wybrać agenta lub workflow dla następnej wiadomości. Stuknij `+`, aby zmienić model, tryb zatwierdzania lub dodać plik. Na długiej liście możesz wyszukać agenta lub workflow po nazwie albo opisie. Stuknij gwiazdkę, aby ustawić domyślnego agenta dla nowych rozmów.
+- **Panele i listy.** Przeciągnij uchwyt lub tytuł panelu w dół, żeby go zamknąć. Po krótkim, powolnym przeciągnięciu panel pozostanie otwarty. Gdy wrócisz ze szczegółów bezpośrednio do listy, aplikacja podświetli wybrany wiersz, jeśli nadal jest dostępny.
+- **Zakres dat.** W Przeglądzie lub Aktywności stuknij okres i wybierz **Własny zakres**. Stuknij dwie daty w dowolnej kolejności. Między stuknięciami możesz zmienić miesiąc. Wybierz **Wstecz**, aby wrócić do listy okresów bez zmiany filtra.
+- **Skrzynka odbiorcza.** Otwórz powiązaną rozmowę lub omów wpis z agentem. Pozostałe akcje znajdziesz w menu wpisu.
 - **Czat na telefonie.** Użyj `+`, aby otworzyć Aparat, Zdjęcia lub Pliki. Na iPhonie i Androidzie otwiera się od razu wybrana funkcja. Jeśli wystąpi błąd, możesz ponowić próbę bez utraty szkicu. Stuknij załącznik, aby obejrzeć podgląd przed wysłaniem. Mikrofon dyktuje tekst do wiadomości. Gdy agent obsługuje rozmowy głosowe, na pustym polu główny przycisk rozpoczyna rozmowę, a po wpisaniu tekstu lub dodaniu załącznika wysyła wiadomość. Przesuwaj palcem w bok, żeby przeglądać po jednej pozycji ze skrzynki odbiorczej. Stuknij w pole wiadomości, żeby zwinąć skrzynkę i podpowiedzi. Po wysłaniu wiadomości klawiatura się chowa.
+- **Dyktowanie na iPhonie.** Jeśli agent korzysta z dyktowania na serwerze, nagranie przetwarza jego dostawca. W pozostałych przypadkach zezwól na rozpoznawanie mowy, gdy poprosi o to iOS. Możesz dyktować do minuty na raz, chyba że organizacja ustawiła krótszy limit.
 - **Sterowanie dotykiem.** Na wąskim ekranie wybierz „Uporządkuj” w menu powiększenia grafu workflow. Rączka, zaznaczanie, dopasowanie widoku i przyciski przypadków w zbiorze danych mają osobne pola dotyku.
 - **Gesty.** Przesuń czekającą akceptację w prawo, żeby ją zatwierdzić, albo w
   lewo, żeby odrzucić, i pociągnij stronę w dół, żeby odczytać ją ponownie, z
@@ -215,11 +227,17 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   schować.
 - **Tytuł zawsze widoczny.** Gdy tytuł strony zjedzie pod górny pasek, pasek go
   pokazuje. Przełącznik daje wibrację pod palcem, gdy się przestawia.
-- **Menu przesunięciem palca.** Przesuń palcem w prawo w pobliżu lewej krawędzi,
-  żeby otworzyć menu. Przesuń w lewo, żeby je zamknąć. Menu podąża za palcem
-  i kończy ruch, gdy przesuniesz palcem szybko lub puścisz za połową drogi.
-  Skrzynka odbiorcza, prośby o zatwierdzenie, kanwa workflow i treści
-  przewinięte w bok zachowują własne gesty.
+- **Menu na telefonie.** Pływające przyciski otwierają menu i ustawienia czatu. Stuknij **Odpowiedz** pod ostatnią odpowiedzią lub przytrzymaj miejsce obok dowolnej wiadomości, aby otworzyć jej akcje. Przytrzymaj tekst, żeby go zaznaczyć. W menu konta otwarcie sekcji Język zamyka sekcję Wygląd i odwrotnie.
+  W aplikacji i mobilnej przeglądarce tryb **Czat**
+  udostępnia wyszukiwarkę, wybór organizacji, nowy czat, skrzynkę odbiorczą
+  i powiadomienia. W czacie menu zawiera też listę rozmów. Na dole znajdziesz
+  konfigurację krok po kroku i swoje konto. Wybierz **Deweloper**, aby zobaczyć wszystkie dostępne
+  strony. Aplikacja i przeglądarka zapamiętują wybór osobno. W Ustawieniach, panelu administratora i widokach szczegółów przesuń palcem
+  w prawo, aby wrócić. Na stronach głównych ten gest otwiera menu. Przesuń
+  w lewo, by zamknąć menu. Przesuń kartę skrzynki odbiorczej w bok, by zobaczyć kolejną.
+- **Edycja dokumentów.** Stuknij ołówek w podglądzie aplikacji, by edytować szkic. Narzędzia formatowania znajdziesz nad klawiaturą. Przesuń pasek w bok, by zobaczyć kolejne. W menu **⋯** znajdziesz kod źródłowy, historię, powiązane dane i udostępnianie.
+- **Załączniki na iPhonie.** Zdjęcia i pliki otwierają się na połowie ekranu.
+  Przeciągnij uchwyt w górę, aby zobaczyć więcej, lub w dół, aby anulować.
 - **Zgoda przed pierwszą wiadomością.** Aplikacja na telefon pyta raz na
   konto, zanim cokolwiek trafi do modelu. Pytanie wymienia dostawców AI i modele
   skonfigurowane w organizacji. Pole wiadomości otwiera się po wyrażeniu zgody,
@@ -231,7 +249,7 @@ nie jest dołączane, gdy aplikacja jest zablokowana.
   zespołu.
 - **Okrągłe przyciski i arkusze.** Przyciski górnego paska są okrągłe i unoszą się
   nad stroną, a krawędź paska pojawia się dopiero, gdy strona pod niego wjedzie.
-  Arkusz ma przycisk zamknięcia po lewej i tytuł na środku. Stuknij linię nad
+  Arkusz ma przycisk zamknięcia po prawej i tytuł na środku. Stuknij linię nad
   odpowiedzią, np. „Worked for 12s · 3 steps”, żeby otworzyć jej kroki w arkuszu,
   na osi czasu.
 

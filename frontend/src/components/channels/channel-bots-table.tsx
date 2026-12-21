@@ -1,5 +1,8 @@
 "use client";
 
+import { PhoneResourceIcon } from "@/components/ui/phone-resource-row";
+import { PhoneResourceDetails, PhoneTableDetails } from "@/components/ui/phone-resource-details";
+
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   MoreHorizontal,
@@ -333,7 +336,7 @@ export function ChannelBotsTable({
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
+                <DropdownMenuContent align="end" data-phone-actions>
                   {actions.map(({ key, label, icon: Icon, onSelect, destructive }) => (
                     <Fragment key={key}>
                       {destructive && <DropdownMenuSeparator />}
@@ -379,6 +382,19 @@ export function ChannelBotsTable({
         empty={empty}
         fillHeight
         columns={columns}
+        phoneRow={(bot) => (
+          <PhoneResourceDetails
+            name={bot.name}
+            avatar={
+              <PhoneResourceIcon>
+                <ChannelPlatformIcon platform={bot.platform} />
+              </PhoneResourceIcon>
+            }
+            subtitle={bot.is_active ? (PLATFORM_LABEL[bot.platform] ?? bot.platform) : t("paused")}
+          >
+            <PhoneTableDetails row={bot} columns={columns} />
+          </PhoneResourceDetails>
+        )}
         rows={rows}
         loading={loading}
         skeletonRows={3}

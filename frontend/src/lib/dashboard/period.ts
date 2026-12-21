@@ -30,6 +30,13 @@ function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+function isCalendarDate(value: string): boolean {
+  if (!ISO_DATE.test(value)) return false;
+  const date = new Date(value);
+  // The formatter rejects invalid dates, and Date silently rolls February 30 into March.
+  return Number.isFinite(date.getTime()) && toIsoDate(date) === value;
+}
+
 function shiftDays(date: Date, days: number): Date {
   const shifted = new Date(date);
   shifted.setUTCDate(shifted.getUTCDate() + days);
@@ -75,9 +82,8 @@ export function parsePeriodParam(value: string | null, today: Date = new Date())
     return resolvePreset(value as PeriodPreset, today);
   }
   if (value?.includes(RANGE_SEPARATOR)) {
-    const parts = value.split(RANGE_SEPARATOR);
-    const [from, to] = [parts[0] ?? "", parts[1] ?? ""];
-    if (ISO_DATE.test(from) && ISO_DATE.test(to)) {
+    const [from, to, extra] = value.split(RANGE_SEPARATOR);
+    if (from && to && extra === undefined && isCalendarDate(from) && isCalendarDate(to)) {
       return customPeriod(from, to);
     }
   }

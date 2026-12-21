@@ -1,7 +1,7 @@
 # Clock
 
-Puts the current date and time in the agent's instructions. Contributes no
-tools.
+Adds the weekday, date and time in the configured time zone to the agent's
+instructions. The model can read the weekday directly.
 
 ## Why not a tool
 
@@ -57,10 +57,10 @@ nothing on its own.
 
 ## Format
 
-`2026-07-27 10:59:03 +0200 (CEST)` - ISO-8601 date, then time, offset and zone
-name. Not prose: a model asked to compute "14 days from now" does noticeably
-better arithmetic on `2026-07-27` than on `27 July 2026`, and an offset without
-a zone name is an invitation to guess.
+`Monday, 2026-07-27 10:59:03 +0200 (CEST)`
+
+The weekday and ISO date come from the same local time, even when the date
+differs from UTC. The offset and zone abbreviation identify the time zone.
 
 ## What this deliberately does not do
 

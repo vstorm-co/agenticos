@@ -1,10 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { UserPlus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { MoreHorizontal, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui";
+import {
+  Button,
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
 import type { SharingResourceType } from "@/types/sharing";
@@ -27,6 +37,7 @@ export function ShareResourceButton({
   canManage,
   className,
   compact = false,
+  phoneActions,
 }: {
   resourceType: SharingResourceType;
   resourceId: string;
@@ -36,20 +47,49 @@ export function ShareResourceButton({
   className?: string;
   /** Keep only the icon on phones when this sits beside the editor actions. */
   compact?: boolean;
+  /** Additional menu rows when a phone toolbar has room for only one trigger. */
+  phoneActions?: ReactNode;
 }) {
   const t = useTranslations("sharing");
+  const common = useTranslations("common");
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={() => setOpen(true)}
-        aria-label={t("share")}
-        className={cn(compact && "max-md:size-9 max-md:p-0", className)}
-      >
-        <UserPlus className="h-4 w-4" />
-        <span className={cn(compact && "max-md:sr-only")}>{t("share")}</span>
-      </Button>
+      {phoneActions ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-11 rounded-full"
+              aria-label={common("resourceActions", { name })}
+            >
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            data-phone-actions
+            align="start"
+            className="[&_[role=menuitem]]:min-h-11"
+          >
+            <DropdownMenuItem onSelect={() => setOpen(true)}>
+              <UserPlus aria-hidden />
+              {t("share")}
+            </DropdownMenuItem>
+            {phoneActions}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <Button
+          variant="outline"
+          onClick={() => setOpen(true)}
+          aria-label={t("share")}
+          className={cn(compact && "max-md:size-9 max-md:p-0", className)}
+        >
+          <UserPlus className="h-4 w-4" />
+          <span className={cn(compact && "max-md:sr-only")}>{t("share")}</span>
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent mobilePresentation="sheet" className={cn(DIALOG_COLUMN, DIALOG_FORM)}>
           <DialogHeader>

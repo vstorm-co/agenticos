@@ -346,6 +346,9 @@
    room of its own. Taps answer without the grey flash a browser draws. */
 :root[data-shell="ios"] {
   --shell-inset-top: env(safe-area-inset-top);
+  /* Give WebKit an opaque under-page colour even for translucent Glass.
+     iOS exposes it beside the rounded corners of the keyboard. */
+  background-color: oklch(from var(--color-background) l c h / 1);
 }
 
 :root[data-shell="android"] {
@@ -380,40 +383,6 @@
     [data-shell="linux"]
   )[data-shell-window="main"] {
   --fullscreen-inset-top: max(var(--shell-inset-top, 0px), 1.75rem);
-}
-
-/* Pages slide the way the platform's own do (#2097, item 21): a page pushed
-   comes in from the trailing edge, one popped from the leading edge. The fade
-   the browser console uses stays everywhere else, and reduced motion turns both
-   off (`globals.css`). */
-:root:is([data-shell="ios"], [data-shell="android"]) .page-enter {
-  animation: page-push 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-:root:is([data-shell="ios"], [data-shell="android"]) .page-enter[data-direction="back"] {
-  animation-name: page-pop;
-}
-
-@keyframes page-push {
-  from {
-    opacity: 0.6;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes page-pop {
-  from {
-    opacity: 0.6;
-    transform: translateX(-24px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
 }
 
 /* The dashboard scrolls this viewport, not html. Keep native trackpad momentum

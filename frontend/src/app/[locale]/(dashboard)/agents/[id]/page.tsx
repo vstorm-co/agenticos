@@ -1257,6 +1257,7 @@ function AgentBuilderPage({ params }: PageProps) {
           />
         )}
         <PageHeader
+          className="agent-editor-heading"
           icon={
             <StatusRing
               tone={AGENT_RING[agent.status]}
@@ -1269,6 +1270,7 @@ function AgentBuilderPage({ params }: PageProps) {
                 hasAvatar={agent.has_avatar}
                 colorSlot={agent.avatar_color}
                 size="lg"
+                className="max-md:size-11"
                 version={avatarVersion}
               />
               {canEdit && (
@@ -1287,7 +1289,7 @@ function AgentBuilderPage({ params }: PageProps) {
           }
           access={access}
           title={
-            <span className="truncate" title={agent.name}>
+            <span className="max-md:line-clamp-2 md:truncate" title={agent.name}>
               {agent.name}
             </span>
           }
@@ -1490,9 +1492,10 @@ function AgentBuilderPage({ params }: PageProps) {
                 onClick={handlePublish}
                 disabled={publish.isPending || storing || draftConflict || !spec?.name.trim()}
                 data-tour="agent-publish"
+                className="max-[440px]:size-11 max-[440px]:p-0 max-md:rounded-full"
               >
                 <Upload className="h-4 w-4" />
-                {t("publish")}
+                <span className="max-[440px]:sr-only">{t("publish")}</span>
               </Button>
             )
           }
@@ -1596,7 +1599,13 @@ function AgentBuilderPage({ params }: PageProps) {
         </Dialog>
 
         <Dialog open={mapOpen} onOpenChange={setMapOpen}>
-          <DialogContent className={cn(DIALOG_SCROLL, DIALOG_CANVAS)}>
+          <DialogContent
+            className={cn(
+              DIALOG_SCROLL,
+              DIALOG_CANVAS,
+              "max-md:h-[var(--dialog-available-height)] max-md:grid-rows-[auto_minmax(14rem,1fr)]",
+            )}
+          >
             <DialogHeader>
               <DialogTitle>{t("visualMap")}</DialogTitle>
               <DialogDescription>{t("draftAsStandsWhat")}</DialogDescription>

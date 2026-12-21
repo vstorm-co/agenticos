@@ -1,5 +1,5 @@
 ---
-source_sha: "76f2a27835c6"
+source_sha: "d9f7675f2dbb"
 ---
 
 # Die Telefon-App { #the-phone-app }
@@ -199,6 +199,14 @@ Seite angeheftet haben; auf Android legt das Anheften auch eine Verknüpfung im
 Launcher mit dem Gesicht des Agents an. Die Zahlen sind die der Konsole und werden
 aktualisiert, wann immer sie sie liest.
 
+Auf dem iPhone öffnet das Schnellstart-Widget einen neuen Chat, den Posteingang
+oder die Agentenliste. Über die Sprachtasten startest du ein Diktat oder einen
+Anruf. Das Widget für die letzten Chats verlinkt bis zu zwei deiner Gespräche.
+Es zeigt nur den Agentennamen und die Zeit, ohne Titel oder Nachrichtentext.
+Stummgeschaltete und archivierte Chats fehlen in der Liste. Wenn du die
+Mitteilungsvorschau ausblendest, wird auch die Liste ausgeblendet. Öffne die
+App, um sie zu aktualisieren.
+
 **Kurzbefehle.** Das Menü bei langem Drücken des App-Symbols, Kurzbefehle und Siri,
 die Aktionstaste und das Kontrollzentrum auf iOS sowie eine Kachel in den
 Schnelleinstellungen auf Android starten einen Sprachanruf, ein Diktat, einen neuen
@@ -210,7 +218,12 @@ Solange die App gesperrt ist, wird nichts angehängt.
 
 ## In der App { #in-the-app }
 
+- **Wer antwortet.** Oben in der Mitte des Chats sehen Sie den ausgewählten Agenten. Tippen Sie auf den Namen, um für die nächste Nachricht einen Agent oder Workflow auszuwählen. Über `+` ändern Sie das Modell oder den Freigabemodus und hängen Dateien an. In langen Listen können Sie nach Namen oder Beschreibung suchen. Tippen Sie auf den Stern, um den Standardagenten für neue Chats festzulegen.
+- **Bereiche und Listen.** Ziehen Sie den Griff oder den Titel eines Bereichs nach unten, um ihn zu schließen. Ziehen Sie nur kurz und langsam daran, bleibt er offen. Wenn Sie von der Detailseite direkt zur Liste zurückkehren, hebt die App die ausgewählte Zeile hervor, sofern sie noch verfügbar ist.
+- **Zeitraum.** Tippen Sie unter **Überblick** oder **Aktivität** auf den Zeitraum und wählen Sie **Eigener Zeitraum**. Tippen Sie in beliebiger Reihenfolge auf zwei Daten. Dazwischen können Sie den Monat wechseln. Mit **Zurück** gelangen Sie zu den Vorgaben, ohne den Filter zu ändern.
+- **Posteingang.** Öffnen Sie das zugehörige Gespräch oder besprechen Sie den Eintrag mit einem Agent. Weitere Aktionen finden Sie im Menü des Eintrags.
 - **Chat auf dem Telefon.** Über `+` öffnen Sie Kamera, Fotos oder Dateien. Auf iPhone und Android öffnet sich die gewählte Funktion direkt. Bei einem Fehler können Sie es erneut versuchen, ohne Ihren Entwurf zu verlieren. Tippen Sie auf einen Anhang, um ihn vor dem Senden anzusehen. Das Mikrofon diktiert in den Entwurf. Wenn der Agent Anrufe unterstützt, startet die Haupttaste bei einem leeren Entwurf einen Anruf. Sobald Sie Text oder einen Anhang hinzufügen, sendet dieselbe Taste die Nachricht. Wischen Sie im Posteingang seitwärts von einem Eintrag zum nächsten. Tippen Sie auf das Eingabefeld, um den Posteingang und die Vorschläge auszublenden. Nach dem Senden der Nachricht schließt sich die Tastatur.
+- **Diktieren auf dem iPhone.** Wenn der Agent serverseitig transkribiert, verarbeitet sein Anbieter die Aufnahme. Andernfalls erlauben Sie die Spracherkennung, wenn iOS Sie dazu auffordert. Sie können bis zu einer Minute am Stück diktieren, sofern Ihre Organisation keine kürzere Dauer festlegt.
 - **Touchbedienung.** Auf schmalen Bildschirmen finden Sie „Aufräumen“ im Zoommenü des Workflows. Hand, Auswahl, Ansicht anpassen und die Aktionen für Datensatzfälle haben getrennte Tippflächen.
 - **Gesten.** Wischen Sie eine wartende Freigabe nach rechts, um sie zu erteilen,
   oder nach links, um sie abzulehnen, und ziehen Sie eine Seite nach unten, um sie
@@ -226,12 +239,18 @@ Solange die App gesperrt ist, wird nichts angehängt.
 - **Ein Titel, der sichtbar bleibt.** Sobald der Titel einer Seite unter die obere
   Leiste scrollt, zeigt die Leiste ihn an. Ein Schalter gibt beim Umlegen ein
   haptisches Tippen.
-- **Menü per Wischen.** Wischen Sie in der Nähe des linken Rands nach rechts,
-  um das Menü zu öffnen, und nach links, um es zu schließen. Das Menü folgt
-  Ihrem Finger und bewegt sich von selbst weiter, wenn Sie schnell wischen oder
-  nach der Hälfte loslassen. Im Posteingang, bei Freigaben, auf dem
-  Workflow-Canvas und in seitlich gescrollten Inhalten gelten die jeweiligen
-  Gesten.
+- **Mobilmenü.** Die schwebenden Schaltflächen öffnen die Navigation und die Chat-Einstellungen. Tippen Sie unter der letzten Antwort auf **Antworten** oder halten Sie den Bereich neben einer Nachricht gedrückt, um die Aktionen zu öffnen. Halten Sie den Text selbst gedrückt, um ihn auszuwählen. Im Kontomenü schließt sich der Abschnitt „Darstellung“, wenn Sie „Sprache“ öffnen, und umgekehrt.
+  In der App und im mobilen Browser bietet **Chat** die Suche,
+  den Organisationswechsel, einen neuen Chat, den Posteingang und
+  Benachrichtigungen. Im Chat listet das Menü Ihre Unterhaltungen auf.
+  Unten finden Sie die geführte Einrichtung und Ihr Konto. Unter **Entwickler** sehen Sie alle für Sie verfügbaren Seiten.
+  App und Browser speichern die Auswahl getrennt. In den Einstellungen, in der Verwaltung und in Detailansichten gelangen Sie durch Wischen nach rechts zurück.
+  Auf den Hauptseiten öffnet diese Geste das Menü. Wischen Sie
+  zum Schließen nach links. Wischen Sie im Posteingang seitlich über eine Karte, um weitere Einträge zu sehen.
+- **Dokumente bearbeiten.** Tippen Sie in der App-Vorschau auf den Stift, um den Entwurf zu bearbeiten. Die Formatierungsleiste liegt über der Tastatur. Wischen Sie seitlich über die Leiste, um weitere Werkzeuge zu sehen. Unter **⋯** finden Sie Quelltext, Verlauf, verknüpfte Daten und Freigabe.
+- **Anhänge auf dem iPhone.** Fotos und Dateien öffnen sich auf halber
+  Bildschirmhöhe. Ziehen Sie den Griff nach oben, um mehr zu sehen, oder
+  nach unten, um abzubrechen.
 - **Zustimmung vor der ersten Nachricht.** Die Telefon-App fragt einmal pro
   Konto, bevor etwas an ein Modell geht. Die Frage nennt die KI-Provider und
   Modelle, die in Ihrer Organisation eingerichtet sind. Das Eingabefeld öffnet
@@ -243,7 +262,7 @@ Solange die App gesperrt ist, wird nichts angehängt.
   blockieren.
 - **Runde Schaltflächen und Sheets.** Die Schaltflächen der oberen Leiste sind
   rund und schweben über der Seite; ihre Kante erscheint erst, wenn die Seite
-  darunter läuft. Ein Sheet hat die Schließen-Schaltfläche links und den Titel in
+  darunter läuft. Ein Sheet hat die Schließen-Schaltfläche rechts und den Titel in
   der Mitte. Tippe auf die Zeile über einer Antwort, etwa „Worked for 12s · 3
   steps“, um ihre Schritte in einem Sheet auf einer Zeitleiste zu öffnen.
 

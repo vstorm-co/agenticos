@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import messages from "../../../messages/en.json";
+import { DropdownMenuItem } from "@/components/ui";
 import { ShareResourceButton } from "./share-resource-button";
 
 vi.mock("./sharing-panel", () => ({
@@ -16,10 +17,36 @@ vi.mock("./sharing-panel", () => ({
 
 /** Share, on a resource that already exists - the panel the agent page opens. */
 describe("ShareResourceButton", () => {
+  it("opens a read-only panel from the combined phone menu", async () => {
+    render(
+      <ShareResourceButton
+        resourceType="skill"
+        resourceId="s1"
+        name="checklist"
+        canManage={false}
+        phoneActions={<DropdownMenuItem>Open full page</DropdownMenuItem>}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "More actions for checklist" }));
+    expect(screen.getByRole("menuitem", { name: "Open full page" })).toBeVisible();
+    await user.click(screen.getByRole("menuitem", { name: "Share" }));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Share checklist" })).toHaveTextContent(
+      "panel for skill s1 read-only",
+    );
+  });
+
   it("opens the sharing panel for the resource it names", async () => {
     render(
       <NextIntlClientProvider locale="en" messages={messages}>
-        <ShareResourceButton resourceType="skill" resourceId="s1" name="checklist" canManage />
+        <ShareResourceButton
+          resourceType="skill"
+          resourceId="s1"
+          name="checklist"
+          canManage
+          compact
+        />
       </NextIntlClientProvider>,
     );
 

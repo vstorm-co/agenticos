@@ -108,7 +108,7 @@ function Node({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((was) => !was)}
-          className="hover:text-foreground text-muted-foreground flex min-w-0 items-center gap-1 text-left"
+          className="hover:text-foreground text-muted-foreground flex min-w-0 items-center gap-1 text-left max-md:min-h-10 max-md:wrap-anywhere"
         >
           <ChevronRight
             className={cn("h-3 w-3 shrink-0 transition-transform", open && "rotate-90")}
@@ -121,7 +121,12 @@ function Node({
         {action}
       </div>
       {open && (
-        <div className="border-foreground/10 ml-[7px] border-l pl-3">
+        <div
+          className={cn(
+            "border-foreground/10 ml-[7px] border-l pl-3 max-md:pl-1",
+            depth >= 6 && "max-md:ml-0 max-md:border-0 max-md:pl-0",
+          )}
+        >
           {entries.map(([key, child]) => (
             <Node
               key={key}
@@ -141,7 +146,11 @@ function Node({
 }
 
 function Key({ name }: { name: string }) {
-  return <span className="text-muted-foreground shrink-0">{name}:</span>;
+  return (
+    <span className="text-muted-foreground shrink-0 max-md:max-w-[50%] max-md:wrap-anywhere">
+      {name}:
+    </span>
+  );
 }
 
 /**
@@ -173,7 +182,7 @@ function Leaf({ value }: { value: unknown }) {
           <button
             type="button"
             onClick={() => setExpanded((was) => !was)}
-            className="text-brand hover:underline"
+            className="text-brand hover:underline max-md:min-h-10"
           >
             {expanded ? t("jsonShowLess") : t("jsonShowAll", { count: value.length })}
           </button>
