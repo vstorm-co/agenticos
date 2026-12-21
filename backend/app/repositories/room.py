@@ -25,13 +25,12 @@ async def hide_for(db: AsyncSession, message_ids: list[UUID], user_id: UUID) -> 
 
 
 async def hidden_ids(db: AsyncSession, message_ids: Collection[UUID], user_id: UUID) -> set[UUID]:
-    return set(
-        await db.scalars(
-            select(RoomMessageHide.message_id).where(
-                RoomMessageHide.user_id == user_id, RoomMessageHide.message_id.in_(message_ids)
-            )
-        )
+    """Include withdrawals that happened after a shared live frame was recorded."""
+    personal = select(RoomMessageHide.message_id).where(
+        RoomMessageHide.user_id == user_id, RoomMessageHide.message_id.in_(message_ids)
     )
+    withdrawn = select(Message.id).where(Message.id.in_(message_ids), Message.room_removed)
+    return set(await db.scalars(personal.union_all(withdrawn)))
 
 
 async def creation_counts(

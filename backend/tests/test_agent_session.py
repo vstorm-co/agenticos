@@ -5785,6 +5785,7 @@ class TestAskingAnAgentInARoom:
                 )
             )
         frame = next(c.args[2] for c in publish.await_args_list if c.args[1] == "turn_prompt")
+        assert frame["in_room"] is True
         assert frame["files"] == [file.model_dump(mode="json")]
         assert frame["mentions"] == [{"kind": "member", "id": person.id, "name": person.name}]
         assert "private@example.org" not in json.dumps(frame)
@@ -6031,7 +6032,12 @@ class TestAnsweringInARoomsThread:
             reply_to=str(root),
             mentions=[{"kind": "participant", "id": str(uuid4())} for _ in range(2)],
         )
-        with _chat(run) as chat:
+        with (
+            _chat(run) as chat,
+            patch(
+                "app.services.agent_session.room_repo.hidden_ids", AsyncMock(return_value={root})
+            ),
+        ):
             chat.prompt.return_value = PersistedPrompt(
                 conversation_id=_CONVERSATION,
                 newly_created=False,
@@ -6048,6 +6054,7 @@ class TestAnsweringInARoomsThread:
         assert chat.conversations.get_conversation.await_args.kwargs["for_write"]
         passed = [data for kind, data in _sent_events(session) if kind == "turn_passed"]
         assert passed[0]["reply_to"]["message_id"] == str(root)
+        assert passed[0]["reply_to"]["excerpt"] == ""
 
     async def test_a_reply_in_a_chat_is_answered_in_the_chat(self) -> None:
         session = _session()

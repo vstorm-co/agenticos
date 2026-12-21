@@ -66,6 +66,7 @@ from app.db.models.organization import Organization
 from app.db.models.user import User
 from app.db.session import get_db_context
 from app.repositories import agent_repo, agent_run_repo, conversation_repo, member_repo
+from app.repositories import room as room_repo
 from app.schemas.agent import QuestionAnswers
 from app.schemas.conversation import (
     ChatPerson,
@@ -1338,8 +1339,9 @@ class AgentSession:
             await self._refuse_room_post(data, exc.message)
             return
         payload = posted.model_dump(mode="json")
+        shown = await self._room_content(payload, replay=not inserted)
         await send_event(
-            self.websocket, "room_message", {"conversation_id": str(room_id), "message": payload}
+            self.websocket, "room_message", {"conversation_id": str(room_id), "message": shown}
         )
         if not inserted:
             return
@@ -1814,6 +1816,7 @@ class AgentSession:
                             else str(prompt.message_id),
                             "content": user_message,
                             "client_message_id": data.get("client_message_id"),
+                            **({"in_room": True} if self._turn_room else {}),
                             "files": [file.model_dump(mode="json") for file in prompt.room_files],
                             "mentions": [
                                 {"kind": item.kind, "id": item.id, "name": item.name}
@@ -2664,12 +2667,50 @@ class AgentSession:
             raise BadRequestError(message="The original attachments are no longer available")
         return rows
 
+    async def _room_content(
+        self, payload: dict[str, object], *, replay: bool = False
+    ) -> dict[str, object]:
+        """Filter shared quotes and replayed messages for just this socket's reader."""
+        quote = payload.get("reply_to")
+        parent = _wire_uuid(quote.get("message_id")) if isinstance(quote, dict) else None
+        message = _wire_uuid(payload.get("message_id") or payload.get("id")) if replay else None
+        ids = {mid for mid in (parent, message) if mid is not None}
+        if not ids:
+            return payload
+        async with get_db_context() as db:
+            hidden = await room_repo.hidden_ids(db, ids, self.user.id)
+        if isinstance(quote, dict) and parent in hidden:
+            payload = {**payload, "reply_to": {**quote, "excerpt": ""}}
+        if message in hidden:
+            # Keep the thread and sender, never replay a removed attachment or mention.
+            address = {
+                "id",
+                "message_id",
+                "client_message_id",
+                "conversation_id",
+                "created_at",
+                "role",
+                "agent_id",
+                "sender",
+                "reply_to",
+            }
+            return {
+                **{key: value for key, value in payload.items() if key in address},
+                "content": "",
+                "room_removed": True,
+            }
+        return payload
+
     async def _shown(self, kind: str, payload: object) -> object | None:
         """The frame as this socket's person may see it; `None` when they may not see it.
 
-        Only a frame about a hidden call, or from a hidden delegation, names the
-        agent whose author hid it, so a public frame costs no lookup.
+        Room quotes and replayed questions carry the shared text in the trace.
+        Each socket still honors the reader's own removals.
         """
+        if kind == "turn_prompt" and isinstance(payload, dict) and payload.get("in_room"):
+            return await self._room_content(payload, replay=True)
+        if kind in {"turn_passed", "background_task_turn"} and isinstance(payload, dict):
+            return await self._room_content(payload)
         if (
             kind in DELEGATION_FRAMES
             and isinstance(payload, dict)
@@ -2955,11 +2996,15 @@ class AgentSession:
                 )
             elif event["type"] == chat_room.MESSAGE:
                 # The writing tab was shown its own message as it was saved.
-                if event.get("socket") != self._socket:
+                post = event.get("message")
+                if event.get("socket") != self._socket and isinstance(post, dict):
                     await send_event(
                         self.websocket,
                         "room_message",
-                        {"conversation_id": conversation_id, "message": event.get("message")},
+                        {
+                            "conversation_id": conversation_id,
+                            "message": await self._room_content(post),
+                        },
                     )
             elif event["type"] == chat_room.APPROVAL_DECIDED:
                 await send_event(
@@ -3156,14 +3201,19 @@ async def _cancelled(task: asyncio.Future[None] | None) -> None:
         await task
 
 
-def _conversation_id(raw: object) -> str | None:
-    """A conversation id off the wire, canonical, or `None` for anything that is not one."""
+def _wire_uuid(raw: object) -> UUID | None:
     if not isinstance(raw, str):
         return None
     try:
-        return str(UUID(raw))
+        return UUID(raw)
     except ValueError:
         return None
+
+
+def _conversation_id(raw: object) -> str | None:
+    """A conversation id off the wire, canonical, or None for anything that is not one."""
+    parsed = _wire_uuid(raw)
+    return str(parsed) if parsed is not None else None
 
 
 def _wire_text(raw: object) -> str | None:

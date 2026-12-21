@@ -9726,6 +9726,23 @@ describe("useChat - people writing in a room (#3902)", () => {
     expect(useChatStore.getState().replyTo).toBeNull();
   });
 
+  it("clears a pending or loaded copy when a replay confirms a removal", () => {
+    const { result } = room();
+    act(() => result.current.sendMessage("Friday?"));
+    const removed = saved({
+      client_message_id: roomFrames()[0]!.client_message_id,
+      sender: { ...anna, user_id: "u-1" },
+      room_removed: true,
+      content: "",
+    });
+    receive("room_message", { conversation_id: "r-1", message: removed });
+    expect(useChatStore.getState().messages[0]).toMatchObject({ content: "", roomRemoved: true });
+
+    receive("room_message", { conversation_id: "r-1", message: saved({ id: "m-2" }) });
+    receive("room_message", { conversation_id: "r-1", message: { ...removed, id: "m-2" } });
+    expect(useChatStore.getState().messages[1]).toMatchObject({ content: "", roomRemoved: true });
+  });
+
   it("settles its own message when the room says it is saved", () => {
     const { result } = room();
     act(() => result.current.sendMessage("Friday?"));
@@ -10084,6 +10101,24 @@ describe("useChat - people writing in a room (#3902)", () => {
 
       const [question, answer] = useChatStore.getState().messages;
       expect(question).toMatchObject({ id: "m-5", replyTo: { messageId: "m-3" } });
+      expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
+    });
+
+    it("keeps a removed room question as a placeholder when following a live turn", () => {
+      room();
+      receive("turn_attached", { conversation_id: "r-1" });
+      receive("turn_prompt", {
+        conversation_id: "r-1",
+        message_id: "hidden",
+        content: "",
+        room_removed: true,
+        sender: anna,
+        agent_id: "agent-scout",
+        reply_to: { message_id: "m-3", role: "user", excerpt: "" },
+      });
+      receive("model_request_start", {});
+      const [question, answer] = useChatStore.getState().messages;
+      expect(question).toMatchObject({ id: "hidden", roomRemoved: true, content: "" });
       expect(answer).toMatchObject({ role: "assistant", replyTo: { messageId: "m-3" } });
     });
 

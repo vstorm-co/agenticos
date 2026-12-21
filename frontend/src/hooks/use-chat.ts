@@ -1214,7 +1214,11 @@ export function useChat(options: UseChatOptions = {}) {
             if (outboxForRef.current === data.conversation_id) persistQueue();
           }
           if (conversationApi.getState().currentConversationId !== data.conversation_id) break;
-          if (chatApi.getState().messages.some((message) => message.id === wire.id)) break;
+          if (chatApi.getState().messages.some((message) => message.id === wire.id)) {
+            if (wire.room_removed)
+              removeFromRoom(chatApi.getState().updateMessagesWhere, [wire.id]);
+            break;
+          }
           const local = wire.client_message_id
             ? chatApi
                 .getState()
@@ -1232,6 +1236,8 @@ export function useChat(options: UseChatOptions = {}) {
               isTemporaryId: false,
               renderKey: message.renderKey ?? message.id,
             }));
+            if (wire.room_removed)
+              removeFromRoom(chatApi.getState().updateMessagesWhere, [wire.id]);
             break;
           }
           addMessage({
@@ -1244,6 +1250,7 @@ export function useChat(options: UseChatOptions = {}) {
         case "turn_prompt": {
           const data = wsEvent.data as {
             conversation_id: string;
+            room_removed?: boolean;
             message_id: string | null;
             client_message_id?: string | null;
             content: string;
@@ -1262,7 +1269,10 @@ export function useChat(options: UseChatOptions = {}) {
           turnThreadRef.current = inRoomRef.current ? (replyFromWire(data.reply_to) ?? null) : null;
           turnFileSourceRef.current = turnFileSourceFromEvent(wsEvent.data);
           const id = data.message_id ?? clientId();
-          if (chatApi.getState().messages.some((message) => message.id === id)) break;
+          if (chatApi.getState().messages.some((message) => message.id === id)) {
+            if (data.room_removed) removeFromRoom(chatApi.getState().updateMessagesWhere, [id]);
+            break;
+          }
           const local = data.client_message_id
             ? chatApi
                 .getState()
@@ -1282,10 +1292,12 @@ export function useChat(options: UseChatOptions = {}) {
               isTemporaryId: data.message_id === null,
               renderKey: message.renderKey ?? message.id,
             }));
+            if (data.room_removed) removeFromRoom(chatApi.getState().updateMessagesWhere, [id]);
             break;
           }
           addMessage({
             id,
+            ...(data.room_removed && { roomRemoved: true }),
             clientMessageId: data.client_message_id ?? undefined,
             isTemporaryId: data.message_id === null,
             role: "user",

@@ -47,6 +47,7 @@ class _Room:
         self.session = session
         self.steps: list[str] = []
         self.posted = _posted(session)
+        self.hidden: set[UUID] = set()
         self.post = AsyncMock(side_effect=self._post if refuse is None else refuse)
         self.people = AsyncMock(
             return_value=[Mentionable(kind="member", id=str(uuid4()), name="Anna")]
@@ -72,6 +73,10 @@ class _Room:
             patch("app.services.agent_session.get_db_context", return_value=context),
             patch.object(self.session, "_chat_context", AsyncMock(return_value=MagicMock())),
             patch("app.services.agent_session.RoomService") as rooms,
+            patch(
+                "app.services.agent_session.room_repo.hidden_ids",
+                AsyncMock(return_value=self.hidden),
+            ),
             patch("app.services.agent_session.ConversationMentionService") as mentions,
             patch("app.services.agent_session.chat_room.message", self.announced),
             patch.object(self.session, "_tell_mentioned", self.told),
@@ -120,6 +125,18 @@ async def test_replay_confirms_to_the_sender_without_rebroadcast_or_mentions() -
     await room.send(_frame(mentions=[{"kind": "member", "id": str(uuid4())}]))
     assert any(kind == "room_message" for kind, _ in _sent_events(session))
     room.told.assert_not_awaited()
+    room.announced.assert_not_awaited()
+
+
+async def test_replaying_a_hidden_post_confirms_the_id_without_restoring_the_body() -> None:
+    session = _session()
+    room = _Room(session)
+    room.hidden.add(room.posted.id)
+    room.post = AsyncMock(return_value=(room.posted, False))
+    await room.send(_frame())
+    message = _sent_events(session)[0][1]["message"]
+    assert message["room_removed"] and message["content"] == ""
+    assert message["id"] == str(room.posted.id) and message["client_message_id"] == "tab-1"
     room.announced.assert_not_awaited()
 
 

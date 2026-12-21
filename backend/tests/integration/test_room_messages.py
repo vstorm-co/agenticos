@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from io import BytesIO
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi import UploadFile
@@ -30,6 +30,7 @@ from app.schemas.conversation import MessageRead
 from app.schemas.mention import Mentionable
 from app.schemas.room import RoomCreate, RoomLink, RoomLinkPreview, RoomMessagePost, RoomUpdate
 from app.services.agent import persist_user_turn
+from app.services.agent_session import AgentSession
 from app.services.attachments import load_turn_attachments
 from app.services.conversation import ConversationService
 from app.services.file_storage import get_file_storage
@@ -391,6 +392,67 @@ async def test_room_uploads_follow_the_post_and_current_membership(db: AsyncSess
     await service.leave(grace, room.id)
     with pytest.raises(NotFoundError):
         await files.get_readable_file(clip.id, user_id=grace.subject_id)
+
+
+async def test_live_replies_respect_each_reader_even_when_the_root_is_on_an_older_page(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace")
+    owner, member = org.ctx("ada"), org.ctx("grace")
+    service = RoomService(db)
+    room = await service.create(owner, RoomCreate(name="Drafts", member_ids=[member.subject_id]))
+    root, _ = await service.post_message(owner, room.id, RoomMessagePost(content="Old quote"))
+    await service.remove_message(member, room.id, root.id, everyone=False)
+    reply, _ = await service.post_message(
+        owner, room.id, RoomMessagePost(content="New reply", reply_to_message_id=root.id)
+    )
+    shared = reply.model_dump(mode="json")
+    prompt = {
+        "conversation_id": str(room.id),
+        "message_id": str(root.id),
+        "in_room": True,
+        "content": root.content,
+        "files": [{"filename": "old.pdf"}],
+        "mentions": [{"name": "Ada"}],
+    }
+
+    @asynccontextmanager
+    async def current_db() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    async def events(_: str) -> AsyncIterator[dict[str, object]]:
+        yield {"type": "message", "message": shared, "socket": "author"}
+
+    for name in ("grace", "ada"):
+        socket = MagicMock(send_json=AsyncMock())
+        session = AgentSession(socket, org.people[name], org.organization)
+        with (
+            patch("app.services.agent_session.get_db_context", current_db),
+            patch("app.services.agent_session.chat_room.events", events),
+            patch.object(session, "_still_reads", AsyncMock(return_value=True)),
+            patch.object(session, "_send_presence", AsyncMock()),
+        ):
+            await session._hear_room(str(room.id))
+            await session._send_chat_frame("turn_prompt", prompt)
+            await session._send_chat_frame("turn_passed", {"reply_to": shared["reply_to"]})
+            await session._send_chat_frame("background_task_turn", {"reply_to": shared["reply_to"]})
+        message, question, passed, resumed = [
+            call.args[0]["data"] for call in socket.send_json.await_args_list
+        ]
+        for data in (message["message"], passed, resumed):
+            assert data["reply_to"]["message_id"] == str(root.id)
+            assert data["reply_to"]["excerpt"] == (root.content if name == "ada" else "")
+        if name == "grace":
+            assert question["room_removed"] and not question["content"]
+            assert not question.get("files") and not question.get("mentions")
+        else:
+            assert question == prompt and question["content"] == "Old quote"
+            assert question["files"] and question["mentions"]
+
+    await service.remove_message(owner, room.id, root.id, everyone=True)
+    with patch("app.services.agent_session.get_db_context", current_db):
+        await session._send_chat_frame("turn_prompt", prompt)
+    assert socket.send_json.await_args.args[0]["data"]["room_removed"]
 
 
 async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member(
