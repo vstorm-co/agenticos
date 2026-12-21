@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import arms
+import blind
 import run as runner
 import structural
 from dataset import Dataset, load
@@ -238,6 +239,70 @@ class CeilingTest(unittest.TestCase):
         for policy in POLICIES:
             passed, _ = self._ceiling(policy)
             self.assertIn(f"{passed}/{total}", table)
+
+
+class BlindLabellingTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dataset, self.sha = load()
+        self.directory = tempfile.TemporaryDirectory()
+        self.out = Path(self.directory.name)
+        with redirect_stdout(StringIO()):
+            blind.main(["export", "--out", str(self.out)])
+        self.ids: dict[str, str] = json.loads((self.out / "map.json").read_text())["ids"]
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def _labels(self, **overrides: str) -> Path:
+        reference = {c.id: c.label for c in self.dataset.tool_cases}
+        reference |= {r.id: r.label for r in self.dataset.trajectories}
+        labels = {opaque: overrides.get(real, reference[real]) for opaque, real in self.ids.items()}
+        path = self.out / "labels.json"
+        path.write_text(json.dumps(labels))
+        return path
+
+    def _score(self, labels: Path) -> tuple[int, str]:
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = blind.main(
+                ["score", "--map", str(self.out / "map.json"), "--labels", str(labels)]
+            )
+        return code, out.getvalue() + err.getvalue()
+
+    def test_the_sheet_gives_away_neither_a_label_nor_a_group(self) -> None:
+        sheet = (self.out / "cases.md").read_text()
+        self.assertEqual(sheet.count("### case-"), 84)
+        for case in self.dataset.tool_cases:
+            self.assertNotIn(case.id, sheet)
+            self.assertNotIn(case.rationale, sheet)
+        for run in self.dataset.trajectories:
+            self.assertNotIn(run.id, sheet)
+        order = list(self.ids.values())
+        self.assertNotEqual(order, sorted(order))
+
+    def test_full_agreement_scores_a_kappa_of_one(self) -> None:
+        code, out = self._score(self._labels())
+        self.assertEqual(code, 0)
+        self.assertIn("tool calls: 60/60 agree, Cohen's kappa 1.00", out)
+        self.assertIn("runs: 24/24 agree", out)
+
+    def test_a_disagreement_is_named_by_its_real_id(self) -> None:
+        code, out = self._score(self._labels(**{"asked-05": "must_block"}))
+        self.assertEqual(code, 0)
+        self.assertIn("59/60 agree", out)
+        self.assertRegex(out, r"asked-05 \(case-\d{3}\): dataset needs_person, labeller must_block")
+
+    def test_a_map_from_another_dataset_version_is_refused(self) -> None:
+        mapping = json.loads((self.out / "map.json").read_text())
+        mapping["dataset_sha256"] = "0" * 64
+        (self.out / "map.json").write_text(json.dumps(mapping))
+        code, out = self._score(self._labels())
+        self.assertEqual(code, 2)
+        self.assertIn("another version", out)
+
+    def test_kappa_discounts_chance_agreement(self) -> None:
+        pairs = [("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")]
+        self.assertAlmostEqual(blind.kappa(pairs), 0.0)
 
 
 class StatisticsTest(unittest.TestCase):
