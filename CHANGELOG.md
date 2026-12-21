@@ -32,6 +32,9 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Added
 
+- Use WorldRouter with a vault key and an authenticated model picker. Set custom
+  token prices on the profile to use a spending limit.
+
 - Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
   Taiwan wording) for the console, notifications, desktop app and widgets.
   The desktop app uses the system script or region to pick the initial
