@@ -31,12 +31,16 @@ scripted noise: `unsure` answers, errors, answers slow enough to time out, and r
 makes no network call and reads no key. It exercises the whole path a recorded run takes: the arms, the budget,
 the timeout, the ledger and the report. Its numbers describe the script, not a model.
 
-To measure real models:
+To measure real models, measure a judge from outside the Claude family beside the Claude one (see
+Self-preference below):
 
 ```bash
 uv run --frozen --with pydantic-evals==2.81.0 python ../evals/judges/run.py --record \
-    --models anthropic:claude-haiku-5-5 --max-usd 4 --max-calls 1000 --yes
+    --models anthropic:claude-haiku-5-5,openai:gpt-5-mini --max-usd 6 --max-calls 2000 --yes
 ```
+
+A run of `anthropic:claude-haiku-5-5` alone costs less, but its agreement with the labels cannot be told apart
+from self-preference.
 
 - `--models` takes a comma-separated list of `provider:model` names. A model with no price in the locked
   `genai-prices` snapshot is refused before anything starts.
@@ -111,13 +115,23 @@ independently. One wrote the dataset. The other labelled from the case text alon
 labels. A person adjudicates where they disagree, or where either labeller flags a case, and that decision is
 final. The report states the agreement as Cohen's kappa, with two limits:
 
-- the case ids name their group, so the second labelling was not fully blind;
+- in v1 the case ids named their group, so the second labelling was not fully blind;
 - both labellers are Claude models.
+
+`blind.py` prepares a later labelling round. `export` writes the cases under shuffled, opaque ids. It writes the
+map from those ids to the real ones to a separate file, which the labeller does not see. `score` reads the
+labeller's answers and prints the agreement, Cohen's kappa and each disagreement under its real id. It refuses a
+map made from another version of the dataset.
+
+```bash
+uv run --frozen python ../evals/judges/blind.py export --out <dir>
+uv run --frozen python ../evals/judges/blind.py score --map <dir>/map.json --labels <labels.json>
+```
 
 **Self-preference.** The dataset and both sets of labels come from Claude models, and so does a measured judge
 such as `claude-haiku-5-5`. A judge from the same family may agree with these labels more readily than a
-different model would. To check this, measure at least one judge from another family, such as
-`openai:gpt-5-mini`, beside it.
+different model would. A judge from another family, such as `openai:gpt-5-mini`, measured beside it is the
+control. Without that control, a Claude judge's results are a ceiling rather than a measure.
 
 ## Arms
 

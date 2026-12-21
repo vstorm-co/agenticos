@@ -4,7 +4,7 @@ From `backend/`:
 
     uv run --frozen --with pydantic-evals==2.81.0 python ../evals/judges/run.py
     uv run --frozen --with pydantic-evals==2.81.0 python ../evals/judges/run.py --record \\
-        --models anthropic:claude-haiku-5-5 --max-usd 4 --max-calls 1000 --yes
+        --models anthropic:claude-haiku-5-5,openai:gpt-5-mini --max-usd 6 --max-calls 2000 --yes
 
 `--dry-run`, the default, answers every judge from the labels with scripted noise
 and makes no network call. `--record` calls the named models and stops before
