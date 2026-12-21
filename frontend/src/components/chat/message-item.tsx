@@ -35,7 +35,7 @@ import { useInChatScope } from "@/stores/chat-scope-context";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 import { AnswerContext } from "./answer-context";
 import { Bot, Mic, MoreHorizontal, OctagonPause, Paperclip, Pause, UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useAuthStore } from "@/stores";
 import { getFileUrl } from "@/lib/file-api";
 import { KeptImage } from "./kept-image";
@@ -91,6 +91,9 @@ interface MessageItemProps {
    * empty rather than removed, so the whole turn stays in one column.
    */
   continuesTurn?: boolean;
+  /** Adjacent posts sharing one room heading still have separate actions. */
+  roomFollowUp?: boolean;
+  roomFollowed?: boolean;
   /**
    * The turn ends here, so the time and the cost belong under this message.
    *
@@ -155,6 +158,8 @@ export const MessageItem = memo(function MessageItem({
   agent,
   groupPosition,
   continuesTurn = false,
+  roomFollowUp = false,
+  roomFollowed = false,
   endsTurn = true,
   turnUsage,
   onRegenerate,
@@ -170,6 +175,7 @@ export const MessageItem = memo(function MessageItem({
   // Passing a new object for every answer on each text delta defeated memo.
   const asked: AskedBefore | undefined = question === undefined ? undefined : { question, earlier };
   const t = useTranslations("chat");
+  const locale = useLocale();
   const tInput = useTranslations("chat.input");
   const [sheetOpen, setSheetOpen] = useState(false);
   // Asked under the answer whether it helped: on the latest answer until it is
@@ -233,6 +239,7 @@ export const MessageItem = memo(function MessageItem({
   // stopped indicator, timestamp and cost.
   const hasBody =
     Boolean(message.content) ||
+    (inRoom && isUser && Boolean(message.files?.length)) ||
     (!isUser && ((message.parts?.length ?? 0) > 0 || message.runFailed === true));
   const sources = !isUser ? extractSources(message, t) : [];
   const canShowActions = !message.isStreaming && hasBody && endsTurn;
@@ -269,6 +276,14 @@ export const MessageItem = memo(function MessageItem({
   // Whose words these are, which the bubbles of the turn's text are drawn in.
   // A room sets everybody's flat on the left, the reader's too (#3902).
   const flat = inRoom && !compact;
+  const followUp = flat && roomFollowUp;
+  const authorName = teammate
+    ? teammate.name
+    : former
+      ? t("rail.formerMember")
+      : isUser
+        ? (flat && authUser?.full_name) || t("rail.you")
+        : (agent?.name ?? t("rail.agent"));
   const voice: BubbleVoice = flat
     ? { kind: "room" }
     : teammate || former
@@ -382,6 +397,7 @@ export const MessageItem = memo(function MessageItem({
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
       data-message-id={message.id}
+      data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
       data-own-message={own || undefined}
       data-chat-message-key={message.clientMessageId ?? message.renderKey ?? message.id}
@@ -406,8 +422,14 @@ export const MessageItem = memo(function MessageItem({
         // 12px a side between messages, not 16: under every message sits its row of
         // time and actions, 36px that is empty until hovered, so 32px on top of it
         // left a 68px hole between a question and its answer (#2302).
-        continuesTurn ? "pt-0" : compact || isGrouped ? "pt-2" : "pt-3",
-        endsTurn ? (compact || isGrouped ? "pb-2" : "pb-3") : "pb-0",
+        continuesTurn ? "pt-0" : followUp ? "pt-0.5" : compact || isGrouped ? "pt-2" : "pt-3",
+        !endsTurn
+          ? "pb-0"
+          : flat && roomFollowed
+            ? "pb-0.5"
+            : compact || isGrouped
+              ? "pb-2"
+              : "pb-3",
         right && "items-end",
       )}
       {...touch.handlers}
@@ -420,6 +442,7 @@ export const MessageItem = memo(function MessageItem({
           mine={mine}
           meta={meta}
           compact={compact}
+          floating={followUp}
           own={right}
         />
       )}
@@ -427,7 +450,28 @@ export const MessageItem = memo(function MessageItem({
           switched agents mid-way says so, instead of relabelling the whole thread
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
-      {!continuesTurn && (
+      {followUp && (
+        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-0 w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+          <span className="sr-only">{authorName} </span>
+          <time dateTime={message.timestamp.toISOString()}>
+            {message.timestamp.toLocaleTimeString(locale, {
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+            })}
+          </time>
+          {reachable && (
+            <button
+              type="button"
+              className="touch:block absolute -inset-x-0.5 -inset-y-0.5 hidden rounded"
+              aria-label={t("actions.title")}
+              aria-haspopup="dialog"
+              onClick={() => setSheetOpen(true)}
+            />
+          )}
+        </div>
+      )}
+      {!continuesTurn && !followUp && (
         <div
           data-message-author
           className={cn(
@@ -455,14 +499,7 @@ export const MessageItem = memo(function MessageItem({
                   : "text-muted-foreground text-sm font-normal",
             )}
           >
-            {teammate
-              ? teammate.name
-              : former
-                ? t("rail.formerMember")
-                : isUser
-                  ? // A room names everybody, the reader too, as the others read it.
-                    (flat && authUser?.full_name) || t("rail.you")
-                  : (agent?.name ?? t("rail.agent"))}
+            {authorName}
             {!isUser && message.agentVersion !== undefined && (
               <span className="text-muted-foreground font-normal"> · v{message.agentVersion}</span>
             )}
@@ -477,7 +514,7 @@ export const MessageItem = memo(function MessageItem({
               dateTime={message.timestamp.toISOString()}
               className="text-muted-foreground text-xs tabular-nums"
             >
-              {message.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              {message.timestamp.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}
             </time>
           )}
           {reachable && (

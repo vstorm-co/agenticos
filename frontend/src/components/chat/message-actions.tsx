@@ -339,6 +339,8 @@ interface MessageToolbarProps {
   meta: ReactNode;
   /** The gap the message's row puts between its parts, which the row's anchor takes back. */
   compact?: boolean;
+  /** A room follow-up has no author line to hold the toolbar. */
+  floating?: boolean;
   /** A message on the transcript's right, whose row hangs from the other side. */
   own?: boolean;
   /**
@@ -372,6 +374,7 @@ export function MessageToolbar({
   mine,
   meta,
   compact = false,
+  floating = false,
   own = false,
   inline = false,
   end = false,
@@ -396,7 +399,9 @@ export function MessageToolbar({
           ? "touch:hidden -ms-1.5"
           : inline
             ? "touch:hidden -my-1 me-1"
-            : cn("absolute top-0", own ? "left-0" : "right-0"),
+            : floating
+              ? "bg-popover absolute right-0 -bottom-3 rounded-full border shadow-sm"
+              : cn("absolute top-0", own ? "left-0" : "right-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.
         menuOpen || picking
@@ -487,7 +492,7 @@ export function MessageToolbar({
     <div
       className={cn(
         "touch:hidden pointer-events-none relative z-20 h-0 self-stretch",
-        compact ? "-mb-1.5" : "-mb-2",
+        floating ? "-mb-0.5" : compact ? "-mb-1.5" : "-mb-2",
       )}
     >
       {row}

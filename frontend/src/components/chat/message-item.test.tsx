@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { avatarPalette } from "@/lib/avatar-color";
 import { MessageItem } from "./message-item";
+import { MessageList } from "./message-list";
 import { MainChatContext } from "./main-chat-context";
 import { RoomThreadsContext, type RoomThreads } from "./room-threads";
 import { draftsAsText, draftsOf } from "@/lib/drafts";
@@ -23,7 +24,7 @@ import type { ChatMessage, ChatMessageFile, MessagePart, ToolCall, TurnUsage } f
 // and hands them to each step, so a public surface can render the same step without
 // a session - the fetch would need one, and a query client to run it in.
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
-vi.mock("@/hooks", () => ({ useMcpToolServers: () => [] }));
+vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [] }), useMcpToolServers: () => [] }));
 // Anna (u-2) has the console open; nobody else is known.
 vi.mock("@/hooks/use-presence", () => ({
   usePresence: (userId: string) =>
@@ -2650,6 +2651,114 @@ describe("a message in a room (#3902)", () => {
     expect(screen.getByText("Friday works.")).toBeVisible();
     expect(theirs.container.querySelector(".chat-bubble")).toBeNull();
     expect(theirs.container.querySelector("[data-message-id]")).not.toHaveClass("items-end");
+  });
+
+  const post = (id: string, minute = 0, overrides: Partial<ChatMessage> = {}) =>
+    message({
+      id,
+      sender: anna,
+      conversationId: "room-1",
+      role: "user",
+      content: id,
+      timestamp: new Date(2026, 6, 31, 12, minute),
+      ...overrides,
+    });
+
+  function roomList(messages: ChatMessage[], threads: RoomThreads = { replies: () => [] }) {
+    return (
+      <RoomThreadsContext value={threads}>
+        <MessageList messages={messages} />
+      </RoomThreadsContext>
+    );
+  }
+
+  it("shares the heading across quick posts, keeping each time and reply target", async () => {
+    const open = vi.fn();
+    const messages = [post("first"), post("second", 5), post("third", 9)];
+    const { container, rerender } = render(roomList(messages, { open, replies: () => [] }));
+    expect(container.querySelectorAll("[data-room-face]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(1);
+    expect(container.querySelectorAll("[data-message-toolbar]")).toHaveLength(3);
+    const second = container.querySelector<HTMLElement>('[data-message-id="second"]')!;
+    expect(second.querySelector("time")).toHaveAttribute(
+      "datetime",
+      messages[1]!.timestamp.toISOString(),
+    );
+    expect(within(second).getByText("Anna")).toHaveClass("sr-only");
+    await userEvent.click(within(second).getByRole("button", { name: "Reply" }));
+    expect(open).toHaveBeenCalledWith("second");
+    rerender(roomList(messages.slice(1)));
+    expect(second.querySelector("[data-room-face]")).toBeInTheDocument();
+    rerender(<MessageList messages={messages} />);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(3);
+  });
+
+  it("starts a fresh heading after a change of identity, gaps, midnight and withdrawals", () => {
+    const messages = [
+      post("first"),
+      post("another", 1, { sender: { ...anna, user_id: "other-anna" } }),
+      post("back", 2),
+      post("later", 8),
+      post("earlier", 7),
+      post("unknown", 8, { sender: undefined }),
+      post("still unknown", 9, { sender: undefined }),
+      post("former", 10, { senderGone: true, sender: undefined }),
+      post("before withdrawal", 11),
+      post("withdrawn", 12, { roomRemoved: true }),
+      post("after withdrawal", 13),
+      post("agent", 14, { role: "assistant", sender: undefined }),
+      post("after agent", 15),
+      post("evening", 719),
+      post("midnight", 720),
+    ];
+    const { container } = render(roomList(messages));
+    expect(container.querySelectorAll("[data-room-follow-up]")).toHaveLength(0);
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(messages.length - 1);
+  });
+
+  it("restarts after a thread link and groups replies only within their thread", () => {
+    const replyTo = { messageId: "root", role: "user" as const, excerpt: "Plans?" };
+    const replies = [post("reply1", 1, { replyTo }), post("reply2", 2, { replyTo })];
+    const { container, rerender } = render(
+      roomList([post("root"), post("next", 3)], {
+        open: vi.fn(),
+        replies: (id) => (id === "root" ? replies : []),
+      }),
+    );
+    expect(container.querySelectorAll("[data-message-author]")).toHaveLength(2);
+    rerender(
+      roomList([...replies, post("different", 3, { replyTo: { ...replyTo, messageId: "next" } })]),
+    );
+    expect(container.querySelectorAll("[data-room-follow-up]")).toHaveLength(1);
+    expect(container.querySelector("[data-room-follow-up]")).toHaveAttribute(
+      "data-message-id",
+      "reply2",
+    );
+  });
+
+  it("identifies a single revealed post when the previous one stays blocked", async () => {
+    moderation.blocked = new Set([anna.user_id]);
+    try {
+      const { container } = render(roomList([post("first"), post("second", 1)]));
+      await userEvent.click(screen.getAllByRole("button", { name: "Show" })[1]!);
+      expect(container.querySelector("[data-message-author]")).toHaveTextContent("Anna");
+      expect(screen.queryByText("first")).toBeNull();
+    } finally {
+      moderation.blocked = new Set();
+    }
+  });
+
+  it("keeps actions on a file sent on its own under a shared heading", async () => {
+    const open = vi.fn();
+    const { container } = render(
+      roomList([post("first"), post("file", 1, { content: "", files: [file()] })], {
+        open,
+        replies: () => [],
+      }),
+    );
+    const row = container.querySelector<HTMLElement>("[data-room-follow-up]")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Reply" }));
+    expect(open).toHaveBeenCalledWith("file");
   });
 
   it("sets a room message's words right under its name, the face beside both", () => {

@@ -1,5 +1,5 @@
 ---
-source_sha: "33f4d643f48a"
+source_sha: "f45de0782aef"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1476,7 +1476,7 @@ Verlässt das letzte Mitglied den Raum, wird das Archiv privat und der Name wied
 
 Ein geöffneter Raum hat eine Kopfzeile mit seinem Namen, seinem Zweck und der Zahl der Personen und Agenten darin; Agenten sind die, die dort geantwortet haben. Die Gesichter öffnen **Mitglieder**, und **Agent hinzufügen** setzt ein `@` in das Nachrichtenfeld, damit Sie den Agenten nennen können, den Sie fragen möchten.
 
-Jede Nachricht steht links unter dem Namen ihres Verfassers und der Uhrzeit, auch Ihre, und der Name eines Agenten ist mit **Agent** markiert. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
+In Räumen und Threads stehen alle Nachrichten links, auch Ihre eigenen. Schreibt eine Person am selben Tag mehrmals hintereinander mit höchstens fünf Minuten Abstand, erscheinen ihr Name und ihr Bild nur einmal. Sie können weiterhin auf jede Nachricht einzeln reagieren oder sie löschen. Neben dem Namen eines Agenten steht **Agent**. Ein Punkt an einem Gesicht, in der Kopfzeile und neben den Nachrichten, zeigt jemanden, der den Raum gerade geöffnet hat. Über dem Nachrichtenfeld sagt eine Zeile, wer gerade schreibt und welcher Agent antwortet.
 
 Die Personen in einem Raum schreiben sich darin gegenseitig. Eine Nachricht erreicht alle Mitglieder sofort, und ein Agent antwortet nur, wenn jemand ihn nennt. Wer ein Mitglied mit `@` nennt, benachrichtigt es über [die Glocke](#the-bell). Eine genannte Person außerhalb des Raums wird nur genannt: Sie wird nicht benachrichtigt, und der Raum wird nicht mit ihr geteilt.
 

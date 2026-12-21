@@ -5,6 +5,7 @@ import { useConsoleRouter as useRouter } from "@/hooks/use-console-router";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useAgents } from "@/hooks";
+import { useBlockedIds } from "@/hooks/use-moderation";
 import { appLinkFromChat } from "@/lib/app-return";
 import { consoleLink, pointAt } from "@/lib/assistant-highlight";
 import { toolLabel } from "@/lib/tool-catalog";
@@ -15,7 +16,7 @@ import type { AskedBefore } from "@/components/datasets/follows-on";
 import type { ChatMessage, TurnUsage, Delegation, ToolCall, MessagePart } from "@/types";
 import type { PinnedPrompts } from "./chat-container";
 import { MessageItem } from "./message-item";
-import { ThreadLink } from "./room-threads";
+import { ThreadLink, useRoomThreads, type RoomThreads } from "./room-threads";
 import { RunFailedNotice } from "./run-failed-notice";
 
 interface MessageListProps {
@@ -249,15 +250,55 @@ export function MessageList(props: MessageListProps) {
   return <TurnList {...props} messages={turns} />;
 }
 
-export const TurnList = memo(function TurnList({
+export const TurnList = memo(function TurnList(props: MessageListProps) {
+  const room = useRoomThreads();
+  return room ? <RoomTurns {...props} room={room} /> : <Transcript {...props} />;
+});
+
+const ROOM_GROUP_GAP_MS = 5 * 60 * 1000;
+
+// Share only the heading. Joining the messages would also join their actions,
+// reactions and links. A revealed blocked post must still identify its author.
+function RoomTurns({ room, ...props }: MessageListProps & { room: RoomThreads }) {
+  const blocked = useBlockedIds();
+  const followUps = props.messages.map((message, index) => {
+    const previous = props.messages[index - 1];
+    const sender = message.sender?.user_id;
+    if (
+      message.role !== "user" ||
+      previous?.role !== "user" ||
+      !sender ||
+      sender !== previous.sender?.user_id ||
+      blocked.has(sender) ||
+      previous.senderGone ||
+      message.senderGone ||
+      previous.roomRemoved ||
+      message.roomRemoved ||
+      previous.runFailed ||
+      previous.replyTo?.messageId !== message.replyTo?.messageId ||
+      (room.open && room.replies(previous.id).length > 0)
+    )
+      return false;
+    const gap = message.timestamp.getTime() - previous.timestamp.getTime();
+    return (
+      gap >= 0 &&
+      gap <= ROOM_GROUP_GAP_MS &&
+      message.timestamp.toDateString() === previous.timestamp.toDateString()
+    );
+  });
+  return <Transcript {...props} followUps={followUps} />;
+}
+
+function Transcript({
   messages,
+  followUps,
   previousTimestamp,
   delegations,
   onRegenerate,
   onFork,
   forkingMessageId = null,
   pins,
-}: MessageListProps) {
+}: MessageListProps & { followUps?: boolean[] }) {
   const t = useTranslations("chat");
   const tTools = useTranslations("chat.tools");
   // Agents are resolved here rather than stamped onto the message, so a renamed
@@ -330,6 +371,8 @@ export const TurnList = memo(function TurnList({
               delegations={index === lastAssistantIndex ? delegations : undefined}
               agent={message.agentId ? byId.get(message.agentId) : undefined}
               groupPosition={row.groupPosition}
+              roomFollowUp={followUps?.[index]}
+              roomFollowed={followUps?.[index + 1]}
               continuesTurn={row.continuesTurn}
               endsTurn={row.endsTurn}
               turnUsage={row.turnUsage}
@@ -379,7 +422,7 @@ export const TurnList = memo(function TurnList({
       ))}
     </div>
   );
-});
+}
 
 /** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
 function DaySeparator({ at, now }: { at: Date; now: Date }) {
