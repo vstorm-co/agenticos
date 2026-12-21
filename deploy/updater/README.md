@@ -174,9 +174,9 @@ directions:
   runtime with the same home mount, not the full desktop image.
 - A retained Browser profile came back with the cookies set under either version.
 - A session or Browser token issued before the service was recreated is refused
-  (401) afterwards. AgenticOS keeps only session ids and the connection's own
-  token, so its sessions reattach; another client reattaches with the service
-  token to get a new one.
+  afterwards (401 for a session, 401 or 403 for Browser). AgenticOS keeps only
+  session ids and the connection's own token, so its sessions reattach; another
+  client reattaches with the service token to get a new one.
 
 Other version pairs were not checked; check yours on a disposable host first.
 
