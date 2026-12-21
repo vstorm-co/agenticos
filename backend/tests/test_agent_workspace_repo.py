@@ -9,10 +9,12 @@ the files in it are whatever somebody uploaded to a chat.
 """
 
 import uuid
+from hashlib import sha256
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pydantic_ai_backends import FileData, StateBackend
 from sqlalchemy.dialects import postgresql
 
 from app.db.models.agent_workspace import AgentWorkspace
@@ -73,6 +75,52 @@ def _workspace(**overrides: object) -> AgentWorkspace:
     for name, value in overrides.items():
         setattr(row, name, value)
     return row
+
+
+def _text(text: str) -> FileData:
+    return {
+        "content": text.split("\n"),
+        "created_at": "2026-01-01T00:00:00+00:00",
+        "modified_at": "2026-01-01T00:00:00+00:00",
+    }
+
+
+class TestFileDigests:
+    def test_each_digest_is_the_sha256_of_the_bytes_a_run_reads(self):
+        document = StateBackend()
+        samples = {
+            "/text": "żółć\nline\n".encode(),
+            "/no-newline": b"a\nb",
+            "/empty": b"",
+            "/binary": bytes(range(256)),
+        }
+        for path, data in samples.items():
+            document.write_bytes(path, data)
+
+        digests = agent_workspace_repo.file_digests(document.files)
+
+        assert digests == {path: sha256(data).hexdigest() for path, data in samples.items()}
+
+    def test_base64_that_does_not_decode_has_no_digest(self):
+        broken: FileData = {**_text(""), "content": ["YQ==YQ=="], "encoding": "base64"}
+
+        assert agent_workspace_repo.file_digests({"/broken": broken}) == {"/broken": None}
+
+    def test_a_change_of_encoding_alone_is_hashed_again(self):
+        stored: FileData = {**_text("YQ=="), "encoding": "base64"}
+
+        digests = agent_workspace_repo.file_digests(
+            {"/a": _text("YQ==")}, stored={"/a": stored}, stored_digests={"/a": "stored"}
+        )
+
+        assert digests == {"/a": sha256(b"YQ==").hexdigest()}
+
+    def test_an_unchanged_file_without_a_stored_digest_is_hashed(self):
+        digests = agent_workspace_repo.file_digests(
+            {"/a": _text("a")}, stored={"/a": _text("a")}, stored_digests={}
+        )
+
+        assert digests == {"/a": sha256(b"a").hexdigest()}
 
 
 class TestReading:
@@ -238,14 +286,60 @@ class TestWriting:
         session = _RecordingSession()
         row = _workspace(version=3)
 
+        files: dict[str, FileData] = {"/a.txt": _text("a")}
+
         saved = await agent_workspace_repo.save_files(
-            session, workspace=row, files={"/a.txt": {}}, directories=["/out"], bytes_total=42
+            session, workspace=row, files=files, directories=["/out"], bytes_total=42
         )
 
         assert saved.version == 4
         assert saved.bytes_total == 42
-        assert saved.files == {"/a.txt": {}}
+        assert saved.files == files
+        assert saved.file_digests == {"/a.txt": sha256(b"a").hexdigest()}
         assert saved.directories == ["/out"]
+
+    async def test_saving_hashes_only_the_files_whose_content_changed(self):
+        session = _RecordingSession()
+        kept, edited = _text("kept"), _text("before")
+        row = _workspace(
+            files={"/kept": kept, "/edited": edited, "/removed": _text("gone")},
+            file_digests={"/kept": "stored", "/edited": "stored", "/removed": "stored"},
+        )
+
+        saved = await agent_workspace_repo.save_files(
+            session,
+            workspace=row,
+            files={
+                "/kept": {**kept, "modified_at": "2026-12-21T00:00:00+00:00"},
+                "/edited": _text("after"),
+                "/new": _text("new"),
+            },
+            directories=[],
+            bytes_total=1,
+        )
+
+        assert saved.file_digests == {
+            "/kept": "stored",
+            "/edited": sha256(b"after").hexdigest(),
+            "/new": sha256(b"new").hexdigest(),
+        }
+
+    async def test_creating_with_files_records_their_digests(self):
+        row = _workspace()
+        session = _RecordingSession(None, MagicMock(scalar_one=MagicMock(return_value=row)))
+
+        await agent_workspace_repo.create(
+            session,
+            organization_id=uuid.uuid4(),
+            agent_id=None,
+            scope="project",
+            scope_key="dp-1",
+            backend="state",
+            files={"/a": _text("a")},
+        )
+
+        inserted = session.statements[0].compile(dialect=postgresql.dialect())
+        assert inserted.params["file_digests"] == {"/a": sha256(b"a").hexdigest()}
 
     async def test_touching_records_use_without_changing_the_files(self):
         session = _RecordingSession()
