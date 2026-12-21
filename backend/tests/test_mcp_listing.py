@@ -889,6 +889,7 @@ async def test_approved_custom_org_server_is_discoverable_without_org_management
     offered = await mcp_listing.page(db, ctx=member)
     assert len(offered.items) == 1 and offered.items[0].name == "Approved custom"
     assert offered.items[0].custom and offered.total == 1
+    assert offered.items[0].connection_ids == ()
     assert (await mcp_listing.catalog_for_reader(db, member)).items[0].name == "Approved custom"
     monkeypatch.setattr(
         mcp_listing.ConsoleCatalogService,

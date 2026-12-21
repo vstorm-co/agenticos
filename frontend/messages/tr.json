@@ -1122,7 +1122,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Basit alanları veya JSON Schema sözleşmesini seçin. Bu tetikleyici açıkken her kayıtlı biçim korunur; workflow’a yalnızca seçilen biçim kaydedilir.",
       "schemaHint": "İç içe nesneler, diziler ve referanslar için JSON Schema Draft 2020-12 kullanın. Girdiler run başlamadan önce doğrulanır.",
-      "schemaInvalid": "Bir JSON nesnesi girin. Bu değişiklik kaydedilmedi."
+      "schemaInvalid": "Bir JSON nesnesi girin. Bu değişiklik kaydedilmedi.",
+      "fromLink": "Form bağlantısından değer",
+      "fromLinkOptions": {
+        "never": "Bağlantıyı kullanma",
+        "prefill": "Bağlantıdan önceden doldur",
+        "hidden": "Alanı göstermeden bağlantıdan gönder"
+      },
+      "fromLinkHint": "Bu alanı doldurmak için form adresine ?{name}=… ekleyin."
     },
     "categoryHint": {
       "triggers": "run nasıl başlar?",
@@ -3057,6 +3064,10 @@
     "openLinkTitle": "Bu bağlantı açılsın mı?",
     "openLinkWhy": "Uygulama yeni sekmede başka bir site açmak istiyor. Devam etmeden önce adresi kontrol edin.",
     "openLink": "Bağlantıyı aç",
+    "formSending": "Forma gönderiliyor: {values}",
+    "formSent": "Forma gönderildi: {values}",
+    "formNotSent": "Gönderilmedi: {values}",
+    "formClose": "Kapat",
     "linkExpiry": "Şu tarihte sona erer",
     "linkExpiryWhy": "Bağlantıyı kapatana kadar etkin tutmak için boş bırakın.",
     "linkVersion": "Gösterilecek sürüm",
@@ -3921,7 +3932,88 @@
       "backgroundServices": "Arka plan hizmetleri",
       "deploymentAdminHint": "Atanan rol ne olursa olsun bu kuruluştaki tüm izinlere sahiptir.",
       "removeFromOrganization": "Kuruluştan çıkar",
-      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır."
+      "removeMemberHint": "{name} bu kuruluşa erişimini hemen kaybeder. Hesabı ve diğer kuruluşları kalır.",
+      "customRoles": "Özel roller",
+      "customRolesBody": "Owner ve Admin bu kuruluş için rol oluşturabilir.",
+      "newCustomRole": "Yeni rol",
+      "editCustomRole": "Rolü düzenle",
+      "customRoleEditorBody": "İzinleri ve kapsamlarını seçin. Yalnızca sahip olduğunuz izinleri verebilirsiniz.",
+      "customRoleName": "Ad",
+      "customRoleDescription": "Açıklama",
+      "customRolePermissions": "İzinler",
+      "grantedOnly": "Yalnızca verilenler",
+      "permissionArea": {
+        "agents": "Ajanlar",
+        "api_keys": "API anahtarları",
+        "approvals": "Onaylar",
+        "artifacts": "Sayfalar",
+        "audit": "Denetim günlüğü",
+        "budgets": "Bütçeler",
+        "channels": "Kanallar",
+        "collections": "Bilgi tabanları",
+        "connections": "Bağlantılar",
+        "context": "Bağlam dosyaları",
+        "datasets": "Veri kümeleri",
+        "event_sources": "Olay kaynakları",
+        "mcp": "MCP",
+        "members": "Üyeler",
+        "ml": "ML hizmetleri",
+        "models": "Modeller",
+        "org": "Kuruluş",
+        "personal": "Kişisel veriler",
+        "projects": "Projeler",
+        "promotions": "Terfiler",
+        "roles": "Roller",
+        "runs": "Çalıştırmalar",
+        "secrets": "Gizli bilgiler",
+        "skills": "Beceriler",
+        "tables": "Tablolar",
+        "workflows": "İş akışları"
+      },
+      "permissionAction": {
+        "configuration": "Yapılandırmayı görme",
+        "create": "Oluşturma",
+        "edit": "Düzenleme",
+        "publish": "Yayımlama",
+        "run": "Çalıştırma",
+        "view": "Görüntüleme",
+        "revoke": "İptal etme",
+        "decide": "Karar verme",
+        "read": "Okuma",
+        "manage": "Yönetme",
+        "use": "Kullanma",
+        "personal_use": "Kişisel bağlantıları kullanma",
+        "invoke": "Çağırma",
+        "delete": "Silme",
+        "settings": "Ayarlar",
+        "consent": "Erişim izni verme",
+        "override": "Kontrolleri atlama"
+      },
+      "scopeFor": "{permission} kapsamı",
+      "scopeNone": "İzin yok",
+      "scope": {
+        "own": "Kendi",
+        "shared": "Paylaşılan",
+        "team": "Ekip",
+        "all": "Tümü"
+      },
+      "scopeOn": "İzin verildi",
+      "customRoleReaches": "{count, plural, =0 {Bu rol henüz kimsede yok.} =1 {Değişiklik hemen bir kişiyi etkiler.} other {Değişiklik hemen # kişiyi etkiler.}}",
+      "customRoleGains": "Eklenen izinler {permissions}",
+      "customRoleLoses": "Kaldırılan izinler {permissions}",
+      "customRoleKeysToo": "Bu kişilerin API anahtarları da her anahtarın tanımlı izinleri kapsamında değişir.",
+      "cancelCustomRole": "İptal",
+      "saveCustomRole": "Rolü kaydet",
+      "createCustomRole": "Rol oluştur",
+      "noCustomRoles": "Henüz özel rol yok.",
+      "customRoleHolders": "{count, plural, =0 {Kimsede yok} =1 {Bir kişi} other {# kişi}}",
+      "editCustomRoleNamed": "{name} rolünü düzenle",
+      "deleteCustomRoleNamed": "{name} rolünü sil",
+      "deleteCustomRoleBody": "Önce üyelere, bekleyen davetlere, dizin veya Discord eşlemelerine ve varsayılan ayara başka bir rol atayın.",
+      "deleteCustomRole": "Rolü sil",
+      "customRoleCreated": "Rol oluşturuldu",
+      "customRoleSaved": "Rol kaydedildi",
+      "customRoleDeleted": "Rol silindi"
     },
     "admin": {
       "activeSessions": "Etkin oturumlar",
@@ -4104,7 +4196,8 @@
       "limitsDefault": "Sunucu varsayılanı",
       "limitsSingleHint": "1–100 MiB girin veya boş bırakın. Sunucu dosya başına projelerde ve bilgi tabanlarında {upload} MiB, sohbetlerde {chat} MiB kabul eder. 100 MiB üzerindeki dosyalar doğrudan bağlı sandboxd konteynerine gider ve proje veya sohbet kotasına dahil edilir.",
       "limitsStorage": "Dosyalar modu çalışma alanı başına {size} MiB kodlanmış veri saklar. Büyük klasörler için kapsayıcı seçin. Kabuk yazmaları sunucunun disk kotasına bağlıdır.",
-      "limitsLinked": "Proje sınırını kullan"
+      "limitsLinked": "Proje sınırını kullan",
+      "defaultOrganizationCustomRole": "Özel rol"
     },
     "channels": {
       "respondToBroadcasts": "Grup etiketlemelerine yanıt ver",
@@ -9345,6 +9438,8 @@
     "observationScoreHint": "LLM, 0–100 arasında yapılandırılmış bir değerlendirme döndürür; bu kalibre edilmiş bir olasılık değildir.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standart üretim",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Varsayılan olarak standart üretim kullanılır. Interactions API ile her istek konuşmanın tamamını store=false parametresiyle gönderir. Bu API top_k ve ceza ayarlarını yok sayar ve bilgisayar kullanımını desteklemez.",
     "observationTitle": "Sohbetlere otomatik katıl",
     "observationSummary": "Ayrı bir model ne zaman katkı sağlamanın yararlı olacağına karar verir.",
     "observationOn": "Açık",
@@ -11465,6 +11560,14 @@
       "chat-preview": {
         "title": "Önizleme",
         "body": "Agent’ın başlattığı uygulamayı deneyin. Workspace sekmeleri arasında geçiş yaptığınızda uygulama açık kalır."
+      },
+      "org-custom-roles": {
+        "title": "Kendi rolleriniz",
+        "body": "Kuruluşunuzun rolleri yukarıdaki izinlerden oluşur. Owner ve Admin bu rolleri burada oluşturur. Değişiklikler rolü taşıyan herkese hemen uygulanır."
+      },
+      "org-custom-roles-new": {
+        "title": "Rol tanımla",
+        "body": "Role ad verin ve kendi izinlerinizi aşmayacak izinler seçin. Kaydetmeden önce kaç kişinin etkileneceğini ve hangi izinlerin ekleneceğini veya kaldırılacağını görebilirsiniz."
       }
     }
   },
@@ -11926,7 +12029,7 @@
       "agentModel": "Agent'ın modeli",
       "chooseProvider": "Provider seçin",
       "model": "Model",
-      "needsConnectionsManage": "Başka bir model seçmek için sizde olmayan bir izin gerekir. Bu kuruluşun bağlantılarını yöneten biri modeli değiştirebilir.",
+      "needsModelsManage": "Yalnızca bu kuruluşun modellerini yönetme yetkisi olan kişiler başka bir model seçebilir.",
       "noProviderKey": "Vault'ta henüz {provider} key'i yok.",
       "notAChatModel": "{model} chat modeli değil; bu nedenle bu konuşma onunla çalışamaz. Başka bir model seçin.",
       "modelHasNoKey": "{model} key olmadan kaydedilmiş; bu nedenle konuşma onunla çalışamaz. Önce bir Agent'ın model panelinden key ekleyin.",
@@ -16058,7 +16161,7 @@
     "badge": "Dizin",
     "memberHint": "Dizin eşitlemesi bu üyeliği dizindeki değişikliklere göre günceller veya kaldırır. Burada rolü değiştirmeniz üyeliği devralır; bundan sonra eşitleme buna dokunmaz.",
     "howItWorks": "Birisi dizin (LDAP veya Kerberos) ya da groups claim’i gönderen OIDC providerı üzerinden oturum açtığında, aşağıdaki eşlemelerden dizin gruplarıyla eşleşen her biri bu kişiyi eşlenen rolle kuruluşa, eşlenmiş grup varsa o gruba ekler.",
-    "precedence": "Birden çok eşleme eşleşirse rol şu sıraya göre seçilir: admin, builder, operator, member, viewer. Eşitlemenin oluşturduğu üyelikler Directory olarak işaretlenir; yalnızca bunlar güncellenip kaldırılır. Böyle bir üyenin rolünü elle değiştirmek üyeliği devralır.",
+    "precedence": "Eşitlemenin oluşturduğu üyelikler Directory olarak işaretlenir; yalnızca bunlar güncellenip kaldırılır. Böyle bir üyenin rolünü elle değiştirmek üyeliği devralır.",
     "removal": "Eşlemeyi silmek, eklediği kişileri üyelikleri devralınmadıysa bir sonraki oturum açışlarında kuruluştan çıkarır.",
     "notYours": "Dizin eşlemelerini yalnızca üye yöneticileri kullanabilir",
     "askAnAdmin": "Bu eşlemeleri okumak için üye yönetme izni gerekir. Kuruluş yöneticisinden yardım isteyin.",
@@ -16081,7 +16184,9 @@
     "cancel": "İptal",
     "add": "Ekle",
     "mappingAdded": "Eşleme eklendi",
-    "mappingDeleted": "Eşleme silindi"
+    "mappingDeleted": "Eşleme silindi",
+    "priority": "Öncelik",
+    "priorityHint": "Admin her zaman önce gelir. Diğer eşlemeler arasında en yüksek öncelik kazanır. Eşitlikte sıra Builder, Operator, Member, Viewer ve ardından artan kimlik sırasına göre özel rollerdir."
   },
   "liveUpdates": {
     "changedElsewhere": "Siz düzenlerken {actor} bu {surface} üzerinde değişiklik yaptı. Sürümünü görmek için yenileyin veya kendi değişikliklerinizi kaydedip üzerine yazın.",
@@ -18868,6 +18973,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -19134,6 +19243,22 @@
           "body": {
             "title": "Gövde",
             "description": "Düz metin."
+          },
+          "attachments": {
+            "title": "Ekler",
+            "description": "Bu çalıştırmadan toplam 10 MB’ı aşmayan en fazla beş dosya. Her alıcıya aynı ekler gönderilir."
+          },
+          "attachments__items__kind": {
+            "title": "Tür"
+          },
+          "attachments__items__file_id": {
+            "title": "Dosya kimliği"
+          },
+          "attachments__items__content_type": {
+            "title": "İçerik türü"
+          },
+          "attachments__items__byte_size": {
+            "title": "Bayt cinsinden boyut"
           }
         }
       },
@@ -20860,6 +20985,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -20936,6 +21065,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },
@@ -21072,6 +21205,10 @@
           "fields__items__options": {
             "title": "Seçenekler",
             "description": "Bir seçimin sunduğu seçenekler"
+          },
+          "fields__items__from_link": {
+            "title": "Bağlantıdan",
+            "description": "Alanın form bağlantısındaki aynı adlı parametreyle doldurulup doldurulmayacağı"
           }
         }
       },

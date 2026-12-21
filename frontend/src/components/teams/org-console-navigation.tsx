@@ -14,7 +14,11 @@ import type { ConsolePresentation, ConsoleRoleDefaults } from "@/lib/console-exp
 import type { Permission } from "@/types/permissions";
 import type { OrgRole } from "@/types/organization";
 
-const ROLE_ICONS: Record<OrgRole, LucideIcon> = {
+type BuiltInRole = Exclude<OrgRole, "custom">;
+function knownRole(name: string): name is BuiltInRole {
+  return Object.hasOwn(ROLE_ICONS, name);
+}
+const ROLE_ICONS: Record<BuiltInRole, LucideIcon> = {
   owner: Crown,
   admin: Shield,
   builder: Wrench,
@@ -48,7 +52,10 @@ export function OrganizationConsoleNavigation({
   const { can } = usePermissions();
   if (isLoading) return <LoadingState variant="pending" />;
   if (error || !catalog) return <ErrorState />;
-  const target = catalog.roles.find((entry) => entry.name === role);
+  // Console defaults are kept per built-in role; a custom role's holders get
+  // the organization's defaults.
+  const builtIn = catalog.roles.filter((entry) => !entry.custom_role_id);
+  const target = builtIn.find((entry) => entry.name === role);
   const managesMcp = target?.permissions.some(
     (entry) => entry.permission === "mcp:manage" && entry.scope !== "none",
   );
@@ -74,7 +81,8 @@ export function OrganizationConsoleNavigation({
                 {t("role")}
               </legend>
               <div className="bg-muted flex flex-wrap gap-1 rounded-lg p-1">
-                {catalog.roles.map(({ name }) => {
+                {builtIn.map(({ name }) => {
+                  if (!knownRole(name)) return null;
                   const Icon = ROLE_ICONS[name];
                   return (
                     <label key={name} className="min-w-0">

@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "48a5440b0ad2"
+source_sha: "d621dc13fb56"
 ---
 
 # Projekte { #projects }
@@ -25,6 +25,12 @@ entscheidet nur, wo ein Chat anfängt.
 ## Aufgabentabelle und automatische Verfolgung { #task-table-and-automatic-tracking }
 
 **Task table** erstellt oder öffnet direkt die gemeinsame Aufgabentabelle des Projekts. Das benachbarte Menü **Optionen der Aufgabentabelle** bietet **Automatische Projektverfolgung**: Prüfe den Quellagenten und seine Ressourcen und veröffentliche danach ausdrücklich einen privaten Tracker samt geplanter Routine. Der Tracker verwendet dieselbe Projekttabelle; das Öffnen des Menüs oder der Tabelle veröffentlicht keinen Agenten und startet keine Routine.
+
+Für ein neues Aufgabenboard brauchst du `tables:create` und `tables:edit`.
+Um die automatische Verfolgung einzurichten, musst du das Projekt nutzen,
+Agenten erstellen und veröffentlichen, Tabellen erstellen und das Projektboard
+bearbeiten dürfen. Das Bearbeitungsrecht kann dir auch direkt für dieses
+Board erteilt werden. AgenticOS prüft es bei der Veröffentlichung erneut.
 
 ## Fortlaufende Arbeit mit Architect planen { #planning-ongoing-work-with-architect }
 
@@ -276,6 +282,46 @@ Drop auf eine Datei verwendet deren Ordner; freie Flächen beider Bereiche verwe
 das Projektverzeichnis. Blobby und das Dock behalten ihre eigene Übergabe an den
 Chat.
 
+### Wenn sich eine gemeinsame Datei während eines Runs ändert { #when-a-shared-file-changes-during-a-run }
+
+Ein anderes Mitglied, eine App oder ein anderer Run kann eine Projektdatei
+ändern, während ein Agent mit ihr arbeitet. Ein Deployment, das
+`PROJECT_STALE_FILE_NOTICES` setzt ([Konfiguration](configuration.md#agent-workspaces)),
+teilt dem Agenten diese Änderungen mit:
+
+- Vor jeder Modellanfrage prüft der Run die Projektdateien, die er im
+  ausgewählten Projekt gelesen oder geschrieben hat. Er merkt sich die 20 zuletzt
+  verwendeten Dateien und liest pro Prüfung bis zu 1 MiB. Dateien, die nicht
+  mehr ins Limit passten, haben bei der nächsten Prüfung Vorrang. Bei Dateien
+  über 1 MiB erkennt der Agent inhaltliche Änderungen erst, wenn die Datei
+  wieder ins Limit passt.
+- Eine geänderte Datei wird in einem Hinweis genannt, bis der Agent sie erneut
+  liest. Eine gelöschte Datei wird einmal genannt. Eigene Schreibvorgänge des
+  Agenten werden nicht gemeldet.
+- Der Hinweis nennt die Projekt-ID, den Pfad und das Tool zum erneuten Lesen.
+  So lässt sich eine Projektdatei von einer Datei mit demselben Pfad im
+  eigenen Workspace des Agenten unterscheiden. Ein Delegat im gemeinsamen
+  Workspace erfasst seine eigenen Lesevorgänge. Die Prüfung funktioniert
+  auch mit den Projekt-Tools ohne Sandbox.
+- Ein Run, der den Zugriff auf das Projekt verloren hat, meldet nichts und prüft
+  bei der nächsten Anfrage erneut.
+
+Einschränkungen:
+
+- Die Aufzeichnung gehört zu einem Run. Ein später fortgesetzter Run, auf
+  beliebigem Worker, beginnt mit einer leeren Aufzeichnung und meldet daher
+  nichts, was sich vor der Fortsetzung geändert hat. Das Schreiben einer
+  geänderten Datei erfordert weiterhin ein erneutes Lesen.
+- Aufgezeichnet werden nur die Projekt-Datei-Tools und Dateioperationen über
+  das ausgewählte Projekt. Eine mit einem Shell-Befehl oder über `PROJECT_DIR`
+  gelesene Datei nicht.
+- Der Hinweis nennt den ausgewählten Projekt-Workspace. Seine Autorität ist
+  höchstens die des Nutzers. Nach einem Speicherwechsel beginnt die Aufzeichnung neu.
+- Die Prüfung liest die erfassten Pfade oder öffnet den entfernten Workspace
+  einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
+  Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
+  Einstellung ist standardmäßig aus.
+
 ## Workflow runs { #workflow-runs }
 
 Arbeit, die über eine App in einer Aufgabe dieses Projekts getan wurde - einer
@@ -468,6 +514,10 @@ Verknüpfungen gewähren keinen Zugriff: Jede Ressource behält ihre Berechtigun
 Ein Projekt öffnet standardmäßig **Chats**; ein Link mit einem bestimmten Tab öffnet weiterhin diesen Tab. Das Plus neben einem kürzlich verwendeten Projekt in der Chat-Seitenleiste startet dort einen neuen Chat. Schreibgeschützte Projekte bieten diese Aktion nicht an.
 
 ## Ein Projekt kopieren { #copy-a-project }
+
+Für die Vorschau und den Import eines Projektpakets benötigen Sie `projects:create`. Beim Import prüft das System die Berechtigungen für jede verknüpfte Ressource, die Sie erstellen oder wiederverwenden möchten.
+
+Sie können sichtbare Ressourcen verknüpfen und einen der verknüpften Workflows als Einstiegspunkt wählen. Nach dem Import benötigen Sie `projects:edit`, um die Verknüpfungen oder den Einstiegspunkt zu ändern. Zum Wiederherstellen von Dateien und Ordnern aus einem ZIP-Archiv benötigen Sie `projects:use` im neuen Projekt.
 
 Öffnen Sie ein Projekt und wählen Sie **Exportieren**. Wählen Sie die verknüpften Definitionen aus. Wählen Sie ZIP und bis zu 500 Dateien und Ordner aus. Wählen Sie einen Ordner wie `reports/` aus, um ihn auch leer zu erhalten. Wählen Sie die Dateien darin einzeln aus. Die API akzeptiert dieselben Pfade in `project_paths`. Prüfen Sie zuerst den Inhalt auf private Informationen.
 

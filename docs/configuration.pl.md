@@ -1,5 +1,5 @@
 ---
-source_sha: "5b00d63b138a"
+source_sha: "b48abbaa3c1e"
 ---
 
 # Konfiguracja { #configuration }
@@ -1004,6 +1004,7 @@ poniżej dotyczą wyłącznie workspace'u opartego na kontenerze.
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Powyżej tej wartości załączony obraz jest zapisywany do workspace'u i nie jest dodatkowo wysyłany inline |
 | `SANDBOX_PREVIEW_BASE_URL` | (puste) | Witryna, z której serwowany jest [podgląd aplikacji na żywo](sandbox.md#live-app-previews), np. `https://preview.example.net`. Puste wyłącza podglądy. Tylko origin: `https` albo `http` na hoście `localhost` do developmentu; bez ścieżki. Start odrzuca witrynę, która jest hostem konsoli, leży w nim albo jest jego domeną nadrzędną |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Jak długo jeden podgląd pozostaje otwarty, od 60 do 86400. Ponowne otwarcie zaczyna nowy |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Przed każdym żądaniem do modelu sprawdza pliki projektu odczytane przez run i wymienia te, które zmienił inny członek ([projekty](projects.md#when-a-shared-file-changes-during-a-run)). Sprawdzenie trwa do dwóch sekund |
 
 **Witryna podglądów potrzebuje wildcardu.** Każdy podgląd jest serwowany z
 własnego hosta, `<preview id>.<the site's host>`, więc `SANDBOX_PREVIEW_BASE_URL`

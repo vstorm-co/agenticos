@@ -2,7 +2,7 @@
 title: Projekty
 seo_title: Projekty - wspólne pliki i instrukcje czatów
 description: Projekt daje bieżącej pracy jeden kontener plików i jeden zestaw instrukcji, wspólne dla każdego czatu w nim, niezależnie od tego, który agent odpowiada.
-source_sha: "48a5440b0ad2"
+source_sha: "d621dc13fb56"
 ---
 
 # Projekty { #projects }
@@ -23,6 +23,12 @@ tym, z kim czat się zaczyna.
 ## Tabela zadań i automatyczne śledzenie { #task-table-and-automatic-tracking }
 
 **Task table** bezpośrednio tworzy lub otwiera wspólną tabelę zadań projektu. Sąsiednie menu **Opcje tabeli zadań** zawiera **Automatyczne śledzenie projektu**: sprawdź agenta źródłowego i jego zasoby, a następnie jawnie opublikuj prywatnego trackera i uruchom jego cykliczną rutynę. Tracker używa tej samej tabeli projektu; samo otwarcie menu lub tabeli nie publikuje agenta ani nie uruchamia rutyny.
+
+Do utworzenia tablicy zadań potrzebujesz `tables:create` i `tables:edit`.
+Aby skonfigurować automatyczne śledzenie, musisz mieć prawo do używania
+projektu, tworzenia i publikowania agentów, tworzenia tabel oraz edycji
+tablicy projektu. Uprawnienie do edycji możesz dostać na konkretnej
+tablicy. AgenticOS sprawdza je ponownie przy publikacji.
 
 ## Planowanie pracy ciągłej z Architectem { #planning-ongoing-work-with-architect }
 
@@ -260,6 +266,44 @@ Upuszczenie na plik wybiera folder, w którym się on znajduje, a upuszczenie na
 obszar dowolnego panelu wybiera główny katalog projektu. Blobby i Dock zachowują
 osobne dodawanie plików do czatu.
 
+### Gdy wspólny plik zmienia się w trakcie runu { #when-a-shared-file-changes-during-a-run }
+
+Inny członek, App albo inny run może zmienić plik projektu, gdy agent z nim
+pracuje. Wdrożenie, które ustawia `PROJECT_STALE_FILE_NOTICES`
+([konfiguracja](configuration.md#agent-workspaces)), informuje agenta o tych
+zmianach:
+
+- Przed każdym żądaniem do modelu run sprawdza pliki projektu, które odczytał
+  lub zapisał w wybranym projekcie. Śledzi 20 ostatnich plików i odczytuje
+  do 1 MiB na sprawdzenie. Przy kolejnym sprawdzeniu pierwszeństwo mają pliki,
+  które nie zmieściły się w limicie. Zmianę treści pliku większego niż 1 MiB
+  agent wykryje dopiero wtedy, gdy plik zmieści się w limicie.
+- Zmieniony plik jest wymieniany w powiadomieniu, dopóki agent nie odczyta go
+  ponownie. Usunięty plik jest wymieniany raz. Własne zapisy agenta nie są
+  zgłaszane.
+- Powiadomienie podaje ID projektu, ścieżkę i narzędzie do ponownego odczytu.
+  To odróżnia plik projektu od pliku o tej samej ścieżce w przestrzeni agenta.
+  Delegat współdzielący przestrzeń śledzi własne odczyty. Sprawdzenie działa
+  też z narzędziami projektu bez Sandboxa.
+- Run, który stracił dostęp do projektu, nie zgłasza niczego i sprawdza ponownie
+  przy następnym żądaniu.
+
+Ograniczenia:
+
+- Zapis należy do jednego runu. Run wznowiony później, na dowolnym workerze,
+  zaczyna z pustym zapisem, więc nie zgłasza niczego, co zmieniło się przed
+  wznowieniem. Zapis zmienionego pliku nadal wymaga jego ponownego odczytu.
+- Rejestrowane są tylko narzędzia plikowe projektu i operacje na plikach przez
+  wybrany projekt. Plik odczytany poleceniem powłoki albo przez `PROJECT_DIR`
+  nie jest.
+- Powiadomienie wskazuje przestrzeń roboczą wybranego projektu. Jego poziom
+  zaufania nie przekracza poziomu użytkownika. Przeniesienie projektu do
+  innego magazynu rozpoczyna śledzenie od nowa.
+- Sprawdzenie odczytuje zapamiętane ścieżki z magazynu lub raz otwiera zdalną
+  przestrzeń roboczą. Trwa do dwóch sekund. Po przekroczeniu tego czasu lub
+  utracie połączenia agent ponowi sprawdzenie przy kolejnym żądaniu.
+  Ustawienie jest domyślnie wyłączone.
+
 ## Workflow runs { #workflow-runs }
 
 Praca wykonana przez aplikację w zadaniu trzymanym w projekcie -
@@ -439,6 +483,10 @@ Powiązania nie nadają dostępu: każdy zasób zachowuje własne uprawnienia, w
 Projekt domyślnie otwiera kartę **Chaty**; link wskazujący konkretną kartę nadal ją otwiera. Plus obok ostatniego projektu w panelu bocznym chatu rozpoczyna w nim nowy chat. Projekty tylko do odczytu nie oferują tej akcji.
 
 ## Kopiowanie projektu { #copy-a-project }
+
+Podgląd i import pakietu projektu wymagają uprawnienia `projects:create`. Przy imporcie system osobno sprawdza uprawnienia do każdego powiązanego zasobu, który chcesz utworzyć lub wykorzystać ponownie.
+
+Możesz dołączyć powiązania z zasobami, które widzisz, i wybrać jeden z powiązanych przepływów jako punkt startowy. Po imporcie zmiana powiązań lub punktu startowego wymaga `projects:edit`. Przywracanie plików i folderów z archiwum ZIP wymaga `projects:use` w nowym projekcie.
 
 Otwórz projekt i wybierz **Eksportuj**. Wskaż powiązane definicje. Wybierz ZIP i zaznacz do 500 plików i folderów. Zaznacz folder, np. `reports/`, aby zachować go nawet wtedy, gdy jest pusty. Pliki w nim zaznacz osobno. API przyjmuje te same ścieżki w polu `project_paths`. Najpierw sprawdź ich zawartość, bo mogą zawierać prywatne informacje.
 

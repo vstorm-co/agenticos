@@ -36,7 +36,7 @@ interface ProviderCapabilities {
   supports_base_url: boolean;
   requires_base_url?: boolean;
   keyless: boolean;
-  apis: ("chat" | "responses" | "decisions")[];
+  apis: ("chat" | "responses" | "decisions" | "interactions")[];
   native_api: "chat" | "responses" | null;
   regions?: ("eu" | "eea" | "global")[];
   api_from_model?: boolean;
@@ -257,7 +257,7 @@ beforeEach(() => {
   // The form only exists for a caller holding `connections:manage`, and most of
   // what is asserted below is about the form rather than about the vault - so
   // the default caller may also store a key, and the tests that care say so.
-  state.permissions = [Perm.secretsEdit, Perm.budgetsManage];
+  state.permissions = [Perm.secretsEdit, Perm.secretsCreate, Perm.budgetsManage];
   onCreatedSecret.handler = undefined;
 });
 
@@ -1278,6 +1278,30 @@ describe("choosing which of OpenAI's APIs a model's requests go to", () => {
     // Azure's Responses API depends on the key's api_version, so its hint says so.
     expect(screen.getByText(/recent api_version on the Azure key/)).toBeInTheDocument();
   });
+
+  it("offers Google's Interactions API only when asked for, and sends it", async () => {
+    state.purposes = [...state.purposes, purpose("google", "Google Gemini")];
+    state.catalog = [
+      ...state.catalog,
+      capabilities("google", "Google Gemini", {
+        apis: ["chat", "interactions", "decisions"],
+        native_api: null,
+      }),
+    ];
+    state.secrets = [secret({ purpose: "google" })];
+    state.models = [{ id: "gemini-3-flash", name: "Gemini 3 Flash" }];
+    mount();
+    await pickProvider("Google Gemini");
+    await userEvent.click(screen.getByLabelText("Model"));
+    await userEvent.click(screen.getByRole("option", { name: /Gemini 3 Flash/ }));
+
+    expect(screen.getByLabelText("API")).toHaveTextContent("Standard generation");
+    expect(screen.getByText(/full conversation with store=false/)).toBeInTheDocument();
+    await pickApi("Interactions API");
+
+    await userEvent.click(screen.getByRole("button", { name: "Add model" }));
+    expect(sent()).toEqual(expect.objectContaining({ provider: "google", api: "interactions" }));
+  });
 });
 
 describe("choosing where a Stav model's requests run", () => {
@@ -1874,7 +1898,7 @@ describe("the model the agent is already on", () => {
   });
 
   it("offers a separate model when the caller cannot rebind a model with custom prices", async () => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     state.secrets = [
       secret({ id: "s-1", purpose: "openrouter", name: "Router key" }),
       secret({ id: "s-2", purpose: "openrouter", name: "Router key two" }),
@@ -2704,7 +2728,7 @@ it("starts a different model with automatic pricing", async () => {
 it.each(["openai", "subscription:claude"])(
   "hides %s price controls without budget authority",
   (fixedProviderId) => {
-    state.permissions = [Perm.secretsEdit];
+    state.permissions = [Perm.secretsEdit, Perm.secretsCreate];
     mount({ fixedProviderId });
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Input tokens")).not.toBeInTheDocument();

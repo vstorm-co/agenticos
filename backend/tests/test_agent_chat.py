@@ -240,10 +240,14 @@ def _runner(
     `membership=None` is someone with no standing in the organization.
     """
     with (
-        patch("app.services.agent_chat.member_repo") as members,
+        patch("app.services.authz.principals.member_repo") as members,
+        patch(
+            "app.services.authz.principals.user_repo.get_by_id",
+            AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+        ),
         patch("app.services.agent_chat.AgentRunnerService") as runner_cls,
     ):
-        members.get = AsyncMock(return_value=membership)
+        members.get_active = AsyncMock(return_value=membership)
         runner_cls.return_value.prepare = AsyncMock(return_value=prepared)
         runner_cls.return_value.finish = AsyncMock()
         runner_cls.return_value.keep_plan = AsyncMock()
@@ -654,13 +658,17 @@ class TestMeteringWhatTheTurnEmbedded:
         reads the row.
         """
         with (
-            patch("app.services.agent_chat.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
+            ),
             patch.object(AgentRunnerService, "prepare", AsyncMock(side_effect=prepared)),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finish_run,
         ):
-            members.get = AsyncMock(return_value=_membership())
+            members.get_active = AsyncMock(return_value=_membership())
             yield finish_run
 
     @staticmethod

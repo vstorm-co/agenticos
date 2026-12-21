@@ -338,12 +338,12 @@ export function AddModel({
   const { purposes } = useSecretPurposes();
   const { secrets, listError, isLoading: loadingKeys, refetch: refreshKeys } = useSecrets();
   const { can } = usePermissions();
-  // Storing a key is `secrets:edit`, which is a different permission from the
-  // `connections:manage` that lets this form exist at all: somebody may define a
+  // Storing a key is `secrets:create`, which is a different permission from the
+  // `models:manage` that lets this form exist at all: somebody may define a
   // model profile for the organization and still not be allowed to write the
   // credential it runs on. Offering the form to them is a 403 dressed as a
   // control.
-  const canStoreKey = can(Perm.secretsEdit);
+  const canStoreKey = can(Perm.secretsCreate);
   const canManagePricing = can(Perm.budgetsManage);
   const pricingChanged =
     canManagePricing && !sameTokenPricing(customPricing, selected?.custom_pricing ?? null);
@@ -1154,11 +1154,13 @@ export function AddModel({
                     api:
                       api === "decisions"
                         ? t("modelApiDecisions")
-                        : api === "responses"
-                          ? t("modelApiResponses")
-                          : providerId === "google"
-                            ? t("modelApiNative")
-                            : t("modelApiChat"),
+                        : api === "interactions"
+                          ? t("modelApiInteractions")
+                          : api === "responses"
+                            ? t("modelApiResponses")
+                            : providerId === "google"
+                              ? t("modelApiNative")
+                              : t("modelApiChat"),
                   })}
             </p>
             <p className="text-muted-foreground text-xs">{t("modelApiFromModelHint")}</p>
@@ -1169,7 +1171,13 @@ export function AddModel({
           <FormField
             htmlFor={`${fieldId}-add-model-api`}
             label={t("modelApi")}
-            description={providerId === "azure" ? t("modelApiHintAzure") : t("modelApiHint")}
+            description={
+              providerId === "azure"
+                ? t("modelApiHintAzure")
+                : providerId === "google"
+                  ? t("modelApiHintGoogle")
+                  : t("modelApiHint")
+            }
           >
             <Select
               value={api}
@@ -1187,11 +1195,13 @@ export function AddModel({
                   <SelectItem key={entry} value={entry}>
                     {entry === "decisions"
                       ? t("modelApiDecisions")
-                      : entry === "responses"
-                        ? t("modelApiResponses")
-                        : providerId === "google"
-                          ? t("modelApiNative")
-                          : t("modelApiChat")}
+                      : entry === "interactions"
+                        ? t("modelApiInteractions")
+                        : entry === "responses"
+                          ? t("modelApiResponses")
+                          : providerId === "google"
+                            ? t("modelApiNative")
+                            : t("modelApiChat")}
                   </SelectItem>
                 ))}
               </SelectContent>

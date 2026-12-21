@@ -69,6 +69,10 @@ export function permissionsOf(role: string): MyPermissions {
     user_id: "user-1",
     role: role as MyPermissions["role"],
     is_app_admin: false,
-    permissions: ROLE_CATALOG.roles.find((entry) => entry.name === role)?.permissions ?? [],
+    permissions: ROLE_CATALOG.roles.flatMap((entry) =>
+      entry.name === role
+        ? [...entry.permissions, { permission: "members:view", scope: "all" } as const]
+        : [],
+    ),
   };
 }

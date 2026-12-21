@@ -4,8 +4,8 @@ The preview proxy reads its authority from these rows. A partial unique index
 keeps one open preview per workspace, because sandboxd keeps one registration
 per session.
 
-Revision ID: 0492_sandbox_previews
-Revises: 0491_tool_call_ui_visibility
+Revision ID: 0498_sandbox_previews
+Revises: 0497_interactions_model_api
 """
 
 from collections.abc import Sequence
@@ -15,8 +15,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0492_sandbox_previews"
-down_revision: str | None = "0491_tool_call_ui_visibility"
+revision: str = "0498_sandbox_previews"
+down_revision: str | None = "0497_interactions_model_api"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

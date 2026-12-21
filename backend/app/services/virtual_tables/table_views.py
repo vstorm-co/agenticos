@@ -54,6 +54,7 @@ from app.schemas.table_view import (
 )
 from app.schemas.virtual_table import ColumnDef, RecordFilter, RecordSort
 from app.services.access import TABLE, resolve_access
+from app.services.authz import PrincipalService
 from app.services.virtual_tables._base import Operations
 from app.services.virtual_tables.deadline import ReadDeadline, arm_if_set
 from app.services.virtual_tables.dependencies import Dependent, register_dependency_checker
@@ -153,7 +154,10 @@ register_dependency_checker(table_view_dependents)
 
 def _may_manage(ctx: AuthContext, view: TableView) -> bool:
     """Whether `ctx` is the one who may change or delete `view`: its owner, or a `tables:edit` `ALL` scope."""
-    return view.owner_user_id == ctx.subject_id or ctx.scope_for(Perm.TABLES_EDIT) is Scope.ALL
+    return (
+        view.owner_user_id == ctx.subject_id
+        or PrincipalService.scope_for(ctx, Perm.TABLES_EDIT) is Scope.ALL
+    )
 
 
 def _is_name_clash(exc: IntegrityError) -> bool:

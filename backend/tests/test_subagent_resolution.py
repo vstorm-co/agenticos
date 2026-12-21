@@ -24,6 +24,7 @@ import uuid
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any, Literal
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -83,6 +84,7 @@ from app.services.agent_runner import (
     VoiceRun,
     month_start,
 )
+from app.services.authz import PrincipalService
 from app.services.device_hub import DeviceWorkspace
 from app.services.mcp_connection import (
     AccountNote,
@@ -540,6 +542,22 @@ class TestTheRuntimeARunIsHanded:
         assert in_text.built("summariser")["answering_call"] is None
 
     @pytest.mark.security
+    async def test_a_delegate_in_a_call_answers_to_the_callers_access_not_the_roots_spec(self):
+        """A delegate runs its own spec: the root's switched-off capability is not its."""
+        authority = SimpleNamespace(for_delegate=lambda: "the caller's access")
+        voice = VoiceRun(
+            options=VoiceOptions(on_deferred=AsyncMock(), tool_authority=authority),
+            model_label="GPT Realtime",
+            provider="openai",
+            secret_id=uuid.uuid4(),
+        )
+        prepared = await _prepare(_delegating(inline=[_specialist()]), voice=voice)
+
+        delegated = prepared.built("summariser")["answering_call"]
+        assert delegated.tool_authority == "the caller's access"
+        assert delegated.on_deferred is voice.options.on_deferred
+
+    @pytest.mark.security
     async def test_a_delegate_reaches_the_approval_queue_the_parent_is_waiting_on(self):
         """A specialist that needs a person needs the person already waiting."""
         prepared = await _prepare(_delegating(inline=[_specialist()]))
@@ -650,6 +668,13 @@ class TestWhatAnInlineSpecialistCanReach:
         assert prepared.built("summariser")["spec"].observability is None
 
 
+class _ProjectWorkspace(MagicMock):
+    """A workspace that can say which project files changed, as a run's project workspace can."""
+
+    async def stale_shared_files(self) -> None:
+        return None
+
+
 class TestSharingACapabilityWithADelegate:
     """`share_with_delegates` exists for the workspace, and the workspace is the
     difference between a fan-out and three agents that cannot use each other's
@@ -696,6 +721,36 @@ class TestSharingACapabilityWithADelegate:
 
         [entry] = prepared.runtime.subagents
         assert entry.workspace == expected
+
+    @pytest.mark.parametrize(
+        ("share", "workspace", "checked"),
+        [
+            (["sandbox"], _ProjectWorkspace(name="project workspace"), True),
+            ([], _ProjectWorkspace(name="project workspace"), False),
+            (["sandbox"], MagicMock(name="agent workspace"), False),
+        ],
+        ids=["shares-the-project-workspace", "shares-nothing", "shares-another-workspace"],
+    )
+    async def test_only_a_delegate_sharing_the_project_workspace_checks_stale_files(
+        self, share: list[str], workspace: MagicMock, checked: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """It runs in a pinned copy handed over at call time, so its check has no port of its own."""
+        from app.agents.capabilities.sandbox._stale import StaleProjectFiles
+        from app.core.config import settings
+
+        monkeypatch.setattr(settings, "PROJECT_STALE_FILE_NOTICES", True)
+        spec = _delegating(
+            inline=[_specialist()], share=share, capabilities=[{"id": "sandbox", "config": {}}]
+        )
+
+        prepared = await _prepare(spec, workspace=workspace)
+
+        checks = [
+            capability
+            for capability in prepared.built("summariser")["extra_capabilities"]
+            if isinstance(capability, StaleProjectFiles)
+        ]
+        assert [check.port for check in checks] == ([None] if checked else [])
 
     async def test_a_capability_that_is_not_shared_does_not_travel(self):
         workspace = MagicMock(name="workspace")
@@ -2738,7 +2793,8 @@ async def test_discovered_delegate_authorization_reloads_membership_and_retains_
 
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
-        "app.services.access.member_context",
+        PrincipalService,
+        "for_member",
         AsyncMock(return_value=None if state == "removed" else current),
     )
     agent_id = uuid.uuid4()
@@ -2782,11 +2838,11 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
 
     monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
     monkeypatch.setattr(
-        "app.services.access.member_repo.get_active",
+        "app.repositories.member.get_active",
         AsyncMock(return_value=MagicMock(role=ctx.role)),
     )
     user = MagicMock(is_app_admin=True)
-    monkeypatch.setattr("app.services.access.user_repo.get_by_id", AsyncMock(return_value=user))
+    monkeypatch.setattr("app.repositories.user.get_by_id", AsyncMock(return_value=user))
     get = AsyncMock(return_value=MagicMock(status="published"))
     monkeypatch.setattr(AgentRegistryService, "get", get)
     check = _catalog_delegate_access(ctx, uuid.uuid4())
@@ -2800,6 +2856,48 @@ async def test_discovered_delegate_authorization_only_refuses_a_lost_app_admin_f
             await check()
     else:
         await check()
+
+
+@pytest.mark.security
+async def test_discovered_delegate_authorization_keeps_deferred_execution(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A deferred job bag must not become a live REQUEST principal on re-admit."""
+    from contextlib import asynccontextmanager
+
+    from app.services.agent_runner import _catalog_delegate_access
+    from app.services.authz import PrincipalService
+
+    ctx = replace(_ctx(), is_app_admin=True, execution="job")
+    db = _db()
+
+    @asynccontextmanager
+    async def session():
+        yield db
+
+    monkeypatch.setattr(f"{RUNNER}.get_db_context", session)
+    monkeypatch.setattr(
+        PrincipalService,
+        "for_member",
+        AsyncMock(
+            return_value=replace(
+                _ctx(),
+                user_id=ctx.user_id,
+                organization_id=ctx.organization_id,
+                role=ctx.role,
+                is_app_admin=True,
+                execution="request",
+            )
+        ),
+    )
+    get = AsyncMock(return_value=MagicMock(status="published"))
+    monkeypatch.setattr(AgentRegistryService, "get", get)
+    await _catalog_delegate_access(ctx, uuid.uuid4())()
+
+    refreshed = get.await_args.args[0]
+    assert refreshed.execution == "job"
+    assert refreshed.is_app_admin is True
+    assert PrincipalService.app_admin_bypass_for(refreshed) is False
 
 
 @pytest.mark.security

@@ -17,6 +17,7 @@ Effective access to one resource is `max(role scope, grant on that resource)`
 allows for a single row; it never narrows it.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Literal
@@ -31,29 +32,39 @@ DEPLOYMENT_ADMIN_SCOPE = "deployment:admin"
 class Perm(StrEnum):
     """Everything a member can be allowed to do.
 
-    Clients cannot invent permissions - a custom role (Phase 2) may only
-    recombine the values listed here.
+    Clients cannot invent permissions - a custom role may only recombine the
+    values listed here, and never the ones in :data:`NOT_IN_CUSTOM_ROLES`.
     """
 
+    # Every resource type has its own `CREATE`, global rather than a resource
+    # permission because there is no row yet for a scope to apply to. Creating
+    # is separate from editing because a role may reasonably work in something
+    # shared with it without adding to the organization's set of them, and
+    # because a grant (which widens `EDIT` on one row) must never imply the
+    # authority to make new ones. Every built-in role holds `CREATE` exactly
+    # where it holds `EDIT` at some scope.
     AGENTS_VIEW = "agents:view"
     AGENTS_CONFIGURATION = "agents:configuration"
     AGENTS_EDIT = "agents:edit"
+    AGENTS_CREATE = "agents:create"
     AGENTS_PUBLISH = "agents:publish"
     AGENTS_RUN = "agents:run"
     COLLECTIONS_VIEW = "collections:view"
     COLLECTIONS_EDIT = "collections:edit"
+    COLLECTIONS_CREATE = "collections:create"
     SKILLS_VIEW = "skills:view"
     SKILLS_EDIT = "skills:edit"
+    SKILLS_CREATE = "skills:create"
     # Context files are a shared resource shaped exactly like skills: an owner, a
     # visibility, grants. Their own permission rather than reusing `skills:*`
     # because a role may reasonably reach one and not the other.
     CONTEXT_VIEW = "context:view"
     CONTEXT_EDIT = "context:edit"
+    CONTEXT_CREATE = "context:create"
     # Virtual tables are a shared resource shaped like context files: an owner, a
     # visibility, grants. Creating one is its own permission because a role may
     # reasonably be allowed to work in a table somebody shared and not to add to
-    # the organization's set of them; it is global rather than a resource
-    # permission because there is no row yet for a scope to apply to.
+    # the organization's set of them.
     TABLES_VIEW = "tables:view"
     TABLES_EDIT = "tables:edit"
     TABLES_CREATE = "tables:create"
@@ -75,21 +86,29 @@ class Perm(StrEnum):
     # the same answer - and left a member no way to keep a key of their own.
     SECRETS_VIEW = "secrets:view"
     SECRETS_EDIT = "secrets:edit"
+    SECRETS_CREATE = "secrets:create"
     # A page an agent published. A resource like the rest - an owner, a
     # visibility, grants - and its own pair because opening a report is
     # something a role gets without also being able to build the agent that
     # wrote it. `edit` covers managing it: sharing, the public link, deletion.
     ARTIFACTS_VIEW = "artifacts:view"
     ARTIFACTS_EDIT = "artifacts:edit"
+    ARTIFACTS_CREATE = "artifacts:create"
     # Cases are often copied from real conversations, so reading them, changing them
     # and spending model budget running evals over them are three separate answers.
     DATASETS_VIEW = "datasets:view"
     DATASETS_EDIT = "datasets:edit"
+    DATASETS_CREATE = "datasets:create"
     DATASETS_RUN = "datasets:run"
-    # Live ingress and captured events need their own sharing boundary.
+    # Live ingress and captured events need their own sharing boundary. A source
+    # holds a vault credential and stores the full body of every delivery it
+    # accepts, and `USE` listens to raw payloads before any subscriber filter
+    # applies - so it is scoped like a stored key rather than like an agent: a
+    # Builder reaches only the sources that are theirs or were shared with them.
     EVENT_SOURCES_VIEW = "event_sources:view"
     EVENT_SOURCES_USE = "event_sources:use"
     EVENT_SOURCES_EDIT = "event_sources:edit"
+    EVENT_SOURCES_CREATE = "event_sources:create"
 
     # A project: shared files in one container, standing instructions, and the
     # chats people have in it. Three levels because they are three acts - seeing
@@ -98,6 +117,7 @@ class Perm(StrEnum):
     PROJECTS_VIEW = "projects:view"
     PROJECTS_USE = "projects:use"
     PROJECTS_EDIT = "projects:edit"
+    PROJECTS_CREATE = "projects:create"
 
     APPROVALS_DECIDE = "approvals:decide"
     # Promoting past an environment's eval suites, with a reason the audit log keeps.
@@ -111,6 +131,11 @@ class Perm(StrEnum):
     # permission for both meant the second had to be granted to permit the first.
     CONNECTIONS_VIEW = "connections:view"
     CONNECTIONS_MANAGE = "connections:manage"
+    # Model profiles: which provider, endpoint and key every agent on a profile
+    # sends its conversations to. Apart from `connections:manage` because an edit
+    # moves every agent on the profile - agents the editor may not edit - and a
+    # keyless endpoint can point them at any host.
+    MODELS_MANAGE = "models:manage"
     MCP_MANAGE = "mcp:manage"
     CHANNELS_MANAGE = "channels:manage"
     # Who is in the organization: names, emails, roles. Every role holds it - any
@@ -134,10 +159,13 @@ class Perm(StrEnum):
     ML_INVOKE = "ml:invoke"
     # Organization API keys (#1794). Creating one for yourself is everyday work -
     # a script that uploads into your own knowledge base - and the key can never
-    # reach further than its issuer does. Seeing and revoking everybody's is the
-    # administration of that, and a separate authority.
+    # reach further than its issuer does. Your own keys are always yours to see
+    # and revoke. Seeing everybody's and revoking everybody's are the
+    # administration of that, and two authorities rather than one: an auditor
+    # reviews every key without being able to cut off somebody's integration.
     API_KEYS_CREATE = "api_keys:create"
-    API_KEYS_MANAGE = "api_keys:manage"
+    API_KEYS_VIEW = "api_keys:view"
+    API_KEYS_REVOKE = "api_keys:revoke"
     PERSONAL_CONSENT = "personal:consent"
     """Let an explicitly authorized key or client consent to the issuer's personal sources."""
     MCP_PERSONAL_USE = "mcp:personal:use"
@@ -249,8 +277,10 @@ class OrgRoleName(StrEnum):
     invitation schemas; if one ever got through, `ROLE_PERMS.get` would answer
     with no permissions rather than with somebody else's.
 
-    Not user-editable. Custom roles are Phase 2, and may only ever recombine
-    the permissions in :class:`Perm`.
+    These six are not user-editable. An organization adds its own as custom
+    roles (`custom_roles`): a membership holding one carries the role string
+    :data:`CUSTOM_ROLE` and the custom role's id, and what it means is that
+    row's permissions rather than an entry here.
     """
 
     OWNER = "owner"
@@ -373,12 +403,22 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         # loses the listing it used to have.
         Perm.CONNECTIONS_VIEW: Scope.ALL,
         Perm.CONNECTIONS_MANAGE: Scope.ALL,
+        Perm.MODELS_MANAGE: Scope.ALL,
         Perm.RUNS_VIEW: Scope.ALL,
         Perm.ML_INVOKE: Scope.ALL,
         Perm.API_KEYS_CREATE: Scope.ALL,
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.AGENTS_CREATE: Scope.ALL,
+        Perm.COLLECTIONS_CREATE: Scope.ALL,
+        Perm.SKILLS_CREATE: Scope.ALL,
+        Perm.CONTEXT_CREATE: Scope.ALL,
+        Perm.SECRETS_CREATE: Scope.ALL,
+        Perm.ARTIFACTS_CREATE: Scope.ALL,
+        Perm.DATASETS_CREATE: Scope.ALL,
+        Perm.EVENT_SOURCES_CREATE: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
         Perm.EVENT_SOURCES_EDIT: Scope.OWN,
@@ -413,6 +453,7 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
     },
@@ -451,6 +492,15 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
         Perm.PERSONAL_CONSENT: Scope.ALL,
         Perm.MCP_PERSONAL_USE: Scope.ALL,
         Perm.MEMBERS_VIEW: Scope.ALL,
+        Perm.AGENTS_CREATE: Scope.ALL,
+        Perm.COLLECTIONS_CREATE: Scope.ALL,
+        Perm.SKILLS_CREATE: Scope.ALL,
+        Perm.CONTEXT_CREATE: Scope.ALL,
+        Perm.SECRETS_CREATE: Scope.ALL,
+        Perm.ARTIFACTS_CREATE: Scope.ALL,
+        Perm.DATASETS_CREATE: Scope.ALL,
+        Perm.EVENT_SOURCES_CREATE: Scope.ALL,
+        Perm.PROJECTS_CREATE: Scope.ALL,
         Perm.EVENT_SOURCES_VIEW: Scope.SHARED,
         Perm.EVENT_SOURCES_USE: Scope.SHARED,
         Perm.EVENT_SOURCES_EDIT: Scope.OWN,
@@ -472,19 +522,75 @@ ROLE_PERMS: dict[str, dict[Perm, Scope]] = {
 }
 
 
-def role_has(role: str, permission: Perm) -> bool:
+CUSTOM_ROLE = "custom"
+"""The role string a membership carries while it holds a custom role.
+
+Deliberately not a key of `ROLE_PERMS`: a context built from it without the
+custom role's permissions (:attr:`AuthContext.role_perms`) holds nothing rather
+than somebody else's authority.
+"""
+
+NOT_IN_CUSTOM_ROLES: frozenset[Perm] = frozenset(
+    {Perm.ROLES_MANAGE, Perm.MEMBERS_MANAGE, Perm.ORG_DELETE}
+)
+"""Permissions a custom role may never hold.
+
+Administering roles and members stays with Owner and Admin: a custom role
+holding `roles:manage` would let somebody other than them hand out roles, and
+`members:manage` invites people at a role. `org:delete` is the Owner's alone.
+"""
+
+RoleGrants = tuple[tuple[Perm, Scope], ...]
+"""A custom role's permissions in a hashable form, as :class:`AuthContext` holds them."""
+
+
+def parse_role_perms(raw: Mapping[str, str]) -> dict[Perm, Scope]:
+    """A stored custom role's permissions, keeping only catalog values.
+
+    A permission removed from the catalog after the role was saved is dropped
+    rather than raising: the role then holds less, never something unknown.
+    """
+    known = {perm.value: perm for perm in Perm}
+    scopes = {scope.value: scope for scope in Scope}
+    return {
+        known[name]: scopes[scope]
+        for name, scope in raw.items()
+        if name in known and scope in scopes and scopes[scope] is not Scope.NONE
+    }
+
+
+def role_perms_of(role: str, custom: RoleGrants | None = None) -> dict[Perm, Scope]:
+    """What a role means: a built-in role's catalog entry, or a custom role's grants."""
+    if role == CUSTOM_ROLE:
+        return dict(custom or ())
+    return dict(ROLE_PERMS.get(role, {}))
+
+
+def role_has(role: str, permission: Perm, custom: RoleGrants | None = None) -> bool:
     """Whether a role holds a permission, ignoring resource scope.
 
     For code that has a role string but no request - a service checking what the
     *other* party may do, a background job reasoning about a stored membership.
     Call sites check permissions rather than role names for the same reason
     endpoints do: adding a role should never mean editing an authorization
-    check.
+    check. A membership holding a custom role passes its grants as `custom`
+    (`OrganizationMember.role_perms`); without them it holds nothing.
     """
-    return ROLE_PERMS.get(role, {}).get(permission, Scope.NONE) is not Scope.NONE
+    return role_perms_of(role, custom).get(permission, Scope.NONE) is not Scope.NONE
 
 
-def _reaches(holder: dict[Perm, Scope], offered: dict[Perm, Scope]) -> bool:
+def outranks(holder: Mapping[Perm, Scope], offered: Mapping[Perm, Scope]) -> bool:
+    """Whether `holder` strictly exceeds `offered`: everything it holds, at least as
+    widely, and something more.
+
+    The rule for every role decision - assigning a role, and defining, changing or
+    deleting a custom one - so nobody hands out or shapes authority they do not
+    hold, and nobody creates their own level.
+    """
+    return covers_permissions(holder, offered) and not covers_permissions(offered, holder)
+
+
+def covers_permissions(holder: Mapping[Perm, Scope], offered: Mapping[Perm, Scope]) -> bool:
     """Whether `holder` holds everything `offered` does, at least as widely."""
     return all(holder.get(perm, Scope.NONE) >= scope for perm, scope in offered.items())
 
@@ -503,22 +609,29 @@ def assignable_roles(role: str) -> frozenset[str]:
 
     Derived from the catalog rather than from a role name, which is the whole
     point: the ceiling this replaced compared against the literal `"admin"`, so
-    a custom role (Phase 2) holding `roles:manage` passed it unseen and could
+    a role other than Admin holding `roles:manage` passed it unseen and could
     mint a second owner (#672). An unknown role holds nothing and so may assign
     nothing.
     """
     held = ROLE_PERMS.get(role, {})
-    return frozenset(
-        name
-        for name, perms in ROLE_PERMS.items()
-        if _reaches(held, perms) and not _reaches(perms, held)
-    )
+    return assignable_by(held)
+
+
+def assignable_by(held: Mapping[Perm, Scope]) -> frozenset[str]:
+    """The built-in roles a holder of `held` strictly outranks (:func:`outranks`)."""
+    return frozenset(name for name, perms in ROLE_PERMS.items() if outranks(held, perms))
 
 
 # The role an anonymous context carries. Deliberately not a member of
 # :class:`OrgRoleName` and deliberately not a key of `ROLE_PERMS`, so it
 # cannot pick up permissions from a later edit to either.
 _NO_ROLE = "anonymous"
+
+
+class Credential(StrEnum):
+    SESSION = "session"
+    API_KEY = "api_key"
+    NONE = "none"
 
 
 @dataclass(frozen=True)
@@ -543,6 +656,28 @@ class AuthContext:
     organization_id: UUID
     role: str
     is_app_admin: bool = False
+    """Whether the subject's *account* is an app admin (a fact).
+
+    Not the bypass decision. Live vs deferred and key `deployment:admin` are
+    :attr:`execution` and :attr:`deployment_admin_granted`; the engine's
+    `app_admin_bypass` decides from those facts.
+    """
+
+    deployment_admin_granted: bool = False
+    """Whether a presented API key carries `deployment:admin` (fact)."""
+
+    execution: Literal[
+        "request", "job", "trigger_fire", "workflow_dispatch", "socket", "channel"
+    ] = "request"
+    """How this context was built; feeds `app_admin_bypass` via context facts."""
+
+    custom_role_id: UUID | None = None
+    role_perms: RoleGrants | None = None
+    """A custom role's permissions, when `role` is :data:`CUSTOM_ROLE`.
+
+    Read with the membership in the same query (`OrganizationMember.role_perms`),
+    so an edit to the role reaches the next request. Ignored for a built-in role.
+    """
 
     channel_identity_id: UUID | None = None
     """The chat account that asked, when the asker is not a person.
@@ -558,24 +693,20 @@ class AuthContext:
     """Whether `user_id` is a stand-in for an unidentified asker, or absent for an agent run.
 
     On a hosted or embedded surface there is no signed-in person, so
-    `publisher_context` runs the turn as the agent's publisher: `user_id` is the
+    `PrincipalService.for_public_surface` runs the turn as the agent's publisher: `user_id` is the
     owner, not whoever is actually chatting. This is how a consumer tells that
     apart from a real subject (web chat, API, a linked member), where `user_id`
     *is* the asker. Like `channel_identity_id` it decides no permission - it
     exists so a person store can refuse to attribute a stranger's note to the
     owner rather than leak it into the owner's store (#788).
 
-    Invariant: set in exactly three places. `publisher_context` sets it `True` -
-    the constructor that runs a turn as someone other than the asker, a member -
-    `AgentTriggerService._creator_context` sets it for a fire, where `user_id` is
-    the trigger's creator as an authority rather than a person at the keyboard,
-    unless the creator let the trigger act as them (`fired_as_creator`), and
-    `agent_context` sets it `True` for a run that is the agent itself, where
-    there is no `user_id` at all. Any future stand-in constructor must set it
-    too, or a person-store write silently lands in the owner's store as if it
-    were the visitor's. `test_publisher_standing.py` pins the assignment sites
-    by grep, the way `AuthContext.anonymous` is the base of every subject-less
-    context.
+    The full list of assignment sites is pinned by
+    `tests/integration/test_publisher_standing.py::test_only_named_principals_set_the_fallback_flag`.
+    Public surfaces stand in for visitors, queued jobs for their submitter and
+    agent identities for the agent itself. Unattended triggers use the creator
+    as authority unless the creator explicitly opted in to personal execution.
+    Trigger readiness checks preserve that decision. Scheduled evaluations
+    run under the suite owner's authority without a person present.
     """
 
     fired_as_creator: Literal["schedule", "event"] | None = None
@@ -596,6 +727,9 @@ class AuthContext:
     entry keys on a person - and this names the credential that person handed to
     a script, so an audit entry can say which key acted.
     """
+
+    projected_credential: Credential | None = None
+    """A policy projection may know the kind of credential without its identifier."""
 
     key_scopes: frozenset[Perm] | None = None
     """What the key was issued for, or `None` for a session.
@@ -641,7 +775,7 @@ class AuthContext:
     principal_agent_id: UUID | None = None
     """The agent this context *is*, when a run acts as the agent and as no member.
 
-    Only :func:`app.services.access.agent_context` sets it. With it the context
+    Only :meth:`app.services.authz.PrincipalService.for_agent_identity` sets it. With it the context
     has no `user_id` and no role, so it holds no permission of its own: what it
     may reach is `agent_grants`, read through `resolve_access` and nowhere else.
     """
@@ -650,17 +784,23 @@ class AuthContext:
     """What an agent principal may reach: `(resource type key, resource id, grant level)`.
 
     Strings rather than the resource-type and grant-level objects, so `core` does
-    not import the models. Set only by :func:`app.services.access.agent_context`,
+    not import the models. Set only by :meth:`app.services.authz.PrincipalService.for_agent_identity`,
     and honoured only while `principal_agent_id` is set; on any other context it
     is inert. Permission comes from it solely through `resolve_access`.
     """
+
+    @property
+    def credential(self) -> Credential:
+        if self.api_key_id is not None:
+            return Credential.API_KEY
+        return self.projected_credential or Credential.SESSION
 
     @classmethod
     def anonymous(cls, organization_id: UUID) -> AuthContext:
         """A context for a visitor nobody can name.
 
         The base of every subject-less context, so "where can one come from" is
-        a grep rather than an audit: `agent_context` starts from this one and
+        a grep rather than an audit: `PrincipalService.for_agent_identity` starts from this one and
         only adds the agent's grants. It holds no permission and
         reaches no row; whatever such a run is allowed to do comes from the
         exposure that admitted it, which was created by somebody who *did* have
@@ -683,61 +823,13 @@ class AuthContext:
         )
 
     @property
-    def acts_in_person(self) -> bool:
-        """Whether this caller is the person themselves, deciding for themselves.
-
-        A signed-in session, a key or MCP token explicitly issued for
-        `personal:consent`, or the run credential of their own private chat (the
-        agent there acts on what the person just asked). Not a background turn - a fired routine, a publisher
-        fallback, a resumed run carrying only a key's scopes - and not an agent's
-        run credential outside a private chat. Impersonation lives in the request
-        context, so callers check `current_impersonator()` beside this.
-        """
-        if (
-            self.user_id is None
-            or self.subject_is_publisher_fallback
-            or self.fired_as_creator is not None
-            or self.routine_id is not None
-        ):
-            return False
-        if self.source_conversation_id is not None:
-            return True
-        if self.api_key_id is None:
-            return self.key_scopes is None
-        return (
-            not self.key_internal
-            and self.key_scopes is not None
-            and self.has(Perm.PERSONAL_CONSENT)
-        )
-
-    @property
     def acts_as_agent(self) -> bool:
         """Whether this run is the agent itself rather than a member or a visitor.
 
-        True only for a context built by :func:`app.services.access.agent_context`.
+        True only for a context built by :meth:`app.services.authz.PrincipalService.for_agent_identity`.
         It grants nothing by itself: reach comes from `agent_grants`.
         """
         return self.principal_agent_id is not None
-
-    @property
-    def may_delegate_personal_mcp(self) -> bool:
-        """An external credential explicitly delegated its issuer's MCP accounts.
-
-        This opens no other personal state and is never inherited by a platform
-        run credential, publisher fallback, routine or private-chat hint.
-        """
-        return (
-            self.user_id is not None
-            and self.api_key_id is not None
-            and self.key_scopes is not None
-            and not self.key_internal
-            and not self.subject_is_publisher_fallback
-            and self.fired_as_creator is None
-            and self.routine_id is None
-            and self.source_conversation_id is None
-            and self.has(Perm.MCP_PERSONAL_USE)
-            and self.key_allows(Perm.AGENTS_RUN)
-        )
 
     @property
     def is_anonymous(self) -> bool:
@@ -770,50 +862,3 @@ class AuthContext:
                 details={"org_id": str(self.organization_id)},
             )
         return self.user_id
-
-    @property
-    def permissions(self) -> dict[Perm, Scope]:
-        """Effective permissions from the role alone, before resource grants.
-
-        A context with no subject holds nothing, whatever its role says. The
-        check is on the subject rather than on the role string because a role is
-        just a string: a subject-less context built with `"owner"` would
-        otherwise reach every row in the organization, and nothing structural
-        would have stopped it.
-
-        A platform superadmin gets everything: they administer the deployment
-        and already have database access - pretending otherwise would be
-        security theatre, and the audit log is what actually holds them to it.
-        """
-        if self.is_anonymous:
-            return {}
-        if self.is_app_admin:
-            held = dict.fromkeys(Perm, Scope.ALL)
-        else:
-            held = dict(ROLE_PERMS.get(self.role, {}))
-        if self.key_scopes is not None:
-            return {perm: scope for perm, scope in held.items() if perm in self.key_scopes}
-        return held
-
-    def key_allows(self, perm: Perm) -> bool:
-        """Whether the credential behind this request was issued for `perm` at all.
-
-        Always true for a session. For an API key it is the check a resource grant
-        has to pass before it may widen access: a grant answers "what may this
-        person do to this row", and a read-only key held by somebody with an edit
-        grant must still not edit.
-        """
-        return self.key_scopes is None or perm in self.key_scopes
-
-    def scope_for(self, perm: Perm) -> Scope:
-        """How far this permission reaches, or `Scope.NONE` if not held."""
-        return self.permissions.get(perm, Scope.NONE)
-
-    def has(self, perm: Perm) -> bool:
-        """Whether the permission is held at all, at any scope.
-
-        For a resource permission this only says "may touch this kind of thing";
-        whether they may touch *a given row* is
-        :func:`app.services.access.resolve_access`.
-        """
-        return self.scope_for(perm) is not Scope.NONE

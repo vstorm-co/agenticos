@@ -66,6 +66,16 @@ def test_the_workflow_runs_a_locked_and_a_next_leg() -> None:
     assert config["jobs"]["contracts"]["strategy"]["fail-fast"] is False
 
 
+@pytest.mark.parametrize("event", ["pull_request", "push"])
+def test_adapter_changes_run_the_framework_matrix(event: str) -> None:
+    events = yaml.safe_load(WORKFLOW.read_text())[True]  # YAML 1.1 parses "on" as true.
+    assert {
+        "backend/app/agents/durable_code.py",
+        "backend/app/agents/capabilities/guardrails/_capability.py",
+        "backend/app/agents/loop_guard.py",
+    } <= set(events[event]["paths"])
+
+
 def test_the_next_leg_upgrades_exactly_the_group() -> None:
     (upgrade,) = [step for step in _workflow_steps() if step.get("if") == "matrix.tuple == 'next'"]
     assert set(re.findall(r"--upgrade-package (\S+)", upgrade["run"])) == set(report.GROUP)

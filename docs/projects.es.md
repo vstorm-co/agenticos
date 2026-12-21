@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "48a5440b0ad2"
+source_sha: "d621dc13fb56"
 ---
 
 # Proyectos { #projects }
@@ -25,6 +25,12 @@ predeterminado solo decide dónde empieza un chat.
 ## Tabla de tareas y seguimiento automático { #task-table-and-automatic-tracking }
 
 **Task table** crea o abre directamente la tabla compartida de tareas del proyecto. El menú contiguo de opciones ofrece **Seguimiento automático del proyecto**: revisa el agente de origen y sus recursos y, después, publica expresamente un rastreador privado e inicia su rutina programada. El rastreador utiliza la misma tabla del proyecto; abrir el menú o la tabla no publica ningún agente ni inicia ninguna rutina.
+
+Para crear un tablero de tareas necesitas `tables:create` y `tables:edit`.
+Para configurar el seguimiento automático debes poder usar el proyecto,
+crear y publicar agentes, crear tablas y editar el tablero del proyecto.
+Puedes recibir el permiso de edición para ese tablero en concreto.
+AgenticOS vuelve a comprobarlo al publicar.
 
 ## Planificar trabajo continuo con Architect { #planning-ongoing-work-with-architect }
 
@@ -276,6 +282,46 @@ aplicación web. Al soltarlos sobre un archivo se usa su carpeta; el espacio vac
 cualquiera de los dos paneles usa la raíz del proyecto. Blobby y el Dock conservan su
 función de adjuntar al chat.
 
+### Cuando un archivo compartido cambia durante un run { #when-a-shared-file-changes-during-a-run }
+
+Otro miembro, una App u otro run puede cambiar un archivo del proyecto mientras
+un agente trabaja con él. Un despliegue que establece
+`PROJECT_STALE_FILE_NOTICES` ([configuración](configuration.md#agent-workspaces))
+informa al agente de estos cambios:
+
+- Antes de cada solicitud al modelo, el run comprueba los archivos del proyecto
+  que leyó o escribió en el proyecto seleccionado. Registra los 20 más recientes
+  y lee hasta 1 MiB en cada comprobación. Los archivos que no cupieron tienen
+  prioridad en la siguiente comprobación. Si un archivo supera 1 MiB, el agente
+  detectará cambios de contenido cuando vuelva a caber dentro del límite.
+- Un archivo cambiado se nombra en un aviso hasta que el agente lo vuelve a
+  leer. Un archivo eliminado se nombra una vez. Las escrituras propias del
+  agente no se notifican.
+- El aviso indica el ID del proyecto, la ruta y la herramienta para volver
+  a leer el archivo. Así se distingue de otro con la misma ruta en el workspace
+  del agente. Un delegado que comparte el workspace registra sus propias
+  lecturas. La comprobación también funciona con las herramientas del proyecto
+  sin Sandbox.
+- Un run que perdió el acceso al proyecto no notifica nada y vuelve a comprobar
+  en la siguiente solicitud.
+
+Limitaciones:
+
+- El registro pertenece a un solo run. Un run reanudado más tarde, en cualquier
+  worker, empieza con un registro vacío, así que no notifica nada que cambiara
+  antes de reanudarse. Escribir un archivo cambiado sigue exigiendo volver a
+  leerlo.
+- Solo se registran las herramientas de archivos del proyecto y las operaciones
+  de archivos a través del proyecto seleccionado. Un archivo leído con un
+  comando de shell o a través de `PROJECT_DIR` no.
+- El aviso identifica el workspace del proyecto seleccionado. Su autoridad no
+  supera la del usuario. Al mover el proyecto a otro almacenamiento se inicia
+  un registro nuevo.
+- Cada comprobación lee las rutas registradas o abre el workspace remoto una
+  vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
+  el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
+  por defecto.
+
 ## Workflow runs { #workflow-runs }
 
 El trabajo hecho a través de una App en una tarea guardada en el proyecto - una
@@ -463,6 +509,10 @@ Los vínculos no conceden acceso: cada recurso conserva sus propios permisos, ve
 Un proyecto abre **Chats** por defecto; un enlace a una pestaña concreta sigue abriendo esa pestaña. Usa el signo más junto a un proyecto reciente en la barra lateral del chat para iniciar allí un nuevo chat. Los proyectos de solo lectura no ofrecen esta acción.
 
 ## Copiar un proyecto { #copy-a-project }
+
+Para previsualizar e importar un paquete de proyecto, necesita el permiso `projects:create`. Durante la importación, el sistema comprueba por separado los permisos de cada recurso vinculado que decida crear o reutilizar.
+
+Puede vincular recursos que pueda ver y elegir uno de los flujos de trabajo vinculados como punto de entrada. Después de la importación, necesita `projects:edit` para cambiar los vínculos o el punto de entrada. Para restaurar archivos y carpetas de un ZIP, necesita `projects:use` en el proyecto nuevo.
 
 Abra un proyecto y seleccione **Exportar**. Elija las definiciones vinculadas. Elija ZIP y seleccione hasta 500 archivos y carpetas. Seleccione una carpeta como `reports/` para conservarla aunque esté vacía. Seleccione sus archivos por separado. La API acepta las mismas rutas en `project_paths`. Revise primero el contenido porque puede incluir información privada.
 

@@ -34,9 +34,9 @@ from app.core.permissions import AuthContext, Perm
 from app.db.models.notification import NotificationChannel, NotificationEventType
 from app.db.session import get_worker_db_context
 from app.repositories import member as member_repo
-from app.repositories import user as user_repo
 from app.repositories import workflow as workflow_repo
 from app.services.access import WORKFLOW, resolve_access
+from app.services.authz import PrincipalService
 from app.services.notification_center import NotificationCenterService
 from app.services.workflow_execution import context
 from app.workflows.contracts.results import Completed, Failed, NodeResult, WorkflowError
@@ -115,17 +115,11 @@ async def _permitted(
     if workflow is None:
         return []
     permitted: list[UUID] = []
+    principals = PrincipalService(db)
     for user_id in dict.fromkeys(user_ids):
-        member = await member_repo.get_active(db, organization_id=organization_id, user_id=user_id)
-        user = await user_repo.get_by_id(db, user_id) if member is not None else None
-        if member is None or user is None:
+        reach = await principals.for_member(organization_id=organization_id, user_id=user_id)
+        if reach is None:
             continue
-        reach = AuthContext(
-            user_id=user_id,
-            organization_id=organization_id,
-            role=member.role,
-            is_app_admin=user.is_app_admin,
-        )
         if await resolve_access(db, reach, workflow, Perm.WORKFLOWS_VIEW, resource_type=WORKFLOW):
             permitted.append(user_id)
     return permitted

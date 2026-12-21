@@ -1212,6 +1212,8 @@
     "observationScoreHint": "The LLM returns a structured score from 0 to 100. This is its assessment, not a calibrated probability.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standard generation",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standard generation is the default. With the Interactions API, each request sends the full conversation with store=false. This API ignores top_k and penalty settings and does not support computer use.",
     "observationTitle": "Join conversations automatically",
     "observationSummary": "A separate model decides when a contribution would help.",
     "observationOn": "On",
@@ -1916,7 +1918,7 @@
       "agentModel": "Agent's model",
       "chooseProvider": "Choose a provider",
       "model": "Model",
-      "needsConnectionsManage": "Choosing another model needs a permission you do not hold. Somebody who can manage this organization's connections can change it.",
+      "needsModelsManage": "Only people who can manage this organization’s models can choose another model.",
       "noProviderKey": "No {provider} key in the vault yet.",
       "notAChatModel": "{model} is not a chat model, so this conversation cannot run on it. Choose another model.",
       "modelHasNoKey": "{model} is saved without a key, so this conversation cannot run on it. Give it a key in an agent's model panel first.",
@@ -7415,6 +7417,14 @@
       "chat-preview": {
         "title": "Preview",
         "body": "Try the app your agent started. It stays open when you switch workspace tabs."
+      },
+      "org-custom-roles": {
+        "title": "Your own roles",
+        "body": "Roles your organization defines from the permissions above. Owner and Admin create them here; a change reaches everyone holding the role at once."
+      },
+      "org-custom-roles-new": {
+        "title": "Define a role",
+        "body": "Name it and choose its permissions, never wider than your own. Before saving, the editor says how many people hold the role and what they gain or lose."
       }
     },
     "chooseLanguage": "Language",
@@ -8526,7 +8536,8 @@
       "limitsDefault": "Server default",
       "limitsSingleHint": "Set 1–100 MiB or leave empty. Server ceilings still apply. Projects and knowledge bases allow {upload} MiB per file, chat allows {chat} MiB. Files above 100 MiB go directly to a connected sandboxd container and count toward the project or chat total.",
       "limitsStorage": "Files mode stores up to {size} MiB of encoded data per workspace. For large folders choose a container. Shell writes depend on host disk quotas.",
-      "limitsLinked": "Use the project limit"
+      "limitsLinked": "Use the project limit",
+      "defaultOrganizationCustomRole": "A custom role"
     },
     "agentDetail": {
       "perMonth": "${amount} per month"
@@ -9248,7 +9259,88 @@
       "backgroundServices": "Background services",
       "deploymentAdminHint": "Has all organization permissions here, regardless of the assigned role.",
       "removeFromOrganization": "Remove from organization",
-      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay."
+      "removeMemberHint": "{name} loses access to this organization at once. Their account and other organizations stay.",
+      "customRoles": "Custom roles",
+      "customRolesBody": "Owners and Admins can define roles for this organization.",
+      "newCustomRole": "New role",
+      "editCustomRole": "Edit role",
+      "customRoleEditorBody": "Choose permissions and their scope. You can only grant access you have.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Description",
+      "customRolePermissions": "Permissions",
+      "grantedOnly": "Granted only",
+      "permissionArea": {
+        "agents": "Agents",
+        "api_keys": "API keys",
+        "approvals": "Approvals",
+        "artifacts": "Pages",
+        "audit": "Audit log",
+        "budgets": "Budgets",
+        "channels": "Channels",
+        "collections": "Knowledge bases",
+        "connections": "Connections",
+        "context": "Context files",
+        "datasets": "Datasets",
+        "event_sources": "Event sources",
+        "mcp": "MCP",
+        "members": "Members",
+        "ml": "ML services",
+        "models": "Models",
+        "org": "Organization",
+        "personal": "Personal data",
+        "projects": "Projects",
+        "promotions": "Promotions",
+        "roles": "Roles",
+        "runs": "Runs",
+        "secrets": "Secrets",
+        "skills": "Skills",
+        "tables": "Tables",
+        "workflows": "Workflows"
+      },
+      "permissionAction": {
+        "configuration": "View configuration",
+        "create": "Create",
+        "edit": "Edit",
+        "publish": "Publish",
+        "run": "Run",
+        "view": "View",
+        "revoke": "Revoke",
+        "decide": "Decide",
+        "read": "Read",
+        "manage": "Manage",
+        "use": "Use",
+        "personal_use": "Use personal connections",
+        "invoke": "Invoke",
+        "delete": "Delete",
+        "settings": "Settings",
+        "consent": "Approve personal access",
+        "override": "Override checks"
+      },
+      "scopeFor": "Scope for {permission}",
+      "scopeNone": "Not allowed",
+      "scope": {
+        "own": "Own",
+        "shared": "Shared",
+        "team": "Team",
+        "all": "All"
+      },
+      "scopeOn": "Allowed",
+      "customRoleReaches": "{count, plural, =0 {Nobody holds this role yet.} =1 {1 person holds this role and is affected at once.} other {# people hold this role and are affected at once.}}",
+      "customRoleGains": "They gain: {permissions}",
+      "customRoleLoses": "They lose: {permissions}",
+      "customRoleKeysToo": "Their API keys change too, within the permissions each key lists.",
+      "cancelCustomRole": "Cancel",
+      "saveCustomRole": "Save role",
+      "createCustomRole": "Create role",
+      "noCustomRoles": "No custom roles yet.",
+      "customRoleHolders": "{count, plural, =0 {Nobody holds it} =1 {1 person holds it} other {# people hold it}}",
+      "editCustomRoleNamed": "Edit {name}",
+      "deleteCustomRoleNamed": "Delete {name}",
+      "deleteCustomRoleBody": "A role somebody holds, a pending invitation offers, or a directory or Discord mapping hands out cannot be deleted. Move them to another role first.",
+      "deleteCustomRole": "Delete role",
+      "customRoleCreated": "Role created",
+      "customRoleSaved": "Role saved",
+      "customRoleDeleted": "Role deleted"
     },
     "rag": {
       "active": "Active",
@@ -13852,6 +13944,13 @@
       "nameInvalid": "Lower-case letters, digits and underscores, starting with a letter.",
       "nameTaken": "Another field already has this name.",
       "add": "Add field",
+      "fromLink": "From the form's link",
+      "fromLinkOptions": {
+        "never": "Not from the link",
+        "prefill": "Filled in from the link",
+        "hidden": "From the link, without a box"
+      },
+      "fromLinkHint": "The form's link fills this in with ?{name}=… added to its address.",
       "types": {
         "text": "Text",
         "string_list": "List of text",
@@ -14616,6 +14715,10 @@
     "openLinkTitle": "Open this link?",
     "openLinkWhy": "The app wants to open another site in a new tab. Check the address before you go on.",
     "openLink": "Open link",
+    "formSending": "Sending to the form: {values}",
+    "formSent": "Sent to the form: {values}",
+    "formNotSent": "Not sent: {values}",
+    "formClose": "Close",
     "linkExpiry": "Stops opening after",
     "linkExpiryWhy": "Leave it empty to keep the link on until you turn it off.",
     "linkVersion": "Shows",
@@ -15920,7 +16023,7 @@
     "badge": "Directory",
     "memberHint": "Kept in step by the directory sync, which changes and removes this membership as the directory does. Changing the role here takes it over, and the sync leaves it alone from then on.",
     "howItWorks": "When somebody signs in through the directory (LDAP or Kerberos), or through an OIDC provider that sends a groups claim, every mapping below that matches one of their directory groups places them in this organization with the mapped role, and in the mapped group if there is one.",
-    "precedence": "When several mappings match, the role is chosen in this order: admin, builder, operator, member, viewer. Memberships the sync made are marked Directory, and it updates and removes only those. Changing such a member's role by hand takes the membership over.",
+    "precedence": "Directory sync only updates or removes memberships marked Directory. Changing a member’s role by hand stops the sync for that membership.",
     "removal": "Deleting a mapping removes the people it placed at their next sign-in, unless their membership was taken over.",
     "notYours": "Directory mappings are for member managers",
     "askAnAdmin": "Reading them takes the permission to manage members. Ask an administrator of this organization.",
@@ -15943,7 +16046,9 @@
     "cancel": "Cancel",
     "add": "Add",
     "mappingAdded": "Mapping added",
-    "mappingDeleted": "Mapping deleted"
+    "mappingDeleted": "Mapping deleted",
+    "priority": "Priority",
+    "priorityHint": "Admin always wins. Otherwise the highest priority wins. Ties favor Builder, then Operator, Member, Viewer and finally custom roles in ascending ID order."
   },
   "apiKeys": {
     "personalMcpWhy": "Personal MCP delegation is excluded from every preset. Select mcp:personal:use and agents:run under Custom to let this key or app use your own MCP connections in external agent runs. Anyone holding the credential can use those connections as you. It does not open personal memory, chat history or signed-in browser sessions.",
@@ -24095,6 +24200,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -24361,6 +24470,22 @@
           "body": {
             "title": "Body",
             "description": "Plain text."
+          },
+          "attachments": {
+            "title": "Attachments",
+            "description": "Up to five files from this run, 10 MB in total. Each recipient gets the same attachments."
+          },
+          "attachments__items__kind": {
+            "title": "Kind"
+          },
+          "attachments__items__file_id": {
+            "title": "File Id"
+          },
+          "attachments__items__content_type": {
+            "title": "Content Type"
+          },
+          "attachments__items__byte_size": {
+            "title": "Byte Size"
           }
         }
       },
@@ -26087,6 +26212,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26163,6 +26292,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },
@@ -26299,6 +26432,10 @@
           "fields__items__options": {
             "title": "Options",
             "description": "What a choice offers"
+          },
+          "fields__items__from_link": {
+            "title": "From Link",
+            "description": "Whether a form's page fills the field from its link's query parameter of the same name"
           }
         }
       },

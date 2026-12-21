@@ -20,11 +20,11 @@ pytestmark = pytest.mark.anyio
 
 
 def test_an_unused_id_is_kept_and_a_used_one_gets_the_first_free_suffix() -> None:
-    used = {"call_0", "call_0~2"}
+    used = {"call_0", "call_0_r2"}
     assert fresh_call_id("call_1", used) == "call_1"
-    assert fresh_call_id("call_0", used) == "call_0~3"
+    assert fresh_call_id("call_0", used) == "call_0_r3"
     # Recorded, so a second call reusing it in the same response differs again.
-    assert fresh_call_id("call_0", used) == "call_0~4"
+    assert fresh_call_id("call_0", used) == "call_0_r4"
 
 
 def _numbering_from_zero(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
@@ -55,8 +55,8 @@ async def test_a_later_turn_s_call_is_renamed_and_the_earlier_one_kept() -> None
         for part in message.parts
         if isinstance(part, ToolCallPart)
     ]
-    assert ids == ["call_0", "call_0~2"]
-    assert used_call_ids(second.all_messages()) == {"call_0", "call_0~2"}
+    assert ids == ["call_0", "call_0_r2"]
+    assert used_call_ids(second.all_messages()) == {"call_0", "call_0_r2"}
 
 
 def _always_call_0(script: list[str]):
@@ -104,7 +104,7 @@ async def test_an_id_a_compaction_removed_stays_used_for_the_rest_of_the_run() -
     result = await agent.run("go", deps=AgentDeps())
 
     assert result.compactions
-    assert _ids(run_messages(result)) == ["call_0", "call_0~2", "call_0~3"]
+    assert _ids(run_messages(result)) == ["call_0", "call_0_r2", "call_0_r3"]
 
 
 async def test_the_ids_a_run_renamed_are_kept_on_that_run_only() -> None:
@@ -126,8 +126,8 @@ async def test_the_ids_a_run_renamed_are_kept_on_that_run_only() -> None:
     first = await agent.run("one", deps=AgentDeps())
     second = await agent.run("two", deps=AgentDeps())
 
-    assert _ids(first.all_messages()) == ["call_0", "call_0~2"]
-    assert _ids(second.all_messages()) == ["call_0", "call_0~2"]
+    assert _ids(first.all_messages()) == ["call_0", "call_0_r2"]
+    assert _ids(second.all_messages()) == ["call_0", "call_0_r2"]
     assert capability.used == set()
 
 
@@ -145,4 +145,4 @@ async def test_the_ids_a_compaction_replaced_are_counted_as_used() -> None:
     result = await agent.run("go", deps=AgentDeps())
 
     assert "call_0" not in used_call_ids(result.all_messages())
-    assert used_call_ids(result.all_messages(), result.compactions) == {"call_0", "call_0~2"}
+    assert used_call_ids(result.all_messages(), result.compactions) == {"call_0", "call_0_r2"}

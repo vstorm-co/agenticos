@@ -283,6 +283,17 @@ class ArtifactAction(BaseSchema):
         return self
 
 
+class ArtifactForm(BaseSchema):
+    """The Form trigger a version's public link may submit to, as the version stores it.
+
+    Kept in the version's `actions` list, told from an action by its `form_workflow_id`
+    key, so it is versioned, kept and restored with the actions.
+    """
+
+    form_workflow_id: UUID
+    node_id: UUID = Field(description="The Form trigger's step in the workflow's live version")
+
+
 class ArtifactActionField(BaseSchema):
     """One value an action's workflow asks for, as its Manual or API trigger declares it."""
 
@@ -1012,7 +1023,7 @@ class ArtifactDisclosure(BaseSchema):
     tables: list[str] = Field(description="Every table the queries read, linked ones included")
     visibility: str
     people: list[str] = Field(
-        default_factory=list, description="The addresses of the people the page is shared with"
+        default_factory=list, description="Recipient addresses, or account IDs without members:view"
     )
     groups: list[str] = Field(
         default_factory=list, description="The names of the groups the page is shared with"
@@ -1112,6 +1123,13 @@ class ArtifactView(BaseSchema):
             "not is left out, not named. Only for the version served to them"
         ),
     )
+    form_enabled: bool = Field(
+        default=False,
+        description=(
+            "Whether this is a public link's or an embed's address for a version that "
+            "declares a form, so the page may submit values to it"
+        ),
+    )
 
 
 class PublicArtifactRead(BaseSchema):
@@ -1132,3 +1150,17 @@ class PublicArtifactRead(BaseSchema):
 
 class PublicArtifactUnlock(BaseSchema):
     password: str = Field(min_length=1, max_length=128)
+
+
+class PublicFormSubmission(BaseSchema):
+    """A public page's values for the form its version declares, sent by the page's frame.
+
+    `version` is the one the visitor was served, so values never reach a form a newer
+    version declares; `password` the link's, when it has one; `website` the form's
+    hidden trap field, empty from a person.
+    """
+
+    version: int = Field(ge=1)
+    values: dict[str, Any] = Field(default_factory=dict)
+    website: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, min_length=1, max_length=128)

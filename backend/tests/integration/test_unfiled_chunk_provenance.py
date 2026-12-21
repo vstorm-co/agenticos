@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from app.core.background import drain, start_deferred
 from app.core.permissions import AuthContext, OrgRoleName, Perm
 from app.db.models.knowledge_base import KBScope
+from app.services.authz import PrincipalService
 from app.services.collection_access import CollectionAccessService
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.rag.filters import RetrievalQuery, scope_for
@@ -95,7 +96,7 @@ async def test_claiming_a_deleted_personal_name_does_not_publish_its_rowless_leg
             session.add(app_base)
             await session.commit()
         async with factory() as session:
-            assert reader_ctx.has(Perm.COLLECTIONS_VIEW)
+            assert PrincipalService.holds(reader_ctx, Perm.COLLECTIONS_VIEW)
             visible = await CollectionAccessService(session).readable(reader_ctx, collection)
             results = await store.search(
                 collection, "private notes", RetrievalQuery(scope=scope_for(visible.vector_scope))

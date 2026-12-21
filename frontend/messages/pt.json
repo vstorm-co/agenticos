@@ -1208,6 +1208,8 @@
     "observationScoreHint": "O LLM retorna uma pontuação estruturada de 0 a 100. Essa é a avaliação dele, não uma probabilidade calibrada.",
     "modelApiDecisions": "API de decisões",
     "modelApiNative": "Geração padrão",
+    "modelApiInteractions": "API Interactions",
+    "modelApiHintGoogle": "O perfil usa a geração padrão por predefinição. Com a API Interactions, cada pedido envia a conversa completa com store=false. Esta API ignora top_k e as penalizações e não suporta o uso do computador.",
     "observationTitle": "Participar de conversas automaticamente",
     "observationSummary": "Um modelo separado decide quando uma contribuição ajudaria.",
     "observationOn": "Ativado",
@@ -1916,7 +1918,7 @@
       "agentModel": "Modelo do agente",
       "chooseProvider": "Escolha um provedor",
       "model": "Modelo",
-      "needsConnectionsManage": "Escolher outro modelo exige uma permissão que você não tem. Alguém que possa gerenciar as conexões desta organização pode alterá-lo.",
+      "needsModelsManage": "Apenas quem pode gerir os modelos desta organização pode escolher outro modelo.",
       "noProviderKey": "Ainda não há chave de {provider} no cofre.",
       "notAChatModel": "{model} não é um modelo de chat, então esta conversa não pode ser executada nele. Escolha outro modelo.",
       "modelHasNoKey": "{model} está salvo sem chave, então esta conversa não pode ser executada nele. Primeiro adicione uma chave no painel de modelo de um agente.",
@@ -7299,6 +7301,14 @@
       "chat-preview": {
         "title": "Prévia",
         "body": "Experimente o aplicativo iniciado pelo agente. Ele continua aberto quando você troca de aba no workspace."
+      },
+      "org-custom-roles": {
+        "title": "As suas próprias funções",
+        "body": "Funções que a sua organização define a partir das permissões acima. Owner e Admin criam-nas aqui; uma alteração chega de imediato a todos os que têm a função."
+      },
+      "org-custom-roles-new": {
+        "title": "Definir uma função",
+        "body": "Dê-lhe um nome e escolha as permissões, nunca mais amplas do que as suas. Antes de guardar, o editor indica quantas pessoas têm a função e o que ganham ou perdem."
       }
     },
     "chooseLanguage": "Idioma",
@@ -8410,7 +8420,8 @@
       "limitsDefault": "Padrão do servidor",
       "limitsSingleHint": "Digite de 1 a 100 MiB ou deixe vazio. O servidor permite {upload} MiB por arquivo em projetos e bases de conhecimento e {chat} MiB em chats. Arquivos acima de 100 MiB vão diretamente para o contêiner sandboxd conectado e contam para a cota do projeto ou da conversa.",
       "limitsStorage": "Arquivos armazena até {size} MiB de dados codificados por espaço. Use um contêiner para pastas grandes. Gravações pelo shell dependem das cotas de disco do host.",
-      "limitsLinked": "Usar o limite do projeto"
+      "limitsLinked": "Usar o limite do projeto",
+      "defaultOrganizationCustomRole": "Uma função personalizada"
     },
     "agentDetail": {
       "perMonth": "${amount} por mês"
@@ -9132,7 +9143,88 @@
       "backgroundServices": "Serviços em segundo plano",
       "deploymentAdminHint": "Tem todas as permissões nesta organização, independentemente da função atribuída.",
       "removeFromOrganization": "Remover da organização",
-      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se."
+      "removeMemberHint": "{name} perde de imediato o acesso a esta organização. A conta e as outras organizações mantêm-se.",
+      "customRoles": "Funções personalizadas",
+      "customRolesBody": "Owner e Admin podem criar funções para esta organização.",
+      "newCustomRole": "Nova função",
+      "editCustomRole": "Editar função",
+      "customRoleEditorBody": "Escolha as permissões e o respetivo âmbito. Só pode conceder acessos que já tem.",
+      "customRoleName": "Nome",
+      "customRoleDescription": "Descrição",
+      "customRolePermissions": "Permissões",
+      "grantedOnly": "Apenas concedidas",
+      "permissionArea": {
+        "agents": "Agentes",
+        "api_keys": "Chaves de API",
+        "approvals": "Aprovações",
+        "artifacts": "Páginas",
+        "audit": "Registo de auditoria",
+        "budgets": "Orçamentos",
+        "channels": "Canais",
+        "collections": "Bases de conhecimento",
+        "connections": "Ligações",
+        "context": "Ficheiros de contexto",
+        "datasets": "Conjuntos de dados",
+        "event_sources": "Fontes de eventos",
+        "mcp": "MCP",
+        "members": "Membros",
+        "ml": "Serviços de ML",
+        "models": "Modelos",
+        "org": "Organização",
+        "personal": "Dados pessoais",
+        "projects": "Projetos",
+        "promotions": "Promoções",
+        "roles": "Funções",
+        "runs": "Execuções",
+        "secrets": "Segredos",
+        "skills": "Competências",
+        "tables": "Tabelas",
+        "workflows": "Fluxos de trabalho"
+      },
+      "permissionAction": {
+        "configuration": "Ver configuração",
+        "create": "Criar",
+        "edit": "Editar",
+        "publish": "Publicar",
+        "run": "Executar",
+        "view": "Ver",
+        "revoke": "Revogar",
+        "decide": "Decidir",
+        "read": "Ler",
+        "manage": "Gerir",
+        "use": "Usar",
+        "personal_use": "Usar ligações pessoais",
+        "invoke": "Invocar",
+        "delete": "Eliminar",
+        "settings": "Definições",
+        "consent": "Permitir acesso",
+        "override": "Ignorar verificações"
+      },
+      "scopeFor": "Alcance de {permission}",
+      "scopeNone": "Não permitido",
+      "scope": {
+        "own": "Próprios",
+        "shared": "Partilhados",
+        "team": "Equipa",
+        "all": "Todos"
+      },
+      "scopeOn": "Permitido",
+      "customRoleReaches": "{count, plural, =0 {Ninguém tem esta função ainda.} =1 {1 pessoa tem esta função e é afetada de imediato.} other {# pessoas têm esta função e são afetadas de imediato.}}",
+      "customRoleGains": "Ganham: {permissions}",
+      "customRoleLoses": "Perdem: {permissions}",
+      "customRoleKeysToo": "As suas chaves de API também mudam, dentro das permissões que cada chave indica.",
+      "cancelCustomRole": "Cancelar",
+      "saveCustomRole": "Guardar função",
+      "createCustomRole": "Criar função",
+      "noCustomRoles": "Ainda não há funções personalizadas.",
+      "customRoleHolders": "{count, plural, =0 {Ninguém a tem} =1 {1 pessoa a tem} other {# pessoas a têm}}",
+      "editCustomRoleNamed": "Editar {name}",
+      "deleteCustomRoleNamed": "Eliminar {name}",
+      "deleteCustomRoleBody": "Não é possível eliminar uma função que alguém tem, que um convite pendente oferece ou que um mapeamento de diretório ou do Discord atribui. Mude-os primeiro para outra função.",
+      "deleteCustomRole": "Eliminar função",
+      "customRoleCreated": "Função criada",
+      "customRoleSaved": "Função guardada",
+      "customRoleDeleted": "Função eliminada"
     },
     "rag": {
       "active": "Ativo",
@@ -13752,7 +13844,14 @@
       "jsonSchema": "JSON Schema",
       "formatHint": "Escolha campos simples ou um contrato JSON Schema. Cada formato salvo é mantido enquanto este gatilho estiver aberto; somente o formato selecionado é salvo no fluxo.",
       "schemaHint": "Use JSON Schema Draft 2020-12 para objetos aninhados, arrays e referências. As entradas são verificadas antes de a execução começar.",
-      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva."
+      "schemaInvalid": "Digite um objeto JSON. Esta edição não foi salva.",
+      "fromLink": "Valor do link do formulário",
+      "fromLinkOptions": {
+        "never": "Ignorar o link",
+        "prefill": "Preencher pelo link",
+        "hidden": "Enviar pelo link sem exibir o campo"
+      },
+      "fromLinkHint": "Adicione ?{name}=… ao endereço do formulário para preencher este campo."
     },
     "pickerHostLabel": "Host de sandbox",
     "pickerHostDefault": "O host padrão da organização",
@@ -14500,6 +14599,10 @@
     "openLinkTitle": "Abrir este link?",
     "openLinkWhy": "O app quer abrir outro site em uma nova aba. Confira o endereço antes de continuar.",
     "openLink": "Abrir link",
+    "formSending": "A enviar para o formulário: {values}",
+    "formSent": "Enviado para o formulário: {values}",
+    "formNotSent": "Não enviado: {values}",
+    "formClose": "Fechar",
     "linkExpiry": "Deixar de abrir após",
     "linkExpiryWhy": "Deixe vazio para manter o link ativo até você desativá-lo.",
     "linkVersion": "Mostra",
@@ -15804,7 +15907,7 @@
     "badge": "Diretório",
     "memberHint": "Mantido em sincronia pela sincronização do diretório, que altera e remove esta associação conforme o diretório muda. Alterar o papel aqui assume o controle, e a sincronização não o modificará a partir daí.",
     "howItWorks": "Quando alguém entra pelo diretório (LDAP ou Kerberos), ou por um provedor OIDC que envia uma declaração de grupos, cada mapeamento abaixo que corresponder a um dos grupos do diretório dessa pessoa a coloca nesta organização com o papel mapeado e, se houver, no grupo mapeado.",
-    "precedence": "Quando vários mapeamentos correspondem, o papel é escolhido nesta ordem: administrador, builder, operador, membro, leitor. As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
+    "precedence": "As associações criadas pela sincronização são marcadas como Diretório, e ela só atualiza e remove essas. Alterar manualmente o papel de um membro assume a associação.",
     "removal": "Excluir um mapeamento remove as pessoas que ele colocou no próximo login, a menos que a associação delas tenha sido assumida.",
     "notYours": "Os mapeamentos de diretório são para gestores de membros",
     "askAnAdmin": "Visualizá-los exige a permissão de gerenciar membros. Peça a um administrador desta organização.",
@@ -15827,7 +15930,9 @@
     "cancel": "Cancelar",
     "add": "Adicionar",
     "mappingAdded": "Mapeamento adicionado",
-    "mappingDeleted": "Mapeamento excluído"
+    "mappingDeleted": "Mapeamento excluído",
+    "priority": "Prioridade",
+    "priorityHint": "Admin sempre prevalece. Nos demais casos, vence a maior prioridade. Em caso de empate, a ordem é Builder, Operator, Member, Viewer e depois os papéis personalizados por ID crescente."
   },
   "apiKeys": {
     "personalMcpWhy": "A delegação de MCP pessoal fica fora de todos os predefinidos. Selecione mcp:personal:use e agents:run em Personalizado para permitir que esta chave ou aplicativo use suas próprias conexões MCP em execuções de agentes externos. Quem tiver a credencial poderá usar essas conexões como você. Não abre memória pessoal, histórico de chat nem sessões de navegador autenticadas.",
@@ -23956,6 +24061,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -24222,6 +24331,22 @@
           "body": {
             "title": "Corpo",
             "description": "Texto simples."
+          },
+          "attachments": {
+            "title": "Anexos",
+            "description": "Até cinco arquivos desta execução, no máximo 10 MB no total. Cada destinatário recebe os mesmos anexos."
+          },
+          "attachments__items__kind": {
+            "title": "Tipo"
+          },
+          "attachments__items__file_id": {
+            "title": "ID do arquivo"
+          },
+          "attachments__items__content_type": {
+            "title": "Tipo de conteúdo"
+          },
+          "attachments__items__byte_size": {
+            "title": "Tamanho em bytes"
           }
         }
       },
@@ -25948,6 +26073,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26024,6 +26153,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },
@@ -26148,6 +26281,10 @@
           "fields__items__options": {
             "title": "Opções",
             "description": "O que uma escolha oferece"
+          },
+          "fields__items__from_link": {
+            "title": "Pelo link",
+            "description": "Se o campo é preenchido pelo parâmetro de mesmo nome no link do formulário"
           }
         }
       },

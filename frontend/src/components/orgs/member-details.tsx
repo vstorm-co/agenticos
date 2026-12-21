@@ -34,6 +34,7 @@ import {
   TabsTrigger,
 } from "@/components/ui";
 import { formatDate } from "@/lib/utils";
+import { heldRoleKey } from "@/lib/assignable-roles";
 import type { OrganizationMember, OrgRole } from "@/types";
 
 const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
@@ -43,12 +44,13 @@ const ROLE_VARIANT: Record<OrgRole, "default" | "secondary" | "outline"> = {
   operator: "secondary",
   member: "outline",
   viewer: "outline",
+  custom: "secondary",
 };
 
-export function MemberRoleBadge({ role }: { role: OrgRole }) {
+export function MemberRoleBadge({ role, name }: { role: OrgRole; name?: string | null }) {
   return (
     <Badge variant={ROLE_VARIANT[role]} className="capitalize">
-      {role}
+      {name ?? role}
     </Badge>
   );
 }
@@ -58,7 +60,7 @@ export function MemberRole({ member }: { member: OrganizationMember }) {
   const discord = useTranslations("discordRoles");
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <MemberRoleBadge role={member.role} />
+      <MemberRoleBadge role={member.role} name={member.custom_role_name} />
       {member.source === "directory" && <DirectoryBadge explanation={directory("memberHint")} />}
       {member.source === "discord" && <DiscordBadge explanation={discord("memberHint")} />}
     </div>
@@ -72,6 +74,7 @@ export function MemberDetails({
   showMfa,
   activityOrganizationId,
   roles,
+  roleLabel,
   onClose,
   onRoleChange,
   onRemove,
@@ -81,9 +84,10 @@ export function MemberDetails({
   canManage: boolean;
   showMfa: boolean;
   activityOrganizationId?: string;
-  roles: readonly OrgRole[];
+  roles: readonly string[];
+  roleLabel: (key: string) => string;
   onClose: () => void;
-  onRoleChange: (role: OrgRole) => Promise<void>;
+  onRoleChange: (role: string) => Promise<void>;
   onRemove: () => void;
 }) {
   const t = useTranslations("pages.orgs");
@@ -95,9 +99,10 @@ export function MemberDetails({
   const directory = useTranslations("directory");
   const discord = useTranslations("discordRoles");
   const locale = useLocale();
-  const [nextRole, setNextRole] = useState<OrgRole | null>(null);
+  const [nextRole, setNextRole] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const name = member.full_name || member.email;
+  const currentRole = heldRoleKey(member);
   const canRemove = canManage && !self && member.role !== "owner";
   // A role grant must cover both the destination role and the member being edited.
   const canEditRole = canRemove && member.can_change_role && roles.length > 0;
@@ -108,7 +113,7 @@ export function MemberDetails({
         ? discord("memberHint")
         : null;
 
-  async function change(role: OrgRole) {
+  async function change(role: string) {
     setSaving(true);
     try {
       await onRoleChange(role);
@@ -164,10 +169,10 @@ export function MemberDetails({
               <DetailRow label={t("role2")}>
                 {canEditRole ? (
                   <Select
-                    value={member.role}
+                    value={currentRole}
                     disabled={saving}
                     onValueChange={(value) => {
-                      const role = roles.find((item) => item === value && item !== member.role);
+                      const role = roles.find((item) => item === value && item !== currentRole);
                       if (role) {
                         if (syncHint) setNextRole(role);
                         else void change(role);
@@ -181,14 +186,14 @@ export function MemberDetails({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {!roles.includes(member.role) && (
-                        <SelectItem value={member.role} disabled className="capitalize">
-                          {member.role}
+                      {!roles.includes(currentRole) && (
+                        <SelectItem value={currentRole} disabled className="capitalize">
+                          {member.custom_role_name ?? member.role}
                         </SelectItem>
                       )}
                       {roles.map((role) => (
                         <SelectItem key={role} value={role} className="capitalize">
-                          {role}
+                          {roleLabel(role)}
                         </SelectItem>
                       ))}
                     </SelectContent>

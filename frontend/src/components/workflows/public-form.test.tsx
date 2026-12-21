@@ -16,6 +16,7 @@ const PAGE: PublicFormPage = {
       required: true,
       description: null,
       options: [],
+      from_link: "never",
     },
     {
       name: "seats",
@@ -24,6 +25,7 @@ const PAGE: PublicFormPage = {
       required: false,
       description: null,
       options: [],
+      from_link: "never",
     },
   ],
 };
@@ -51,6 +53,7 @@ describe("PublicForm", () => {
               required: true,
               description: null,
               options: [],
+              from_link: "never",
             },
           ],
         }}
@@ -62,6 +65,39 @@ describe("PublicForm", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Thanks");
     expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
       values: { devices: ["leaf-01", "leaf-02"] },
+      website: null,
+    });
+  });
+
+  it("fills fields from the link and sends a hidden one without a box", async () => {
+    const fetchMock = answer(201, { message: "Thanks" });
+    const linked = (name: string, fromLink: "prefill" | "hidden") => ({
+      name,
+      label: name,
+      type: "text" as const,
+      required: fromLink === "prefill",
+      description: null,
+      options: [],
+      from_link: fromLink,
+    });
+    render(
+      <PublicForm
+        page={{
+          ...PAGE,
+          fields: [...PAGE.fields, linked("offer", "prefill"), linked("result", "hidden")],
+        }}
+        query={{ offer: "review", result: "eyJ2IjoxfQ", name: "ignored" }}
+        token="tok"
+      />,
+    );
+    expect(screen.getByLabelText("offer")).toHaveValue("review");
+    expect(screen.queryByLabelText("result")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).toHaveValue("");
+    await userEvent.type(screen.getByLabelText("Your name"), "Ada");
+    await userEvent.click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Thanks");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).toEqual({
+      values: { name: "Ada", offer: "review", result: "eyJ2IjoxfQ" },
       website: null,
     });
   });

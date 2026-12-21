@@ -1,5 +1,5 @@
 ---
-source_sha: "f4e9665c6f35"
+source_sha: "e331e3e6e586"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1760,7 +1760,7 @@ Drei Geltungsbereiche auf der Zeile, und keinen vierten:
 
 | Geltungsbereich | Darf lesen | Darf schreiben |
 |---|---|---|
-| `personal` | ihr Eigentümer | ihr Eigentümer |
+| `personal` | ihr Eigentümer | ihr Eigentümer, solange er Mitglied der Organisation ist, in der sie angelegt wurde |
 | `org` | `collections:view`, das die Zeile erreicht | `collections:edit`, das die Zeile erreicht |
 | `app` | jeder im Deployment | der Deployment-Superadmin (`is_app_admin`) |
 
@@ -1785,7 +1785,8 @@ Was das je Operation bringt:
 |---|---|
 | Suche — `POST /rag/search` und das Retrieval-Tool des Agents | `collections:view`. Jede genannte Collection wird aufgelöst, bevor der erste Vektor gelesen wird, und eine, die der Aufrufer nicht erreichen kann, lässt die **ganze** Suche abgelehnt werden, statt still aus ihr entfernt zu werden |
 | Lesen — Collections und Dokumente auflisten, Collection-Kennzahlen, der geparste Text oder die Originaldatei eines Dokuments, Sync- und Ingestion-Logs | `collections:view`, und jede Antwort hält nur die Collections, die dieser Aufrufer erreichen kann |
-| Schreiben — eine Collection anlegen und löschen, hochladen, einlesen, erneut versuchen, ein Dokument löschen, eine Sync-Source konfigurieren oder abbrechen | `collections:edit` |
+| Anlegen — eine neue Collection oder Wissensbasis | `collections:create` |
+| Schreiben — eine Collection löschen, hochladen, einlesen, erneut versuchen, ein Dokument löschen, eine Sync-Source konfigurieren oder abbrechen | `collections:edit` |
 | `POST /rag/sync/local` | Die eine Ausnahme, und sie behält `is_app_admin`: ihr `path` nennt ein Verzeichnis auf dem **Server** statt etwas, das einem Tenant gehört, sie für `collections:edit` zu öffnen würde also jedem Mitglied das Lesen beliebiger Serverdateien geben, eingelesen in eine Collection, die es danach durchsuchen kann |
 
 Eine Ablehnung wird als **"Collection not found"** gemeldet, mit derselben
@@ -1983,6 +1984,12 @@ Collection-Auswahl eines Agents und eines Spezialisten bietet sie nicht an. Eine
 die ein Agent schon führt, bleibt ausgewählt und gekennzeichnet, damit sie sich
 entfernen lässt. Der Workflow-Schritt Knowledge search liest jede Basis, die der
 Aufrufer lesen darf, und bietet weiterhin alle an.
+
+Eine persönliche Basis behält die Organisation, in der sie angelegt wurde, und
+bettet mit dem Schlüssel dieser Organisation ein. Verlässt ihr Eigentümer diese
+Organisation, kann er sie weiterhin lesen, aber nichts mehr hochladen oder
+löschen, und nichts wird mehr mit ihr eingebettet: ein eingereihter Upload oder
+eine Synchronisierung in sie hält ohne Schlüssel an.
 
 **`GET /rag/collections/{name}/filter-values`** antwortet mit den
 `organizational_unit`-Werten, die in der Collection tatsächlich vorkommen, unter

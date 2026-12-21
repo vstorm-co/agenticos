@@ -107,6 +107,8 @@ async def _syncing(
     connector: MagicMock,
     replaced: str | None = None,
     connection_id: uuid.UUID | None = None,
+    creator: uuid.UUID | None = None,
+    legacy: bool = False,
 ) -> Any:
     """The connector flow with its store, database and ingest replaced.
 
@@ -118,6 +120,8 @@ async def _syncing(
     store.find_existing_document = BaseVectorStore.find_existing_document.__get__(store)
 
     source = MagicMock(
+        created_by_user_id=creator,
+        legacy_account_binding=legacy,
         connector_type="gdrive",
         config={
             "folder_id": "abc",
@@ -1104,7 +1108,11 @@ async def test_connected_source_passes_the_refreshable_grant_through_listing_and
         rag_tasks, "_refreshable_source_account", new=AsyncMock(return_value=account)
     ) as grant:
         async with _syncing(
-            mode="full", listing=[], connector=connector, connection_id=account.connection_id
+            mode="full",
+            listing=[],
+            connector=connector,
+            connection_id=account.connection_id,
+            legacy=True,
         ):
             await rag_tasks._run_source_sync(str(uuid.uuid4()), sync_log_id=str(uuid.uuid4()))
     assert grant.await_args.kwargs["connection_id"] == account.connection_id
@@ -1173,3 +1181,33 @@ async def test_an_unusable_description_model_stops_the_source_and_names_it():
     documents.fail_ingestion.assert_awaited_once()
     assert refusal in completed["error_message"]
     assert completed["failed"] == 1
+
+
+@pytest.mark.parametrize("creator", [None, uuid.uuid4()])
+async def test_deleted_or_unauthorized_creator_stops_a_bound_source_before_listing(creator):
+    from app.core.exceptions import AuthorizationError
+    from app.services.integrations import IntegrationService
+
+    connector = _connector()
+    grant = AsyncMock(side_effect=AuthorizationError(message="not authorized"))
+    with (
+        patch.object(IntegrationService, "source_token", grant),
+        patch.object(rag_tasks, "_notify_sync_start_failure", new=AsyncMock()) as failed,
+    ):
+        async with _syncing(
+            mode="full",
+            listing=[],
+            connector=connector,
+            connection_id=uuid.uuid4(),
+            creator=creator,
+        ):
+            outcome = await rag_tasks._run_source_sync(
+                str(uuid.uuid4()), sync_log_id=str(uuid.uuid4())
+            )
+    assert outcome["status"] == "error" and "Rebind" in outcome["message"]
+    failed.assert_awaited_once()
+    connector.list_files.assert_not_awaited()
+    if creator is None:
+        grant.assert_not_awaited()
+    else:
+        assert grant.await_args.kwargs["person_id"] == creator

@@ -28,11 +28,10 @@ from app.core.exceptions import (
     DatabaseError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext
 from app.db.models.agent_run import RunStatus
 from app.db.models.conversation import Conversation
 from app.db.session import get_db_context
-from app.repositories import agent_run_repo, member_repo
+from app.repositories import agent_run_repo
 from app.repositories import conversation as conversation_repo
 from app.schemas.conversation import (
     ConversationCreate,
@@ -44,6 +43,7 @@ from app.schemas.conversation import (
     ToolCallCreate,
 )
 from app.schemas.mention import Mentionable
+from app.services.authz import PrincipalService
 from app.services.chat_participants import ChatParticipantService
 from app.services.conversation import ConversationService
 from app.services.project import ProjectService
@@ -199,13 +199,12 @@ async def _project_to_start_in(
         raise BadRequestError(
             message="That is not a project id", details={"project_id": project_id}
         ) from exc
-    membership = await member_repo.get(db, organization_id=organization_id, user_id=user.id)
-    if membership is None:
+    ctx = await PrincipalService(db).for_member(organization_id=organization_id, user_id=user.id)
+    if ctx is None:
         raise AuthorizationError(
             message="You are not a member of this organization",
             details={"org_id": str(organization_id)},
         )
-    ctx = AuthContext(user_id=user.id, organization_id=organization_id, role=membership.role)
     return (await ProjectService(db).check_can_start(ctx, requested)).id
 
 

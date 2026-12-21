@@ -1,5 +1,5 @@
 ---
-source_sha: "6cac3491065a"
+source_sha: "25ba8e1da2d4"
 ---
 
 # Ramas y qué las protege { #branches-and-what-protects-them }
@@ -325,8 +325,11 @@ los checkpoints de Code Mode en pausa.
 
 Se ejecuta cada semana y a mano, como `dependency-freshness.yml`, y también en
 un pull request o un push a `main` que cambie `backend/pyproject.toml` o
-`backend/uv.lock`, incluida una actualización de frameworks de Dependabot. El
-resumen del job nombra la tupla probada junto a la versión más reciente, y un
+`backend/uv.lock`, incluida una actualización de frameworks de Dependabot.
+Ambas pruebas se ejecutan también al cambiar los puntos de control de Code Mode,
+los filtros de entrada o la detección de bucles.
+
+El resumen del job nombra la tupla probada junto a la versión más reciente, y un
 fallo la nombra en su anotación. Cuando la versión más reciente no se resuelve,
 la variante `next` avisa y el resumen recoge la explicación del resolvedor. Para
 reproducir esa variante, ejecuta en `backend/` `uv lock --upgrade-package` para

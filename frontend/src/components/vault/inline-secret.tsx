@@ -71,7 +71,7 @@ interface InlineSecretProps {
  * nowhere to go when the shape needed is not an opaque token, is a dead end. It
  * opens in a new tab so the half-filled form behind it survives.
  *
- * **It checks `secrets:edit` itself.** The permission belongs to the write, not to
+ * **It checks `secrets:create` itself.** The permission belongs to the write, not to
  * the surface: every one of these seven call sites posts the same `POST /secrets`,
  * which is gated on `Perm.SECRETS_EDIT` and on nothing else. A gate at each caller
  * is the same condition written seven times and forgotten six of them - which is
@@ -94,7 +94,7 @@ export function InlineSecret({
 }: InlineSecretProps) {
   const t = useTranslations("vault");
   const tErrors = useTranslations("errors");
-  const { create } = useSecrets();
+  const { create } = useSecrets({ enabled: false });
   const { can } = usePermissions();
   const fieldId = useId();
   const focusKey = useCallback(
@@ -115,7 +115,7 @@ export function InlineSecret({
   // this", and the answer here is that somebody else has to. Said rather than
   // rendered blank, because the picker above it is empty for the same reason and
   // a silent gap is the state this component was written to remove.
-  if (!can(Perm.secretsEdit)) {
+  if (!can(Perm.secretsCreate)) {
     return <p className="text-muted-foreground text-xs">{t("storingNeedsPermission")}</p>;
   }
 

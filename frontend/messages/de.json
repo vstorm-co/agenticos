@@ -1211,6 +1211,8 @@
     "observationScoreHint": "Das LLM liefert eine strukturierte Bewertung von 0 bis 100, keine kalibrierte Wahrscheinlichkeit.",
     "modelApiDecisions": "Decisions API",
     "modelApiNative": "Standardgenerierung",
+    "modelApiInteractions": "Interactions API",
+    "modelApiHintGoogle": "Standardmäßig verwendet das Profil die Standardgenerierung. Mit der Interactions API sendet jede Anfrage den gesamten Gesprächsverlauf mit store=false. Diese API ignoriert top_k und die Penalty-Einstellungen und unterstützt kein Computer Use.",
     "observationTitle": "Automatisch an Gesprächen teilnehmen",
     "observationSummary": "Ein separates Modell entscheidet, wann ein Beitrag hilfreich ist.",
     "observationOn": "Ein",
@@ -1912,7 +1914,7 @@
       "agentModel": "Modell des Agents",
       "chooseProvider": "Provider wählen",
       "model": "Modell",
-      "needsConnectionsManage": "Ein anderes Modell zu wählen braucht eine Berechtigung, die Sie nicht haben. Jemand, der die Verbindungen dieser Organisation verwalten darf, kann es ändern.",
+      "needsModelsManage": "Nur wer die Modelle dieser Organisation verwalten darf, kann ein anderes Modell auswählen.",
       "noProviderKey": "Noch kein {provider}-Schlüssel im Vault.",
       "notAChatModel": "{model} ist kein Chat-Modell, daher kann diese Unterhaltung nicht darauf laufen. Wählen Sie ein anderes Modell.",
       "modelHasNoKey": "{model} ist ohne Schlüssel gespeichert, daher kann diese Unterhaltung nicht darauf laufen. Geben Sie ihm zuerst im Modellbereich eines Agents einen Schlüssel.",
@@ -7223,6 +7225,14 @@
       "chat-preview": {
         "title": "Vorschau",
         "body": "Probiere die vom Agenten gestartete App aus. Beim Wechsel zwischen Workspace-Tabs bleibt sie geöffnet."
+      },
+      "org-custom-roles": {
+        "title": "Eigene Rollen",
+        "body": "Hier legt Ihre Organisation Rollen aus den oben aufgeführten Berechtigungen fest. Owner und Admin erstellen sie. Änderungen gelten sofort für alle Personen mit der Rolle."
+      },
+      "org-custom-roles-new": {
+        "title": "Rolle festlegen",
+        "body": "Geben Sie einen Namen ein und wählen Sie Berechtigungen bis zu Ihrem eigenen Umfang. Vor dem Speichern sehen Sie, wie viele Personen betroffen sind und welche Rechte hinzukommen oder wegfallen."
       }
     },
     "chooseLanguage": "Sprache",
@@ -7694,7 +7704,8 @@
       "limitsDefault": "Serverstandard",
       "limitsSingleHint": "1–100 MiB oder leer lassen. Der Server erlaubt pro Datei {upload} MiB für Projekte und Wissensdatenbanken und {chat} MiB für Chats. Dateien über 100 MiB gehen direkt in den verbundenen sandboxd-Container und zählen zum Projekt- oder Chatlimit.",
       "limitsStorage": "Der Dateimodus speichert pro Arbeitsbereich bis zu {size} MiB kodierter Daten. Für große Ordner einen Container wählen. Für Shell-Befehle gelten die Speicherquoten des Hosts.",
-      "limitsLinked": "Projektlimit übernehmen"
+      "limitsLinked": "Projektlimit übernehmen",
+      "defaultOrganizationCustomRole": "Eine eigene Rolle"
     },
     "agentDetail": {
       "perMonth": "${amount} pro Monat"
@@ -8414,7 +8425,88 @@
       "backgroundServices": "Hintergrunddienste",
       "deploymentAdminHint": "Hat in dieser Organisation unabhängig von der zugewiesenen Rolle alle Berechtigungen.",
       "removeFromOrganization": "Aus der Organisation entfernen",
-      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben."
+      "removeMemberHint": "{name} verliert sofort den Zugang zu dieser Organisation. Das Konto und andere Organisationen bleiben.",
+      "customRoles": "Eigene Rollen",
+      "customRolesBody": "Owner und Admin können Rollen für diese Organisation erstellen.",
+      "newCustomRole": "Neue Rolle",
+      "editCustomRole": "Rolle bearbeiten",
+      "customRoleEditorBody": "Wählen Sie die Berechtigungen und ihren Umfang. Sie können nur eigene Rechte vergeben.",
+      "customRoleName": "Name",
+      "customRoleDescription": "Beschreibung",
+      "customRolePermissions": "Berechtigungen",
+      "grantedOnly": "Nur erteilte",
+      "permissionArea": {
+        "agents": "Agenten",
+        "api_keys": "API-Schlüssel",
+        "approvals": "Freigaben",
+        "artifacts": "Seiten",
+        "audit": "Auditprotokoll",
+        "budgets": "Budgets",
+        "channels": "Kanäle",
+        "collections": "Wissensdatenbanken",
+        "connections": "Verbindungen",
+        "context": "Kontextdateien",
+        "datasets": "Datensätze",
+        "event_sources": "Ereignisquellen",
+        "mcp": "MCP",
+        "members": "Mitglieder",
+        "ml": "ML-Dienste",
+        "models": "Modelle",
+        "org": "Organisation",
+        "personal": "Persönliche Daten",
+        "projects": "Projekte",
+        "promotions": "Beförderungen",
+        "roles": "Rollen",
+        "runs": "Ausführungen",
+        "secrets": "Geheimnisse",
+        "skills": "Skills",
+        "tables": "Tabellen",
+        "workflows": "Workflows"
+      },
+      "permissionAction": {
+        "configuration": "Konfiguration ansehen",
+        "create": "Erstellen",
+        "edit": "Bearbeiten",
+        "publish": "Veröffentlichen",
+        "run": "Ausführen",
+        "view": "Ansehen",
+        "revoke": "Widerrufen",
+        "decide": "Entscheiden",
+        "read": "Lesen",
+        "manage": "Verwalten",
+        "use": "Verwenden",
+        "personal_use": "Persönliche Verbindungen verwenden",
+        "invoke": "Aufrufen",
+        "delete": "Löschen",
+        "settings": "Einstellungen",
+        "consent": "Zugriff erlauben",
+        "override": "Prüfungen übergehen"
+      },
+      "scopeFor": "Umfang für {permission}",
+      "scopeNone": "Nicht erlaubt",
+      "scope": {
+        "own": "Eigene",
+        "shared": "Geteilte",
+        "team": "Team",
+        "all": "Alle"
+      },
+      "scopeOn": "Erlaubt",
+      "customRoleReaches": "{count, plural, =0 {Noch niemand hat diese Rolle.} =1 {Die Änderung gilt sofort für eine Person.} other {Die Änderung gilt sofort für # Personen.}}",
+      "customRoleGains": "Neue Rechte für diese Personen sind {permissions}",
+      "customRoleLoses": "Diese Personen verlieren {permissions}",
+      "customRoleKeysToo": "Auch ihre API-Schlüssel ändern sich innerhalb des jeweils ausgestellten Umfangs.",
+      "cancelCustomRole": "Abbrechen",
+      "saveCustomRole": "Rolle speichern",
+      "createCustomRole": "Rolle erstellen",
+      "noCustomRoles": "Noch keine eigenen Rollen.",
+      "customRoleHolders": "{count, plural, =0 {Niemand} =1 {Eine Person} other {# Personen}}",
+      "editCustomRoleNamed": "{name} bearbeiten",
+      "deleteCustomRoleNamed": "{name} löschen",
+      "deleteCustomRoleBody": "Entfernen Sie die Rolle zuerst aus Mitgliedschaften, offenen Einladungen, Verzeichnis- und Discord-Zuordnungen und der Voreinstellung für neue Konten.",
+      "deleteCustomRole": "Rolle löschen",
+      "customRoleCreated": "Rolle erstellt",
+      "customRoleSaved": "Rolle gespeichert",
+      "customRoleDeleted": "Rolle gelöscht"
     },
     "rag": {
       "active": "Aktiv",
@@ -13458,6 +13550,13 @@
       "nameInvalid": "Kleinbuchstaben, Ziffern und Unterstriche, beginnend mit einem Buchstaben.",
       "nameTaken": "Ein anderes Feld hat diesen Namen schon.",
       "add": "Feld hinzufügen",
+      "fromLink": "Aus dem Link des Formulars",
+      "fromLinkOptions": {
+        "never": "Nicht aus dem Link",
+        "prefill": "Aus dem Link vorausgefüllt",
+        "hidden": "Aus dem Link, ohne Feld"
+      },
+      "fromLinkHint": "Der Link des Formulars füllt das Feld mit ?{name}=… an seiner Adresse.",
       "types": {
         "text": "Text",
         "string_list": "Liste von Texten",
@@ -14222,6 +14321,10 @@
     "openLinkTitle": "Diesen Link öffnen?",
     "openLinkWhy": "Die App möchte eine andere Website in einem neuen Tab öffnen. Prüfen Sie die Adresse, bevor Sie fortfahren.",
     "openLink": "Link öffnen",
+    "formSending": "Wird an das Formular gesendet: {values}",
+    "formSent": "An das Formular gesendet: {values}",
+    "formNotSent": "Nicht gesendet: {values}",
+    "formClose": "Schließen",
     "linkExpiry": "Öffnet nichts mehr nach",
     "linkExpiryWhy": "Leer lassen, damit der Link aktiv bleibt, bis Sie ihn ausschalten.",
     "linkVersion": "Zeigt",
@@ -15526,7 +15629,7 @@
     "badge": "Verzeichnis",
     "memberHint": "Von der Verzeichnissynchronisierung aktuell gehalten, die diese Mitgliedschaft mit dem Verzeichnis ändert und entfernt. Eine Rollenänderung hier übernimmt sie, und die Synchronisierung lässt sie danach in Ruhe.",
     "howItWorks": "Meldet sich jemand über das Verzeichnis (LDAP oder Kerberos) an oder über einen OIDC-Provider, der einen Gruppen-Claim sendet, nimmt jede Zuordnung unten, die zu einer seiner Verzeichnisgruppen passt, ihn mit der zugeordneten Rolle in diese Organisation auf und, falls vorhanden, in die zugeordnete Gruppe.",
-    "precedence": "Passen mehrere Zuordnungen, wird die Rolle in dieser Reihenfolge gewählt: admin, builder, operator, member, viewer. Von der Synchronisierung angelegte Mitgliedschaften sind als Verzeichnis markiert, und nur diese aktualisiert und entfernt sie. Wer die Rolle eines solchen Mitglieds von Hand ändert, übernimmt die Mitgliedschaft.",
+    "precedence": "Von der Synchronisierung angelegte Mitgliedschaften sind als Verzeichnis markiert, und nur diese aktualisiert und entfernt sie. Wer die Rolle eines solchen Mitglieds von Hand ändert, übernimmt die Mitgliedschaft.",
     "removal": "Das Löschen einer Zuordnung entfernt die Personen, die sie aufgenommen hat, bei ihrer nächsten Anmeldung, sofern ihre Mitgliedschaft nicht übernommen wurde.",
     "notYours": "Verzeichniszuordnungen sind Sache der Mitgliederverwaltung",
     "askAnAdmin": "Sie zu lesen erfordert die Berechtigung, Mitglieder zu verwalten. Fragen Sie einen Admin dieser Organisation.",
@@ -15549,7 +15652,9 @@
     "cancel": "Abbrechen",
     "add": "Hinzufügen",
     "mappingAdded": "Zuordnung hinzugefügt",
-    "mappingDeleted": "Zuordnung gelöscht"
+    "mappingDeleted": "Zuordnung gelöscht",
+    "priority": "Priorität",
+    "priorityHint": "Admin hat immer Vorrang. Sonst gilt die höchste Priorität. Bei Gleichstand folgen Builder, Operator, Member, Viewer und dann eigene Rollen nach aufsteigender ID."
   },
   "apiKeys": {
     "personalMcpWhy": "Die Delegierung persönlicher MCP-Verbindungen ist in keiner Voreinstellung enthalten. Wähle unter Custom mcp:personal:use und agents:run, damit dieser Schlüssel oder diese App deine MCP-Verbindungen in externen Agent-Runs nutzen kann. Wer die Zugangsdaten besitzt, kann diese Verbindungen in deinem Namen nutzen. Persönliche Erinnerungen, Chatverläufe und angemeldete Browsersitzungen bleiben unzugänglich.",
@@ -23413,6 +23518,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -23679,6 +23788,22 @@
           "body": {
             "title": "Nachrichtentext",
             "description": "Reiner Text."
+          },
+          "attachments": {
+            "title": "Anhänge",
+            "description": "Bis zu fünf Dateien aus diesem Lauf, insgesamt 10 MB. Alle Empfänger erhalten dieselben Anhänge."
+          },
+          "attachments__items__kind": {
+            "title": "Art"
+          },
+          "attachments__items__file_id": {
+            "title": "Datei-ID"
+          },
+          "attachments__items__content_type": {
+            "title": "Inhaltstyp"
+          },
+          "attachments__items__byte_size": {
+            "title": "Größe in Bytes"
           }
         }
       },
@@ -25405,6 +25530,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -25481,6 +25610,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },
@@ -25617,6 +25750,10 @@
           "fields__items__options": {
             "title": "Optionen",
             "description": "Was eine Auswahl anbietet"
+          },
+          "fields__items__from_link": {
+            "title": "Aus dem Link",
+            "description": "Ob die Seite eines Formulars das Feld aus dem gleichnamigen Parameter ihres Links füllt"
           }
         }
       },

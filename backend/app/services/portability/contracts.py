@@ -44,17 +44,17 @@ DEFINITION_MODELS: dict[BundleResourceKind, type[BaseModel]] = {
 }
 
 CREATE_PERMISSIONS = {
-    BundleResourceKind.APP: "artifacts:edit",
+    BundleResourceKind.APP: "artifacts:create",
     BundleResourceKind.TABLE: "tables:create",
-    BundleResourceKind.PROJECT: "projects:edit",
-    BundleResourceKind.AGENT: "agents:edit",
+    BundleResourceKind.PROJECT: "projects:create",
+    BundleResourceKind.AGENT: "agents:create",
     BundleResourceKind.WORKFLOW: "workflows:create",
-    BundleResourceKind.CONTEXT: "context:edit",
-    BundleResourceKind.KNOWLEDGE_BASE: "collections:edit",
-    BundleResourceKind.SKILL: "skills:edit",
+    BundleResourceKind.CONTEXT: "context:create",
+    BundleResourceKind.KNOWLEDGE_BASE: "collections:create",
+    BundleResourceKind.SKILL: "skills:create",
     BundleResourceKind.SKILL_VERSION: "skills:edit",
     BundleResourceKind.SKILL_FORK: "skills:edit",
-    BundleResourceKind.MODEL_PROFILE: "connections:manage",
+    BundleResourceKind.MODEL_PROFILE: "models:manage",
     BundleResourceKind.MCP_CONNECTION: "mcp:manage",
 }
 
@@ -171,7 +171,8 @@ def binding_omissions(resource: BundleResource) -> dict[BundlePath, BundlePath]:
         return {
             ref.path: ref.path[:-1]
             for ref in resource.references
-            if len(ref.path) == 3 and ref.path[0] in ("tables", "actions", "logs")
+            if (len(ref.path) == 3 and ref.path[0] in ("tables", "actions", "logs"))
+            or ref.path == ("form", "form_workflow_id")
         }
     if resource.kind == BundleResourceKind.WORKFLOW:
         return workflow_omissions(WorkflowContent.model_validate(resource.definition))

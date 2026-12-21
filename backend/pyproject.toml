@@ -1,6 +1,6 @@
 [project]
 name = "agenticos"
-version = "1.127.0"
+version = "1.129.0"
 description = "OS for your agents."
 requires-python = ">=3.15"
 license = { text = "Apache-2.0" }
@@ -753,6 +753,15 @@ include = [
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
+    "app/services/api_key_policy.py",
+    "app/services/approval_policy.py",
+    "app/services/collection_policy.py",
+    "app/services/member_directory.py",
+    "app/services/membership_policy.py",
+    "app/services/notification_content_policy.py",
+    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
@@ -1111,6 +1120,9 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/db/models/custom_role.py",
+    "app/schemas/custom_role.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -1135,6 +1147,7 @@ include = [
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",
@@ -1353,6 +1366,7 @@ include = [
     "app/services/memory/corrections.py",
     "app/schemas/draft_correction.py",
     "app/services/memory/facade.py",
+    "app/services/memory_access.py",
     "app/services/memory_inbox.py",
     "app/services/memory_inbox_policy.py",
     "app/services/memory/workflow.py",
@@ -1919,6 +1933,15 @@ include = [
     # it comes back.
     "app/db/updates.py",
     "app/services/access.py",
+    # Who acts: every named principal and its refusals (authz M1).
+    "app/services/authz/**",
+    "app/services/api_key_policy.py",
+    "app/services/approval_policy.py",
+    "app/services/collection_policy.py",
+    "app/services/member_directory.py",
+    "app/services/membership_policy.py",
+    "app/services/notification_content_policy.py",
+    "app/services/personal_policy.py",
     # How often a stranger may reach a public surface. It was configured and
     # never applied for the whole life of the product (#39), which is the
     # argument for holding the replacement to the bar every other refusal is
@@ -2310,6 +2333,9 @@ include = [
     # Whether a citation may name a page: a Markdown file was cited as "page 1" (#2489).
     "app/services/rag/citation.py",
     "app/services/sharing.py",
+    "app/db/models/custom_role.py",
+    "app/schemas/custom_role.py",
+    "app/services/custom_role.py",
     "app/services/skills.py",
     "app/services/skill_sections.py",
     "app/services/skill_package.py",
@@ -2334,6 +2360,7 @@ include = [
     "app/repositories/organization_secret.py",
     "app/repositories/_visibility.py",
     "app/repositories/resource_grant.py",
+    "app/repositories/custom_role.py",
     "app/api/routes/v1/_sharing_routes.py",
     "app/api/routes/v1/_sharing_loaders.py",
     "app/api/routes/v1/secrets.py",
@@ -2552,6 +2579,7 @@ include = [
     "app/services/memory/corrections.py",
     "app/schemas/draft_correction.py",
     "app/services/memory/facade.py",
+    "app/services/memory_access.py",
     "app/services/memory_inbox.py",
     "app/services/memory_inbox_policy.py",
     "app/services/memory/workflow.py",

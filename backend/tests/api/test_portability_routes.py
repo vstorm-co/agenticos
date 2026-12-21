@@ -9,9 +9,16 @@ from httpx import ASGITransport, AsyncClient
 
 from app.agents.spec import AgentSpec
 from app.api import deps
-from app.core.permissions import AuthContext
+from app.core.permissions import CUSTOM_ROLE, AuthContext, Perm, Scope
 from app.main import app
-from app.schemas.resource_bundle import BundleImportRead, BundlePreview
+from app.schemas.resource_bundle import (
+    BundleContentLayer,
+    BundleImportRead,
+    BundlePreview,
+    BundleResource,
+    BundleResourceKind,
+    ResourceBundle,
+)
 from app.services.portability import PortabilityService
 from app.services.portability.snapshots import agent_snapshot
 
@@ -133,6 +140,55 @@ async def test_destination_picker_is_typed_and_scoped_to_import_permission(
     app.dependency_overrides[deps.get_auth_context] = lambda: viewer
     assert (await client.get("/api/v1/agents/import-destinations?kind=context")).status_code == 403
     service.destinations.assert_awaited_once()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("permission", [Perm.PROJECTS_CREATE, Perm.PROJECTS_EDIT])
+async def test_project_bundle_preview_and_import_require_create(
+    wired: tuple[AsyncClient, MagicMock, AuthContext], permission: Perm
+) -> None:
+    client, service, owner = wired
+    ctx = AuthContext(
+        user_id=uuid4(),
+        organization_id=owner.organization_id,
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid4(),
+        role_perms=((permission, Scope.ALL),),
+    )
+    app.dependency_overrides[deps.get_auth_context] = lambda: ctx
+    key, created = "project/empty", uuid4()
+    project = BundleResource(
+        key=key,
+        kind=BundleResourceKind.PROJECT,
+        name="Empty",
+        definition={"name": "Empty"},
+        included=frozenset({BundleContentLayer.DEFINITION}),
+    )
+    bundle = ResourceBundle(roots=(key,), resources=(project,))
+    service.preview_project.return_value = BundlePreview(bundle=bundle, options=())
+    service.import_project.return_value = BundleImportRead(
+        roots={key: created}, created={key: created}, reused={}, skipped=()
+    )
+    text = bundle.model_dump_json()
+    base = "/api/v1/projects/bundle-import"
+    preview = await client.post(f"{base}-preview", json={"text": text})
+    imported = await client.post(
+        base,
+        json={
+            "operation_id": str(uuid4()),
+            "bundle": bundle.model_dump(mode="json"),
+            "choices": {key: {"action": "create"}},
+        },
+    )
+    if permission is Perm.PROJECTS_CREATE:
+        assert (preview.status_code, imported.status_code) == (200, 201)
+        service.preview_project.assert_awaited_once_with(ctx, text)
+        service.import_project.assert_awaited_once()
+        assert imported.json()["roots"] == {key: str(created)}
+    else:
+        assert (preview.status_code, imported.status_code) == (403, 403)
+        service.preview_project.assert_not_awaited()
+        service.import_project.assert_not_awaited()
 
 
 async def test_project_bundle_roundtrip_routes(

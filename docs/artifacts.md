@@ -318,6 +318,10 @@ membership. An owner who is removed and invited again starts fresh. An owner who
 is deactivated and reactivated revives their consents: reactivating is an
 account-wide act, in every organization the account belongs to.
 
+Owning a page lends nothing once the membership ends. A run acting for an owner
+who has left or been deactivated no longer lists, opens or changes their pages,
+and they stop receiving the page's notifications.
+
 #### Republishing
 
 When an editor other than the owner publishes a version that reads different
@@ -581,8 +585,10 @@ as a separate file. Check the source for private text before sharing the archive
 You need permission to edit the source App and the destination publishing agent.
 
 The new App is private. Public links, sharing grants, live records and approvals
-stay behind. If the source declares actions or queries, the current copy opens
-as a static page. To use the declarations, publish the mapped agent and workflows,
+stay behind. If the source declares actions, queries or a form, the current copy
+opens as a static page. Map the form to a workflow with the same Form trigger
+step ID. Skipping that workflow removes the form binding from the copy.
+To use the declarations, publish the mapped agent and workflows,
 review the bindings in **History** and restore version 1. Restore checks access again.
 Queries may need new consent.
 
@@ -674,7 +680,8 @@ A page gets no actions, and its `run` call is rejected at once, when it is shown
 - to a member who cannot run any of its workflows, or to a session that is impersonated.
 
 The start route refuses all of the same, so a page that skipped the console would
-gain nothing.
+gain nothing. A page on a public link or in an embed can still send values to the one
+[form](#public-form) it declares.
 
 ### Running one from the page
 
@@ -888,6 +895,62 @@ Past a limit the person sees a message and the page gets `rate_limited`. Every s
 audited as `artifact.action_started` with the page, the version, the workflow or agent and the run
 - never the input, which is the person's and is on the run itself. See
 [governance](governance.md#audit) and [the security page](security.md#a-page-that-starts-workflows).
+
+### A form on the public link { #public-form }
+
+A public link and an embed run no actions: nobody there is a member who could confirm a
+run. Such a page can still send what a visitor entered, through a workflow's
+[Form trigger](workflows.md#from-a-form). The agent declares one form when it publishes,
+with the `form` argument of `publish_artifact`: a workflow's id or exact name.
+
+```json
+{"form": "Contact request"}
+```
+
+The workflow must be bound in the agent's Workflows capability and runnable by the person
+behind the publishing run, and it must start from exactly one Form trigger whose page is
+published and not paused. Leaving `form` out keeps the current version's form, and `""`
+removes it. Like actions, the form is stored with the version, only a run acting for a
+member declares, changes or removes it, and a restore checks it again.
+
+On the public link and in its embeds, and nowhere else, the page calls
+`agenticos.submit(values)` - `AO.submit` in the page kit - with exactly the form's fields:
+
+```js
+AO.submit({ name: "Ada", email: "ada@example.com" }).then(
+  () => show("Thank you"),
+  (error) => show("not sent", error.message, error.problems),
+);
+```
+
+The page still cannot reach the network. It posts the values to the page around its
+frame, the public page or the embed document, which sends them to the link's form route,
+`POST /api/v1/public/apps/<key>/form`, with the version the visitor was shown and, for a
+link behind a password, the password.
+
+The server checks that the link opens the page and
+still serves that version, finds the form that version declares, and hands the values to
+it as the form's own page would: the same fields, the same hidden trap field and the same
+`RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. The run starts as the member who published the
+form, with the trigger **Form** (`form`), and records the page and its version, which the
+steps read as [`source`](workflows.md#from-an-app).
+
+Nobody is asked first, since the form is as public as its own link. The visitor sees every
+value the page sent, as text, in a bar under the page, and whether it went. The page hears
+a code, never the form's address, its title or its answer:
+
+| Code | When |
+|---|---|
+| `sent` | The form took the values; the promise resolves with `{status: "sent"}` |
+| `invalid_input` | A value is missing, unknown or the wrong type; `error.problems` lists `{field, kind}` when the form named them |
+| `rate_limited` | The form or the link took too many requests this minute, or too much of the organization's work is in flight |
+| `unavailable` | The version declares no form; the form is paused or its publisher can no longer run it; the link is off, expired or serves another version now; or the page is open in the console, where it runs actions instead |
+| `busy` | The page's previous send has not been answered yet |
+| `not_ready` | The page asked before its frame had loaded |
+| `failed` | The request did not reach the server, or the server failed |
+
+Pausing the form, turning the page's link off or publishing a version without a form stops
+it at once. Replacing the form's own link changes nothing here: the page never knew it.
 
 ## One name, one link
 
@@ -1427,6 +1490,11 @@ the person looking at it:
   listed for this viewer and the served version, and asks the person in a dialog before
   anything starts. The run is then theirs, so a prompt-injected page can make the person
   read a question, never answer it for them.
+- On a public link and in an embed, a page that declares a [form](#public-form) can ask
+  the page around its frame to send values to that form, again through `postMessage` and
+  under the nonce of its load. The page's own policy does not change. The public page sends
+  only to the link's form route, and so does the embed document, whose policy then allows
+  `connect-src 'self'` and nothing more. The form's address never reaches the page.
 - One signed address loads its page a few times a minute at most, counted per
   address before anything is read. The console and the public page mint a
   fresh address each time they draw the frame, and minting one through a public

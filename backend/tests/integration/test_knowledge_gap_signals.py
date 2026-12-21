@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sqlalchemy import select
 
-from app.core.audit import set_impersonator
+from app.core.audit import current_impersonator, set_impersonator
 from app.core.exceptions import AuthorizationError, NotFoundError, SystemAgentUnavailableError
 from app.core.permissions import AuthContext, OrgRoleName
 from app.db.models.agent import Agent, AgentVersion
@@ -30,8 +30,10 @@ from app.db.models.knowledge_base import KnowledgeBase
 from app.db.models.knowledge_gap import KnowledgeGapClassification, KnowledgeSearch
 from app.db.models.message_rating import MessageRating
 from app.db.models.organization import Organization
+from app.db.models.user import User
 from app.schemas.knowledge_gap import ClassifiedAnswer
 from app.schemas.knowledge_gap import KnowledgeGapClassification as Report
+from app.services.authz import Principal, PrincipalService
 from app.services.knowledge_gaps import KnowledgeGapService
 from app.services.personal_data import PersonalDataService
 from app.services.system_agent_runner import SystemAgentResult
@@ -49,6 +51,17 @@ from tests.integration.test_knowledge_gaps import (
 pytestmark = pytest.mark.anyio
 
 _ANSWER = re.compile(r"## Answer (\d+)\n(.*?)(?=\n## Answer |\Z)", re.S)
+
+
+async def _request_facts(db, ctx: AuthContext) -> Principal:
+    user = await db.get(User, ctx.subject_id)
+    assert user is not None
+    return PrincipalService(db).request_facts(
+        user=user,
+        admitted=ctx,
+        impersonator_id=current_impersonator(),
+        deployment_admin_granted=False,
+    )
 
 
 def _decide(block: str) -> Literal["did_not_know", "missing_information", "no_gap", "refused"]:
@@ -488,7 +501,7 @@ async def test_evals_tests_delegates_and_other_organizations_are_never_read(db) 
         re.findall(r"Asked: (\w+)", prompt)
     )
     with pytest.raises(NotFoundError):
-        await KnowledgeGapService(db).classify(other, kb.id)
+        await KnowledgeGapService(db).classify(await _request_facts(db, other), kb.id)
 
 
 async def test_an_answer_read_once_waits_for_a_new_thumbs_down_before_it_is_read_again(
@@ -566,10 +579,11 @@ async def test_a_miss_read_from_an_answer_is_in_its_askers_export(db) -> None:
 async def test_checking_answers_starts_after_the_commit_as_the_caller(db) -> None:
     ctx = await _owner(db)
     kb = await _knowledge_base(db, ctx)
+    principal = await _request_facts(db, ctx)
 
     with patch("app.services.knowledge_gaps.SystemAgentRunner.require_runnable", new=AsyncMock()):
-        await KnowledgeGapService(db).classify(ctx, kb.id)
-        await KnowledgeGapService(db).classify(ctx, kb.id)
+        await KnowledgeGapService(db).classify(principal, kb.id)
+        await KnowledgeGapService(db).classify(principal, kb.id)
 
     [job] = await _queued(db)
     assert job.payload == {
@@ -592,7 +606,7 @@ async def test_model_readiness_is_required_independently_of_the_legacy_ai_flag(d
     await db.flush()
 
     with pytest.raises(SystemAgentUnavailableError):
-        await KnowledgeGapService(db).classify(ctx, kb.id)
+        await KnowledgeGapService(db).classify(await _request_facts(db, ctx), kb.id)
 
     assert await _queued(db) == []
 
@@ -608,11 +622,11 @@ async def test_only_whoever_may_change_the_knowledge_base_and_reads_every_run_ma
     service = KnowledgeGapService(db)
 
     with pytest.raises(NotFoundError):
-        await service.classify(operator, kb.id)
+        await service.classify(await _request_facts(db, operator), kb.id)
     with pytest.raises(NotFoundError):
         await service.classify_batch(operator, kb.id)
     with pytest.raises(AuthorizationError):
-        await service.classify(member, kb.id)
+        await service.classify(await _request_facts(db, member), kb.id)
 
     assert await _queued(db) == []
 
@@ -626,11 +640,11 @@ async def test_a_check_is_started_only_in_person(db) -> None:
     keyed = dataclasses.replace(ctx, api_key_id=uuid.uuid4())
 
     with pytest.raises(AuthorizationError):
-        await KnowledgeGapService(db).classify(keyed, kb.id)
+        await KnowledgeGapService(db).classify(await _request_facts(db, keyed), kb.id)
     set_impersonator(uuid.uuid4())
     try:
         with pytest.raises(AuthorizationError):
-            await KnowledgeGapService(db).classify(ctx, kb.id)
+            await KnowledgeGapService(db).classify(await _request_facts(db, ctx), kb.id)
     finally:
         set_impersonator(None)
 
@@ -640,13 +654,15 @@ async def test_a_check_is_started_only_in_person(db) -> None:
 async def test_a_check_runs_as_its_asker_only_while_they_are_a_member(db) -> None:
     ctx = await _owner(db)
     stranger = await _user(db)
-    service = KnowledgeGapService(db)
+    service = PrincipalService(db)
 
-    acting = await service.acting_as(organization_id=ctx.organization_id, user_id=ctx.user_id)
-    gone = await service.acting_as(organization_id=ctx.organization_id, user_id=stranger.id)
+    acting = await service.direct_job_facts(
+        organization_id=ctx.organization_id, user_id=ctx.subject_id
+    )
+    gone = await service.direct_job_facts(organization_id=ctx.organization_id, user_id=stranger.id)
 
-    assert acting is not None and (acting.user_id, acting.role) == (ctx.user_id, "owner")
-    assert gone is None
+    assert (acting.subject_id, acting.active_member_role) == (ctx.user_id, "owner")
+    assert (gone.subject_id, gone.active_member_role) == (stranger.id, None)
 
 
 async def test_a_refusal_read_after_its_miss_was_grouped_empties_the_topic(db) -> None:

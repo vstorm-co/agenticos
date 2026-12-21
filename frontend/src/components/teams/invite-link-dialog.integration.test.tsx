@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InviteLinkDialog } from "./invite-link-dialog";
 import { apiClient } from "@/lib/api-client";
+import { qk } from "@/lib/query-keys";
+import { useOrgStore } from "@/stores";
 import { permissionsOf, ROLE_CATALOG } from "@/test-utils/role-catalog";
 
 vi.mock("@/lib/api-client", async () => {
@@ -56,6 +58,48 @@ describe("InviteLinkDialog", () => {
       expires_at: null,
       created_at: "2026-07-28T00:00:00Z",
     });
+  });
+
+  it("preserves the input but requires a fresh role after catalog removal", async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    const catalogKey = qk.organizations.roleCatalog(
+      useOrgStore.getState().activeOrgId ?? "current",
+    );
+    client.setQueryData(catalogKey, {
+      ...ROLE_CATALOG,
+      roles: [...ROLE_CATALOG.roles, { name: "Auditor", custom_role_id: "qa", permissions: [] }],
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <InviteLinkDialog open onOpenChange={vi.fn()} orgId="org-1" />
+      </QueryClientProvider>,
+    );
+    const input = screen.getByLabelText("Only this email domain");
+    await userEvent.type(input, "acme.test");
+    const role = screen.getByLabelText("Join as");
+    await userEvent.click(role);
+    await userEvent.click(await screen.findByRole("option", { name: "Auditor" }));
+    const submit = screen.getByRole("button", { name: "Create link" });
+    expect(submit).toBeEnabled();
+    client.setQueryData(catalogKey, ROLE_CATALOG);
+    await waitFor(() => expect(submit).toBeDisabled());
+    expect(input).toHaveValue("acme.test");
+    await userEvent.click(role);
+    await userEvent.click(screen.getByRole("option", { name: "member" }));
+    expect(submit).toBeEnabled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("resets the role when closing without creating a link", async () => {
+    const change = vi.fn();
+    const view = render(<InviteLinkDialog open onOpenChange={change} orgId="org-1" />, { wrapper });
+    await userEvent.click(screen.getByLabelText("Join as"));
+    await userEvent.click(await screen.findByRole("option", { name: "operator" }));
+    await userEvent.keyboard("{Escape}");
+    expect(change).toHaveBeenCalledWith(false);
+    view.rerender(<InviteLinkDialog open={false} onOpenChange={change} orgId="org-1" />);
+    view.rerender(<InviteLinkDialog open onOpenChange={change} orgId="org-1" />);
+    await waitFor(() => expect(screen.getByLabelText("Join as")).toHaveTextContent("member"));
   });
 
   it("sends the limits the administrator chose", async () => {

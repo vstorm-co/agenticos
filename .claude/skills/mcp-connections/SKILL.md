@@ -166,7 +166,7 @@ budget. Only model tokens are counted.
 
 ```
 GET  /api/v1/me/mcp-connections            personal
-GET  /api/v1/mcp-connections               organization  (mcp:manage)
+GET  /api/v1/mcp-connections               organization  (mcp:manage scope and grants)
 POST /api/v1/mcp-connections/{id}/test     probe, list tools, persist last_status
 POST /api/v1/mcp-connections/oauth/start   declared above /{id} — that route parses
                                            its segment as a UUID and would 422

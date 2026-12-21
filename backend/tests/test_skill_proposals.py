@@ -30,10 +30,15 @@ from app.core.exceptions import (
     ConflictError,
     NotFoundError,
 )
-from app.core.permissions import AuthContext, OrgRoleName, Perm
+from app.core.permissions import CUSTOM_ROLE, AuthContext, OrgRoleName, Perm, Scope
 from app.db.models.skill_proposal import ProposalStatus, SkillProposal
 from app.db.models.skill_version import SkillVersionSource
-from app.repositories import skill_proposal_repo, skill_repo, skill_version_repo
+from app.repositories import (
+    resource_grant_repo,
+    skill_proposal_repo,
+    skill_repo,
+    skill_version_repo,
+)
 from app.schemas.resource_usage import ProposalDecision
 from app.services import proposal_reach
 from app.services import skill_proposal as skill_proposal_module
@@ -42,6 +47,7 @@ from app.services.skill_check import SkillCheckService
 from app.services.skill_proposal import SkillProposalService
 from app.services.skill_versions import SkillVersionService
 from app.services.skill_workspace import SkillChange
+from app.services.skills import SkillService
 
 pytestmark = pytest.mark.anyio
 
@@ -678,3 +684,93 @@ class TestRevision:
 
         with pytest.raises(NotFoundError):
             await service.get(_ctx(), proposal.id)
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("permission", [Perm.SKILLS_EDIT, Perm.SKILLS_CREATE])
+async def test_proposed_new_skills_need_creation_rights_before_any_write(
+    monkeypatch: pytest.MonkeyPatch, permission: Perm
+) -> None:
+    service = _service(monkeypatch)
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.RUNS_VIEW, Scope.ALL), (permission, Scope.ALL)),
+    )
+    proposal = _proposal(skill_id=None)
+    monkeypatch.setattr(
+        skill_proposal_repo, "list_for_organization", AsyncMock(return_value=[proposal])
+    )
+    monkeypatch.setattr(skill_repo, "get_many", AsyncMock(return_value={}))
+    monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+    if permission is Perm.SKILLS_CREATE:
+        assert await service.list_proposals(ctx) == [proposal]
+        assert await service.get(ctx, proposal.id) is proposal
+    else:
+        assert await service.list_proposals(ctx) == []
+        with pytest.raises(NotFoundError):
+            await service.apply(ctx, proposal.id, _DECISION)
+        with pytest.raises(NotFoundError):
+            await service.discard(ctx, proposal.id, _DECISION)
+        service.skills.create.assert_not_awaited()
+
+
+@pytest.mark.security
+async def test_create_permission_covers_proposed_files_but_not_subsequent_edits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service = _service(monkeypatch)
+    service.skills = SkillService(service.db)
+    audit = AsyncMock()
+    monkeypatch.setattr("app.services.skills.record_audit", audit)
+    monkeypatch.setattr(skill_proposal_module, "record_audit", audit)
+    ctx = AuthContext(
+        user_id=uuid.uuid4(),
+        organization_id=uuid.uuid4(),
+        role=CUSTOM_ROLE,
+        custom_role_id=uuid.uuid4(),
+        role_perms=((Perm.RUNS_VIEW, Scope.ALL), (Perm.SKILLS_CREATE, Scope.ALL)),
+    )
+    path = "references/amounts.txt"
+    proposal = _proposal(skill_id=None, resources={path: "50 zł\n"})
+    skill = MagicMock(
+        id=uuid.uuid4(), organization_id=ctx.organization_id, owner_user_id=ctx.user_id
+    )
+    skill.name = proposal.name
+    monkeypatch.setattr(skill_proposal_repo, "get", AsyncMock(return_value=proposal))
+    monkeypatch.setattr(skill_repo, "get_by_name", AsyncMock(return_value=None))
+    monkeypatch.setattr(skill_repo, "create", AsyncMock(return_value=skill))
+    monkeypatch.setattr(skill_repo, "get", AsyncMock(return_value=skill))
+    monkeypatch.setattr(resource_grant_repo, "get_level", AsyncMock(return_value=None))
+    monkeypatch.setattr(skill_repo, "get_resource_by_name", AsyncMock(return_value=None))
+    write = AsyncMock()
+    write.return_value.name = path
+    monkeypatch.setattr(skill_repo, "create_resource", write)
+    record = AsyncMock()
+    monkeypatch.setattr(service.skills.versions, "record_main", record)
+    monkeypatch.setattr(service.skills, "_changed", AsyncMock())
+
+    decided = await service.apply(ctx, proposal.id, _DECISION)
+
+    assert decided.status == ProposalStatus.APPLIED.value
+    assert [entry.kwargs["action"] for entry in audit.await_args_list] == [
+        "skill.created",
+        "skill.resources_uploaded",
+        "skill.change_applied",
+    ]
+    write.assert_awaited_once_with(
+        service.db,
+        skill_id=skill.id,
+        name=path,
+        description=None,
+        content="50 zł\n",
+        encoding="utf8",
+    )
+    record.assert_awaited_once_with(
+        ctx, skill, source=SkillVersionSource.WORKSPACE, proposal_id=proposal.id
+    )
+    with pytest.raises(NotFoundError):
+        await service.skills.put_resources(ctx, skill.id, [(path, b"changed")])
+    write.assert_awaited_once()

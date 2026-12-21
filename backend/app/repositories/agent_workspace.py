@@ -5,7 +5,21 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, String, and_, cast, false, func, inspect, or_, select, true, update
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    String,
+    and_,
+    case,
+    cast,
+    false,
+    func,
+    inspect,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -179,6 +193,61 @@ async def get_for_project(
     return result.scalar_one_or_none()
 
 
+def _stored_file_size(path: str) -> ColumnElement[int | None]:
+    """The bytes StateBackend would read, excluding JSON and base64 overhead."""
+    entry = AgentWorkspace.files[path]
+    line = func.jsonb_array_elements_text(entry["content"]).column_valued("line")
+    # Text has a newline between each pair of lines. Base64 joins the chunks
+    # directly and encodes six bits per non-padding character.
+    text_bytes = func.sum(func.octet_length(line)) + func.count() - 1
+    binary_bytes = func.sum(func.octet_length(func.rtrim(line, "="))) * 3 // 4
+    size = (
+        select(case((entry["encoding"].astext == "base64", binary_bytes), else_=text_bytes))
+        .correlate(AgentWorkspace)
+        .scalar_subquery()
+    )
+    return case((entry.is_(None), None), else_=func.coalesce(size, 0))
+
+
+async def tracked_project_files(
+    db: AsyncSession, *, organization_id: UUID, project_id: UUID, paths: Sequence[str], budget: int
+) -> tuple[dict[str, object], frozenset[str]]:
+    """Project only files that fit, distinguishing deferred paths from deletions."""
+    active = (
+        _active_project_workspaces(organization_id)
+        .where(Project.id == project_id, Project.backend == "state")
+        .order_by(AgentWorkspace.last_used_at.desc().nulls_last())
+        .limit(1)
+    )
+    sizes = active.with_only_columns(
+        AgentWorkspace.id, AgentWorkspace.version, *(_stored_file_size(path) for path in paths)
+    )
+    row = (await db.execute(sizes)).first()
+    if row is None:
+        return {}, frozenset()
+    workspace_id, version, *lengths = row
+    selected: list[str] = []
+    deferred: set[str] = set()
+    for path, length in zip(paths, lengths, strict=True):
+        if length is None:
+            continue
+        if length > budget:
+            deferred.add(path)
+        else:
+            selected.append(path)
+            budget -= length
+    if not selected:
+        return {}, frozenset(deferred)
+    contents = active.where(
+        AgentWorkspace.id == workspace_id, AgentWorkspace.version == version
+    ).with_only_columns(*(AgentWorkspace.files[path] for path in selected))
+    values = (await db.execute(contents)).first()
+    if values is None:
+        # A concurrent write invalidated the sizes. Retry on the next request.
+        return {}, frozenset(paths)
+    return dict(zip(selected, values, strict=True)), frozenset(deferred)
+
+
 async def active_for_projects(
     db: AsyncSession, *, organization_id: UUID, project_ids: Sequence[UUID]
 ) -> dict[UUID, AgentWorkspace]:
@@ -333,9 +402,10 @@ async def list_for_reader(
 ) -> list[AgentWorkspace]:
     """The workspaces one person may see, most recently used first.
 
-    `see_all` is for a caller holding `connections:manage` - the permission that
-    already decides who may see where sandboxes run, and the honest bar for a
-    listing that crosses other people's conversations.
+    `see_all` is for a caller holding `connections:manage`: org-wide agent,
+    channel, user and run workspaces. Conversation-scoped rows still require the
+    caller to be in that conversation (same as `_may_read`), so operators do not
+    see private-chat titles they cannot open (F-203).
 
     Everybody else sees the workspaces they are actually part of, and the three
     predicates are the three ways a person reaches one:
@@ -382,7 +452,26 @@ async def list_for_reader(
             else false(),
         )
     )
-    if not see_all:
+    if see_all:
+        # Operators see org-wide agent/channel/user/run workspaces, but not
+        # colleagues' private conversation workspaces: `_may_read` sends those
+        # through ConversationService, which has no connections:manage branch
+        # (F-203). Listing them would disclose titles the read-by-id then refuses.
+        mine = (
+            select(Conversation.id).where(Conversation.user_id == user_id)
+            if user_id is not None
+            else None
+        )
+        query = query.where(
+            or_(
+                AgentWorkspace.scope != "conversation",
+                AgentWorkspace.conversation_id.in_(mine) if mine is not None else false(),
+                AgentWorkspace.conversation_id == readable_conversation_id
+                if readable_conversation_id is not None
+                else false(),
+            )
+        )
+    else:
         if user_id is None:
             # An anonymous caller is part of no conversation, so the honest answer
             # is nothing at all - never the organization's whole listing.

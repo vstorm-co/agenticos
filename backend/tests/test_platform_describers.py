@@ -15,6 +15,7 @@ from app.agents.platform_describers import _READS, platform_describer
 from app.core.exceptions import NotFoundError
 from app.core.permissions import AuthContext
 from app.schemas.eval_run import EvalRunRequest
+from app.services.authz import PrincipalService
 
 pytestmark = pytest.mark.anyio
 
@@ -36,7 +37,7 @@ def services(monkeypatch: pytest.MonkeyPatch) -> None:
         return AuthContext(user_id=uuid.UUID(user_id), organization_id=ORG, role="builder")
 
     monkeypatch.setattr("app.agents.platform_describers.get_db_context", context)
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", member)
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", member)
     monkeypatch.setattr(
         "app.services.agent_registry.AgentRegistryService.get",
         AsyncMock(return_value=SimpleNamespace(id=AGENT, name="Support", organization_id=ORG)),
@@ -198,9 +199,7 @@ async def test_a_reader_without_run_access_gets_no_improvement_details(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     member = AuthContext(user_id=PERSON, organization_id=ORG, role="member")
-    monkeypatch.setattr(
-        "app.agents.platform_describers.acting_member", AsyncMock(return_value=member)
-    )
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=member))
     read = AsyncMock()
     monkeypatch.setattr("app.services.improvement_pipeline.ImprovementPipelineService.read", read)
     assert (
@@ -223,7 +222,7 @@ async def test_invalid_nested_eval_references_do_not_break_the_approval_card(run
 
 async def test_an_unjudged_attempt_has_no_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = AuthContext(user_id=PERSON, organization_id=ORG, role="owner", is_app_admin=True)
-    monkeypatch.setattr("app.agents.platform_describers.acting_member", AsyncMock(return_value=ctx))
+    monkeypatch.setattr(PrincipalService, "for_agent_tool", AsyncMock(return_value=ctx))
     attempt = uuid.uuid4()
     session = SimpleNamespace(
         iterations=[SimpleNamespace(id=attempt, number=1, verdict=None)],

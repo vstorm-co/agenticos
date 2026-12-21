@@ -94,6 +94,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.background_jobs import enqueue
 from app.services.dropbox_oauth import DropboxOAuth, PreviousAuthorization, revoke_authorization
 from app.services.notifications import NotificationService
@@ -164,23 +165,11 @@ class OrganizationSecretService:
     async def list_secrets(
         self, ctx: AuthContext, *, purposes: list[str] | None = None
     ) -> list[SecretSummary]:
-        """The secrets this caller may see, with who put each one there and what
-        it is holding up.
+        """List visible secrets, their usage and the caller's effective actions.
 
-        Visibility is resolved here rather than left to the route, because "a
-        member sees their own keys and the organization's" is a property of the
-        vault and not of one endpoint. `purposes` narrows it further - the
-        Tavily keys for a web-search slot, the OpenRouter ones for a model
-        picker.
-
-        Both are answered here rather than left to the caller because both are
-        the difference between a list of names and a list somebody can act on:
-        a key nothing binds is one nobody can account for, and a key whose owner
-        has left is one nobody will rotate.
-
-        Three extra queries for the page, not three per row: the emails, the
-        grant counts and the agent usage each resolve in one grouped lookup,
-        however many secrets the organization has.
+        The requested purposes narrow the visible set. Only callers with
+        members:view can see owner and creator identities. Resolve both in
+        one directory lookup for the page when that permission is present.
         """
         # `None` is the role already reaching every key; anything else is the
         # extra ids a grant opened up. One call answers both, so the scope is
@@ -192,22 +181,23 @@ class OrganizationSecretService:
             self.db,
             organization_id=ctx.organization_id,
             user_id=ctx.subject_id,
-            see_all=shared is None,
+            view_scope=PrincipalService.scope_for(ctx, Perm.SECRETS_VIEW),
             shared_ids=[] if shared is None else shared,
             purposes=purposes,
         )
-        people = await member_repo.get_identities_for_users(
-            self.db,
-            organization_id=ctx.organization_id,
-            # Both columns, one lookup: a personal key's owner and whoever
-            # stored it are usually the same person and occasionally are not.
-            user_ids=[
-                user_id
-                for secret in secrets
-                for user_id in (secret.created_by_user_id, secret.owner_user_id)
-                if user_id
-            ],
-        )
+        can_view_members = PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
+        people: dict[UUID, member_repo.MemberIdentity] = {}
+        if can_view_members:
+            people = await member_repo.get_identities_for_users(
+                self.db,
+                organization_id=ctx.organization_id,
+                user_ids=[
+                    user_id
+                    for secret in secrets
+                    for user_id in (secret.created_by_user_id, secret.owner_user_id)
+                    if user_id
+                ],
+            )
         # How far each key reaches, in one grouped query rather than one per
         # row. A listing that only says "private" cannot distinguish a key
         # nobody else has from one five people were handed.
@@ -229,7 +219,7 @@ class OrganizationSecretService:
         )
         protected = (
             set()
-            if ctx.has(Perm.BUDGETS_MANAGE)
+            if PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE)
             else await credential_repo.custom_priced_secret_ids(
                 self.db, organization_id=ctx.organization_id, secret_ids=editable
             )
@@ -255,9 +245,9 @@ class OrganizationSecretService:
                     endpoints=secret.endpoints,
                     purpose=secret.purpose,
                     visibility=as_visibility(secret.visibility),
-                    owner_user_id=secret.owner_user_id,
+                    owner_user_id=secret.owner_user_id if can_view_members else None,
                     owner_email=owner.email,
-                    created_by_user_id=secret.created_by_user_id,
+                    created_by_user_id=secret.created_by_user_id if can_view_members else None,
                     created_by_email=author.email,
                     created_by_avatar_url=author.avatar_url,
                     shared_with=shared_counts.get(secret.id, 0),
@@ -447,7 +437,7 @@ class OrganizationSecretService:
             update_data["description"] = description
         if value is not None:
             self._refuse_kind_change(secret, value)
-            if not ctx.has(Perm.BUDGETS_MANAGE):
+            if not PrincipalService.holds(ctx, Perm.BUDGETS_MANAGE):
                 # A pricing approval on this key and a credential replacement
                 # must observe each other's committed state.
                 await hold_subject(self.db, LockScope.MODEL_PRICING_PER_SECRET, secret_id)
@@ -1086,12 +1076,11 @@ class OrganizationSecretService:
         """
         from app.agents.pi_keys import NativeRuntimeKey
 
-        membership = await member_repo.get(
-            self.db, organization_id=organization_id, user_id=user_id
+        ctx = await PrincipalService(self.db).for_member(
+            organization_id=organization_id, user_id=user_id
         )
-        if membership is None:
+        if ctx is None:
             raise NotFoundError(message="Secret not found")
-        ctx = AuthContext(user_id=user_id, organization_id=organization_id, role=membership.role)
         row = await self.get_usable(ctx, secret_id, kind=SecretKind.API_KEY)
         # Gemini keys are stored under the Google model-provider purpose.
         if row.purpose not in {"google" if provider == "gemini" else provider, CUSTOM}:

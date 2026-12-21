@@ -1,5 +1,5 @@
 ---
-source_sha: "80e70fccf83a"
+source_sha: "64c8c88cc936"
 ---
 
 # Aplikacje { #artifacts }
@@ -328,6 +328,11 @@ Właściciel usunięty i zaproszony ponownie zaczyna od zera. Właściciel dezak
 i reaktywowany przywraca swoje zgody: reaktywacja jest aktem dotyczącym całego
 konta, w każdej organizacji, do której konto należy.
 
+Własność strony nie daje niczego, gdy członkostwo się kończy. Run działający
+w imieniu właściciela, który odszedł lub został dezaktywowany, nie wyświetla już jego
+stron na liście, nie otwiera ich ani nie zmienia, a on przestaje otrzymywać
+powiadomienia o stronie.
+
 #### Ponowna publikacja { #republishing }
 
 Gdy edytor inny niż właściciel publikuje wersję, która czyta inne dane, wersja jest
@@ -601,8 +606,10 @@ Przed przekazaniem archiwum sprawdź, czy kod zawiera prywatne informacje. Potrz
 uprawnień do edycji aplikacji źródłowej i agenta publikującego w miejscu docelowym.
 
 Nowa aplikacja jest prywatna. Linki publiczne, uprawnienia, rekordy i zgody zostają
-w miejscu źródłowym. Jeśli aplikacja zawiera akcje lub zapytania, kopia otwiera się
-jako strona statyczna. Aby ich użyć, opublikuj przypisanego agenta i workflowy, sprawdź
+w miejscu źródłowym. Jeśli aplikacja zawiera akcje, zapytania lub formularz, kopia
+otwiera się jako strona statyczna. Przypisz formularz do workflow z takim samym ID
+kroku wyzwalacza Form. Pominięcie tego workflow usuwa powiązanie formularza z kopii.
+Aby użyć powiązań, opublikuj przypisanego agenta i workflowy, sprawdź
 powiązania w **Historii** i przywróć wersję 1. Przywracanie ponownie sprawdza dostęp.
 Zapytania mogą wymagać nowej zgody.
 
@@ -701,6 +708,8 @@ pokazywana:
   impersonowanej.
 
 Route startu odrzuca to samo, więc strona, która ominęła konsolę, nic by nie zyskała.
+Strona pod publicznym linkiem albo w embedzie może jednak wysłać wartości do jedynego
+[formularza](#public-form), który deklaruje.
 
 ### Uruchomienie ze strony { #running-one-from-the-page }
 
@@ -914,6 +923,66 @@ Po przekroczeniu limitu osoba widzi komunikat, a strona dostaje `rate_limited`. 
 start jest audytowany jako `artifact.action_started` ze stroną, wersją, workflowem albo
 agentem i runem - nigdy z wejściem, które należy do osoby i jest na samym runie. Zobacz
 [governance](governance.md#audit) i [stronę o bezpieczeństwie](security.md#a-page-that-starts-workflows).
+
+### Formularz pod publicznym linkiem { #public-form }
+
+Publiczny link i embed nie uruchamiają akcji: nie ma tam członka, który mógłby potwierdzić
+run. Taka strona może jednak wysłać to, co wpisał odwiedzający, przez
+[wyzwalacz **Form**](workflows.md#from-a-form) workflowu. Agent deklaruje jeden formularz
+przy publikacji, argumentem `form` narzędzia `publish_artifact`: id albo dokładną nazwą
+workflowu.
+
+```json
+{"form": "Contact request"}
+```
+
+Workflow musi być podpięty w capability Workflows agenta i uruchamialny przez osobę stojącą
+za publikującym runem, a do tego musi zaczynać się od dokładnie jednego wyzwalacza
+**Form**, którego strona jest opublikowana i nie jest wstrzymana. Pominięcie `form`
+zachowuje formularz bieżącej wersji, a `""` go usuwa. Tak jak akcje, formularz jest
+zapisywany z wersją, deklaruje, zmienia lub usuwa go tylko run działający w imieniu
+członka, a przywrócenie wersji sprawdza go ponownie.
+
+Pod publicznym linkiem i w jego embedach, i nigdzie indziej, strona wywołuje
+`agenticos.submit(values)` - `AO.submit` w page kicie - z dokładnie tymi polami, które ma
+formularz:
+
+```js
+AO.submit({ name: "Ada", email: "ada@example.com" }).then(
+  () => show("Thank you"),
+  (error) => show("not sent", error.message, error.problems),
+);
+```
+
+Strona nadal nie sięga do sieci. Przekazuje wartości stronie wokół swojej ramki, stronie
+publicznej albo dokumentowi embedu, a ta wysyła je do route formularza linku,
+`POST /api/v1/public/apps/<key>/form`, z wersją pokazaną odwiedzającemu, a dla linku
+chronionego hasłem także z hasłem.
+
+Serwer sprawdza, że link otwiera stronę i wciąż serwuje tę wersję, znajduje formularz,
+który ta wersja deklaruje, i przekazuje mu wartości tak, jak zrobiłaby to własna strona
+formularza: te same pola, to samo ukryte pole-pułapka i ten sam
+`RATE_LIMIT_FORM_SUBMISSIONS_PER_MINUTE`. Run startuje jako członek, który opublikował
+formularz, z wyzwalaczem **Form** (`form`), i zapisuje stronę oraz jej wersję, które
+kroki czytają jako [`source`](workflows.md#from-an-app).
+
+Nikt nie jest pytany wcześniej, bo formularz jest tak publiczny jak jego własny link.
+Odwiedzający widzi każdą wartość wysłaną przez stronę, jako tekst, na pasku pod stroną,
+oraz to, czy dotarła. Strona dostaje kod, nigdy adres formularza, jego tytuł ani odpowiedź:
+
+| Kod | Kiedy |
+|---|---|
+| `sent` | Formularz przyjął wartości; promise rozwiązuje się do `{status: "sent"}` |
+| `invalid_input` | Brakuje wartości, jest nieznana albo ma zły typ; `error.problems` wymienia `{field, kind}`, gdy formularz je wskazał |
+| `rate_limited` | Formularz albo link przyjął w tej minucie zbyt wiele żądań, albo w toku jest za dużo pracy organizacji |
+| `unavailable` | Wersja nie deklaruje formularza; formularz jest wstrzymany albo ten, kto go opublikował, nie może go już uruchomić; link jest wyłączony, wygasł albo serwuje teraz inną wersję; albo strona jest otwarta w konsoli, gdzie zamiast tego uruchamia akcje |
+| `busy` | Poprzednie wysłanie strony nie dostało jeszcze odpowiedzi |
+| `not_ready` | Strona zapytała, zanim jej ramka się załadowała |
+| `failed` | Żądanie nie dotarło do serwera albo serwer zawiódł |
+
+Wstrzymanie formularza, wyłączenie linku strony albo opublikowanie wersji bez formularza
+zatrzymuje to od razu. Zastąpienie własnego linku formularza niczego tu nie zmienia: strona
+nigdy go nie znała.
 
 ## Jedna nazwa, jeden link { #one-name-one-link }
 
@@ -1465,6 +1534,12 @@ ani osoby, która ją ogląda:
   wersji, i pyta osobę w oknie, zanim cokolwiek wystartuje. Run jest wtedy jej, więc
   strona z wstrzykniętym promptem może sprawić, że osoba przeczyta pytanie, ale nigdy nie
   odpowie na nie za nią.
+- Pod publicznym linkiem i w embedzie strona, która deklaruje
+  [formularz](#public-form), może poprosić stronę wokół swojej ramki o wysłanie wartości
+  do tego formularza, znowu przez `postMessage` i pod nonce swojego załadowania. Polityka
+  samej strony się nie zmienia. Strona publiczna wysyła tylko do route formularza tego
+  linku, podobnie dokument embedu, którego polityka pozwala wtedy na `connect-src 'self'`
+  i nic więcej. Adres formularza nigdy nie trafia do strony.
 - Jeden podpisany adres ładuje swoją stronę najwyżej kilka razy na minutę, licząc
   per adres, zanim cokolwiek zostanie odczytane. Konsola i strona publiczna
   wydają świeży adres za każdym razem, gdy rysują ramkę, a wydanie go przez

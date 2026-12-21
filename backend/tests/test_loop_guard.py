@@ -245,8 +245,10 @@ class TestTheNudge:
 
 class TestALoopSeenOnAProviderResumeTurn:
     @staticmethod
-    def _ctx(messages: list[ModelMessage]) -> RunContext[AgentDeps]:
-        return RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
+    def _ctx(guard: LoopGuard, messages: list[ModelMessage]) -> RunContext[AgentDeps]:
+        # A direct hook call needs the same capability attribution as dispatch.
+        ctx = RunContext(deps=AgentDeps(), model=TestModel(), usage=RunUsage(), messages=messages)
+        return ctx._attributed_to(guard)
 
     async def test_it_is_met_again_on_the_next_real_request(
         self, monkeypatch: pytest.MonkeyPatch
@@ -257,19 +259,19 @@ class TestALoopSeenOnAProviderResumeTurn:
         guard = await _guard(repeats=2).for_run(MagicMock())
         for index in range(6):
             await guard.after_model_request(
-                self._ctx([]),
+                self._ctx(guard, []),
                 request_context=MagicMock(),
                 response=ModelResponse(
                     parts=[ToolCallPart("search", {"q": "x"}, tool_call_id=f"c{index}")]
                 ),
             )
-        suspended = [ModelResponse(parts=[TextPart("partial")])]
+        suspended: list[ModelMessage] = [ModelResponse(parts=[TextPart("partial")])]
 
-        await guard.before_model_request(self._ctx(suspended), MagicMock(messages=suspended))
+        await guard.before_model_request(self._ctx(guard, suspended), MagicMock(messages=suspended))
         assert queued == [] and guard.snapshot().warned is False
 
-        real = [ModelRequest(parts=[])]
-        await guard.before_model_request(self._ctx(real), MagicMock(messages=real))
+        real: list[ModelMessage] = [ModelRequest(parts=[])]
+        await guard.before_model_request(self._ctx(guard, real), MagicMock(messages=real))
 
         assert len(queued) == 1 and guard.snapshot().warned is True
 

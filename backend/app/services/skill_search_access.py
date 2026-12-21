@@ -20,6 +20,7 @@ from app.db.models.skill_check import SearchSource
 from app.db.models.skill_improvement import SkillSearchProgress
 from app.repositories import agent_repo, dataset_repo
 from app.services.access import AGENT, SKILL, resolve_access
+from app.services.authz import PrincipalService
 from app.services.dataset import DatasetService
 
 
@@ -62,7 +63,7 @@ async def may_read_text(
     if source is None:
         return True
     return (
-        ctx.has(Perm.RUNS_VIEW)
+        PrincipalService.holds(ctx, Perm.RUNS_VIEW)
         and await resolve_access(db, ctx, skill, Perm.SKILLS_EDIT, resource_type=SKILL)
         and await runs_search_source(db, ctx, source)
     )

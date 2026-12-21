@@ -44,6 +44,7 @@ from app.schemas.context_proposal import ContextProposalList, ContextProposalRea
 from app.schemas.resource_usage import AgentUsage, ProposalDecision, ReachedAgent
 from app.services import proposal_reach, skill_library
 from app.services.access import CONTEXT, accessible_ids, resolve_access
+from app.services.authz import PrincipalService
 from app.services.context import ContextService
 from app.services.dataset import redact_credentials
 from app.services.notifications import NotificationService
@@ -165,7 +166,7 @@ class ContextProposalService:
         self, ctx: AuthContext, *, status: str | None = None
     ) -> ContextProposalList:
         """The proposals for the files the caller may see, newest first."""
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return ContextProposalList(items=[], total=0)
         proposals = await context_proposal_repo.list_for_organization(
             self.db, organization_id=ctx.organization_id, status=status
@@ -283,7 +284,7 @@ class ContextProposalService:
                 message="Context change not found", details={"proposal_id": proposal_id}
             )
         file = await self.contexts.get(ctx, proposal.context_id, perm=perm)
-        if not ctx.has(Perm.RUNS_VIEW):
+        if not PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             raise AuthorizationError(message="Reading assistant suggestions requires runs:view")
         return proposal, file
 

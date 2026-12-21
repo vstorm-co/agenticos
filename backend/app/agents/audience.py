@@ -154,7 +154,7 @@ def derive_audience(
 
     The trap this function exists to avoid is `user_id` on a hosted or embedded
     surface, where it is the *publisher* standing in for an unidentified visitor
-    (`publisher_context`). Keying on it there would collapse every visitor onto the
+    (`PrincipalService.for_public_surface`). Keying on it there would collapse every visitor onto the
     owner's store, which is a cross-person leak rather than a missing feature - so
     `subject_is_publisher_fallback` separates a real subject from a stand-in.
 

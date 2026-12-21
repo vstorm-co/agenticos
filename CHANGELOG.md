@@ -29,10 +29,123 @@ Two things are versioned separately from this file and worth knowing about:
 
 ### Upgrading
 
-- Migration `0492_sandbox_previews` adds the `sandbox_previews` table. Nothing
+- Migration `0498_sandbox_previews` adds the `sandbox_previews` table. Nothing
   changes until you set `SANDBOX_PREVIEW_BASE_URL`, which needs a wildcard DNS
   record and certificate on a domain separate from the console's; see
   [Configuration](docs/configuration.md#agent-workspaces).
+
+## [1.129.0] - 2026-12-19
+
+### Security
+
+- A voice call now checks access each time the agent calls a tool. Disabling a
+  capability or an integration tool, removing an account, replacing a bound
+  secret or withdrawing access to an MCP server stops the call from using the
+  affected tools. A tool that now needs approval asks the person on the call.
+  Changes can only narrow access during a call. See
+  [When access changes during a call](docs/voice.md#when-access-changes-during-a-call). (#3581)
+
+### Added
+
+- Choose Simplified Chinese (`zh-hans`) or Traditional Chinese (`zh-hant`,
+  Taiwan wording) for the console, notifications, desktop app and widgets.
+  The desktop app uses the system script or region to pick the initial
+  language. Both use system fonts and keep product terms and legal
+  documents in English. (#4249)
+- A workflow started from a published page reads that page as `source` beside `payload` - `{kind: "page", page_id, version}`, written by the server and never taken from the page's input - so a step can tell which page started the run (`{{Manual.source.page_id}}`).
+- A published page can declare one form with the new `form` argument of `publish_artifact`: a bound workflow that starts from a published Form trigger. On the page's public link and in its embeds, `agenticos.submit(values)` (`AO.submit` in the page kit) sends values to that form through the page around the frame, with the form's own fields, trap field and per-minute limit; the run starts as the form's publisher and records the page. The page's own policy keeps `connect-src 'none'`, and the visitor sees what was sent.
+- The workflow step **Send an email** can attach up to five files of the run, such as a PDF an earlier step rendered, at most 10 MB together. A file the run may not read stops the step before anyone is mailed.
+- A **Form** trigger's field can take its value from the form's link: **From the form's link** on the field's row fills it from the query parameter of the same name, into the box for the visitor to change or, for a field that is not required, without a box at all. A page that links to the form can so hand on what it already knows, such as a result or a campaign tag, without asking the visitor to type it again. A hidden value that does not fit its field is left out. Fields declare it as `from_link` (`never`, `prefill`, `hidden`); every existing field stays `never`. See [From a form](docs/workflows.md#from-a-form).
+- Choose Cheaper Inference in a model profile and list chat models with
+  a vault key. Set the profile's token prices to use a dollar budget.
+- Send a Google Gemini profile's requests through Google's Interactions API.
+  Choose **Interactions API** under the profile's API. It is stateless: each
+  request sends the conversation with `store=false`. Standard
+  generation stays the default. (#3582)
+- A custom OpenAI-compatible endpoint is sent back the tool call ids its
+  server wrote. Each id is stored with a short suffix from its response, so a
+  server that numbers every response's calls from `call_0` can no longer make
+  two calls share an id. Other providers still have a reused id renamed
+  `call_0_r2`. See
+  [Your own endpoint](docs/models.md#your-own-endpoint). (#3560)
+- Tell an agent which shared project files changed or were deleted since it
+  read them. Set `PROJECT_STALE_FILE_NOTICES=true`. Before each model request,
+  the run checks up to 20 project files it read or wrote. Files deferred by
+  the 1 MiB read limit get priority on the next check. Notices include
+  the project ID and the tool for reading the file again.
+  The setting is off by default. (#3578)
+- Audit entries for publishing and removing a personal MCP template now
+  include its full key. Existing searches by template slug still work. (#4233)
+
+### Fixed
+
+- Code Mode keeps sequential tools in order across approval checkpoints with
+  Pydantic AI Harness 0.81 and 0.82. The compatibility checks now run
+  when the checkpoint adapter, input guardrails or loop guard change. (#4262)
+- A run that falls back to Anthropic or Bedrock, or a parked run resumed on
+  one of them, is no longer refused for a tool call id they do not accept. A
+  reused id is renamed `call_0_r2` instead of `call_0~2`, and ids already stored
+  with other characters, or longer than Bedrock allows, are replaced in what
+  those providers are sent. Stored histories keep their ids. (#4232)
+- A run on OpenRouter is charged the cost OpenRouter reports for each request
+  instead of a price from the bundled snapshot. With your own provider key
+  (BYOK), that is OpenRouter's fee plus the upstream inference cost. A model the
+  snapshot does not list is now priced rather than left partial. A request
+  without a reported cost, a profile's custom token prices and decision profiles
+  are priced as before. See
+  [the cost a run is charged](docs/governance.md#a-cost-that-could-not-be-measured-says-so).
+  (#4207)
+- A page that imports three.js now draws in `preview_artifact`, thumbnails and
+  PDF export: the renderer serves the library set with the same
+  `Access-Control-Allow-Origin: *` as the real route, so module scripts are no
+  longer refused from the page's opaque origin.
+- Recover from closed idle PostgreSQL connections when checking out from the
+  database and vector pools. (#4250)
+
+### Upgrading
+
+- Migration `0497_interactions_model_api` lets a model profile store the
+  `interactions` API. A downgrade past it is refused while any profile uses
+  that API; move those profiles to another API first.
+
+## [1.128.0] - 2026-12-19
+
+### Added
+
+- Each shareable resource type has its own create permission: `agents:create`, `collections:create`, `skills:create`, `context:create`, `secrets:create`, `artifacts:create`, `datasets:create`, `event_sources:create` and `projects:create`, beside the existing `tables:create` and `workflows:create`. Creating, importing, cloning, installing a solution or promoting a specialist now checks it instead of `<resource>:edit`. Every built-in role holds it exactly where it holds the matching `edit`, so nobody's access changes. The console hides create controls by the new permissions, and the role matrix lists them.
+- Custom roles: Owner and Admin define an organization's own roles on the Roles page, from any permission in the catalog at any scope, and give them to members, invitations, directory and Discord mappings and the deployment's default role. A custom role stays strictly below the person defining it and can never hold `roles:manage`, `members:manage` or `org:delete`. Roles are defined and custom roles are given only by a signed-in person in their own name, never through an API key, an MCP client or impersonation. A change reaches everyone holding the role from their next request and is audited with the permissions before and after. A role somebody holds, a pending invitation offers or a mapping or the default hands out cannot be deleted. `GET`, `POST /roles/custom` and `PATCH`, `DELETE /roles/custom/{role_id}` manage them, and `GET /roles/catalog` lists them beside the built-in ones.
+- Directory and Discord role mappings take a `priority`: Admin takes precedence. Among the remaining mappings the highest priority wins and the built-in precedence breaks ties, with a custom role after the built-in ones.
+- `api_keys:view` lists everybody's API keys and connected applications, and `api_keys:revoke` revokes them, so a role can review every key without being able to revoke one. Everybody still sees and revokes their own.
+
+### Changed
+
+- **Model profiles take `models:manage`.** Owners, Admins and Builders keep creating, editing and deleting profiles and listing models from custom endpoints. A custom role can manage models separately from sandbox hosts and sync integrations.
+- **`api_keys:manage` is replaced by `api_keys:view` and `api_keys:revoke`.** Owner and Admin hold both, so nothing changes for them. A client reading `api_keys:manage` from `GET /me/permissions` should read the two new permissions.
+- Who decides workflow approvals, who decides a page's requests, which roles a page's data disclosure names and who receives approval emails are now found by the permission a role holds rather than by a list of role names, so a custom role holding `approvals:decide` or `artifacts:edit` at scope `all` is included.
+
+### Fixed
+
+- A member deactivated during a run no longer keeps acting through it: exporting a vault key to a coding agent, handing over Codex or ChatGPT plan credentials, a personal coding session's project access, searching project chats, and bringing agents into a chat or passing the turn now all check that the account is still active (#3863, #3866).
+- A run started with an API key no longer acts as a deployment administrator in project tools unless the key has the deployment-admin scope (#3864).
+- A published page's owner who left the organization or was deactivated no longer edits the page, or reads its data, through their runs (#3865).
+- A telephone call loses an administrator's revoked app-admin flag at its next heartbeat, as a call from the console already did (#3867).
+- Removing a member deletes the direct grants they received in that organization, so a widget, hosted page or channel binding they published no longer lends that access, and inviting them back restores none of it (#3868).
+- An administrator impersonating a member can no longer make that member leave the organization (#3869).
+- A member who leaves an organization can no longer add to or delete from the personal knowledge base they made in it, and its queued uploads and syncs stop instead of embedding on the organization's key. They can still read it (#3870).
+- A Viewer with an edit grant on a knowledge base can delete it, delete its documents and ingest into it from the `/rag` routes, as the console already allowed (#3871).
+- A routine whose creator can no longer run its agent is disabled with that reason, instead of being blocked at every run as a source problem (#3872).
+- A web chat run whose last pending call was approved or rejected with an API key is ended by the stranded-run sweep, with the chat told, instead of waiting for approval indefinitely (#3941).
+- Workflow dispatch, recurring runs and delegated tools use the member's current authority. A deployment administrator's interactive access no longer silently carries over to background work.
+- Knowledge syncs recheck the account access of the person who bound the source. Personal App tasks are filtered by the key's scopes.
+
+### Upgrading
+
+- Migration `backend/alembic/versions/0492_drop_departed_member_grants.py` deletes every grant made directly to a person who is no longer a member of the grant's organization. Removing a member used to leave those grants in place, so a widget, hosted page or channel binding the person had published kept lending the grant's access, and inviting them back restored every old share. Group grants, the grants of deactivated accounts, which keep their membership, and those of anyone removed who has since rejoined are untouched; review the shares of people who rejoined if they should not have kept them. A downgrade does not restore the deleted grants.
+- Migration `0493_sync_source_created_by.py` records who binds a sync source. Rebind existing sources to enable the membership check for them. The migration cannot infer who originally bound them.
+
+- Migration `0494_create_permissions` adds `<resource>:create` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `<resource>:edit`, so existing keys keep creating what they created before. Narrow a key afterwards if it should edit but no longer create. A client that decided whether to show a create control from `<resource>:edit` in `GET /me/permissions` should read `<resource>:create` instead.
+- Migration `0495_custom_roles` adds the `custom_roles` table, a `custom_role_id` beside the role on memberships, invitations, directory and Discord mappings and the deployment default, and a `priority` on directory and Discord mappings. No data moves. Downgrading refuses while custom roles exist: move everyone to a built-in role and delete them first.
+- Migration `0496_models_manage` adds `models:manage` to every stored API key, OAuth grant, OAuth refresh token and run key scope that holds `connections:manage`. Existing keys keep working for Owners, Admins and Builders while their roles allow model management.
 
 ## [1.127.0] - 2026-12-18
 
@@ -210,7 +323,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
 - Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
-- Migration `0491_tool_call_ui_visibility` adds a nullable
+- Migration `0497_interactions_model_api` adds a nullable
   `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
 
 ## [1.125.0] - 2026-12-16
@@ -25352,7 +25465,9 @@ installed hook did nothing.
   codebase has diverged from the generator past the point where a 3-way merge
   helps.
 
-[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...HEAD
+[Unreleased]: https://github.com/vstorm-co/agenticos/compare/v1.129.0...HEAD
+[1.129.0]: https://github.com/vstorm-co/agenticos/compare/v1.128.0...v1.129.0
+[1.128.0]: https://github.com/vstorm-co/agenticos/compare/v1.127.0...v1.128.0
 [1.127.0]: https://github.com/vstorm-co/agenticos/compare/v1.126.0...v1.127.0
 [1.126.0]: https://github.com/vstorm-co/agenticos/compare/v1.125.0...v1.126.0
 [1.125.0]: https://github.com/vstorm-co/agenticos/compare/v1.124.0...v1.125.0

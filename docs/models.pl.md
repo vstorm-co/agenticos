@@ -1,5 +1,5 @@
 ---
-source_sha: "b1f3d51f00cb"
+source_sha: "0255e77c8244"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -179,7 +179,7 @@ następnego runu. Nikt nie musi niczego ponownie publikować.
 W Builderze pole **Klucz** pokazuje dostępne dla Ciebie klucze z Vaulta dla wybranego dostawcy. Otwarcie listy odświeża ją. Jeśli zapisany klucz jest niedostępny, wybierz nowy. Kliknij **Zaktualizuj model**, aby potwierdzić zmianę dla wszystkich agentów korzystających z profilu. Aby zachować dotychczasowy profil, otwórz **Ustawienia profilu**, wypełnij pole **Nazwa** i kliknij **Dodaj model**.
 
 Edycja podlega tym samym regułom co tworzenie i wymaga tego samego uprawnienia
-`connections:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
+`models:manage`. Nowy klucz musi być w vaulcie tej organizacji, musi być dla
 ciebie widoczny i musi być zapisany dla providera profilu. Nowy endpoint sprawdza
 zapisany klucz w ten sam sposób, bo to do endpointu klucz jest wysyłany.
 Provider, który wymaga klucza, nie może go stracić. Provider bez klucza
@@ -191,10 +191,11 @@ Log audytu zapisuje `model_profile.updated` z nazwami zmienionych pól, nie z ic
 wartościami. Nie możesz zmienić providera ani id modelu. Inny model to inny
 profil.
 
-`connections:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
+`models:manage` jest więc uprawnieniem do przeniesienia każdego agenta na
 danym modelu, także agentów, których nie możesz edytować: nowy endpoint dostaje
-ich zapytania od następnego runu. Nadaj je osobom, które zarządzają modelami
-organizacji.
+ich zapytania od następnego runu. Mają je Owner, Admin i Builder.
+[Rola własna](permissions.md#custom-roles) może je dać osobom, które zarządzają
+modelami organizacji.
 
 ### Profil bez klucza { #a-profile-without-a-key }
 
@@ -318,8 +319,10 @@ i korzystają bezpośrednio z domyślnego `thinking` w profilu.
 ### Responses czy Chat Completions { #responses-or-chat-completions }
 
 OpenAI publikuje dwa API dla tych samych modeli, a profil na `openai`, `azure`
-lub `stav` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Każdy inny
-provider obsługuje jedno API i nic tu nie zapisuje.
+lub `stav` zapisuje, do którego z nich idą jego żądania: `responses` albo `chat`. Profil
+`google` wybiera między standardowym generowaniem a
+[Interactions API](#googles-interactions-api). Każdy inny provider obsługuje jedno
+API i nic tu nie zapisuje.
 
 Żadne nie jest właściwe wszędzie. Najnowsze modele OpenAI są serwowane wyłącznie
 przez Responses i na Chat Completions odpowiadają błędem 400, a większość serwerów
@@ -345,6 +348,31 @@ Completions domyślnie nie zapisuje niczego, więc model na Responses wysyła
 `store: false`. Rozumowanie przechodzi między turami jako zaszyfrowana treść, a nie
 przez zapisany identyfikator odpowiedzi, więc nic nie potrzebuje zapisanej kopii.
 Profil, który jej chce, ustawia w swoich ustawieniach `openai_store` na `true`.
+
+### Interactions API Google'a { #googles-interactions-api }
+
+Profil `google` wysyła żądania do standardowego API generowania Gemini, chyba że
+wybierze `interactions` w **Agents → add a model → API**. Wtedy powstaje
+`GoogleInteractionsModel` z Pydantic AI na tym samym kluczu. To wybór opcjonalny:
+istniejący profil i nowy, który niczego nie wybiera, zostają na `chat`.
+
+W każdym żądaniu do Interactions API AgenticOS wysyła całą rozmowę wraz
+z podpisanymi fragmentami rozumowania modelu i ustawia `store: false`.
+Po zmianie API odtwarza historię bez użycia identyfikatora poprzedniej
+interakcji. Parametr opisuje sposób wysyłania żądania. Zasady przechowywania
+danych znajdziesz w polityce dostawcy.
+
+| | Standardowe generowanie (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Parametr zapisu interakcji | Nie dotyczy | `store: false` |
+| Kontynuacja | Cała historia w każdym żądaniu | Cała historia w każdym żądaniu, z podpisanym myśleniem |
+| Narzędzia natywne | Wyszukiwanie w sieci, pobieranie stron, wykonywanie kodu, wyszukiwanie w plikach, generowanie obrazów, computer use | To samo bez computer use, plus zdalne serwery MCP |
+| Ustawienia ignorowane z ostrzeżeniem | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Koszt i budżety | Wyceniane według modelu | Tak samo: według modelu i providera |
+
+Profile Google Vertex AI (`google_cloud`) jeszcze tego nie oferują. Test trzyma
+tabelę przy zainstalowanej wersji Pydantic AI, więc aktualizacja frameworka, która
+zmienia wiersz, nie przejdzie, dopóki ta strona też się nie zmieni.
 
 ### Gdzie działają żądania profilu Stav { #where-a-stav-profiles-requests-run }
 
@@ -376,7 +404,7 @@ Wybierz **Otari** przy dodawaniu modelu, zapisz klucz API Otari w vaulcie i wybi
 
 Po wybraniu endpointu i klucza kliknij **Pobierz modele**. Zmiana któregokolwiek z nich wymaga ponownego potwierdzenia; samo wpisywanie adresu nie wysyła klucza.
 
-Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `connections:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
+Podpowiedzi modeli pochodzą z uwierzytelnionego endpointu `/models` tej bramki i używają wybranego klucza. Własny endpoint wymaga `models:manage` i dostępu do tego klucza. Cache katalogu jest rozdzielony według endpointu i poświadczeń; awaria własnego katalogu nie zastępuje go katalogiem hostowanym. Pole modelu przyjmuje też selektor, np. `anthropic:claude-sonnet-4-6`, lub alias/politykę routingu skonfigurowaną w Otari.
 
 Integracja używa wbudowanego w Pydantic AI `OtariProvider` z jego modelem Chat Completions. Selektor `provider:model`, np. `anthropic:claude-sonnet-4-6`, dostaje profil rodziny modelu tego dostawcy. Alias routingu lub selektor, który wskazuje hosta obsługującego wielu dostawców bez określenia rodziny modelu, używa domyślnych ustawień Chat Completions. Brama nadal otrzymuje ten sam identyfikator modelu. Po aktualizacji takiego profilu sprawdź opcje zaawansowane, np. intensywność rozumowania.
 
@@ -432,6 +460,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Atlara | `atlara` | klucz API | ✓ |
 | Straitly | `straitly` | klucz API | ✓ |
 | bf16.ai | `bf16` | klucz API | ✓ |
+| Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
 | Kimi Code (plan) | `kimi_code` | klucz API | ✓ |
@@ -477,7 +506,7 @@ Klucz planu nie jest zamienny z kluczem zwykłego API rozliczanego według użyc
 
 OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nagłówki routingu nie zmieniają dozwolonego użycia subskrypcji; konfiguracja profilu Go nie daje nieograniczonego API ogólnego przeznaczenia.
 
-**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
+**Kolejne konta zgodne z OpenAI.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes i Synthetic przyjmują klucz z konsoli danej usługi. Puste pole Endpoint używa domyślnego adresu poniżej, a lista modeli pochodzi z katalogu klucza. Subskrypcje Nous Portal, Chutes i Synthetic są niewyceniane. AgenticOS wycenia kredyty Cline i użycie Inception tam, gdzie zna cenę modelu.
 
 | Provider | Domyślny endpoint |
 |---|---|
@@ -489,6 +518,7 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -501,6 +531,8 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 **Ceny Straitly.** Straitly nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w Straitly pozostaje niewycenione. Zobacz [ceny Straitly](https://straitly.ai/pricing).
 
 **Ceny bf16.ai.** bf16.ai nalicza własne stawki za tokeny, które mogą różnić się od stawek dostawcy modelu, a aliasy routingu, takie jak `bf16/auto`, wybierają model dla każdego żądania. Ustaw własne ceny tokenów w profilu, by korzystać z limitu kosztu. Bez tych cen można uruchamiać modele bez limitu kosztu, a ich użycie w bf16.ai pozostaje niewycenione. Zobacz [ceny bf16.ai](https://bf16.ai/pricing) oraz [dokumentację bf16.ai](https://bf16.ai/docs).
+
+**Ceny Cheaper Inference.** Na liście znajdziesz modele obsługujące Chat Completions. [Stawki](https://api.cheaperinference.com/public/models) mogą zależeć od trasy. Aby użyć limitu wydatków, ustaw w profilu ceny tokenów wejściowych i wyjściowych. Bez tych cen nadal możesz korzystać z modeli bez limitu wydatków, ale nie zobaczysz szacunkowego kosztu.
 
 **Ceny MartLLM.** Stawki marketplace’u zależą od trasy. AgenticOS nie wylicza rachunku z cennika producenta modelu ani ze średniej w katalogu. Dla uruchomień z limitem kosztu ustaw własne ceny tokenów w profilu; bez nich dostępne są uruchomienia bez limitu, a koszt pozostaje niewyceniony. Własne stawki są Twoją polityką rozliczeń, a nie potwierdzonym rachunkiem marketplace’u. Zobacz [rozliczenia i limity cen MartLLM](https://martllm.com/docs/pricing).
 
@@ -520,7 +552,7 @@ Katalog czatu pokazuje wszystkie pozycje obsługujące czat, zamiast bez informa
 
 W rozmowie konfiguracyjnej administrator aplikacji może odpowiedzieć na pytanie o AI opcją **Moja subskrypcja** (My subscription) i zalogować się do planu Claude lub ChatGPT, za który już płaci. Ten krok jest opcjonalny, znika, gdy wdrożenie nie ma bramy subskrypcji, a konto pozostaje prywatne: nie konfiguruje wspólnego modelu startowego organizacji. Start członka nie ma kroku subskrypcji; członkowie podłączają własne konta w **Ustawienia → Subskrypcje**.
 
-Z uprawnieniem `connections:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca połączeniami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
+Z uprawnieniem `models:manage` możesz w nowej organizacji korzystać z wbudowanego AgenticOS po wybraniu własnego modelu w czacie. Agent używa dostarczonych ustawień; wspólny model i nieopublikowane zmiany w Builderze pozostają bez zmian. Bez tego uprawnienia selektor pokazuje używany model i informuje, że zmienić go może osoba zarządzająca modelami organizacji. Bez modelu wybranego w czacie lub skonfigurowanego dla organizacji nadal wyświetla się karta konfiguracji, która osobie bez prawa do podłączenia modelu mówi, że administrator podłącza go dla zespołu. Pozostałe agenty wymagają publikacji przed zwykłą rozmową.
 
 Przy kilku podłączonych kontach osobistych otwórz zakładkę **Konto** i wybierz konto, tak jak zapisany klucz API. Modele subskrypcyjne korzystają z tej samej przeszukiwalnej listy co dostawcy API; kliknięcie modelu od razu go wybiera. Zatwierdzenie modelu przypisuje go do tego konta przez niejawny identyfikator trasy; nie przełącza automatycznie na inne konto. Profil przypisany do konta wymaga, aby osoba uruchamiająca miała to konto podłączone. Selektor po ponownym otwarciu odtwarza konto i model, a identyfikatorów tras nie pokazuje w nazwach modeli.
 
@@ -635,6 +667,25 @@ zapisany pod nazwą dostawcy mówi o tym dostawcy.
 lista w polu oferuje to, co Twój serwer faktycznie udostępnia. Identyfikator
 modelu pozostaje wolnym tekstem: serwer, który nie publikuje listy, nadal da
 się użyć, wpisując identyfikator ręcznie.
+
+**Identyfikatory wywołań narzędzi są przypisane do odpowiedzi.** Niektóre
+serwery numerują wywołania narzędzi w każdej odpowiedzi od `call_0`, więc dwa
+różne wywołania mają ten sam identyfikator. Profil `openai_compatible` zapisuje
+każdy identyfikator z krótkim przyrostkiem z odpowiedzi, w której przyszedł, na
+przykład `call_0_k3ZcR9aQ`, a Twojemu serwerowi wysyła identyfikator, który sam
+nadał. Zatwierdzenia, rysunki i transkrypt używają zapisanego identyfikatora.
+Pozostali providerzy zachowują zabezpieczenie platformy: powtórzony
+identyfikator dostaje nazwę `call_0_r2` i pod tą nazwą wraca do providera.
+
+**Anthropic i Bedrock dostają identyfikatory, które przyjmują.** Ich API
+odrzucają identyfikator wywołania narzędzia z innymi znakami niż litery, cyfry,
+`_` i `-`, a Bedrock także dłuższy niż 64 znaki. Historia, która trafia do nich
+od innego providera, przez fallback albo wstrzymany run wznowiony na innym
+profilu, może mieć taki identyfikator, na przykład `functions.lookup:0` albo
+`call_0~2` z dawnych zmian nazw. Każde żądanie do nich niesie kopię, w której te
+identyfikatory zastępuje czytelny przedrostek i krótki skrót, ten sam dla
+wywołania i jego wyników. Zapisana historia zachowuje oryginalny identyfikator,
+a historia, której identyfikatory już pasują, idzie bez zmian.
 
 **Embeddingi przez ten sam gateway.** Gateway osiągany przez profil czatu `openai_compatible` może też
 embedować: zarejestruj go w Knowledge → Integrations jako **połączenie usługi** ze stylem API
@@ -788,7 +839,7 @@ Endpointy katalogów udostępniają aktualne listy modeli tych providerów:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 Kształty odpowiedzi się różnią — tablica siedzi w `data`, w `models` albo w
 korzeniu dokumentu; id to `id`, `name` albo `model`; Gemini poprzedza je
@@ -937,6 +988,10 @@ do domu, co oznacza dwie rzeczy warte wiedzenia:
   `anthropic/claude-sonnet-5.5` z OpenRouter kosztuje tyle, co `claude-sonnet-5-5`
   z Anthropic.
 - Aktualizacja cen to podbicie zależności.
+
+Wyjątkiem jest OpenRouter: run jest obciążany kosztem, który OpenRouter raportuje
+dla każdego żądania, co wycenia także model spoza migawki. Zobacz
+[Koszt, którego nie dało się zmierzyć, mówi o tym wprost](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 W sekcji **Cennik** profilu modelu możesz zastąpić automatyczne ceny tokenów.
 Ustaw stawki wejścia i wyjścia za milion tokenów w wybranej walucie (domyślnie USD). Stawki odczytu i zapisu

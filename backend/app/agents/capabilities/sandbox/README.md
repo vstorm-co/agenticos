@@ -69,6 +69,18 @@ approved target; a missing selection is refused before any cloud sandbox opens.
 The Builder clears container connection/runtime fields for this backend. Local
 access is personal to a conversation; it cannot publish as an agent-shared workspace.
 
+## Shared file notices
+
+An agent that read a shared file can otherwise keep working from an obsolete
+copy after another member edits it. With `PROJECT_STALE_FILE_NOTICES=true`,
+a run checks up to 20 recently accessed project files before a model request.
+The record follows the project ID, storage generation and canonical path. A
+notice names the path, omits the contents and preserves the file's authority
+up to the user's own level.
+The hook belongs to the run so it also covers project tools used without a
+sandbox. It stays off by default. See
+`docs/projects.md#when-a-shared-file-changes-during-a-run`.
+
 ## Selecting a project during a run
 
 `select_project_workspace` selects shared Project files for the current run;

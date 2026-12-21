@@ -43,6 +43,14 @@ def _call(result: str | None, name: str = "create_chart") -> RecordedToolCall:
     return RecordedToolCall(tool_call_id="c-1", tool_name=name, args={}, result=result)
 
 
+@pytest.fixture(autouse=True)
+def _linked_account(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "app.services.authz.principals.user_repo.get_by_id",
+        AsyncMock(return_value=MagicMock(is_app_admin=False)),
+    )
+
+
 class TestDrawing:
     @pytest.mark.parametrize("chart_type", get_args(ChartType))
     def test_every_chart_type_the_spec_allows_can_be_drawn(self, chart_type: str):
@@ -258,7 +266,7 @@ class TestTheReplyAChannelTurnBuilds:
             return "The diagram is ready.", MagicMock()
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -299,7 +307,7 @@ class TestTheReplyAChannelTurnBuilds:
     @pytest.mark.anyio
     async def test_a_mention_that_drew_a_chart_answers_with_the_picture(self):
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
@@ -327,7 +335,7 @@ class TestTheReplyAChannelTurnBuilds:
         """`answer_default` is the ordinary path on a direct-message bot, and it
         passes its own lists - a fix applied to `answer` alone leaves it out."""
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,
         ):
@@ -371,7 +379,7 @@ class TestTheReplyAChannelTurnBuilds:
         membership = AsyncMock(return_value=MagicMock(role=OrgRoleName.MEMBER))
 
         with (
-            patch("app.services.channels.mentions.member_repo") as members,
+            patch("app.services.authz.principals.member_repo") as members,
             patch("app.services.channels.mentions.agent_repo") as agents,
             patch("app.services.channels.mentions.agent_exposure_repo") as exposures,
             patch("app.services.channels.mentions.AgentRunnerService") as runner_cls,

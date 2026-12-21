@@ -540,6 +540,12 @@ export async function openPermissionMatrix(page: Page): Promise<void> {
   await expect(page.getByRole("region", { name: "Permission matrix", exact: true })).toBeVisible();
 }
 
+/** Locate the exact API ID regardless of the translated title and scope hint beside it. */
+export function permissionRow(page: Page, permission: string): Locator {
+  const header = page.getByRole("rowheader").getByText(permission, { exact: true });
+  return page.getByRole("row").filter({ has: header });
+}
+
 /**
  * The scope the role catalog grants `role` for `permission`, read off the
  * matrix. Returns null when the permission or the role is not in the catalog.
@@ -556,24 +562,13 @@ export async function scopeInMatrix(
   const column = headers.findIndex((header) => header.trim().toLowerCase() === role.toLowerCase());
   if (column === -1) return null;
 
-  const rows = page.getByRole("row");
-  const total = await rows.count();
-  for (let index = 0; index < total; index++) {
-    const row = rows.nth(index);
-    const label = row.getByRole("rowheader");
-    if ((await label.count()) === 0) continue;
-
-    // The row header reads "agents:edit" or "agents:edit (scoped)".
-    const name = (await label.innerText()).trim();
-    if (name === permission || name.startsWith(`${permission} `)) {
-      const cell = row.getByRole("cell").nth(column);
-      if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
-        return "-";
-      }
-      return (await cell.innerText()).trim();
-    }
+  const row = permissionRow(page, permission);
+  if ((await row.count()) === 0) return null;
+  const cell = row.getByRole("cell").nth(column);
+  if (await cell.and(page.getByRole("cell", { name: "No", exact: true })).count()) {
+    return "-";
   }
-  return null;
+  return (await cell.innerText()).trim();
 }
 
 /** Expand the profile section only if its name field is still hidden. */

@@ -11,9 +11,13 @@ import pytest
 from pydantic import ValidationError
 
 from app.agents.spec import AgentSpec
-from app.core.exceptions import BadRequestError
-from app.core.permissions import Perm
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
+from app.core.permissions import CUSTOM_ROLE, Perm, Scope
+from app.db.models.project import Project
 from app.db.models.project_resource import ProjectResourceKind
+from app.db.models.workflow import Workflow
+from app.repositories import project_resource as resource_repo
+from app.schemas.project_resource import ProjectResourceRef
 from app.schemas.resource_bundle import BundleContentLayer as Layer
 from app.schemas.resource_bundle import BundleDownloadCreate, BundleImportChoice
 from app.schemas.resource_bundle import BundleResourceKind as Kind
@@ -44,14 +48,95 @@ async def test_import_without_resources_creates_only_the_project(
     add = AsyncMock()
     entry = AsyncMock()
     monkeypatch.setattr(ProjectService, "create", create)
-    monkeypatch.setattr(ProjectResourceService, "add", add)
-    monkeypatch.setattr(ProjectResourceService, "set_entrypoint", entry)
+    monkeypatch.setattr(resource_repo, "add", add)
+    monkeypatch.setattr(resource_repo, "set_entrypoint", entry)
     identity = await create_project(
         mock_db_session, actor(), ProjectContent(name="Empty"), new_default=False
     )
     assert identity == project_id
     add.assert_not_awaited()
     entry.assert_not_awaited()
+
+
+@pytest.mark.security
+@pytest.mark.parametrize("credential", ["custom", "limited_key"])
+async def test_import_links_a_readable_workflow_without_project_edit(
+    mock_db_session: AsyncMock, monkeypatch: pytest.MonkeyPatch, credential: str
+) -> None:
+    scopes = (
+        (Perm.PROJECTS_CREATE, Scope.ALL),
+        (Perm.PROJECTS_VIEW, Scope.OWN),
+        (Perm.WORKFLOWS_VIEW, Scope.OWN),
+    )
+    ctx = (
+        replace(actor(), role=CUSTOM_ROLE, custom_role_id=uuid4(), role_perms=scopes)
+        if credential == "custom"
+        else replace(actor(), api_key_id=uuid4(), key_scopes=frozenset(p for p, _ in scopes))
+    )
+    project = Project(
+        id=uuid4(),
+        organization_id=ctx.organization_id,
+        owner_user_id=ctx.user_id,
+        name="New",
+        visibility="private",
+    )
+    workflow = Workflow(
+        id=uuid4(),
+        organization_id=ctx.organization_id,
+        owner_user_id=ctx.user_id,
+        name="Main",
+        slug="main",
+        visibility="private",
+    )
+    content = ProjectContent(
+        name="New", workflows=(workflow.id, workflow.id), main_workflow_id=workflow.id
+    )
+    monkeypatch.setattr(ProjectService, "create", AsyncMock(return_value=project))
+    monkeypatch.setattr("app.services.project.project_repo.get", AsyncMock(return_value=project))
+    monkeypatch.setattr(
+        "app.services.access.resource_grant_repo.get_level", AsyncMock(return_value=None)
+    )
+    lookup = AsyncMock(return_value=workflow)
+    add = AsyncMock()
+    entry = AsyncMock()
+    monkeypatch.setattr(resource_repo, "get_resource", lookup)
+    monkeypatch.setattr(resource_repo, "add", add)
+    monkeypatch.setattr(resource_repo, "set_entrypoint", entry)
+
+    identity = await create_project(mock_db_session, ctx, content, new_default=False)
+    assert identity == project.id
+    lookup.assert_awaited_once_with(
+        mock_db_session,
+        kind=ProjectResourceKind.WORKFLOW,
+        resource_id=workflow.id,
+        organization_id=ctx.organization_id,
+    )
+    add.assert_awaited_once_with(
+        mock_db_session,
+        project_id=identity,
+        kind=ProjectResourceKind.WORKFLOW,
+        resource_id=workflow.id,
+    )
+    entry.assert_awaited_once_with(mock_db_session, project_id=identity, workflow_id=workflow.id)
+
+    resources = ProjectResourceService(mock_db_session)
+    ref = ProjectResourceRef(kind=ProjectResourceKind.WORKFLOW, resource_id=workflow.id)
+    with pytest.raises(AuthorizationError):
+        await resources.add(ctx, identity, [ref])
+    with pytest.raises(AuthorizationError):
+        await resources.set_entrypoint(ctx, identity, None)
+    with pytest.raises(AuthorizationError):
+        await resources.remove(ctx, identity, ref)
+    assert add.await_count == entry.await_count == 1
+
+    with pytest.raises(NotFoundError):
+        await create_project(
+            mock_db_session,
+            replace(ctx, key_scopes=frozenset({Perm.PROJECTS_CREATE, Perm.PROJECTS_VIEW})),
+            content,
+            new_default=False,
+        )
+    assert add.await_count == entry.await_count == 1
 
 
 async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
@@ -203,8 +288,17 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
     add = AsyncMock()
     entry = AsyncMock()
     monkeypatch.setattr(ProjectService, "create", create)
-    monkeypatch.setattr(ProjectResourceService, "add", add)
-    monkeypatch.setattr(ProjectResourceService, "set_entrypoint", entry)
+    monkeypatch.setattr(resource_repo, "add", add)
+    monkeypatch.setattr(resource_repo, "set_entrypoint", entry)
+    monkeypatch.setattr(
+        resource_repo,
+        "get_resource",
+        AsyncMock(
+            return_value=SimpleNamespace(
+                organization_id=ctx.organization_id, owner_user_id=ctx.user_id, visibility="private"
+            )
+        ),
+    )
     attach = AsyncMock()
     receipt = await service.import_project(
         ctx, request.model_copy(update={"bundle": target.model_copy(update={"assets": ()})})
@@ -220,9 +314,11 @@ async def test_project_zip_rebinds_links_and_keeps_drafts_inactive(
         and data.visibility == "private"
         and data.instructions == "Check carefully"
     )
-    entry.assert_awaited_once_with(ctx, new_project, new_workflow)
-    assert add.await_args is not None
-    assert {item.resource_id for item in add.await_args.args[2]} == {new_agent, new_workflow}
+    entry.assert_awaited_once_with(
+        mock_db_session, project_id=new_project, workflow_id=new_workflow
+    )
+    assert {call.kwargs["resource_id"] for call in add.await_args_list} == {new_agent, new_workflow}
+    assert all(call.kwargs["project_id"] == new_project for call in add.await_args_list)
     assert receipt.skipped == (f"app/{app}",)
     create_folder = AsyncMock()
     monkeypatch.setattr(ProjectService, "add_folder", create_folder)

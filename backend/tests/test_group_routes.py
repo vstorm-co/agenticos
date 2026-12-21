@@ -98,7 +98,8 @@ class TestGroupRoutes:
         assert body["total"] == 1
         assert body["items"][0]["name"] == "Finance"
         assert body["items"][0]["member_count"] == 3
-        assert groups.list_groups.await_args.args == (ORG, CALLER.id)
+        (ctx,) = groups.list_groups.await_args.args
+        assert (ctx.organization_id, ctx.user_id) == (ORG, CALLER.id)
 
     async def test_a_group_s_resources_are_listed_with_their_kind_and_level(
         self, client: AsyncClient, groups: MagicMock
@@ -135,7 +136,9 @@ class TestGroupRoutes:
 
         assert resp.status_code == 201
         assert resp.json()["member_count"] == 0
-        assert groups.create.await_args.args[2].name == "Ops"
+        ctx, data = groups.create.await_args.args
+        assert data.name == "Ops"
+        assert (ctx.organization_id, ctx.user_id) == (ORG, CALLER.id)
 
     async def test_an_empty_name_never_reaches_the_service(
         self, client: AsyncClient, groups: MagicMock
@@ -215,6 +218,9 @@ class TestGroupRoutes:
 
         assert resp.status_code == 200
         assert resp.json()["is_lead"] is True
+        ctx, gid, uid = groups.set_lead.await_args.args
+        assert (gid, uid) == (group_id, user_id)
+        assert (ctx.organization_id, ctx.user_id) == (ORG, CALLER.id)
         assert groups.set_lead.await_args.kwargs == {"is_lead": True}
 
     async def test_offering_and_sharing_from_a_group_s_page(
@@ -336,6 +342,9 @@ class TestDirectoryMappingRoutes:
             role="builder",
             group_id=uuid4(),
             created_at=NOW,
+            custom_role_id=None,
+            custom_role=None,
+            priority=0,
         )
         mappings.list_mappings = AsyncMock(return_value=[(mapping, "Finance")])
 
@@ -351,15 +360,18 @@ class TestDirectoryMappingRoutes:
     async def test_creating_folds_the_group_name_and_answers_201(
         self, client: AsyncClient, mappings: MagicMock
     ) -> None:
-        async def create(org_id, requester_id, data):
+        async def create(ctx, data):
             return (
                 SimpleNamespace(
                     id=uuid4(),
-                    organization_id=org_id,
+                    organization_id=ctx.organization_id,
                     external_group=data.external_group,
                     role=data.role,
                     group_id=None,
                     created_at=NOW,
+                    custom_role_id=None,
+                    custom_role=None,
+                    priority=0,
                 ),
                 None,
             )
@@ -395,4 +407,7 @@ class TestDirectoryMappingRoutes:
         resp = await client.delete(f"{V1}/orgs/{ORG}/directory-mappings/{mapping_id}")
 
         assert resp.status_code == 204
-        assert mappings.delete.await_args.args == (ORG, mapping_id, CALLER.id)
+        (ctx, deleted_id) = mappings.delete.await_args.args
+        assert deleted_id == mapping_id
+        assert ctx.user_id == CALLER.id
+        assert ctx.organization_id == ORG

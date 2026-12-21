@@ -25,6 +25,7 @@ from app.schemas.api_key import ApiKeyCreate
 from app.services.agent_runner import AdmittedAs, _personal_mcp_check
 from app.services.api_key import ApiKeyService
 from app.services.mcp_connection import _delegated_source_check, build_toolsets_for_agent
+from app.services.personal_policy import delegates_personal_mcp_for
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
 
@@ -56,11 +57,11 @@ def caller() -> AuthContext:
     ],
 )
 def test_personal_mcp_is_not_implicitly_delegated(fields: dict[str, object]) -> None:
-    assert not replace(caller(), **fields).may_delegate_personal_mcp
+    assert not delegates_personal_mcp_for(replace(caller(), **fields))
 
 
 def test_only_the_explicit_external_credential_is_eligible() -> None:
-    assert caller().may_delegate_personal_mcp
+    assert delegates_personal_mcp_for(caller())
 
 
 def test_old_parked_state_does_not_gain_mcp_authority() -> None:

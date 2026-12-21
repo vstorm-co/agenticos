@@ -88,6 +88,7 @@ from app.services.access import (
     resolve_access,
     visible_resource_ids,
 )
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import (
     admission,
     budget,
@@ -551,9 +552,13 @@ class WorkflowExecutionService:
         run_input: dict[str, Any],
         causation: Causation | None = None,
         entry_node_id: UUID | None = None,
+        source_artifact_id: UUID | None = None,
+        source_version_number: int | None = None,
     ) -> tuple[WorkflowRun, UUID]:
         """Admit a run of one pinned version as `ctx` - a webhook's, a schedule's, a
         table trigger's or a failure's fire. `causation` places it in a chain of runs.
+        `source_artifact_id` and `source_version_number` record the public page whose
+        values a form's run was started with, as `start` records an action's page.
 
         The exposure layer has already decided `ctx` may run `workflow` and that
         it is not archived; this is the rest of `start`, on the version the
@@ -597,6 +602,8 @@ class WorkflowExecutionService:
             deadline_seconds=None,
             reply_conversation_id=None,
             causation=causation,
+            source_artifact_id=source_artifact_id,
+            source_version_number=source_version_number,
         )
 
     async def admit_call(
@@ -1136,7 +1143,7 @@ class WorkflowExecutionService:
 
         async def access_for(perm: Perm) -> workflow_run_repo.WorkflowScope:
             shared = await visible_resource_ids(self.db, ctx, resource_type=WORKFLOW, perm=perm)
-            return ctx.scope_for(perm), shared or ()
+            return PrincipalService.scope_for(ctx, perm), shared or ()
 
         now = datetime.now(UTC)
         rows, total = await workflow_run_repo.waiting_question_steps(
@@ -1265,6 +1272,7 @@ class WorkflowExecutionService:
             organization_id=ctx.organization_id,
             workflow_id=workflow_id,
             visible_to_user_id=visible_to_user_id,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             shared_workflow_ids=shared,
             filters=filters,
             public_only=ctx.api_key_id is not None,
@@ -1324,7 +1332,7 @@ class WorkflowExecutionService:
 
     async def _task_reader(self, ctx: AuthContext) -> TaskWorkReader:
         """Which App tasks' runs `ctx` reads, as `can_read_workflow_task` decides one run."""
-        if ctx.has(Perm.RUNS_VIEW):
+        if PrincipalService.holds(ctx, Perm.RUNS_VIEW):
             return TaskWorkReader(every=True)
         if ctx.user_id is None or ctx.api_key_id is not None:
             return TaskWorkReader()
@@ -1337,7 +1345,7 @@ class WorkflowExecutionService:
                 self.db,
                 organization_id=ctx.organization_id,
                 user_id=ctx.user_id,
-                see_all=shared is None,
+                view_scope=PrincipalService.scope_for(ctx, Perm.PROJECTS_VIEW),
                 shared_ids=[] if shared is None else shared,
             ),
         )
@@ -1529,7 +1537,7 @@ class WorkflowExecutionService:
                     # Who decided names a member: a caller who may not list the
                     # members - a key scoped to workflows - reads the decision alone.
                     decided_by_name=decision.decided_by_name
-                    if ctx.has(Perm.MEMBERS_VIEW)
+                    if PrincipalService.holds(ctx, Perm.MEMBERS_VIEW)
                     else None,
                 )
             items.append(read)
@@ -1625,6 +1633,7 @@ class WorkflowExecutionService:
             self.db,
             organization_id=ctx.organization_id,
             visible_to_user_id=visible_to_user_id,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             shared_workflow_ids=shared,
             task_reader=await self._task_reader(ctx),
             public_only=ctx.api_key_id is not None,
@@ -1635,6 +1644,7 @@ class WorkflowExecutionService:
             self.db,
             organization_id=ctx.organization_id,
             visible_to_user_id=visible_to_user_id,
+            view_scope=PrincipalService.scope_for(ctx, Perm.WORKFLOWS_VIEW),
             shared_workflow_ids=shared,
             since=datetime.now(UTC) - timedelta(hours=24),
             public_only=ctx.api_key_id is not None,

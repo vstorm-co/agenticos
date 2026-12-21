@@ -104,6 +104,7 @@ from app.services.agent_runner import (
 )
 from app.services.approvals import may_approve, may_decide, run_redacts_question_secrets
 from app.services.attachments import load_turn_attachments
+from app.services.authz import PrincipalService
 from app.services.chat_cost_visibility import ChatCostVisibilityService, cost_bearing_chat_frame
 from app.services.chat_participants import ChatParticipantService
 from app.services.chat_timeline import TurnTimeline
@@ -151,7 +152,7 @@ def _pick_an_agent(ctx: AuthContext) -> str:
     Frames without an agent or an eligible, explicitly requested setup path
     cannot execute a turn. Ordinary drafts never become an execution fallback.
     """
-    if ctx.has(Perm.AGENTS_PUBLISH):
+    if PrincipalService.holds(ctx, Perm.AGENTS_PUBLISH):
         return "Pick an agent to chat with. If none is listed, publish one under Agents first."
     return (
         "Pick an agent to chat with. If none is listed, ask your administrator "
@@ -177,6 +178,8 @@ _SETUP_REPLY_CONNECT = {
     ),
     "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum. Yanıt verebilmem için bir AI modeline ihtiyacım var. Aşağıdaki yollardan biriyle bir model bağla, sonra bana yeniden sor.",
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc. Trước khi trả lời được, tôi cần một mô hình AI. Hãy kết nối một mô hình theo một trong các cách bên dưới, rồi hỏi lại tôi.",
+    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务。回答之前，我需要先连接一个 AI 模型。请按下面的任一方式连接一个，然后再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務。回答之前，我需要先連線一個 AI 模型。請按下面的任一方式連線一個，然後再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 _SETUP_REPLY_ASK_ADMIN = {
     "en": "Hi, I'm {name}. I'm ready to help you plan, work with documents and get things done, but I'm not connected to an AI model yet. Your workspace administrator can connect one for the team, and you don't need a key of your own. Ask me again once that's done.",
@@ -192,6 +195,8 @@ _SETUP_REPLY_ASK_ADMIN = {
     ),
     "tr": "Merhaba, ben {name}. Planlama, belgeler ve görevlerde yardımcı olurum ama henüz bir AI modeline bağlı değilim. Workspace yöneticin ekip için bir model bağlayabilir ve kendi anahtarına ihtiyacın yok. Bu yapıldığında bana yeniden sor.",  # codespell:ignore bu
     "vi": "Chào bạn, tôi là {name}. Tôi sẵn sàng giúp bạn lên kế hoạch, làm việc với tài liệu và hoàn thành công việc, nhưng tôi chưa được kết nối với mô hình AI nào. Quản trị viên workspace của bạn có thể kết nối một mô hình cho cả nhóm, và bạn không cần khoá riêng. Hãy hỏi lại tôi khi việc đó hoàn tất.",
+    "zh-hans": "你好，我是 {name}。我可以帮你做计划、处理文档、完成任务，但目前还没有连接 AI 模型。你的 workspace 管理员可以为整个团队连接一个，你不需要自己的密钥。连接完成后，请再问我一次。",  # noqa: RUF001 - Chinese full-width punctuation
+    "zh-hant": "你好，我是 {name}。我可以幫你做計畫、處理文件、完成任務，但目前還沒有連線 AI 模型。你的 workspace 管理員可以為整個團隊連線一個，你不需要自己的金鑰。連線完成後，請再問我一次。",  # noqa: RUF001 - Chinese full-width punctuation
 }
 
 # Closed with the same 4001 the handshake uses for a bad credential: the client
@@ -873,16 +878,12 @@ class AgentSession:
 
     async def _chat_context(self, db: AsyncSession) -> AuthContext:
         """The socket's current membership, refreshed before paid work starts."""
-        membership = await member_repo.get(
-            db, organization_id=self.organization_id, user_id=self.user.id
+        ctx = await PrincipalService(db).for_socket_member(
+            organization_id=self.organization_id, user=self.user
         )
-        if membership is None:
+        if ctx is None:
             raise AuthorizationError(message="You are no longer a member of this organization")
-        return AuthContext(
-            user_id=self.user.id,
-            organization_id=self.organization_id,
-            role=membership.role,
-        )
+        return ctx
 
     async def _answer_context(
         self, db: AsyncSession, run_id: UUID

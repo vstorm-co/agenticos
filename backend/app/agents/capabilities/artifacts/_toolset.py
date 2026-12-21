@@ -214,6 +214,10 @@ class PublishedArtifactResult(BaseModel):
         default_factory=list,
         description="The workflows and agents the page may start, or `kept` when carried unchanged",
     )
+    form: str | None = Field(
+        default=None,
+        description="The workflow whose form the page's public link sends to, or `kept`",
+    )
     consent: Literal["not_needed", "pending", "consented", "declined", "withdrawn"] = Field(
         default="not_needed",
         description="Where the version's data stands with the page's owner",
@@ -328,6 +332,7 @@ def build_artifacts_toolset(
         format: Literal["html", "markdown"] | None = None,  # noqa: A002 - the model's word for it
         bindings: dict[str, AnyBindingRequest] | None = None,
         actions: list[ActionRequest] | None = None,
+        form: str | None = None,
     ) -> str:
         """Publish a finished page - a report, a small dashboard, a summary - under a stable link.
 
@@ -436,6 +441,13 @@ def build_artifacts_toolset(
                 and may ask the person questions on the page. The member confirms every
                 run. Omit to keep the current ones; `[]` removes them. Needs a person
                 behind the run.
+            form: A workflow from `list_workflows` (id or exact name) that starts from
+                one published Form trigger: on the page's public link and in its embeds,
+                where actions are not offered, `agenticos.submit(values)` (`AO.submit`)
+                sends `values` - exactly the form's fields - to it, and the run starts as
+                whoever published the form, like any answer to it. Nothing is asked of
+                the visitor; their browser shows what was sent. Omit to keep the current
+                one; `""` removes it. Needs a person behind the run.
 
         Returns:
             A JSON reference to the published page - its `url`, the `version` number,
@@ -452,7 +464,8 @@ def build_artifacts_toolset(
             page's owner has agreed to share this version's data: `pending` means
             everyone else still sees what `audience` says until the owner confirms it in
             the console - tell the person so. `actions` lists each declared workflow or
-            agent by its name and label, or `kept`.
+            agent by its name and label, or `kept`; `form` names the form's workflow, or
+            `kept`.
         """
         # Function-local: `app.services.artifact` imports virtual tables, which reach this
         # package through the factory (an import cycle).
@@ -563,6 +576,7 @@ def build_artifacts_toolset(
                 actions=actions,
                 workflow_ids=workflow_ids,
                 agent_ids=agent_ids,
+                form=form,
             )
         except AuthorizationError as refused:
             # A refusal, so returned rather than steered: the name is somebody
@@ -588,6 +602,7 @@ def build_artifacts_toolset(
             public=published.public,
             bindings=published.bindings,
             actions="kept" if isinstance(published.actions, str) else published.actions,
+            form=published.form,
             consent=published.consent.value,
             audience=_audience_note(published),
             warning="\n".join(warnings) or None,

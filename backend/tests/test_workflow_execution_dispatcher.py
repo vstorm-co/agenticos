@@ -35,6 +35,7 @@ from app.db.models.workflow_run import (
     WorkflowRunTrigger,
 )
 from app.repositories import workflow_run as workflow_run_repo_module
+from app.services.authz import PrincipalService
 from app.services.workflow_execution import context, dispatcher
 from app.services.workflow_execution.exceptions import (
     PrincipalRevokedError,
@@ -43,7 +44,14 @@ from app.services.workflow_execution.exceptions import (
 )
 from app.workflows._registry import REGISTRY, load_builtins, register
 from app.workflows.contracts.definition import NodeDefinition, Port
-from app.workflows.contracts.io import Binding, FileRef, LiteralValue, NodeOutputRef, TableIORef
+from app.workflows.contracts.io import (
+    Binding,
+    FileRef,
+    LiteralValue,
+    NodeOutputRef,
+    RunSource,
+    TableIORef,
+)
 from app.workflows.contracts.policy import NodePolicy
 from app.workflows.contracts.results import (
     Completed,
@@ -448,8 +456,8 @@ class TestPrincipalContext:
     @pytest.fixture
     def lookups(self):
         with (
-            patch(f"{DISPATCHER_PATH}.user_repo.get_by_id", new=AsyncMock()) as user,
-            patch(f"{DISPATCHER_PATH}.member_repo.get_active", new=AsyncMock()) as member,
+            patch("app.repositories.user.get_by_id", new=AsyncMock()) as user,
+            patch("app.repositories.member.get_active", new=AsyncMock()) as member,
             patch(f"{DISPATCHER_PATH}.workflow_repo.get", new=AsyncMock()) as workflow,
             patch(f"{DISPATCHER_PATH}.resolve_access", new=AsyncMock(return_value=True)) as access,
         ):
@@ -467,13 +475,14 @@ class TestPrincipalContext:
             key_scopes=frozenset({Perm.WORKFLOWS_RUN, Perm.TABLES_EDIT}),
         )
         with patch(
-            f"{DISPATCHER_PATH}.ApiKeyService.context_for_key", new=AsyncMock(return_value=current)
+            "app.services.api_key.ApiKeyService.context_for_key",
+            new=AsyncMock(return_value=current),
         ) as load:
             auth = await _REAL_PRINCIPAL_CONTEXT(object(), run)
         load.assert_awaited_once_with(run.execution_api_key_id, organization_id=run.organization_id)
         assert auth.api_key_id == run.execution_api_key_id
         assert auth.key_scopes == frozenset({Perm.WORKFLOWS_RUN})
-        assert not auth.has(Perm.TABLES_EDIT)
+        assert not PrincipalService.holds(auth, Perm.TABLES_EDIT)
 
     async def test_a_stored_scope_ceiling_also_narrows_a_session_context(self, lookups):
         run = _run(key_scopes=["workflows:run"])
@@ -484,7 +493,7 @@ class TestPrincipalContext:
         run = _run(execution_api_key_id=uuid.uuid4())
         with (
             patch(
-                f"{DISPATCHER_PATH}.ApiKeyService.context_for_key",
+                "app.services.api_key.ApiKeyService.context_for_key",
                 new=AsyncMock(side_effect=AuthenticationError()),
             ),
             pytest.raises(PrincipalRevokedError),
@@ -498,7 +507,7 @@ class TestPrincipalContext:
         )
         with (
             patch(
-                f"{DISPATCHER_PATH}.ApiKeyService.context_for_key",
+                "app.services.api_key.ApiKeyService.context_for_key",
                 new=AsyncMock(return_value=current),
             ),
             pytest.raises(PrincipalRevokedError),
@@ -541,10 +550,11 @@ class TestPrincipalContext:
             Perm.WORKFLOWS_EDIT,
         ]
 
-    async def test_an_app_admin_who_is_a_member_keeps_that_authority(self, lookups):
+    async def test_an_app_admin_who_is_a_member_runs_with_member_role_only(self, lookups):
         lookups["user"].return_value = _principal(is_app_admin=True)
         auth = await _REAL_PRINCIPAL_CONTEXT(object(), _run())
         assert (auth.role, auth.is_app_admin) == ("member", True)
+        assert not PrincipalService.app_admin_bypass_for(auth)
 
     async def test_an_app_admin_removed_from_the_organization_is_refused(self, lookups):
         """A request by the same person would be refused the organization, so
@@ -968,6 +978,37 @@ class TestBeginAttemptHappyPath:
         assert begun.dispatch_token == outbox.claimed_by
         repo.create_attempt.assert_awaited_once()
         assert repo.create_attempt.await_args.kwargs["retry_guarantee"] == "idempotent"
+
+    @pytest.mark.security
+    @pytest.mark.parametrize("recorded", [False, True])
+    async def test_the_page_a_run_started_from_comes_from_its_columns_alone(
+        self, repo, event_log, test_node, recorded
+    ):
+        """`source` is what the server wrote on the run, never something in its input."""
+        run, node = _test_mode_run(test_node)
+        page_id = uuid.uuid4()
+        run.input = {"source": {"kind": "page", "page_id": str(uuid.uuid4()), "version": 9}}
+        run.source_artifact_id = page_id if recorded else None
+        run.source_version_number = 4 if recorded else None
+        node_run = _node_run(workflow_run_id=run.id, node_instance_id=node.id)
+        outbox = _outbox(node_run_id=node_run.id)
+        repo.get_run_by_id_for_update.return_value = run
+        repo.get_node_run_by_id_for_update.return_value = node_run
+        repo.get_outbox_for_node_run_for_update.return_value = outbox
+        repo.get_latest_attempt.return_value = None
+        repo.create_attempt.return_value = _attempt(node_run_id=node_run.id, attempt_no=1)
+        repo.update_node_run.side_effect = lambda _db, *, node_run, update_data: _apply(
+            node_run, update_data
+        )
+
+        begun = await dispatcher.begin_attempt(
+            object(), workflow_run_id=run.id, node_run_id=node_run.id, token=outbox.claimed_by
+        )
+
+        assert begun is not None
+        assert begun.dispatch_context.source == (
+            RunSource(page_id=page_id, version=4) if recorded else None
+        )
 
     @pytest.mark.parametrize(
         ("kind", "recorded"),

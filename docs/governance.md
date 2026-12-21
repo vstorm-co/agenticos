@@ -280,6 +280,8 @@ marks the source as provider-reported.
 
 An invalid or absent provider cost permits the catalog fallback. A valid bill with a missing or unsupported currency rate remains unpriced: its original amount and currency are retained, and a capped run refuses further requests. A configured custom token-price override remains authoritative.
 
+OpenRouter's reported cost takes precedence over the snapshot in the same way. It comes in USD on an answer or a stream's final usage. With your own provider key (BYOK), it is OpenRouter's fee plus the upstream provider's inference cost, and the run is charged the sum. A model the snapshot does not know is priced from that cost. An answer without a valid cost is priced from the snapshot, and a profile's custom token prices still take precedence. Decision profiles are priced as before.
+
 Without a usable provider-reported cost, pricing falls back to `genai-prices`.
 It does not know every model. When a run reaches one it has no entry
 for, that request is booked at zero and the run is marked `cost_is_partial` — the
@@ -604,7 +606,7 @@ Older runs cannot recover exchanges that were never recorded; oversized records
 explicitly say they were trimmed.
 
 The model field uses the same provider, model and vault-key picker as the Agent
-Builder. With `connections:manage`, a member can create a model profile there;
+Builder. With `models:manage`, a member can create a model profile there;
 without it, they choose an existing profile. Creating a profile stores it
 immediately. **Save** applies the selection to the organization's nightly
 suggestions. The briefing lists existing findings without a model call. Selected-agent watches share the per-person limit.
@@ -1742,9 +1744,12 @@ Five properties worth knowing:
   ahead only if the run still waits on that decision. A web chat run still waiting
   `STRANDED_WEB_AFTER` (15 minutes) after its last decision, once that job has
   finished and left it parked, is ended, and the conversation gets "A decision was recorded, but the run could not continue." as
-  the run's answer. When a continued run ends, the person who asked is told in
-  their inbox and on the channels they turned on for finished and failed runs,
-  because the tab they decided in is often closed by then.
+  the run's answer. A run a person started whose last call a key decided has no
+  job and no key that may resume it, so it is ended the same way 15 minutes after
+  that decision, unless the person resumes it first. When a continued run ends,
+  the person who asked is told in their inbox and on the channels they turned on
+  for finished and failed runs, because the tab they decided in is often closed
+  by then.
 - **A decided approval cannot be decided twice.** The second decision is refused —
   including a decision arriving a second after the expiry sweep took the call.
 - **A parked call is denied by timeout once it passes `APPROVAL_EXPIRY_HOURS`**, and

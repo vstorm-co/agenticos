@@ -127,7 +127,6 @@ from app.db.models.skill import Skill
 from app.db.vector_tables import VectorScope
 from app.repositories.group import CappedGroup
 from app.schemas.message_reaction import ReactionGroup
-from app.services.access import agent_context
 from app.services.agent_registry import UnpublishedCandidate
 from app.services.agent_runner import (
     ACCOUNT_NOTES_RULE,
@@ -162,6 +161,7 @@ from app.services.agent_runner import (
     run_failure_summary,
 )
 from app.services.approvals import ApprovalService
+from app.services.authz import PrincipalService
 from app.services.channels.handback import STOPPED_NOTICE
 from app.services.conversation import ConversationService
 from app.services.mcp_connection import (
@@ -609,6 +609,39 @@ class TestMonthBoundary:
 
 class TestPrepare:
     """Assembling a run: resolve the model, open the row, gather what the agent may reach."""
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("permission", "overrides"),
+        [(Perm.CONNECTIONS_MANAGE, False), (Perm.MODELS_MANAGE, True)],
+    )
+    async def test_web_model_override_requires_model_management(
+        self, permission: Perm, overrides: bool
+    ) -> None:
+        from app.core.permissions import CUSTOM_ROLE, Scope
+
+        ctx = replace(
+            _ctx(),
+            role=CUSTOM_ROLE,
+            custom_role_id=uuid.uuid4(),
+            role_perms=((permission, Scope.ALL),),
+        )
+        service = AgentRunnerService(_db())
+        agent = MagicMock(
+            id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
+        )
+        spec = AgentSpec(name="Support", model_profile_id=uuid.uuid4())
+        selected = uuid.uuid4()
+        with (
+            patch.object(
+                service.registry,
+                "get_runnable_spec",
+                new=AsyncMock(return_value=(agent, spec, agent.current_version_id)),
+            ),
+            patch.object(service, "_assemble", new=AsyncMock()) as assemble,
+        ):
+            await service.prepare(ctx, agent.id, surface=RunSurface.WEB, model_profile_id=selected)
+        assert assemble.await_args.kwargs["model_profile_id"] == (selected if overrides else None)
 
     @pytest.mark.anyio
     async def test_preparing_a_run_opens_its_row_on_the_version_that_will_execute(self):
@@ -1588,7 +1621,7 @@ class TestPrepare:
 
     @pytest.mark.anyio
     async def test_a_scheduled_runs_creator_is_notified_despite_the_mcp_gate(self):
-        """`AgentTriggerService._creator_context` sets `subject_is_publisher_fallback=True`
+        """`PrincipalService.for_trigger_fire` sets `subject_is_publisher_fallback=True`
         on a real, known creator - purely to keep an unattended fire from
         reaching their personal MCP connections (#1469) - not a publisher
         standing in for an anonymous visitor. `initiated_by_publisher_fallback`
@@ -3128,8 +3161,8 @@ class TestAThreadsEarlierAttachmentsAreBroughtBack:
 
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
-                new=AsyncMock(return_value=SimpleNamespace(role="member")),
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
             ),
             patch.object(
                 service.registry,
@@ -5400,8 +5433,12 @@ class TestResume:
         opened_workspace = _sandbox(StateBackend())
         with (
             patch(
-                "app.services.agent_runner.member_repo.get_active",
-                new=AsyncMock(return_value=SimpleNamespace(role="member")),
+                "app.services.authz.principals.member_repo.get_active",
+                new=AsyncMock(return_value=SimpleNamespace(role="member", role_perms=None)),
+            ),
+            patch(
+                "app.services.authz.principals.user_repo.get_by_id",
+                new=AsyncMock(return_value=MagicMock(is_active=True, is_app_admin=False)),
             ),
             patch.object(service.workspaces, "open", new=AsyncMock(return_value=opened_workspace)),
             patch.object(service.workspaces, "close", new=AsyncMock(return_value=None)),
@@ -5505,7 +5542,7 @@ class TestResume:
             side_effect=lambda ctx, _agent: configures and ctx.user_id == run.user_id
         )
         owner = AsyncMock(
-            side_effect=lambda _db, *, organization_id, user_id: (
+            side_effect=lambda *, organization_id, user_id: (
                 None
                 if owner_left
                 else AuthContext(user_id=user_id, organization_id=organization_id, role="member")
@@ -5539,7 +5576,7 @@ class TestResume:
                 new=AsyncMock(return_value=version),
             ),
             patch("app.services.agent_runner.build_agent", return_value=self._built()) as build,
-            patch("app.services.access.member_context", new=owner),
+            patch("app.services.authz.PrincipalService.for_deferred_member", new=owner),
             patch(
                 "app.services.agent_runner.agent_run_repo.finish_run", new=AsyncMock()
             ) as finished,
@@ -7905,6 +7942,27 @@ class TestTheWorkspaceReachesTheAgent:
         assert prepared.workspace is None
         assert WORKSPACE_RESOURCE not in built.kwargs["resources"]
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("enabled", [True, False], ids=["notices-on", "notices-off"])
+    async def test_the_stale_file_check_is_added_once_for_the_project_workspace(
+        self, enabled: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The runner adds one check even when project tools are available through multiple paths."""
+        from app.agents.capabilities.sandbox._stale import StaleProjectFiles
+        from app.core.config import settings
+
+        monkeypatch.setattr(settings, "PROJECT_STALE_FILE_NOTICES", enabled)
+        spec = AgentSpec(name="Analyst", capabilities=[{"id": "sandbox", "config": {}}])
+
+        prepared, built = await self._prepare(spec)
+
+        checks = [
+            capability
+            for capability in built.kwargs["extra_capabilities"]
+            if isinstance(capability, StaleProjectFiles)
+        ]
+        assert [check.port for check in checks] == ([prepared.project_workspace] if enabled else [])
+
 
 class TestWhetherOthersWorkInTheWorkspace:
     @pytest.mark.anyio
@@ -9756,7 +9814,7 @@ class TestARunActingAsItsAgent:
                 new=AsyncMock(return_value=None),
             ),
             patch(
-                "app.services.agent_runner.member_repo.get_active",
+                "app.services.authz.principals.member_repo.get_active",
                 new=AsyncMock(return_value=MagicMock(role="owner")),
             ),
         ):
@@ -9764,7 +9822,7 @@ class TestARunActingAsItsAgent:
 
     @staticmethod
     def _agent_ctx() -> AuthContext:
-        return agent_context(
+        return PrincipalService(MagicMock()).for_agent_identity(
             organization_id=uuid.uuid4(),
             agent_id=uuid.uuid4(),
             channel_identity_id=uuid.uuid4(),

@@ -1,5 +1,5 @@
 ---
-source_sha: "263b5efca061"
+source_sha: "283eb373d7c1"
 ---
 
 # Der Capability-Katalog { #the-capability-catalog }
@@ -2886,7 +2886,7 @@ während der Run noch auf dem Bildschirm ist, und der Builder bietet dasselbe be
 einem Inline-Spezialisten an.
 
 Die Beförderung erzeugt einen Entwurf, der demjenigen gehört, der befördert hat,
-gegatet auf `agents:edit`, und hört dort auf: Sie veröffentlicht nicht, heftet den
+gegatet auf `agents:create`, und hört dort auf: Sie veröffentlicht nicht, heftet den
 neuen Agent nicht als Delegierten an und entfernt auch nicht den Spezialisten, aus
 dem er hervorging.
 
@@ -3122,6 +3122,16 @@ besser bei Arbeit, die mehrere Schritte gleichzeitig im Kopf braucht.
 Ungesetzt bedeutet den eigenen Standardaufwand des Providers. Eine Stufe, die ein
 Provider nicht hat, wird auf die nächstliegende abgebildet, sodass ein Spec über
 einen Modellwechsel hinweg portabel bleibt.
+
+**Was eine Person vom Nachdenken sieht.** Auf Anthropic und bei Claude über
+Bedrock fordert ein Agent mit Nachdenken lesbare Zusammenfassungen des Nachdenkens
+des Modells an. Sie fließen beim Eintreffen in den Bereich für das Nachdenken, vor
+der Antwort, und zwar zu den Personen, die das Nachdenken bereits sehen: Mitglieder
+in der Konsole und ein Embed nur, wenn seine Seite das Nachdenken zeigt. Nachdenken,
+das der Provider verschlüsselt zurückgibt, wird nie als Text angezeigt oder
+gespeichert. Es bleibt nur im Verlauf des Runs, damit der nächste Request es
+zurücksenden kann. Ist ein Output-Guardrail konfiguriert, erscheint jedes Stück
+Nachdenken erst vollständig, weil der Guardrail es zuerst ganz liest.
 
 ## Erinnerung an Anweisungen { #system-reminders }
 

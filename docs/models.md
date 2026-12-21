@@ -170,7 +170,7 @@ from its next run. Nobody has to republish anything.
 
 In the Builder, **Key** lists the vault keys you can use for the selected provider. Opening the list refreshes it. If a saved key is unavailable, choose a replacement. Confirm the change with **Update model** to apply it to everyone using the profile. To keep the current profile intact, open **Profile settings**, enter a new **Name** and choose **Add model**.
 
-An edit has the same rules as creation and needs the same `connections:manage`
+An edit has the same rules as creation and needs the same `models:manage`
 permission. A new key must be in this organization's vault, be visible to you,
 and be stored for the profile's provider. A new endpoint checks the stored key in
 the same way, because the endpoint is where the key is sent. A provider that needs
@@ -183,9 +183,10 @@ somebody chose stays. The audit log records `model_profile.updated` with the
 names of the changed fields, not their values. You cannot change the provider or
 the model id. Another model is another profile.
 
-`connections:manage` is therefore the authority to move every agent on a model,
+`models:manage` is therefore the authority to move every agent on a model,
 including agents you cannot edit: a new endpoint receives their requests from
-the next run. Grant it to the people who manage the organization's models.
+the next run. Owners, Admins and Builders hold it. A [custom role](permissions.md#custom-roles)
+can give it to the people who manage the organization's models.
 
 ### A profile without a key
 
@@ -305,8 +306,10 @@ provider-neutral setting. Background roles have no agent spec and use the profil
 ### Responses or Chat Completions
 
 OpenAI publishes two APIs for the same models, and a profile on `openai`,
-`azure` or `stav` stores which one its requests go to: `responses` or `chat`. Every other
-provider serves one API and stores nothing here.
+`azure` or `stav` stores which one its requests go to: `responses` or `chat`. A
+`google` profile chooses between standard generation and
+[the Interactions API](#googles-interactions-api). Every other provider serves one
+API and stores nothing here.
 
 Neither is right everywhere. OpenAI's newest models are served on Responses only
 and answer Chat Completions with a 400, while most OpenAI-compatible servers -
@@ -332,6 +335,30 @@ Completions stores nothing by default, so a Responses model sends
 `store: false`. Reasoning is carried between turns as encrypted content rather
 than by a stored response id, so nothing needs the stored copy. A profile that
 wants it sets `openai_store` to `true` in its settings.
+
+### Google's Interactions API { #googles-interactions-api }
+
+A `google` profile sends its requests to Gemini's standard generation API unless it
+chooses `interactions` under **Agents → add a model → API**. That builds Pydantic
+AI's `GoogleInteractionsModel` on the same key. It is opt-in: an existing profile
+and a new one that chooses nothing stay on `chat`.
+
+AgenticOS sends the full conversation, including signed thinking, with
+`store: false` on each Interactions request. It replays the history when
+you switch APIs and does not rely on a previous interaction ID. This setting
+describes the request. Check the provider's data policy for retention terms.
+
+| | Standard generation (`chat`) | Interactions (`interactions`) |
+|---|---|---|
+| Interaction storage parameter | Not applicable | `store: false` |
+| Continuation | The whole history each request | The whole history each request, signed thinking included |
+| Native tools | Web search, web fetch, code execution, file search, image generation, computer use | The same without computer use, plus remote MCP servers |
+| Settings it ignores, with a warning | `extra_body`, `logit_bias`, `parallel_tool_calls` | `top_k`, `presence_penalty`, `frequency_penalty`, `logit_bias`, `parallel_tool_calls`, `max_retries` |
+| Cost and budgets | Priced by model | The same: priced by model and provider |
+
+Google Vertex AI (`google_cloud`) profiles do not offer it yet. A test holds the
+table to the installed Pydantic AI, so a framework update that changes a row fails
+until this page is changed too.
 
 ### Where a Stav profile's requests run
 
@@ -362,7 +389,7 @@ Select **Otari** when adding a model, save an Otari API key in the vault and sel
 
 Click **Load models** after choosing the endpoint and key. Editing either requires confirming the destination again; typing an address never sends the key.
 
-Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `connections:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
+Model suggestions come from that gateway's authenticated `/models` endpoint using the selected key. A custom endpoint requires `models:manage` and access to that key. Catalog caches are separated by endpoint and credential; a failed custom listing never substitutes the hosted catalog. The model field also accepts a model selector such as `anthropic:claude-sonnet-4-6`, or an alias/routing policy configured in Otari.
 
 The integration uses Pydantic AI's built-in `OtariProvider` with its Chat Completions model. A `provider:model` selector such as `anthropic:claude-sonnet-4-6` gets that vendor's model-family profile. A routing alias or a selector that names a multi-vendor host without identifying the model family uses the Chat Completions defaults. The gateway still receives the same model ID. Check advanced options such as reasoning effort when you upgrade a profile with one of these selectors.
 
@@ -418,6 +445,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Atlara | `atlara` | API key | ✓ |
 | Straitly | `straitly` | API key | ✓ |
 | bf16.ai | `bf16` | API key | ✓ |
+| Cheaper Inference | `cheaper_inference` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
 | Kimi Code (plan) | `kimi_code` | API key | ✓ |
@@ -463,7 +491,7 @@ A plan key is not interchangeable with the vendor's metered API key. Some vendor
 
 OpenCode Go is intended for typical coding-agent traffic. These routing headers do not change the subscription's permitted use; configuring a Go profile does not make it unrestricted general-purpose inference.
 
-**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
+**More OpenAI-compatible accounts.** Nous Portal, Inception, Cline, MartLLM, Requesty, Atlara, Straitly, bf16.ai, Cheaper Inference, Chutes and Synthetic take the key from that service's own console. An empty Endpoint uses its default below, and the model list comes from the key's catalog. Nous Portal, Chutes and Synthetic subscriptions are unpriced. AgenticOS prices Cline credits and Inception usage where it knows the model's price.
 
 | Provider | Default endpoint |
 |---|---|
@@ -475,6 +503,7 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
 
@@ -487,6 +516,8 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 **Straitly pricing.** Straitly bills its own per-token rates, which can differ from the model maker's. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their Straitly costs are unpriced. See [Straitly pricing](https://straitly.ai/pricing).
 
 **bf16.ai pricing.** bf16.ai bills its own per-token rates, which can differ from the model maker's, and routing aliases such as `bf16/auto` select a model per request. Set custom token prices on the profile to use it with a dollar limit. Without those prices, uncapped runs remain available and their bf16.ai costs are unpriced. See [bf16.ai pricing](https://bf16.ai/pricing) and [bf16.ai docs](https://bf16.ai/docs).
+
+**Cheaper Inference pricing.** The picker lists models that support Chat Completions. [Rates](https://api.cheaperinference.com/public/models) can vary by route. Set input and output token prices on the profile to use a dollar limit. Without those prices, runs without a limit are still available and show no cost estimate.
 
 **MartLLM pricing.** Marketplace rates vary by route. AgenticOS does not infer a bill from a model maker’s snapshot or the catalog’s rolling average. Set custom token prices on the profile for runs with a dollar ceiling; without them, uncapped runs remain available and costs stay unpriced. Custom rates are your accounting policy, not a verified marketplace charge. See [MartLLM billing and price limits](https://martllm.com/docs/pricing).
 
@@ -504,7 +535,7 @@ Chat catalogs show every chat-capable entry rather than silently stopping at 100
 
 In the setup conversation, the application administrator can answer the AI question with **My subscription** and sign in with a Claude or ChatGPT plan they already pay for. It is optional, it is hidden when the deployment has no subscription gateway, and the account remains personal: it does not configure the organization’s shared starter model. A member’s start has no subscription step; members connect their own accounts under **Settings → Subscriptions**.
 
-With `connections:manage`, you can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without that permission the picker shows the model in use and says that somebody who can manage the organization’s connections can change it. Without a chat model or an organization model, the setup card remains, and tells somebody who may not connect a model that an administrator connects one for the team. Other agents still require publication before normal chat.
+With `models:manage`, you can use the built-in AgenticOS in a new organization by choosing your own chat model. This uses shipped defaults and leaves shared model settings and unpublished Builder edits unchanged. Without that permission the picker shows the model in use and says that somebody who can manage the organization’s models can change it. Without a chat model or an organization model, the setup card remains, and tells somebody who may not connect a model that an administrator connects one for the team. Other agents still require publication before normal chat.
 
 When several personal accounts are connected, open the **Account** tab and choose the account, just as you choose a stored API key. Subscription models use the same searchable list as API providers; selecting a model applies it immediately. Applying a model binds it to that account using an opaque route; it does not silently switch to another account. Account-specific profiles require the caller to have that account connected. The picker restores the account and model when reopened, and keeps account routing out of display names.
 
@@ -620,6 +651,23 @@ profile with an endpoint: a key filed under a vendor names that vendor.
 **Load models** reads the list from the same endpoint, with the same key, so
 the dropdown offers what your server actually serves. The model id stays free
 text: a server that publishes no list can still be used by typing the id.
+
+**Tool call ids are kept per response.** Some servers number the tool calls in
+every response from `call_0`, so two different calls carry the same id. A
+`openai_compatible` profile stores each id with a short suffix from the response
+it came in, such as `call_0_k3ZcR9aQ`, and sends your server the id it wrote.
+Approvals, drawings and the transcript use the stored id. Other providers keep
+the platform's own guard: a reused id is renamed `call_0_r2`, and that name is
+what the provider is sent back.
+
+**Anthropic and Bedrock get ids they accept.** Their APIs refuse a tool call id
+with any character but letters, digits, `_` and `-`, and Bedrock one longer
+than 64 characters. A history that reaches them from another provider, through a
+fallback or a parked run resumed on another profile, can hold such an id, such as
+`functions.lookup:0` or the `call_0~2` older renames produced. Each request to
+them carries a copy with those ids replaced by a readable prefix and a short
+digest, the same for a call and its results. The stored history keeps the
+original id, and a history whose ids already fit is sent unchanged.
 
 **Embeddings through the same gateway.** A gateway reached by a `openai_compatible` chat profile can
 embed too: register it under Knowledge → Integrations as a **service connection** with API style
@@ -767,7 +815,7 @@ Live catalog endpoints provide the current model lists for these providers:
 `cohere`, `deepseek`, `xai`, `sambanova`, `vercel`, `ovhcloud`, `huggingface`,
 `cerebras`, `fireworks`, `nebius`, `moonshotai`, `zai`, `alibaba`,
 `kimi_code`, `alibaba_coding_plan`, `opencode_go`, `ollama_cloud`, `cliproxyapi`, `nous_portal`,
-`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
+`inception`, `cline`, `martllm`, `requesty`, `atlara`, `straitly`, `bf16`, `cheaper_inference`, `chutes`, `synthetic`, `llmtr`, `otari`, `stav`.
 
 The response shapes disagree — the array sits at `data`, at `models` or at the
 document root; the id is `id`, `name` or `model`; Gemini prefixes it with
@@ -912,6 +960,10 @@ home for them, which means two things worth knowing:
   OpenRouter's `anthropic/claude-sonnet-5.5` costs what Anthropic's
   `claude-sonnet-5-5` does.
 - Updating prices is a dependency bump.
+
+OpenRouter is the exception: a run is charged the cost OpenRouter reports for each
+request, which also prices a model the snapshot does not list. See
+[A cost that could not be measured says so](governance.md#a-cost-that-could-not-be-measured-says-so).
 
 You can override automatic token prices in a model profile's **Pricing** section.
 Set input and output rates per million tokens in the selected currency (USD by default); cache read and write rates

@@ -2604,7 +2604,7 @@ legible after the model wrote it and before the turn ends — so the chat delega
 panel can offer to keep it while the run is still on screen, and the Builder offers
 the same on an inline specialist.
 
-Promotion creates a draft owned by whoever promoted it, gated on `agents:edit`, and
+Promotion creates a draft owned by whoever promoted it, gated on `agents:create`, and
 stops there: it does not publish, does not pin the new agent as a delegate, and does
 not remove the specialist it came from.
 
@@ -2812,6 +2812,15 @@ work that needs several steps held in mind at once.
 
 Unset means the provider's own default effort. A level a provider does not have
 maps to its closest one, so a spec stays portable across a model swap.
+
+**What a person sees of the reasoning.** On Anthropic, and on Claude through
+Bedrock, a thinking agent asks for readable summaries of the model's reasoning.
+They stream into the reasoning pane as they arrive, before the answer, to the
+people who already see reasoning: members in the console, and an embed only when
+its page shows thinking. Reasoning the provider returns encrypted is never shown
+or stored as text. It is kept in the run's history only so the next request can
+send it back. With an output guardrail configured, each piece of reasoning
+appears only once it is complete, because the guardrail reads it whole first.
 
 ## Instruction reminders { #system-reminders }
 
