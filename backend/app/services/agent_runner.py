@@ -6920,7 +6920,7 @@ class AgentRunnerService:
             and isolation is None
             and conversation_id is not None
             and project is None
-            and local is None
+            and (local is None or local.folder is None)
             and workspace is not None
             and workspace.kind == "service"
             and workspace.scope == "conversation"

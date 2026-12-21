@@ -7891,7 +7891,9 @@ class TestTheWorkspaceReachesTheAgent:
     """
 
     @staticmethod
-    async def _prepare(spec, skills=(), shares=(), surface=RunSurface.API, backend=None):
+    async def _prepare(
+        spec, skills=(), shares=(), surface=RunSurface.API, backend=None, local=None
+    ):
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
@@ -7945,7 +7947,7 @@ class TestTheWorkspaceReachesTheAgent:
             patch("app.services.agent_runner.build_agent") as build,
         ):
             prepared = await service.prepare(
-                _ctx(), agent.id, conversation_id=uuid.uuid4(), surface=surface
+                _ctx(), agent.id, conversation_id=uuid.uuid4(), surface=surface, local=local
             )
 
         return prepared, build.call_args
@@ -8005,6 +8007,31 @@ class TestTheWorkspaceReachesTheAgent:
         assert isinstance(port, RunSandboxPreview) is offered
         if offered:
             assert port.agent_workspace_id == prepared.workspace.row_id
+
+    @pytest.mark.anyio
+    async def test_a_local_browser_without_a_folder_keeps_previews(self, monkeypatch):
+        """Only a local folder moves commands to the desktop; a browser alone keeps the container."""
+        from app.schemas.local_target import LocalTarget
+
+        monkeypatch.setattr(
+            "app.services.agent_runner.settings.SANDBOX_PREVIEW_BASE_URL",
+            "https://preview.example.net",
+        )
+        spec = AgentSpec(
+            name="Builder",
+            capabilities=[{"id": "sandbox", "config": {"dev_server_preview": True}}],
+        )
+        device = MagicMock(session_id=uuid.uuid4())
+
+        with patch("app.services.device_hub.wait_for", new=AsyncMock(return_value=device)):
+            prepared, built = await self._prepare(
+                spec, surface=RunSurface.WEB, backend="service", local=LocalTarget(browser=True)
+            )
+
+        port = built.kwargs["resources"].get(SANDBOX_PREVIEW_RESOURCE)
+        assert isinstance(port, RunSandboxPreview)
+        assert port.agent_workspace_id == prepared.workspace.row_id
+        assert built.kwargs["resources"]["local_browser_session"] == device.session_id
 
     @pytest.mark.anyio
     async def test_an_agent_without_one_is_handed_nothing(self):
