@@ -1,5 +1,5 @@
 ---
-source_sha: "9fc777f39e15"
+source_sha: "6fe7c27ccc4c"
 ---
 
 # El despliegue en sí { #the-deployment-itself }
@@ -633,14 +633,16 @@ a partir de una query string es una superficie de inyección.
     `agenticos cmd create-app-admin <email>` desde una shell: el correo es un
     argumento obligatorio.
 
-`is_active` se aplica en la siguiente petición y `is_app_admin` es lo que leen las
-páginas de administración, así que un app admin actuando sobre **su propia** fila
-desde `/admin/users` podía cerrarse la sesión, perder `/admin` o borrar la
-cuenta. `UserService.admin_update` y `admin_delete` rechazan la autosuspensión y
-el autoborrado, y el panel no ofrece Suspend, Demote ni Impersonate en tu propia
-fila (Delete se queda, visible y rechazado, porque «por qué no puedo borrarme»
-tiene una respuesta que vale la pena enseñar). La API también rechaza actuar como
-uno mismo: nadie actuando como nadie no es una impersonación.
+En tu propia fila de `/admin/users`, el panel oculta las opciones de suspender
+la cuenta y actuar como ese usuario. La API rechaza ambas acciones y explica
+por qué no puedes borrar tu propia cuenta.
+
+Para otra cuenta, abre las acciones de la cuenta para ver el comando de la CLI
+que corresponde a su estado actual. Ejecuta `agenticos cmd create-app-admin EMAIL`
+en el servidor para conceder permisos de administrador del despliegue o añade
+`--revoke` para retirarlos. Sustituye `EMAIL` por la dirección de correo de la
+cuenta. Antes de retirar los permisos, comprueba que otro administrador activo
+del despliegue pueda iniciar sesión.
 
 El despliegue no puede quedarse sin ningún app admin a través de la API: el único
 privilegio global se concede solo por CLI (`agenticos cmd create-app-admin`) y no

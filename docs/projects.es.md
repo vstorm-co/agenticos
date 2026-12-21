@@ -2,7 +2,7 @@
 title: Proyectos
 seo_title: Proyectos - archivos e instrucciones compartidos
 description: Un proyecto da al trabajo en curso un contenedor de archivos y unas instrucciones que comparte cada chat iniciado en él, responda el agent que responda.
-source_sha: "190d087f406e"
+source_sha: "20fbb8785ed9"
 ---
 
 # Proyectos { #projects }
@@ -322,7 +322,49 @@ Limitaciones:
 - Cada comprobación lee las rutas registradas o abre el workspace remoto una
   vez. Termina a los dos segundos. Si se agota el tiempo o falla la conexión,
   el aviso se aplaza hasta una solicitud posterior. La opción está desactivada
-  por defecto.
+  por defecto, por los motivos de la sección siguiente.
+- Cada comprobación lee un máximo de 1 MiB de contenido en total. Si un
+  archivo crece por encima del límite restante, se puede volver a intentar
+  en la siguiente comprobación. En sandboxd se requiere una lectura nativa
+  con una respuesta sin comprimir de tamaño conocido. Cuando la lectura
+  requiere comandos del intérprete, se omite el contenido, pero se sigue
+  avisando de los archivos eliminados.
+
+#### Cuánto cuesta una comprobación { #what-a-check-costs }
+
+La comprobación se ejecuta antes de cada solicitud al modelo, así que su tiempo
+se suma a cada paso de un run. La tabla da el tiempo p95 por comprobación,
+medido con el harness
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 series de 200 comprobaciones en un portátil Apple M1 Pro. Postgres y sandboxd
+0.3.0 se ejecutaron en la máquina virtual de Docker Desktop en el mismo
+portátil, y las propias comprobaciones de sandboxd elevaron la carga media por
+encima de 6. Lee los tiempos como una estimación máxima para esa configuración.
+El p95 de las distintas series varió como mucho un 25%, salvo un 39% con un
+archivo de sandboxd. El valor por defecto no depende de ese caso.
+
+| Archivos registrados | Proyecto sandboxd | Proyecto almacenado (`state`) |
+|---|---|---|
+| 1 archivo de 4 KiB | 111 ms | 30 ms |
+| 5 archivos de 4 KiB | 142 ms | 27 ms |
+| 20 archivos de 4 KiB | 348 ms | 22 ms |
+| 20 archivos de 4 KiB, uno cambiado | 392 ms | 24 ms |
+| 20 archivos de 50 KiB | 391 ms | 78 ms |
+| 1 archivo de 4 KiB junto a un archivo no registrado de 50 MiB | - | 178 ms |
+
+- En un proyecto sandboxd, el tiempo crece con el número de archivos
+  registrados, porque cada archivo es una solicitud al servicio de sandbox. Un
+  servicio remoto añade a cada una su tiempo de red.
+- En un proyecto almacenado, la plataforma carga solo los archivos registrados
+  que caben en el presupuesto de 1 MiB, y la memoria del proceso de la API no
+  crece. Aun así, Postgres lee en cada comprobación todo el workspace almacenado
+  del proyecto. Con un archivo de 50 MiB al lado, Postgres dedica a esto unos
+  145 de los 178 ms.
+
+Un despliegue que activa la opción acepta estos tiempos en cada solicitud al
+modelo. El valor por defecto sigue desactivado hasta que una comprobación de 20
+archivos sandboxd tarde 50 ms o menos y un archivo grande no registrado añada
+10 ms o menos a la comprobación de un proyecto almacenado.
 
 ## Workflow runs { #workflow-runs }
 

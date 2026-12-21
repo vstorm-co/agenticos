@@ -1071,7 +1071,7 @@ export const qk = {
     // The same file's bytes, keyed apart from its text: two different bodies, and
     // a viewer showing a PDF must not read a cached string for it.
     bytes: (conversationId: string, path: string) =>
-      ["conversation-workspace", "bytes", conversationId, path] as const,
+      ["conversation-workspace", conversationId, path, "bytes"] as const,
   },
   sandboxWorkspaces: {
     all: () => ["sandbox-workspaces"] as const,

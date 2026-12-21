@@ -1,6 +1,7 @@
 /* Main chat composition, using the account's light/dark theme. */
 .chat-layout {
   --chat-content-width: 60rem;
+  -webkit-font-smoothing: antialiased;
   color: var(--color-foreground);
   background: var(--color-background);
 }
@@ -22,25 +23,40 @@
   }
 }
 .chat-layout .composer-box {
-  border-radius: 24px;
+  border-radius: 20px;
   box-shadow: 0 5px 18px #00000008;
 }
+.chat-layout .chat-agent-reply,
+.chat-agent-steps-sheet {
+  font-family: var(--chat-answer-font, var(--font-body));
+}
 .chat-layout .chat-answer-copy {
-  font-family: system-ui, sans-serif;
-  line-height: 1.65;
+  font-size: clamp(1rem, 0.9375rem + 0.2vw, 1.0625rem);
+  font-weight: 400;
+  line-height: 1.5;
 }
 .chat-layout .chat-answer-copy :is(p, li) {
   line-height: inherit;
   text-wrap: wrap;
 }
 .chat-layout .chat-answer-copy :is(h1, h2, h3) {
-  font-size: 1.0625rem;
+  font-size: 1.1em;
   line-height: 1.35;
   font-weight: 600;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 .chat-layout .chat-answer-copy strong {
   font-weight: 600;
+}
+.chat-layout .chat-answer-copy a[href]:not([data-console-link]) {
+  color: var(--color-document-link);
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
+}
+.chat-layout .chat-answer-copy a[href]:not([data-console-link]):hover {
+  text-decoration-color: currentColor;
 }
 .chat-layout [data-transcript] [data-console-link] {
   --chat-link-ink: var(--palette-link, var(--color-violet-800));
@@ -88,7 +104,7 @@
   }
 }
 .chat-layout .chat-input-editor {
-  min-height: 60px;
+  min-height: 42px;
   padding-top: 4px;
 }
 .chat-layout .chat-input-actions {

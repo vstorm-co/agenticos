@@ -1,5 +1,5 @@
 ---
-source_sha: "9fc777f39e15"
+source_sha: "6fe7c27ccc4c"
 ---
 
 # Das Deployment selbst { #the-deployment-itself }
@@ -662,15 +662,16 @@ Angriffsfläche für Injection.
     `agenticos cmd create-app-admin <email>` aus einer Shell — die E-Mail-Adresse
     ist ein Pflichtargument.
 
-`is_active` wird beim nächsten Request durchgesetzt und `is_app_admin` ist das,
-was die Admin-Seiten lesen, ein App-Admin, der unter `/admin/users` auf **seiner
-eigenen** Zeile handelt, könnte sich also selbst abmelden, `/admin` verlieren
-oder das Konto löschen. `UserService.admin_update` und `admin_delete` lehnen die
-Selbstsperrung und die Selbstlöschung ab, und die Schublade bietet auf Ihrer
-eigenen Zeile weder Suspend noch Demote noch Impersonate an (Delete bleibt,
-sichtbar und abgelehnt, denn „warum kann ich mich nicht selbst löschen" hat eine
-Antwort, die es wert ist, gezeigt zu werden). Die API lehnt es auch ab, als man
-selbst zu handeln — niemand, der als niemand handelt, ist keine Impersonation.
+In Ihrer eigenen Zeile unter `/admin/users` sind die Aktionen zum Sperren
+und zum Annehmen der Identität ausgeblendet. Die API lehnt beide Aktionen ab
+und erklärt, warum Sie Ihr eigenes Konto nicht löschen können.
+
+Bei einem anderen Konto finden Sie unter den Kontoaktionen den passenden
+CLI-Befehl für den aktuellen Status. Führen Sie auf dem Server
+`agenticos cmd create-app-admin EMAIL` aus, um Deployment-Adminrechte zu
+vergeben. Mit `--revoke` entziehen Sie diese Rechte. Ersetzen Sie `EMAIL`
+durch die E-Mail-Adresse des Kontos. Prüfen Sie vor dem Entzug, ob sich ein
+anderer aktiver Deployment-Admin anmelden kann.
 
 Das Deployment kann über die API überhaupt nicht ohne App-Admin zurückbleiben:
 das eine globale Privileg wird nur per CLI vergeben

@@ -38,7 +38,7 @@ beforeEach(() => {
   env.mounted = true;
   env.phone = false;
   env.push.mockClear();
-  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft" });
+  useThemeStore.setState({ theme: "system", look: "standard", palette: "soft", chatFont: "sans" });
 });
 
 describe("AppearanceMenu", () => {
@@ -65,6 +65,18 @@ describe("AppearanceMenu", () => {
       });
     },
   );
+
+  it.each([false, true])("changes the reply font in the open menu (phone %s)", async (phone) => {
+    env.phone = phone;
+    inMenu(<AccountPreferences />);
+    await openSubmenu(/Appearance/);
+    expect(screen.getByRole("menuitemradio", { name: "Inter" })).toBeChecked();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Serif" }));
+    expect(screen.getByRole("menuitemradio", { name: "Serif" })).toBeChecked();
+    expect(useThemeStore.getState().chatFont).toBe("serif");
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "Mono" }));
+    expect(useThemeStore.getState().chatFont).toBe("mono");
+  });
 
   it("keeps the phone theme choices inside the account menu", async () => {
     env.phone = true;

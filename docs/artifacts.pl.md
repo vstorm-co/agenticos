@@ -1,5 +1,5 @@
 ---
-source_sha: "f274ddb02a76"
+source_sha: "d2574e208566"
 ---
 
 # Aplikacje { #artifacts }
@@ -185,6 +185,8 @@ i odpowiedzi widać datę i lokalną godzinę. Najedź na godzinę, żeby zobacz
 sekundy i strefę czasową.
 
 **Enter** wysyła komentarz lub odpowiedź. **Shift+Enter** zaczyna nowy wiersz.
+W otwartym menu `@` wybierz osobę lub agenta strzałkami.
+**Enter** lub **Tab** wstawia nazwę. **Esc** zamyka menu.
 
 Edytor otwiera się ze zwiniętymi komentarzami, chyba że przechodzisz do konkretnego
 wątku z linku. Kliknij awatar obok tekstu dokumentu, żeby otworzyć wątek. Strzałka
@@ -213,12 +215,14 @@ Publiczne podglądy aplikacji domyślnie pokazują pływające oznaczenie z logo
 
 ## Wygląd aplikacji { #app-appearance }
 
-Widok aplikacji po zalogowaniu i jej publiczny link mają niezależne przyciski
-motywu **jasnego** i **ciemnego**. Aplikacje otwierają się z jasną preferencją,
-niezależnie od motywu konsoli lub systemu. Przełączenie zmienia wyłącznie
-preferencję `prefers-color-scheme` osadzonej strony: nie przeładowuje aplikacji
-ani nie przepisuje jej HTML, CSS lub zapisanych wersji. Aplikacja ze stałymi
-kolorami zachowuje je; aplikacje obsługujące oba motywy mogą reagować na wybór.
+Podgląd w czacie, pełny widok i strony otwarte z publicznego linku korzystają
+z **jasnego** lub **ciemnego** motywu czytelnika. Przy ustawieniu **Systemowy**
+podążają za motywem urządzenia. W pełnym widoku i na stronie publicznej możesz
+przyciskiem zmienić motyw tylko dla otwartej aplikacji. Zachowasz miejsce
+w dokumencie, motyw konsoli i zapisane wersje.
+
+Raporty Markdown i wbudowane szablony HTML obsługują oba motywy. Własny HTML
+może reagować na `prefers-color-scheme`. Stałe kolory pozostają bez zmian.
 
 Za kontrast nadal odpowiada strona. W dołączonych stylach `--ao-muted` jest
 kolorem tła; tekst pomocniczy używa `--ao-muted-fg` lub klasy `.ao-muted`.
@@ -1307,8 +1311,9 @@ roboczym. Na telefonie otwierasz go ręcznie.
 
 Podgląd aktualizuje się bez przeładowywania strony. Kursor z awatarem agenta
 wskazuje koniec widocznego tekstu. Przewiń w górę, żeby czytać wybraną sekcję,
-gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta na czacie
-pokazuje początek strony. Po publikacji awatar zostaje w nagłówku panelu.
+gdy agent pisze dalej. Wróć na dół, żeby znów śledzić tekst. Karta w czacie
+pokazuje tytuł i postęp pracy. Po publikacji zamiast postępu zobaczysz numer
+wersji, a awatar pozostanie w nagłówku panelu.
 
 Opublikowana strona HTML jest potem sprawdzana, a wynik niesie `warning` z jednym
 wierszem na każdy znaleziony problem. Strona jest publikowana tak czy inaczej.
@@ -1391,29 +1396,22 @@ skryptów i atrybutów `on*`; po zakończeniu zapisuje cały dokument, żeby jeg
 ruszyły, dokładnie tak jak na zapisanej stronie. Ramka zgłasza swój rozmiar, błędy i
 sygnał życia; rysunek, który przestaje go wysyłać, jest zamykany, zamiast blokować kartę.
 
-**W czacie.** Rysunek stoi w samej rozmowie, bez karty wokół i bez linii tekstu pod
-nim, od lewej krawędzi tekstu wiadomości i ma najwyżej 672 piksele szerokości: SVG
-jest dopasowane po `viewBox` i zmniejszane powyżej 480 pikseli, strona jest
-układana w tej szerokości i zmniejszana powyżej 640. *Pokaż kod*, *Pobierz*
-(`.svg`, `.html` albo źródło Mermaid), *Kopiuj jako obraz* dla SVG, *Zapisz w
-aplikacjach*, *Otwórz panel boczny* i powiększenie są w rzędzie pod nim, widocznym,
-gdy kursor jest nad rysunkiem albo przycisk w rzędzie ma fokus klawiatury - nigdy
-na rysunku, gdzie zasłaniałyby jego własne przyciski. Zanim cokolwiek dotrze, ramka
-rysunku stoi w swojej początkowej wysokości, a przesuwa się po niej światło; zostaje
-zakryta, dopóki na stronie coś się nie pokaże, potem rysunek się pojawia, a to, co
-dochodzi w strumieniu, łagodnie wchodzi na miejsce. Podczas streamingu linia pod nim
-mówi, że jest rysowany, a rysunek trzyma wysokość zadeklarowaną w wywołaniu, więc
-rozmowa nie przesuwa się pod czytelnikiem. Gdy agent poprawia rysunek w tej samej odpowiedzi -
-najczęściej po to, by naprawić zgłoszony błąd - widać tylko poprawioną wersję. Na
-telefonie stuknięcie w podgląd otwiera go nad rozmową, a te same przyciski są w jego
-nagłówku. Powiększenie rysuje SVG większe i skaluje stronę, a ramka przewija się,
-gdy rysunek z niej wyrośnie. Błąd zgłoszony przez rysunek trafia do agenta w trakcie
-tury; *Napraw* w rzędzie prosi go ponownie.
+**W czacie.** Rysunek zaczyna się przy lewej krawędzi tekstu i ma najwyżej
+672 piksele szerokości. Podgląd dopasowuje SVG do jego `viewBox` do wysokości
+480 pikseli, a stronę do 640 pikseli. Rezerwuje miejsce do chwili, gdy pojawi
+się pierwsza treść. Postęp widać nad rysunkiem. Jeśli agent poprawi rysunek
+w tej samej odpowiedzi, zobaczysz tylko ostatnią wersję.
 
-Dla gotowego SVG opcja **Pobierz** oferuje źródło wektorowe albo PNG o szerokości
-2000 pikseli, z zachowaniem proporcji. PNG powstaje w przeglądarce i można je pobrać
-także w panelu bocznym. Podczas przygotowania pobieranie jest zablokowane. Jeśli
-eksport się nie powiedzie, komunikat informuje o możliwości ponownej próby.
+Otwórz panel boczny przyciskiem w prawym górnym rogu rysunku. Na telefonie
+wystarczy stuknąć w podgląd. W panelu możesz powiększyć i przewijać rysunek,
+zobaczyć kod, zapisać rysunek w aplikacjach i pobrać źródło SVG, HTML lub
+Mermaid. Agent otrzymuje błędy renderowania podczas pracy. Przycisk **Napraw**
+wstawia prośbę o poprawkę wraz z błędem do pola wiadomości.
+
+Gotowy obraz SVG możesz też skopiować lub pobrać jako PNG o szerokości 2000
+pikseli z zachowaniem proporcji. Przycisk **Pobierz** jest nieaktywny, gdy
+przeglądarka przygotowuje PNG. Jeśli eksport się nie uda, komunikat wyjaśni,
+jak spróbować ponownie.
 
 **Otwórz panel boczny** wyświetla wizualizację obok rozmowy i pola wiadomości na szerokim ekranie. W odpowiedzi zostaje w jej miejscu jedna linia z nazwą wizualizacji i przyciskiem **Pokaż tutaj**, który ją przywraca. Przeciągnij granicę panelu lub zmień szerokość klawiszami strzałek i przełączaj **Podgląd** oraz **Kod**. Wąska rozmowa wykorzystuje całe okno. Ta sama strona pozostaje zamontowana po zmianie widoku i zamknięciu panelu, więc pola formularzy, suwaki i pozycja kamery 3D zachowują stan. Otwarcie innej wizualizacji nie resetuje poprzedniej strony. Zmiana rozmowy kończy ten workspace.
 
@@ -1440,8 +1438,7 @@ gdzie, a kit map rysuje na nim trasę z atrybucją serwera pod spodem. Bez tego 
 samo wywołanie rysuje zarys przystanków - pinezki i linię między nimi, bez ulic -
 i tak samo mapa, której kafelki się nie ładują. Agent mówi o tym w odpowiedzi: że
 nie podłączono serwera map i że administrator włącza prawdziwe mapy tym
-ustawieniem. Obraz mapy w aplikacji czatowej
-jest rysowany w stanie końcowym, ze wszystkimi pinezkami.
+ustawieniem. Miniatura mapy na liście aplikacji pokazuje wszystkie pinezki.
 
 **Mapy świata nie potrzebują żadnej.** Do wszystkiego, co dotyczy krajów - klienci według kraju, biura, trasa między dwoma miastami - `AOWorldMap` rysuje mapę w SVG z konturów krajów, które wdrożenie serwuje samo: bez serwera kafelków, sieci i dodatkowego kontenera. To domyślny wariant nowych map, także tras między miastami. Agent ładuje lokalne kontury krajów i rysuje pinezki oraz połączenia bez dodatkowej konfiguracji. Administrator może włączyć podkład uliczny przez `VISUAL_MAP_TILES`; gdy kafelki są niedostępne, agent powinien użyć mapy SVG.
 
@@ -1737,7 +1734,7 @@ czytelnika.
   wydają świeży adres za każdym razem, gdy rysują ramkę, a wydanie go przez
   publiczny link samo jest ograniczone per link.
 
-Karty w **Aplikacjach** i czacie korzystają z zapisanego obrazu opublikowanej
+Karty na liście **Aplikacje** korzystają z zapisanego obrazu opublikowanej
 wersji. Gdy na serwerze brakuje usługi generującej obrazy, karta prezentacji
 z edytora pokazuje pierwszy slajd bez załączników i wykresów zależnych od
 danych na żywo. Pozostałe strony wczytują się w izolowanej ramce bez skryptów,
@@ -1907,7 +1904,10 @@ wdrożenia, pod `artifacts/<organization>/<artifact>/`.
 
 ## Ładowanie podglądów i udostępnianie { #preview-loading-and-sharing }
 
-Aplikacja opublikowana przez run w czacie pojawia się pod odpowiedzią jak podgląd linku: mały, nieaktywny obrazek wersji zapisanej przez ten run, rysowany w tej samej izolowanej ramce co podgląd Apps, obok tytułu, wersji i przycisku **Otwórz appkę**, który otwiera ją w nowej karcie. Obrazek ładuje się dopiero, gdy jego karta zbliży się do ekranu, więc długa rozmowa nie uruchamia każdej aplikacji, którą utworzyła.
+Wybierz kartę aplikacji pod odpowiedzią, żeby otworzyć lub zamknąć tę wersję
+w panelu bocznym. **Otwórz appkę** otwiera tę samą wersję w nowej karcie
+przeglądarki lub w aplikacji mobilnej. Sama karta nie wczytuje dokumentu ani
+miniatury.
 
 Podglądy wizualizacji rezerwują miejsce podczas ładowania renderera i pojawiają się płynnie po zakończeniu renderowania; preferencja ograniczonego ruchu wyłącza animację. Lista Apps używa buforowanych, statycznych miniatur przypisanych do wersji, zamiast ponownie uruchamiać każdą aplikację po powrocie do listy.
 

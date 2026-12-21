@@ -226,7 +226,7 @@ export function HtmlEditor({
         ref={frame}
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
-        className="min-h-0 min-w-0 flex-1 bg-white"
+        className="min-h-0 min-w-0 flex-1 [background-color:Canvas]"
         srcDoc={layout.preview(slide, nonce, channel)}
       />
     </div>

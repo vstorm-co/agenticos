@@ -1,5 +1,5 @@
 ---
-source_sha: "ef29180cf46d"
+source_sha: "cf4618753e99"
 title: "Ejecutar los sandboxes en una máquina propia"
 description: "Lleva la ejecución de código de los agentes a un host sandboxd propio, tras TLS y una lista de IP permitidas, y regístralo como conexión docker."
 ---
@@ -127,6 +127,14 @@ Un host que se queda con los archivos antiguos mantiene el `sandboxd` y los
 entornos antiguos. La comprobación de la conexión informa entonces de endpoints
 que faltan, o sus sesiones fallan. Consulta
 [El servicio y el backend van juntos](../sandbox.md#the-service-and-the-backend-move-together).
+
+Actualiza esta máquina antes que el despliegue, y revierte el despliegue antes
+que esta máquina. Un cliente más nuevo que el servicio puede llamar a endpoints
+que el servicio todavía no tiene, así que el servicio va primero. El actualizador
+del host no llega a esta máquina; solo actualiza el host del propio despliegue.
+Pasar entre `sandboxd` 0.3.0 y 0.4.0 conserva los workspaces y los perfiles de
+Browser conservados en ambas direcciones, así que con cualquier orden los
+archivos siguen en su sitio.
 
 ## Ver también { #see-also }
 

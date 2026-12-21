@@ -490,15 +490,30 @@ _MARKDOWN_PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
-:root {{ color-scheme: light dark; }}
-body {{ font: 16px/1.6 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto;
-  padding: 0 1rem; }}
+:root {{ color-scheme: light dark; --paper: #fff; --ink: #242424; --subtle: #626262;
+  --rule: #dedede; --wash: #f6f6f6; --link: #195fa9; }}
+@media (prefers-color-scheme: dark) {{
+  :root {{ --paper: #101010; --ink: #ededed; --subtle: #aaa;
+    --rule: #303030; --wash: #1b1b1b; --link: #72b5ff; }}
+}}
+@media print {{
+  :root {{ color-scheme: light; --paper: white; --ink: black; --subtle: #444;
+    --rule: #ccc; --wash: #eee; --link: #195fa9; }}
+}}
+body {{ box-sizing: border-box; max-width: 50rem; margin: 0 auto; padding: clamp(18px, 7vw, 56px);
+  font: 16px/1.6 system-ui, sans-serif; color: var(--ink); background: var(--paper);
+  overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }}
+h1, h2, h3 {{ font-family: Charter, Georgia, Cambria, serif; font-weight: 500;
+  line-height: 1.2; letter-spacing: -.02em; margin: 1.55em 0 .65em; }}
+h1 {{ font-size: clamp(1.75rem, 5.5vw, 2.25rem); margin-top: 0; }}
+h2 {{ font-size: 1.5rem; }}
+h3 {{ font-size: 1.25rem; }}
+a {{ color: var(--link); text-underline-offset: .15em; }}
 pre, code {{ font-family: ui-monospace, monospace; font-size: 0.9em; }}
-pre {{ overflow-x: auto; padding: 0.75rem; border-radius: 6px;
-  background: color-mix(in srgb, currentColor 8%, transparent); }}
-table {{ border-collapse: collapse; }}
-th, td {{ border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  padding: 0.35rem 0.6rem; }}
+pre {{ overflow-x: auto; padding: .75rem; border-radius: 6px; background: var(--wash); }}
+table {{ width: 100%; border-collapse: collapse; font-size: .9375rem; }}
+th, td {{ border: 1px solid var(--rule); padding: .45rem .65rem; vertical-align: top; }}
+th {{ text-align: start; font-weight: 500; color: var(--subtle); background: var(--wash); }}
 img {{ max-width: 100%; }}
 </style></head><body>
 {body}

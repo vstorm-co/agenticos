@@ -445,6 +445,7 @@ Standard providers use Pydantic AI's model and provider inference. The platform 
 | Atlara | `atlara` | API key | ✓ |
 | Straitly | `straitly` | API key | ✓ |
 | bf16.ai | `bf16` | API key | ✓ |
+| WorldRouter | `worldrouter` | API key | ✓ |
 | Cheaper Inference | `cheaper_inference` | API key | ✓ |
 | Mistral | `mistral` | API key | |
 | MiniMax | `minimax` | API key | ✓ |
@@ -503,9 +504,16 @@ OpenCode Go is intended for typical coding-agent traffic. These routing headers 
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**WorldRouter.** Use your [WorldRouter](https://www.worldrouter.ai) API key in a
+vault profile. The model picker reads the authenticated catalog and preserves
+model IDs, including routing suffixes. Context lengths and prices are not inferred
+from model names. Set custom token prices on the profile for runs with a dollar
+limit; without those prices, uncapped runs remain available and costs stay unpriced.
 
 **Requesty in the EU.** Set the Endpoint to `https://router.eu.requesty.ai/v1` to keep Requesty's processing in the EU; inference stays there only with an EU model id (ending in `@eu`).
 

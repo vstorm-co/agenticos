@@ -2,7 +2,7 @@
 title: Projekte
 seo_title: Projekte - gemeinsame Dateien und Anweisungen
 description: Ein Projekt gibt laufender Arbeit einen Container mit Dateien und eine Reihe von Anweisungen, die jeder Chat darin teilt, egal welcher Agent antwortet.
-source_sha: "190d087f406e"
+source_sha: "20fbb8785ed9"
 ---
 
 # Projekte { #projects }
@@ -322,7 +322,49 @@ Einschränkungen:
 - Die Prüfung liest die erfassten Pfade oder öffnet den entfernten Workspace
   einmal. Sie endet nach zwei Sekunden. Bei Zeitüberschreitung oder
   Verbindungsfehler folgt der Hinweis bei einer späteren Anfrage. Die
-  Einstellung ist standardmäßig aus.
+  Einstellung ist standardmäßig aus, aus den Gründen im nächsten Abschnitt.
+- Pro Prüfung liest die Plattform insgesamt höchstens 1 MiB Dateiinhalt.
+  Wächst eine Datei über das verbleibende Limit hinaus, kann die nächste
+  Prüfung es erneut versuchen. Bei sandboxd muss der native Lesezugriff
+  eine unkomprimierte Antwort mit bekannter Größe liefern. Erfordert das
+  Lesen Shell-Befehle, überspringt die Plattform den Inhalt. Gelöschte
+  Dateien meldet sie weiterhin.
+
+#### Was eine Prüfung kostet { #what-a-check-costs }
+
+Die Prüfung läuft vor jeder Modellanfrage, ihre Zeit kommt also zu jedem
+Schritt eines Runs hinzu. Die Tabelle nennt die p95-Zeit pro Prüfung, gemessen
+mit dem Harness
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check):
+5 Serien mit je 200 Prüfungen auf einem Apple-M1-Pro-Laptop. Postgres und
+sandboxd 0.3.0 liefen in der virtuellen Maschine von Docker Desktop auf demselben
+Laptop, und die sandboxd-Prüfungen selbst hoben die Durchschnittslast über 6.
+Lies die Zeiten als obere Schätzung für eine solche Konfiguration. Die p95-Werte
+der einzelnen Serien wichen höchstens um 25% voneinander ab, außer 39% bei
+einer sandboxd-Datei. Der Standard hängt nicht von diesem Fall ab.
+
+| Erfasste Dateien | sandboxd-Projekt | Gespeichertes (`state`) Projekt |
+|---|---|---|
+| 1 Datei mit 4 KiB | 111 ms | 30 ms |
+| 5 Dateien mit 4 KiB | 142 ms | 27 ms |
+| 20 Dateien mit 4 KiB | 348 ms | 22 ms |
+| 20 Dateien mit 4 KiB, eine geändert | 392 ms | 24 ms |
+| 20 Dateien mit 50 KiB | 391 ms | 78 ms |
+| 1 Datei mit 4 KiB neben einer nicht erfassten 50-MiB-Datei | - | 178 ms |
+
+- Bei einem sandboxd-Projekt wächst die Zeit mit der Zahl der erfassten
+  Dateien, weil jede Datei eine Anfrage an den Sandbox-Dienst ist. Ein
+  entfernter Dienst fügt jeder davon seine Netzwerklaufzeit hinzu.
+- Bei einem gespeicherten Projekt lädt die Plattform nur die erfassten Dateien,
+  die in das Budget von 1 MiB passen, und der Speicher des API-Prozesses wächst
+  nicht. Postgres liest bei jeder Prüfung trotzdem den ganzen gespeicherten
+  Workspace des Projekts. Liegt eine 50-MiB-Datei daneben, braucht Postgres
+  dafür etwa 145 der 178 ms.
+
+Ein Deployment, das die Einstellung einschaltet, nimmt diese Zeiten bei jeder
+Modellanfrage in Kauf. Der Standard bleibt aus, bis eine Prüfung von 20
+sandboxd-Dateien höchstens 50 ms dauert und eine große nicht erfasste Datei die
+Prüfung eines gespeicherten Projekts um höchstens 10 ms verlängert.
 
 ## Workflow runs { #workflow-runs }
 

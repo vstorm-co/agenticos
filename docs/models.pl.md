@@ -1,5 +1,5 @@
 ---
-source_sha: "0255e77c8244"
+source_sha: "9b964904fe1b"
 ---
 
 # Modele i providery { #models-and-providers }
@@ -460,6 +460,7 @@ Standardowe providery korzystają z wnioskowania modeli i providerów w Pydantic
 | Atlara | `atlara` | klucz API | ✓ |
 | Straitly | `straitly` | klucz API | ✓ |
 | bf16.ai | `bf16` | klucz API | ✓ |
+| WorldRouter | `worldrouter` | klucz API | ✓ |
 | Cheaper Inference | `cheaper_inference` | klucz API | ✓ |
 | Mistral | `mistral` | klucz API | |
 | MiniMax | `minimax` | klucz API | ✓ |
@@ -518,9 +519,16 @@ OpenCode Go jest przeznaczone do typowego ruchu agentów programistycznych. Nag�
 | Atlara | `https://api.atlara.ai/v1` |
 | Straitly | `https://api.straitly.ai/v1` |
 | bf16.ai | `https://api.bf16.ai/v1` |
+| WorldRouter | `https://inference-api.worldrouter.ai/v1` |
 | Cheaper Inference | `https://api.cheaperinference.com/v1` |
 | Chutes | `https://llm.chutes.ai/v1` |
 | Synthetic | `https://api.synthetic.new/openai/v1` |
+
+**WorldRouter.** Użyj klucza API [WorldRouter](https://www.worldrouter.ai) w profilu
+Vault. Lista modeli pochodzi z uwierzytelnionego katalogu i zachowuje identyfikatory
+modeli, w tym sufiksy routingu. Długości kontekstu i ceny nie są wyprowadzane z nazw
+modeli. Ustaw własne ceny tokenów w profilu dla uruchomień z limitem w dolarach;
+bez nich uruchomienia bez limitu pozostają dostępne, a koszty pozostają niewycenione.
 
 **Requesty w UE.** Z Endpointem `https://router.eu.requesty.ai/v1` Requesty przetwarza żądania w UE; inferencja zostaje w UE tylko z identyfikatorem modelu z UE (z końcówką `@eu`).
 

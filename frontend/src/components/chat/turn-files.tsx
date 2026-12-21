@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useChatWorkspace } from "./chat-workspace-context";
 import { FileIcon, FileViewer } from "@/components/files";
 import { useTurnFileSource } from "@/hooks/use-turn-file-source";
 import { useCodingChangeSets } from "@/hooks/use-coding-changes";
@@ -76,6 +77,7 @@ function FileLinks({
   omitted?: number;
 }) {
   const t = useTranslations("chat.tools.codingAgent");
+  const panel = useChatWorkspace()?.filePanel;
   const [reading, setReading] = useState<string | null>(null);
   const files = [
     ...new Set(
@@ -95,12 +97,20 @@ function FileLinks({
         <p className="text-muted-foreground text-xs">{t("filesOmitted", { count: omitted })}</p>
       )}
       <div className="flex flex-wrap gap-2">
-        {files.map((path) => (
+        {files.map((path, index) => (
           <button
             key={path}
             type="button"
             title={path}
-            onClick={() => setReading(path)}
+            onClick={(event) => {
+              if (!panel) return setReading(path);
+              const group = files.map((item) => ({
+                file: { name: basename(item), path: item },
+                access: workspaceFileAccess(source, item),
+              }));
+              const selected = group[index];
+              if (selected) panel.open(selected, event.currentTarget, group);
+            }}
             className="border-foreground/10 hover:bg-accent flex max-w-full min-w-0 items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-colors"
           >
             <FileIcon name={path} className="text-muted-foreground size-4 shrink-0" />

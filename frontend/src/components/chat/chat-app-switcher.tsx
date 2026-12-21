@@ -31,7 +31,7 @@ export function ChatAppSwitcher({ app, label }: { app: ChatApp; label: string })
     trigger.current = button;
   }, []);
   return (
-    <h2 ref={heading} tabIndex={-1} className="text-sm font-semibold">
+    <h2 ref={heading} tabIndex={-1} className="text-[0.9375rem] leading-5 font-medium">
       {choices.length < 2 ? (
         <span className="block truncate" title={label}>
           {label}
