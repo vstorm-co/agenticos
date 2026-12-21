@@ -1,5 +1,5 @@
 ---
-source_sha: "d9b02e784e11"
+source_sha: "054471e2a9cf"
 ---
 
 # Configuración { #configuration }
@@ -1031,7 +1031,7 @@ los ajustes de abajo son solo para uno respaldado por contenedor.
 | `SANDBOXD_MAX_READ_BYTES` | `104857600` | Bytes por lectura o escritura nativa en un host sandboxd con los archivos Compose incluidos. Revisa los hosts remotos por separado |
 | `SANDBOX_STATE_MAX_BYTES` | 160 MiB | Por workspace **guardado**. Pasado ese punto una escritura se rechaza con un mensaje que el modelo lee |
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Por encima de esto una imagen adjunta se escribe en el workspace y no se envía además en línea |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Antes de cada solicitud al modelo, comprueba los archivos del proyecto que el run leyó y nombra los que otro miembro cambió ([proyectos](projects.md#when-a-shared-file-changes-during-a-run)). La comprobación termina a los dos segundos |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Antes de cada solicitud al modelo, comprueba los archivos del proyecto que el run leyó y nombra los que otro miembro cambió ([proyectos](projects.md#when-a-shared-file-changes-during-a-run)). La comprobación termina a los dos segundos. Desactivado por defecto: cada comprobación añade 20-400 ms a una solicitud al modelo ([medición](projects.md#what-a-check-costs)) |
 
 **El porcentaje del chat son dos techos distintos, y dice cuál es.** Un workspace
 guardado se llena contra `SANDBOX_STATE_MAX_BYTES`, arriba — bytes, y agotarlos

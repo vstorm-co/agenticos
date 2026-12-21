@@ -295,7 +295,38 @@ Limits:
   most that of the user. Moving a project to new storage starts a fresh record.
 - Each check reads the tracked paths from storage or opens the remote
   workspace once. It stops after two seconds. A timeout or connection failure
-  postpones the notice until a later request. The setting is off by default.
+  postpones the notice until a later request. The setting is off by default,
+  for the reasons in the next section.
+
+#### What a check costs { #what-a-check-costs }
+
+The check runs before every model request, so its time adds to every step of a
+run. The table gives the p95 time per check, measured with the
+[`evals/stale_file_check`](https://github.com/vstorm-co/agenticos/tree/main/evals/stale_file_check)
+harness: 5 series of 200 checks on an Apple M1 Pro, with Postgres and sandboxd
+0.3.0 in local containers.
+
+| Tracked files | sandboxd project | Stored (`state`) project |
+|---|---|---|
+| 1 file of 4 KiB | 111 ms | 30 ms |
+| 5 files of 4 KiB | 142 ms | 27 ms |
+| 20 files of 4 KiB | 348 ms | 22 ms |
+| 20 files of 4 KiB, one changed | 392 ms | 24 ms |
+| 20 files of 50 KiB | 391 ms | 78 ms |
+| 1 file of 4 KiB beside an untracked 50 MiB file | - | 178 ms |
+
+- On a sandboxd project, the time grows with the number of tracked files,
+  because each file is a request to the sandbox service. A remote service adds
+  its network round trip to each of them.
+- On a stored project, the platform loads only the tracked files that fit the
+  1 MiB budget, and the API process's memory does not grow. Postgres still reads
+  the project's whole stored workspace for each check. With a 50 MiB file
+  beside it, Postgres spends about 145 ms of the 178 ms on this.
+
+A deployment that turns the setting on accepts these times on every model
+request. The default stays off until a check on 20 sandboxd files takes 50 ms
+or less, and a large untracked file adds 10 ms or less to a stored project's
+check.
 
 ## Workflow runs { #workflow-runs }
 

@@ -19,6 +19,16 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation now gives the measured cost of `PROJECT_STALE_FILE_NOTICES`.
+  Each check adds 20-400 ms to a model request: about 110-390 ms on a sandboxd
+  project, growing with the number of tracked files, and 22-78 ms on a stored
+  project. A large untracked file in a stored project adds about 150 ms more,
+  in Postgres. The setting stays off by default. The harness that measured it
+  is in `evals/stale_file_check`. See
+  [Projects](docs/projects.md#what-a-check-costs).
+
 ## [1.129.0] - 2026-12-19
 
 ### Security
