@@ -184,6 +184,10 @@ class TestWhatTheRoomHears:
         channel = f"room:{ROOM}:events"
         await chat_room.join(ROOM, anna, "tab")
         await chat_room.typing(ROOM, anna)
+        root = uuid4()
+        await chat_room.typing(ROOM, anna, root)
+        await chat_room.removed(ROOM, [root], anna)
+        await chat_room.reactions(ROOM, root)
         await chat_room.turn_begun(ROOM, anna)
         await chat_room.next_steps(ROOM, "message-1", ["Make a table"])
         await chat_room.message(ROOM, {"id": "message-2", "content": "Friday?"}, socket="tab")
@@ -199,6 +203,9 @@ class TestWhatTheRoomHears:
         assert heard == [
             {"type": chat_room.PRESENCE},
             {"type": chat_room.TYPING, "by": str(anna)},
+            {"type": chat_room.TYPING, "by": str(anna), "thread_id": str(root)},
+            {"type": chat_room.REMOVED, "message_ids": [str(root)], "reader": str(anna)},
+            {"type": chat_room.REACTIONS, "message_id": str(root)},
             {"type": chat_room.TURN_BEGUN, "by": str(anna)},
             {"type": chat_room.NEXT_STEPS, "message_id": "message-1", "steps": ["Make a table"]},
             {

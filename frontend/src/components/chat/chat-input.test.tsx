@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "sonner";
 
+import { apiClient } from "@/lib/api-client";
+import { RoomPreviewPreferences, RoomLinks } from "./room-link-preview";
 import * as workspaceUpload from "@/lib/workspace-upload";
 import { messageOf } from "./composer-editor";
 import { MainChatContext } from "./main-chat-context";
@@ -68,6 +70,75 @@ beforeEach(() => {
   // test is still recorded in the next one that asserts none.
   vi.mocked(toast.error).mockClear();
   vi.mocked(toast.info).mockClear();
+});
+
+describe("room composer", () => {
+  it("shares video without an invented question, but asks for an explicit agent in its thread", async () => {
+    const sent = vi.fn();
+    const clip = uploaded({
+      filename: "demo.mp4",
+      file_type: "video",
+      mime_type: "video/mp4",
+      preview: null,
+    });
+    const upload = vi.spyOn(apiClient, "upload").mockResolvedValue(clip);
+    const { container, rerender } = render(
+      <ChatInput onSend={sent} roomId="r" mentionButton agentThread />,
+    );
+    const movie = new File(["data"], "demo.mp4", { type: "video/mp4" });
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    expect(input.accept).toContain(".mp4");
+    pick(input, movie);
+    expect(await screen.findByText(/Attachments are shared/)).toBeVisible();
+    expect(screen.getByText("demo.mp4")).toBeVisible();
+    expect(upload).toHaveBeenCalledWith("/rooms/r/files", movie);
+    fireEvent.submit(input.closest("form")!);
+    expect(sent).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("Mention the agent"));
+    rerender(<ChatInput onSend={sent} roomId="r" mentionButton />);
+    fireEvent.submit(input.closest("form")!);
+    expect(sent).toHaveBeenCalledWith("", ["f-1"], [clip], undefined);
+  });
+  it("inserts an emoji into the same editor as @ and keeps it in the submitted text", async () => {
+    const sent = vi.fn();
+    render(<ChatInput roomId="r" mentionButton onSend={sent} />);
+    const box = screen.getByRole("textbox");
+    await userEvent.type(box, "Done ");
+    await userEvent.click(screen.getByRole("button", { name: "Insert emoji" }));
+    await userEvent.click(await screen.findByRole("button", { name: /🎉/ }));
+    expect(messageOf(box)).toBe("Done 🎉");
+    fireEvent.submit(box.closest("form")!);
+    expect(sent.mock.calls[0]?.[0]).toBe("Done 🎉");
+  });
+  it("previews public links only on request, and keeps closed cards closed after send", async () => {
+    const request = vi
+      .spyOn(apiClient, "post")
+      .mockResolvedValue({ title: "Release notes", description: "Highlights" });
+    const link = "https://example.org/release-notes#section";
+    const view = (draft: boolean) => (
+      <RoomPreviewPreferences scope="user/room">
+        <RoomLinks
+          roomId="r"
+          text={link + " " + link + " https://name:secret@example.com/path javascript:1"}
+          draft={draft}
+        />
+      </RoomPreviewPreferences>
+    );
+    const { rerender } = render(view(true));
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+    expect(request).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Show link preview" }));
+    expect(request).toHaveBeenCalledWith("/rooms/r/link-preview", {
+      url: "https://example.org/release-notes",
+    });
+    expect(await screen.findByText("Highlights")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Hide link preview" }));
+    rerender(view(false));
+    expect(screen.queryByRole("group", { name: "Link preview" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Show link preview/ }));
+    expect(screen.getByRole("link")).toHaveAttribute("href", link);
+  });
 });
 
 describe("ChatInput replying", () => {

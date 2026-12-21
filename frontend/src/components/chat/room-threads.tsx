@@ -19,6 +19,9 @@ import { YouFace } from "./you-face";
  * and a message heading a thread says how many replies wait under it.
  */
 export interface RoomThreads {
+  roomId?: string;
+  myId?: string;
+  canModerate?: boolean;
   /** Open the thread `rootId` heads. Absent inside a thread, which is already open. */
   open?: (rootId: string) => void;
   /** The replies of the thread under a message, oldest first. */

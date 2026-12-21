@@ -1,5 +1,5 @@
 ---
-source_sha: "adca57439951"
+source_sha: "1737e32540a2"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1415,7 +1415,13 @@ Na telefonie górny pasek pokazuje nazwę pokoju. W jego menu możesz dodać age
 
 **Odpowiedz** przy wiadomości w pokoju otwiera jej wątek obok pokoju, a w pokoju możesz dalej pisać, gdy wątek jest otwarty. Wiadomość pokazuje, ile odpowiedzi jest pod nią, kto je napisał i kiedy przyszła ostatnia. Odpowiedź na odpowiedź zostaje w tym samym wątku. W wątku pod odpowiedzią agenta każda odpowiedź znów pyta tego agenta i nie trzeba go wskazywać. W wątku, który zaczęła osoba, ludzie piszą do siebie, a agenta pytają, wskazując go przez `@`. Agent odpowiadający w wątku czyta ten wątek i pokój do wiadomości, od której wątek się zaczął, nigdy inny wątek.
 
-Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Wiadomość w pokoju to sam tekst, bez załączników. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
+Przyciskiem **+**, przeciągnięciem lub wklejeniem dodasz do 20 zdjęć, nagrań lub dokumentów. Możesz wysłać same pliki. Aby przekazać je agentowi, wybierz go przez `@` w **tej samej wiadomości**, również w wątku pod jego odpowiedzią. Agent może korzystać z plików obsługiwanych przez model lub środowisko pracy. Odpowiedź zobaczą osoby w pokoju. Instrukcje agenta pomijają Twój profil, godziny pracy, adres e-mail i grupy.
+
+Ikona buźki w polu wiadomości wstawia emoji. W menu wiadomości znajdziesz reakcje i odpowiedź. Gdy piszesz w wątku, widać to tylko w nim. Karta linku pokazuje adres lokalnie. Wybierz **Pokaż podgląd linku**, żeby pobrać tytuł i opis publicznej strony HTTPS. Serwer pomija adresy z danymi logowania lub parametrami zapytania. Przycisk **×** ukrywa kartę u Ciebie na czas tej wizyty.
+
+**Usuń u mnie** ukrywa wiadomość na Twoich urządzeniach. **Usuń u wszystkich** usuwa treść i pliki z pokoju, a odpowiedzi zostawia w wątku. Możesz wycofać własną wiadomość. Właściciel pokoju może też moderować wiadomości innych osób. Usunięcie wpisu nie cofnie pobrania plików ani przekazania ich modelowi.
+
+Wiersz pokoju na liście liczy wiadomości, których nie przeczytałeś od ostatniego otwarcia, ze znakiem `@`, gdy któraś cię wskazuje; otwarcie pokoju oznacza je jako przeczytane. Karta **Pokoje** na pulpicie pokazuje pokoje, w których jesteś; na górze te, w których ktoś Cię wspomniał, i te z największą liczbą nieprzeczytanych wiadomości.
 
 ## Aktywność { #activity }
 

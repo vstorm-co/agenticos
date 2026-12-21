@@ -41,7 +41,7 @@ export function usePeopleMentions(conversationId: string | null, enabled: boolea
   const orgId = useOrgStore((state) => state.activeOrgId) ?? "";
   const userId = useAuthStore((state) => state.user?.id);
   const projectId = useConversationStore((state) => state.pendingProjectId);
-  const { members } = useMembers(enabled ? orgId : "");
+  const { members, isLoading } = useMembers(enabled ? orgId : "");
   const [question, setQuestion] = useState<UnreachedPerson[] | null>(null);
   const settle = useRef<((answer: MentionAnswer) => void) | null>(null);
 
@@ -108,5 +108,5 @@ export function usePeopleMentions(conversationId: string | null, enabled: boolea
 
   const answer = useCallback((reply: MentionAnswer) => settle.current?.(reply), []);
 
-  return { items, confirm, question, answer };
+  return { items, isLoading: enabled && isLoading, confirm, question, answer };
 }

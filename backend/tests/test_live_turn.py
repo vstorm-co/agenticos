@@ -1392,6 +1392,40 @@ class TestTheRoom:
             await session.handle_frame({"type": "typing"})
         typed.assert_awaited_once_with(CONVERSATION, session.user.id)
 
+    async def test_typing_in_a_thread_and_private_removal(self) -> None:
+        session = _session()
+        session._room = CONVERSATION
+        root = uuid4()
+        with patch("app.services.agent_session.chat_room.typing", AsyncMock()) as typed:
+            await session.handle_frame({"type": "typing", "thread_id": "wrong"})
+            session._typed_at = 0
+            await session.handle_frame({"type": "typing", "thread_id": str(root)})
+        typed.assert_awaited_once_with(CONVERSATION, session.user.id, root)
+        room = self._room(
+            events=[
+                {"type": "room_removed", "reader": str(uuid4()), "message_ids": ["other"]},
+                {"type": "room_removed", "reader": str(session.user.id), "message_ids": ["mine"]},
+                {"type": "room_removed", "reader": None, "message_ids": ["everyone"]},
+                {"type": "room_reactions", "message_id": str(root)},
+            ]
+        )
+        with (
+            patch.object(session, "_still_reads", AsyncMock(return_value=True)),
+            patch.multiple("app.services.agent_session.chat_room", **room),
+            patch(
+                "app.services.agent_session.reactions_by_message", AsyncMock(return_value={})
+            ) as grouped,
+        ):
+            await session._hear_room(CONVERSATION)
+        grouped.assert_awaited_once()
+        assert grouped.await_args.args[1:] == ([root], session.user.id)
+        assert [
+            data["message_ids"] for kind, data in _sent_events(session) if kind == "room_removed"
+        ] == [["mine"], ["everyone"]]
+        assert [
+            data["reactions"] for kind, data in _sent_events(session) if kind == "room_reactions"
+        ] == [[]]
+
     async def test_a_stream_of_typing_frames_is_announced_once_a_while(self) -> None:
         """A client sending a frame per keystroke - or a loop - cannot make the
         room look up who is typing any faster than the console would."""

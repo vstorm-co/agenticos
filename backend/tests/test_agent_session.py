@@ -5728,15 +5728,23 @@ class TestAskingAnAgentInARoom:
         frame = _message(
             "what does Q4 look like?",
             conversation_id=_CONVERSATION,
+            file_ids=[str(uuid4())],
             mentions=[{"kind": "participant", "id": str(finance)}],
         )
 
-        with _chat(run) as chat:
+        with (
+            _chat(run) as chat,
+            patch(
+                "app.services.agent_session.load_turn_attachments", AsyncMock(return_value=[])
+            ) as loaded,
+        ):
             await session.process_message(frame)
 
+        loaded.assert_awaited_once()
         run.assert_awaited_once()
         assert run.await_args.kwargs["agent_id"] == finance
         chat.prompt.assert_awaited_once()
+        assert chat.prompt.await_args.args[2] == frame["file_ids"]
         assert not_in_a_room.await_args.args == (frame,)
 
     async def test_a_turn_naming_no_agent_is_refused_before_it_is_written(
@@ -5756,7 +5764,7 @@ class TestAskingAnAgentInARoom:
             {"message": "Name an agent with @ to ask it in a room"},
         )
 
-    async def test_files_are_refused_before_a_room_prompt_is_saved(
+    async def test_room_files_need_an_explicit_agent_even_in_a_thread(
         self, not_in_a_room: AsyncMock
     ) -> None:
         not_in_a_room.return_value = True
@@ -5766,7 +5774,7 @@ class TestAskingAnAgentInARoom:
             "read this",
             conversation_id=_CONVERSATION,
             file_ids=[str(uuid4())],
-            mentions=[{"kind": "participant", "id": str(uuid4())}],
+            reply_to=str(uuid4()),
         )
         with _chat(run) as chat:
             await session.process_message(frame)

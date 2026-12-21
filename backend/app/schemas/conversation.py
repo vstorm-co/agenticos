@@ -429,6 +429,19 @@ class MessageReplyRef(BaseSchema):
 class MessageRead(MessageBase, TimestampSchema):
     """Schema for reading a message (API response)."""
 
+    room_removed: bool = Field(default=False, exclude_if=lambda value: not value)
+    room_hidden: bool = Field(default=False, exclude=True)
+
+    def model_post_init(self, context: object) -> None:
+        """Retain the thread address without disclosing a dismissed message."""
+        if self.room_hidden or self.room_removed:
+            self.room_removed = True
+            self.content = ""
+            self.thinking = self.parts = None
+            self.tool_calls = []
+            self.files = []
+            self.reactions = []
+
     id: UUID
     conversation_id: UUID
     run_id: UUID | None = Field(

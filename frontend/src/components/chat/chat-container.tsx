@@ -43,6 +43,7 @@ import { PersonalModelConnection } from "./personal-model-connection";
 import { ActionSheetRow } from "@/components/ui/action-sheet";
 import { ChatEmptyState } from "./chat-empty-state";
 import { ChatRoomBar } from "./chat-room-bar";
+import { RoomPreviewPreferences } from "./room-link-preview";
 import { TypingIndicator } from "./typing-indicator";
 import { usePeopleMentions } from "@/hooks/use-people-mentions";
 import { useChatParticipants } from "@/hooks/use-chat-participants";
@@ -543,6 +544,7 @@ export function ChatContainer({
     present,
     typing,
     notifyTyping,
+    typingInThread,
     isConnected,
     isProcessing,
     isStopping,
@@ -879,7 +881,7 @@ export function ChatContainer({
       dismissCall();
       if (inRoom) {
         const post = askedAgent(mentions, thread) === undefined ? sendChatMessage : askInRoom;
-        post(content, undefined, undefined, mentions, undefined, thread);
+        post(content, fileIds, files, mentions, undefined, thread);
         return;
       }
       // An agent brought in with `@` answers this message and the ones after it,
@@ -1024,6 +1026,7 @@ export function ChatContainer({
         messages={messages}
         present={present}
         typing={typing}
+        typingInThread={typingInThread}
         onTyping={notifyTyping}
         isConnected={isConnected}
         isProcessing={isProcessing}
@@ -1225,8 +1228,9 @@ interface ChatUIProps {
   present: ChatPerson[];
   /** Who else is writing a message in it right now. */
   typing: ChatPerson[];
+  typingInThread?: (root: string) => ChatPerson[];
   /** The reader typed - for the room to hear. */
-  onTyping: () => void;
+  onTyping: (threadId?: string) => void;
   /**
    * How many turns have finished. Bumped so the file panel re-reads when the
    * files could have changed, rather than polling for a change it can be told
@@ -1357,6 +1361,7 @@ function ChatUIContent({
   present,
   typing,
   onTyping,
+  typingInThread,
   isConnected,
   isProcessing,
   compacting,
@@ -1597,15 +1602,20 @@ function ChatUIContent({
           onAnswer: onAnswerQuestions,
         }
       : null;
+  const { rooms } = useRooms({ enabled: inRoom });
+  const room = inRoom ? rooms.find((candidate) => candidate.id === conversationId) : undefined;
   const roomThreads = useMemo<RoomThreads | null>(() => {
     if (!threads) return null;
     return {
+      roomId: conversationId ?? undefined,
+      myId: authUser?.id,
+      canModerate: room?.my_role === "owner",
       open: (rootId) => setOpenThread({ conversationId, rootId }),
       replies: (messageId) => threads.get(messageId) ?? [],
       present: presentIds,
       approval: roomApproval,
     };
-  }, [threads, conversationId, presentIds, roomApproval]);
+  }, [threads, conversationId, presentIds, roomApproval, authUser?.id, room?.my_role]);
   // A link to a reply - a mention's notice - names a message read in its
   // thread, which has to be open before the link can go to it.
   const linkedRoot = inRoom
@@ -1660,10 +1670,6 @@ function ChatUIContent({
     messages,
     loadEarlierMessages,
   ]);
-  // The room's own record - its name, what it is for, who may change it - and
-  // Add an agent's request for an `@` in the composer.
-  const { rooms } = useRooms({ enabled: inRoom });
-  const room = inRoom ? rooms.find((candidate) => candidate.id === conversationId) : undefined;
   const [mentionRequest, setMentionRequest] = useState(0);
   // What the composer is handed from outside it: the caller's files, or a
   // comment pointed at the browser's page. The newer wins, and a caller's new
@@ -2502,7 +2508,7 @@ function ChatUIContent({
                                     : undefined
                                 }
                                 mentionRequest={mentionRequest}
-                                textOnly={inRoom}
+                                roomId={inRoom ? (conversationId ?? undefined) : undefined}
                                 disabled={
                                   isStopping ||
                                   isLoadingConversation ||
@@ -2537,6 +2543,7 @@ function ChatUIContent({
                                 projects={inRoom ? undefined : projectMentions.items}
                                 onPickProject={projectMentions.pick}
                                 people={peopleMentions.items}
+                                loadingPeople={peopleMentions.isLoading}
                                 onMentionOpenChange={setMainPalette}
                                 participants={participants}
                                 confirmMentions={inRoom ? undefined : peopleMentions.confirm}
@@ -2786,15 +2793,18 @@ function ChatUIContent({
           <RoomThreadPanel
             key={threadKey}
             root={threadRoot}
+            typing={typingInThread?.(threadRoot.id)}
+            roomAccess={roomThreads}
             replies={roomThreads.replies(threadRoot.id)}
             contained={compact}
             present={presentIds}
             approval={roomApproval}
             onClose={closeThread}
             composer={{
-              onSend: (content, _fileIds, _files, mentions) =>
-                sendMessage(content, undefined, undefined, mentions, roomThread(threadRoot)),
-              textOnly: true,
+              onSend: (content, fileIds, files, mentions) =>
+                sendMessage(content, fileIds, files, mentions, roomThread(threadRoot)),
+              roomId: conversationId ?? undefined,
+              agentThread: !!roomThread(threadRoot).agentId,
               mentionButton: true,
               roomConsentRequired: needsRoomConsent
                 ? (mentions) => askedAgent(mentions, roomThread(threadRoot)) !== undefined
@@ -2803,19 +2813,26 @@ function ChatUIContent({
               threadDraft: threadDrafts.byRoot[threadRoot.id],
               onThreadClose: (draft) =>
                 setThreadDrafts((saved) => {
-                  if (saved.scope !== draftScope || (!draft.text && !saved.byRoot[threadRoot.id]))
+                  if (
+                    saved.scope !== draftScope ||
+                    (!draft.text && !draft.attachments?.length && !saved.byRoot[threadRoot.id])
+                  )
                     return saved;
                   const { [threadRoot.id]: _previous, ...rest } = saved.byRoot;
                   return {
                     scope: draftScope,
-                    byRoot: draft.text ? { ...rest, [threadRoot.id]: draft } : rest,
+                    byRoot:
+                      draft.text || draft.attachments?.length
+                        ? { ...rest, [threadRoot.id]: draft }
+                        : rest,
                   };
                 }),
               placeholder: t("thread.placeholder"),
               disabled: isLoadingConversation || (!isConnected && !keepsOutbox) || readOnly,
-              onTyping,
+              onTyping: () => onTyping(threadRoot.id),
               offline: !isConnected,
               people: peopleMentions.items,
+              loadingPeople: peopleMentions.isLoading,
               onMentionOpenChange: setThreadPalette,
               participants,
             }}
@@ -2851,7 +2868,7 @@ function ChatUIContent({
             }
       }
     >
-      {surface}
+      <RoomPreviewPreferences scope={draftScope}>{surface}</RoomPreviewPreferences>
     </ConversationVisualsProvider>
   );
 }

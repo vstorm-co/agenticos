@@ -64,6 +64,7 @@ export interface RawMessagePart {
 }
 
 export interface RawMessage {
+  room_removed?: boolean;
   client_message_id?: string | null;
   id: string;
   conversation_id: string;
@@ -267,6 +268,7 @@ export function conversationMessageToChatMessage(msg: RawMessage): ChatMessage {
   return {
     id: msg.id,
     clientMessageId: msg.client_message_id ?? undefined,
+    ...(msg.room_removed && { roomRemoved: true }),
     role: msg.role,
     content: msg.content,
     thinking: msg.thinking ?? undefined,

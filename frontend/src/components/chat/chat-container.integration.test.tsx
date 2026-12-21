@@ -2854,6 +2854,9 @@ describe("the chat container - a conversation shared with the reader", () => {
     // Docked beside the room, not over it: both can be written in at once.
     const thread = await screen.findByRole("complementary", { name: "Thread" });
     expect(within(thread).getByText("Friday works.")).toBeVisible();
+    receive("typing", { conversation_id: "c-theirs", person: anna, thread_id: "m-2" });
+    expect(within(thread).getByText(/Anna is typing/)).toBeVisible();
+    expect(screen.getAllByText(/Anna is typing/)).toHaveLength(1);
     expect(within(thread).getByText("Shipping Friday?")).toBeVisible();
     const editor = within(thread).getByRole("textbox", { name: "Reply in the thread" });
     await user.type(editor, "Great{Enter}");
@@ -2872,6 +2875,35 @@ describe("the chat container - a conversation shared with the reader", () => {
     );
     expect(socket.send.mock.lastCall?.[0]).not.toHaveProperty("reply_to");
     expect(thread).toBeVisible();
+  });
+
+  it("clears a withdrawn message while keeping the thread link reachable", async () => {
+    openShared({ user_id: null, kind: "room", is_archived: false });
+    mount();
+    await screen.findByRole("textbox", undefined, SETTLE);
+    const root = {
+      id: "removed-root",
+      conversation_id: "c-theirs",
+      role: "user",
+      content: "Secret draft",
+      created_at: "2026-11-06T10:05:00Z",
+    };
+    receive("room_message", { conversation_id: "c-theirs", message: root });
+    receive("room_message", {
+      conversation_id: "c-theirs",
+      message: {
+        ...root,
+        id: "retained",
+        content: "Thanks!",
+        reply_to: { message_id: root.id, role: "user", excerpt: root.content },
+      },
+    });
+    expect(await screen.findByText(root.content)).toBeVisible();
+    receive("room_removed", { conversation_id: "c-theirs", message_ids: [root.id] });
+    expect(await screen.findByText("Message deleted")).toBeVisible();
+    expect(screen.queryByText(root.content)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /1 reply/ }));
+    expect(await screen.findByText("Thanks!")).toBeVisible();
   });
 
   it("opens the App published inside a room thread without copying its reply into the room", async () => {

@@ -80,6 +80,7 @@ export type TurnFileSource =
   | { readonly kind: "conversation"; readonly id: string };
 
 export interface ChatMessage {
+  roomRemoved?: boolean;
   /** A synthetic HTTP resume segment, replaced by its persisted run transcript. */
   isLocalContinuation?: boolean;
   /** Submission correlation, retained when the persistence frame was lost. */
@@ -399,6 +400,8 @@ export type WSEventType =
   | "presence"
   // A person's message in a room, saved and sent to its members (`agent_session._post_in_room`).
   | "room_message"
+  | "room_reactions"
+  | "room_removed"
   // An agent's waiting call in a room was answered, and by whom (`chat_room.approval_decided`).
   | "approval_decided"
   | "typing"

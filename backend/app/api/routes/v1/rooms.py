@@ -11,12 +11,16 @@ room says is read through `GET /conversations/{id}`, which admits its members.
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, UploadFile, status
 
 from app.api.deps import Auth, RoomSvc, require
+from app.core.config import settings
 from app.core.permissions import Perm
+from app.schemas.file import FileUploadResponse
 from app.schemas.room import (
     RoomCreate,
+    RoomLink,
+    RoomLinkPreview,
     RoomList,
     RoomMemberList,
     RoomMembersAdd,
@@ -99,3 +103,28 @@ async def join_room(room_id: UUID, service: RoomSvc, ctx: Auth) -> Any:
 async def leave_room(room_id: UUID, service: RoomSvc, ctx: Auth) -> None:
     """Leave a room. Its owner leaving hands it to whoever joined first."""
     await service.leave(ctx, room_id)
+
+
+@router.post(
+    "/{room_id}/files", response_model=FileUploadResponse, status_code=status.HTTP_201_CREATED
+)
+async def upload_room_file(room_id: UUID, file: UploadFile, service: RoomSvc, ctx: Auth) -> Any:
+    """Stage an attachment for the sender. Others can read it only after the post commits."""
+    data = await file.read(settings.CHAT_MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1)
+    return await service.upload_file(ctx, room_id, file.filename or "", file.content_type, data)
+
+
+@router.delete(
+    "/{room_id}/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT, response_model=None
+)
+async def remove_room_message(
+    room_id: UUID, message_id: UUID, service: RoomSvc, ctx: Auth, everyone: bool = False
+) -> Any:
+    """Hide a message for yourself. Only its author or a room owner may withdraw it for everyone."""
+    await service.remove_message(ctx, room_id, message_id, everyone=everyone)
+
+
+@router.post("/{room_id}/link-preview", response_model=RoomLinkPreview)
+async def preview_room_link(room_id: UUID, data: RoomLink, service: RoomSvc, ctx: Auth) -> Any:
+    """Read title and description from a public HTTPS page on explicit request."""
+    return await service.preview_link(ctx, room_id, data.url)

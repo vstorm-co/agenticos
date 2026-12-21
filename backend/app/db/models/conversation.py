@@ -291,6 +291,19 @@ class Conversation(Base, TimestampMixin):
         return f"<Conversation(id={self.id}, title={self.title})>"
 
 
+class RoomMessageHide(Base):
+    """A reader's own dismissal. Membership still controls access to the room."""
+
+    __tablename__ = "room_message_hides"
+
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
 class Message(Base, TimestampMixin):
     """Message model - individual message in a conversation.
 
@@ -306,6 +319,12 @@ class Message(Base, TimestampMixin):
         tool_calls: List of tool calls made in this message
     """
 
+    if TYPE_CHECKING:
+        room_hidden: bool
+
+    room_removed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
     __tablename__ = "messages"
     __table_args__ = (
         Index("messages_conversation_id_ordinal_idx", "conversation_id", "ordinal"),

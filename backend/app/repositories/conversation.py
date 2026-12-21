@@ -55,6 +55,7 @@ from app.db.models.conversation import Conversation, Message, ScriptCalls, ToolC
 from app.db.models.conversation_favourite import ConversationFavourite
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.db.models.conversation_share import ConversationShare
+from app.db.models.message_reaction import MessageReaction
 from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories._search import contains_ci
@@ -3234,6 +3235,25 @@ async def answer_segments(db: AsyncSession, message: Message) -> list[Message]:
         .order_by(Message.ordinal)
     )
     return list(rows)
+
+
+async def withdraw_room_messages(db: AsyncSession, messages: list[Message]) -> list[str]:
+    """Preserve ordinals, thread links, accounting and client ids, never the payload."""
+    await _invalidate_history_from(db, messages[0].conversation_id, messages[0].ordinal)
+    ids = [row.id for row in messages]
+    files = await db.scalars(
+        sql_delete(ChatFile).where(ChatFile.message_id.in_(ids)).returning(ChatFile.storage_path)
+    )
+    await db.execute(sql_delete(MessageReaction).where(MessageReaction.message_id.in_(ids)))
+    await db.execute(sql_delete(ToolCall).where(ToolCall.message_id.in_(ids)))
+    for row in messages:
+        row.room_removed = True
+        row.content = ""
+        row.model_content = row.thinking = row.attachment_context = row.parts = None
+    await db.flush()
+    for row in messages:
+        await db.refresh(row, ["files", "tool_calls"])
+    return list(files)
 
 
 async def remove_message_from_history(db: AsyncSession, message: Message) -> None:

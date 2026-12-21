@@ -404,6 +404,10 @@ async def persist_user_turn(
                 for_model = spoken if spoken != content else None
             if file_ids:
                 try:
+                    if getattr(conversation, "kind", "chat") == "room":
+                        await conv_service.room_uploads(
+                            file_ids, user_id=user.id, organization_id=organization_id
+                        )
                     await conv_service.link_files_to_message(user_msg.id, file_ids, user_id=user.id)
                 except AppException:
                     # A refusal - an id that is not the caller's own unlinked
@@ -412,6 +416,8 @@ async def persist_user_turn(
                     raise
                 except Exception as e:
                     logger.warning("Failed to link files: %s", e)
+                    if getattr(conversation, "kind", "chat") == "room":
+                        raise DatabaseError(message="Could not attach the room files") from e
     except AppException:
         # A refusal - another organization's conversation, an archived one, an
         # id that is not a UUID. The caller turns it into an error frame; it is

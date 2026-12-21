@@ -38,6 +38,8 @@ HEARTBEAT_SECONDS = 20
 PRESENCE = "presence"
 TURN_BEGUN = "turn_begun"
 TYPING = "typing"
+REMOVED = "room_removed"
+REACTIONS = "room_reactions"
 NEXT_STEPS = "next_steps"
 MESSAGE = "message"
 APPROVAL_DECIDED = "approval_decided"
@@ -150,13 +152,27 @@ async def turn_begun(conversation_id: str, user_id: UUID) -> None:
     await _announce(conversation_id, TURN_BEGUN, by=str(user_id))
 
 
-async def typing(conversation_id: str, user_id: UUID) -> None:
+async def typing(conversation_id: str, user_id: UUID, thread_id: UUID | None = None) -> None:
     """Tell the room somebody is writing a message, as a messenger does. Never raises.
 
     Nothing is kept: the next one comes within a few seconds while they type,
     and the others stop showing it when none has.
     """
-    await _announce(conversation_id, TYPING, by=str(user_id))
+    thread = {"thread_id": str(thread_id)} if thread_id else {}
+    await _announce(conversation_id, TYPING, by=str(user_id), **thread)
+
+
+async def removed(conversation_id: str, message_ids: list[UUID], reader: UUID | None) -> None:
+    await _announce(
+        conversation_id,
+        REMOVED,
+        message_ids=[str(mid) for mid in message_ids],
+        reader=str(reader) if reader else None,
+    )
+
+
+async def reactions(conversation_id: str, message_id: UUID) -> None:
+    await _announce(conversation_id, REACTIONS, message_id=str(message_id))
 
 
 async def member_left(conversation_id: str, user_id: UUID) -> None:
@@ -244,6 +260,8 @@ async def events(conversation_id: str) -> AsyncGenerator[dict[str, Any]]:
                 PRESENCE,
                 TURN_BEGUN,
                 TYPING,
+                REMOVED,
+                REACTIONS,
                 NEXT_STEPS,
                 MESSAGE,
                 APPROVAL_DECIDED,

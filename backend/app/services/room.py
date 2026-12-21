@@ -12,6 +12,7 @@ this" would tell somebody outside a private room that it exists.
 """
 
 from collections.abc import Collection
+from pathlib import PurePosixPath
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -40,9 +41,11 @@ from app.repositories import (
     user_repo,
 )
 from app.schemas.conversation import ChatPerson, MessageRead
+from app.schemas.file import FileUploadResponse
 from app.schemas.mention import Mentionable
 from app.schemas.room import (
     RoomCreate,
+    RoomLinkPreview,
     RoomList,
     RoomMemberList,
     RoomMemberRead,
@@ -375,6 +378,116 @@ class RoomService:
             raise _missing(room_id)
         await self._step_out(room, member)
 
+    async def remove_message(
+        self, ctx: AuthContext, room_id: UUID, message_id: UUID, *, everyone: bool
+    ) -> None:
+        """Hide an entire answer for this reader or withdraw it for the room."""
+        from app.services.file_storage import delete_files_best_effort
+
+        await room_repo.lock(self.db, room_id, organization_id=ctx.organization_id)
+        room, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        message = await conversation_repo.get_message_by_id(self.db, message_id)
+        if (
+            message is None
+            or message.conversation_id != room_id
+            or message.role not in {"user", "assistant"}
+        ):
+            raise NotFoundError(message="Message not found in this room")
+        if everyone and (message.role != "user" or message.author_user_id != ctx.subject_id):
+            _require_owner(member, room)
+        if message.room_removed:
+            return
+        await rate_limit.require_write_budget(
+            surface="room_remove",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=60),
+            organization_limit=rate_limit.Limit(attempts=600),
+        )
+        segments = await conversation_repo.answer_segments(self.db, message)
+        ids = [row.id for row in segments]
+        if everyone:
+            paths = await conversation_repo.withdraw_room_messages(self.db, segments)
+            if paths:
+                spawn_after_commit(self.db, delete_files_best_effort(paths), name="room-unlink")
+        else:
+            await room_repo.hide_for(self.db, ids, ctx.subject_id)
+        spawn_after_commit(
+            self.db,
+            chat_room.removed(str(room_id), ids, None if everyone else ctx.subject_id),
+            name="room-removed",
+        )
+
+    async def preview_link(self, ctx: AuthContext, room_id: UUID, url: str) -> RoomLinkPreview:
+        """A recipient must open a preview before any request leaves the room."""
+        from app.services.room_link import read_preview
+
+        _, member = await self._visible(ctx, room_id)
+        if member is None:
+            raise _missing(room_id)
+        await rate_limit.require_write_budget(
+            surface="room_preview",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=15),
+            organization_limit=rate_limit.Limit(attempts=150),
+        )
+        return await read_preview(url)
+
+    async def upload_file(
+        self, ctx: AuthContext, room_id: UUID, name: str, mime: str | None, data: bytes
+    ) -> FileUploadResponse:
+        """Stage a file without invoking a model or the organization's external parser."""
+        from app.services.artifact_files import media_type
+        from app.services.attachment_reading import AttachmentReader
+        from app.services.file_limits import check_single_upload
+        from app.services.file_storage import get_file_storage
+        from app.services.file_upload import FileUploadService
+
+        room, member = await self._visible(ctx, room_id)
+        if member is None or room.is_archived:
+            raise _missing(room_id)
+        await rate_limit.require_write_budget(
+            surface="room_upload",
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            member_limit=rate_limit.Limit(attempts=30),
+            organization_limit=rate_limit.Limit(attempts=300),
+        )
+        if not name or len(name) > 255 or any(c in "/\\" or not c.isprintable() for c in name):
+            raise refused_field("file", "Invalid attachment name")
+        if not data or len(data) > settings.CHAT_MAX_UPLOAD_SIZE_MB * 1024 * 1024:
+            raise refused_field("file", "Attachment is empty or too large")
+        try:
+            media = media_type(PurePosixPath(name).suffix.lower(), data)
+        except ValueError as exc:
+            raise refused_field("file", "Invalid audio or video file") from exc
+        uploads = FileUploadService(self.db)
+        if media:
+            await check_single_upload(self.db, len(data))
+            path = await get_file_storage().save(str(ctx.subject_id), name, data)
+            row = await uploads.create_chat_file(
+                user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                filename=name,
+                storage_path=path,
+                size=len(data),
+                mime_type=media,
+                file_type=media.split("/")[0],
+            )
+        else:
+            row = await uploads.upload(
+                user_id=ctx.subject_id,
+                organization_id=ctx.organization_id,
+                file_data=data,
+                filename=name,
+                content_type=mime,
+                reader=AttachmentReader(kind="none"),
+            )
+        return FileUploadResponse.of(row, preview=None)
+
     async def post_message(
         self,
         ctx: AuthContext,
@@ -428,12 +541,29 @@ class RoomService:
                 self.db, room_id=room.id, author_id=ctx.subject_id, client_id=data.client_message_id
             )
             if saved is not None:
-                if saved.content != data.content or saved.reply_to_message_id != thread:
+                if (
+                    saved.content != data.content
+                    or saved.room_removed
+                    or saved.reply_to_message_id != thread
+                    or {item.id for item in saved.files} != set(data.file_ids)
+                ):
                     raise refused_field("client_message_id", "This message id is already in use")
                 return await self._posted(saved, ctx.subject_id), False
+        from app.services.conversation import ConversationService
+
+        conversation = ConversationService(self.db)
+        ids = [str(file_id) for file_id in data.file_ids]
+        attachments = (
+            await conversation.room_uploads(
+                ids, user_id=ctx.subject_id, organization_id=ctx.organization_id
+            )
+            if ids
+            else []
+        )
         size = (
             _POST_ROW_BYTES
             + len(data.content.encode())
+            + sum(file.size + _POST_ROW_BYTES for file in attachments)
             + len((data.client_message_id or "").encode())
             + sum(_POST_ROW_BYTES + len(named.name.encode()) for named in mentions or ())
         )
@@ -462,6 +592,10 @@ class RoomService:
             author_user_id=ctx.subject_id,
             reply_to_message_id=thread,
         )
+
+        if data.file_ids:
+            await conversation.link_files_to_message(message.id, ids, user_id=ctx.subject_id)
+            await self.db.refresh(message, ["files"])
 
         # Imported here: the conversation service reaches membership, which
         # reaches this module when a person leaves an organization.

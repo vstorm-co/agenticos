@@ -121,6 +121,7 @@ from app.services.deployment_settings import DeploymentSettingsService
 from app.services.notifications import NotificationService
 from app.services.onboarding import OnboardingService
 from app.services.parked_runs import run_result
+from app.services.reaction_groups import reactions_by_message
 from app.services.room import RoomService
 from app.services.run_stream import RunFrames
 from app.services.shipped_agents import ShippedAgentService
@@ -714,7 +715,14 @@ class AgentSession:
             now = time.monotonic()
             if self._room is not None and now - self._typed_at >= TYPING_EVERY_SECONDS:
                 self._typed_at = now
-                await chat_room.typing(self._room, self.user.id)
+                if data.get("thread_id") is None:
+                    await chat_room.typing(self._room, self.user.id)
+                else:
+                    try:
+                        thread = UUID(str(data["thread_id"]))
+                    except ValueError:
+                        return
+                    await chat_room.typing(self._room, self.user.id, thread)
             return
 
         if msg_type == "room_message":
@@ -1294,6 +1302,7 @@ class AgentSession:
             post = RoomMessagePost.model_validate(
                 {
                     "content": data.get("message"),
+                    "file_ids": data.get("file_ids", []),
                     "client_message_id": client_message_id,
                     "reply_to_message_id": UUID(reply_to) if reply_to is not None else None,
                 }
@@ -1445,9 +1454,6 @@ class AgentSession:
         if in_room and data.get("local") is not None:
             await self._emit("error", {"message": "Rooms cannot use a personal computer"})
             return
-        if in_room and file_ids:
-            await self._emit("error", {"message": "Rooms accept text messages only"})
-            return
         if in_room and requested_testing(data).test:
             await self._emit("error", {"message": "Test an agent in its own chat"})
             return
@@ -1510,6 +1516,8 @@ class AgentSession:
             mention_note: str | None = None
             also_named: list[Participant] = []
             participant_agent_ids: list[UUID] = []
+            if in_room and file_ids and not named_ids:
+                raise BadRequestError(message="Mention the agent explicitly to share attachments")
             if in_room and not named_ids:
                 # A reply under an agent's message asks that agent unnamed; any
                 # other turn in a room names who it asks.
@@ -2917,7 +2925,29 @@ class AgentSession:
                     },
                 )
             elif event["type"] == chat_room.TYPING:
-                await self._send_typing(conversation_id, event.get("by"))
+                await self._send_typing(conversation_id, event.get("by"), event.get("thread_id"))
+            elif event["type"] == chat_room.REMOVED:
+                if event.get("reader") in (None, str(self.user.id)):
+                    await send_event(
+                        self.websocket,
+                        chat_room.REMOVED,
+                        {"conversation_id": conversation_id, "message_ids": event["message_ids"]},
+                    )
+            elif event["type"] == chat_room.REACTIONS:
+                mid = UUID(event["message_id"])
+                async with get_db_context() as db:
+                    groups = await reactions_by_message(db, [mid], self.user.id)
+                await send_event(
+                    self.websocket,
+                    chat_room.REACTIONS,
+                    {
+                        "conversation_id": conversation_id,
+                        "message_id": str(mid),
+                        "reactions": [
+                            group.model_dump(mode="json") for group in groups.get(mid, [])
+                        ],
+                    },
+                )
             elif event["type"] == chat_room.MESSAGE:
                 # The writing tab was shown its own message as it was saved.
                 if event.get("socket") != self._socket:
@@ -2984,7 +3014,9 @@ class AgentSession:
             await asyncio.sleep(chat_room.HEARTBEAT_SECONDS)
             await chat_room.join(conversation_id, self.user.id, self._socket)
 
-    async def _send_typing(self, conversation_id: str, by: object) -> None:
+    async def _send_typing(
+        self, conversation_id: str, by: object, thread_id: str | None = None
+    ) -> None:
         """Say somebody else in the room is writing a message - never this person."""
         try:
             person_id = UUID(str(by))
@@ -3003,6 +3035,7 @@ class AgentSession:
             {
                 "conversation_id": conversation_id,
                 "person": ChatPerson.of(person).model_dump(mode="json"),
+                **({"thread_id": thread_id} if thread_id else {}),
             },
         )
 

@@ -1,10 +1,10 @@
 """Rooms: conversations people share by membership (#3902)."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.schemas.base import BaseSchema
 from app.schemas.conversation import ChatPerson
@@ -18,6 +18,19 @@ ROOM_INVITE_MAX = 100
 # Every member's screen draws a room's message as it arrives, so one the size of
 # a document is refused rather than broadcast; a file is attached, not pasted.
 ROOM_MESSAGE_MAX = 20_000
+
+
+class RoomLink(BaseSchema):
+    """Address of the page a member chose to preview."""
+
+    url: str = Field(min_length=1, max_length=2048)
+
+
+class RoomLinkPreview(BaseSchema):
+    """Only plain text leaves the server. Images, scripts and markup stay remote."""
+
+    title: str | None = None
+    description: str | None = None
 
 
 class RoomCreate(BaseSchema):
@@ -36,7 +49,8 @@ class RoomMessagePost(BaseSchema):
     nobody, and those fields are not the sender's to claim.
     """
 
-    content: str = Field(min_length=1, max_length=ROOM_MESSAGE_MAX)
+    content: str = Field(max_length=ROOM_MESSAGE_MAX)
+    file_ids: list[UUID] = Field(default_factory=list, max_length=20)
     client_message_id: str | None = Field(
         default=None,
         min_length=1,
@@ -51,6 +65,14 @@ class RoomMessagePost(BaseSchema):
             " a question to the agent and is refused here"
         ),
     )
+
+    @model_validator(mode="after")
+    def check_payload(self) -> Self:
+        if not self.content and not self.file_ids:
+            raise ValueError("A room message needs text or an attachment")
+        if len(set(self.file_ids)) != len(self.file_ids):
+            raise ValueError("Each attachment can appear only once")
+        return self
 
 
 class RoomUpdate(BaseSchema):

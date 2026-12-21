@@ -159,6 +159,7 @@ export function ComposerSheet({
       onClick={onClick}
       disabled={disabled}
       className={className}
+      data-chat-attach-trigger
       aria-label={t("addToMessage")}
       title={project ? t("projectNamed", { name: project.name }) : t("addToMessage")}
     >

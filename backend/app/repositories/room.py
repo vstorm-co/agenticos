@@ -5,14 +5,33 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.locks import LockScope, hold_subject
 from app.db.models.agent_run import AgentRun
-from app.db.models.conversation import Conversation, Message
+from app.db.models.conversation import Conversation, Message, RoomMessageHide
 from app.db.models.conversation_last_read import ConversationLastRead
 from app.repositories.conversation_member import is_member
+
+
+async def hide_for(db: AsyncSession, message_ids: list[UUID], user_id: UUID) -> None:
+    await db.execute(
+        pg_insert(RoomMessageHide)
+        .values([{"message_id": mid, "user_id": user_id} for mid in message_ids])
+        .on_conflict_do_nothing()
+    )
+
+
+async def hidden_ids(db: AsyncSession, message_ids: Collection[UUID], user_id: UUID) -> set[UUID]:
+    return set(
+        await db.scalars(
+            select(RoomMessageHide.message_id).where(
+                RoomMessageHide.user_id == user_id, RoomMessageHide.message_id.in_(message_ids)
+            )
+        )
+    )
 
 
 async def creation_counts(
@@ -258,6 +277,7 @@ async def news(
         )
         .where(
             Message.conversation_id.in_(list(room_ids)),
+            Message.room_removed.is_(False),
             Message.role.in_(("user", "assistant")),
             Message.author_user_id.is_distinct_from(user_id),
             or_(

@@ -22,6 +22,7 @@ import { PersonCardTrigger } from "@/components/people/person-card-trigger";
 import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
 import { ReplyQuote } from "./reply-quote";
+import { RoomLinks } from "./room-link-preview";
 import { useRoomThreads } from "./room-threads";
 import { YouFace } from "./you-face";
 import { RatingButtons } from "./rating-buttons";
@@ -620,13 +621,16 @@ export const MessageItem = memo(function MessageItem({
               onCiteClick={onCiteClick}
             />
           </AnswerContext>
+          {room?.roomId && !message.isStreaming && (
+            <RoomLinks roomId={room.roomId} text={message.content} />
+          )}
 
           {(message.reactions?.length ?? 0) > 0 && (
             // Under the message, with air above them, as Slack has them.
             <ReactionChips
               groups={message.reactions ?? []}
               onToggle={react}
-              end={isUser}
+              end={right}
               className="pt-1 pb-0.5"
             />
           )}

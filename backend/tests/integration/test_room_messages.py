@@ -7,21 +7,34 @@ every other room call does.
 """
 
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import timedelta
+from io import BytesIO
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import UploadFile
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.routes.v1.rooms import preview_room_link, remove_room_message, upload_room_file
 from app.core.config import settings
-from app.core.exceptions import BadRequestError, NotFoundError
+from app.core.exceptions import AuthorizationError, BadRequestError, NotFoundError
 from app.core.permissions import AuthContext
 from app.db.models.conversation import Conversation, Message
 from app.db.models.organization import Organization, OrganizationMember
 from app.db.models.user import User
+from app.schemas.conversation import MessageRead
 from app.schemas.mention import Mentionable
-from app.schemas.room import RoomCreate, RoomMessagePost, RoomUpdate
+from app.schemas.room import RoomCreate, RoomLink, RoomLinkPreview, RoomMessagePost, RoomUpdate
+from app.services.agent import persist_user_turn
+from app.services.attachments import load_turn_attachments
+from app.services.conversation import ConversationService
+from app.services.file_storage import get_file_storage
+from app.services.file_upload import FileUploadService
+from app.services.message_reaction import MessageReactionService
 from app.services.room import RoomService
 
 pytestmark = [pytest.mark.anyio, pytest.mark.security]
@@ -332,3 +345,180 @@ async def test_a_member_sees_how_many_messages_they_have_not_read_and_if_one_nam
         .values(created_at=func.now() + timedelta(seconds=1))
     )
     assert await state("grace") == (1, False)
+
+
+async def test_room_uploads_follow_the_post_and_current_membership(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    ada, grace, outsider = (org.ctx(n) for n in ("ada", "grace", "linus"))
+    service = RoomService(db)
+    room = await service.create(ada, RoomCreate(name="Launch", member_ids=[grace.subject_id]))
+    files = FileUploadService(db)
+    with pytest.raises(NotFoundError):
+        await service.upload_file(outsider, room.id, "x.txt", "text/plain", b"x")
+    for name, data in [("../x", b"text"), ("x.txt", b""), ("clip.webm", b"not a video")]:
+        with pytest.raises(BadRequestError):
+            await service.upload_file(ada, room.id, name, None, data)
+    with patch.object(get_file_storage(), "save", AsyncMock(return_value="test/room")):
+        note = await upload_room_file(
+            room.id, UploadFile(BytesIO(b"Launch"), filename="launch.txt"), service, ada
+        )
+        clip = await service.upload_file(ada, room.id, "clip.mp4", "video/mp4", b"0000ftypmoovmdat")
+    assert clip.mime_type == "video/mp4"
+    with pytest.raises(NotFoundError):
+        await files.get_readable_file(clip.id, user_id=grace.subject_id)
+    with pytest.raises(NotFoundError):
+        await ConversationService(db).room_uploads(
+            [str(note.id)], user_id=ada.subject_id, organization_id=uuid.uuid4()
+        )
+    with pytest.raises(BadRequestError):
+        await ConversationService(db).room_uploads(
+            [str(note.id)] * 2, user_id=ada.subject_id, organization_id=ada.organization_id
+        )
+    for file_ids in [[clip.id] * 2, [uuid.uuid4() for _ in range(21)]]:
+        with pytest.raises(ValidationError):
+            RoomMessagePost(content="", file_ids=file_ids)
+    post = RoomMessagePost(content="", file_ids=[clip.id, note.id], client_message_id="files")
+    with pytest.raises(BadRequestError):
+        await service.post_message(grace, room.id, post)
+    sent, inserted = await service.post_message(ada, room.id, post)
+    assert inserted and {file.id for file in sent.files} == {note.id, clip.id}
+    assert sent.content == "" and sent.run_id is None
+    again, inserted = await service.post_message(ada, room.id, post)
+    assert not inserted and again.id == sent.id
+    with pytest.raises(BadRequestError):
+        await service.post_message(ada, room.id, post.model_copy(update={"file_ids": [note.id]}))
+    assert (await files.get_readable_file(clip.id, user_id=grace.subject_id)).id == clip.id
+    await service.leave(grace, room.id)
+    with pytest.raises(NotFoundError):
+        await files.get_readable_file(clip.id, user_id=grace.subject_id)
+
+
+async def test_removal_preserves_threads_and_never_grants_moderation_to_a_member(
+    db: AsyncSession,
+) -> None:
+    org = await _org(db, "ada", "grace", "linus")
+    owner, author, member = (org.ctx(n) for n in ("ada", "grace", "linus"))
+    service = RoomService(db)
+    room = await service.create(
+        owner, RoomCreate(name="Release", member_ids=[author.subject_id, member.subject_id])
+    )
+    other = await service.create(owner, RoomCreate(name="Other"))
+    text = "Confidential draft"
+    with patch.object(get_file_storage(), "save", AsyncMock(return_value="test/room")):
+        upload = await service.upload_file(author, room.id, "draft.txt", "text/plain", b"draft")
+    post = RoomMessagePost(content=text, file_ids=[upload.id], client_message_id="draft")
+    root, _ = await service.post_message(author, room.id, post)
+    answer, _ = await service.post_message(
+        member, room.id, RoomMessagePost(content="reply", reply_to_message_id=root.id)
+    )
+    reactions = MessageReactionService(db)
+
+    async def react() -> None:
+        await reactions.react(
+            conversation_id=room.id,
+            message_id=root.id,
+            user_id=owner.subject_id,
+            organization_id=owner.organization_id,
+            emoji="👍",
+            ctx=owner,
+        )
+
+    await react()
+    await reactions.unreact(
+        conversation_id=room.id,
+        message_id=root.id,
+        user_id=owner.subject_id,
+        organization_id=owner.organization_id,
+        emoji="👍",
+        ctx=owner,
+    )
+    await react()
+    with pytest.raises(AuthorizationError):
+        await service.remove_message(member, room.id, root.id, everyone=True)
+    with pytest.raises(NotFoundError):
+        await service.remove_message(owner, other.id, root.id, everyone=True)
+    await remove_room_message(room.id, root.id, service, member)
+    await service.remove_message(member, room.id, root.id, everyone=False)
+
+    async def read(ctx: AuthContext) -> list[MessageRead]:
+        rows, _, _ = await ConversationService(db).transcript(
+            room.id,
+            organization_id=ctx.organization_id,
+            user_id=ctx.subject_id,
+            ctx=ctx,
+            include_tool_calls=True,
+        )
+        return [MessageRead.model_validate(row) for row in rows]
+
+    hidden, reply = await read(member)
+    assert hidden.room_removed and not hidden.content and not hidden.files and not hidden.reactions
+    assert reply.reply_to and reply.reply_to.message_id == root.id and not reply.reply_to.excerpt
+    visible, reply = await read(owner)
+    assert visible.content == text and visible.files and visible.reactions[0].mine
+    assert reply.reply_to and reply.reply_to.excerpt == text
+    await service.remove_message(author, room.id, root.id, everyone=True)
+    await service.remove_message(author, room.id, root.id, everyone=True)
+    removed, reply = await read(owner)
+    assert (
+        removed.room_removed and not removed.content and not removed.files and not removed.reactions
+    )
+    assert reply.content == "reply" and reply.reply_to and not reply.reply_to.excerpt
+    with pytest.raises(NotFoundError):
+        await react()
+    with pytest.raises(NotFoundError):
+        await FileUploadService(db).get_readable_file(upload.id, user_id=author.subject_id)
+    with pytest.raises(BadRequestError):
+        await service.post_message(author, room.id, post)
+    await service.remove_message(owner, room.id, answer.id, everyone=True)
+    assert all(row.room_removed for row in await read(author))
+    await service.leave(member, room.id)
+    with pytest.raises(NotFoundError):
+        await service.remove_message(member, room.id, answer.id, everyone=False)
+
+
+async def test_a_preview_is_only_available_to_a_member(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    owner, other = org.ctx("ada"), org.ctx("grace")
+    service = RoomService(db)
+    room = await service.create(owner, RoomCreate(name="Preview", visibility="open"))
+    data = RoomLink(url="https://example.org")
+    with patch(
+        "app.services.room_link.read_preview",
+        AsyncMock(return_value=RoomLinkPreview(title="Example")),
+    ) as read:
+        with pytest.raises(NotFoundError):
+            await preview_room_link(room.id, data, service, other)
+        read.assert_not_awaited()
+        assert (await preview_room_link(room.id, data, service, owner)).title == "Example"
+        read.assert_awaited_once_with(data.url)
+
+
+async def test_an_explicit_agent_turn_attaches_only_its_own_upload(db: AsyncSession) -> None:
+    org = await _org(db, "ada", "grace")
+    speaker = org.ctx("ada")
+    service = RoomService(db)
+    room = await service.create(speaker, RoomCreate(name="Drafts", member_ids=[org.id("grace")]))
+    with patch.object(get_file_storage(), "save", AsyncMock(return_value="test/room")):
+        upload = await service.upload_file(speaker, room.id, "notes.txt", "text/plain", b"OK")
+
+    @asynccontextmanager
+    async def session() -> AsyncIterator[AsyncSession]:
+        yield db
+
+    with patch("app.services.agent.get_db_context", session):
+        prompt = await persist_user_turn(
+            org.people["ada"],
+            "@Support summarize",
+            [str(upload.id)],
+            str(room.id),
+            None,
+            speaker.organization_id,
+        )
+    assert prompt.message_id is not None
+    attached = await load_turn_attachments(
+        db, prompt.message_id, [str(upload.id)], user_id=speaker.subject_id
+    )
+    assert [row.id for row in attached] == [upload.id]
+    assert (
+        await FileUploadService(db).get_readable_file(upload.id, user_id=org.id("grace"))
+    ).message_id == prompt.message_id

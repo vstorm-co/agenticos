@@ -773,8 +773,15 @@
   }
 }
 
-/* Rooms are text-only. Keep the same compact line in the room and its thread,
-   with mentions beside the leading edge and the send button after the draft. */
+/* Let the draft use the full line on a phone or inside the thread dock. */
+.chat-layout [data-room-composer] {
+  container: room-composer / inline-size;
+}
+.chat-layout [data-room-composer] [data-chat-attach-trigger] {
+  order: -2;
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
 .chat-layout [data-room-composer] .chat-input-line {
   display: flex;
   align-items: flex-end;
@@ -800,6 +807,19 @@
 }
 .chat-layout [data-room-composer] .chat-input-send {
   min-block-size: 2.75rem;
+}
+@container room-composer (width < 31rem) {
+  .chat-layout [data-room-composer] .chat-input-line {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .chat-layout [data-room-composer] .chat-input-editor {
+    order: -3;
+    flex: 1 0 100%;
+  }
+  .chat-layout [data-room-composer] .chat-input-send {
+    margin-inline-start: auto;
+  }
 }
 @media (max-width: 767px) {
   .chat-layout [data-main-composer] :is([data-chat-attach-trigger], .chat-input-dictate) {

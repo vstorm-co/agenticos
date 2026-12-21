@@ -1804,6 +1804,7 @@ include = [
     "app/repositories/room.py",
     "app/schemas/room.py",
     "app/services/room.py",
+    "app/services/room_link.py",
     "app/api/routes/v1/rooms.py",
 ]
 # Mirrors `[tool.coverage.run] omit` - one definition of "ours", asserted equal
@@ -3046,6 +3047,7 @@ include = [
     "app/repositories/room.py",
     "app/schemas/room.py",
     "app/services/room.py",
+    "app/services/room_link.py",
     "app/api/routes/v1/rooms.py",
 ]
 branch = true

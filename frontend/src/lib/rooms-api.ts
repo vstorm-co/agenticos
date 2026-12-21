@@ -81,3 +81,18 @@ export async function joinRoom(roomId: string): Promise<Room> {
 export async function leaveRoom(roomId: string): Promise<void> {
   await apiClient.post(`${room(roomId)}/leave`);
 }
+
+export async function removeRoomMessage(roomId: string, messageId: string, everyone: boolean) {
+  await apiClient.delete(
+    room(roomId) + "/messages/" + encodeURIComponent(messageId) + "?everyone=" + String(everyone),
+  );
+}
+
+export interface RoomLinkDetails {
+  title: string | null;
+  description: string | null;
+}
+
+export function previewRoomLink(roomId: string, url: string): Promise<RoomLinkDetails> {
+  return apiClient.post<RoomLinkDetails>(room(roomId) + "/link-preview", { url });
+}

@@ -9619,6 +9619,75 @@ describe("useChat - people writing in a room (#3902)", () => {
     useConversationStore.getState().setCurrentConversationId("r-1");
   });
 
+  it("keeps live typing in the thread being written in", () => {
+    const { result } = room();
+    receive("presence", { conversation_id: "r-1", people: [anna, { ...anna, user_id: "u-1" }] });
+    act(() => result.current.notifyTyping("m-1"));
+    expect(sent).toHaveBeenCalledWith({ type: "typing", thread_id: "m-1" });
+    receive("typing", { conversation_id: "r-1", person: anna, thread_id: "m-1" });
+    expect(result.current.typing).toEqual([]);
+    expect(result.current.typingInThread("m-1")).toEqual([anna]);
+    expect(result.current.typingInThread("m-2")).toEqual([]);
+    receive("room_message", { conversation_id: "r-1", message: saved() });
+    expect(result.current.typingInThread("m-1")).toEqual([]);
+  });
+
+  it("drops files and quotes when the room withdraws a message and ignores stale reactions", () => {
+    room();
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        files: [{ id: "f", filename: "x.mp4", mime_type: "video/mp4", file_type: "video" }],
+      }),
+    });
+    receive("room_message", {
+      conversation_id: "r-1",
+      message: saved({
+        id: "m-2",
+        content: "yes",
+        reply_to: { message_id: "m-1", role: "user", excerpt: "Friday?" },
+      }),
+    });
+    const changes = {
+      conversation_id: "r-1",
+      message_id: "m-1",
+      reactions: [{ emoji: "🎉", mine: false, count: 1, people: [anna] }],
+    };
+    receive("room_reactions", changes);
+    receive("room_removed", { conversation_id: "other", message_ids: ["m-1"] });
+    expect(useChatStore.getState().messages[0]?.reactions).toEqual(changes.reactions);
+    receive("room_removed", { conversation_id: "r-1", message_ids: ["m-1"] });
+    receive("room_reactions", changes);
+    const [root, reply] = useChatStore.getState().messages;
+    expect(root).toMatchObject({ roomRemoved: true, content: "", id: "m-1" });
+    expect(root?.files).toBeUndefined();
+    expect(root?.reactions).toBeUndefined();
+    expect(reply?.replyTo).toMatchObject({ messageId: "m-1", excerpt: "" });
+    expect(reply?.content).toBe("yes");
+  });
+
+  it("retries a file-only post with the original attachments and client id", async () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = room();
+      const clip = { id: "f", filename: "demo.mp4", mime_type: "video/mp4", file_type: "video" };
+      sent.mockReturnValueOnce(false);
+      act(() => result.current.sendMessage("", ["f"], [clip]));
+      expect(result.current.queuedMessages[0]).toMatchObject({ files: [clip], fileIds: ["f"] });
+      rerender();
+      await act(async () => vi.advanceTimersByTimeAsync(200));
+      expect(roomFrames()).toHaveLength(2);
+      expect(roomFrames()[1]).toMatchObject({
+        message: "",
+        file_ids: ["f"],
+        client_message_id: roomFrames()[0]?.client_message_id,
+      });
+      expect(useChatStore.getState().messages[0]?.files).toEqual([clip]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("attaches to a loaded room even before its first message", () => {
     room();
     expect(sent).toHaveBeenCalledWith({ type: "attach", conversation_id: "r-1" });

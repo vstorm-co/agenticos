@@ -1,5 +1,5 @@
 ---
-source_sha: "adca57439951"
+source_sha: "1737e32540a2"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1469,7 +1469,13 @@ En el teléfono, la barra superior muestra el nombre de la sala. Abre el menú p
 
 **Responder** en un mensaje de una sala abre su hilo junto a la sala, y puedes seguir escribiendo en la sala mientras el hilo está abierto. El mensaje muestra cuántas respuestas tiene debajo, quién las escribió y cuándo llegó la última. Una respuesta a una respuesta se queda en el mismo hilo. En el hilo bajo la respuesta de un agente, cada respuesta vuelve a preguntar a ese agente, sin necesidad de nombrarlo. En un hilo que empezó una persona, las personas se escriben entre sí y nombran a un agente con `@` para preguntarle. Un agente que responde en un hilo lee ese hilo y la sala hasta el mensaje con el que empezó, nunca otro hilo.
 
-La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. Un mensaje de sala es solo texto, sin adjuntos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
+Usa **+**, arrastra o pega hasta 20 fotos, grabaciones o documentos. Puedes enviar archivos sin texto. Para compartirlos con un agente, selecciónalo con `@` en **el mismo mensaje**, incluso en un hilo bajo su respuesta. El agente puede usar los archivos compatibles con su modelo o entorno de trabajo. La sala ve la respuesta. Las instrucciones omiten tu perfil, tu horario laboral, tu correo y tus grupos.
+
+La cara sonriente del cuadro de mensaje inserta emojis. Usa las acciones de un mensaje para reaccionar o responder. Si escribes en un hilo, el indicador aparece solo allí. La tarjeta del enlace muestra la dirección de forma local. Abre la vista previa para pedir el título y la descripción de una página pública HTTPS. El servidor omite las direcciones con credenciales o parámetros de consulta. Pulsa **×** para ocultar la tarjeta durante esta visita.
+
+Puedes ocultar un mensaje para ti en todos tus dispositivos. Al eliminar tu mensaje para todos, se borran el contenido y los archivos de la sala. Las respuestas siguen en el hilo. Los propietarios de la sala también pueden moderar los mensajes de otras personas. No se pueden retirar copias ya descargadas o enviadas a un modelo.
+
+La fila de una sala en la lista cuenta los mensajes que no has leído desde la última vez que la abriste, con una `@` cuando alguno te nombra; abrir la sala los marca como leídos. La tarjeta **Salas** del panel muestra las salas en las que estás, primero las que te nombran y las que tienen más mensajes sin leer.
 
 ## Activity { #activity }
 

@@ -1458,6 +1458,7 @@ class TestPrepare:
         )
         spec = AgentSpec(
             name="Support",
+            instructions="Audience: {{user_name}}|{{user_email}}|{{groups}}.",
             capabilities=[
                 CapabilityBindingSpec(
                     id="sandbox", config={"backend": "state", "session_scope": "conversation"}
@@ -1469,6 +1470,28 @@ class TestPrepare:
             id=room_id, kind="room", organization_id=ctx.organization_id, project_id=None
         )
         with (
+            patch(
+                "app.services.agent_runner.user_repo.get_by_id",
+                new=AsyncMock(
+                    return_value=MagicMock(
+                        full_name="Host",
+                        email="host@example.org",
+                        locale="pl",
+                        job_title=None,
+                        time_zone="Europe/Warsaw",
+                        working_hours=None,
+                        about="private notes",
+                    )
+                ),
+            ) as profile,
+            patch(
+                "app.services.agent_runner.group_repo.names_for_member",
+                new=AsyncMock(return_value=["Finance"]),
+            ) as groups,
+            patch(
+                "app.services.agent_runner.find_earlier_attachments",
+                new=AsyncMock(return_value=None),
+            ) as earlier,
             patch.object(ConversationService, "get_conversation", new=AsyncMock()) as access,
             patch(
                 "app.services.agent_runner.organization_repo.get_by_id",
@@ -1538,6 +1561,8 @@ class TestPrepare:
                 surface=RunSurface.WEB,
                 conversation_id=room_id,
                 acts_for_sender=True,
+                user_name="Host",
+                person_time_zone="Europe/Warsaw",
                 approval_mode=ApprovalMode.APPROVE_EVERYTHING,
                 request_computer_access=AsyncMock(),
             )
@@ -1545,6 +1570,10 @@ class TestPrepare:
             assert access.await_args.kwargs["user_id"] == ctx.user_id
             assert access.await_args.kwargs["for_write"] and access.await_args.kwargs["turn"]
 
+        assert "Audience: a visitor||." in built.call_args.args[0].instructions
+        profile.assert_not_awaited()
+        groups.assert_not_awaited()
+        earlier.assert_not_awaited()
         assert create_run.await_args.kwargs["was_in_room"] is True
         assert toolsets.await_args.kwargs["sender_user_id"] is None
         assert opened.await_args.kwargs["scope_override"] == "run"

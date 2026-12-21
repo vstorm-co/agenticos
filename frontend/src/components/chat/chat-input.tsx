@@ -17,6 +17,8 @@ import { Button, Spinner } from "@/components/ui";
 import { ArrowUp, AtSign, Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
 
+import { apiClient } from "@/lib/api-client";
+import { ReactionPicker } from "./reaction-strip";
 import { uploadFile, type FileUploadResponse } from "@/lib/file-api";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { createPortal } from "react-dom";
@@ -50,6 +52,7 @@ import {
 import { SlashCommandPalette } from "./slash-command-palette";
 import { ComposerEditor, type ComposerEditorHandle } from "./composer-editor";
 import { LocalAgentChip } from "./local-agent-chip";
+import { RoomLinks } from "./room-link-preview";
 import { MentionPalette } from "./mention-palette";
 import { AiConsentGate } from "./ai-consent-gate";
 import { useMentionables } from "@/hooks/use-mentionables";
@@ -147,6 +150,7 @@ export interface ComposerDraft {
 
 /** Text and explicit picks are restored together, so a draft cannot change its recipient. */
 export interface ThreadDraft {
+  attachments?: Attachment[];
   text: string;
   picked: Mentionable[];
 }
@@ -165,6 +169,8 @@ interface ChatInputProps {
   mentionRequest?: number;
   /** A button beside `+` that starts an `@`, for a composer whose mentions are the point. */
   mentionButton?: boolean;
+  roomId?: string;
+  agentThread?: boolean;
   /** A phone can post to people before it may send a question to an agent. */
   roomConsentRequired?: (mentions: Mentionable[]) => boolean;
   /** A draft can be written while the picker has no runnable recipient. */
@@ -290,6 +296,7 @@ interface ChatInputProps {
    * which they are told about, and the agent is not.
    */
   people?: Mentionable[];
+  loadingPeople?: boolean;
   /**
    * Other agents `@` can bring into the chat: the first one named answers the
    * message instead of the picked agent, and the others after it.
@@ -302,7 +309,7 @@ interface ChatInputProps {
    */
   confirmMentions?: (mentions: Mentionable[]) => Promise<Mentionable[] | null>;
   /**
-   * A message here is words alone, as in a room (#3902): nothing to attach,
+   * For an explicitly text-only composer there is nothing to attach,
    * a pasted or handed-in file is not taken, and a long paste stays text.
    */
   textOnly?: boolean;
@@ -335,6 +342,8 @@ export function ChatInput({
   focusRequest = 0,
   mentionRequest = 0,
   mentionButton = false,
+  roomId,
+  agentThread = false,
   roomConsentRequired,
   missingRecipient = false,
   undoScope,
@@ -376,6 +385,7 @@ export function ChatInput({
   composerDraft,
   projects,
   people,
+  loadingPeople,
   participants,
   confirmMentions,
   onPickProject,
@@ -410,7 +420,7 @@ export function ChatInput({
   const pendingMentionSubmission = useRef(false);
   const drafting = message.length > 0;
   useEffect(() => onDraftChange?.(drafting), [drafting, onDraftChange]);
-  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>([]);
+  const [attachedFiles, setAttachedFiles] = useState<Attachment[]>(threadDraft?.attachments ?? []);
   const [pending, setPending] = useState<PendingUpload[]>([]);
   const [isListening, setIsListening] = useState(false);
   const pendingKey = useRef(0);
@@ -572,7 +582,13 @@ export function ChatInput({
   const [picked, setPicked] = useState<Mentionable[]>(threadDraft?.picked ?? []);
   // Keying by root keeps undo and selection local. Save the last edit only
   // on close, without redrawing the transcript on every keystroke.
-  const keepDraft = useEffectEvent(() => onThreadClose?.({ text: message, picked }));
+  const keepDraft = useEffectEvent(() =>
+    onThreadClose?.({
+      text: message,
+      picked,
+      ...(attachedFiles.length ? { attachments: attachedFiles } : {}),
+    }),
+  );
   useEffect(
     () => () => {
       keepDraft();
@@ -586,7 +602,7 @@ export function ChatInput({
   const [mentionKey, setMentionKey] = useState<string | null>(null);
   // Only people and runnable agents can be addressed in a room. Connections
   // and tools belonging to the private chat picker have no place here.
-  const roomMentions = textOnly && mentionButton;
+  const roomMentions = mentionButton;
   const mentionOpen = mentionQuery !== null && (roomMentions || agentId !== null) && !showPalette;
   useEffect(() => {
     if (!mentionOpen || !onMentionOpenChange) return;
@@ -638,6 +654,15 @@ export function ChatInput({
     caretAfterPick.current = start + 1;
     setMessage(message.slice(0, at) + lead + "@" + message.slice(at));
     setMentionQuery({ start, query: "" });
+    editorRef.current?.focus();
+  };
+  const emojiRange = useRef<{ from: number; to: number } | null>(null);
+  const insertEmoji = (emoji: string) => {
+    const { from, to } = emojiRange.current ?? { from: message.length, to: message.length };
+    caretAfterPick.current = from + emoji.length;
+    setMessage(message.slice(0, from) + emoji + message.slice(to));
+    setMentionQuery(null);
+    onTyping?.();
     editorRef.current?.focus();
   };
   const previousMentionRequest = useRef(mentionRequest);
@@ -765,6 +790,17 @@ export function ChatInput({
       return;
     }
 
+    if (roomId && attachedFiles.length) {
+      if (attachedFiles.length > 20) {
+        toast.error(t("roomFileLimit"));
+        return;
+      }
+      if (agentThread && !mentions.some((item) => item.kind === "participant")) {
+        toast.error(t("roomFileAgent"));
+        return;
+      }
+    }
+
     stopBrowserDictationForDraft();
     const files = attachedFiles.length > 0 ? attachedFiles.map((a) => a.file) : undefined;
     // A long paste becomes a file, but it is what the person wrote: sent on its
@@ -772,7 +808,7 @@ export function ChatInput({
     const onlyPasted = attachedFiles.length > 0 && attachedFiles.every((a) => a.pasted);
     const send = (sent: Mentionable[]) => {
       onSend(
-        trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
+        roomId ? trimmed : trimmed || t(onlyPasted ? "followPasted" : "analyzeFiles"),
         files?.map((f) => f.id),
         files,
         sent.length > 0 ? sent : undefined,
@@ -1004,11 +1040,14 @@ export function ChatInput({
   }, [dictateNow]);
 
   // File upload to backend - shared by the file picker, drag-and-drop and paste.
-  const containerEndpoint = containerProjectId
-    ? `/projects/${containerProjectId}/files/parts`
-    : containerConversationId
-      ? `/conversations/${containerConversationId}/workspace/parts`
-      : null;
+  const accept = roomId ? ACCEPTED + ",.mp4,.webm,.mp3,.m4a,.wav,.ogg,.opus" : ACCEPTED;
+  const containerEndpoint = roomId
+    ? null
+    : containerProjectId
+      ? `/projects/${containerProjectId}/files/parts`
+      : containerConversationId
+        ? `/conversations/${containerConversationId}/workspace/parts`
+        : null;
   const activeEndpoint = useRef(containerEndpoint);
   useEffect(() => {
     activeEndpoint.current = containerEndpoint;
@@ -1075,7 +1114,9 @@ export function ChatInput({
             }
             continue;
           }
-          const result = await uploadFile(file, readerAgentId, readerDraft);
+          const result = roomId
+            ? await apiClient.upload<FileUploadResponse>(`/rooms/${roomId}/files`, file)
+            : await uploadFile(file, readerAgentId, readerDraft);
           setAttachedFiles((prev) => [...prev, { file: result, pasted }]);
         } catch (err) {
           toast.error(`${file.name}: ${getErrorMessage(err, tErrors, t("uploadFailed"))}`);
@@ -1099,6 +1140,7 @@ export function ChatInput({
       tErrors,
       containerEndpoint,
       containerProjectId,
+      roomId,
       project?.name,
     ],
   );
@@ -1139,7 +1181,7 @@ export function ChatInput({
     if (!onPhone && input) {
       // One input, told each time what to offer: a phone's browser opens the
       // camera for `capture` and its photos for `image/*`.
-      input.accept = source === "files" ? (containerEndpoint ? "" : ACCEPTED) : "image/*";
+      input.accept = source === "files" ? (containerEndpoint ? "" : accept) : "image/*";
       if (source === "camera") input.setAttribute("capture", "environment");
       else input.removeAttribute("capture");
       input.click();
@@ -1342,7 +1384,7 @@ export function ChatInput({
           selectedIndex={mentionIndex}
           onSelectIndex={setMentionIndex}
           onPick={pickMention}
-          isLoading={offered.isLoading}
+          isLoading={offered.isLoading || !!loadingPeople}
           failed={offered.isError}
           full={full ? MAX_MENTIONS : undefined}
         />
@@ -1381,6 +1423,10 @@ export function ChatInput({
           </AttachmentRow>,
         )}
 
+      {roomId && attachedFiles.length > 0 && (
+        <p className="text-muted-foreground px-2 py-1 text-xs">{t("roomFileShare")}</p>
+      )}
+      {roomId && <RoomLinks roomId={roomId} text={message} draft />}
       {replyTo && (
         <div className="chat-input-reply">
           <ReplyingTo
@@ -1421,7 +1467,7 @@ export function ChatInput({
             ref={fileInputRef}
             type="file"
             onChange={handleFileSelect}
-            accept={containerEndpoint ? undefined : ACCEPTED}
+            accept={containerEndpoint ? undefined : accept}
             multiple
             className="hidden"
           />
@@ -1435,6 +1481,17 @@ export function ChatInput({
             phoneRows={phoneRows}
             disabled={disabled || isUploading || confirmingMentions}
           />
+          {roomId && !disabled && !confirmingMentions && (
+            <ReactionPicker
+              label={t("insertEmoji")}
+              mine={new Set()}
+              onPick={insertEmoji}
+              onOpenChange={(open) => {
+                if (open) emojiRange.current = editorRef.current?.selection() ?? null;
+              }}
+              className="text-muted-foreground hover:bg-control hover:text-foreground grid size-9 shrink-0 place-items-center rounded-full [&_svg]:size-4"
+            />
+          )}
           {mentionButton && (
             <Button
               type="button"

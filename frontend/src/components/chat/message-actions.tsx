@@ -12,6 +12,8 @@ import {
   MoreHorizontal,
   Pin,
   PinOff,
+  EyeOff,
+  Trash2,
   RefreshCw,
   ThumbsUp,
   Volume2,
@@ -34,6 +36,9 @@ import {
 import { PHONE_QUERY } from "@/hooks/use-phone-layout";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { removeRoomMessage } from "@/lib/rooms-api";
+import { removeFromRoom } from "@/lib/room-removal";
 import { cn } from "@/lib/utils";
 import { useChatStore } from "@/stores";
 import type { ChatMessage, ChatPerson, TurnUsage } from "@/types";
@@ -199,8 +204,47 @@ export function useMessageActions({
   // message's thread rather than quoted (#3902); inside the thread its own
   // composer is the reply.
   const threads = useRoomThreads();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const updateRows = useChatStore((state) => state.updateMessagesWhere);
+  const roomId = threads?.roomId;
+  async function remove(everyone: boolean) {
+    if (!roomId || removing) return;
+    setRemoving(true);
+    try {
+      await removeRoomMessage(roomId, message.id, everyone);
+      removeFromRoom(updateRows, [message.id]);
+      setConfirmRemoval(false);
+    } catch {
+      toast.error(t("input.deleteFailed"));
+    } finally {
+      setRemoving(false);
+    }
+  }
+  if (roomId && saved && !message.isStreaming) {
+    actions.push({
+      id: "hide",
+      icon: EyeOff,
+      label: t("input.deleteForMe"),
+      disabled: removing,
+      onSelect: () => void remove(false),
+    });
+    if (
+      threads?.canModerate ||
+      (isUser && threads?.myId && threads.myId === message.sender?.user_id)
+    )
+      actions.push({
+        id: "delete",
+        icon: Trash2,
+        label: t("input.deleteForEveryone"),
+        destructive: true,
+        disabled: removing,
+        onSelect: () => setConfirmRemoval(true),
+      });
+  }
+
   const openThread = threads?.open;
-  const replyable = saved && !message.isStreaming && !!message.content;
+  const replyable = saved && !message.isStreaming && (!!message.content || !!message.files?.length);
   let reply: (() => void) | null = null;
   if (replyable && openThread) reply = () => openThread(message.replyTo?.messageId ?? message.id);
   else if (replyable && threads === null)
@@ -220,6 +264,18 @@ export function useMessageActions({
     copyInline: () => void copyAnswer(window.matchMedia?.(PHONE_QUERY).matches === true),
     dialogs: (
       <>
+        {confirmRemoval && (
+          <ConfirmDialog
+            open
+            destructive
+            onOpenChange={setConfirmRemoval}
+            title={t("input.deleteForEveryone")}
+            description={t("input.confirmRemoval")}
+            confirmLabel={t("input.deleteForEveryone")}
+            loading={removing}
+            onConfirm={() => remove(true)}
+          />
+        )}
         {shortcuts.dialog}
         {report.dialog}
         {addingToDataset && (

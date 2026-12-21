@@ -1,5 +1,5 @@
 ---
-source_sha: "adca57439951"
+source_sha: "1737e32540a2"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1502,7 +1502,13 @@ Auf dem Telefon zeigt die obere Leiste den Raumnamen. Im Menü können Sie einen
 
 **Antworten** an einer Nachricht im Raum öffnet ihren Thread neben dem Raum, und Sie können im Raum weiterschreiben, während der Thread offen ist. Die Nachricht zeigt, wie viele Antworten darunter stehen, wer sie geschrieben hat und wann die letzte kam. Eine Antwort auf eine Antwort bleibt im selben Thread. Im Thread unter der Antwort eines Agenten fragt jede Antwort diesen Agenten erneut, ohne dass Sie ihn nennen müssen. In einem Thread, den eine Person begonnen hat, schreiben die Menschen einander und nennen einen Agenten mit `@`, um ihn zu fragen. Ein Agent, der in einem Thread antwortet, liest diesen Thread und den Raum bis zu der Nachricht, mit der der Thread begann, nie einen anderen Thread.
 
-Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Eine Nachricht im Raum ist nur Text, ohne Anhänge. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
+Über **+**, per Drag-and-drop oder durch Einfügen hängen Sie bis zu 20 Fotos, Aufnahmen oder Dokumente an. Sie können auch Dateien ohne Text senden. Um Dateien mit einem Agenten zu teilen, wählen Sie ihn mit `@` in **derselben Nachricht** aus, auch im Thread unter seiner Antwort. Der Agent kann Dateien nutzen, die sein Modell oder seine Arbeitsumgebung unterstützt. Der Raum sieht die Antwort. Die Anweisungen enthalten weder Ihr Profil und Ihre Arbeitszeiten noch Ihre E-Mail-Adresse und Gruppen.
+
+Das Smiley im Eingabefeld fügt Emojis ein. Über die Nachrichtenaktionen können Sie reagieren oder antworten. Wer in einem Thread schreibt, ist dort zu sehen. Die Linkkarte zeigt die Adresse lokal an. Öffnen Sie die Vorschau, um Titel und Beschreibung einer öffentlichen HTTPS-Seite abzurufen. Der Server überspringt Adressen mit Anmeldedaten oder Abfrageparametern. Mit **×** blenden Sie die Karte für diesen Besuch aus.
+
+Sie können eine Nachricht für sich auf allen Geräten ausblenden. Wenn Sie eine eigene Nachricht für alle löschen, entfernt die Anwendung Inhalt und Dateien aus dem Raum. Antworten bleiben im Thread. Rauminhaber können auch Nachrichten anderer moderieren. Bereits heruntergeladene oder an ein Modell gesendete Kopien lassen sich nicht zurückrufen.
+
+Die Zeile eines Raums in der Liste zählt die Nachrichten, die Sie seit dem letzten Öffnen nicht gelesen haben, mit einem `@`, wenn eine davon Sie nennt; das Öffnen des Raums liest sie. Die Karte **Räume** auf dem Dashboard zeigt die Räume, in denen Sie sind, oben die, in denen Sie erwähnt werden, und die mit den meisten ungelesenen Nachrichten.
 
 ## Aktivität { #activity }
 

@@ -4564,7 +4564,7 @@ class AgentRunnerService:
 
     async def _variable_renderer(
         self,
-        ctx: AuthContext,
+        ctx: AuthContext | None,
         *,
         organization_name: str | None,
         surface: RunSurface,
@@ -4582,14 +4582,14 @@ class AgentRunnerService:
         """
         person = (
             await user_repo.get_by_id(self.db, ctx.user_id)
-            if ctx.user_id is not None and not ctx.subject_is_publisher_fallback
+            if ctx is not None and ctx.user_id is not None and not ctx.subject_is_publisher_fallback
             else None
         )
         groups = (
             await group_repo.names_for_member(
                 self.db, organization_id=ctx.organization_id, user_id=person.id
             )
-            if person is not None
+            if ctx is not None and person is not None
             else []
         )
         now = datetime.now(UTC)
@@ -5463,6 +5463,10 @@ class AgentRunnerService:
             )
             request_computer_access = None
             memory_room_key = room_owner_key("web", str(conversation_id))
+            # The room supplies the speaker on each turn. No personal standing
+            # text, group names or browser preferences belong in shared output.
+            user_name = None
+            person_time_zone = None
             quotes_others = True
         system = agent.kind != AgentKind.AGENT.value
         if system:
@@ -5663,17 +5667,18 @@ class AgentRunnerService:
         ):
             raise NoSpendingLimitError(details={"agent_id": str(agent.id)})
 
-        rendering = await self._variable_renderer(
-            # Who the run is about: on a resume `ctx` is the approver's, and the
-            # agent was told the person who started it - their name and address,
-            # or "a visitor" - before it parked.
+        # Outside a room, a resumed prompt is about the original speaker, not the approver.
+        subject = (
             ctx
             if existing_run is None
             else replace(
                 ctx,
                 user_id=existing_run.user_id,
                 subject_is_publisher_fallback=existing_run.initiated_by_publisher_fallback,
-            ),
+            )
+        )
+        rendering = await self._variable_renderer(
+            None if in_room else subject,
             organization_name=organization.name if organization is not None else None,
             surface=surface,
             user_name=user_name,
@@ -6577,8 +6582,10 @@ class AgentRunnerService:
             # park; one released by another approver opens the approver's
             # workspace, and `chat_file_repo` does not let that run's finishing
             # close the window.
+            # A room file goes to a model only on its explicitly addressed post.
             if (
-                conversation_id is not None
+                not in_room
+                and conversation_id is not None
                 and ctx.user_id is not None
                 and ctx.api_key_id is None
                 and not subject_is_publisher_fallback

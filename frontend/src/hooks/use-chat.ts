@@ -99,6 +99,7 @@ import {
   type RawMessage,
   type WireReply,
 } from "@/lib/conversation-to-chat";
+import { removeFromRoom } from "@/lib/room-removal";
 import { usePublicConfig } from "@/components/public-config/public-config-provider";
 import { toast } from "sonner";
 
@@ -269,6 +270,7 @@ const TURN_FRAMES: ReadonlySet<string> = new Set([
 ]);
 
 interface TypingPerson {
+  threadId?: string;
   conversationId: string;
   person: ChatPerson;
   until: number;
@@ -1178,6 +1180,24 @@ export function useChat(options: UseChatOptions = {}) {
           }
           break;
         }
+        case "room_removed": {
+          const data = wsEvent.data as { conversation_id: string; message_ids: string[] };
+          if (conversationApi.getState().currentConversationId === data.conversation_id)
+            removeFromRoom(chatApi.getState().updateMessagesWhere, data.message_ids);
+          break;
+        }
+        case "room_reactions": {
+          const data = wsEvent.data as {
+            conversation_id: string;
+            message_id: string;
+            reactions: ChatMessage["reactions"];
+          };
+          if (conversationApi.getState().currentConversationId === data.conversation_id)
+            updateMessage(data.message_id, (row) =>
+              row.roomRemoved ? row : { ...row, reactions: data.reactions },
+            );
+          break;
+        }
         case "room_message": {
           const data = wsEvent.data as { conversation_id: string; message: RawMessage };
           const wire = data.message;
@@ -1321,8 +1341,13 @@ export function useChat(options: UseChatOptions = {}) {
         // Somebody else in the room pressed a key, as a messenger says "Anna is
         // typing": shown until a while after the last one, renewed by the next.
         case "typing": {
-          const data = wsEvent.data as { conversation_id: string; person: ChatPerson };
+          const data = wsEvent.data as {
+            conversation_id: string;
+            person: ChatPerson;
+            thread_id?: string;
+          };
           const entry: TypingPerson = {
+            threadId: data.thread_id,
             conversationId: data.conversation_id,
             person: data.person,
             until: Date.now() + TYPING_SHOWN_MS,
@@ -2705,6 +2730,7 @@ export function useChat(options: UseChatOptions = {}) {
     // dropping together would otherwise rotate it more than once.
     onClose: () => {
       settleSocketStop(false);
+      setTyping([]);
       // Whether the room saved these is now known only to the room.
       for (const post of roomPendingRef.current.values()) post.stranded = true;
       if (refreshingRef.current) return;
@@ -2754,10 +2780,13 @@ export function useChat(options: UseChatOptions = {}) {
       mentions?: Mentionable[],
       thread?: RoomThread,
       id: string = clientId(),
+      fileIds?: string[],
+      files?: ChatMessageFile[],
     ): string => {
       const replyTo = thread?.root ?? chatApi.getState().replyTo;
       const delivered = sendMessage({
         type: "room_message",
+        ...(fileIds?.length ? { file_ids: fileIds } : {}),
         conversation_id: conversationId,
         message: content,
         client_message_id: id,
@@ -2771,7 +2800,13 @@ export function useChat(options: UseChatOptions = {}) {
       // head of the queue, which sends it once the connection is back.
       if (!delivered) {
         setQueue([
-          { id, content, mentions, ...(thread ? { thread } : {}) },
+          {
+            id,
+            content,
+            mentions,
+            ...(thread ? { thread } : {}),
+            ...(fileIds?.length ? { fileIds, files } : {}),
+          },
           ...messageQueueRef.current,
         ]);
         return id;
@@ -2796,9 +2831,17 @@ export function useChat(options: UseChatOptions = {}) {
         isTemporaryId: true,
         replyTo: replyTo ?? undefined,
         mentions,
+        files,
+        fileIds,
       });
       roomPendingRef.current.set(id, {
-        message: { id, content, mentions, ...(thread ? { thread } : {}) },
+        message: {
+          id,
+          content,
+          mentions,
+          ...(thread ? { thread } : {}),
+          ...(fileIds?.length ? { fileIds, files } : {}),
+        },
         conversationId: conversationId ?? null,
         sentAt: Date.now(),
         stranded: false,
@@ -2822,7 +2865,7 @@ export function useChat(options: UseChatOptions = {}) {
     ): string => {
       const roomAgent = inRoomRef.current ? askedAgent(mentions, thread) : undefined;
       if (inRoomRef.current && !retryOf && roomAgent === undefined)
-        return sendInRoom(content, mentions, thread, queuedId);
+        return sendInRoom(content, mentions, thread, queuedId, fileIds, files);
       retryingRef.current = retryOf !== undefined;
       stoppedMessageIdRef.current = null;
       resumedRunIdRef.current = undefined;
@@ -3071,7 +3114,7 @@ export function useChat(options: UseChatOptions = {}) {
         askedAgent(mentions, thread) === undefined &&
         isConnected
       ) {
-        const sentId = sendInRoom(content, mentions, thread);
+        const sentId = sendInRoom(content, mentions, thread, undefined, fileIds, files);
         if (followMain) setSentTurnId(sentId);
         return;
       }
@@ -4848,13 +4891,16 @@ export function useChat(options: UseChatOptions = {}) {
     present !== undefined &&
     present.conversationId === activeConversationId &&
     present.people.length > 1;
-  const notifyTyping = useCallback(() => {
-    if (!isConnected || !othersPresent) return;
-    const now = Date.now();
-    if (now - typingSentAt.current < TYPING_EVERY_MS) return;
-    typingSentAt.current = now;
-    sendMessage({ type: "typing" });
-  }, [isConnected, othersPresent, sendMessage]);
+  const notifyTyping = useCallback(
+    (threadId?: string) => {
+      if (!isConnected || !othersPresent) return;
+      const now = Date.now();
+      if (now - typingSentAt.current < TYPING_EVERY_MS) return;
+      typingSentAt.current = now;
+      sendMessage({ type: "typing", ...(threadId && { thread_id: threadId }) });
+    },
+    [isConnected, othersPresent, sendMessage],
+  );
 
   // Human room posts can pass a waiting turn, just as a new post can
   // while connected. Keep their order and the order of agent turns.
@@ -5025,8 +5071,12 @@ export function useChat(options: UseChatOptions = {}) {
         : [],
     /** Who else is writing a message in this conversation right now. */
     typing: typing
-      .filter((entry) => entry.conversationId === activeConversationId)
+      .filter((entry) => entry.conversationId === activeConversationId && !entry.threadId)
       .map((entry) => entry.person),
+    typingInThread: (root: string) =>
+      typing
+        .filter((entry) => entry.conversationId === activeConversationId && entry.threadId === root)
+        .map((entry) => entry.person),
     /** The reader typed: says so to the room, throttled. */
     notifyTyping,
     isConnected,

@@ -317,28 +317,37 @@ export const TurnList = memo(function TurnList({
           {!row.continuesTurn && startsAStretch(timestamps, index, previousTimestamp) && (
             <DaySeparator at={message.timestamp} now={now} />
           )}
-          <MessageItem
-            message={message}
-            delegations={index === lastAssistantIndex ? delegations : undefined}
-            agent={message.agentId ? byId.get(message.agentId) : undefined}
-            groupPosition={row.groupPosition}
-            continuesTurn={row.continuesTurn}
-            endsTurn={row.endsTurn}
-            turnUsage={row.turnUsage}
-            pins={pins}
-            agents={agents}
-            question={row.asked?.question}
-            earlier={row.asked?.earlier}
-            request={pins ? undefined : row.request}
-            onFork={onFork}
-            forkingMessageId={forkingMessageId}
-            latest={index === lastAssistantIndex && !message.isStreaming}
-            onRegenerate={
-              onRegenerate && index === lastAssistantIndex && !message.isStreaming
-                ? regenerateLast
-                : undefined
-            }
-          />
+          {message.roomRemoved ? (
+            <p
+              data-message-id={message.id}
+              className="text-muted-foreground py-3 ps-11 text-sm italic"
+            >
+              {t("input.removed")}
+            </p>
+          ) : (
+            <MessageItem
+              message={message}
+              delegations={index === lastAssistantIndex ? delegations : undefined}
+              agent={message.agentId ? byId.get(message.agentId) : undefined}
+              groupPosition={row.groupPosition}
+              continuesTurn={row.continuesTurn}
+              endsTurn={row.endsTurn}
+              turnUsage={row.turnUsage}
+              pins={pins}
+              agents={agents}
+              question={row.asked?.question}
+              earlier={row.asked?.earlier}
+              request={pins ? undefined : row.request}
+              onFork={onFork}
+              forkingMessageId={forkingMessageId}
+              latest={index === lastAssistantIndex && !message.isStreaming}
+              onRegenerate={
+                onRegenerate && index === lastAssistantIndex && !message.isStreaming
+                  ? regenerateLast
+                  : undefined
+              }
+            />
+          )}
           <ThreadLink message={message} agents={byId} />
           {index === messages.length - 1 &&
             message.role === "user" &&

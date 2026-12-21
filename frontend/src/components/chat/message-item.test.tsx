@@ -11,6 +11,7 @@ import { correctionKey, useDraftCorrectionsStore } from "@/stores/draft-correcti
 import * as motion from "@/lib/motion";
 import { groupWorkParts } from "@/lib/turn-timeline";
 import { runsOf, TurnParts } from "./turn-parts";
+import { apiClient } from "@/lib/api-client";
 import { useAuthStore, useChatStore, useFilePreviewStore } from "@/stores";
 import { ChatScope } from "@/stores/chat-scope";
 import { useWorkingStore } from "@/stores/working-store";
@@ -2582,6 +2583,55 @@ describe("a message in a room (#3902)", () => {
       </RoomThreadsContext>,
     );
   }
+
+  it.each([
+    { reader: "reader", moderator: false, everyone: false },
+    { reader: "u-anna", moderator: false, everyone: true },
+    { reader: "owner", moderator: true, everyone: true },
+  ])(
+    "restricts withdrawal to the writer and moderators ($reader)",
+    async ({ reader, moderator, everyone }) => {
+      const remove = vi.spyOn(apiClient, "delete").mockResolvedValue(undefined);
+      try {
+        const row = message({ role: "user", content: "Quarterly summary", sender: anna });
+        useChatStore.setState({ messages: [row] });
+        render(
+          <RoomThreadsContext
+            value={{
+              roomId: "room-1",
+              myId: reader,
+              canModerate: moderator,
+              open: vi.fn(),
+              replies: () => [],
+            }}
+          >
+            <MessageItem message={row} />
+          </RoomThreadsContext>,
+        );
+        const choices = await actionNames();
+        expect(choices).toContain("Delete for me");
+        expect(choices.includes("Delete for everyone")).toBe(everyone);
+        await userEvent.click(
+          screen.getByRole("menuitem", {
+            name: everyone ? "Delete for everyone" : "Delete for me",
+          }),
+        );
+        if (everyone) {
+          expect(remove).not.toHaveBeenCalled();
+          await userEvent.click(await screen.findByRole("button", { name: "Delete for everyone" }));
+        }
+        expect(remove).toHaveBeenCalledWith(
+          "/rooms/room-1/messages/m-1?everyone=" + String(everyone),
+        );
+        expect(useChatStore.getState().messages[0]).toMatchObject({
+          roomRemoved: true,
+          content: "",
+        });
+      } finally {
+        remove.mockRestore();
+      }
+    },
+  );
 
   it("sets everybody's words flat on the left, under their name and the time", () => {
     useAuthStore.setState({

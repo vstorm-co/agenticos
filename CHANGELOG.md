@@ -25,6 +25,10 @@ Two things are versioned separately from this file and worth knowing about:
   Mention an agent to run it with your own access. Room members see its
   response. Each MCP call needs approval, including reads. Only members
   can read the conversation. (#4076)
+- Send photos, documents, video and audio in a room or thread. Use the
+  chat picker for mentions and emoji. Reactions and typing indicators
+  update live. Open or dismiss link previews. Hide messages for yourself
+  or withdraw your own for everyone. Room owners can moderate any post.
 - See who is available, in a meeting, focused or away. Open a colleague's
   card for their local time and shared projects, or add **Who can be reached**
   to your dashboard. A Focus status silences push notifications for mentions.
@@ -73,6 +77,9 @@ Two things are versioned separately from this file and worth knowing about:
   and `ROOMS_MAX_PER_ORGANIZATION` if your deployment needs more.
   Back up before rolling back this migration. Its downgrade deletes all
   rooms, their messages and membership records.
+- Apply `0503_room_message_removal.py` for personal dismissals and shared
+  removal markers. Rolling back clears dismissals. It cannot restore
+  withdrawn content or deleted attachments.
 
 ## [1.130.0] - 2026-12-21
 

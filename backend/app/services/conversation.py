@@ -1238,6 +1238,8 @@ class ConversationService:
             await self._attach_authors(conversation.messages)
             await self._attach_senders(conversation.messages, conversation)
             await self._attach_replies(conversation.messages)
+            if getattr(conversation, "kind", "chat") == "room" and user_id is not None:
+                await self._apply_room_hides(conversation.messages, user_id)
         # Here rather than at each route, because this is the one read every
         # reader-scoped one goes through - `update`, `archive` and `set_favourite`
         # all return the object it hands back. Only two responses carried the flag
@@ -1744,6 +1746,18 @@ class ConversationService:
         """The quote one turn carries of the message it answers, or `None`."""
         await self._attach_replies([message])
         return getattr(message, "reply_to", None)
+
+    async def _apply_room_hides(self, messages: Sequence[Message], user_id: UUID) -> None:
+        ids = {message.id for message in messages}
+        ids.update(
+            message.reply_to_message_id for message in messages if message.reply_to_message_id
+        )
+        hidden = await room_repo.hidden_ids(self.db, ids, user_id)
+        for message in messages:
+            message.room_hidden = message.id in hidden
+            quote = getattr(message, "reply_to", None)
+            if isinstance(quote, MessageReplyRef) and quote.message_id in hidden:
+                quote.excerpt = ""
 
     async def _attach_replies(self, messages: Sequence[Message]) -> None:
         """Quote, on each turn that replied to one, the message it answers.
@@ -2764,6 +2778,8 @@ class ConversationService:
                 await self._cost(conversation_id),
             )
         await self._attach_replies(items)
+        if items and user_id is not None and getattr(conversation, "kind", "chat") == "room":
+            await self._apply_room_hides(items, user_id)
         if include_tool_calls:
             await self._attach_decisions(items, organization_id=organization_id)
         outcomes = await conversation_repo.run_outcomes(
@@ -2786,7 +2802,8 @@ class ConversationService:
                 msg_schema = MessageRead.model_validate(msg)
                 msg_schema.user_rating = user_ratings.get(msg.id)
                 msg_schema.rating_count = rating_counts.get(msg.id)
-                msg_schema.reactions = reactions.get(msg.id, [])
+                if not msg_schema.room_removed:
+                    msg_schema.reactions = reactions.get(msg.id, [])
                 # So a turn a run was stopped mid-way through can say so. Without
                 # it a cancelled run's half-written answer reads exactly like a
                 # complete one, and the reader believes the agent finished.
@@ -3100,6 +3117,20 @@ class ConversationService:
             success=data.success,
         )
 
+    async def room_uploads(
+        self, file_ids: list[str], *, user_id: UUID, organization_id: UUID
+    ) -> list[ChatFile]:
+        """Only this member's uploads from this organization may enter a room."""
+        if len(file_ids) > 20 or len(set(file_ids)) != len(file_ids):
+            raise BadRequestError(message="Select up to 20 distinct attachments")
+        files = await self.list_attached_files(file_ids, user_id=user_id)
+        if any(
+            row.organization_id != organization_id or row.source_embed_id is not None
+            for row in files
+        ):
+            raise NotFoundError(message="Attachment unavailable in this room")
+        return files
+
     async def link_files_to_message(
         self, message_id: UUID, file_ids: list[str], *, user_id: UUID
     ) -> None:
@@ -3171,7 +3202,7 @@ class ConversationService:
         kept.sort(key=lambda row: row.created_at)
         return kept
 
-    async def list_attached_files(self, file_ids: list[str], *, user_id: UUID) -> list[Any]:
+    async def list_attached_files(self, file_ids: list[str], *, user_id: UUID) -> list[ChatFile]:
         """The caller's rows behind the ids a client sent; anybody else's resolve to nothing (#706).
 
         The ids come off an untyped socket payload, so one that is not a UUID is
