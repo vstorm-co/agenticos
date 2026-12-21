@@ -28,7 +28,12 @@ from pydantic_ai.messages import (
     ToolReturnPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
-from pydantic_ai.tools import DeferredToolRequests, ToolDefinition
+from pydantic_ai.tools import (
+    DeferredToolRequests,
+    DeferredToolResults,
+    ToolApproved,
+    ToolDefinition,
+)
 from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 
 from app.agents.capabilities import (
@@ -39,11 +44,13 @@ from app.agents.capabilities import (
     load_builtins,
     register,
 )
-from app.agents.capabilities.approval import approval_required_tools
+from app.agents.capabilities.approval import ApprovalGranted, approval_required_tools
+from app.agents.capabilities.context import CONTEXT_FILES_RESOURCE
 from app.agents.factory import build_agent
 from app.agents.model_resolver import ModelRequestSpec, ResolvedCredential
 from app.agents.spec import AgentSpec
 from app.core.secret_kinds import ApiKeySecret
+from app.db.models.context import ContextFile
 from app.services.agent_runner import ApprovalChannel
 
 SIDE_EFFECTING = "test_overridable_action"
@@ -303,6 +310,141 @@ async def test_room_knowledge_reads_park_even_when_renamed_and_preapproved(
         spec, _model_spec(), organization_id=channel.organization_id, resources=resources
     )
     assert name not in private.approval_required_tools
+
+
+def _reference_file(mode: str = "inject") -> ContextFile:
+    return ContextFile(
+        id=uuid.uuid4(),
+        name="team-forecast",
+        description="unannounced figures",
+        content="quarterly margin target",
+        mode=mode,
+        format="md",
+    )
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize(
+    ("tool_id", "mode"), [("list_context", "inject"), ("read_context", "link")]
+)
+async def test_room_context_always_asks_before_listing_or_reading(tool_id: str, mode: str) -> None:
+    file = _reference_file(mode)
+    name = "lookup_reference"
+    spec = AgentSpec(
+        name="Forecast",
+        context_ids=[file.id],
+        capabilities=[
+            {
+                "id": "context",
+                "tool_overrides": {tool_id: {"name": name}},
+                "approval": "never",
+            }
+        ],
+    )
+    channel = ApprovalChannel(
+        organization_id=uuid.uuid4(),
+        agent_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        standing_consent_by=uuid.uuid4(),
+    )
+    built = build_agent(
+        spec,
+        _model_spec(),
+        organization_id=channel.organization_id,
+        run_id=channel.run_id,
+        request_approval=channel,
+        resources={CONTEXT_FILES_RESOURCE: [file]},
+        in_room=True,
+    )
+    args = {"name": file.name} if tool_id == "read_context" else {}
+    with built.agent.override(model=_calling_model(name, args)):
+        result = await built.agent.run("go", deps=built.deps)
+    assert isinstance(result.output, DeferredToolRequests)
+    [pending] = channel.requested
+    assert pending.capability_tool_id == tool_id and pending.tool_name == name
+    assert pending.always_asks and not pending.standing and channel.parked
+
+    # Approval is for the parked call only. Repeating the same read must stop again.
+    resumed = ApprovalChannel(
+        organization_id=channel.organization_id,
+        agent_id=channel.agent_id,
+        run_id=channel.run_id,
+        decided={"call-1": ApprovalGranted(tool_args=pending.tool_args)},
+    )
+    built.deps.request_approval = resumed
+
+    async def repeat(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        [answer] = [
+            part.content for m in messages for part in m.parts if isinstance(part, ToolReturnPart)
+        ]
+        assert answer == (
+            file.content if tool_id == "read_context" else f"- {file.name}: {file.description}"
+        )
+        return ModelResponse(parts=[ToolCallPart(tool_name=name, args=args, tool_call_id="call-2")])
+
+    with built.agent.override(model=FunctionModel(repeat)):
+        repeated = await built.agent.run(
+            deps=built.deps,
+            message_history=result.all_messages(),
+            deferred_tool_results=DeferredToolResults(
+                approvals={"call-1": ToolApproved(override_args=pending.tool_args)}
+            ),
+        )
+    assert isinstance(repeated.output, DeferredToolRequests)
+    assert list(resumed.parked.values()) == ["call-2"]
+
+
+@pytest.mark.anyio
+@pytest.mark.security
+@pytest.mark.parametrize("in_room", [True, False])
+@pytest.mark.parametrize("expose", [True, False])
+async def test_room_keeps_injected_context_out_of_the_prompt_even_with_file_overrides(
+    in_room: bool,
+    expose: bool,
+) -> None:
+    default = _reference_file()
+    overridden = _reference_file("link")
+    overridden.name, overridden.content = "sales-plan", "embargoed launch"
+    spec = AgentSpec(
+        name="Forecast",
+        context_ids=[default.id, overridden.id],
+        capabilities=[
+            {
+                "id": "context",
+                "config": {
+                    "expose_read_tool": expose,
+                    "file_settings": {str(overridden.id): {"mode": "inject"}},
+                },
+            }
+        ],
+    )
+    seen: list[ToolDefinition] = []
+    prompts: list[str] = []
+
+    async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        prompts.append(repr((messages, info.instructions)))
+        seen.extend(info.function_tools)
+        return ModelResponse(parts=[TextPart("done")])
+
+    built = build_agent(
+        spec,
+        _model_spec(),
+        organization_id=uuid.uuid4(),
+        resources={CONTEXT_FILES_RESOURCE: [default, overridden]},
+        in_room=in_room,
+    )
+    with built.agent.override(model=FunctionModel(respond)):
+        await built.agent.run("go", deps=built.deps)
+    [prompt] = prompts
+    for file in (default, overridden):
+        assert (file.content in prompt) is not in_room
+        if in_room:
+            assert file.name not in prompt and file.description not in prompt
+    tools = {tool.name for tool in seen}
+    assert ("list_context" in tools) is (in_room and expose)
+    assert ("read_context" in tools) is (in_room and expose)
+    assert (default.mode, overridden.mode) == ("inject", "link")
 
 
 class TestARenamedToolIsStillGated:

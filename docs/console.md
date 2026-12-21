@@ -1363,6 +1363,8 @@ Naming an agent with `@` asks it a question. Choose an agent you can run with an
 
 Each MCP call requires fresh approval, including reads. The same applies each time the agent or a delegate searches a connected collection or opens a document picture. A blanket approval cannot authorize these reads. Check what the agent will read before you approve, since its answer goes to the whole room. The workspace lasts for one answer.
 
+In rooms, the agent and its delegates can use bound context files only on demand. Even files set to `inject` stay out of the initial prompt. Listing names and descriptions and reading a file each require separate approval from a room member with approval rights. If the agent’s read tool is off, these files are unavailable in rooms.
+
 When an agent asked in a room waits for an [approval](governance.md#approvals), the call it wants to make shows under its message for everybody in the room. Only the person who asked the agent can approve a platform tool call. Other MCP calls and reads from collections require a room member with permission to decide approvals. Everybody else sees the call and whom it waits for, with no buttons. Once somebody answers, everybody in the room sees at once that it was approved or rejected, and by whom, and the agent goes on answering where it was asked, in the room or in its thread.
 
 Only current members can see or decide on a room call, including through the approvals queue and its CSV export. An approver outside the room cannot act on the call.

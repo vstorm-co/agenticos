@@ -65,6 +65,7 @@ from app.agents.capabilities.compaction import (
     ContextGauge,
     build_gauge,
 )
+from app.agents.capabilities.context import CONTEXT_LINKS_ONLY_RESOURCE
 from app.agents.capabilities.conversation_search import CONVERSATION_SEARCH_CAPABILITY_ID
 from app.agents.capabilities.drafts._spec import draft_tool_names
 from app.agents.capabilities.guardrails import (
@@ -319,8 +320,9 @@ def build_agent(
         granted_scopes: Scopes the organization allows. Passing `None` skips
             the check and is for internal runs only.
         conversation_project_id: The project of the admitted chat, for project-scoped tasks.
-        in_room: Everyone in the room can read the reply. Ask before each search
-            or picture read from a bound collection, including on delegated runs.
+        in_room: Everyone in the room can read the reply. Require fresh approval
+            for each collection search, picture read and context listing or read.
+            Bound context stays out of the initial prompt, including on delegates.
         gate_every_tool: Ask about every tool the agent can reach, not only the
             ones the spec gated - `ApprovalMode.ASK_ALL` on a chat session
             (#925). It needs no permission unless it would put a private tool
@@ -464,6 +466,7 @@ def build_agent(
             **(resources or {}),
             MODEL_CONTEXT_WINDOW_RESOURCE: model_spec.context_length,
             CONTEXT_GAUGE_RESOURCE: gauge,
+            CONTEXT_LINKS_ONLY_RESOURCE: in_room,
             REMINDER_STATE_RESOURCE: reminder_state,
             # Whose media store this run offloads to, and under which thread's
             # prefix. Here rather than in the capability's configuration, because
@@ -513,11 +516,11 @@ def build_agent(
     # never has to re-derive it from two sources.
     # A member without access to the agent can still influence its next
     # question in a room. Resolve renames here so scripts and direct calls
-    # both require a fresh decision before reading a collection.
+    # both require a fresh decision before reading a collection or context.
     room_reads = frozenset(
         tool.name
         for binding in spec.capabilities
-        if in_room and binding.enabled and binding.id == "knowledge"
+        if in_room and binding.enabled and binding.id in {"knowledge", "context"}
         for tool in capability_def(binding.id).effective_tools(binding.tool_overrides)
     )
     approval_required = approval_required_tools(spec) | room_reads
