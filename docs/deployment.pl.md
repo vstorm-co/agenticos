@@ -1,5 +1,5 @@
 ---
-source_sha: "9fc777f39e15"
+source_sha: "6fe7c27ccc4c"
 ---
 
 # Samo wdrożenie { #the-deployment-itself }
@@ -612,15 +612,16 @@ z query stringa jest powierzchnią do wstrzyknięć.
     `agenticos cmd create-app-admin <email>` z powłoki — adres e-mail jest
     argumentem wymaganym.
 
-`is_active` jest egzekwowane przy następnym żądaniu, a `is_app_admin` jest tym,
-co czytają strony administracyjne, więc app admin działający na **własnym**
-wierszu z `/admin/users` mógł się wylogować, stracić `/admin` albo usunąć konto.
-`UserService.admin_update` i
-`admin_delete` odrzucają samozawieszenie i samousunięcie, a szuflada nie oferuje
-Suspend, Demote ani Impersonate na twoim własnym wierszu (Delete zostaje,
-widoczny i odrzucany, bo na pytanie „dlaczego nie mogę usunąć siebie” jest
-odpowiedź, którą warto pokazać). API odrzuca też działanie jako ty sam — nikt
-działający jako nikt nie jest impersonacją.
+W swoim wierszu w `/admin/users` nie zobaczysz opcji zawieszenia konta ani
+działania w imieniu tego użytkownika. API odrzuca obie operacje i wyjaśnia,
+dlaczego nie możesz usunąć własnego konta.
+
+W przypadku innego konta otwórz **Działania na koncie**, aby zobaczyć polecenie CLI
+odpowiednie dla bieżącego stanu. Uruchom na serwerze
+`agenticos cmd create-app-admin EMAIL`, aby nadać uprawnienia administratora
+wdrożenia. Dodaj `--revoke`, aby je odebrać. Zastąp `EMAIL` adresem e-mail
+konta. Przed odebraniem uprawnień sprawdź, czy inny aktywny administrator
+wdrożenia może się zalogować.
 
 Przez API nie da się w ogóle zostawić wdrożenia bez app admina: ten jeden
 globalny przywilej przyznaje wyłącznie CLI (`agenticos cmd create-app-admin`)

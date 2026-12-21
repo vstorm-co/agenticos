@@ -19,6 +19,12 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- **Admin → Users** now shows the CLI command to grant or revoke deployment
+  admin access. The previous buttons reported success even though the
+  account's access stayed the same.
+
 ## [1.130.0] - 2026-12-21
 
 ### Added

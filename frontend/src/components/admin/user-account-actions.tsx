@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Mail, Shield, ShieldOff, Trash2, UserX } from "lucide-react";
+import { KeyRound, Mail, Trash2, UserX } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -22,6 +22,10 @@ import type { AdminUser } from "@/types";
 
 import { UserPasswordReset } from "./user-password-reset";
 
+const GRANT_ADMIN_COMMAND = "agenticos cmd create-app-admin EMAIL";
+// i18n-exempt: --revoke is a literal CLI option in every locale.
+const REVOKE_ADMIN_COMMAND = `${GRANT_ADMIN_COMMAND} --revoke`;
+
 export function UserAccountActions({
   subject,
   isSelf,
@@ -35,7 +39,7 @@ export function UserAccountActions({
   isSelf: boolean;
   open: boolean;
   onClose: () => void;
-  onUpdate: (userId: string, patch: Partial<AdminUser>) => void;
+  onUpdate: (userId: string, patch: Pick<AdminUser, "is_active">) => void;
   onDelete: (userId: string) => void;
   onImpersonate: (userId: string) => Promise<boolean>;
 }) {
@@ -95,35 +99,15 @@ export function UserAccountActions({
               </Button>
             </DetailAction>
           )}
-          {subject.is_app_admin ? (
-            <DetailAction description={t("demoteLosesEveryAdminSurface")}>
-              <Confirm
-                title={t("demoteUserNamed", { email: subject.email })}
-                description={t("demoteLosesEveryAdminSurface")}
-                confirmLabel={t("demoteUser")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: false })}
-              >
-                <Button variant="outline" size="sm">
-                  <ShieldOff className="mr-1.5 h-3.5 w-3.5" />
-                  {t("demote")}
-                </Button>
-              </Confirm>
-            </DetailAction>
-          ) : (
-            <DetailAction description={t("promoteGrantsEveryTenant")}>
-              <Confirm
-                title={t("promoteUserNamed", { email: subject.email })}
-                description={t("promoteGrantsEveryTenant")}
-                confirmLabel={t("promoteAdmin")}
-                onConfirm={() => onUpdate(subject.id, { is_app_admin: true })}
-              >
-                <Button variant="outline" size="sm">
-                  <Shield className="mr-1.5 h-3.5 w-3.5" />
-                  {t("promoteAdmin")}
-                </Button>
-              </Confirm>
-            </DetailAction>
-          )}
+          <div className="space-y-2 px-4 py-3 text-xs leading-5">
+            <p className="text-muted-foreground">
+              {subject.is_app_admin ? t("revokeAdminCli") : t("grantAdminCli")}
+            </p>
+            <code className="bg-muted block rounded-md px-2 py-1 break-words select-all" dir="ltr">
+              {subject.is_app_admin ? REVOKE_ADMIN_COMMAND : GRANT_ADMIN_COMMAND}
+            </code>
+            <p className="text-muted-foreground">{t("adminCliEmail")}</p>
+          </div>
         </>
       )}
 
@@ -159,13 +143,6 @@ export function UserAccountActions({
   );
 }
 
-/**
- * An action that changes somebody's access, behind one question.
- *
- * The same `AlertDialog` Delete already used, given a name so that the two
- * account-level changes beside it can have one too - and so the sentence they
- * are confirmed with is the consequence rather than "are you sure".
- */
 function Confirm({
   title,
   description,
