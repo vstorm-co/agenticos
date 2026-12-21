@@ -1,5 +1,5 @@
 ---
-source_sha: "db0edf411cda"
+source_sha: "08cbd868c100"
 ---
 
 # Katalog capability { #the-capability-catalog }
@@ -258,7 +258,7 @@ wstrzymuje i zapisuje:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `sandbox` | `write_file`, `edit_file`, `execute` |
+| `sandbox` | `write_file`, `edit_file`, `execute`, `open_preview` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
@@ -1487,6 +1487,9 @@ włączone narzędzia powłoki Sandbox. Nadal obowiązują zatwierdzenia, aktual
 `write_file`, `edit_file`, `execute` — _zapis i uruchamianie._
 `present_file` — _pokazanie pliku zapisanego przez skrypt pod odpowiedzią jako karty z
 **Open** i **Download**, tam, gdzie już leży: nic nie jest kopiowane ani przepisywane._
+`open_preview` — _pokazanie aplikacji internetowej, którą agent uruchamia w
+workspace'ie, na żywo, na karcie Podgląd (Preview) obok czatu. Tylko z włączonym
+`dev_server_preview`; zob. [Podgląd aplikacji na żywo](../sandbox.md#live-app-previews)._
 
 Workspace, który przeżywa między turami. `code_execution` liczy i zapomina; ten
 pamięta, a na backendzie opartym na kontenerze ma prawdziwą powłokę. Agent, któremu
@@ -1500,6 +1503,7 @@ backendzie `state`, bo ten nie ma powłoki w ogóle.
 | `session_scope` | `conversation` | `run`, `conversation`, `channel`, `user`, `agent` |
 | `runtime` | null | alias, na który pozwala usługa tego połączenia; tylko `service` |
 | `include_execute` | `true` | wyłączone, usuwa powłokę całkowicie, zamiast ją bramkować |
+| `dev_server_preview` | `false` | dodaje `open_preview`. Tylko `service` i tylko na wdrożeniu z ustawionym `SANDBOX_PREVIEW_BASE_URL`; w przeciwnym razie publikacja go odrzuca |
 
 Nie ma backendu `docker` ani `daytona` do wyboru. _Gdzie_ działa sandbox, jest
 własnością połączenia, które zarejestrował operator — Sandboxes w aplikacji — więc

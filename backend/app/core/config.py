@@ -3,6 +3,7 @@
 
 import ipaddress
 from decimal import Decimal
+from functools import cache
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -16,6 +17,7 @@ from pydantic import (
     model_validator,
     ValidationInfo,
 )
+from publicsuffixlist import PublicSuffixList
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.currency import CurrencyCode, CurrencySettings
@@ -51,6 +53,23 @@ def _reaches_host(listed: PrivateAllowlist, host: str, *, suffix_reaches: bool) 
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
         address = address.ipv4_mapped
     return any(address in network for network in listed.networks)
+
+
+@cache
+def _public_suffixes() -> PublicSuffixList:
+    return PublicSuffixList()
+
+
+def _registrable_domain(host: str) -> str:
+    """The domain a cookie for `host` could be set on: `example.com` for `a.example.com`.
+
+    An address, or a name that is itself a public suffix, is only itself.
+    """
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return _public_suffixes().privatesuffix(host) or host
+    return host
 
 
 def find_env_file() -> Path | None:
@@ -305,6 +324,73 @@ class Settings(BaseSettings):
     # a separate registrable domain that routes to this API, it also puts the
     # page on another site, which a security review may ask for.
     ARTIFACT_ORIGIN: str | None = None
+    # Where a sandbox dev server is shown (#3184). Unset, agents cannot open
+    # previews. Each preview is served at `<id>.<host>` of this address, so it needs
+    # wildcard DNS and a wildcard certificate routed to this API, on a registrable
+    # domain separate from the console's: a preview runs code the agent wrote, with
+    # its own cookies and storage, and must not share a site with the console.
+    SANDBOX_PREVIEW_BASE_URL: str | None = None
+    # How long one preview stays open after the agent opens it. Preview traffic does
+    # not extend it; the agent opens it again to get another hour.
+    SANDBOX_PREVIEW_TTL_SECONDS: int = Field(default=3600, ge=60, le=86_400)
+
+    @field_validator("SANDBOX_PREVIEW_BASE_URL")
+    @classmethod
+    def sandbox_preview_origin(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        url = urlsplit(value.strip())
+        host = url.hostname or ""
+        local = host == "localhost" or host.endswith(".localhost")
+        if (
+            url.scheme not in ({"http", "https"} if local else {"https"})
+            or not url.hostname
+            or url.username
+            or url.password
+            or url.path not in ("", "/")
+            or url.query
+            or url.fragment
+        ):
+            raise ValueError(
+                "SANDBOX_PREVIEW_BASE_URL must be an origin such as https://preview.example.net "
+                "(http only for a *.localhost host), with no path, query or credentials"
+            )
+        # A browser omits a default port from `Host`, so the stored origin does too.
+        default_port = 443 if url.scheme == "https" else 80
+        port = "" if url.port in (None, default_port) else f":{url.port}"
+        return f"{url.scheme}://{host}{port}"
+
+    @model_validator(mode="after")
+    def validate_sandbox_preview_site(self) -> Settings:
+        """A preview host on the console's or the API's registrable domain is refused.
+
+        A preview's code could otherwise set a cookie for that whole domain, such
+        as a session cookie the console then sends as its own. Siblings count:
+        `preview.example.com` beside `console.example.com` shares `example.com`.
+        The public suffix list says where a registrable domain begins, so
+        `a.example.co.uk` and `b.example.co.uk` share one and `foo.github.io` and
+        `bar.github.io` do not.
+        """
+        if self.SANDBOX_PREVIEW_BASE_URL is None:
+            return self
+        preview = urlsplit(self.SANDBOX_PREVIEW_BASE_URL).hostname or ""
+        for console_url in (self.FRONTEND_URL, self.PUBLIC_BASE_URL):
+            console = urlsplit(console_url).hostname or ""
+            if console in {"localhost", "127.0.0.1"} and preview.endswith(".localhost"):
+                continue
+            if (
+                console == preview
+                or console.endswith(f".{preview}")
+                or preview.endswith(f".{console}")
+                or _registrable_domain(console) == _registrable_domain(preview)
+            ):
+                raise ValueError(
+                    "SANDBOX_PREVIEW_BASE_URL must be on a registrable domain of its own, "
+                    "not the console's or the API's: preview.example.net beside "
+                    "console.example.com, not preview.example.com"
+                )
+        return self
+
     # How many page queries one page version may bind. Each binding is a query
     # run as the page's owner every time the page is shown or refreshed, so the
     # cap bounds what one open page costs the database, not what a page may say.

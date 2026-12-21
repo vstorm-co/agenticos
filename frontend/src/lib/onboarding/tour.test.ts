@@ -341,6 +341,7 @@ describe("stepsForPage", () => {
       "chat-mcp-app",
       "chat-environments",
       "chat-workspace-tabs",
+      "chat-preview",
       "chat-visual-workspace",
       "chat-model-picker",
       "chat-voice-call",

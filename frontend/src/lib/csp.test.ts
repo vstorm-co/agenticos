@@ -152,3 +152,15 @@ it("does not allow collector connections when diagnostics is disabled", () => {
   const directives = cspDirectives({ ...SPLIT_ORIGIN, diagnosticsUrl: undefined }, NONCE);
   expect(directives["connect-src"]).not.toContain("https://analytics-agenticos.testapp.ovh");
 });
+
+it.each(["https://preview.example.net", "http://preview.localhost:8000"])(
+  "frames only preview subdomains of %s",
+  (previewBaseUrl) => {
+    expect(cspDirectives({ ...DEFAULT_PUBLIC_CONFIG, previewBaseUrl }, NONCE)["frame-src"]).toEqual(
+      [
+        ...cspDirectives(DEFAULT_PUBLIC_CONFIG, NONCE)["frame-src"],
+        previewBaseUrl.replace("://", "://*."),
+      ],
+    );
+  },
+);

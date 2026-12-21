@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -401,6 +402,67 @@ def create_mcp_app_view_token(
         },
         settings.SECRET_KEY,
         algorithm=settings.ALGORITHM,
+    )
+
+
+@dataclass(frozen=True)
+class SandboxPreviewClaim:
+    """Who a preview token was minted for, and the sign-in it was minted from."""
+
+    preview_id: UUID
+    user_id: UUID
+    organization_id: UUID
+    session_id: UUID | None
+    """The console sign-in's `sessions` row, so signing out ends preview access.
+    `None` for a sign-in that opened no row, which the token's own expiry bounds."""
+    mfa_verified: bool
+
+
+def create_sandbox_preview_token(
+    claim: SandboxPreviewClaim,
+    *,
+    kind: Literal["entry", "session"],
+    expires_at: datetime,
+) -> str:
+    """A credential for one sandbox preview's own host (#3184).
+
+    The preview host never sees a console cookie, so the decision is taken when
+    the console asks for an `entry` token, and the preview host exchanges it for a
+    `session` token kept in a cookie of that host alone. Both carry the claim;
+    the proxy rechecks the member, the sign-in and the preview on every request,
+    so a token is a claim to be checked, never access by itself.
+    """
+    payload: dict[str, object] = {
+        "exp": expires_at,
+        "sub": str(claim.preview_id),
+        "type": f"sandbox_preview_{kind}",
+        "uid": str(claim.user_id),
+        "org": str(claim.organization_id),
+        "mfa": claim.mfa_verified,
+    }
+    if claim.session_id is not None:
+        payload["sid"] = str(claim.session_id)
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+
+
+def read_sandbox_preview_token(
+    token: str, kind: Literal["entry", "session"]
+) -> SandboxPreviewClaim | None:
+    """The claim a valid preview token of this kind carries, else `None`."""
+    payload = verify_special_token(token, f"sandbox_preview_{kind}")
+    if payload is None:
+        return None
+    preview_id = read_uuid_claim(payload, "sub")
+    user_id = read_uuid_claim(payload, "uid")
+    organization_id = read_uuid_claim(payload, "org")
+    if preview_id is None or user_id is None or organization_id is None:
+        return None
+    return SandboxPreviewClaim(
+        preview_id=preview_id,
+        user_id=user_id,
+        organization_id=organization_id,
+        session_id=read_uuid_claim(payload, "sid"),
+        mfa_verified=payload.get("mfa") is True,
     )
 
 

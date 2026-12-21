@@ -24,7 +24,7 @@ import { CHAT_PANEL_INITIAL_WIDTH } from "./chat-panel-resize";
 import { useBrowserPanelStore } from "@/stores/browser-panel-store";
 import { useSourcesPanelStore } from "@/stores/sources-panel-store";
 
-export type WorkspacePanel = "visuals" | "browser" | "desktop" | "files" | "apps";
+export type WorkspacePanel = "preview" | "visuals" | "browser" | "desktop" | "files" | "apps";
 export type WorkspaceEnvironment = "browser" | "desktop";
 const NO_ENVIRONMENTS: readonly WorkspaceEnvironment[] = [];
 type Selection = { id: string } | null;

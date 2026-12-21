@@ -19,6 +19,22 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- An agent can show a web app it runs in its sandbox, live, in a **Preview**
+  tab beside a web chat. Turn on **Live app previews** in the agent's Sandbox
+  capability. It needs `SANDBOX_PREVIEW_BASE_URL` and a `sandboxd` that
+  supports previews, which the bundled one does not yet. See
+  [Live app previews](docs/sandbox.md#live-app-previews). (#3184)
+
+### Upgrading
+
+- Migration `0500_sandbox_previews` adds the `sandbox_previews` table. Nothing
+  changes until you set `SANDBOX_PREVIEW_BASE_URL`, which needs a wildcard DNS
+  record and certificate on a registrable domain separate from the console's
+  and the API's. Startup refuses one that shares it, a sibling host included;
+  see [Configuration](docs/configuration.md#agent-workspaces).
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
@@ -523,7 +539,7 @@ Two things are versioned separately from this file and worth knowing about:
 
 - Apply the database migration to store each new trace's project URL. Earlier runs with an environment keep their trace ID but lose the link because their original destination cannot be verified.
 - Apply `0470_app_project_filing.py` to store optional App filing rules and the destination each task confirms. Existing tasks keep their layout.
-- Migration `0491_tool_call_ui_visibility` adds a nullable
+- Migration `0497_interactions_model_api` adds a nullable
   `tool_calls.ui_visibility` column. Existing calls stay visible to everyone.
 
 ## [1.125.0] - 2026-12-16

@@ -1,16 +1,26 @@
 "use client";
 
 import { AppIcon } from "@/components/icons/product-icons";
-import { ArrowLeft, FolderOpen, Globe, Monitor, PanelRightClose, Shapes } from "lucide-react";
+import {
+  AppWindow,
+  ArrowLeft,
+  FolderOpen,
+  Globe,
+  Monitor,
+  PanelRightClose,
+  Shapes,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { IconButton, IconTooltip } from "@/components/ui";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { cn } from "@/lib/utils";
 import { useChatWorkspace, type WorkspacePanel } from "./chat-workspace-context";
+import { usePreviewWorkspace } from "./sandbox-preview-context";
 
-const PANELS = ["apps", "visuals", "browser", "desktop", "files"] as const;
+const PANELS = ["apps", "visuals", "preview", "browser", "desktop", "files"] as const;
 const ICONS = {
   apps: AppIcon,
+  preview: AppWindow,
   visuals: Shapes,
   browser: Globe,
   desktop: Monitor,
@@ -34,17 +44,20 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
   const nav = useTranslations("nav");
   const phone = usePhoneLayout();
   const workspace = useChatWorkspace();
+  const previews = usePreviewWorkspace();
   if (!workspace?.shared || workspace.activePanel !== panel) return null;
   const available = PANELS.filter((one) =>
     one === "apps"
       ? workspace.apps.length > 0
-      : one === "visuals"
-        ? workspace.selection !== null
-        : one === "browser"
-          ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
-          : one === "desktop"
-            ? workspace.environmentPanels.includes("desktop")
-            : true,
+      : one === "preview"
+        ? previews?.available
+        : one === "visuals"
+          ? workspace.selection !== null
+          : one === "browser"
+            ? workspace.browserId !== null || workspace.environmentPanels.includes("browser")
+            : one === "desktop"
+              ? workspace.environmentPanels.includes("desktop")
+              : true,
   );
   return (
     <nav
@@ -108,6 +121,7 @@ export function ChatWorkspaceTabs({ panel }: { panel: WorkspacePanel }) {
               <button
                 type="button"
                 role="tab"
+                data-tour={one === "preview" ? "chat-preview" : undefined}
                 id={`${workspace.id}-tab-${one}`}
                 aria-controls={`${workspace.id}-panel-${one}`}
                 aria-selected={selected}

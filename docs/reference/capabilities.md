@@ -246,7 +246,7 @@ and records:
 | `outlook_calendar` | `outlook_calendar_create_event`, `outlook_calendar_update_event` |
 | `outlook_mail` | `outlook_mail_create_draft`, `outlook_mail_send_mail` |
 | `phone_calls` | `get_phone_contact_policy`, `list_phone_transfer_contacts`, `call_me`, `transfer_phone_call`, `end_phone_call` |
-| `sandbox` | `write_file`, `edit_file`, `execute` |
+| `sandbox` | `write_file`, `edit_file`, `execute`, `open_preview` |
 | `slack` | `slack_open_dm`, `slack_post_message`, `slack_react` |
 | `teams` | `teams_post_channel`, `teams_post_message` |
 | `text_to_speech` | `generate_speech` |
@@ -1444,6 +1444,9 @@ retain the selection; a later ordinary chat turn starts without it.
 The file must sit in the workspace's own folders, the ones the file browser lists;
 one under `/tmp` or a toolchain folder such as `node_modules` is refused with a
 request to copy it into the workspace first.*
+`open_preview` — *showing a web app the agent runs in the workspace, live, in a
+Preview tab beside the chat. Only with `dev_server_preview` on; see
+[Live app previews](../sandbox.md#live-app-previews).*
 
 A workspace that survives between turns. `code_execution` computes and forgets;
 this remembers, and on a container-backed backend it has a real shell. An agent
@@ -1457,6 +1460,7 @@ normal pairing on the `state` backend, because that one has no shell at all.
 | `session_scope` | `conversation` | `run`, `conversation`, `channel`, `user`, `agent` |
 | `runtime` | null | an alias that connection's service allows; `service` only |
 | `include_execute` | `true` | removes the shell entirely when off, rather than gating it |
+| `dev_server_preview` | `false` | adds `open_preview`. `service` only, and only on a deployment with `SANDBOX_PREVIEW_BASE_URL` set; publish refuses it otherwise |
 
 There is no `docker` or `daytona` backend to choose. *Where* a sandbox runs is a
 property of the connection an operator registered — Sandboxes in the app — so

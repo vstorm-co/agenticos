@@ -28,7 +28,7 @@ names no author is in the evidence column below.
 | BSD-3-Clause | 22 | 4 |
 | ISC | 3 | 22 |
 | BSD-2-Clause | 7 | 2 |
-| MPL-2.0 | 5 | 0 |
+| MPL-2.0 | 6 | 0 |
 | PSF-2.0 | 3 | 1 |
 | Apache-2.0 AND MIT | 1 | 2 |
 | LGPL-3.0-or-later | 1 | 2 |
@@ -53,7 +53,7 @@ names no author is in the evidence column below.
 
 ## Backend image (Python)
 
-235 distributions.
+236 distributions.
 
 | Component | Version | Licence | Source | Evidence |
 |---|---|---|---|---|
@@ -213,6 +213,7 @@ names no author is in the evidence column below.
 | protobuf-py-ext | 0.6.0 | Apache-2.0 | https://github.com/bufbuild/protobuf-py | override: protobuf-py-ext 0.6.0 (pulled in by e2b, for E2B sandboxes) is the native half of protobuf-py and ships no licence metadata of its own; its Project-URLs name github.com/bufbuild/protobuf-py, whose LICENSE is Apache-2.0, and protobuf-py 0.6.0 from the same source declares License-Expression: Apache-2.0 and ships that LICENSE.; no licence file, attributed to Buf Technologies, Inc. |
 | psutil | 7.2.2 | BSD-3-Clause | https://github.com/giampaolo/psutil | License field |
 | psycopg2-binary | 2.9.13 | LGPL-3.0-or-later | https://psycopg.org/ | licence file text; review accepted |
+| publicsuffixlist | 1.1.2.20261220 | MPL-2.0 | https://github.com/ko-zu/psl | License-Expression; review accepted |
 | py-key-value-aio | 0.5.0 | Apache-2.0 | https://pypi.org/project/py-key-value-aio/0.5.0/ | License-Expression |
 | py-vapid | 1.9.6 | MPL-2.0 | https://github.com/mozilla-services/vapid | License field; review accepted |
 | pyasn1 | 0.6.5 | BSD-2-Clause | https://github.com/pyasn1/pyasn1 | License field |

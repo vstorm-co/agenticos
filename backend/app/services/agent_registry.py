@@ -344,6 +344,17 @@ async def _sandbox_problems(db: AsyncSession, ctx: AuthContext, spec: AgentSpec)
         return []
 
     problems: list[str] = []
+    if config.dev_server_preview and config.backend != "service":
+        problems.append(
+            "Live app previews show a server running in a sandbox container. "
+            "Switch the backend to a sandbox connection, or turn previews off."
+        )
+    if config.dev_server_preview and settings.SANDBOX_PREVIEW_BASE_URL is None:
+        problems.append(
+            "This deployment has no preview address (SANDBOX_PREVIEW_BASE_URL), so "
+            "live app previews cannot be shown. Ask an operator to set it, or turn "
+            "previews off."
+        )
     if config.backend == "local":
         if config.connection_id is not None or config.runtime is not None:
             problems.append(

@@ -74,7 +74,11 @@ from app.agents.capabilities.channel_tools import CHANNEL_DIRECTORY_RESOURCE
 from app.agents.capabilities.compaction import ContextGauge
 from app.agents.capabilities.guardrails import GuardrailBlocked
 from app.agents.capabilities.planning import PLANNING_STORE_RESOURCE
-from app.agents.capabilities.sandbox import WORKSPACE_RESOURCE, WORKSPACE_SHARED_RESOURCE
+from app.agents.capabilities.sandbox import (
+    SANDBOX_PREVIEW_RESOURCE,
+    WORKSPACE_RESOURCE,
+    WORKSPACE_SHARED_RESOURCE,
+)
 from app.agents.capabilities.sandbox._capability import build_workspace
 from app.agents.capabilities.sandbox._recording import RecordingWorkspace
 from app.agents.capabilities.skills import SkillBody
@@ -168,6 +172,7 @@ from app.services.mcp_connection import (
     UnavailablePrefixCollision,
     UnavailableUnreachableServer,
 )
+from app.services.sandbox_preview.run_port import RunSandboxPreview
 from app.services.sandbox_workspace import OpenWorkspace
 from app.services.skill_workspace import SKILLS_ROOT
 from app.services.skills import UnavailableSkill
@@ -7886,14 +7891,23 @@ class TestTheWorkspaceReachesTheAgent:
     """
 
     @staticmethod
-    async def _prepare(spec, skills=(), shares=()):
+    async def _prepare(
+        spec, skills=(), shares=(), surface=RunSurface.API, backend=None, local=None
+    ):
         service = AgentRunnerService(_db())
         agent = MagicMock(
             id=uuid.uuid4(), current_version_id=uuid.uuid4(), system_key=None, kind="agent"
         )
         opened = MagicMock(id=uuid.uuid4(), exposure_id=None)
+        open_workspace = service.workspaces.open
+
+        async def open_on(*args, **kwargs):
+            # The run's workspace as a container-backed one, without a sandboxd.
+            workspace = await open_workspace(*args, **kwargs)
+            return workspace if backend is None else replace(workspace, kind=backend)
 
         with (
+            patch.object(service.workspaces, "open", new=open_on),
             patch.object(
                 service.registry,
                 "get_runnable_spec",
@@ -7932,7 +7946,9 @@ class TestTheWorkspaceReachesTheAgent:
             ),
             patch("app.services.agent_runner.build_agent") as build,
         ):
-            prepared = await service.prepare(_ctx(), agent.id, conversation_id=uuid.uuid4())
+            prepared = await service.prepare(
+                _ctx(), agent.id, conversation_id=uuid.uuid4(), surface=surface, local=local
+            )
 
         return prepared, build.call_args
 
@@ -7963,6 +7979,59 @@ class TestTheWorkspaceReachesTheAgent:
         _, built = await self._prepare(spec, shares=[share])
 
         assert built.kwargs["resources"][WORKSPACE_SHARED_RESOURCE] is shared
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize(
+        ("site", "surface", "backend", "offered"),
+        [
+            ("https://preview.example.net", RunSurface.WEB, "service", True),
+            (None, RunSurface.WEB, "service", False),
+            ("https://preview.example.net", RunSurface.API, "service", False),
+            ("https://preview.example.net", RunSurface.WEB, None, False),
+        ],
+        ids=["web-chat-container", "no-preview-site", "api", "state-workspace"],
+    )
+    async def test_only_a_web_chat_on_its_own_container_can_open_previews(
+        self, monkeypatch, site, surface, backend, offered
+    ):
+        """A preview is shown in the chat's Preview tab, of the chat's own container (#3184)."""
+        monkeypatch.setattr("app.services.agent_runner.settings.SANDBOX_PREVIEW_BASE_URL", site)
+        spec = AgentSpec(
+            name="Builder",
+            capabilities=[{"id": "sandbox", "config": {"dev_server_preview": True}}],
+        )
+
+        prepared, built = await self._prepare(spec, surface=surface, backend=backend)
+
+        port = built.kwargs["resources"].get(SANDBOX_PREVIEW_RESOURCE)
+        assert isinstance(port, RunSandboxPreview) is offered
+        if offered:
+            assert port.agent_workspace_id == prepared.workspace.row_id
+
+    @pytest.mark.anyio
+    async def test_a_local_browser_without_a_folder_keeps_previews(self, monkeypatch):
+        """Only a local folder moves commands to the desktop; a browser alone keeps the container."""
+        from app.schemas.local_target import LocalTarget
+
+        monkeypatch.setattr(
+            "app.services.agent_runner.settings.SANDBOX_PREVIEW_BASE_URL",
+            "https://preview.example.net",
+        )
+        spec = AgentSpec(
+            name="Builder",
+            capabilities=[{"id": "sandbox", "config": {"dev_server_preview": True}}],
+        )
+        device = MagicMock(session_id=uuid.uuid4())
+
+        with patch("app.services.device_hub.wait_for", new=AsyncMock(return_value=device)):
+            prepared, built = await self._prepare(
+                spec, surface=RunSurface.WEB, backend="service", local=LocalTarget(browser=True)
+            )
+
+        port = built.kwargs["resources"].get(SANDBOX_PREVIEW_RESOURCE)
+        assert isinstance(port, RunSandboxPreview)
+        assert port.agent_workspace_id == prepared.workspace.row_id
+        assert built.kwargs["resources"]["local_browser_session"] == device.session_id
 
     @pytest.mark.anyio
     async def test_an_agent_without_one_is_handed_nothing(self):

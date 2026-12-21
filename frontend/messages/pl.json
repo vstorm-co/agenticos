@@ -1580,7 +1580,9 @@
       "documentPictureFrom": "{document}, strona {page}",
       "resultHidden": "Wynik ukryty",
       "hiddenFromOthers": "Ukryte przed innymi",
-      "resultHiddenFromOthers": "Wynik ukryty przed innymi"
+      "resultHiddenFromOthers": "Wynik ukryty przed innymi",
+      "openingPreview": "Otwieranie podglądu…",
+      "openedPreview": "Otwarto podgląd"
     },
     "turnWasStopped": "zatrzymano",
     "unfavourite": "Usuń z ulubionych",
@@ -1761,7 +1763,8 @@
       "allFiles": "Wróć do wszystkich plików",
       "close": "Zamknij workspace",
       "desktop": "Pulpit",
-      "open": "Otwórz workspace"
+      "open": "Otwórz workspace",
+      "preview": "Podgląd"
     },
     "visuals": {
       "drawing": "Rysuje…",
@@ -2434,6 +2437,25 @@
       "rate": "Oceń tę odpowiedź",
       "wasHelpful": "Czy to pomogło?",
       "title": "Akcje wiadomości"
+    },
+    "sandboxPreview": {
+      "starting": "Uruchamianie",
+      "ready": "Gotowy",
+      "stopped": "Zatrzymany",
+      "expired": "Wygasł",
+      "error": "Błąd",
+      "closed": "Zamknięty",
+      "open": "Otwórz",
+      "pick": "Wybierz podgląd",
+      "refresh": "Odśwież",
+      "external": "Otwórz w nowej karcie",
+      "close": "Zamknij podgląd",
+      "confirm": "Zamknąć „{title}”?",
+      "retry": "Spróbuj ponownie",
+      "restart": "Poproś agenta o restart aplikacji",
+      "restartPrompt": "Podgląd „{title}” na porcie {port} ({state}). Uruchom ponownie serwer deweloperski i jeszcze raz otwórz podgląd.",
+      "gone": "Podgląd jest niedostępny. Odśwież go lub poproś agenta o ponowne uruchomienie.",
+      "failed": "Operacja się nie powiodła. Spróbuj ponownie."
     }
   },
   "errors": {
@@ -9922,6 +9944,10 @@
         "body": "Opisz fakt i w razie potrzeby dodaj typowaną wartość lub datę obowiązywania.",
         "absent": "Otwórz listę faktów w bibliotece osobistej lub przejdź do biblioteki organizacji, którą możesz edytować."
       },
+      "chat-preview": {
+        "title": "Podgląd",
+        "body": "Wypróbuj aplikację uruchomioną przez agenta. Pozostanie otwarta po zmianie karty w workspace."
+      },
       "org-custom-roles": {
         "title": "Role własne",
         "body": "Role, które Twoja organizacja definiuje z powyższych uprawnień. Tworzą je tu Owner i Admin; zmiana od razu obejmuje wszystkich, którzy mają rolę."
@@ -12742,7 +12768,10 @@
     "callsShownArgs": "Nazwa i argumenty, bez wyniku",
     "callsShownNone": "Nic",
     "callsShownForTool": "Kto widzi wywołania: {tool}",
-    "callsShownNow": "Widoczne na czacie: {shown}"
+    "callsShownNow": "Widoczne na czacie: {shown}",
+    "livePreviews": "Podglądy działających aplikacji",
+    "livePreviewsHint": "Pokazuje aplikację webową uruchomioną przez agenta, na przykład serwer deweloperski Vite, w karcie Podgląd obok czatu. Tylko w czacie webowym, we własnym kontenerze rozmowy.",
+    "livePreviewsNoSite": "To wdrożenie nie ma witryny podglądów, więc publikacja odrzuca podglądy. Wyłącz tę opcję albo poproś operatora o ustawienie SANDBOX_PREVIEW_BASE_URL."
   },
   "steps": {
     "skills-gallery": {
@@ -13055,6 +13084,10 @@
       "include_execute": {
         "title": "Pozwól na polecenia powłoki",
         "description": "Czy agent może uruchamiać polecenia powłoki. Wyłączenie zostawia narzędzia plikowe i całkowicie usuwa powłokę, zamiast ją blokować."
+      },
+      "dev_server_preview": {
+        "title": "Podgląd aplikacji na żywo",
+        "description": "Pozwala agentowi pokazać aplikację internetową uruchomioną w tym workspace, np. serwer deweloperski Vite, na karcie Podgląd obok czatu. Wymaga backendu service i wdrożenia z ustawioną zmienną SANDBOX_PREVIEW_BASE_URL. Działa w czacie internetowym, gdy workspace należy do rozmowy."
       }
     },
     "subagents": {

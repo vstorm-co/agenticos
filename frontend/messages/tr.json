@@ -7296,6 +7296,10 @@
       "include_execute": {
         "title": "Shell komutlarına izin ver",
         "description": "Agent'ın shell komutu çalıştırıp çalıştıramayacağı. Kapatmak file tool'larını bırakır ve shell'i koşula bağlamak yerine tamamen kaldırır."
+      },
+      "dev_server_preview": {
+        "title": "Canlı uygulama önizlemeleri",
+        "description": "Agent’ın bu workspace içinde çalıştırdığı bir web uygulamasını (örneğin Vite geliştirme sunucusunu) sohbetin yanındaki Önizleme sekmesinde göstermesini sağlar. service arka ucu ve SANDBOX_PREVIEW_BASE_URL ayarlanmış bir dağıtım gerektirir. Workspace konuşmaya ait olduğunda web sohbetinde çalışır."
       }
     },
     "system_reminders": {
@@ -9665,7 +9669,10 @@
     "callsShownArgs": "Ad ve argümanlar, sonuç yok",
     "callsShownNone": "Hiçbir şey",
     "callsShownForTool": "{tool} çağrılarını kimler görür",
-    "callsShownNow": "Sohbette görünür: {shown}"
+    "callsShownNow": "Sohbette görünür: {shown}",
+    "livePreviews": "Canlı uygulama önizlemeleri",
+    "livePreviewsHint": "Ajanın çalıştırdığı bir web uygulamasını, örneğin bir Vite geliştirme sunucusunu, sohbetin yanındaki Önizleme sekmesinde gösterir. Yalnızca web sohbetinde, konuşmanın kendi konteynerinde.",
+    "livePreviewsNoSite": "Bu kurulumun önizleme sitesi yok, bu yüzden yayınlama önizlemeleri reddeder. Bunu kapatın ya da bir operatörden SANDBOX_PREVIEW_BASE_URL ayarlamasını isteyin."
   },
   "dashboard": {
     "edit": {
@@ -11748,6 +11755,10 @@
         "body": "Olguyu açıklayın ve gerekirse türü belirli bir değer ya da geçerlilik tarihi ekleyin.",
         "absent": "Kişisel kitaplıktaki olguları açın veya düzenleyebildiğiniz bir kuruluş kitaplığına geçin."
       },
+      "chat-preview": {
+        "title": "Önizleme",
+        "body": "Agent’ın başlattığı uygulamayı deneyin. Workspace sekmeleri arasında geçiş yaptığınızda uygulama açık kalır."
+      },
       "org-custom-roles": {
         "title": "Kendi rolleriniz",
         "body": "Kuruluşunuzun rolleri yukarıdaki izinlerden oluşur. Owner ve Admin bu rolleri burada oluşturur. Değişiklikler rolü taşıyan herkese hemen uygulanır."
@@ -12734,7 +12745,9 @@
       "documentPictureFrom": "{document}, sayfa {page}",
       "resultHidden": "Sonuç gizli",
       "hiddenFromOthers": "Diğerlerinden gizli",
-      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli"
+      "resultHiddenFromOthers": "Sonuç diğerlerinden gizli",
+      "openingPreview": "Önizleme açılıyor…",
+      "openedPreview": "Önizleme açıldı"
     },
     "turnWasStopped": "durduruldu",
     "unfavourite": "Favorilerden çıkar",
@@ -12915,7 +12928,8 @@
       "allFiles": "Tüm dosyalara dön",
       "close": "Workspace’i kapat",
       "desktop": "Masaüstü",
-      "open": "Workspace aç"
+      "open": "Workspace aç",
+      "preview": "Önizleme"
     },
     "visuals": {
       "drawing": "Çiziliyor…",
@@ -13569,6 +13583,25 @@
       "rate": "Bu yanıtı değerlendir",
       "wasHelpful": "Bu yardımcı oldu mu?",
       "title": "Mesaj işlemleri"
+    },
+    "sandboxPreview": {
+      "starting": "Başlatılıyor",
+      "ready": "Hazır",
+      "stopped": "Durduruldu",
+      "expired": "Süresi doldu",
+      "error": "Hata",
+      "closed": "Kapatıldı",
+      "open": "Aç",
+      "pick": "Önizleme seç",
+      "refresh": "Yenile",
+      "external": "Yeni sekmede aç",
+      "close": "Önizlemeyi kapat",
+      "confirm": "“{title}” kapatılsın mı?",
+      "retry": "Yeniden dene",
+      "restart": "Agent’tan uygulamayı yeniden başlatmasını iste",
+      "restartPrompt": "{port} numaralı bağlantı noktasındaki “{title}” önizlemesi ({state}). Lütfen geliştirme sunucusunu yeniden başlat ve önizlemeyi tekrar aç.",
+      "gone": "Bu önizlemeye erişilemiyor. Yenileyin veya agent’tan yeniden başlatmasını isteyin.",
+      "failed": "İşlem başarısız oldu. Tekrar deneyin."
     }
   },
   "admin": {

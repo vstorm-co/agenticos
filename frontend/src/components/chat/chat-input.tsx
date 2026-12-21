@@ -141,6 +141,8 @@ const ACCEPTED =
 
 export interface ComposerDraft {
   text: string;
+  /** Add the text after what is already written, and focus the box, instead of replacing it. */
+  append?: boolean;
   consume: () => void;
 }
 
@@ -365,7 +367,10 @@ export function ChatInput({
   const [lastComposerDraft, setLastComposerDraft] = useState<string>();
   if (composerDraft?.text !== lastComposerDraft) {
     setLastComposerDraft(composerDraft?.text);
-    if (composerDraft) setMessage(composerDraft.text);
+    if (composerDraft)
+      setMessage(
+        composerDraft.append && message ? `${message}\n${composerDraft.text}` : composerDraft.text,
+      );
   }
   useEffect(() => {
     composerDraft?.consume();
@@ -411,6 +416,9 @@ export function ChatInput({
   // caller wired a context - without one, commands have nothing to do.
   const [paletteIndex, setPaletteIndex] = useState(0);
   const editorRef = useRef<ComposerEditorHandle>(null);
+  useEffect(() => {
+    if (composerDraft?.append) editorRef.current?.focus();
+  }, [composerDraft]);
   const entryFocusRequested = useRef(autoFocus);
   const initialFocusAttempted = useRef(false);
   const interactedWhileConnecting = useRef(false);

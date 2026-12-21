@@ -862,6 +862,12 @@ export const qk = {
     all: () => ["invitations"] as const,
     list: (orgId: string) => ["invitations", orgId] as const,
   },
+  sandboxPreviews: (
+    conversation: string | null,
+    org: string | null,
+    actor: string | null,
+    owner: string | null,
+  ) => ["sandbox-previews", conversation, org, actor, owner] as const,
   conversations: {
     search: (term: string) => ["conversations", "search", term] as const,
     waitingQuestions: () => ["conversations", "waiting-questions"] as const,

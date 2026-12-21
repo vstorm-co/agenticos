@@ -1448,7 +1448,10 @@
     "callsShownArgs": "Name und Argumente, kein Ergebnis",
     "callsShownNone": "Nichts",
     "callsShownForTool": "Wer die Aufrufe sieht: {tool}",
-    "callsShownNow": "Im Chat sichtbar: {shown}"
+    "callsShownNow": "Im Chat sichtbar: {shown}",
+    "livePreviews": "Live-App-Vorschauen",
+    "livePreviewsHint": "Zeigt eine Web-App, die der Agent ausführt, etwa einen Vite-Entwicklungsserver, in einem Vorschau-Tab neben dem Chat. Nur im Web-Chat, im eigenen Container des Gesprächs.",
+    "livePreviewsNoSite": "Diese Bereitstellung hat keine Vorschau-Site, daher lehnt die Veröffentlichung Vorschauen ab. Schalte dies aus oder bitte einen Betreiber, SANDBOX_PREVIEW_BASE_URL zu setzen."
   },
   "auth": {
     "mfa": {
@@ -2628,7 +2631,9 @@
       "documentPictureFrom": "{document}, Seite {page}",
       "resultHidden": "Ergebnis verborgen",
       "hiddenFromOthers": "Vor anderen verborgen",
-      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen"
+      "resultHiddenFromOthers": "Ergebnis vor anderen verborgen",
+      "openingPreview": "Vorschau wird geöffnet…",
+      "openedPreview": "Vorschau geöffnet"
     },
     "turnWasStopped": "gestoppt",
     "unfavourite": "Aus den Favoriten entfernen",
@@ -2809,7 +2814,8 @@
       "allFiles": "Zurück zu allen Dateien",
       "close": "Workspace schließen",
       "desktop": "Desktop",
-      "open": "Workspace öffnen"
+      "open": "Workspace öffnen",
+      "preview": "Vorschau"
     },
     "visuals": {
       "drawing": "Zeichnet…",
@@ -3466,6 +3472,25 @@
       "rate": "Diese Antwort bewerten",
       "wasHelpful": "War das hilfreich?",
       "title": "Nachrichtenaktionen"
+    },
+    "sandboxPreview": {
+      "starting": "Startet",
+      "ready": "Bereit",
+      "stopped": "Gestoppt",
+      "expired": "Abgelaufen",
+      "error": "Fehler",
+      "closed": "Geschlossen",
+      "open": "Öffnen",
+      "pick": "Vorschau auswählen",
+      "refresh": "Aktualisieren",
+      "external": "In neuem Tab öffnen",
+      "close": "Vorschau schließen",
+      "confirm": "„{title}“ schließen?",
+      "retry": "Erneut versuchen",
+      "restart": "Agenten um Neustart der App bitten",
+      "restartPrompt": "Vorschau „{title}“ auf Port {port} ({state}). Bitte starte den Entwicklungsserver neu und öffne die Vorschau erneut.",
+      "gone": "Diese Vorschau ist nicht verfügbar. Aktualisiere sie oder bitte den Agenten um einen Neustart.",
+      "failed": "Die Aktion ist fehlgeschlagen. Versuche es erneut."
     }
   },
   "approvalFeedback": {
@@ -7413,6 +7438,10 @@
         "title": "Erinnerungsformular öffnen",
         "body": "Beschreibe den Fakt und füge bei Bedarf einen typisierten Wert oder ein Gültigkeitsdatum hinzu.",
         "absent": "Öffne die Fakten in deiner persönlichen Bibliothek oder wechsle zu einer Organisationsbibliothek, die du bearbeiten kannst."
+      },
+      "chat-preview": {
+        "title": "Vorschau",
+        "body": "Probiere die vom Agenten gestartete App aus. Beim Wechsel zwischen Workspace-Tabs bleibt sie geöffnet."
       },
       "org-custom-roles": {
         "title": "Eigene Rollen",
@@ -16948,6 +16977,10 @@
       "include_execute": {
         "title": "Shell-Befehle erlauben",
         "description": "Ob der Agent Shell-Befehle ausführen darf. Ausschalten lässt die Datei-Tools bestehen und entfernt die Shell vollständig, statt sie zu sperren."
+      },
+      "dev_server_preview": {
+        "title": "Live-Vorschau für Apps",
+        "description": "Der Agent kann eine in diesem Workspace laufende Web-App, etwa einen Vite-Entwicklungsserver, im Tab „Vorschau“ neben dem Chat anzeigen. Erfordert das Backend service und eine Bereitstellung mit gesetzter Variable SANDBOX_PREVIEW_BASE_URL. Funktioniert im Webchat, wenn der Workspace zur Unterhaltung gehört."
       }
     },
     "subagents": {

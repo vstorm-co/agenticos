@@ -2,6 +2,7 @@
 
 import { useChatWorkspace } from "./chat-workspace-context";
 import { useMainChat } from "./main-chat-context";
+import { SandboxPreviewCard } from "./sandbox-preview-card";
 import { memo, useMemo } from "react";
 import type { ToolCall, TurnFileSource } from "@/types/chat";
 import { useMediaSurface } from "@/lib/generated-media";
@@ -21,6 +22,7 @@ import { PresentedFileCard } from "@/components/files";
 import { parsePresentedFile } from "@/lib/presented-file";
 
 const OUTPUT_TOOLS = new Set([
+  "open_preview",
   "generate_image",
   "generate_speech",
   "generate_video",
@@ -145,6 +147,7 @@ const ProducedOutput = memo(function ProducedOutput({
   const mainChat = useMainChat();
   const name = toolLookupName(call);
   const result = useMemo(() => resultText(call), [call]);
+  if (name === "open_preview") return <SandboxPreviewCard result={result} />;
   if (name === "generate_image") {
     const data = parseGeneratedImage(result, surface, organizationId);
     return data && <GeneratedImageResult key={call.id} data={data} />;

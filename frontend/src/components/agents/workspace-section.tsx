@@ -21,6 +21,7 @@ import type { CapabilityBindingSpec, CapabilityCatalogEntry } from "@/types/agen
 import { useTranslations } from "next-intl";
 
 import { ConnectionKindIcon } from "@/components/sandboxes/connection-kind-icon";
+import { usePublicConfig } from "@/components/public-config/public-config-provider";
 
 type Backend = "state" | "service" | "local";
 type Scope = "run" | "conversation" | "channel" | "user" | "agent";
@@ -102,6 +103,8 @@ export function WorkspaceSection({
 }: WorkspaceSectionProps) {
   const t = useTranslations("agents");
   const attachmentTextId = useId();
+  const previewsId = useId();
+  const { previewBaseUrl } = usePublicConfig();
   const { connections, error: connectionsError } = useSandboxConnections();
 
   // A deployment that did not register the capability has nothing to configure,
@@ -115,6 +118,7 @@ export function WorkspaceSection({
     session_scope?: Scope;
     runtime?: string | null;
     include_execute?: boolean;
+    dev_server_preview?: boolean;
   };
   const backend: Backend = config.backend ?? "state";
   const scope: Scope = config.session_scope ?? "conversation";
@@ -137,7 +141,10 @@ export function WorkspaceSection({
       // the host it runs on. Carrying either onto the stored workspace is
       // refused at publish, so both are cleared here rather than left to fail in
       // a form somebody has already left.
-      ...(next !== "service" ? { runtime: null, connection_id: null } : {}),
+      // Previews run only in a container, and publish refuses them anywhere else.
+      ...(next !== "service"
+        ? { runtime: null, connection_id: null, dev_server_preview: false }
+        : {}),
       ...(next === "local" ? { session_scope: "conversation" } : {}),
     });
   };
@@ -252,6 +259,25 @@ export function WorkspaceSection({
               onCheckedChange={(checked) => setConfig({ include_execute: checked })}
             />
           </div>
+          {/* Offered where the deployment has a preview site; an agent already
+              set to preview stays switchable so it can be turned off. */}
+          {backend === "service" && (previewBaseUrl || config.dev_server_preview) && (
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2.5">
+              <div className="min-w-0">
+                <Label htmlFor={previewsId}>{t("livePreviews")}</Label>
+                <p id={`${previewsId}-hint`} className="text-muted-foreground text-xs">
+                  {t(previewBaseUrl ? "livePreviewsHint" : "livePreviewsNoSite")}
+                </p>
+              </div>
+              <Switch
+                id={previewsId}
+                aria-describedby={`${previewsId}-hint`}
+                checked={config.dev_server_preview === true}
+                disabled={disabled}
+                onCheckedChange={(checked) => setConfig({ dev_server_preview: checked })}
+              />
+            </div>
+          )}
           {backend === "state" ? (
             <p className="text-muted-foreground text-xs">
               {t(

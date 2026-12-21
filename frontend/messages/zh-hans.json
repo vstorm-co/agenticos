@@ -1264,6 +1264,9 @@
     "callsShownNone": "不显示",
     "callsShownForTool": "谁能看到 {tool} 的调用",
     "callsShownNow": "在聊天中显示：{shown}",
+    "livePreviews": "实时应用预览",
+    "livePreviewsHint": "在聊天旁的“预览”标签页中显示 agent 运行的 Web 应用，例如 Vite 开发服务器。仅限 Web 聊天，且在对话自己的容器中。",
+    "livePreviewsNoSite": "此部署没有预览站点，因此发布会拒绝预览。请关闭此项，或请运维人员设置 SANDBOX_PREVIEW_BASE_URL。",
     "modelApiInteractions": "Interactions API",
     "modelApiHintGoogle": "默认使用标准生成。Interactions API 每次都会发送整段对话，并设置 store=false。此 API 会忽略 top_k 和惩罚设置，也不支持电脑操作。"
   },
@@ -2448,7 +2451,9 @@
       "documentPictureFrom": "{document}，第 {page} 页",
       "resultHidden": "结果已隐藏",
       "hiddenFromOthers": "对其他人隐藏",
-      "resultHiddenFromOthers": "结果对其他人隐藏"
+      "resultHiddenFromOthers": "结果对其他人隐藏",
+      "openingPreview": "正在打开预览…",
+      "openedPreview": "预览已打开"
     },
     "turnWasStopped": "已停止",
     "unfavourite": "取消收藏",
@@ -2615,7 +2620,8 @@
       "allFiles": "返回所有文件",
       "close": "关闭 workspace",
       "desktop": "桌面",
-      "open": "打开 workspace"
+      "open": "打开 workspace",
+      "preview": "预览"
     },
     "visuals": {
       "drawing": "正在绘制…",
@@ -3288,6 +3294,25 @@
       "rate": "评价此回答",
       "wasHelpful": "这有帮助吗？",
       "title": "消息操作"
+    },
+    "sandboxPreview": {
+      "starting": "启动中",
+      "ready": "就绪",
+      "stopped": "已停止",
+      "expired": "已过期",
+      "error": "错误",
+      "closed": "已关闭",
+      "open": "打开",
+      "pick": "选择预览",
+      "refresh": "刷新",
+      "external": "在新标签页中打开",
+      "close": "关闭预览",
+      "confirm": "关闭“{title}”？",
+      "retry": "重试",
+      "restart": "让 agent 重新启动应用",
+      "restartPrompt": "端口 {port} 上的“{title}”预览（{state}）。请重新启动开发服务器并再次打开预览。",
+      "gone": "此预览不可用。请刷新，或让 agent 重新启动它。",
+      "failed": "操作失败，请重试。"
     },
     "answerMedia": {
       "code": "代码",
@@ -7182,6 +7207,10 @@
         "title": "打开记忆表单",
         "body": "描述这条事实，并在需要时添加有类型的值或生效日期。",
         "absent": "在“个人”中打开“声明”视图，或切换到你可以编辑的组织库。"
+      },
+      "chat-preview": {
+        "title": "预览",
+        "body": "试用 agent 启动的应用。切换 workspace 标签页时它会保持打开。"
       },
       "org-custom-roles": {
         "title": "自定义角色",
@@ -16938,6 +16967,10 @@
       "include_execute": {
         "title": "允许 shell 命令",
         "description": "agent 是否可以运行 shell 命令。关闭后保留文件工具并完全移除 shell，而不是对其设置审批关卡。"
+      },
+      "dev_server_preview": {
+        "title": "实时应用预览",
+        "description": "让 agent 在聊天旁的“预览”标签页中显示它在此 workspace 中运行的 Web 应用，例如 Vite 开发服务器。需要 service 后端以及设置了 SANDBOX_PREVIEW_BASE_URL 的部署；当 workspace 属于该对话时在 Web 聊天中可用。"
       }
     },
     "subagents": {
