@@ -81,33 +81,6 @@ describe("static App thumbnails", () => {
       expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
     },
   );
-  it("keeps a painted draft until its thumbnail or fallback frame loads", async () => {
-    const settled = vi.fn();
-    thumbnail.mockReturnValue({
-      data: { state: "unavailable", retryable: false, version_id: "v1", image: null },
-    });
-    frame.mockReturnValue({ data: { url: "https://content.test/report" } });
-    const { container, unmount } = render(
-      <ArtifactThumbnail artifactId="a" title="Report" versionId="v1" onPreviewSettled={settled} />,
-    );
-    show();
-    expect(container.querySelector("[data-preview-skeleton]")).toBeNull();
-    expect(settled).not.toHaveBeenCalled();
-    const preview = screen.getByTitle("Report");
-    expect(preview).toHaveAttribute("scrolling", "no");
-    fireEvent.load(preview);
-    expect(settled).toHaveBeenCalledOnce();
-    unmount();
-    thumbnail.mockReturnValue({ data: { state: "ready", image: "data:image/jpeg;base64,aA==" } });
-    render(
-      <ArtifactThumbnail artifactId="a" title="Report" versionId="v2" onPreviewSettled={settled} />,
-    );
-    show();
-    expect(settled).toHaveBeenCalledOnce();
-    fireEvent.load(screen.getByTitle("Report"));
-    await waitFor(() => expect(settled).toHaveBeenCalledTimes(2));
-  });
-
   it("uses a data-free scriptless view when no screenshot renderer is configured", () => {
     thumbnail.mockReturnValue({
       data: { version_id: "v1", state: "unavailable", image: null, retryable: false },
@@ -159,14 +132,12 @@ describe("static App thumbnails", () => {
       first_slide,
     };
     thumbnail.mockReturnValue({ data });
-    const settled = vi.fn();
     const { container, rerender } = render(
-      <ArtifactThumbnail artifactId="a" title="Deck" versionId="deck" onPreviewSettled={settled} />,
+      <ArtifactThumbnail artifactId="a" title="Deck" versionId="deck" />,
     );
     expect(screen.queryByText("First slide")).toBeNull();
     show();
     expect(await screen.findByText("First slide")).toBeInTheDocument();
-    expect(settled).toHaveBeenCalledOnce();
     expect(container.querySelector("[data-preview-skeleton],iframe")).toBeNull();
     expect(frame).not.toHaveBeenCalled();
     thumbnail.mockReturnValue({ data, isError: true });

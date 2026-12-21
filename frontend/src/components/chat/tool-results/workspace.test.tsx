@@ -42,8 +42,7 @@ vi.mock("@/lib/workspace-files", () => ({
 // The card's job is to open the shared viewer on the right file. What that viewer
 // then shows is asserted where it lives, once, rather than through every surface
 // that opens it.
-vi.mock("@/components/files", () => ({
-  FileIcon: () => <span data-testid="icon" />,
+vi.mock("@/components/files/file-viewer", () => ({
   FileViewer: ({
     file,
     onClose,

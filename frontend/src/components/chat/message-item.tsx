@@ -385,8 +385,10 @@ export const MessageItem = memo(function MessageItem({
           {avatar}
           <span
             className={cn(
-              "truncate font-medium",
-              compact ? "text-muted-foreground text-xs" : "text-foreground text-sm",
+              "truncate",
+              compact
+                ? "text-muted-foreground text-xs font-medium"
+                : "text-muted-foreground text-sm font-normal",
             )}
           >
             {teammate
@@ -433,6 +435,7 @@ export const MessageItem = memo(function MessageItem({
             "overflow-hidden",
             compact ? "space-y-1.5" : "space-y-2",
             isUser ? "flex max-w-[85%] flex-col items-end" : "w-full",
+            !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}
         >

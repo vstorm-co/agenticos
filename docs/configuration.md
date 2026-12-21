@@ -992,7 +992,7 @@ are only for a container-backed one.
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Above this an attached image is written to the workspace and not also sent inline |
 | `SANDBOX_PREVIEW_BASE_URL` | (empty) | The site [live app previews](sandbox.md#live-app-previews) are served from, such as `https://preview.example.net`. Empty turns previews off. An origin only: `https`, or `http` on a `localhost` host for development; no path. Startup refuses a site on the console's or the API's registrable domain, a sibling such as `preview.example.com` beside `console.example.com` included |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | How long one preview stays open, from 60 to 86400. Opening it again starts a new one |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Before each model request, check the project files the run read and name those another member changed ([projects](projects.md#when-a-shared-file-changes-during-a-run)). Checks stop after two seconds. Off by default: each check adds 20-400 ms to a model request ([measured](projects.md#what-a-check-costs)) |
 
 **A preview site needs a wildcard.** Each preview is served from a host of its
 own, `<preview id>.<the site's host>`, so `SANDBOX_PREVIEW_BASE_URL` needs a

@@ -12,6 +12,7 @@ import {
 import { Code2, Shapes, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { HighlightedCode } from "@/components/files/code-highlight";
 import { IconButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { PortalContainerContext } from "@/components/ui/portal-container";
 import { ConsoleToaster } from "@/components/ui/console-toaster";
@@ -27,9 +28,12 @@ export function VisualWorkspace({
   visualId,
   title,
   content,
+  language,
   code,
   onCodeChange,
   actions,
+  subtitle,
+  zoomControls,
   dialogs,
   layerRef,
   children,
@@ -37,9 +41,12 @@ export function VisualWorkspace({
   visualId: string;
   title: string;
   content: string;
+  language: string | null;
   code: boolean;
   onCodeChange: (code: boolean) => void;
   actions: ReactNode;
+  subtitle?: ReactNode;
+  zoomControls?: ReactNode;
   dialogs?: ReactNode;
   layerRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -132,15 +139,20 @@ export function VisualWorkspace({
             />
           )}
           {workspace.open && (
-            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-4">
+            <header className="flex min-h-14 shrink-0 items-center gap-2 border-b px-3">
               <Shapes className="text-muted-foreground size-4 shrink-0" aria-hidden />
-              <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
-              {actions}
-              {!workspace.shared && (
-                <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
-                  <X />
-                </IconButton>
-              )}
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-medium">{title}</h2>
+                {subtitle}
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                {actions}
+                {!workspace.shared && (
+                  <IconButton aria-label={t("closeWorkspace")} onClick={dismiss}>
+                    <X />
+                  </IconButton>
+                )}
+              </div>
             </header>
           )}
           <Tabs
@@ -149,16 +161,19 @@ export function VisualWorkspace({
             className={workspace.open ? "flex min-h-0 flex-1 flex-col" : undefined}
           >
             {workspace.open && (
-              <TabsList aria-label={t("workspaceViews")} className="shrink-0 px-3">
-                <TabsTrigger value="preview">
-                  <Shapes className="size-3.5" />
-                  {t("previewTab")}
-                </TabsTrigger>
-                <TabsTrigger value="code">
-                  <Code2 className="size-3.5" />
-                  {t("codeTab")}
-                </TabsTrigger>
-              </TabsList>
+              <div className="@container/tools flex shrink-0 items-center gap-1 pr-2 shadow-[inset_0_-1px_0_var(--color-border)]">
+                <TabsList aria-label={t("workspaceViews")} className="flex-1 px-2 shadow-none">
+                  <TabsTrigger value="preview" title={t("showVisual")}>
+                    <Shapes className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("previewTab")}</span>
+                  </TabsTrigger>
+                  <TabsTrigger value="code" title={t("showCode")}>
+                    <Code2 className="size-3.5" />
+                    <span className="@max-[22rem]/tools:sr-only">{t("codeTab")}</span>
+                  </TabsTrigger>
+                </TabsList>
+                {zoomControls}
+              </div>
             )}
             {/* Opened beside the chat, the drawing keeps a margin from the tabs
                 above it and the panel's edges, as the code view does. */}
@@ -175,10 +190,10 @@ export function VisualWorkspace({
               className={cn("m-0 min-h-0 flex-1 overflow-auto", workspace.open && "p-3")}
             >
               <pre
-                className="bg-foreground/[0.04] h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap"
+                className="bg-foreground/[0.04] [&_.hljs-comment]:text-muted-foreground h-full max-h-[32rem] scrollbar-thin overflow-auto rounded-xl p-4 font-mono text-xs leading-relaxed [overflow-wrap:anywhere] whitespace-pre-wrap"
                 style={workspace.open ? { maxHeight: "none" } : undefined}
               >
-                {content}
+                <HighlightedCode text={content} language={language} />
               </pre>
             </TabsContent>
           </Tabs>

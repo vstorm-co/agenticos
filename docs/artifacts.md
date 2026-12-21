@@ -166,6 +166,8 @@ text in the preview when the passage occurs once. Each comment and reply
 shows its date and local time. Hover over the time for seconds and time zone.
 
 Press **Enter** to post a comment or reply. **Shift+Enter** starts a new line.
+When the `@` menu is open, use the arrow keys to select a person or agent.
+**Enter** or **Tab** inserts the name. **Esc** closes the menu.
 
 The editor opens with comments collapsed unless you follow a thread link. In a
 document, select an avatar beside the text to open the corresponding thread. The back
@@ -192,12 +194,14 @@ Public app viewers show a floating badge with the AgenticOS logo and a GitHub li
 
 ## App appearance { #app-appearance }
 
-The signed-in app viewer and its public link have independent **light** and
-**dark** controls. Apps open with a light preference, regardless of the console
-or operating-system theme. Switching changes only the embedded page's
-`prefers-color-scheme` preference: it neither reloads the app nor rewrites its
-HTML, CSS or stored versions. An app with fixed colors keeps those colors;
-apps that support both modes can respond to the selected preference.
+The chat preview, the full viewer and public links follow the reader's
+**light** or **dark** theme. With **System** selected, they follow the device.
+In the full viewer or on a public link, use the theme button to override
+that preference for the open app. Switching keeps your place in the document
+and leaves the console theme and saved versions unchanged.
+
+Markdown reports and the bundled HTML templates support both modes. Custom
+HTML can respond to `prefers-color-scheme`. Fixed colors stay as written.
 
 The page still owns contrast. In the bundled page styles, `--ao-muted` is a
 background color; secondary text uses `--ao-muted-fg` or the `.ao-muted` class.
@@ -1249,9 +1253,10 @@ close the panel at any time and reopen it from the workspace. On a phone,
 open it manually.
 
 The live preview updates in place. The cursor and agent avatar follow the last
-visible text. Scroll up to keep reading a section as the agent writes. Scroll
-back to the bottom to follow new text again. The chat card keeps showing the top
-of the page. After publication the avatar stays in the panel header.
+visible text. Scroll up to read a section as the agent writes. Scroll back
+to the bottom to follow new text again. The chat card shows the title and
+progress. After publication it shows the version, and the avatar stays in the
+panel header.
 
 A published HTML page is then checked, and the result carries a `warning` with
 one line for each problem found. The page is published either way. The checks:
@@ -1333,29 +1338,20 @@ it writes the whole document so its scripts run, exactly as the saved page will.
 The frame reports its size, its errors and a heartbeat; a drawing that stops
 beating is taken down rather than left to hold the tab.
 
-**In the chat.** A drawing sits in the conversation itself, with no card around
-it and no line of text under it, from the left edge of the message's text and at
-most 672 pixels wide: an SVG is fitted by its `viewBox` and shrunk past 480
-pixels, a page is laid out at that width and shrunk past 640. *Show code*,
-*Download* (`.svg`, `.html`, or the Mermaid source), *Copy as image* for an SVG,
-*Save to Apps*, *Open side panel* and the zoom sit in a row under it, shown while
-the pointer is over the drawing or a button in the row has keyboard focus -
-never over the drawing, where they would cover its own buttons. Before any of it
-arrives the drawing's box stands at its starting height with a light passing over
-it, and stays covered until something on the page shows; then it fades in, and
-what streams in after eases into place. While it streams, a line under it says it
-is being drawn, and the drawing keeps the height its call declared, so the
-conversation does not move under the reader. When the agent revises a drawing in
-the same answer - most often to fix what the drawing reported - only the revision
-is shown. On a phone, a tap on the preview opens it over the conversation, where
-the same buttons sit in its header. Zooming draws an SVG larger and scales a
-page, and the box scrolls once the drawing outgrows it. An error the drawing
-reports goes to the agent while the turn runs; *Fix it* in the row asks again.
+**In the chat.** A drawing aligns with the message text and is at most 672 pixels
+wide. The preview fits an SVG by its `viewBox` up to 480 pixels high and a page
+up to 640 pixels high. It reserves the initial height until the first content
+fades in. Progress appears above the drawing. If the agent revises it in the
+same answer, you see only the latest revision.
 
-For a finished SVG, **Download** offers the vector source or a PNG 2000 pixels wide
-with the same proportions. The PNG is prepared in your browser and is also available
-from the side panel. During preparation, downloading is disabled. If export fails,
-a message explains that you can try again.
+Open the side panel from the top-right corner of the drawing or tap the preview
+on a phone. In the panel, you can zoom and scroll, read the code, save to Apps
+and download the SVG, HTML or Mermaid source. The agent receives rendering
+errors during the turn. **Fix it** puts a request with the error in the composer.
+
+For a finished SVG you can also copy the image or download a PNG 2000 pixels
+wide with the same proportions. **Download** is disabled while your browser
+prepares the PNG. If export fails, a message tells you how to try again.
 
 **Open side panel** keeps a visual beside the conversation and composer on wide screens. The answer keeps one line in its place, naming the visual, with **Show here** to bring it back. Drag the panel's boundary, use the arrow keys to resize it, and switch between **Preview** and **Code**. Narrow chats use the full window. The same live page stays mounted through code and side-panel views and when you close the panel, so form inputs, sliders and 3D camera positions remain intact. Opening another visual selects it without resetting the previous page. Switching conversations ends that workspace.
 
@@ -1383,7 +1379,7 @@ underneath. Without it, the same call draws an outline of the stops - pins and
 the line between them, no streets - and so does a map whose tiles do not load.
 The agent says so in its answer: that no map server is connected, and that an
 administrator turns real maps on with this setting.
-A chat app's picture of a map is drawn finished, with every pin in place.
+The map in an Apps list thumbnail shows every pin in place.
 
 **World maps need none.** For anything about countries - customers by country, offices, a route between two cities - `AOWorldMap` draws a map in SVG from country outlines the deployment serves itself: no tile server, no network and no extra container. This is the default for new maps, including itineraries between cities. The agent loads the bundled country outlines and draws pins and routes without requiring configuration. Street-level maps remain an administrator opt-in through `VISUAL_MAP_TILES`; an unavailable tile service should fall back to this SVG map.
 
@@ -1673,7 +1669,7 @@ session.
   fresh address each time they draw the frame, and minting one through a public
   link is itself limited per link.
 
-Cards in **Apps** and chat use a cached image of the published version.
+Cards in the **Apps** list use a cached image of the published version.
 Without a screenshot renderer, the card shows the first slide of a native
 presentation, omitting file attachments and charts that need live data.
 Other pages open in a sandbox without scripts, interaction or live data.
@@ -1836,7 +1832,9 @@ under `artifacts/<organization>/<artifact>/`.
 
 ## Preview loading and sharing { #preview-loading-and-sharing }
 
-An App a chat run published appears under the answer as a link preview: a small, inert picture of the version that run wrote, drawn by the same sandboxed frame as the App viewer, beside its title, its version and **Open the app**, which opens it in a new tab. The picture loads only once its card comes near the screen, so a long conversation does not run every App it made.
+Select an App card under an answer to open or close that version in the side
+panel. **Open the app** opens the same version in a new browser tab or in the
+mobile app. The card itself loads no document or thumbnail.
 
 Visual previews reserve their space while the renderer loads and fade in only when rendering finishes; reduced-motion preferences disable the animation. App listings use cached, version-specific static thumbnails rather than executing every App again when returning to the list.
 

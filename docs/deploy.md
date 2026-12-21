@@ -794,6 +794,7 @@ otherwise get an empty file and an error nobody reads on the way past.
 | **Code** | Deploy the previous commit: `workflow_dispatch` with its sha, or `scripts/deploy.sh`. The images are still in the registry, so this is a pull, not a build. A commit with no `sha-<short>` images - older than `images.yml`, or its run lost - is published first with `gh workflow run images.yml --ref main -f sha=<commit>`; the deploy names that command when it gives up waiting |
 | **Schema** | `agenticos db downgrade --revision=-1`, then deploy the code that matches |
 | **Data** | `pg_restore` the dump, then check the migration the code expects |
+| **Sandbox service** | Comes back with the code: the previous release's compose files name its `sandboxd`, so deploy from that tag, as `scripts/deploy.sh` does. Retained workspaces and Browser profiles stay in `SANDBOX_WORKSPACE_ROOT`. A host using the updater follows its [operator guide](https://github.com/vstorm-co/agenticos/tree/main/deploy/updater#returning-to-the-previous-sandboxd) |
 
 Rolling code back **across a migration is a decision, not a command**. The old
 code meets a schema it has never seen; whether that works depends on the

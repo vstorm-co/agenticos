@@ -1,5 +1,5 @@
 ---
-source_sha: "128eed726127"
+source_sha: "1fd62767eb01"
 ---
 
 # Konfiguration { #configuration }
@@ -1053,7 +1053,7 @@ bekommt — die Einstellungen unten gelten also nur für einen containergestütz
 | `SANDBOX_INLINE_IMAGE_MAX_BYTES` | 5 MiB | Darüber wird ein angehängtes Bild in den Workspace geschrieben und nicht zusätzlich inline gesendet |
 | `SANDBOX_PREVIEW_BASE_URL` | (leer) | Die Site, von der die [Live-Vorschau für Apps](sandbox.md#live-app-previews) ausgeliefert wird, etwa `https://preview.example.net`. Leer schaltet Vorschauen aus. Nur ein Origin: `https`, oder `http` auf einem `localhost`-Host für die Entwicklung; kein Pfad. Der Start lehnt eine Site in der registrierbaren Domain der Konsole oder der API ab, auch eine benachbarte wie `preview.example.com` neben `console.example.com` |
 | `SANDBOX_PREVIEW_TTL_SECONDS` | `3600` | Wie lange eine Vorschau offen bleibt, von 60 bis 86400. Erneutes Öffnen startet eine neue |
-| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden |
+| `PROJECT_STALE_FILE_NOTICES` | `false` | Prüft vor jeder Modellanfrage die Projektdateien, die der Run gelesen hat, und nennt die, die ein anderes Mitglied geändert hat ([Projekte](projects.md#when-a-shared-file-changes-during-a-run)). Die Prüfung endet nach zwei Sekunden. Standardmäßig aus: Jede Prüfung verlängert eine Modellanfrage um 20-400 ms ([Messung](projects.md#what-a-check-costs)) |
 
 **Eine Vorschau-Site braucht eine Wildcard.** Jede Vorschau wird von einem
 eigenen Host ausgeliefert, `<preview id>.<the site's host>`, daher braucht

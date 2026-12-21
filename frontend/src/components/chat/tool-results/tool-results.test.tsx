@@ -434,11 +434,25 @@ describe("the generated image", () => {
   });
 
   it("shows the image with the prompt as its caption and alt text", () => {
-    render(<GeneratedImageResult data={parseGeneratedImage(PAYLOAD)!} />);
+    const { container, rerender } = render(
+      <GeneratedImageResult data={parseGeneratedImage(PAYLOAD)!} />,
+    );
 
     const image = screen.getByRole("img", { name: "a red bicycle" });
     expect(image).toHaveAttribute("src", "/api/generated/abc123_image.png");
     expect(screen.getByText("a red bicycle")).toBeInTheDocument();
+    const placeholder = () => container.querySelector("[data-preview-skeleton]");
+    expect(placeholder()).toHaveClass("skeleton-sheen");
+    expect(placeholder()).toBeEmptyDOMElement();
+    fireEvent.load(image);
+    expect(placeholder()).toBeNull();
+
+    rerender(
+      <GeneratedImageResult data={{ prompt: "another", url: "/api/generated/second.png" }} />,
+    );
+    expect(placeholder()).toBeInTheDocument();
+    fireEvent.error(screen.getByRole("img", { name: "another" }));
+    expect(placeholder()).toBeNull();
   });
 
   it("says so when there is nothing to show", () => {

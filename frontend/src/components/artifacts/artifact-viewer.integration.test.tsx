@@ -15,6 +15,7 @@ import { usePhoneLayout } from "@/hooks/use-phone-layout";
 import { ArtifactViewer } from "./artifact-viewer";
 import { ApiError } from "@/lib/api-error";
 import { useOrgStore } from "@/stores";
+import { useThemeStore } from "@/stores/theme-store";
 import { useAuthStore } from "@/stores/auth-store";
 import type { User } from "@/types";
 import type {
@@ -530,24 +531,28 @@ describe("ArtifactViewer", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("changes the app theme independently of the console without reloading its frame", async () => {
+  it("follows the console until the reader overrides the app theme, without reloading", async () => {
     useArtifactMock.mockReturnValue(state(detail()));
-    document.documentElement.classList.add("dark");
+    const initialTheme = useThemeStore.getState().theme;
+    useThemeStore.setState({ theme: "dark" });
     try {
       render(<ArtifactViewer artifactId="a1" initialVersionId={null} />);
       const frame = screen.getByTitle("Weekly report");
+      expect(frame).toHaveStyle({ colorScheme: "dark" });
+      act(() => useThemeStore.setState({ theme: "light" }));
       expect(frame).toHaveStyle({ colorScheme: "light" });
       await userEvent.click(screen.getByRole("button", { name: "Use dark app theme" }));
-      expect(screen.getByTitle("Weekly report")).toBe(frame);
       expect(frame).toHaveStyle({ colorScheme: "dark" });
-      expect(screen.queryByRole("button", { name: "Use dark app theme" })).toBeNull();
-      expect(screen.getByRole("button", { name: "Use light app theme" })).toBeInTheDocument();
+      expect(useThemeStore.getState().theme).toBe("light");
+      act(() => useThemeStore.setState({ theme: "dark" }));
+      act(() => useThemeStore.setState({ theme: "light" }));
+      expect(frame).toHaveStyle({ colorScheme: "dark" });
       await userEvent.click(screen.getByRole("button", { name: "Use light app theme" }));
       expect(frame).toHaveStyle({ colorScheme: "light" });
-      expect(document.documentElement).toHaveClass("dark");
+      expect(screen.getByTitle("Weekly report")).toBe(frame);
       expect(frame).toHaveAttribute("src", "https://api/c/t");
     } finally {
-      document.documentElement.classList.remove("dark");
+      act(() => useThemeStore.setState({ theme: initialTheme }));
     }
   });
 
