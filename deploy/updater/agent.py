@@ -793,8 +793,8 @@ class Updater:
         # Compose reads the live, git-ignored file. A scheduled update must
         # still use the exporter and mounts validated during preparation.
         path = self.config.app_dir / "backend/.env"
-        prepared = self.config.state_dir / operation.id / "checkout/backend/.env"
-        if path.read_bytes() != prepared.read_bytes():
+        prepared = (self.config.state_dir / operation.id / "checkout/backend/.env").read_bytes()
+        if path.read_bytes() != prepared:
             raise Refused("checkout_changed")
         self.update("draining")
         self.drain(on=True)
@@ -811,6 +811,10 @@ class Updater:
         self.update("backing_up")
         self.compose.run(["stop", "--timeout", "40", "app", "worker"])
         self.backup(operation, final=True)
+        # During draining and backup the operator may still change settings.
+        # Refuse while the previous checkout can be restarted without migration.
+        if path.read_bytes() != prepared:
+            raise Refused("checkout_changed")
         self.update("applying")
         self.git("checkout", "--detach", operation.commit)
         owner = path.stat()

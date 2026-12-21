@@ -111,8 +111,10 @@ helper carries the new image only when all of these hold:
   workspaces, desktop homes and browser profiles live and who owns them.
 - `SANDBOXD_FILESYSTEM_EXPORT_IMAGE`, when set, names the same image.
 
-If `backend/.env` changes after preparation, the updater stops before draining
-requests and reports `checkout_changed`. Prepare again with the new settings.
+The updater compares `backend/.env` with the prepared copy before draining
+requests and again after the final backup. If they differ, it reports
+`checkout_changed` and restarts the previous services if it stopped them.
+Prepare again with the new settings.
 
 Anything else is refused with `infrastructure_change_requires_pipeline`, and so
 is a release whose `sandboxd` image differs from its own lock. With live project

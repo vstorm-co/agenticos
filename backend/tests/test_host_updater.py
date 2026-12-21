@@ -412,6 +412,29 @@ def test_failure_after_migration_stays_closed_and_prevents_another_update(host, 
         updater.prepare("1.34.0")
 
 
+def test_environment_drift_during_final_backup_restarts_the_previous_release(instance) -> None:
+    updater, commands = instance
+    updater.prepare("1.33.0")
+    updater.tick()
+    updater.apply(updater.operation.id, None)
+
+    def edit_while_backing_up(args: list[str]) -> bool:
+        if any("pg_dump" in item for item in args):
+            _live_project_files(
+                updater,
+                SANDBOXD_FILESYSTEM_GATEWAY_URL="https://agents.example.com/api/v1/project-filesystem",
+                SANDBOXD_FILESYSTEM_EXPORT_IMAGE=f"{SANDBOXD}:0.2.40",
+            )
+        return False
+
+    commands.fail = edit_while_backing_up
+    updater.tick()
+    assert (updater.operation.phase, updater.operation.reason) == ("failed", "checkout_changed")
+    assert commands.head == "a" * 40
+    assert any("start" in call and "worker" in call for call in commands.calls)
+    assert not json.loads((updater.config.runtime_dir / "control.json").read_text())["draining"]
+
+
 def test_backup_failure_before_migration_restarts_the_existing_services(host, instance):
     updater, commands = instance
     updater.prepare("1.33.0")
