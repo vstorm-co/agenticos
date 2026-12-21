@@ -1,5 +1,5 @@
 ---
-source_sha: "d579ad03325f"
+source_sha: "4061e80ed79d"
 ---
 
 # MCP — las herramientas que aquí nadie tiene que escribir { #mcp-the-tools-nobody-here-has-to-write }

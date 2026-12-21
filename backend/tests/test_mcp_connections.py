@@ -2088,6 +2088,49 @@ class TestToolsetsForAgent:
 
         assert [spec.name for spec in seen[0]] == ["github"]
 
+    @pytest.mark.anyio
+    async def test_an_environments_test_connection_carries_the_runs_member_identity(
+        self, monkeypatch
+    ):
+        """A test connection stands in for the bound one and is signed the same way (#4267)."""
+        from app.services.mcp_identity import McpIdentitySubject
+
+        seen = self._capture(monkeypatch)
+        org_id = uuid4()
+        production = _connection(
+            name="crm", scope="org", organization_id=org_id, url="https://crm.example.com/mcp"
+        )
+        sandbox = _connection(
+            name="crm-sandbox",
+            scope="org",
+            organization_id=org_id,
+            url="https://crm-test.example.com/mcp",
+            send_identity=True,
+        )
+        monkeypatch.setattr(
+            mcp_connection_service.mcp_connection_repo,
+            "get_org_scoped_by_ids",
+            AsyncMock(return_value={production.id: production, sandbox.id: sandbox}),
+        )
+        agent_id = uuid4()
+        subject = McpIdentitySubject(uuid4(), org_id, uuid4(), "dashboard")
+
+        await mcp_connection_service.build_toolsets_for_agent(
+            AsyncMock(),
+            organization_id=org_id,
+            refs=[OrgMcpServerRef(connection_id=production.id)],
+            test_connections={production.id: sandbox.id},
+            agent_id=agent_id,
+            identity_subject=subject,
+            identity_agent_name="CRM agent",
+        )
+
+        (spec,) = seen[0]
+        assert spec.identity is not None
+        assert spec.identity.connection_id == sandbox.id
+        assert spec.identity.subject is subject
+        assert spec.identity.agent_id == agent_id
+
 
 class TestWhichToolsABindingMayCall:
     """Two allowlists, and neither overrides the other (#1341).
@@ -5491,6 +5534,51 @@ class TestMcpConnectionService:
         assert audit.await_args.kwargs["actor_user_id"] == conn.user_id
         assert audit.await_args.kwargs["details"] == {"fields": ["auth_token", "url"]}
 
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("locked_state", [None, "state-other"])
+    async def test_oauth_callback_refuses_an_org_flow_completed_meanwhile(
+        self, service, repo, monkeypatch, locked_state
+    ):
+        """The locked re-read catches a flow another callback already finished (#4267)."""
+        pending = _connection(
+            auth_type="oauth",
+            url="https://srv/mcp",
+            oauth_state="state-race",
+            scope="org",
+            organization_id=uuid4(),
+            user_id=None,
+            send_identity=True,
+        )
+        pending.oauth_pending_payload = _seal_into(
+            pending,
+            _base_payload(
+                code_verifier="verifier", server_url="https://srv/replacement"
+            ).model_dump_json(),
+        )
+        repo.get_by_oauth_state = AsyncMock(return_value=pending)
+        locked = (
+            None
+            if locked_state is None
+            else _connection(
+                auth_type="oauth",
+                url="https://srv/mcp",
+                oauth_state=locked_state,
+                scope="org",
+                organization_id=pending.organization_id,
+                user_id=None,
+            )
+        )
+        repo.get_org_scoped_by_id = AsyncMock(return_value=locked)
+        token = OAuthToken(access_token="AT", refresh_token="RT", expires_in=3600)
+        monkeypatch.setattr(mcp_oauth, "exchange_code", AsyncMock(return_value=token))
+        monkeypatch.setattr(mcp_connection_service, "_reach", AsyncMock(return_value=([], None)))
+
+        with pytest.raises(NotFoundError, match="already completed"):
+            await service.oauth_callback(state="state-race", code="the-code")
+
+        repo.get_org_scoped_by_id.assert_awaited_once()
+        repo.update.assert_not_awaited()
+
 
 class TestOrganizationConnections:
     """The servers an agent can be built on, and the credential they carry.
@@ -6439,6 +6527,55 @@ class TestOrganizationConnections:
         with pytest.raises(NotFoundError):
             await service.delete(user_id=user_id, connection_id=conn.id)
         repo.delete.assert_not_called()
+
+    @pytest.mark.anyio
+    async def test_moving_an_opted_in_org_connection_clears_its_identity_consent(
+        self, service, ctx, repo, monkeypatch
+    ):
+        """Consent covers the exact URL, so a move needs a fresh opt-in (#4267)."""
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", send_identity=True)
+        repo.get_org_scoped_by_id.return_value = conn
+        repo.update.return_value = conn
+
+        await service.update_for_org(
+            ctx,
+            connection_id=conn.id,
+            data=OrgMcpConnectionUpdate(url="https://mcp.example.com/other"),
+        )
+
+        assert repo.update.call_args.kwargs["update_data"]["send_identity"] is False
+
+    @pytest.mark.anyio
+    async def test_member_identity_needs_an_https_streamable_or_sse_endpoint(
+        self, service, ctx, repo, monkeypatch
+    ):
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="http://mcp.example.com/mcp", send_identity=False)
+        repo.get_org_scoped_by_id.return_value = conn
+
+        with pytest.raises(BadRequestError) as refused:
+            await service.update_for_org(
+                ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+            )
+
+        assert refused.value.details == {"field": "send_identity"}
+        repo.update.assert_not_awaited()
+
+    @pytest.mark.anyio
+    async def test_sharing_member_identity_is_refused_under_an_impersonation(
+        self, service, ctx, repo, monkeypatch
+    ):
+        _allow_any_url(monkeypatch)
+        conn = self._org_connection(ctx, url="https://mcp.example.com/mcp", send_identity=False)
+        repo.get_org_scoped_by_id.return_value = conn
+
+        with _impersonating(), pytest.raises(AuthorizationError):
+            await service.update_for_org(
+                ctx, connection_id=conn.id, data=OrgMcpConnectionUpdate(send_identity=True)
+            )
+
+        repo.update.assert_not_awaited()
 
 
 class TestOrgReadSchema:

@@ -651,6 +651,7 @@ with your server's bearer or OAuth credential validation and bind the
 configured issuer and organization to that credential.
 
 ```python
+# fmt: off
 import time
 import jwt
 ISSUER = "https://agenticos.example.com"

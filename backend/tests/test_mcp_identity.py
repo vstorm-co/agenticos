@@ -385,3 +385,213 @@ async def test_an_sse_connection_signs_its_stream_and_its_message_posts(monkeypa
         mcp_apps.app_client(connection.url, {}, init_timeout=1, identity=dispatch).transport,
         SSETransport,
     )
+
+
+async def test_rotating_before_any_key_exists_activates_the_first_key_at_once(monkeypatch):
+    monkeypatch.setattr(identity.repo, "lock", AsyncMock())
+    monkeypatch.setattr(identity.repo, "latest", AsyncMock(return_value=None))
+    retire = AsyncMock()
+    monkeypatch.setattr(identity.repo, "retire", retire)
+    monkeypatch.setattr(identity.repo, "prune", AsyncMock())
+    add = AsyncMock()
+    monkeypatch.setattr(identity.repo, "add", add)
+
+    before = datetime.now(UTC)
+    key = await identity.McpIdentityKeys(object()).rotate()
+
+    retire.assert_not_awaited()
+    assert add.await_args.args[1] is key
+    assert before <= key.active_from <= datetime.now(UTC)
+
+
+async def test_signing_uses_the_key_another_dispatch_created_while_waiting_for_the_lock(
+    monkeypatch,
+):
+    created = identity._new_key(datetime.now(UTC))
+    monkeypatch.setattr(identity.repo, "lock", AsyncMock())
+    monkeypatch.setattr(identity.repo, "latest", AsyncMock(side_effect=[None, created]))
+    add = AsyncMock()
+    monkeypatch.setattr(identity.repo, "add", add)
+
+    assert await identity.McpIdentityKeys(object()).signing_key() is created
+    add.assert_not_awaited()
+
+
+@pytest.mark.parametrize("change", ["scope", "purpose", "organization", "endpoint"])
+def test_only_an_https_organization_mcp_connection_of_the_members_org_may_be_bound(change):
+    connection = _connection()
+    subject = identity.McpIdentitySubject(uuid4(), connection.organization_id, uuid4(), "dashboard")
+    if change == "scope":
+        connection.scope = "user"
+    elif change == "purpose":
+        connection.purpose = "portal"
+    elif change == "organization":
+        connection.organization_id = uuid4()
+    else:
+        connection.url = "http://identity.example/mcp"
+
+    with pytest.raises(identity.McpIdentityError, match="cannot send member identity"):
+        identity.McpIdentityDispatch.bind(connection, subject, agent_id=uuid4(), agent_name="Ops")
+
+
+def _dispatch(connection, sender):
+    dispatch = identity.McpIdentityDispatch.bind(
+        connection,
+        identity.McpIdentitySubject(sender, connection.organization_id, uuid4(), "dashboard"),
+        agent_id=uuid4(),
+        agent_name="Ops",
+    )
+    assert dispatch is not None
+    return dispatch
+
+
+async def test_an_impersonated_session_sends_no_member_assertion(monkeypatch):
+    connection = _connection()
+    sender = uuid4()
+    _key, audit = _signing(monkeypatch, connection, member=object(), user=_verified_user(sender))
+    dispatch = _dispatch(connection, sender)
+    monkeypatch.setattr(identity, "current_impersonator", lambda: uuid4())
+
+    assert await dispatch.issue() is None
+    identity.mcp_connection_repo.get_org_scoped_by_id.assert_not_awaited()
+    audit.assert_not_awaited()
+
+
+async def test_a_failure_while_signing_is_reported_as_an_identity_error(monkeypatch):
+    connection = _connection()
+    sender = uuid4()
+    _signing(monkeypatch, connection, member=object(), user=_verified_user(sender))
+    dispatch = _dispatch(connection, sender)
+    identity.mcp_connection_repo.get_org_scoped_by_id.side_effect = RuntimeError("db down")
+
+    with pytest.raises(identity.McpIdentityError, match="Could not sign"):
+        await dispatch.issue()
+
+
+@pytest.mark.parametrize("change", ["missing", "disabled", "opted_out", "moved", "reauthorized"])
+async def test_a_connection_whose_identity_consent_changed_is_refused(monkeypatch, change):
+    connection = _connection()
+    sender = uuid4()
+    _key, audit = _signing(monkeypatch, connection, member=object(), user=_verified_user(sender))
+    dispatch = _dispatch(connection, sender)
+    current = SimpleNamespace(**vars(connection))
+    if change == "missing":
+        current = None
+    elif change == "disabled":
+        current.is_enabled = False
+    elif change == "opted_out":
+        current.send_identity = False
+    elif change == "moved":
+        current.url = "https://elsewhere.example/mcp"
+    else:
+        current.authorization_generation = uuid4()
+    identity.mcp_connection_repo.get_org_scoped_by_id.return_value = current
+
+    with pytest.raises(identity.McpIdentityError, match="identity consent changed"):
+        await dispatch.issue()
+    audit.assert_not_awaited()
+
+
+async def test_a_deactivated_member_account_is_refused(monkeypatch):
+    connection = _connection()
+    sender = uuid4()
+    user = _verified_user(sender)
+    user.is_active = False
+    _key, audit = _signing(monkeypatch, connection, member=object(), user=user)
+    dispatch = _dispatch(connection, sender)
+
+    with pytest.raises(identity.McpIdentityError, match="no longer active"):
+        await dispatch.issue()
+    audit.assert_not_awaited()
+
+
+@asynccontextmanager
+async def _noop_acm():
+    yield "read", "write"
+
+
+async def test_agent_transports_carry_the_member_assertion_on_sse_and_http(monkeypatch):
+    import mcp.client.sse as sse_mod
+    import mcp.client.streamable_http as http_mod
+
+    from app.agents.mcp import _mcp_transport
+
+    connection = _connection()
+    dispatch = _dispatch(connection, uuid4())
+    sse_calls: list[dict] = []
+
+    def sse_client(url, headers=None, timeout=None, **options):
+        sse_calls.append(options)
+        return _noop_acm()
+
+    clients: list = []
+
+    def streamable_http_client(url, *, http_client=None):
+        clients.append(http_client)
+        return _noop_acm()
+
+    monkeypatch.setattr(sse_mod, "sse_client", sse_client)
+    monkeypatch.setattr(http_mod, "streamable_http_client", streamable_http_client)
+
+    async with _mcp_transport("https://identity.example/sse", None, timeout=5.0, identity=dispatch):
+        pass
+    async with _mcp_transport(connection.url, None, timeout=5.0, identity=dispatch):
+        pass
+
+    factory = sse_calls[0]["httpx_client_factory"]
+    assert factory.keywords == {"identity": dispatch}
+    assert clients[0].event_hooks["request"], "the streamable client signs each request"
+
+
+async def test_a_probe_of_an_identity_server_signs_its_requests(monkeypatch):
+    from app.agents import mcp as agents_mcp
+
+    connection = _connection()
+    dispatch = _dispatch(connection, uuid4())
+    probe = AsyncMock(return_value=[])
+    monkeypatch.setattr(agents_mcp, "probe_mcp_server", probe)
+    monkeypatch.setattr(agents_mcp, "_answered_recently", lambda key: False)
+    monkeypatch.setattr(agents_mcp, "_note_answer", lambda key: None)
+    signed = agents_mcp.McpServerSpec(name="ops", url=connection.url, identity=dispatch)
+    plain = agents_mcp.McpServerSpec(name="plain", url="https://plain.example/mcp")
+
+    results = await agents_mcp.probe_toolsets([signed, plain])
+
+    assert all(toolset is not None for _, toolset in results)
+    assert probe.await_args_list[0].kwargs == {"identity": dispatch}
+    assert probe.await_args_list[1].args == (plain.url, plain.headers)
+    assert probe.await_args_list[1].kwargs == {}
+
+
+@pytest.mark.parametrize("missing", ["message", "run_id", "run", "agent"])
+async def test_a_page_without_its_source_run_or_agent_sends_no_viewer_identity(
+    world, monkeypatch, missing
+):
+    world.connection.send_identity = True
+    if missing == "message":
+        monkeypatch.setattr(
+            service.conversation_repo, "get_message_by_id", AsyncMock(return_value=None)
+        )
+    elif missing == "run_id":
+        world.message.run_id = None
+    elif missing == "run":
+        monkeypatch.setattr(service.agent_run_repo, "get_run", AsyncMock(return_value=None))
+    else:
+        monkeypatch.setattr(service.agent_repo, "get", AsyncMock(return_value=None))
+
+    result = await world.service._viewer_identity(
+        world.ctx, world.call, world.call.mcp_app, world.connection
+    )
+
+    assert result is None
+
+
+async def test_a_page_viewer_is_bound_to_the_source_run(world):
+    world.connection.send_identity = True
+
+    result = await world.service._viewer_identity(
+        world.ctx, world.call, world.call.mcp_app, world.connection
+    )
+
+    assert result is not None
+    assert result.subject.run_id == world.source_run.id
