@@ -85,10 +85,12 @@ async def test_flushes_merges_recovery_copies_and_timestamps_keep_digests_curren
             await session.commit()
             return result
 
-    assert await close(0, {"/a.txt": b"first", "/b.bin": b"\xff\x00"}) is None
+    merged = await close(0, {"/a.txt": b"first", "/b.bin": b"\xff\x00"})
+    assert merged is None
     await _assert_digests_follow_files(db, row.id)
     # Opened at version 0 after another run stored version 1: merged path by path.
-    assert await close(0, {"/a.txt": "żółć\n".encode(), "/c.txt": b""}) is None
+    merged = await close(0, {"/a.txt": "żółć\n".encode(), "/c.txt": b""})
+    assert merged is None
     await _assert_digests_follow_files(db, row.id)
 
     # Fits alone, not merged onto the stored files: kept as a recovery copy.

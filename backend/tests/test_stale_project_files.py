@@ -527,9 +527,11 @@ async def test_stored_probe_query_is_scoped_and_never_reads_the_files_column() -
     db = AsyncMock()
     args = {"organization_id": uuid4(), "project_id": uuid4(), "paths": ["/a", "/missing"]}
     db.scalar.return_value = None
-    assert await module.workspace_repo.tracked_file_digests(db, **args) == {}
+    digests = await module.workspace_repo.tracked_file_digests(db, **args)
+    assert digests == {}
     db.scalar.return_value = {"/a": "00", "/b": None}
-    assert await module.workspace_repo.tracked_file_digests(db, **args) == {"/a": "00", "/b": None}
+    digests = await module.workspace_repo.tracked_file_digests(db, **args)
+    assert digests == {"/a": "00", "/b": None}
     statement = db.scalar.await_args.args[0]
     query = str(statement)
     assert "workspace_generation" in query and "organization_id" in query
