@@ -33003,7 +33003,12 @@
       "counts": "{people, plural, =1 {1 người} other {# người}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
       "addAgent": "Thêm agent"
     },
+    "intro": {
+      "room": "Phòng này bắt đầu từ đây.",
+      "direct": "Cuộc trò chuyện của bạn với {name} bắt đầu từ đây."
+    },
     "keeps": {
+      "openBoard": "Mở bảng công việc",
       "heading": "Đã lưu trong phòng này",
       "title": "Đã lưu trong {name}",
       "count": {

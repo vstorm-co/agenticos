@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb5dbdb8603"
+source_sha: "d8a1c0bfbdcf"
 ---
 
 **Refresh models** im Anbieterkatalog lädt die Liste erneut und behält Suche und Auswahl bei. Bei gespeicherten Organisationsmodellen werden stattdessen die gespeicherten Profile neu geladen. Aktualisieren speichert kein Modell und startet keinen Agenten. Endpoint, Vault-Schlüssel, API-Typ und Region erscheinen entsprechend den Fähigkeiten des Anbieters; persönliche Abonnements verwenden die Einstellungen ihres verbundenen Kontos.
@@ -1530,7 +1530,7 @@ Ein Raum, in den Sie zurückkehren, öffnet sich dort, wo Sie aufgehört haben: 
 
 Zu den Aktionen einer Nachricht gehört, was der Raum nicht verlieren soll. **Im Raum anheften** hält eine Nachricht mit ihren Dateien und Links griffbereit. **Als Entscheidung festhalten** fragt nach einem Satz, was vereinbart wurde, und vermerkt, wer es wann festgehalten hat. **Aufgabe erstellen** gibt die Nachricht einer Person im Raum oder einem Agenten, und die Nachricht zeigt, wer sie hat und wie weit sie ist. Die Kopfzeile des Raums, auf dem Smartphone eine Zeile unter seinem Namen, zählt, was angeheftet, entschieden, offen und geplant ist. Wähle eine Zahl, um die Liste zu öffnen; jeder Eintrag führt zu seiner Nachricht zurück.
 
-Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. Das Ergebnis prüfst du. Der Raum sieht den Status, nicht das Ergebnis, bis du es teilst. Die Aufgaben des Raums sind auch ein Board in den [Tabellen](virtual-tables.md), das nur die Mitglieder des Raums sehen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
+Eine Aufgabe für einen Agenten beginnt sofort, mit deinem Zugriff und Budget. Das Ergebnis prüfst du. Der Raum sieht den Status, nicht das Ergebnis, bis du es teilst. Die Aufgaben des Raums sind auch ein Board in den [Tabellen](virtual-tables.md), das nur die Mitglieder des Raums sehen. Die Schaltfläche für Aufgaben in der Kopfzeile des Raums ist schon vor der ersten Aufgabe da; **Aufgabentafel öffnen** dahinter führt zum Board und legt es an, falls der Raum noch keines hat. Dafür brauchst du die Berechtigung, Tabellen zu erstellen. Alle im Raum können anheften, Entscheidungen festhalten und den Status einer Aufgabe ändern.
 
 - **Umfrage starten**, hinter **+** im Nachrichtenfeld, lässt den Raum abstimmen. Gib bis zu zehn Antworten an und ob mehrere gewählt werden dürfen. Alle sehen, wer was gewählt hat, und können ihre Stimme ändern, bis die Umfrage endet. Wer sie gestartet hat oder den Raum besitzt, beendet sie. Ein im Raum gefragter Agent kann eine Umfrage unter seine Antwort setzen. Eine Stimme genehmigt nie eine Aktion.
 - **Später senden** erscheint dort, sobald du etwas geschrieben hast. Die Nachricht geht zur gewählten Zeit in deinem Namen hinaus. Nur du siehst, dass sie wartet, und kannst sie bis dahin entfernen. Hast du den Raum bis dahin verlassen oder ist er archiviert, wird sie nicht gesendet, und die Liste nennt den Grund. Eine Nachricht mit Dateien oder eine, die einen Agenten nennt, kann nicht warten; nutze für einen Agenten eine [Routine](triggers.md).

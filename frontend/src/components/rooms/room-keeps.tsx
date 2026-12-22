@@ -15,7 +15,7 @@ export const openTask = (task: RoomTask) => task.status !== "done" && task.statu
 /**
  * What the room keeps: pinned, decided, still to do, waiting to be sent. Counts in
  * the header where it has the width, a quiet line under the name on a phone. Only
- * what there is, and nothing at all in a new room.
+ * what there is, but for the tasks in the header, which lead to the room's board.
  */
 export function RoomKeeps({ room, inHeader = false }: { room: Room; inHeader?: boolean }) {
   const t = useTranslations("rooms.keeps");
@@ -27,7 +27,11 @@ export function RoomKeeps({ room, inHeader = false }: { room: Room; inHeader?: b
     { tab: "tasks", icon: ListTodo, count: activity.tasks.filter(openTask).length },
     { tab: "scheduled", icon: Clock3, count: activity.scheduled.length },
   ];
-  const shown = kept.filter(({ count }) => count > 0);
+  // Tasks keep their place in the header, or nobody finds the board before the first one.
+  const shown = kept.filter(
+    ({ tab: opens, count }) =>
+      count > 0 || (inHeader && opens === "tasks" && !room.is_archived && !room.direct),
+  );
   return (
     <>
       {shown.length > 0 && (
@@ -52,9 +56,11 @@ export function RoomKeeps({ room, inHeader = false }: { room: Room; inHeader?: b
               {inHeader ? (
                 <>
                   <span className="sr-only">{t(`count.${opens}`, { count })}</span>
-                  <span aria-hidden className="tabular-nums">
-                    {count}
-                  </span>
+                  {count > 0 && (
+                    <span aria-hidden className="tabular-nums">
+                      {count}
+                    </span>
+                  )}
                 </>
               ) : (
                 t(`count.${opens}`, { count })

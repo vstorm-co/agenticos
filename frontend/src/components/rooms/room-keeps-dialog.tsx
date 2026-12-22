@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { Table2, X } from "lucide-react";
 
 import {
   Button,
@@ -15,9 +15,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
-import { useRoomActivityActions } from "@/hooks/use-room-activity";
+import { useOpenRoomBoard, useRoomActivityActions } from "@/hooks/use-room-activity";
+import { usePermissions } from "@/hooks/use-permissions";
 import { DIALOG_BODY, DIALOG_COLUMN, DIALOG_FORM } from "@/lib/dialog-sizes";
 import { cn } from "@/lib/utils";
+import { Perm } from "@/types/permissions";
 import type { Room } from "@/types/room";
 import type { RoomActivity, RoomMark } from "@/types/room-activity";
 
@@ -45,6 +47,8 @@ export function RoomKeepsDialog({
   const locale = useLocale();
   const { unmark, cancelScheduled } = useRoomActivityActions(room.id);
   const writable = !room.is_archived;
+  const { can } = usePermissions();
+  const board = useOpenRoomBoard(room.id);
   const marks = (list: RoomMark[]) => (
     <ul className="space-y-0.5">
       {list.map((mark) => (
@@ -140,6 +144,19 @@ export function RoomKeepsDialog({
                 <p className="text-muted-foreground py-6 text-center text-sm">
                   {t(`empty.${value}`)}
                 </p>
+              )}
+              {value === "tasks" && writable && can(Perm.tablesCreate) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={board.isPending}
+                  onClick={() => board.mutate()}
+                  className="mx-auto mt-3 flex"
+                >
+                  <Table2 aria-hidden />
+                  {t("openBoard")}
+                </Button>
               )}
             </TabsContent>
           ))}

@@ -6,15 +6,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useComposerTools } from "./composer-tools";
 import { MessageKeeps, MessageWords } from "./message-keeps";
 import { RoomCatchUp } from "./room-catch-up";
+import { RoomIntro } from "./room-intro";
 import { RoomKeeps } from "./room-keeps";
 import { RoomSearchDialog } from "./room-search-dialog";
 import { RoomWorkBar } from "./room-work-bar";
 import { useRoomMessageActions } from "./use-room-message-actions";
+import { ReactionChips } from "@/components/chat/reaction-chips";
+import { RoomThreadsContext } from "@/components/chat/room-threads";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { useOrgStore } from "@/stores/org-store";
 import { activity, ADA, GRACE, mark, poll, task } from "@/test-utils/room-activity";
 import { ME, member, room, wrapper } from "@/test-utils/rooms";
+import type { ChatPerson } from "@/types";
 import type { Agent } from "@/types/agents";
 import type { RoomActivity } from "@/types/room-activity";
 
@@ -37,11 +41,19 @@ const SCOUT = {
 } as Agent;
 vi.mock("@/hooks/use-agents", () => ({ useAgents: () => ({ agents: [SCOUT] }) }));
 
+let mayCreateTables = true;
+vi.mock("@/hooks/use-permissions", () => ({
+  usePermissions: () => ({ can: () => mayCreateTables }),
+}));
+const push = vi.fn();
+vi.mock("@/hooks/use-console-router", () => ({ useConsoleRouter: () => ({ push }) }));
+
 let now: RoomActivity;
 let answers: Record<string, unknown>;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mayCreateTables = true;
   now = activity();
   answers = {
     "/rooms/r-launch/members": { items: [member(ME, "Ada"), member("u-grace", "Grace")], total: 2 },
@@ -117,6 +129,83 @@ describe("what a room keeps (#3902)", () => {
     expect(screen.getByRole("button", { name: /Change status/ })).toBeDisabled();
     await userEvent.click(screen.getByRole("tab", { name: "Pinned" }));
     expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
+  });
+});
+
+describe("a room's task board", () => {
+  const openTasks = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "0 tasks" }));
+    return screen.getByRole("dialog");
+  };
+
+  it("is reached from the header before the first task, and says a refusal", async () => {
+    render(<RoomKeeps room={room()} inHeader />, { wrapper });
+    const dialog = await openTasks();
+    vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(400, "Table limit reached"));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Open the task board" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(push).not.toHaveBeenCalled();
+
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ table_id: "tb-1" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Open the task board" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/tables/tb-1"));
+    expect(apiClient.post).toHaveBeenLastCalledWith("/tasks/boards", {
+      scope: "room",
+      scope_id: "r-launch",
+    });
+  });
+
+  it("is not offered to somebody who may not create tables", async () => {
+    mayCreateTables = false;
+    render(<RoomKeeps room={room()} inHeader />, { wrapper });
+    const dialog = await openTasks();
+    expect(within(dialog).queryByRole("button", { name: "Open the task board" })).toBeNull();
+  });
+
+  it("has no place in the header of a conversation of two, nor of an archived room", async () => {
+    const { rerender } = render(<RoomKeeps room={room({ direct: GRACE })} inHeader />, {
+      wrapper,
+    });
+    await waitFor(() => expect(apiClient.get).toHaveBeenCalled());
+    expect(screen.queryByRole("navigation")).toBeNull();
+    rerender(<RoomKeeps room={room({ is_archived: true })} inHeader />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+describe("over a room's first message", () => {
+  it("says which room this is and what it is for", () => {
+    const { rerender } = render(<RoomIntro room={room({ description: "Ship on Friday" })} />, {
+      wrapper,
+    });
+    expect(screen.getByText("Launch")).toBeVisible();
+    expect(screen.getByText("Ship on Friday")).toBeVisible();
+    rerender(<RoomIntro room={room()} />);
+    expect(screen.getByText("This is where the room begins.")).toBeVisible();
+    rerender(<RoomIntro room={room({ name: "Grace", direct: GRACE })} />);
+    expect(screen.getByText("This is where your conversation with Grace begins.")).toBeVisible();
+  });
+});
+
+describe("a reaction's faces", () => {
+  const faces = (people: ChatPerson[]) =>
+    render(
+      <RoomThreadsContext.Provider
+        value={{ replies: () => [], people: new Map(people.map((one) => [one.user_id, one])) }}
+      >
+        <ReactionChips
+          groups={[{ emoji: "👍", count: 1, people: ["Grace"], mine: false }]}
+          onToggle={null}
+        />
+      </RoomThreadsContext.Provider>,
+      { wrapper },
+    ).container;
+
+  it("wear the person's own colour, unless two people share the name", () => {
+    const colour = { ...GRACE, name: "Grace", avatar_color: 3 };
+    const own = faces([colour]).innerHTML;
+    const shared = faces([colour, { ...colour, user_id: "u-other" }]).innerHTML;
+    expect(own).not.toBe(shared);
   });
 });
 
@@ -275,8 +364,8 @@ describe("a room message's own actions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
     expect(screen.getByRole("textbox", { name: "What to do" })).toHaveValue("Call the printer");
     await userEvent.type(screen.getByRole("textbox", { name: "What to do" }), " now");
-    await screen.findByRole("option", { name: "Grace" });
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who does it" }), "Grace");
+    await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Grace" }));
     vi.mocked(apiClient.post).mockRejectedValueOnce(new ApiError(400, "Not in this room"));
     await userEvent.click(screen.getByRole("button", { name: "Make task" }));
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
@@ -284,7 +373,8 @@ describe("a room message's own actions", () => {
       title: "Call the printer now",
       assignee_user_id: "u-grace",
     });
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Who does it" }), "Scout");
+    await userEvent.click(screen.getByRole("combobox", { name: "Who does it" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Scout" }));
     expect(screen.getByText(/The agent starts now/)).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Make task" }));
     expect(apiClient.post).toHaveBeenLastCalledWith(expect.anything(), {

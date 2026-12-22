@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb5dbdb8603"
+source_sha: "d8a1c0bfbdcf"
 ---
 
 Selektor modeli utrzymuje nagłówek, karty dostawcy i wyszukiwarkę na miejscu, a listy modeli i dostawców przewijają się niezależnie. Zmiana karty dashboardu zachowuje krótkie przejście; wejście na dashboard ani przywrócenie historii przeglądarki nie animuje całego panelu. Karuzela avatarów pozostaje dostępna także obok wgranego zdjęcia, z wyjaśnieniem, że wybór koloru dotyczy avatara pokazywanego, gdy zdjęcie jest niedostępne.
@@ -1443,7 +1443,7 @@ Pokój, do którego wracasz, otwiera się tam, gdzie skończyłeś: linia **Nowe
 
 Akcje wiadomości obejmują to, czego pokój nie powinien zgubić. **Przypnij w pokoju** trzyma wiadomość, z jej plikami i linkami, pod ręką. **Zapisz jako decyzję** prosi o jedno zdanie o tym, co ustalono, i zapisuje, kto i kiedy to zachował. **Zrób z tego zadanie** daje wiadomość osobie z pokoju albo agentowi, a wiadomość pokazuje, kto ma zadanie i na jakim jest etapie. Nagłówek pokoju, a na telefonie linia pod jego nazwą, liczy to, co przypięte, ustalone, do zrobienia i do wysłania. Wybierz liczbę, aby otworzyć listę; każda pozycja prowadzi do swojej wiadomości.
 
-Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
+Zadanie dane agentowi zaczyna się od razu, z Twoim dostępem i budżetem. Wynik trafia do Ciebie do sprawdzenia. Pokój widzi status, a nie wynik, dopóki go nie udostępnisz. Zadania pokoju są też tablicą w [Tabelach](virtual-tables.md), którą widzą tylko członkowie pokoju. Przycisk zadań w nagłówku pokoju jest tam jeszcze przed pierwszym zadaniem; **Otwórz tablicę zadań** prowadzi do tablicy i tworzy ją, jeśli pokój jej nie ma, co wymaga uprawnienia do tworzenia tabel. Każdy w pokoju może przypinać, zapisywać decyzje i zmieniać status zadania.
 
 - **Zrób głosowanie**, pod **+** w polu wiadomości, prosi pokój o głos. Podaj do dziesięciu odpowiedzi i wybierz, czy można wskazać kilka. Każdy widzi, kto co wybrał, i może zmienić głos, aż głosowanie się skończy. Kończy je osoba, która je zaczęła, albo właściciel pokoju. Agent zapytany w pokoju może umieścić głosowanie pod swoją odpowiedzią. Głos nigdy nie zatwierdza działania.
 - **Wyślij później** pojawia się tam, gdy coś napiszesz. Wiadomość wyjdzie w Twoim imieniu o wybranej porze. Tylko Ty widzisz, że czeka, i do tego czasu możesz ją usunąć. Jeśli do tej pory opuścisz pokój albo zostanie on zarchiwizowany, wiadomość nie zostanie wysłana, a lista powie dlaczego. Wiadomość z plikami albo wymieniająca agenta nie może czekać; dla agenta użyj [rutyny](triggers.md).

@@ -29784,7 +29784,12 @@
       "counts": "{people, plural, =1 {1 kişi} other {# kişi}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agent}}",
       "addAgent": "Agent ekle"
     },
+    "intro": {
+      "room": "Bu oda burada başlıyor.",
+      "direct": "{name} ile konuşmanız burada başlıyor."
+    },
     "keeps": {
+      "openBoard": "Görev panosunu aç",
       "heading": "Bu odada saklananlar",
       "title": "{name} içinde saklananlar",
       "count": {

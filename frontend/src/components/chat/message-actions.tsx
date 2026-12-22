@@ -417,7 +417,7 @@ export function MessageToolbar({
           : inline
             ? "touch:hidden -my-1 me-1"
             : floating
-              ? "bg-popover absolute right-0 -bottom-3 rounded-full border shadow-sm"
+              ? "bg-popover absolute -top-3.5 right-3 z-10 rounded-full border px-0.5 shadow-sm"
               : cn("absolute top-0", own ? "left-0" : "right-0"),
         // Unseen rather than `hidden` until the pointer rests on the message, so Tab
         // still reaches its buttons and focusing one shows the row.

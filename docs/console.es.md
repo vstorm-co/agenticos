@@ -1,5 +1,5 @@
 ---
-source_sha: "eeb5dbdb8603"
+source_sha: "d8a1c0bfbdcf"
 ---
 
 **Refresh models** en el catálogo del proveedor vuelve a obtener la lista y conserva la búsqueda y la selección. Junto a los modelos guardados de la organización, vuelve a cargar los perfiles guardados. Actualizar no guarda un modelo ni inicia un agente. Endpoint, clave de Vault, tipo de API y región aparecen según las capacidades del proveedor; las suscripciones personales utilizan los ajustes de su cuenta conectada.
@@ -1497,7 +1497,7 @@ Una sala a la que vuelves se abre donde la dejaste: una línea **New** aparece s
 
 Las acciones de un mensaje incluyen lo que la sala no debe perder. **Pin in the room** mantiene a mano un mensaje, con sus archivos y enlaces. **Keep as a decision** pide una frase con lo acordado y anota quién la guardó y cuándo. **Make a task** da el mensaje a una persona de la sala o a un agente, y el mensaje muestra quién la tiene y en qué punto está. La cabecera de la sala, o una línea bajo su nombre en el móvil, cuenta lo fijado, lo decidido, lo pendiente y lo que espera su envío. Selecciona una cifra para abrir la lista; cada entrada lleva a su mensaje.
 
-Una tarea dada a un agente empieza de inmediato, con tu acceso y tu presupuesto. El resultado te llega para que lo revises. La sala ve el estado, no el resultado, hasta que lo compartas. Las tareas de la sala son también un tablero en [Tables](virtual-tables.md), que solo ven los miembros de la sala. Cualquiera en la sala puede fijar, guardar decisiones y cambiar el estado de una tarea.
+Una tarea dada a un agente empieza de inmediato, con tu acceso y tu presupuesto. El resultado te llega para que lo revises. La sala ve el estado, no el resultado, hasta que lo compartas. Las tareas de la sala son también un tablero en [Tables](virtual-tables.md), que solo ven los miembros de la sala. El botón de tareas en la cabecera de la sala está ahí antes de la primera tarea; **Open the task board** lleva al tablero y lo crea si la sala no tiene uno, lo que requiere permiso para crear tablas. Cualquiera en la sala puede fijar, guardar decisiones y cambiar el estado de una tarea.
 
 - **Start a poll**, tras **+** en el cuadro de mensaje, pide a la sala que vote. Indica hasta diez respuestas y si se pueden elegir varias. Todos ven quién eligió qué y pueden cambiar su voto hasta que termine la votación. La termina quien la inició o un propietario de la sala. Un agente consultado en la sala puede poner una votación bajo su respuesta. Un voto nunca aprueba una acción.
 - **Send later** aparece allí cuando has escrito algo. El mensaje sale en tu nombre a la hora que elijas. Solo tú ves que espera y puedes quitarlo hasta entonces. Si para entonces has dejado la sala o está archivada, el mensaje no se envía y la lista dice por qué. Un mensaje con archivos, o que nombra a un agente, no puede esperar; para un agente usa una [rutina](triggers.md).

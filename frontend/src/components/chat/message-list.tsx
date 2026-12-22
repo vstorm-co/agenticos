@@ -352,6 +352,8 @@ function Transcript({
   }, [onRegenerate, lastAssistantId]);
   const timestamps = messages.map((message) => message.timestamp);
   const now = new Date();
+  // Only a room groups its messages by who wrote them.
+  const inRoom = followUps !== undefined;
 
   // "Show me" (#2301): a console link an agent wrote opens that page in the
   // console and points at the control its `?highlight=` names, as the
@@ -382,8 +384,8 @@ function Transcript({
           {/* Never inside a turn: a run that crossed midnight is still one answer. */}
           {!row.continuesTurn &&
             !message.roomEvent &&
-            startsAStretch(timestamps, index, previousTimestamp) && (
-              <DaySeparator at={message.timestamp} now={now} />
+            startsAStretch(timestamps, index, previousTimestamp, inRoom ? Infinity : undefined) && (
+              <DaySeparator at={message.timestamp} now={now} ruled={inRoom} />
             )}
           {firstUnread === message.id && <UnreadLine />}
           {message.roomEvent ? (
@@ -473,10 +475,23 @@ function UnreadLine() {
   );
 }
 
-/** Where the transcript picks up again - a new day, or after a pause: the day and the time, centred. */
-function DaySeparator({ at, now }: { at: Date; now: Date }) {
+/**
+ * Where the transcript picks up again - a new day, or after a pause: the day and the time,
+ * centred. A room rules a line across under the day alone.
+ */
+function DaySeparator({ at, now, ruled }: { at: Date; now: Date; ruled: boolean }) {
   const t = useTranslations("chat.days");
   const locale = useLocale();
+  if (ruled)
+    return (
+      <div role="separator" className="flex items-center gap-3 py-3">
+        <span className="bg-border h-px flex-1" />
+        <span className="text-foreground/80 rounded-full border px-3 text-xs leading-6 font-medium first-letter:uppercase">
+          {dayLabel(at, now, locale, t)}
+        </span>
+        <span className="bg-border h-px flex-1" />
+      </div>
+    );
   return (
     <div role="separator" className="flex justify-center py-3">
       <span className="text-muted-foreground text-xs font-medium tabular-nums">

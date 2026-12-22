@@ -32887,7 +32887,12 @@
       "counts": "{people, plural, =1 {1 pessoa} other {# pessoas}}{agents, plural, =0 {} =1 {, 1 agente} other {, # agentes}}",
       "addAgent": "Adicionar um agente"
     },
+    "intro": {
+      "room": "É aqui que esta sala começa.",
+      "direct": "É aqui que começa a sua conversa com {name}."
+    },
     "keeps": {
+      "openBoard": "Abrir o quadro de tarefas",
       "heading": "Guardado nesta sala",
       "title": "Guardado em {name}",
       "count": {

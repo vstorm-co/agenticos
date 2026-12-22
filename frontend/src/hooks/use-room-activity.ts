@@ -4,7 +4,9 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { useConsoleRouter } from "@/hooks/use-console-router";
 import { getErrorMessage } from "@/lib/api-error";
+import { ROUTES } from "@/lib/constants";
 import { qk } from "@/lib/query-keys";
 import {
   cancelRoomMessage,
@@ -21,7 +23,7 @@ import {
   unmarkRoomMessage,
   voteInRoom,
 } from "@/lib/room-activity-api";
-import type { TaskStatus } from "@/lib/tasks-api";
+import { ensureTaskBoard, type TaskStatus } from "@/lib/tasks-api";
 import { useOrgStore } from "@/stores/org-store";
 import type {
   RoomActivity,
@@ -173,5 +175,20 @@ export function useDirectRoom() {
     mutationFn: (userId: string) => openDirectRoom(userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.rooms.all() }),
     onError: (failure: unknown) => toast.error(getErrorMessage(failure, tErrors)),
+  });
+}
+
+/** Open the room's task board in Tables; the first to ask for it creates it. */
+export function useOpenRoomBoard(roomId: string) {
+  const router = useConsoleRouter();
+  const queryClient = useQueryClient();
+  const tErrors = useTranslations("errors");
+  return useMutation({
+    mutationFn: () => ensureTaskBoard("room", roomId),
+    onSuccess: (board) => {
+      void queryClient.invalidateQueries({ queryKey: qk.tables.all() });
+      router.push(ROUTES.TABLE_DETAIL(board.table_id));
+    },
+    onError: (failure) => toast.error(getErrorMessage(failure, tErrors)),
   });
 }

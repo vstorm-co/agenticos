@@ -33003,7 +33003,12 @@
       "counts": "{people, plural, =1 {1 person} other {# people}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Add an agent"
     },
+    "intro": {
+      "room": "This is where the room begins.",
+      "direct": "This is where your conversation with {name} begins."
+    },
     "keeps": {
+      "openBoard": "Open the task board",
       "heading": "Kept in this room",
       "title": "Kept in {name}",
       "count": {

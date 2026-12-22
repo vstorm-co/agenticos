@@ -31042,7 +31042,12 @@
       "counts": "{people, plural, =1 {1 personne} other {# personnes}}{agents, plural, =0 {} =1 {, 1 agent} other {, # agents}}",
       "addAgent": "Ajouter un agent"
     },
+    "intro": {
+      "room": "C’est ici que commence ce salon.",
+      "direct": "C’est ici que commence votre conversation avec {name}."
+    },
     "keeps": {
+      "openBoard": "Ouvrir le tableau des tâches",
       "heading": "Conservé dans ce salon",
       "title": "Conservé dans {name}",
       "count": {

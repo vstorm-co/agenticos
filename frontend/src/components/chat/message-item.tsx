@@ -413,6 +413,7 @@ export const MessageItem = memo(function MessageItem({
       // of its own, so the rail lands on the top of the turn and not on a box
       // drawn around it.
       data-message-id={message.id}
+      data-room-row={flat || undefined}
       data-room-follow-up={followUp || undefined}
       data-live-answer={(!isUser && message.isStreaming) || undefined}
       data-own-message={own || undefined}
@@ -448,9 +449,11 @@ export const MessageItem = memo(function MessageItem({
               ? "pb-2"
               : "pb-3",
         right && "items-end",
-        // Its colour reaches past the row's edges as a shadow, so the text keeps its column.
+        // A room's row reaches the edges of its column, so it lights up whole under the pointer.
+        flat &&
+          "hover:bg-foreground/[0.03] -mx-[var(--chat-content-padding,0.625rem)] px-[var(--chat-content-padding,0.625rem)] transition-colors",
         namesMe &&
-          "bg-(--names-me) shadow-[-10px_0_0_var(--names-me),10px_0_0_var(--names-me),-13px_0_0_var(--color-warning)] [--names-me:color-mix(in_oklch,var(--color-warning)_18%,var(--color-background))]",
+          "bg-(--names-me) shadow-[inset_3px_0_0_var(--color-warning)] [--names-me:color-mix(in_oklch,var(--color-warning)_18%,var(--color-background))] hover:bg-(--names-me)",
       )}
       {...touch.handlers}
     >
@@ -462,7 +465,7 @@ export const MessageItem = memo(function MessageItem({
           mine={mine}
           meta={meta}
           compact={compact}
-          floating={followUp}
+          floating={flat}
           own={right}
         />
       )}
@@ -471,7 +474,7 @@ export const MessageItem = memo(function MessageItem({
           with whatever is selected now. The version, where the transcript
           recorded one, because this turn was answered by one frozen spec. */}
       {followUp && (
-        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-0 w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
+        <div className="text-muted-foreground touch:opacity-100 absolute top-0.5 left-[var(--chat-content-padding,0.625rem)] w-9 text-center text-[11px] leading-6 tabular-nums opacity-0 group-focus-within:opacity-100 group-hover:opacity-100">
           <span className="sr-only">{authorName} </span>
           <time dateTime={message.timestamp.toISOString()}>
             {message.timestamp.toLocaleTimeString(locale, {
@@ -514,8 +517,8 @@ export const MessageItem = memo(function MessageItem({
               "truncate",
               compact
                 ? "text-muted-foreground text-xs font-medium"
-                : flat && isUser
-                  ? "text-foreground text-sm font-medium"
+                : flat
+                  ? "text-foreground text-[15px] font-semibold"
                   : "text-muted-foreground text-sm font-normal",
             )}
           >
@@ -571,7 +574,7 @@ export const MessageItem = memo(function MessageItem({
             compact ? "space-y-1.5" : "space-y-2",
             right ? "flex max-w-[85%] flex-col items-end" : "w-full",
             // Under the name, beside the face, as a room's messages are read.
-            flat && "pl-11",
+            flat && "max-w-5xl pl-11",
             !isUser && !compact && "chat-agent-reply",
             "chat-gesture-body",
           )}

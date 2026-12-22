@@ -156,7 +156,9 @@ export function RichText({ text, mentions }: { text: string; mentions: readonly 
               "inline-flex items-center gap-1 rounded-md px-1.5 align-bottom font-medium",
               isMe(segment.item, room?.myId)
                 ? "bg-warning/30 text-warning-ink"
-                : "bg-foreground/[0.08] text-foreground",
+                : room && (segment.item.kind === "member" || segment.item.kind === "participant")
+                  ? "bg-document-link/10 text-document-link"
+                  : "bg-foreground/[0.08] text-foreground",
             )}
           >
             <MentionMark item={asMember(segment.item)} className="h-3.5 w-3.5" />
