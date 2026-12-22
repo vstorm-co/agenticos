@@ -40,6 +40,7 @@ export function ApprovalReviewerCard({ value, onChange }: ApprovalReviewerCardPr
 
   return (
     <BuildSection
+      data-tour="agent-approval-reviewer"
       framed={false}
       title={t("approvalReviewerTitle")}
       headerEnd={<ContextHelp>{t("approvalReviewerDescription")}</ContextHelp>}

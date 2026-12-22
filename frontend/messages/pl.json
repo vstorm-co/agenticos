@@ -8521,6 +8521,10 @@
         "title": "Trzymaj go w ryzach",
         "body": "Ogranicz miesięczny wydatek i to, z ilu kroków może się składać jeden run, i wybierz, kto zostanie powiadomiony, gdy agent osiągnie limit albo zawiedzie."
       },
+      "agent-approval-reviewer": {
+        "title": "Pozwól drugiemu modelowi zatwierdzać część wywołań",
+        "body": "Wyłączony, dopóki go nie dodasz. Dla narzędzi z listy drugi model odpowiada na twoje pytanie o ryzyko każdego wywołania; „nie” je zatwierdza, każda inna odpowiedź zostawia je człowiekowi. Wywołania, o których musi zdecydować człowiek, zawsze czekają."
+      },
       "agent-mcp": {
         "title": "I całe zestawy narzędzi",
         "body": "Pod możliwościami podepnij serwery MCP - gotowe zestawy narzędzi jak GitHub czy Slack, podłączone raz dla organizacji i używane przez wielu agentów."

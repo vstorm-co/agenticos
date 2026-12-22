@@ -6025,6 +6025,10 @@
         "title": "Halten Sie ihn in Grenzen",
         "body": "Begrenzen Sie die Monatsausgaben und die Schritte, die ein einzelner Run gehen darf, und wählen Sie, wer erfährt, wenn der Agent an ein Limit stößt oder scheitert."
       },
+      "agent-approval-reviewer": {
+        "title": "Ein zweites Modell einige Aufrufe freigeben lassen",
+        "body": "Aus, bis Sie ihn hinzufügen. Für die aufgeführten Tools beantwortet ein zweites Modell Ihre Risikofrage zu jedem Aufruf; ein Nein gibt ihn frei, alles andere überlässt ihn einer Person. Aufrufe, über die eine Person entscheiden muss, warten immer."
+      },
       "agent-mcp": {
         "title": "Und ganze Tool-Sammlungen",
         "body": "Unter den Capabilities hängen Sie MCP-Server an - fertige Tool-Sammlungen wie GitHub oder Slack, einmal für die Organisation verbunden und über Agents hinweg wiederverwendet."

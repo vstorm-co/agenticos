@@ -49,7 +49,10 @@ function show(value: ApprovalReviewerSpec | null | undefined, onChange = vi.fn()
 
 describe("ApprovalReviewerCard", () => {
   it("says it is off and that every call waits for a person", () => {
-    show(undefined);
+    const { view } = show(undefined);
+    expect(view.container.querySelector('[data-tour="agent-approval-reviewer"]')).toHaveTextContent(
+      "Approval reviewer",
+    );
     expect(screen.getByText("Off")).toBeInTheDocument();
     expect(
       screen.getByText("Off. Every call that needs approval waits for a person."),

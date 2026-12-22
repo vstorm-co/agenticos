@@ -5909,6 +5909,10 @@
         "title": "Gardez-le dans les limites",
         "body": "Plafonnez la dépense mensuelle et les étapes qu’un seul run peut effectuer, et choisissez qui est prévenu quand l’agent atteint une limite ou échoue."
       },
+      "agent-approval-reviewer": {
+        "title": "Laisser un second modèle approuver certains appels",
+        "body": "Désactivé tant que vous ne l’ajoutez pas. Pour les outils listés, un second modèle répond à votre question de risque sur chaque appel ; un non l’approuve, toute autre réponse le laisse à une personne. Les appels qu’une personne doit décider attendent toujours."
+      },
       "agent-mcp": {
         "title": "Et des ensembles d’outils entiers",
         "body": "Sous les capabilities, associez des serveurs MCP : des ensembles d’outils prêts à l’emploi comme GitHub ou Slack, connectés une fois pour l’organisation et réutilisés entre les agents."

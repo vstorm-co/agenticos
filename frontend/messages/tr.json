@@ -10817,6 +10817,10 @@
         "title": "Sınırlarını belirleyin",
         "body": "Aylık harcama ve tek bir run’ın atabileceği adım sayısı için sınır koyun. Agent sınıra ulaştığında veya başarısız olduğunda kime bildirim gideceğini seçin."
       },
+      "agent-approval-reviewer": {
+        "title": "İkinci bir modelin bazı çağrıları onaylamasına izin verin",
+        "body": "Siz ekleyene kadar kapalıdır. Listedeki araçlar için ikinci bir model her çağrı hakkındaki risk sorunuzu yanıtlar; hayır çağrıyı onaylar, başka her yanıt onu bir kişiye bırakır. Bir kişinin karar vermesi gereken çağrılar her zaman bekler."
+      },
       "agent-mcp": {
         "title": "Tüm araç kümelerini ekleyin",
         "body": "Capabilities bölümünün altından MCP sunucuları ekleyin. GitHub veya Slack gibi hazır araç kümeleri kuruluş için bir kez bağlanır ve agent’lar arasında yeniden kullanılır."

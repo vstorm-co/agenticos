@@ -6174,6 +6174,10 @@
         "title": "Giữ nó trong giới hạn",
         "body": "Đặt trần chi phí hàng tháng và số bước một run được phép thực hiện, và chọn người được báo khi agent chạm giới hạn hoặc thất bại."
       },
+      "agent-approval-reviewer": {
+        "title": "Cho mô hình thứ hai phê duyệt một số lệnh gọi",
+        "body": "Tắt cho đến khi bạn thêm. Với các công cụ trong danh sách, mô hình thứ hai trả lời câu hỏi rủi ro của bạn về từng lệnh gọi; không sẽ phê duyệt, mọi câu trả lời khác để lại cho một người. Các lệnh gọi mà một người phải quyết định luôn phải chờ."
+      },
       "agent-mcp": {
         "title": "Và cả bộ công cụ hoàn chỉnh",
         "body": "Bên dưới các capability, hãy gắn MCP server - các bộ công cụ làm sẵn như GitHub hoặc Slack, kết nối một lần cho tổ chức và dùng lại cho nhiều agent."

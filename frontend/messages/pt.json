@@ -6101,6 +6101,10 @@
         "title": "Mantenha dentro dos limites",
         "body": "Limite o gasto mensal e o número de passos que uma única execução pode dar, e escolha quem é avisado quando o agente atinge um limite ou falha."
       },
+      "agent-approval-reviewer": {
+        "title": "Deixe um segundo modelo aprovar algumas chamadas",
+        "body": "Desativado até você adicioná-lo. Para as ferramentas da lista, um segundo modelo responde à sua pergunta de risco sobre cada chamada; um não a aprova, qualquer outra resposta a deixa para uma pessoa. Chamadas que uma pessoa precisa decidir sempre esperam."
+      },
       "agent-mcp": {
         "title": "E conjuntos inteiros de ferramentas",
         "body": "Abaixo das capacidades, anexe servidores MCP - conjuntos prontos de ferramentas como GitHub ou Slack, conectados uma vez para a organização e reutilizados entre agentes."

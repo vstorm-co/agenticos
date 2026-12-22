@@ -6217,6 +6217,10 @@
         "title": "Keep it in bounds",
         "body": "Cap the monthly spend and the steps a single run may take, and choose who gets told when the agent hits a limit or fails."
       },
+      "agent-approval-reviewer": {
+        "title": "Let a second model approve some calls",
+        "body": "Off unless you add it. For the tools you list, a second model answers your risk question about each call; a no approves it, anything else leaves it for a person. Calls a person must decide always wait."
+      },
       "agent-mcp": {
         "title": "And whole tool sets",
         "body": "Below the capabilities, attach MCP servers - ready-made tool sets like GitHub or Slack, connected once for the organization and reused across agents."

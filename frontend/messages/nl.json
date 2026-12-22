@@ -6101,6 +6101,10 @@
         "title": "Houd hem binnen de perken",
         "body": "Begrens de maanduitgaven en het aantal stappen dat één run mag nemen, en kies wie te horen krijgt als de agent een limiet bereikt of faalt."
       },
+      "agent-approval-reviewer": {
+        "title": "Laat een tweede model sommige aanroepen goedkeuren",
+        "body": "Uit tot u hem toevoegt. Voor de tools op de lijst beantwoordt een tweede model uw risicovraag over elke aanroep; een nee keurt hem goed, al het andere laat hem aan een persoon over. Aanroepen waarover een persoon moet beslissen, wachten altijd."
+      },
       "agent-mcp": {
         "title": "En complete toolsets",
         "body": "Koppel onder de capabilities MCP-servers - kant-en-klare toolsets zoals GitHub of Slack, één keer gekoppeld voor de organisatie en hergebruikt in alle agents."
