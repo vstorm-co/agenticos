@@ -331,6 +331,7 @@ from app.core.background import spawn_after_commit
 from app.core.config import PRODUCT_NAME, settings
 from app.core.exceptions import (
     AppException,
+    ApprovedOutsideTheQueueError,
     AuthorizationError,
     BadRequestError,
     ConflictError,
@@ -1689,6 +1690,19 @@ class ApprovalChannel:
             # holds the call exactly as it was approved and ran. Not compared with
             # the request's: repair may legitimately change them on replay.
             return ApprovalGranted(request.tool_args, on_card=request.tool_call_id in self.carded)
+        # Which delegate is asking, if the ask came from inside a delegation. Read
+        # from the delegation in flight rather than carried on the request, because
+        # the gate that builds the request belongs to whichever agent it was built
+        # for and has no way to know it is a delegate. Three things need it: the row,
+        # so a reviewer sees who is sending the email as well as that one is being
+        # sent; the parked state, which has to know which agent's replay this call
+        # belongs to; and the check below, because delegates number their calls
+        # separately.
+        delegate = acting_delegate()
+        if self._is_parked(request, delegate):
+            if request.approved_in_run is not None:
+                raise _approved_outside_the_queue(request)
+            return ApprovalPending()
         if self.nobody_waits and (request.always_asks or request.routine_consented_by is None):
             self.hold_back()
             return ApprovalRejected(NOBODY_WAITS)
@@ -1696,14 +1710,6 @@ class ApprovalChannel:
         # standing consent - and never for a call the resume already decided.
         context = None if request.describe is None else await request.describe()
 
-        # Which delegate is asking, if the ask came from inside a delegation. Read
-        # from the delegation in flight rather than carried on the request, because
-        # the gate that builds the request belongs to whichever agent it was built
-        # for and has no way to know it is a delegate. Two things need it: the row,
-        # so a reviewer sees who is sending the email as well as that one is being
-        # sent, and the parked state, which has to know which agent's replay this
-        # call belongs to.
-        delegate = acting_delegate()
         # Allocated here, not by the database, because the row is written after the
         # run ends. Everything below is synchronous - a `uuid4`, a dict set and a
         # list append, each atomic under the GIL - so with no `await` past the describer
@@ -1757,6 +1763,23 @@ class ApprovalChannel:
         if consenting is not None:
             return ApprovalGranted(request.tool_args)
         return ApprovalPending()
+
+    def _is_parked(self, request: ApprovalRequest, delegate: ActingDelegate | None) -> bool:
+        """Whether this run already parked `request`'s call, at the level asking about it.
+
+        A call parks once: the run ends on it, so meeting it again in the same run
+        means something re-ran it - an in-run approver, whose decision did not come
+        through here. A resumed run starts with nothing parked, so its calls never match.
+        A call recorded under consent is not parked: nothing waits on it, and asking
+        again is a second execution that gets its own row.
+        """
+        task_id = None if delegate is None else delegate.task_id
+        return any(
+            entry.tool_call_id == request.tool_call_id
+            and entry.task_id == task_id
+            and str(entry.approval_id) in self.parked
+            for entry in self.requested
+        )
 
     def hold_back(self) -> None:
         """Count one gated call refused because nobody follows the run."""
@@ -1824,6 +1847,28 @@ class ApprovalChannel:
     def _plan_uses(self, plan_approval_id: UUID) -> int:
         """The plan's steps this run granted since it last parked, whichever step."""
         return sum(1 for entry in self.requested if entry.plan_approval_id == plan_approval_id)
+
+
+def _approved_outside_the_queue(request: ApprovalRequest) -> ApprovedOutsideTheQueueError:
+    approvers = list(request.approved_in_run or ())
+    named = (
+        f"one of: {', '.join(approvers)}"
+        if approvers
+        else "a capability other than the approval queue"
+    )
+    return ApprovedOutsideTheQueueError(
+        message=(
+            f"'{request.tool_name}' was approved inside the run by {named}, not through the "
+            "approval queue, so the run stopped instead of asking for it twice. A capability "
+            "that approves tool calls during a run has to record its decision in the approval "
+            "queue first; remove it from this agent until it does."
+        ),
+        details={
+            "tool": request.tool_name,
+            "tool_call_id": request.tool_call_id,
+            "approvers": approvers,
+        },
+    )
 
 
 def _draws_drafts(run: AgentRun, state: PausedRunState) -> bool:

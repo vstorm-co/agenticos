@@ -88,6 +88,10 @@ Two things are versioned separately from this file and worth knowing about:
 - The data-protection report's retention section no longer says nothing is
   swept on a schedule. Its note names what the daily `apply-retention` job
   removes for each organization by its own periods.
+- An agent run no longer asks a second time about a tool call that something
+  else in the run already approved. The approval queue gets one entry for the
+  call, not two. If an approval does not come through the approval queue, the
+  run stops and its error names the capabilities that could have given it.
 
 ### Upgrading
 
