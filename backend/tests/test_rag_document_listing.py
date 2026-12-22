@@ -145,6 +145,8 @@ async def test_kb_list_validates_and_forwards_column_filters(
         assert response.status_code == 200
         assert response.json()["total"] == 23
         kb.get.assert_awaited_once()
-        listing.assert_awaited_once_with(mock_db_session, kb_id, filename=None, **filters)
+        listing.assert_awaited_once_with(
+            mock_db_session, kb_id, filename=None, ungrouped=False, **filters
+        )
         assert (await client.get(path, params={"filename": " report.pdf"})).status_code == 200
         assert listing.await_args_list[-1].kwargs["filename"] == " report.pdf"
