@@ -20,7 +20,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.tools import DeferredToolResults, ToolDenied
 from pydantic_ai_harness.approval_reviewer import ApprovalReviewer
 
-from app.agents.approval import ApprovalGranted, ApprovalRequest
+from app.agents.approval import ApprovalGranted, ApprovalPending, ApprovalRequest
 from app.agents.capabilities.approval import ApprovalGate
 from app.agents.capabilities.approval._reviewer import ChannelApprovalReviewer
 from app.agents.capabilities.subagents import ActingDelegate
@@ -117,6 +117,7 @@ async def test_a_call_the_reviewer_clears_runs_once_with_the_parked_arguments() 
 
     assert sent == ["team@example.com"]
     assert len(model.asked) == 1
+    assert "team@example.com" in model.asked[0]
     assert isinstance(result.output, DeferredToolRequests)
     assert [call.tool_call_id for call in result.output.approvals] == ["call-2"]
     assert _pending(channel) == ["call-2"]
@@ -215,16 +216,16 @@ async def test_the_channel_refuses_to_release_a_call_that_always_asks() -> None:
     )
     await channel(request)
 
-    assert channel.reviewable("call-1") is False
+    assert channel.reviewable("call-1") is None
     assert channel.release_reviewed("call-1", reviewer="low-risk") is False
     assert _pending(channel) == ["call-1"]
-    assert channel.decided == {}
+    assert channel.released == {}
 
 
 async def test_the_channel_releases_nothing_it_did_not_park() -> None:
     channel = _channel()
 
-    assert channel.reviewable("call-1") is False
+    assert channel.reviewable("call-1") is None
     assert channel.release_reviewed("call-1", reviewer="low-risk") is False
 
 
@@ -242,7 +243,34 @@ async def test_a_release_names_the_call_at_its_own_delegate_level() -> None:
     by_level = {entry.task_id: entry.reviewed_by for entry in channel.requested}
     assert by_level == {None: None, "task-1": "low-risk"}
     assert _pending(channel) == ["call-1"]
-    assert channel.decided == {"call-1": ApprovalGranted(ARGS)}
+    assert channel.released == {("task-1", "call-1"): ApprovalGranted(ARGS)}
+    assert channel.decided == {}
+
+
+async def test_a_sibling_delegates_call_with_the_same_id_cannot_take_the_grant() -> None:
+    """Delegates number their calls separately, so two of them can both send `call-0`."""
+    channel = _channel()
+    first = ActingDelegate(name="researcher", task_id="task-1", agent_id=None, depth=1)
+    second = ActingDelegate(name="researcher", task_id="task-2", agent_id=None, depth=1)
+
+    def asked(to: str) -> ApprovalRequest:
+        return ApprovalRequest(
+            capability_id=None, tool_name="send_email", tool_call_id="call-0", tool_args={"to": to}
+        )
+
+    with patch("app.services.agent_runner.acting_delegate", return_value=first):
+        await channel(asked("first@example.com"))
+        assert channel.release_reviewed("call-0", reviewer="low-risk") is True
+    with patch("app.services.agent_runner.acting_delegate", return_value=second):
+        assert isinstance(await channel(asked("second@example.com")), ApprovalPending)
+    with patch("app.services.agent_runner.acting_delegate", return_value=first):
+        replayed = await channel(asked("first@example.com"))
+
+    assert replayed == ApprovalGranted({"to": "first@example.com"})
+    assert channel.released == {}
+    assert _pending(channel) == ["call-0"]
+    by_level = {entry.task_id: entry.reviewed_by for entry in channel.requested}
+    assert by_level == {"task-1": "low-risk", "task-2": None}
 
 
 async def test_without_the_opt_in_an_in_run_approval_is_still_refused() -> None:

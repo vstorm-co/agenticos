@@ -180,9 +180,10 @@ class ReviewedRelease(Protocol):
     refused by the channel.
     """
 
-    def reviewable(self, tool_call_id: str) -> bool:
-        """Whether `release_reviewed` would release `tool_call_id`, asked before the
-        reviewer spends a model call on it."""
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments `tool_call_id` parked with, which a release would run, when
+        `release_reviewed` would release it; `None` otherwise. Asked before the
+        reviewer spends a model call on it, and what the reviewer is shown."""
         ...
 
     def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:

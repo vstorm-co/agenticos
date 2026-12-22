@@ -26,7 +26,7 @@ question here.
 
 import logging
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 from pydantic_ai.capabilities import (
@@ -103,24 +103,28 @@ class ChannelApprovalReviewer(AbstractCapability[AgentDeps]):
             return None
         approved: dict[str, bool | DeferredToolApprovalResult] = {}
         for call in requests.approvals:
-            if (
-                call.tool_name not in self.tools
-                or person_only_request(requests.metadata.get(call.tool_call_id))
-                or not channel.reviewable(call.tool_call_id)
+            if call.tool_name not in self.tools or person_only_request(
+                requests.metadata.get(call.tool_call_id)
             ):
                 continue
-            if await self._answer(ctx, call) == "no" and channel.release_reviewed(
+            args = channel.reviewable(call.tool_call_id)
+            if args is None:
+                continue
+            if await self._answer(ctx, call, args) == "no" and channel.release_reviewed(
                 call.tool_call_id, reviewer=self.name
             ):
                 approved[call.tool_call_id] = ToolApproved()
         return DeferredToolResults(approvals=approved) if approved else None
 
-    async def _answer(self, ctx: RunContext[AgentDeps], call: ToolCallPart) -> Answer | None:
-        """The model's answer about `call`, or `None` when it was not asked or could not answer."""
+    async def _answer(
+        self, ctx: RunContext[AgentDeps], call: ToolCallPart, args: dict[str, Any]
+    ) -> Answer | None:
+        """The model's answer about `call` with the arguments it parked with, which are
+        the ones a release runs; `None` when it was not asked or could not answer."""
         prompt = tool_call_prompt(
             ctx.messages,
             call.tool_name,
-            call.args_as_dict(),
+            args,
             include_conversation=self.include_conversation,
             conversation_window=CONVERSATION_WINDOW,
         )

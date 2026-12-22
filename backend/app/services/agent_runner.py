@@ -1580,6 +1580,13 @@ class ApprovalChannel:
     conversation's mode or an approved plan let through stays as private as it ran.
     """
 
+    released: dict[tuple[str | None, str], ApprovalGranted] = field(default_factory=dict)
+    """An approval reviewer's grants, by the delegate level and call id it released.
+
+    Kept apart from `decided`, which is read by call id alone: delegates number
+    their calls separately, so a sibling delegate's call can carry the same id and
+    must not run on a grant that was given for another level's call."""
+
     nobody_waits: bool = False
     """Refuse a gated call at once instead of parking the run (#3959).
 
@@ -1697,6 +1704,11 @@ class ApprovalChannel:
         # belongs to; and the check below, because delegates number their calls
         # separately.
         delegate = acting_delegate()
+        released = self.released.pop(
+            (None if delegate is None else delegate.task_id, request.tool_call_id), None
+        )
+        if released is not None:
+            return released
         if self._is_parked(request):
             if request.approved_in_run is not None:
                 raise _approved_outside_the_queue(request)
@@ -1773,18 +1785,20 @@ class ApprovalChannel:
         """
         return self._parked_entry(request.tool_call_id) is not None
 
-    def reviewable(self, tool_call_id: str) -> bool:
-        """Whether an in-run approval reviewer may release this call - see `release_reviewed`."""
+    def reviewable(self, tool_call_id: str) -> dict[str, Any] | None:
+        """The arguments the call parked with, if an in-run approval reviewer may release
+        it - see `release_reviewed` - or `None`."""
         found = self._parked_entry(tool_call_id)
-        return found is not None and not found[1].always_asks
+        return None if found is None or found[1].always_asks else found[1].tool_args
 
     def release_reviewed(self, tool_call_id: str, *, reviewer: str) -> bool:
         """Approve a call this run parked, as the in-run approval reviewer `reviewer`.
 
         Done the way the voice call's bridge does it: the call leaves `parked`, so
         nothing waits on it, its entry stays in `requested` to be written `approved`
-        with the reviewer as decider, and the grant goes in `decided`, so the gate's
-        replay runs exactly the parked arguments, once. A call whose tool always asks
+        with the reviewer as decider, and the grant goes in `released` under the
+        call's level, so the gate's replay at that level runs exactly the parked
+        arguments, once. A call whose tool always asks
         is refused here as well as by the reviewer: only a person may release it.
         """
         found = self._parked_entry(tool_call_id)
@@ -1793,7 +1807,7 @@ class ApprovalChannel:
         index, entry = found
         del self.parked[str(entry.approval_id)]
         self.requested[index] = replace(entry, reviewed_by=reviewer)
-        self.decided[tool_call_id] = ApprovalGranted(entry.tool_args)
+        self.released[(entry.task_id, tool_call_id)] = ApprovalGranted(entry.tool_args)
         return True
 
     def _parked_entry(self, tool_call_id: str) -> tuple[int, ParkedApproval] | None:
