@@ -1993,6 +1993,9 @@ class AgentSpec(BaseModel):
 
     approval_reviewer: ApprovalReviewerSpec | None = Field(
         default=None,
+        # Routine source reviews fingerprint the dumped spec, so an absent reviewer
+        # must dump as nothing at all for reviews saved before the field existed.
+        exclude_if=lambda value: value is None,
         description=(
             "A second model that may approve calls of the listed tools on a person's behalf. "
             "None, so every gated call waits for a person."
