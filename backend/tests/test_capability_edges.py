@@ -70,7 +70,7 @@ class TestSearchingSeveralCollections:
         carry on, so a broken collection answered 200 with whatever the others
         held and nothing on any screen said so.
         """
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(return_value=VectorScope(tenant=None))
         store.search = AsyncMock(
             side_effect=[
@@ -90,7 +90,7 @@ class TestSearchingSeveralCollections:
     @pytest.mark.anyio
     async def test_an_empty_collection_is_not_a_failure(self):
         """The store reports an absent table as no results, so it merges as none."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(return_value=VectorScope(tenant=None))
         store.search = AsyncMock(
             side_effect=[[SearchResult(content="found", score=0.9)], []],
@@ -113,7 +113,7 @@ class TestSearchingSeveralCollections:
         to live in `retrieve_multi` alone - so narrowing the scope to one base
         silently dropped the attribution from every result.
         """
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(return_value=VectorScope(tenant=None))
         store.search = AsyncMock(return_value=[SearchResult(content="chunk", score=0.5)])
 

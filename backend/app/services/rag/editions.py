@@ -58,7 +58,7 @@ def older_editions(files: Iterable[GroupedFile]) -> tuple[OlderEdition, ...]:
                 label=m.label,
                 current_ids=current,
             )
-            for m in sorted(members, key=lambda member: member.position)
+            for m in sorted(members, key=lambda member: (member.position, member.label))
             if m.position != last and m.vector_document_id not in current
         ]
     return tuple(older)

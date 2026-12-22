@@ -13,9 +13,11 @@ from app.db.vector_tables import VectorScope
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.config import RAGSettings
 from app.services.rag.filters import (
+    DocumentSelection,
     RetrievalFilters,
     RetrievalQuery,
     RetrievalScope,
+    UnscopedScope,
     compose,
     scope_for,
 )
@@ -70,6 +72,7 @@ class BaseRetrievalService(ABC):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selection: DocumentSelection | None = None,
     ) -> list[SearchResult]:
         pass
 
@@ -199,6 +202,21 @@ class RetrievalService(BaseRetrievalService):
             if s > 0
         ]
 
+    async def current_editions(
+        self, collection_name: str, scope: RetrievalScope, filters: RetrievalFilters | None
+    ) -> DocumentSelection:
+        """Which documents a search nobody narrowed to one reads: all but the older editions.
+
+        The newest edition is chosen before the other filters, so a date range that
+        only an older one falls in finds nothing rather than outdated text. A search
+        that names one stored document reads it, whichever edition it is, and the
+        operator's unscoped search reads everything.
+        """
+        if isinstance(scope, UnscopedScope) or (filters and filters.parent_doc_id is not None):
+            return DocumentSelection()
+        older = await self.store.older_editions(collection_name, scope)
+        return DocumentSelection(without=frozenset(edition.document_id for edition in older))
+
     async def retrieve(
         self,
         query: str,
@@ -209,14 +227,23 @@ class RetrievalService(BaseRetrievalService):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selection: DocumentSelection | None = None,
     ) -> list[SearchResult]:
+        """The passages of one collection nearest to `query`, within `scope` and `filters`.
+
+        `selection` is which stored documents are read. Without one, every document
+        but the older editions of a document that has several: every caller gets that
+        default here, so none can forget it.
+        """
         await assert_ambient_budget()
         # Overfetch so min-score filtering and dedup still leave `limit` results.
         fetch_multiplier = 2
 
         # Composed once and threaded through every candidate-producing query
         # (the vector leg and the BM25 rerank), so no path can skip enforcement.
-        query_filter = compose(scope, filters)
+        if selection is None:
+            selection = await self.current_editions(collection_name, scope, filters)
+        query_filter = compose(scope, filters, selection)
         overlay = active_overlay()
         if (
             overlay is not None
@@ -330,6 +357,7 @@ class RetrievalService(BaseRetrievalService):
         limit: int = 5,
         min_score: float = 0.0,
         parent_context: ParentContextMode = ParentContextMode.OFF,
+        selections: Mapping[str, DocumentSelection] | None = None,
     ) -> list[SearchResult]:
         """Search several collections and merge what they return.
 
@@ -353,6 +381,9 @@ class RetrievalService(BaseRetrievalService):
         whose scope the caller did not resolve under a *different* collection's
         tenant, which is the one mistake this whole parameter exists to prevent.
         A name with no scope is refused instead.
+
+        `selections` is `retrieve`'s `selection` per name; a name without one gets
+        the default.
 
         Raises:
             AssertionError: A name in `collection_names` has no scope. Not a
@@ -378,6 +409,7 @@ class RetrievalService(BaseRetrievalService):
                     # the per-turn character budget is shared across collections
                     # rather than granted afresh to each one.
                     parent_context=ParentContextMode.OFF,
+                    selection=None if selections is None else selections.get(name),
                 )
             )
 

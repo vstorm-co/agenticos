@@ -396,7 +396,7 @@ async def test_search_stops_between_collections_at_the_organization_budget(
         record_ambient_cost("embedding", Decimal("0.002"))
         return []
 
-    store = MagicMock()
+    store = MagicMock(older_editions=AsyncMock(return_value=()))
     store.search = AsyncMock(side_effect=paid_search)
     service = RetrievalService(store, MagicMock(enable_hybrid_search=False))
     monkeypatch.setattr(search_handler, "get_retrieval_service", lambda: service)

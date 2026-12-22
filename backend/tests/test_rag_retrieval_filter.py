@@ -64,7 +64,7 @@ class TestTheLegacyFilterShim:
 
 class TestThreadingScopeAndFiltersToTheStore:
     async def test_scope_and_filters_reach_the_store_typed(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[SearchResult(content="chunk", score=0.5)])
         org = uuid4()
 
@@ -81,7 +81,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert query_filter.filters.source == ["upload"]
 
     async def test_no_filters_still_carries_the_scope(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         await _retrieval_over(store).retrieve(
@@ -98,7 +98,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         # In hybrid mode the BM25 leg reranks the vector store's own candidates,
         # so the same restricted query_filter must reach its store.search call -
         # otherwise fusion could reintroduce an out-of-scope row.
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[SearchResult(content="chunk", score=0.5)])
         org = uuid4()
 
@@ -116,7 +116,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert not store.get_documents.called
 
     async def test_a_hybrid_result_keeps_the_vector_similarity_of_its_chunk(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(
             return_value=[
                 SearchResult(content="term here", score=0.37, similarity=0.37),
@@ -135,7 +135,7 @@ class TestThreadingScopeAndFiltersToTheStore:
         assert results[0].similarity == 0.37
 
     async def test_retrieve_multi_carries_scope_to_every_collection(self):
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
         org = uuid4()
 
@@ -166,7 +166,7 @@ class TestResolvingScopePerCollection:
 
     async def test_resolve_scope_maps_a_resolved_tenant_to_tenant_scope(self):
         resolved, kb = uuid.uuid4(), uuid.uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=resolved, knowledge_base_id=kb)
         )
@@ -180,7 +180,7 @@ class TestResolvingScopePerCollection:
         """The disclosure case: the resolved base is app-scoped, so its tenant is
         `None`; the scope must read the untagged rows, not one that matches
         nothing."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=None, operator_unfiled_only=True)
         )
@@ -193,7 +193,7 @@ class TestResolvingScopePerCollection:
         """A personal base outside any organization resolves to `AppScope` - its
         tenant is `None` - but must not read the app scope's unfiled rows (#2537)."""
         kb = uuid.uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             return_value=VectorScope(tenant=None, knowledge_base_id=kb, takes_unfiled=False)
         )
@@ -208,7 +208,7 @@ class TestResolvingScopePerCollection:
         map, so a search spanning an org base and an app-scoped one reads each
         under the scope that matches its own rows rather than one shared scope."""
         org_scope, app_scope = TenantScope(organization_id=uuid.uuid4()), AppScope()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         await _retrieval_over(store).retrieve_multi(
@@ -229,7 +229,7 @@ class TestResolvingScopePerCollection:
         under a *different* collection's tenant - the one mistake the map exists
         to prevent. Both in-tree callers build it from the same bases they build
         the name list from, so a gap is a bug in a caller, not a caller's input."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.search = AsyncMock(return_value=[])
 
         with pytest.raises(AssertionError, match="b"):
@@ -259,7 +259,7 @@ async def test_retrieval_stops_before_another_embedding_once_the_ambient_budget_
         record_ambient_cost,
     )
 
-    store = MagicMock()
+    store = MagicMock(older_editions=AsyncMock(return_value=()))
 
     async def search(**_kwargs):
         record_ambient_cost("embedding", Decimal("0.02"))

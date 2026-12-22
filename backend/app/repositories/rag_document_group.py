@@ -4,12 +4,13 @@ Every write here is made under the base's `knowledge_base_repo.hold_for_editions
 lock, taken before any group or document row: one order, the one a teardown uses.
 """
 
+import typing
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Integer, String, cast, column, or_, select, values
+from sqlalchemy import Integer, String, cast, column, func, or_, select, values
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import update as sql_update
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.rag_document import RAGDocument
 from app.db.models.rag_document_group import RAGDocumentGroup
+from app.services.rag.editions import GroupedFile
 
 _BATCH = 1000
 """Rows per `VALUES` list, well under the driver's 32,767 bind parameters."""
@@ -75,6 +77,47 @@ async def names_of(db: AsyncSession, knowledge_base_id: UUID) -> dict[UUID, str]
         )
     )
     return {row.id: row.name for row in rows}
+
+
+async def searchable_editions(
+    db: AsyncSession, *, collection_name: str, knowledge_base_ids: Sequence[UUID]
+) -> list[GroupedFile]:
+    """The grouped files of these bases that have searchable chunks.
+
+    A file has them once it names its vector document, whatever its status says:
+    retrying the pictures of an indexed file sets it back to `processing` while its
+    chunks go on answering. Asked by every search, so it is one lookup in the
+    index over grouped files, which is empty where nobody grouped any, and one row
+    per document rather than per file. A document with one searchable file leaves
+    nothing out and is not read.
+    """
+    rows = await db.execute(
+        select(
+            RAGDocumentGroup.id,
+            RAGDocumentGroup.name,
+            func.array_agg(RAGDocument.vector_document_id),
+            func.array_agg(RAGDocument.edition_label),
+            func.array_agg(RAGDocument.edition_position),
+        )
+        .join(RAGDocumentGroup, RAGDocumentGroup.id == RAGDocument.document_group_id)
+        .where(
+            RAGDocument.knowledge_base_id.in_(knowledge_base_ids),
+            RAGDocument.document_group_id.is_not(None),
+            RAGDocument.collection_name == collection_name,
+            RAGDocument.vector_document_id.is_not(None),
+        )
+        .group_by(RAGDocumentGroup.id)
+        .having(func.count() > 1)
+    )
+    # Never null: a grouped row has a label and a position by the table's own check.
+    documents = typing.cast(
+        "Sequence[tuple[UUID, str, list[str], list[str], list[int]]]", rows.all()
+    )
+    return [
+        GroupedFile(vector_id, group_id, name, label, position)
+        for group_id, name, vector_ids, labels, positions in documents
+        for vector_id, label, position in zip(vector_ids, labels, positions, strict=True)
+    ]
 
 
 async def lock_files(db: AsyncSession, document_ids: Sequence[UUID]) -> None:
@@ -206,4 +249,5 @@ __all__ = [
     "names_of",
     "place",
     "rename",
+    "searchable_editions",
 ]

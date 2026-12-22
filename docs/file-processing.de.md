@@ -1,5 +1,5 @@
 ---
-source_sha: "6f01c8952926"
+source_sha: "e65e6da9a904"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2007,6 +2007,10 @@ Eine Wissensdatenbank bewahrt oft jede Ausgabe eines Dokuments auf, jede als eig
 - Dateien können sich einen Platz teilen, etwa ein PDF und ein DOCX oder zwei Sprachfassungen.
 - Die **aktuelle** Ausgabe ist die letzte in der Reihenfolge, die durchsuchbaren Text hat. Bis eine neue Datei indexiert ist, bleibt die vorherige aktuell.
 - Eine Gruppe, in der nur eine Datei übrig ist, bleibt bestehen. Ein aufgelöstes Dokument gibt seine Dateien frei, und ein Namensmuster gruppiert sie nicht erneut.
+
+**Eine Suche liest nur die aktuelle Ausgabe.** Die älteren Ausgaben eines gruppierten Dokuments bleiben schon in der Abfrage außen vor, bevor die besten Passagen ausgewählt werden, und nehmen daher keinen Platz in den Ergebnissen ein. Das gilt gleichermaßen für das Werkzeug des Agents, `POST /rag/search` und den Schritt Knowledge search eines Workflows. Eine Datei in keiner Gruppe wird immer durchsucht, eine Wissensdatenbank ohne Gruppen antwortet also wie bisher.
+
+Die aktuelle Ausgabe wird vor den übrigen Filtern bestimmt: Ein Zeitraum, in den nur eine ältere Ausgabe fällt, findet nichts statt veralteten Text. `filters.parent_doc_id` benennt ein gespeichertes Dokument und liest es, egal welche Ausgabe es ist. Der Operator-Befehl `rag-search` liest alle Ausgaben.
 
 `GET /kb/{id}/editions` listet die Dokumente mit ihren Dateien und die indexierten Dateien, über die noch niemand entschieden hat. **Nichts wird ohne Vorschau gespeichert**: `POST /kb/{id}/editions/preview` zeigt, welche Dateien vorher und nachher durchsucht werden, mit Hinweisen auf Auffälliges, und liefert ein Token. `POST /kb/{id}/editions` nimmt dieselbe Änderung mit diesem Token innerhalb von 30 Minuten an. Hat sich eine Datei oder ein Dokument aus der Vorschau inzwischen geändert, lautet die Antwort 409 mit dem Code `GROUPING_CHANGED`. Seither hinzugekommene Dateien verhindern das Speichern nicht.
 

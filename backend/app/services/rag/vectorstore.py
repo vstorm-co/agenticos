@@ -38,12 +38,24 @@ from app.db.vector_tables import (
     is_runtime_vector_table,
     validate_collection_name,
 )
-from app.repositories import collection_teardown_repo, knowledge_base_repo, rag_document_repo
+from app.repositories import (
+    collection_teardown_repo,
+    knowledge_base_repo,
+    rag_document_group_repo,
+    rag_document_repo,
+)
 from app.schemas.rag import RAGDocumentItem, RAGDocumentList
 from app.schemas.token_pricing import TokenPricing
 from app.services.rag._embedding_text import EMBEDDING_TEXT_VERSION, embedding_text
 from app.services.rag.activity import capture_calls
-from app.services.rag.filters import AppScope, RetrievalQuery, RetrievalScope, TenantScope
+from app.services.rag.editions import OlderEdition, older_editions
+from app.services.rag.filters import (
+    AppScope,
+    DocumentSelection,
+    RetrievalQuery,
+    RetrievalScope,
+    TenantScope,
+)
 from app.services.rag.models import (
     CollectionInfo,
     Document,
@@ -145,6 +157,18 @@ class BaseVectorStore(ABC):
         organization and hands it to `search`; see the `PgVectorStore`
         implementation for the semantics.
         """
+
+    async def older_editions(
+        self, collection_name: str, scope: RetrievalScope
+    ) -> tuple[OlderEdition, ...]:
+        """The stored documents a normal search of this scope leaves out for a newer edition.
+
+        Asked on every search rather than kept as a flag on the chunks: chunks and
+        document rows are not written in one transaction, and a missed update would
+        leave a document with two current editions or none. A store that keeps no
+        record of editions has none.
+        """
+        return ()
 
     @abstractmethod
     async def delete_collection(self, collection_name: str) -> None:
@@ -657,6 +681,19 @@ def _retrieval_conjuncts(query_filter: RetrievalQuery) -> tuple[list[str], dict[
     if filters.parent_doc_id is not None:
         conjuncts.append("parent_doc_id = :f_parent_doc_id")
         params["f_parent_doc_id"] = filters.parent_doc_id
+
+    selection = query_filter.selection
+    if selection.only is not None:
+        named = "parent_doc_id = ANY(:sel_only)" if selection.only else "FALSE"
+        if selection.only:
+            params["sel_only"] = sorted(selection.only)
+        conjuncts.append(f"({named} OR parent_doc_id IS NULL)" if selection.or_drafts else named)
+    if selection.without:
+        # A gap draft being checked has no document id, and `<> ALL` of a null is null.
+        conjuncts.append(
+            "(parent_doc_id IS NULL OR parent_doc_id <> ALL(CAST(:sel_without AS varchar[])))"
+        )
+        params["sel_without"] = sorted(selection.without)
 
     return conjuncts, params
 
@@ -1211,10 +1248,20 @@ class PgVectorStore(BaseVectorStore):
             params.update(overlay_params)
         async with self.async_session() as session:
             await self._apply_search_tuning(session)
+            if query_filter.selection != DocumentSelection():
+                # Planned with the ids in hand. The plan Postgres would reuse for a
+                # prepared statement compares every row with every id in turn, over a
+                # second where thousands of editions are left out, and does not know
+                # that one document's few rows are quicker read than searched for.
+                await session.execute(
+                    text("SELECT set_config('plan_cache_mode', 'force_custom_plan', true)")
+                )
+            # The distance as it is ordered by, so that it is worked out once per row:
+            # `1 -` it here would read every candidate's vector a second time.
             result = await session.execute(
                 text(f"""
                     SELECT content, parent_doc_id, metadata,
-                           1 - ({distance} <=> {query_expr}) AS score{", overlay_token" if documents else ""}
+                           {distance} <=> {query_expr} AS distance{", overlay_token" if documents else ""}
                     FROM {table}
                     {where_clause}
                     ORDER BY {distance} <=> {query_expr}
@@ -1226,8 +1273,8 @@ class PgVectorStore(BaseVectorStore):
         results = [
             SearchResult(
                 content=row[0],
-                score=float(row[3]),
-                similarity=float(row[3]),
+                score=1 - float(row[3]),
+                similarity=1 - float(row[3]),
                 metadata=row[2] if isinstance(row[2], dict) else json.loads(row[2]),
                 parent_doc_id=row[1],
                 overlay_token=row[4] if documents else None,
@@ -1239,6 +1286,25 @@ class PgVectorStore(BaseVectorStore):
         # rather than trusting the scan's order (FA-039 H1).
         results.sort(key=lambda r: r.score, reverse=True)
         return results
+
+    async def older_editions(
+        self, collection_name: str, scope: RetrievalScope
+    ) -> tuple[OlderEdition, ...]:
+        if not isinstance(scope, TenantScope | AppScope) or scope.knowledge_base_id is None:
+            return ()
+        async with self.async_session() as session:
+            files = await rag_document_group_repo.searchable_editions(
+                session,
+                collection_name=collection_name,
+                knowledge_base_ids=(
+                    scope.knowledge_base_id,
+                    *scope.additional_knowledge_base_ids,
+                ),
+            )
+        allowed = scope.authorized_document_ids
+        return older_editions(
+            file for file in files if allowed is None or file.vector_document_id in allowed
+        )
 
     async def _apply_search_tuning(self, session: AsyncSession) -> None:
         """Tune HNSW recall for this search's transaction (FA-039 H1).

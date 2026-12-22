@@ -1,5 +1,5 @@
 ---
-source_sha: "6f01c8952926"
+source_sha: "e65e6da9a904"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1879,6 +1879,10 @@ Baza wiedzy często przechowuje wszystkie wydania dokumentu, każde jako osobny 
 - Pliki mogą dzielić miejsce, na przykład PDF i DOCX albo dwie wersje językowe.
 - **Bieżące** wydanie to ostatnie w kolejności, które ma tekst do przeszukania. Dopóki nowy plik nie zostanie zindeksowany, bieżące pozostaje poprzednie.
 - Grupa, w której został jeden plik, pozostaje. Rozwiązany dokument uwalnia swoje pliki, a wzorzec nazw nie zgrupuje ich ponownie.
+
+**Wyszukiwanie czyta tylko bieżące wydanie.** Starsze wydania zgrupowanego dokumentu są pomijane już w samym zapytaniu, zanim zostaną wybrane najlepsze fragmenty, więc nie zajmują miejsca w wynikach. Dotyczy to tak samo narzędzia agenta, `POST /rag/search` i kroku Knowledge search w workflow. Plik, który nie należy do żadnej grupy, jest zawsze przeszukiwany, więc baza bez grup odpowiada tak jak dotąd.
+
+Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w którym mieści się tylko starsze wydanie, nie znajdzie nic zamiast nieaktualnego tekstu. `filters.parent_doc_id` wskazuje jeden zapisany dokument i czyta go niezależnie od wydania. Polecenie operatora `rag-search` czyta wszystkie wydania.
 
 `GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca token. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
 

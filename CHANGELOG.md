@@ -27,6 +27,9 @@ Two things are versioned separately from this file and worth knowing about:
   file it replaces. See
   [Editions of one document](docs/file-processing.md#editions-of-one-document).
   (#4304)
+- Agents, workflows and the search API read the current edition of each grouped
+  document. Older editions take no place in the results. A file in no group is
+  always searched, so a knowledge base without groups answers as before. (#4304)
 
 ### Fixed
 

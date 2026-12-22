@@ -1,5 +1,5 @@
 ---
-source_sha: "6f01c8952926"
+source_sha: "e65e6da9a904"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1932,6 +1932,10 @@ Una base de conocimiento suele conservar todas las ediciones de un documento, ca
 - Los archivos pueden compartir lugar, por ejemplo un PDF y un DOCX o dos idiomas.
 - La edición **actual** es la última del orden que tiene texto en el que buscar. Hasta que un archivo nuevo se indexa, la anterior sigue siendo la actual.
 - Un grupo en el que queda un solo archivo se mantiene. Un documento deshecho suelta sus archivos, y un patrón de nombres no vuelve a agruparlos.
+
+**Una búsqueda lee solo la edición actual.** Las ediciones anteriores de un documento agrupado se dejan fuera en la propia consulta, antes de elegir los mejores pasajes, así que no ocupan lugar en los resultados. Esto vale igual para la herramienta del agente, `POST /rag/search` y el paso Knowledge search de un workflow. Un archivo sin grupo siempre se busca, por lo que una base sin grupos responde como antes.
+
+La edición actual se elige antes que los demás filtros: un intervalo de fechas en el que solo cae una edición anterior no encuentra nada, en lugar de texto obsoleto. `filters.parent_doc_id` nombra un documento almacenado y lo lee, sea la edición que sea. El comando `rag-search` del operador lee todas las ediciones.
 
 `GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un token. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
 

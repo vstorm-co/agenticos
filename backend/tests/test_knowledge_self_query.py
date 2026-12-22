@@ -333,7 +333,7 @@ class TestOrganizationalUnitsInScope:
         """An org base reads its own tenant's rows, an app-scoped one the untagged
         rows - the same resolution `search_knowledge_base` performs, so the facet
         never names a unit the search could not have returned."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(
             side_effect=lambda name, org: VectorScope(tenant=org if name == "own" else None)
         )
@@ -358,7 +358,7 @@ class TestOrganizationalUnitsInScope:
         """The facet reads the base the agent is bound to, as its search does, so
         it never names a unit of a same-named base it does not search (#2537)."""
         kb = uuid4()
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(side_effect=AssertionError("must not resolve"))
         store.distinct_metadata_values = AsyncMock(return_value={"organizational_unit": ["HR"]})
         settings = MagicMock(enable_hybrid_search=False)
@@ -598,7 +598,7 @@ class TestSelfQueryWiring:
         """The adversarial query, taken down to the store. Whatever the question
         says, the store receives the caller's own tenant scope, resolved server-
         side, with only the inferred business filters composed into it."""
-        store = MagicMock()
+        store = MagicMock(older_editions=AsyncMock(return_value=()))
         store.resolve_scope = AsyncMock(return_value=VectorScope(tenant=ORG))
         store.distinct_metadata_values = AsyncMock(
             return_value={"organizational_unit": ["Finance"]}
