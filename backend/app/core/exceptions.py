@@ -263,6 +263,22 @@ class ConfigurationError(AppException):
     status_code = 503
 
 
+class ApprovedOutsideTheQueueError(ConfigurationError):
+    """A gated call this run parked came back approved by something other than the approval queue.
+
+    The approval gate releases a gated call only on a decision recorded through the
+    run's approval channel: a person, standing consent or an approved plan. A
+    capability that approves deferred calls inside the run has to record its decision
+    there first, as the voice call's approval bridge does. One that approves through
+    pydantic-ai alone is a composition the agent must not run with, so the run stops
+    naming it rather than parking the same call a second time. `details` names the
+    tool, the call and the approvers, never the call's arguments.
+    """
+
+    message = "A gated tool call was approved outside the approval queue"
+    code = "APPROVED_OUTSIDE_THE_QUEUE"
+
+
 class RunFailedError(AppException):
     """A run started over the API failed, its terminal status already recorded (500).
 
