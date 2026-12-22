@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Added
+
+- Add Magic Hour from the MCP catalog to let agents create and edit images, video
+  and audio. It needs a Magic Hour API key, and creating media uses credits.
+
 ## [1.131.0] - 2026-12-21
 
 ### Added
