@@ -312,6 +312,13 @@ export interface TableLastChange {
   source: RecordSource | null;
 }
 
+/** The first columns and newest records of a table, as text. Mirrors `TablePreview`. */
+export interface TablePreview {
+  columns: { label: string; type: ColumnTypeName }[];
+  /** One list per record, in column order; a choice carries its label and colour. */
+  rows: { text: string | null; color: OptionColor | null; choice: number | null }[][];
+}
+
 /** A table as the catalog lists it: how much it holds. Mirrors `TableListItem`. */
 export interface TableListItem extends TableSummary {
   record_count: number;
@@ -321,6 +328,8 @@ export interface TableListItem extends TableSummary {
   /** The kinds of the views the caller can open on it: shared ones and their own. */
   view_kinds: ViewKind[];
   last_change: TableLastChange | null;
+  /** Only when the list was asked for previews; null for a table with nothing to read as text. */
+  preview?: TablePreview | null;
 }
 
 export type TableScopeCounts = Record<TableScope, number>;

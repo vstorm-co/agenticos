@@ -15,10 +15,13 @@ import {
 } from "lucide-react";
 
 import { RecordSourceBadge } from "@/components/tables/record-source-badge";
+import { TableCorner } from "@/components/tables/home/table-preview";
 import { VIEW_KIND_ICON } from "@/components/tables/view-kind-icon";
+import { PreviewBand, PreviewBandLoading } from "@/components/ui/preview-band";
 import { ResourceIcon } from "@/components/ui/resource-icon";
 import { ResourceCard, ResourceCardFooter, ResourceCardHeader, Skeleton } from "@/components/ui";
 import { usePhoneLayout } from "@/hooks/use-phone-layout";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import { timeAgo } from "@/lib/utils";
 import type { TableBelonging, TableListItem } from "@/types/tables";
@@ -120,7 +123,7 @@ function LastChange({ change }: { change: NonNullable<TableListItem["last_change
   );
 }
 
-const CARD = "min-h-44 min-w-0 gap-4";
+const CARD = "min-w-0 gap-3 [&>[data-slot=preview-band]]:mb-1";
 
 export function RecentTables({
   tables,
@@ -164,6 +167,7 @@ export function RecentTables({
         ? [0, 1, 2].map((key) => (
             <li key={key} aria-hidden className="min-w-0">
               <ResourceCard className={CARD}>
+                <PreviewBandLoading />
                 <ResourceCardHeader>
                   <Skeleton className="size-10 rounded-xl" />
                   <div className="flex-1 space-y-2">
@@ -186,6 +190,9 @@ export function RecentTables({
                   aria-label={tc("openNamed", { name: table.name })}
                   className="focus-visible:ring-ring absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:outline-none"
                 />
+                <PreviewBand tint={seedPastel(table.id)}>
+                  <TableCorner preview={table.preview} />
+                </PreviewBand>
                 <ResourceCardHeader className="pointer-events-none">
                   <ResourceIcon
                     kind="table"
@@ -193,7 +200,9 @@ export function RecentTables({
                     className="size-10 rounded-xl sm:size-10"
                   />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="line-clamp-2 font-semibold wrap-anywhere">{table.name}</h3>
+                    <h3 className="line-clamp-2 text-[1.0625rem] font-[650] wrap-anywhere">
+                      {table.name}
+                    </h3>
                     <div className="text-muted-foreground text-xs">
                       <BelongsTo belonging={table.belongs_to} />
                     </div>

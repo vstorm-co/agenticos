@@ -1,0 +1,120 @@
+import { Fragment, type ComponentType, type CSSProperties, type ReactNode } from "react";
+
+import type { RingTone } from "@/components/ui/status-ring";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+
+const DOT: Record<RingTone, string> = {
+  live: "bg-success",
+  draft: "bg-warning",
+  off: "bg-muted-foreground/50",
+};
+
+/** The band's box: out to the card's own edges, above its text. */
+const BAND =
+  "pointer-events-none relative -mx-5 -mt-5 mb-5 h-31 max-w-none shrink-0 overflow-hidden rounded-t-[1.1875rem]"; // i18n-exempt: class names, not copy
+
+/**
+ * The top of a gallery card: what the thing looks like, before what it is called.
+ *
+ * A soft tint of one pastel holds a drawing of the content - an agent's face, a
+ * table's first rows, a base's files, a workflow's first steps - and a chip says
+ * its state. The drawing repeats what the resource's own page shows, so it is
+ * hidden from assistive technology; the chip is not.
+ */
+export function PreviewBand({
+  tint,
+  chip,
+  children,
+}: {
+  /** A CSS colour; the band mixes it into the card's own surface in both themes. */
+  tint: string;
+  chip?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      data-slot="preview-band"
+      style={{ "--tint": tint } as CSSProperties}
+      className={cn(
+        BAND,
+        "bg-[color-mix(in_oklab,var(--tint)_50%,var(--color-card))] dark:bg-[color-mix(in_oklab,var(--tint)_26%,var(--color-card))]",
+      )}
+    >
+      <div aria-hidden className="absolute inset-0">
+        {children}
+      </div>
+      {chip}
+    </div>
+  );
+}
+
+/** The band's place while the list loads. */
+export function PreviewBandLoading() {
+  return <Skeleton data-slot="preview-band" className={cn(BAND, "rounded-b-none max-md:hidden")} />;
+}
+
+/** A state or a count on the band's corner; `tone` puts a dot before a state. */
+export function PreviewChip({ tone, children }: { tone?: RingTone; children: ReactNode }) {
+  return (
+    <span
+      data-preview-status={tone}
+      className="bg-card/90 text-foreground absolute end-3 top-3 flex h-6.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold first-letter:uppercase"
+    >
+      {tone && <span aria-hidden className={cn("size-2 shrink-0 rounded-full", DOT[tone])} />}
+      <span className="first-letter:uppercase">{children}</span>
+    </span>
+  );
+}
+
+const SHEETS = [
+  "-translate-x-28 top-10 -rotate-7",
+  "translate-x-6 top-10 rotate-7",
+  "-translate-x-11 top-6",
+];
+
+/** Three sheets of paper, each naming a kind of file the collection holds. */
+export function FilePreview({ types }: { types: readonly string[] }) {
+  // The front sheet is drawn last and carries the first kind.
+  const labels = [types[1], types[2], types[0]];
+  return SHEETS.map((place, index) => (
+    <span
+      key={place}
+      className={cn(
+        "bg-card ring-foreground/6 absolute left-1/2 flex h-28 w-22 flex-col gap-1.5 rounded-t-xl px-2.5 py-3 ring-1",
+        place,
+      )}
+    >
+      {labels[index] ? (
+        <span className="max-w-full self-start truncate rounded-md bg-(--tint) px-1.5 py-1 text-[0.65625rem] leading-none font-bold text-[#17181c] uppercase">
+          {labels[index]}
+        </span>
+      ) : (
+        <span className="h-4.5 w-8 rounded-md bg-(--tint) opacity-50" />
+      )}
+      {["w-full", "w-4/5", "w-full", "w-1/2"].map((width, line) => (
+        <span key={line} className={cn("bg-accent h-[5px] shrink-0 rounded-full", width)} />
+      ))}
+    </span>
+  ));
+}
+
+/** A workflow's first steps as their icons on one line. */
+export function StepsPreview({
+  icons,
+}: {
+  icons: readonly ComponentType<{ className?: string }>[];
+}) {
+  return (
+    <span className="absolute inset-0 flex items-center justify-center">
+      {icons.map((Icon, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span className="bg-foreground/35 h-0.5 w-7.5" />}
+          <span className="bg-card text-foreground grid size-11.5 place-items-center rounded-[0.9375rem]">
+            <Icon className="size-5" />
+          </span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}

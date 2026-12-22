@@ -24,7 +24,7 @@ import { MAX_RATING, type CellValue, type ColumnDef, type RecordRead } from "@/t
  * A number takes the locale's decimal separator the same way - "12.177", "12,177".
  */
 export function formatCellValue(
-  column: ColumnDef,
+  column: Pick<ColumnDef, "type" | "options" | "prefix">,
   value: CellValue,
   boolLabel: (value: boolean) => string,
   locale?: string,

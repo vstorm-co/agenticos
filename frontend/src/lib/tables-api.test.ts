@@ -83,6 +83,14 @@ describe("listTables", () => {
       params: { sort: "updated_at", skip: "0", limit: "50" },
     });
   });
+
+  it("asks for card previews only when told to", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ items: [], total: 0 });
+    await listTables({ previews: true });
+    expect(apiClient.get).toHaveBeenCalledWith("/tables", {
+      params: { previews: "true", skip: "0", limit: "50" },
+    });
+  });
 });
 
 it("createTable posts to the collection route", async () => {

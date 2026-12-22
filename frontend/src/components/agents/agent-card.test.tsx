@@ -146,13 +146,13 @@ describe("AgentCard", () => {
     ["draft", "draft"],
     ["archived", "off"],
   ] as const)(
-    "shows a %s agent as a %s ring round its avatar, in words for a screen reader",
+    "names a %s agent's status on its band, with the %s dot beside it",
     (status, tone) => {
       mount({ status });
-      const ring = document.querySelector(`[data-status-ring="${tone}"]`);
-      expect(ring).not.toBeNull();
-      expect(ring?.querySelector("[data-agent-avatar]")).not.toBeNull();
-      expect(screen.getByText(status)).toHaveClass("status-ring-word");
+      const chip = document.querySelector(`[data-preview-status="${tone}"]`);
+      expect(chip).toHaveTextContent(status);
+      expect(chip?.closest("[aria-hidden]")).toBeNull();
+      expect(document.querySelector("[data-slot=preview-band] [data-agent-avatar]")).not.toBeNull();
     },
   );
 

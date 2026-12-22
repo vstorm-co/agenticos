@@ -61,6 +61,8 @@ export interface TableListQuery {
   sort?: "name" | "updated_at" | "last_change" | "home";
   /** One tab of the Tables home; none lists everything the caller may open. */
   scope?: TableScope | null;
+  /** Also returns each table's first columns and newest records, for the home's cards. */
+  previews?: boolean;
   skip?: number;
   limit?: number;
 }
@@ -78,6 +80,7 @@ export function listTables(query: TableListQuery = {}): Promise<TableList> {
   if (query.includeArchived) params.include_archived = "true";
   if (query.sort) params.sort = query.sort;
   if (query.scope) params.scope = query.scope;
+  if (query.previews) params.previews = "true";
   params.skip = String(query.skip ?? 0);
   params.limit = String(query.limit ?? 50);
   return apiClient.get<TableList>("/tables", { params });

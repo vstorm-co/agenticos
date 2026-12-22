@@ -409,6 +409,20 @@ function nodeIcon(definitionId: string, category: string): NodeIcon {
   return BY_ID[definitionId] ?? PLATFORM_MARKS[category] ?? BY_CATEGORY[category] ?? Zap;
 }
 
+/** The group a step belongs to where its id's own prefix names another. */
+const PREFIX_CATEGORY: Record<string, string> = {
+  trigger: "triggers",
+  table: "tables",
+  file: "files",
+  human: "people",
+};
+
+/** A step's icon from its id alone, for a card that lists steps without their definitions. */
+export function stepIcon(definitionId: string): NodeIcon {
+  const prefix = definitionId.split(".")[0] ?? "";
+  return nodeIcon(definitionId, PREFIX_CATEGORY[prefix] ?? prefix);
+}
+
 /** How one step is drawn: its icon and its family's tile. */
 export function nodeVisual(definitionId: string, category: string, style: NodeStyle): NodeVisual {
   return { icon: nodeIcon(definitionId, category), ...tile(category, style, definitionId) };

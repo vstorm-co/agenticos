@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { PreviewBandLoading } from "@/components/ui/preview-band";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ResourceCard,
@@ -14,7 +15,8 @@ export function CatalogLoading({
   kind,
   rows = 3,
 }: {
-  kind: "document" | "resource" | "project" | "agent";
+  /** `preview` is a card that opens with a band - an agent, a workflow. */
+  kind: "document" | "resource" | "project" | "preview";
   rows?: number;
 }) {
   const t = useTranslations("states");
@@ -32,12 +34,11 @@ export function CatalogLoading({
           className={cn(kind === "document" && "overflow-hidden p-0")}
         >
           {kind === "document" && <Skeleton className="h-32 w-full rounded-none max-sm:hidden" />}
+          {kind === "preview" && <PreviewBandLoading />}
           <div className={cn("flex flex-1 flex-col", kind === "document" && "p-5")}>
             <ResourceCardHeader>
-              {kind !== "document" && (
-                <Skeleton
-                  className={cn("size-10 shrink-0 rounded-xl", kind === "agent" && "rounded-full")}
-                />
+              {(kind === "resource" || kind === "project") && (
+                <Skeleton className="size-10 shrink-0 rounded-xl" />
               )}
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton className="h-5 w-3/5" />

@@ -27,10 +27,17 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui";
+import {
+  FilePreview,
+  PreviewBand,
+  PreviewBandLoading,
+  PreviewChip,
+} from "@/components/ui/preview-band";
 import { AddToAgent } from "@/components/agents/add-to-agent";
 import { GroupFilter, NothingSharedWithGroup } from "@/components/groups/group-filter";
 import { useGroups, useKnowledgeBases, usePermissions, useUrlState } from "@/hooks";
 import { useOrgStore } from "@/stores";
+import { seedPastel } from "@/lib/avatar-blob";
 import { ROUTES } from "@/lib/constants";
 import type { KnowledgeBase } from "@/types";
 import { Perm } from "@/types/permissions";
@@ -147,11 +154,8 @@ export default function RAGPage() {
               // that draws a different shape is a layout jump on every load.
               <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {[0, 1, 2].map((tile) => (
-                  <ResourceCard
-                    key={tile}
-                    aria-hidden="true"
-                    className="min-h-52 max-sm:min-h-0 max-sm:p-3.5"
-                  >
+                  <ResourceCard key={tile} aria-hidden="true" className="max-md:min-h-0">
+                    <PreviewBandLoading />
                     <ResourceCardHeader>
                       <Skeleton className="size-10 shrink-0 rounded-xl" />
                       <div className="flex-1 space-y-2">
@@ -253,7 +257,7 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
   // only `group-hover` in this file was on the delete button #303 removed, so
   // it named a relationship nothing was on the other end of.
   return (
-    <ResourceCard className="min-h-52 max-sm:min-h-0 max-sm:p-3.5">
+    <ResourceCard>
       {/* The card is a link and nothing else, so the layering is a link over
           content that declines the click rather than the three-way z-index
           argument this used to be. Deleting a collection now lives on the
@@ -264,12 +268,20 @@ function KBCard({ kb }: { kb: KnowledgeBase }) {
         aria-label={t("openCollection", { name: kb.name })}
       />
 
+      <PreviewBand
+        tint={seedPastel(kb.id)}
+        chip={<PreviewChip>{t("documentCount", { count: kb.document_count })}</PreviewChip>}
+      >
+        <FilePreview types={kb.file_types ?? []} />
+      </PreviewBand>
       <ResourceCardHeader className="pointer-events-none">
         <span className="bg-muted text-foreground grid size-10 shrink-0 place-items-center rounded-xl">
           <Database className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-1.5">
-          <h3 className="text-foreground line-clamp-2 font-semibold break-words">{kb.name}</h3>
+          <h3 className="text-foreground line-clamp-2 text-[1.0625rem] font-[650] break-words">
+            {kb.name}
+          </h3>
           <AudienceChip visibility={kb.visibility ?? "private"} groups={kb.shared_groups} />
         </div>
       </ResourceCardHeader>

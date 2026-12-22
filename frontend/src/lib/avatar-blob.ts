@@ -40,6 +40,11 @@ export interface BlobLook {
   eyeShift: number;
 }
 
+/** The dusk pastel an id is tinted with, for a card's band rather than a face. */
+export function seedPastel(seed: string): string {
+  return DUSK_PASTELS[hash(seed) % DUSK_PASTELS.length] as string;
+}
+
 /** FNV-1a, 32-bit: cheap, stable across runtimes, and well spread for short ids. */
 function hash(seed: string): number {
   let h = 2166136261;

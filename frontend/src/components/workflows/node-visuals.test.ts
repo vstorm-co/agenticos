@@ -34,6 +34,7 @@ import {
   operationVisual,
   PICKER_SECTIONS,
   sectionSwatchClass,
+  stepIcon,
 } from "./node-visuals";
 
 describe("nodeFamily", () => {
@@ -213,5 +214,19 @@ describe("operationRank", () => {
     expect(operationRank("slack.message.send")).toBeLessThan(operationRank("slack.messages.read"));
     expect(operationRank("slack.members.list")).toBeLessThan(operationRank("slack.channels.find"));
     expect(operationRank("table.record.get")).toBeGreaterThan(operationRank("slack.channels.find"));
+  });
+});
+
+describe("stepIcon", () => {
+  it("finds the picker's icon from an id alone, where the prefix is not the group's name", () => {
+    expect(stepIcon("table.record.get")).toBe(
+      nodeVisual("table.record.get", "tables", "colour").icon,
+    );
+    expect(stepIcon("trigger.manual")).toBe(
+      nodeVisual("trigger.manual", "triggers", "colour").icon,
+    );
+    expect(stepIcon("slack.message.send")).toBe(
+      nodeVisual("slack.message.send", "slack", "colour").icon,
+    );
   });
 });

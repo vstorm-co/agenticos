@@ -20,5 +20,10 @@ const BY_PLACE: readonly OptionColor[] = ["blue", "green", "yellow", "purple", "
 export function optionColor(options: readonly OptionDef[], value: unknown): OptionColor | null {
   const index = options.findIndex((option) => option.id === value);
   if (index === -1) return null;
-  return options[index]!.color ?? BY_PLACE[index % BY_PLACE.length]!;
+  return options[index]!.color ?? colorByPlace(index);
+}
+
+/** The colour the option at `index` of its column takes when it has none of its own. */
+export function colorByPlace(index: number): OptionColor {
+  return BY_PLACE[index % BY_PLACE.length]!;
 }

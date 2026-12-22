@@ -327,7 +327,7 @@ export default function AgentsPage() {
           render inside the same frame. */}
       {isLoading ? (
         <AgentsCard visible={null} total={0} controls={galleryControls}>
-          <CatalogLoading kind="agent" />
+          <CatalogLoading kind="preview" />
         </AgentsCard>
       ) : error && agents.length === 0 ? (
         <AgentsCard visible={null} total={total} controls={galleryControls}>
