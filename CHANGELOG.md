@@ -19,6 +19,11 @@ Two things are versioned separately from this file and worth knowing about:
 
 ## [Unreleased]
 
+### Fixed
+
+- Use the workspace’s organization when purging sandboxd files after
+  conversation deletion and on retry. (#4302)
+
 ## [1.131.0] - 2026-12-21
 
 ### Added

@@ -2272,7 +2272,9 @@ class SandboxWorkspaceService:
         )
         try:
             resolved = await self.connections.resolve_for_teardown(ctx, row.connection_id)
-            sandbox = self._service_capability(resolved, row.scope_key)
+            sandbox = self._service_capability(
+                resolved, row.scope_key, tenant=str(row.organization_id)
+            )
         except Exception:
             # A service that is down must not stop a user deleting their chat.
             # The tombstone is committed with the deletion, and the sweep retries.
@@ -3468,7 +3470,9 @@ async def retry_pending_destroys() -> int:
                 resolved = await service.connections.resolve_for_teardown(
                     ctx, pending.connection_id
                 )
-                sandbox = service._service_capability(resolved, pending.scope_key)
+                sandbox = service._service_capability(
+                    resolved, pending.scope_key, tenant=str(pending.organization_id)
+                )
                 await sandbox.destroy(WorkspaceRef(provider=_provider(sandbox), id=pending.ref_id))
             except Exception:
                 attempts = pending.attempts + 1

@@ -24,6 +24,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from pydantic_ai import Agent
 from pydantic_ai.capabilities import AbstractCapability, CombinedCapability
@@ -66,6 +67,7 @@ from app.core.exceptions import (
     NotFoundError,
 )
 from app.core.permissions import AuthContext, OrgRoleName
+from app.db.models.pending_sandbox_destroy import PendingSandboxDestroy
 from app.db.models.sandbox_connection import SandboxConnection
 from app.repositories import agent_workspace as workspace_repo
 from app.services import sandbox_workspace
@@ -5998,6 +6000,89 @@ class TestAListingCarriesWhatEachTileDraws:
         assert found[1].thumbnails == {"/out/chart.png": "data:image/webp;base64,AA"}
         # A directory is never fetched as an image.
         assert drawn.await_args.args[2] == ["/out/chart.png"]
+
+
+@pytest.mark.parametrize("retry", [False, True], ids=["after_commit", "retry"])
+async def test_retained_sandbox_files_are_purged(
+    retry: bool,
+    monkeypatch: pytest.MonkeyPatch,
+    mock_db_session: AsyncMock,
+    tombstones: _Tombstones,
+) -> None:
+    resolved = _resolved(default_runtime="workbench")
+    _serve(monkeypatch, resolved)
+    organization_id = uuid4()
+    session_id = "retained-session"
+    scope_key = "sc-retained"
+    purged: list[str] = []
+
+    def host(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path == "/sessions":
+            body = json.loads(request.content)
+            assert body["session_id"] == session_id
+            assert body["attach"] is True
+            assert body.get("reuse", False) is False
+            if body.get("tenant") != str(organization_id) or body.get("runtime") != "workbench":
+                return httpx.Response(409, json={"detail": "Retained session scope does not match"})
+            return httpx.Response(
+                201,
+                json={
+                    "session": {
+                        "session_id": session_id,
+                        "runtime": "workbench",
+                        "tenant": str(organization_id),
+                        "alive": True,
+                        "created_at": 0,
+                        "last_activity": 0,
+                        "idle_seconds": 0,
+                    },
+                    "token": "session-token",
+                },
+            )
+        if request.method == "GET" and request.url.path == "/policy":
+            return httpx.Response(200, json={"default_runtime": "workbench"})
+        assert request.method == "DELETE"
+        assert request.url.path == f"/sessions/{session_id}"
+        assert request.url.params.get("purge") == "true"
+        purged.append(request.url.path)
+        return httpx.Response(204)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(host)) as client:
+        monkeypatch.setattr(sandbox_workspace, "_sandboxd_http", lambda: client)
+        if retry:
+            pending = PendingSandboxDestroy(
+                id=uuid4(),
+                organization_id=organization_id,
+                connection_id=resolved.row.id,
+                ref_id=session_id,
+                scope_key=scope_key,
+                attempts=1,
+                next_attempt_at=datetime.now(UTC) - timedelta(minutes=1),
+            )
+            tombstones.due = [pending]
+            destroyed = await retry_pending_destroys()
+            assert purged == [f"/sessions/{session_id}"]
+            assert destroyed == 1
+            assert tombstones.removed == [pending.id]
+            assert tombstones.postponed == []
+        else:
+            _conversation_holds(
+                monkeypatch,
+                _row(
+                    organization_id=organization_id,
+                    backend="service",
+                    session_id=session_id,
+                    connection_id=resolved.row.id,
+                    scope_key=scope_key,
+                ),
+            )
+            await SandboxWorkspaceService(mock_db_session).purge_for_conversation(
+                _ctx(organization_id), conversation_id=uuid4()
+            )
+            assert purged == []
+            await _committed(mock_db_session)
+            assert purged == [f"/sessions/{session_id}"]
+            assert len(tombstones.removed) == 1
 
 
 class TestADestroyThatFailsIsRetried:
