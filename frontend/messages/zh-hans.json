@@ -2443,6 +2443,12 @@
       "passedTheTurn": "已让出回合",
       "presentingFile": "正在显示文件…",
       "presentedFile": "文件已显示",
+      "cloneRepository": "克隆仓库",
+      "cloningRepository": "正在克隆仓库",
+      "fetchRepository": "从 GitHub 获取",
+      "fetchingRepository": "正在从 GitHub 获取",
+      "pushBranch": "推送分支",
+      "pushingBranch": "正在推送分支",
       "openingPicture": "正在打开图片",
       "documentPicture": "文档图片",
       "documentPictureFrom": "{document}，第 {page} 页",
@@ -16602,6 +16608,14 @@
       "example2": "准备更改并请求审批",
       "needs": "在 vault 中连接的 Odoo 19+ 账户、已安装的业务模块，以及匹配的 Odoo 访问权限。",
       "never": "绝不会读取他人的账户；写入需要审批。"
+    },
+    "github_git": {
+      "name": "Git for GitHub",
+      "does": "在 agent 的 sandbox 中用 git 克隆、获取和推送 GitHub 仓库，以正在与它交谈的人的身份进行；整个分支一次调用即可传输，代码绝不经过模型。",
+      "example1": "克隆我们的私有仓库，修复失败的测试并推送一个分支",
+      "example2": "把你刚构建的应用推送到新分支，并打开一个 pull request",
+      "needs": "在服务器 sandbox 上启用 Sandbox capability，并在“MCP 服务器”页面上连接本人自己的 GitHub，且 token 具有写入相关仓库的权限。",
+      "never": "绝不使用本人以外的 GitHub 账户，绝不向模型显示 token，也不能在与他人共享的 sandbox 中使用。"
     }
   },
   "capabilityCategories": {
@@ -17872,6 +17886,16 @@
       "connection_ids": {
         "title": "组织账户",
         "description": "此 capability 可使用的组织账户。有多个账户时，若请求不明确，agent 会询问使用哪一个。"
+      }
+    },
+    "github_git": {
+      "push_approval": {
+        "title": "哪些推送需要先询问",
+        "description": "为 git_push 开启人工审批时：每次推送都询问；或仅在推送到受保护分支以及每次强制推送时询问，其他分支直接推送。"
+      },
+      "protected_branches": {
+        "title": "受保护分支",
+        "description": "仅受保护分支需要询问时，推送到这些分支始终会询问。请填写准确的分支名称。系统不会检测仓库的默认分支，如果它不是 main 或 master，请在此列出。"
       }
     }
   },
