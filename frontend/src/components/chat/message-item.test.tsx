@@ -28,6 +28,7 @@ vi.mock("@/components/rooms/message-keeps", () => ({
   MessageKeeps: ({ messageId }: { messageId: string }) => (
     <div data-testid="keeps">{messageId}</div>
   ),
+  MessageWords: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => ({ can: () => true }) }));
 vi.mock("@/hooks", () => ({ useAgents: () => ({ agents: [] }), useMcpToolServers: () => [] }));

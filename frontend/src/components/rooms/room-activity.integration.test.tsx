@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ComposerTools } from "./composer-tools";
-import { MessageKeeps } from "./message-keeps";
+import { MessageKeeps, MessageWords } from "./message-keeps";
 import { RoomCatchUp } from "./room-catch-up";
 import { RoomKeeps } from "./room-keeps";
 import { RoomSearchDialog } from "./room-search-dialog";
@@ -121,8 +121,30 @@ describe("what a room keeps (#3902)", () => {
 });
 
 describe("under a message", () => {
-  const under = () =>
-    render(<MessageKeeps roomId="r-launch" messageId="m-1" />, { wrapper }).container;
+  const under = (content = "Let us talk about it") =>
+    render(<MessageKeeps roomId="r-launch" messageId="m-1" content={content} />, { wrapper })
+      .container;
+
+  it("names a decision the message already spells out, without repeating it", async () => {
+    now = activity({ decisions: [mark({ kind: "decision", text: "Ship Friday" })] });
+    under("📞 4 min · Ada, Grace\n\nShip\nFriday");
+    expect(await screen.findByText("Decision")).toBeVisible();
+    expect(screen.queryByText("Ship Friday")).toBeNull();
+  });
+
+  it("leaves a poll's question to its card, and keeps any other words", async () => {
+    now = activity({ polls: [poll()] });
+    const asked = [poll().question, "", ...poll().options.map((one) => `- ${one.text}`)].join("\n");
+    const words = (content: string) => (
+      <MessageWords roomId="r-launch" messageId="m-1" content={content}>
+        <p>{content.slice(0, 9)}</p>
+      </MessageWords>
+    );
+    const { rerender, container } = render(words(asked), { wrapper });
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    rerender(words(`Two dates fit.\n\n${asked}`));
+    expect(screen.getByText("Two dates")).toBeVisible();
+  });
 
   it("draws nothing for a message nobody kept", async () => {
     now = activity({ pins: [mark({ message_id: "m-9" })] });

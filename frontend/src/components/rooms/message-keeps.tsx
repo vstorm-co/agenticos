@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Gavel, Pin } from "lucide-react";
 
@@ -8,8 +9,36 @@ import { useRoomActivity } from "@/hooks/use-room-activity";
 import { RoomPollCard } from "./room-poll-card";
 import { RoomTaskRow } from "./room-task-row";
 
+const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
+
+/** A message's own words, unless they only spell out the poll on the card below them. */
+export function MessageWords({
+  roomId,
+  messageId,
+  content,
+  children,
+}: {
+  roomId: string;
+  messageId: string;
+  content: string;
+  children: ReactNode;
+}) {
+  const poll = useRoomActivity(roomId).polls.find((one) => one.message_id === messageId);
+  const spelled = poll && [poll.question, ...poll.options.map((one) => `- ${one.text}`)].join(" ");
+  return spelled && oneLine(spelled) === oneLine(content) ? null : children;
+}
+
 /** Under a message: that it is pinned or a decision, its poll, and the work made from it. */
-export function MessageKeeps({ roomId, messageId }: { roomId: string; messageId: string }) {
+export function MessageKeeps({
+  roomId,
+  messageId,
+  content,
+}: {
+  roomId: string;
+  messageId: string;
+  /** What the message says, so a decision already in those words is not said twice. */
+  content: string;
+}) {
   const t = useTranslations("rooms.keeps");
   const activity = useRoomActivity(roomId);
   const here = (kept: { message_id: string }) => kept.message_id === messageId;
@@ -30,7 +59,13 @@ export function MessageKeeps({ roomId, messageId }: { roomId: string; messageId:
         <p className="flex items-start gap-1.5 text-sm">
           <Gavel className="text-muted-foreground mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 wrap-anywhere">
-            <span className="font-medium">{t("decided")}</span> {decision.text}
+            {oneLine(content).includes(oneLine(decision.text)) ? (
+              <span className="font-medium">{t("decision")}</span>
+            ) : (
+              <>
+                <span className="font-medium">{t("decided")}</span> {decision.text}
+              </>
+            )}
           </span>
         </p>
       )}

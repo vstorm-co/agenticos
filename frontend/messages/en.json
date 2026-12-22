@@ -33005,6 +33005,7 @@
       },
       "remove": "Remove: {text}",
       "decided": "Decision:",
+      "decision": "Decision",
       "pinned": "Pinned",
       "pin": "Pin in the room",
       "unpin": "Unpin"

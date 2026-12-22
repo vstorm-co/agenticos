@@ -57,10 +57,13 @@ async def world(db: AsyncSession) -> World:
         status="published",
         name="Report",
         slug=f"report-{uuid4()}",
+        draft_spec={"name": "Report"},
     )
     db.add_all([agent, member])
     await db.flush()
-    version = AgentVersion(agent_id=agent.id, organization_id=org.id, version=1, spec={})
+    version = AgentVersion(
+        agent_id=agent.id, organization_id=org.id, version=1, spec={"name": "Report"}
+    )
     chat = Conversation(organization_id=org.id, user_id=user.id, title="Original private chat")
     db.add_all([version, chat])
     await db.flush()
@@ -738,7 +741,7 @@ async def test_somebody_elses_edit_takes_a_routine_out_of_the_room(
     await db.flush()
     service = AgentTriggerService(db)
     theirs = AuthContext(user_id=other.id, organization_id=world.org.id, role="owner")
-    await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(is_active=True))
+    await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(is_active=False))
     assert world.trigger.delivery_conversation_id == room.id
     await service.update(theirs, world.agent.id, world.trigger.id, TriggerUpdate(prompt="Leak"))
     assert (world.trigger.answer_to, world.trigger.delivery_conversation_id) == ("run_log", None)

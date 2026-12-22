@@ -22,7 +22,7 @@ import { PersonCardTrigger } from "@/components/people/person-card-trigger";
 import { Presence } from "@/components/presence/presence";
 import { PersonFace } from "./person-face";
 import { ReplyQuote } from "./reply-quote";
-import { MessageKeeps } from "@/components/rooms/message-keeps";
+import { MessageKeeps, MessageWords } from "@/components/rooms/message-keeps";
 import { RoomLinks } from "./room-link-preview";
 import { useRoomThreads } from "./room-threads";
 import { YouFace } from "./you-face";
@@ -392,6 +392,16 @@ export const MessageItem = memo(function MessageItem({
     disc
   );
 
+  const words = (
+    <MessageBody
+      message={message}
+      isUser={isUser}
+      mcpServers={mcpServers}
+      agents={agents}
+      endsTurn={endsTurn}
+      onCiteClick={onCiteClick}
+    />
+  );
   const row = (
     <div
       // The anchor the turn rail scrolls to. On the row rather than on a wrapper
@@ -650,20 +660,27 @@ export const MessageItem = memo(function MessageItem({
                   }
             }
           >
-            <MessageBody
-              message={message}
-              isUser={isUser}
-              mcpServers={mcpServers}
-              agents={agents}
-              endsTurn={endsTurn}
-              onCiteClick={onCiteClick}
-            />
+            {room?.roomId ? (
+              <MessageWords
+                roomId={room.roomId}
+                messageId={message.persistedId ?? message.id}
+                content={message.content}
+              >
+                {words}
+              </MessageWords>
+            ) : (
+              words
+            )}
           </AnswerContext>
           {room?.roomId && !message.isStreaming && (
             <RoomLinks roomId={room.roomId} text={message.content} />
           )}
           {room?.roomId && !message.isStreaming && !message.isTemporaryId && (
-            <MessageKeeps roomId={room.roomId} messageId={message.persistedId ?? message.id} />
+            <MessageKeeps
+              roomId={room.roomId}
+              messageId={message.persistedId ?? message.id}
+              content={message.content}
+            />
           )}
 
           {(message.reactions?.length ?? 0) > 0 && (

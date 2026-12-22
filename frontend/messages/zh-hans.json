@@ -32589,6 +32589,7 @@
       },
       "remove": "移除：{text}",
       "decided": "决定：",
+      "decision": "决定",
       "pinned": "已置顶",
       "pin": "在房间中置顶",
       "unpin": "取消置顶"
