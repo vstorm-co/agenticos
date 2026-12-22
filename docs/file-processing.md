@@ -1766,6 +1766,21 @@ values actually present in the collection, under that same scope. It exists beca
 that dimension is whatever the authors wrote: guessing a value returns silently empty,
 which reads as "nothing on this subject" rather than "no such unit".
 
+### Editions of one document { #editions-of-one-document }
+
+A knowledge base often keeps every edition of a document, each as a file of its own. Which files belong together, and in which order, is stored: a file name cannot decide it, because people save `doc_1` and then `doc_1_final`. Someone with write access to the base groups the files, gives each a label and a place, and names the document.
+
+- A group holds files of one base, whatever they are called, and a file is in one group at most. A file filed under no base cannot be grouped.
+- Files may share a place, such as a PDF and a DOCX or two languages.
+- The **current** edition is the last one in the order that has searchable text. Until a new file is indexed, the one before it stays current.
+- A group with one file left stays. A document that is broken up lets its files go, and a name pattern does not group them again.
+
+`GET /kb/{id}/editions` lists the documents with their files, and the indexed files nobody has decided about. **Nothing is saved without a preview**: `POST /kb/{id}/editions/preview` shows which files are searched before and after, with notes on what looks odd, and returns a token. `POST /kb/{id}/editions` takes the same change with that token within 30 minutes. If a file or document in the preview has changed since, it answers 409 with the code `GROUPING_CHANGED`. Files that arrived since then do not block the save.
+
+**A new copy keeps the place of the one it replaces.** That is a file synced again from the same address, or an upload with `replace` under the same file name. A file renamed at its source keeps its place where the source has stable ids, such as Google Drive and Dropbox. On S3 and in a local folder a renamed file is a new file, in no group until somebody adds it. So is an upload without `replace`.
+
+A solution bundle carries the groups with the documents of the base. Each save is recorded in the audit log.
+
 ### Where the organizational unit comes from { #where-the-organizational-unit-comes-from }
 
 Two writers, and nothing else sets it. A **sync source** carries a default that every

@@ -44,6 +44,7 @@ from app.repositories import (
     collection_teardown_repo,
     knowledge_base_repo,
     organization_repo,
+    rag_document_group_repo,
     rag_document_repo,
     user_repo,
 )
@@ -707,6 +708,13 @@ class RAGDocumentService:
         doc = await rag_document_repo.get_by_id(self.db, UUID(doc_id))
         if doc is None:
             return False
+        # A picture refresh writes the same vector document under the row lock it
+        # already holds, and moves no edition: taking the base now would invert the
+        # order. Everything else decides about editions, so the base comes first.
+        if doc.knowledge_base_id is not None and doc.vector_document_id != vector_document_id:
+            if doc.organization_id is not None:
+                await organization_repo.hold_key_share(self.db, doc.organization_id)
+            await knowledge_base_repo.hold_for_editions(self.db, doc.knowledge_base_id)
         stored = warnings.model_dump(mode="json", exclude_none=True) if warnings else None
         updated = await rag_document_repo.update_status(
             self.db,
@@ -731,6 +739,9 @@ class RAGDocumentService:
             )
             return True
         if replaced_document_id:
+            await rag_document_group_repo.inherit_place(
+                self.db, doc.id, replaced_vector_id=replaced_document_id
+            )
             await self._retire_superseded(
                 collection_name=doc.collection_name,
                 vector_document_id=replaced_document_id,

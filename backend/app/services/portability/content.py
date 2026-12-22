@@ -1,7 +1,7 @@
 """Owned, credential-free payloads carried by resource definitions."""
 
 from collections.abc import Mapping
-from typing import Self
+from typing import Literal, Self
 from urllib.parse import urlsplit
 from uuid import UUID
 
@@ -15,6 +15,7 @@ from app.core.skill_files import (
     validate_skill_metadata,
 )
 from app.schemas.context import ContextModeLiteral
+from app.schemas.document_group import EditionLabel, GroupName
 from app.schemas.mcp_app import McpAppDomain
 from app.schemas.skill import SkillResourceUpdate, SkillUpdate
 from app.services.ingestion_config import IngestionConfig as PortableIngestionConfig
@@ -188,6 +189,23 @@ class ImportedSkillResourceUpdate(SkillResourceUpdate):
     model_config = ConfigDict(str_strip_whitespace=False)
 
 
+class PortableEdition(BaseModel):
+    """Which document of the base a file is an edition of, or that it is one of nothing."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    document: GroupName | None = None
+    label: EditionLabel | None = None
+    position: int | None = Field(default=None, ge=1)
+    decided_by: Literal["person", "pattern"] = "person"
+
+    @model_validator(mode="after")
+    def complete(self) -> Self:
+        if self.document is not None and not (self.label and self.position):
+            raise ValueError("An edition of a document needs a label and a position")
+        return self
+
+
 class KnowledgeDocumentContent(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
 
@@ -198,6 +216,9 @@ class KnowledgeDocumentContent(BaseModel):
     filetype: str = Field(min_length=1, max_length=20)
     ingestion_config: PortableIngestionConfig = Field(default_factory=PortableIngestionConfig)
     organizational_unit: str | None = Field(default=None, max_length=255)
+    # Left out when nobody decided about the file: a deployment from before
+    # editions refuses a field it does not know.
+    edition: PortableEdition | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class KnowledgeBaseContent(BaseModel):

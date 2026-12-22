@@ -1,0 +1,160 @@
+"""Editions of one document: what a person proposes, what the preview answers, what is stored."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import AfterValidator, Field
+
+from app.schemas.base import BaseSchema
+from app.services.rag.editions import MAX_LABEL_LENGTH, one_line
+
+MAX_GROUPS = 5000
+MAX_FILES = 5000
+
+
+def _named(value: str) -> str:
+    line = one_line(value)
+    if not line:
+        raise ValueError("must contain at least one visible character")
+    return line
+
+
+GroupName = Annotated[str, Field(min_length=1, max_length=255), AfterValidator(_named)]
+EditionLabel = Annotated[str, Field(max_length=MAX_LABEL_LENGTH), AfterValidator(one_line)]
+
+EditionNote = Literal[
+    "title_differs", "shares_place", "not_indexed", "size_differs", "leaves_group"
+]
+"""What deserves a look before saving.
+
+- `title_differs`: its name, without numbers and label, is not the other files'
+- `shares_place`: another file stands at the same place, so both are searched
+- `not_indexed`: it has no searchable text yet, so the one before it is searched
+- `size_differs`: it is less than a third, or more than three times, the usual size
+- `leaves_group`: it is an edition of another document now
+"""
+
+
+class EditionChange(BaseSchema):
+    """One file as an edition of a document."""
+
+    document_id: UUID
+    label: EditionLabel = Field(
+        default="", description="Blank takes the file name without its ending."
+    )
+    position: int = Field(
+        ge=1,
+        le=1_000_000,
+        description="Its place in the order, the highest being the newest. Files may share one.",
+    )
+
+
+class GroupChange(BaseSchema):
+    """A document and all of its files, in order."""
+
+    id: UUID | None = Field(default=None, description="Omit to start a new document.")
+    name: GroupName
+    files: list[EditionChange] = Field(min_length=1, max_length=MAX_FILES)
+
+
+class GroupingChange(BaseSchema):
+    """What to change about which files are editions of one document.
+
+    A file of a listed document that the change does not mention keeps its place,
+    and the preview shows it. To take a file out, name it in `not_editions`.
+    """
+
+    groups: list[GroupChange] = Field(default_factory=list, max_length=MAX_GROUPS)
+    delete: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_GROUPS,
+        description="Documents to break up. Their files are searched again, each on its own.",
+    )
+    not_editions: list[UUID] = Field(
+        default_factory=list,
+        max_length=MAX_FILES,
+        description="Files that are an edition of nothing. No name pattern groups them again.",
+    )
+
+
+class GroupingSave(GroupingChange):
+    """A previewed change, with the proof that it was previewed."""
+
+    token: str = Field(
+        max_length=4096,
+        description=(
+            "What `POST /kb/{id}/editions/preview` returned for exactly this change, "
+            "within 30 minutes. Refused when a file or document it showed has changed since."
+        ),
+    )
+
+
+class FilePreview(BaseSchema):
+    """One file, and whether a normal search reads it."""
+
+    document_id: UUID
+    filename: str
+    label: str | None = None
+    position: int | None = None
+    added_at: datetime
+    chunk_count: int
+    decided_by: Literal["person", "pattern"] | None = Field(
+        default=None, description="Who placed it; null while nobody has."
+    )
+    searched_now: bool
+    searched_after: bool
+    notes: list[EditionNote] = Field(default_factory=list)
+
+
+class GroupPreview(BaseSchema):
+    """A document with its files, oldest edition first."""
+
+    id: UUID | None = None
+    name: str
+    files: list[FilePreview]
+
+
+class GroupingTotals(BaseSchema):
+    """What the change comes to over the whole knowledge base."""
+
+    documents: int = Field(description="Documents in this change.")
+    files: int = Field(description="Files in those documents.")
+    leaving_search: int = Field(description="Files searched now that no longer will be.")
+    returning_to_search: int = Field(description="Files left out now that will be searched.")
+    unmatched: int = Field(description="Indexed files in no document that nobody decided about.")
+
+
+class GroupingPreview(BaseSchema):
+    """What saving a change would do. Previewing changes nothing."""
+
+    token: str
+    groups: list[GroupPreview] = Field(description="Those with notes first.")
+    unmatched: list[FilePreview] = Field(
+        description="The first 200 indexed files in no document that nobody decided about."
+    )
+    totals: GroupingTotals
+
+
+class EditionQuery(BaseSchema):
+    """Which documents to list, and which files that wait for a decision."""
+
+    skip: int = Field(0, ge=0)
+    limit: int = Field(50, ge=1, le=100)
+    name_contains: str | None = Field(
+        None, max_length=255, description="Part of a document's or a file's name."
+    )
+    group_id: UUID | None = Field(None, description="Only this document.")
+    waiting_skip: int = Field(0, ge=0)
+    waiting_limit: int = Field(50, ge=0, le=100)
+
+
+class EditionOverview(BaseSchema):
+    """The documents of a base that have several editions, and what waits for a decision."""
+
+    groups: list[GroupPreview]
+    groups_total: int
+    waiting: list[FilePreview] = Field(
+        description="Indexed files in no document that nobody has decided about, newest first."
+    )
+    waiting_total: int

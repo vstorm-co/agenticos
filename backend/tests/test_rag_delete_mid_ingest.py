@@ -44,7 +44,7 @@ class TestCompletingAnIngest:
         monkeypatch.setattr(rag_document_repo, "get_by_id", AsyncMock(return_value=None))
         monkeypatch.setattr(rag_document_repo, "update_status", update)
 
-        assert await _complete(RAGDocumentService(MagicMock())) is False
+        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is False
         update.assert_not_awaited()
 
     async def test_a_row_deleted_before_the_update_reports_it(self, monkeypatch) -> None:
@@ -52,7 +52,7 @@ class TestCompletingAnIngest:
         monkeypatch.setattr(rag_document_repo, "update_status", AsyncMock(return_value=None))
         monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=False))
 
-        assert await _complete(RAGDocumentService(MagicMock())) is False
+        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is False
 
     async def test_a_superseded_attempt_is_not_mistaken_for_a_deletion(self, monkeypatch) -> None:
         """A newer retry owns the row: these chunks are not this settlement's to drop."""
@@ -62,7 +62,7 @@ class TestCompletingAnIngest:
         monkeypatch.setattr(rag_document_repo, "is_present", AsyncMock(return_value=True))
         monkeypatch.setattr(rag_document_repo, "get_superseded", superseded)
 
-        assert await _complete(RAGDocumentService(MagicMock())) is True
+        assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is True
         superseded.assert_not_awaited()
 
     @pytest.mark.parametrize("scoped", [False, True])
@@ -79,7 +79,7 @@ class TestCompletingAnIngest:
         with patch(
             "app.services.eval_suite.EvalSuiteService.dependency_changed", AsyncMock()
         ) as changed:
-            assert await _complete(RAGDocumentService(MagicMock())) is True
+            assert await _complete(RAGDocumentService(MagicMock(execute=AsyncMock()))) is True
 
         if scoped:
             changed.assert_awaited_once_with(

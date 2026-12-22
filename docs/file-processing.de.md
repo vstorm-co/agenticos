@@ -1,5 +1,5 @@
 ---
-source_sha: "d20e84e37948"
+source_sha: "6f01c8952926"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -1998,6 +1998,21 @@ eine Synchronisierung in sie hält ohne Schlüssel an.
 demselben Scope. Es existiert, weil diese Dimension das ist, was die Autoren
 geschrieben haben: ein geratener Wert liefert still nichts, und das liest sich als
 „dazu gibt es nichts" statt als „diese Einheit gibt es nicht".
+
+### Ausgaben eines Dokuments { #editions-of-one-document }
+
+Eine Wissensdatenbank bewahrt oft jede Ausgabe eines Dokuments auf, jede als eigene Datei. Welche Dateien zusammengehören und in welcher Reihenfolge, wird gespeichert: Ein Dateiname kann das nicht entscheiden, denn Leute speichern `doc_1` und danach `doc_1_final`. Wer Schreibzugriff auf die Wissensdatenbank hat, gruppiert die Dateien, gibt jeder eine Bezeichnung und einen Platz und benennt das Dokument.
+
+- Eine Gruppe enthält Dateien einer Wissensdatenbank, wie auch immer sie heißen, und eine Datei gehört höchstens zu einer Gruppe. Eine Datei, die keiner Wissensdatenbank zugeordnet ist, lässt sich nicht gruppieren.
+- Dateien können sich einen Platz teilen, etwa ein PDF und ein DOCX oder zwei Sprachfassungen.
+- Die **aktuelle** Ausgabe ist die letzte in der Reihenfolge, die durchsuchbaren Text hat. Bis eine neue Datei indexiert ist, bleibt die vorherige aktuell.
+- Eine Gruppe, in der nur eine Datei übrig ist, bleibt bestehen. Ein aufgelöstes Dokument gibt seine Dateien frei, und ein Namensmuster gruppiert sie nicht erneut.
+
+`GET /kb/{id}/editions` listet die Dokumente mit ihren Dateien und die indexierten Dateien, über die noch niemand entschieden hat. **Nichts wird ohne Vorschau gespeichert**: `POST /kb/{id}/editions/preview` zeigt, welche Dateien vorher und nachher durchsucht werden, mit Hinweisen auf Auffälliges, und liefert ein Token. `POST /kb/{id}/editions` nimmt dieselbe Änderung mit diesem Token innerhalb von 30 Minuten an. Hat sich eine Datei oder ein Dokument aus der Vorschau inzwischen geändert, lautet die Antwort 409 mit dem Code `GROUPING_CHANGED`. Seither hinzugekommene Dateien verhindern das Speichern nicht.
+
+**Eine neue Kopie behält den Platz der Datei, die sie ersetzt.** Das ist eine Datei, die von derselben Adresse erneut synchronisiert wird, oder ein Upload mit `replace` unter demselben Dateinamen. Eine an der Quelle umbenannte Datei behält ihren Platz, wenn die Quelle stabile IDs hat, wie Google Drive und Dropbox. In S3 und in einem lokalen Ordner ist eine umbenannte Datei eine neue Datei und gehört zu keiner Gruppe, bis jemand sie hinzufügt. Das gilt auch für einen Upload ohne `replace`.
+
+Ein Lösungspaket nimmt die Gruppen zusammen mit den Dokumenten der Wissensdatenbank mit. Jedes Speichern wird im Audit-Log festgehalten.
 
 ### Woher die Organisationseinheit kommt { #where-the-organizational-unit-comes-from }
 

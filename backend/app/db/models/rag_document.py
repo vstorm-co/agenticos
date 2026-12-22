@@ -4,7 +4,17 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -41,6 +51,17 @@ class ParseState(enum.StrEnum):
     PARSING = "parsing"
     PARSED = "parsed"
     FAILED = "failed"
+
+
+class EditionDecision(enum.StrEnum):
+    """Who placed a file among the editions of a document.
+
+    `PERSON` on a file in no group means somebody looked at it and said that it
+    is not an edition of anything, so a name pattern leaves it alone.
+    """
+
+    PERSON = "person"
+    PATTERN = "pattern"
 
 
 class RAGDocument(TimestampMixin, Base):
@@ -87,7 +108,20 @@ class RAGDocument(TimestampMixin, Base):
         CheckConstraint(
             "writer_kind IN ('document', 'operator', 'legacy_unknown')", name="writer_kind"
         ),
+        CheckConstraint(
+            "document_group_id IS NULL OR "
+            "(edition_label IS NOT NULL AND edition_position IS NOT NULL)",
+            name="grouped_has_edition",
+        ),
+        CheckConstraint("edition_decided_by IN ('person', 'pattern')", name="edition_decided_by"),
         Index("rag_documents_source_path_idx", "source_path", postgresql_using="hash"),
+        # What every search asks: the grouped files of the bases it reads.
+        Index(
+            "rag_documents_grouped_idx",
+            "knowledge_base_id",
+            "document_group_id",
+            postgresql_where=text("document_group_id IS NOT NULL"),
+        ),
     )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=DocumentStatus.PROCESSING
@@ -195,3 +229,16 @@ class RAGDocument(TimestampMixin, Base):
     ingestion_attempt: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default="1"
     )
+    # Which document this file is an edition of, and where in its order. Null for
+    # a file in no group, which is always searched. A label and a position left
+    # behind by a deleted group mean nothing.
+    document_group_id: Mapped[uuid.UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("rag_document_groups.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    edition_label: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    edition_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # An `EditionDecision`, null while nobody and no pattern has placed the file.
+    edition_decided_by: Mapped[str | None] = mapped_column(String(16), nullable=True)

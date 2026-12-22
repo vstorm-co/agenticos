@@ -32,6 +32,21 @@ async def lock(db: AsyncSession, kb_id: UUID) -> KnowledgeBase | None:
     return result.scalars().first()
 
 
+async def hold_for_editions(db: AsyncSession, kb_id: UUID) -> bool:
+    """Whether the base exists, holding its row `FOR NO KEY UPDATE` until the tx ends.
+
+    Held by everything that changes which files are editions of one document, and
+    taken before the groups and the document rows, the order a teardown uses. Two
+    files that finish indexing at once, or a save beside one, decide in turn. The
+    `FOR KEY SHARE` that a document row's insert and a chunk write take does not
+    conflict with it, so neither waits.
+    """
+    result = await db.execute(
+        select(KnowledgeBase.id).where(KnowledgeBase.id == kb_id).with_for_update(key_share=True)
+    )
+    return result.first() is not None
+
+
 async def hold_key_share(db: AsyncSession, kb_id: UUID) -> bool:
     """Whether the base exists, holding its row `FOR KEY SHARE` until the tx ends.
 

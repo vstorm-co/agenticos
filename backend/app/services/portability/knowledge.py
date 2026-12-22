@@ -12,15 +12,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.blocking import run_blocking_settled
 from app.core.exceptions import BadRequestError, ConflictError
 from app.core.permissions import AuthContext
-from app.db.models.rag_document import DocumentStatus
-from app.repositories import rag_document_repo
+from app.db.models.rag_document import DocumentStatus, RAGDocument
+from app.repositories import rag_document_group_repo, rag_document_repo
 from app.repositories.rag_document import CollectionScope
+from app.repositories.rag_document_group import Place
 from app.schemas.resource_bundle import BundleAsset, BundleContentLayer, BundleResource
 from app.services.file_storage import BaseFileStorage, get_file_storage
 from app.services.knowledge_base import KnowledgeBaseService
 from app.services.portability.content import (
     KnowledgeBaseContent,
     KnowledgeDocumentContent,
+    PortableEdition,
     PortableIngestionConfig,
 )
 from app.services.rag.config import RAGSettings
@@ -76,6 +78,21 @@ def validate_knowledge_assets(
     return count
 
 
+def _portable_edition(document: RAGDocument, groups: Mapping[UUID, str]) -> PortableEdition | None:
+    if document.edition_decided_by is None:
+        return None
+    if document.document_group_id is None:
+        return PortableEdition()
+    return PortableEdition.model_validate(
+        {
+            "document": groups[document.document_group_id],
+            "label": document.edition_label,
+            "position": document.edition_position,
+            "decided_by": document.edition_decided_by,
+        }
+    )
+
+
 class KnowledgeTransfer:
     def __init__(
         self,
@@ -105,6 +122,7 @@ class KnowledgeTransfer:
         documents: list[KnowledgeDocumentContent] = []
         assets: list[BundleAsset] = []
         files: dict[str, Path] = {}
+        groups = await rag_document_group_repo.names_of(self.db, kb.id)
         cursor: UUID | None = None
         chunks = 0
         remaining = asset_budget
@@ -238,6 +256,7 @@ class KnowledgeTransfer:
                             filetype=document.filetype,
                             ingestion_config=config,
                             organizational_unit=document.organizational_unit,
+                            edition=_portable_edition(document, groups),
                         )
                     )
                     assets.extend(selected)
@@ -288,9 +307,11 @@ class KnowledgeTransfer:
             async with await open_file(files[asset.sha256], "rb") as source:
                 await self.storage.save_stream_at(path, source.wrapped)
             by_document.setdefault(asset.name, {})[asset.layer] = path
+        groups: dict[str, UUID] = {}
+        places: dict[UUID, Place] = {}
         for document in content.documents:
             paths = by_document[document.id]
-            await rag_document_repo.create(
+            row = await rag_document_repo.create(
                 self.db,
                 collection_name=kb.collection_name,
                 filename=document.filename,
@@ -305,3 +326,17 @@ class KnowledgeTransfer:
                 organizational_unit=document.organizational_unit,
                 initiated_by_user_id=ctx.subject_id,
             )
+            if (edition := document.edition) is None:
+                continue
+            if edition.document is not None and edition.document not in groups:
+                group = await rag_document_group_repo.create(
+                    self.db, knowledge_base_id=kb.id, name=edition.document
+                )
+                groups[edition.document] = group.id
+            places[row.id] = Place(
+                group_id=None if edition.document is None else groups[edition.document],
+                label=edition.label,
+                position=edition.position,
+                decided_by=edition.decided_by,
+            )
+        await rag_document_group_repo.place(self.db, places)

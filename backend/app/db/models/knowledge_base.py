@@ -49,6 +49,11 @@ class KnowledgeBase(TimestampMixin, Base):
     ingestion_config: Mapped[dict[str, object]] = mapped_column(
         JSONB, nullable=False, server_default="{}"
     )
+    # The name pattern that groups this base's files as editions, as an
+    # `EditionPattern`. Null until somebody sets one up.
+    edition_pattern: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # The embedding model this collection's vectors were produced by, and the
     # width of the column they live in. Recorded rather than configured, and
     # immutable: `PgVectorStore` writes `embedding vector(N)` once, at creation,

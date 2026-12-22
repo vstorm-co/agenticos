@@ -1,5 +1,5 @@
 ---
-source_sha: "d20e84e37948"
+source_sha: "6f01c8952926"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1870,6 +1870,21 @@ embeduje: przesłanie w kolejce lub synchronizacja do niej zatrzymuje się bez k
 `organizational_unit` faktycznie obecnymi w kolekcji, w tym samym zakresie. Istnieje,
 bo ten wymiar jest tym, co napisali autorzy: zgadnięta wartość zwraca po cichu pustkę,
 co czyta się jako „nic na ten temat", a nie „nie ma takiej jednostki".
+
+### Wydania jednego dokumentu { #editions-of-one-document }
+
+Baza wiedzy często przechowuje wszystkie wydania dokumentu, każde jako osobny plik. To, które pliki należą do siebie i w jakiej kolejności, jest zapisane: nazwa pliku nie może o tym decydować, bo ludzie zapisują `doc_1`, a potem `doc_1_final`. Osoba z prawem zapisu do bazy grupuje pliki, nadaje każdemu etykietę i miejsce oraz nazywa dokument.
+
+- Grupa zawiera pliki jednej bazy, niezależnie od ich nazw, a plik należy najwyżej do jednej grupy. Pliku, który nie jest przypisany do żadnej bazy, nie można zgrupować.
+- Pliki mogą dzielić miejsce, na przykład PDF i DOCX albo dwie wersje językowe.
+- **Bieżące** wydanie to ostatnie w kolejności, które ma tekst do przeszukania. Dopóki nowy plik nie zostanie zindeksowany, bieżące pozostaje poprzednie.
+- Grupa, w której został jeden plik, pozostaje. Rozwiązany dokument uwalnia swoje pliki, a wzorzec nazw nie zgrupuje ich ponownie.
+
+`GET /kb/{id}/editions` zwraca dokumenty z ich plikami oraz zindeksowane pliki, o których nikt nie zdecydował. **Niczego nie zapisuje się bez podglądu**: `POST /kb/{id}/editions/preview` pokazuje, które pliki są przeszukiwane przed zmianą i po niej, z uwagami o tym, co wygląda dziwnie, i zwraca token. `POST /kb/{id}/editions` przyjmuje tę samą zmianę z tym tokenem w ciągu 30 minut. Jeśli plik lub dokument z podglądu zmienił się w międzyczasie, odpowiedzią jest 409 z kodem `GROUPING_CHANGED`. Pliki, które doszły w tym czasie, nie blokują zapisu.
+
+**Nowa kopia zachowuje miejsce tej, którą zastępuje.** Chodzi o plik zsynchronizowany ponownie spod tego samego adresu albo przesłany z `replace` pod tą samą nazwą. Plik, którego nazwę zmieniono w źródle, zachowuje miejsce tam, gdzie źródło ma stałe identyfikatory, jak Google Drive i Dropbox. W S3 i w folderze lokalnym plik o zmienionej nazwie jest nowym plikiem i nie należy do żadnej grupy, dopóki ktoś go nie doda. Tak samo jest z plikiem przesłanym bez `replace`.
+
+Pakiet rozwiązania przenosi grupy razem z dokumentami bazy. Każdy zapis trafia do dziennika audytu.
 
 ### Skąd bierze się jednostka organizacyjna { #where-the-organizational-unit-comes-from }
 

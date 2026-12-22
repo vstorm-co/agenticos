@@ -1,0 +1,209 @@
+"""Documents a knowledge base holds in several editions (PostgreSQL async).
+
+Every write here is made under the base's `knowledge_base_repo.hold_for_editions`
+lock, taken before any group or document row: one order, the one a teardown uses.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from sqlalchemy import Integer, String, cast, column, or_, select, values
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import update as sql_update
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models.rag_document import RAGDocument
+from app.db.models.rag_document_group import RAGDocumentGroup
+
+_BATCH = 1000
+"""Rows per `VALUES` list, well under the driver's 32,767 bind parameters."""
+
+
+@dataclass(frozen=True)
+class EditionFile:
+    """What grouping reads of one tracked file."""
+
+    id: UUID
+    filename: str
+    vector_document_id: str | None
+    chunk_count: int
+    added_at: datetime
+    group_id: UUID | None
+    label: str | None
+    position: int | None
+    decided_by: str | None
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where a file stands: an edition of a document, or in no group."""
+
+    group_id: UUID | None
+    label: str | None
+    position: int | None
+    decided_by: str
+
+
+async def files_of(db: AsyncSession, knowledge_base_id: UUID) -> list[EditionFile]:
+    """Every file filed under this base, oldest first, read past the identity map."""
+    rows = await db.execute(
+        select(
+            RAGDocument.id,
+            RAGDocument.filename,
+            RAGDocument.vector_document_id,
+            RAGDocument.chunk_count,
+            RAGDocument.created_at,
+            RAGDocument.document_group_id,
+            RAGDocument.edition_label,
+            RAGDocument.edition_position,
+            RAGDocument.edition_decided_by,
+        )
+        .where(RAGDocument.knowledge_base_id == knowledge_base_id)
+        .order_by(RAGDocument.created_at, RAGDocument.id)
+    )
+    return [EditionFile(*row) for row in rows]
+
+
+async def names_of(db: AsyncSession, knowledge_base_id: UUID) -> dict[UUID, str]:
+    """The base's documents by id, each with its name."""
+    rows = await db.execute(
+        select(RAGDocumentGroup.id, RAGDocumentGroup.name).where(
+            RAGDocumentGroup.knowledge_base_id == knowledge_base_id
+        )
+    )
+    return {row.id: row.name for row in rows}
+
+
+async def lock_files(db: AsyncSession, document_ids: Sequence[UUID]) -> None:
+    """Hold these files until the transaction ends, in id order, so none changes or goes."""
+    await db.execute(
+        select(RAGDocument.id)
+        .where(RAGDocument.id.in_(document_ids))
+        .order_by(RAGDocument.id)
+        .with_for_update(key_share=True)
+    )
+
+
+async def create(
+    db: AsyncSession, *, knowledge_base_id: UUID, name: str, group_id: UUID | None = None
+) -> RAGDocumentGroup:
+    """Start a document that files can be editions of."""
+    group = RAGDocumentGroup(id=group_id or uuid4(), knowledge_base_id=knowledge_base_id, name=name)
+    db.add(group)
+    await db.flush()
+    return group
+
+
+async def rename(db: AsyncSession, names: Mapping[UUID, str]) -> None:
+    """Rename groups, one statement per batch so that two of them can swap names."""
+    pairs = list(names.items())
+    for start in range(0, len(pairs), _BATCH):
+        renamed = values(
+            column("id", PG_UUID(as_uuid=True)), column("name", String), name="renamed"
+        ).data(pairs[start : start + _BATCH])
+        await db.execute(
+            sql_update(RAGDocumentGroup)
+            .where(RAGDocumentGroup.id == renamed.c.id)
+            .values(name=renamed.c.name)
+            .execution_options(synchronize_session=False)
+        )
+
+
+async def delete(db: AsyncSession, group_ids: Sequence[UUID]) -> None:
+    """Delete groups. The files still in one are let go, in no group."""
+    await db.execute(sql_delete(RAGDocumentGroup).where(RAGDocumentGroup.id.in_(group_ids)))
+
+
+async def place(db: AsyncSession, places: Mapping[UUID, Place]) -> None:
+    """Write where these files stand."""
+    rows = [
+        (doc, place.group_id, place.label, place.position, place.decided_by)
+        for doc, place in places.items()
+    ]
+    for start in range(0, len(rows), _BATCH):
+        placed = values(
+            column("id", PG_UUID(as_uuid=True)),
+            column("group_id", PG_UUID(as_uuid=True)),
+            column("label", String),
+            column("position", Integer),
+            column("decided_by", String),
+            name="placed",
+        ).data(rows[start : start + _BATCH])
+        await db.execute(
+            sql_update(RAGDocument)
+            .where(RAGDocument.id == placed.c.id)
+            .values(
+                # Cast, because a column of nothing but nulls has no type of its own.
+                document_group_id=cast(placed.c.group_id, PG_UUID(as_uuid=True)),
+                edition_label=cast(placed.c.label, String),
+                edition_position=cast(placed.c.position, Integer),
+                edition_decided_by=placed.c.decided_by,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+
+async def inherit_place(db: AsyncSession, document_id: UUID, *, replaced_vector_id: str) -> None:
+    """Give a file the place of the earlier copy it replaces, unless it has one of its own.
+
+    An earlier copy is a file of the same base at the same address, or - since an
+    upload has no address - one of the same name when either of the two is an
+    upload. A file the store matched by its bytes alone, under another name, is
+    another file and hands nothing on.
+    """
+    new = RAGDocument.__table__.alias("new_file")
+    earlier = (
+        select(
+            RAGDocument.document_group_id,
+            RAGDocument.edition_label,
+            RAGDocument.edition_position,
+            RAGDocument.edition_decided_by,
+        )
+        .join(
+            new,
+            (new.c.id == document_id)
+            & (new.c.id != RAGDocument.id)
+            & (new.c.knowledge_base_id == RAGDocument.knowledge_base_id)
+            & (new.c.collection_name == RAGDocument.collection_name)
+            & or_(
+                new.c.source_path == RAGDocument.source_path,
+                (new.c.filename == RAGDocument.filename)
+                & or_(new.c.source_path.is_(None), RAGDocument.source_path.is_(None)),
+            ),
+        )
+        .where(
+            RAGDocument.vector_document_id == replaced_vector_id,
+            RAGDocument.edition_decided_by.is_not(None),
+        )
+        .order_by(RAGDocument.created_at.desc(), RAGDocument.id)
+        .limit(1)
+        .subquery("earlier")
+    )
+    await db.execute(
+        sql_update(RAGDocument)
+        .where(RAGDocument.id == document_id, RAGDocument.edition_decided_by.is_(None))
+        .values(
+            document_group_id=earlier.c.document_group_id,
+            edition_label=earlier.c.edition_label,
+            edition_position=earlier.c.edition_position,
+            edition_decided_by=earlier.c.edition_decided_by,
+        )
+        .execution_options(synchronize_session=False)
+    )
+
+
+__all__ = [
+    "EditionFile",
+    "Place",
+    "create",
+    "delete",
+    "files_of",
+    "inherit_place",
+    "lock_files",
+    "names_of",
+    "place",
+    "rename",
+]

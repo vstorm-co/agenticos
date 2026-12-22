@@ -1,5 +1,5 @@
 ---
-source_sha: "d20e84e37948"
+source_sha: "6f01c8952926"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1923,6 +1923,21 @@ sincronización hacia ella se detiene sin clave.
 Existe porque esa dimensión es lo que escribieron los autores: adivinar un valor
 devuelve vacío en silencio, y eso se lee como «no hay nada sobre el tema» en lugar de
 «no existe esa unidad».
+
+### Ediciones de un mismo documento { #editions-of-one-document }
+
+Una base de conocimiento suele conservar todas las ediciones de un documento, cada una como un archivo propio. Qué archivos van juntos, y en qué orden, se guarda: el nombre del archivo no puede decidirlo, porque la gente guarda `doc_1` y después `doc_1_final`. Alguien con acceso de escritura a la base agrupa los archivos, da a cada uno una etiqueta y un lugar, y pone nombre al documento.
+
+- Un grupo contiene archivos de una sola base, se llamen como se llamen, y un archivo está como mucho en un grupo. Un archivo que no pertenece a ninguna base no se puede agrupar.
+- Los archivos pueden compartir lugar, por ejemplo un PDF y un DOCX o dos idiomas.
+- La edición **actual** es la última del orden que tiene texto en el que buscar. Hasta que un archivo nuevo se indexa, la anterior sigue siendo la actual.
+- Un grupo en el que queda un solo archivo se mantiene. Un documento deshecho suelta sus archivos, y un patrón de nombres no vuelve a agruparlos.
+
+`GET /kb/{id}/editions` enumera los documentos con sus archivos, y los archivos indexados sobre los que nadie ha decidido. **Nada se guarda sin una vista previa**: `POST /kb/{id}/editions/preview` muestra en qué archivos se busca antes y después, con notas sobre lo que parece raro, y devuelve un token. `POST /kb/{id}/editions` acepta el mismo cambio con ese token durante 30 minutos. Si un archivo o documento de la vista previa ha cambiado entretanto, responde 409 con el código `GROUPING_CHANGED`. Los archivos llegados desde entonces no impiden guardar.
+
+**Una copia nueva conserva el lugar de la que reemplaza.** Es un archivo sincronizado de nuevo desde la misma dirección, o una subida con `replace` y el mismo nombre de archivo. Un archivo renombrado en su origen conserva su lugar cuando el origen tiene identificadores estables, como Google Drive y Dropbox. En S3 y en una carpeta local, un archivo renombrado es un archivo nuevo, sin grupo hasta que alguien lo añade. Lo mismo ocurre con una subida sin `replace`.
+
+Un paquete de solución lleva los grupos junto con los documentos de la base. Cada guardado queda en el registro de auditoría.
 
 ### De dónde sale la unidad organizativa { #where-the-organizational-unit-comes-from }
 

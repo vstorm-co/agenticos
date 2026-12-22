@@ -168,7 +168,11 @@ class TestCompletionAlwaysWritesTheColumn:
     @staticmethod
     def _current() -> MagicMock:
         return MagicMock(
-            id=uuid.uuid4(), collection_name="docs", organization_id=None, ingestion_attempt=1
+            id=uuid.uuid4(),
+            collection_name="docs",
+            knowledge_base_id=None,
+            organization_id=None,
+            ingestion_attempt=1,
         )
 
     async def _complete(self, monkeypatch, warnings: IngestionWarnings | None) -> AsyncMock:
