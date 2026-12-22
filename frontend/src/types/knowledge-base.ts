@@ -318,6 +318,15 @@ export interface EndpointEmbeddingModels {
 /** A single document tracked in a KB's underlying vector collection. */
 export interface KBDocument {
   id: string;
+  /** Which document the file is a version of, when it is in a group. */
+  edition?: {
+    group_id: string;
+    document: string;
+    label: string;
+    /** False for an older version, and for one that is not indexed yet. */
+    searched: boolean;
+    decided_by: "person" | "pattern";
+  } | null;
   collection_name: string;
   filename: string;
   filetype: string | null;
@@ -377,6 +386,8 @@ export interface KBDocumentQuery {
   status?: "stored" | "processing" | "done" | "error" | "parsing" | "missing_pictures";
   sort_by?: "filename" | "parser" | "status";
   direction?: "asc" | "desc";
+  /** Only files that are a version of no document. */
+  ungrouped?: boolean;
 }
 
 export interface KBDocumentList {

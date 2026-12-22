@@ -8,7 +8,7 @@ import os
 import tempfile
 import weakref
 from dataclasses import dataclass
-from collections.abc import AsyncGenerator, Collection, Mapping
+from collections.abc import AsyncGenerator, Collection, Mapping, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,6 +29,7 @@ from app.db.models.rag_document import DocumentStatus, ParseState, RAGDocument
 from app.db.vector_tables import VectorWriterKind, VectorScope
 from app.services.rag.config import get_supported_formats
 from app.services.rag.documents import has_indexable_text
+from app.services.rag.editions import older_editions
 from app.services.rag.ingestion import IngestionService
 from app.services.rag.image_describer import DescriptionKey
 from app.services.rag.models import (
@@ -52,6 +53,7 @@ from app.repositories import rag_document_picture as document_picture_repo
 from app.repositories import rag_image_description as image_description_repo
 from app.repositories.rag_document import CollectionScope, IngestionCounts
 from app.schemas.rag import (
+    DocumentEdition,
     KBDocumentQuery,
     RAGCollectionInfo,
     RAGIngestionStatus,
@@ -258,11 +260,46 @@ class RAGDocumentService:
             status=query.status,
             sort_by=query.sort_by,
             direction=query.direction,
+            ungrouped=query.ungrouped,
         )
+        editions = await self._editions(kb_id, rows)
         return RAGTrackedDocumentList(
-            items=[_tracked_item(d) for d in rows],
+            items=[
+                _tracked_item(d).model_copy(update={"edition": editions.get(d.id)}) for d in rows
+            ],
             total=total,
         )
+
+    async def _editions(
+        self, kb_id: UUID, rows: Sequence[RAGDocument]
+    ) -> dict[UUID, DocumentEdition]:
+        """What the grouped files of one page are editions of, as a search of the base sees them."""
+        grouped = {
+            row.id: (row, row.document_group_id)
+            for row in rows
+            if row.document_group_id is not None
+        }
+        if not grouped:
+            return {}
+        names = await rag_document_group_repo.names_of(self.db, kb_id)
+        files = await rag_document_group_repo.searchable_editions(
+            self.db, collection_name=rows[0].collection_name, knowledge_base_ids=[kb_id]
+        )
+        left_out = {edition.document_id for edition in older_editions(files)}
+        return {
+            row_id: DocumentEdition.model_validate(
+                {
+                    "group_id": group_id,
+                    "document": names[group_id],
+                    "label": row.edition_label,
+                    "searched": row.vector_document_id is not None
+                    and row.vector_document_id not in left_out,
+                    "decided_by": row.edition_decided_by,
+                }
+            )
+            for row_id, (row, group_id) in grouped.items()
+            if group_id in names
+        }
 
     async def collection_info(
         self, info: CollectionInfo, *, kb: KnowledgeBase

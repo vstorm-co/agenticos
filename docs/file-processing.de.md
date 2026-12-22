@@ -1,5 +1,5 @@
 ---
-source_sha: "4af04a4385b5"
+source_sha: "9940773e8881"
 ---
 
 # Dateiverarbeitung { #file-processing }
@@ -2021,6 +2021,8 @@ Die aktuelle Ausgabe wird vor den übrigen Filtern bestimmt: Ein Zeitraum, in de
 **Eine neue Kopie behält den Platz der Datei, die sie ersetzt.** Das ist eine Datei, die von derselben Adresse erneut synchronisiert wird, oder ein Upload mit `replace` unter demselben Dateinamen. Eine an der Quelle umbenannte Datei behält ihren Platz, wenn die Quelle stabile IDs hat, wie Google Drive und Dropbox. In S3 und in einem lokalen Ordner ist eine umbenannte Datei eine neue Datei und gehört zu keiner Gruppe, bis jemand sie hinzufügt. Das gilt auch für einen Upload ohne `replace`.
 
 Ein Lösungspaket nimmt die Gruppen zusammen mit den Dokumenten der Wissensdatenbank mit. Jedes Speichern wird im Audit-Log festgehalten.
+
+**In der Konsole** heißen sie **Versionen** und stehen im Tab **Dokumente** einer Wissensdatenbank. Wähle Dateien aus und gib an, dass sie Versionen eines Dokuments sind, oder öffne das Menü einer Datei und wähle **Zu einem Dokument hinzufügen**. Ordne die älteste zuerst ein, prüfe die Bezeichnungen, dann **Vorschau** und **Speichern**. **Nach Namen gruppieren** erledigt das für viele Dateien auf einmal. Die Tabelle zeigt, von welchem Dokument eine Datei eine Version ist, ob eine Suche sie liest und ob eine Person oder das Muster sie gruppiert hat. **Versionen bearbeiten** und **Keine Version dieses Dokuments** im selben Menü korrigieren das. Wie viele Dateien noch auf eine Entscheidung warten, steht über der Tabelle.
 
 #### Nach einem Namensmuster gruppieren { #group-by-a-name-pattern }
 

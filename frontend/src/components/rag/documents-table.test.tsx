@@ -391,3 +391,75 @@ describe("document column menus", () => {
     expect(onQuery).toHaveBeenCalledWith({});
   });
 });
+
+describe("files that are versions of one document", () => {
+  const indexed: KBDocument = { ...stored, status: "done", vector_document_id: "v-1" };
+  const edition = {
+    group_id: "g",
+    document: "House rules",
+    label: "2025",
+    searched: false,
+    decided_by: "pattern" as const,
+  };
+  const old: KBDocument = { ...indexed, id: "old", filename: "rules 2025.pdf", edition };
+  const current: KBDocument = {
+    ...indexed,
+    id: "new",
+    filename: "rules 2026.pdf",
+    edition: { ...edition, label: "2026", searched: true, decided_by: "person" },
+  };
+  const menu = async (at: number) => {
+    const [, ...rows] = screen.getAllByRole("row");
+    const row = rows[at];
+    if (!row) throw new Error("no such row");
+    await userEvent.click(within(row).getAllByRole("button").at(-1) ?? row);
+  };
+
+  it("says which document a file is a version of, whether it is searched and who said so", () => {
+    show({ documents: [old, current, { ...old, id: "late", vector_document_id: null }] });
+    const [, first, second, third] = screen.getAllByRole("row");
+    if (!first || !second || !third) throw new Error("three rows expected");
+    expect(first).toHaveTextContent("House rules · 2025");
+    expect(first).toHaveTextContent("Older version, not searched");
+    expect(first).toHaveTextContent("Grouped by the name pattern");
+    expect(second).not.toHaveTextContent("Older version");
+    expect(second).toHaveTextContent("Grouped by a person");
+    // Not searched because it is not indexed yet, which says nothing about its place.
+    expect(third).not.toHaveTextContent("Older version");
+  });
+
+  it("groups the selected files, whether or not they are indexed", async () => {
+    const onGroup = vi.fn();
+    show({ onGroup, documents: [stored, indexed, old].map((d, at) => ({ ...d, id: `${at}` })) });
+    const boxes = screen.getAllByRole("checkbox", { name: /^Select (handbook|rules)/ });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes.slice(1)) await userEvent.click(box);
+    await userEvent.click(
+      screen.getByRole("button", { name: "These 2 are versions of one document" }),
+    );
+    expect(onGroup.mock.calls[0]?.[0].map((doc: KBDocument) => doc.id)).toEqual(["1", "2"]);
+  });
+
+  it("changes a wrong placement from the file's own menu", async () => {
+    const asked = { onGroup: vi.fn(), onEditVersions: vi.fn(), onNotAVersion: vi.fn() };
+    show({ ...asked, documents: [old, indexed] });
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Add to a document" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit versions" }));
+    expect(asked.onEditVersions).toHaveBeenCalledWith(old);
+    await menu(0);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Not a version of this document" }));
+    expect(asked.onNotAVersion).toHaveBeenCalledWith(old);
+    await menu(1);
+    await userEvent.click(screen.getByRole("menuitem", { name: "Add to a document" }));
+    expect(asked.onGroup).toHaveBeenCalledWith([indexed]);
+  });
+
+  it("only shows the versions to somebody without write access", async () => {
+    show({ mayEdit: false, onGroup: vi.fn(), onEditVersions: vi.fn(), documents: [old] });
+    expect(screen.getByText("House rules · 2025")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await menu(0);
+    expect(screen.queryByRole("menuitem", { name: "Edit versions" })).not.toBeInTheDocument();
+  });
+});

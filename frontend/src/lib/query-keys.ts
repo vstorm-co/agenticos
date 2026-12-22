@@ -925,6 +925,10 @@ export const qk = {
     // three sources feeding it - in one call.
     detail: (id: string) => ["kb", id] as const,
     documents: (id: string) => ["kb", id, "documents"] as const,
+    // Which files are versions of one document, and what waits for a decision.
+    editions: (id: string, query?: object) =>
+      ["kb", id, "editions", ...(query ? [query] : [])] as const,
+    documentSearch: (id: string, text: string) => ["kb", id, "document-search", text] as const,
     // One numbered page of the documents list, beside the per-document keys
     // under the same prefix; `isDocumentsPage` tells the two apart.
     documentsPage: (id: string, page: number, query = "") =>

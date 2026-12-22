@@ -27,6 +27,7 @@ from app.db.models.resource_grant import Visibility
 from app.db.models.user import User
 from app.repositories import knowledge_base_repo, rag_document_group_repo
 from app.schemas.document_group import EditionQuery, GroupingChange, GroupingPreview, GroupingSave
+from app.schemas.rag import KBDocumentQuery
 from app.schemas.resource_bundle import BundleContentLayer, BundleResource, BundleResourceKind
 from app.services.document_group import DocumentGroupService
 from app.services.file_storage import LocalFileStorage
@@ -775,3 +776,30 @@ async def test_editions_travel_with_the_documents_of_a_base(
         "plan.txt": (None, None, None),
     }
     assert group_id not in {row.document_group_id for row in imported}
+
+
+async def test_the_listing_says_what_each_file_is_an_edition_of(db: AsyncSession) -> None:
+    ctx = await owner(db)
+    kb = await base(db, ctx)
+    old, new = await file(db, kb, "r 1.pdf"), await file(db, kb, "r 2.pdf")
+    await file(db, kb, "stray.pdf")
+    group_id = await grouped(db, ctx, kb, "House rules", [old, new])
+    db.expire_all()
+    service = RAGDocumentService(db)
+    kb_id = (await db.scalars(select(KnowledgeBase.id))).one()
+
+    listed = await service.list_for_kb(kb_id=kb_id, query=KBDocumentQuery())
+    editions = {item.filename: item.edition for item in listed.items}
+    assert editions["stray.pdf"] is None
+    older = editions["r 1.pdf"]
+    assert older is not None and older.model_dump() == {
+        "group_id": group_id,
+        "document": "House rules",
+        "label": "r 1",
+        "searched": False,
+        "decided_by": "person",
+    }
+    assert editions["r 2.pdf"] is not None and editions["r 2.pdf"].searched
+
+    alone = await service.list_for_kb(kb_id=kb_id, query=KBDocumentQuery(ungrouped=True))
+    assert ([item.filename for item in alone.items], alone.total) == (["stray.pdf"], 1)

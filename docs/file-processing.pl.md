@@ -1,5 +1,5 @@
 ---
-source_sha: "4af04a4385b5"
+source_sha: "9940773e8881"
 ---
 
 # Przetwarzanie plików { #file-processing }
@@ -1893,6 +1893,8 @@ Bieżące wydanie jest wybierane przed pozostałymi filtrami: zakres dat, w któ
 **Nowa kopia zachowuje miejsce tej, którą zastępuje.** Chodzi o plik zsynchronizowany ponownie spod tego samego adresu albo przesłany z `replace` pod tą samą nazwą. Plik, którego nazwę zmieniono w źródle, zachowuje miejsce tam, gdzie źródło ma stałe identyfikatory, jak Google Drive i Dropbox. W S3 i w folderze lokalnym plik o zmienionej nazwie jest nowym plikiem i nie należy do żadnej grupy, dopóki ktoś go nie doda. Tak samo jest z plikiem przesłanym bez `replace`.
 
 Pakiet rozwiązania przenosi grupy razem z dokumentami bazy. Każdy zapis trafia do dziennika audytu.
+
+**W konsoli** nazywają się **wersjami** i są na karcie **Dokumenty** bazy wiedzy. Zaznacz pliki i wybierz, że są wersjami jednego dokumentu, albo otwórz menu pliku i wybierz **Dodaj do dokumentu**. Ustaw najstarszy plik jako pierwszy, sprawdź etykiety, a potem wybierz **Podgląd** i **Zapisz**. **Grupuj według nazwy** robi to dla wielu plików naraz. Tabela pokazuje, wersją którego dokumentu jest plik, czy wyszukiwanie go czyta i czy zgrupowała go osoba, czy wzorzec. **Edytuj wersje** i **To nie jest wersja tego dokumentu** w tym samym menu pozwalają to poprawić. Liczba plików, o których nikt nie zdecydował, jest nad tabelą.
 
 #### Grupowanie według wzorca nazw { #group-by-a-name-pattern }
 

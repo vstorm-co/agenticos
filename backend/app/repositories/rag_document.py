@@ -226,6 +226,7 @@ async def get_for_kb(
     status: str | None = None,
     sort_by: Literal["filename", "parser", "status"] | None = None,
     direction: Literal["asc", "desc"] = "asc",
+    ungrouped: bool = False,
 ) -> tuple[list[RAGDocument], int]:
     """Page through documents linked to a Knowledge Base. Returns (rows, total).
 
@@ -235,6 +236,8 @@ async def get_for_kb(
     base = select(RAGDocument).where(RAGDocument.knowledge_base_id == kb_id)
     if filename is not None:
         base = base.where(RAGDocument.filename == filename)
+    if ungrouped:
+        base = base.where(RAGDocument.document_group_id.is_(None))
     if name_contains:
         base = base.where(RAGDocument.filename.icontains(name_contains, autoescape=True))
     parsed_with = RAGDocument.ingestion_config["pdf_parser"].as_string()

@@ -1,6 +1,7 @@
 """RAG API schemas."""
 
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import Field, computed_field, field_validator
 
@@ -28,6 +29,7 @@ class KBDocumentQuery(BaseSchema):
     ) = None
     sort_by: Literal["filename", "parser", "status"] | None = None
     direction: Literal["asc", "desc"] = "asc"
+    ungrouped: bool = Field(False, description="Only files that are an edition of no document.")
 
 
 class RAGSearchRequest(BaseSchema):
@@ -216,6 +218,18 @@ class RAGMessageResponse(BaseSchema):
     message: str
 
 
+class DocumentEdition(BaseSchema):
+    """Which document a file is an edition of, and whether a normal search reads it."""
+
+    group_id: UUID
+    document: str
+    label: str
+    searched: bool = Field(
+        description="False for an older edition, which a newer one replaces, and for one not indexed."
+    )
+    decided_by: Literal["person", "pattern"]
+
+
 class RAGTrackedDocumentItem(BaseSchema):
     """A document tracked in the SQL database."""
 
@@ -251,6 +265,8 @@ class RAGTrackedDocumentItem(BaseSchema):
     # before anything wrote the dimension, and for an upload that named no unit
     # (#1777).
     organizational_unit: str | None = None
+    # Set in a knowledge base's own listing, for a file that is in a group.
+    edition: DocumentEdition | None = None
 
 
 class RAGTrackedDocumentList(BaseSchema):

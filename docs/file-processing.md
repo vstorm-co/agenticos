@@ -1789,6 +1789,8 @@ The current edition is chosen before the other filters: a date range that only a
 
 A solution bundle carries the groups with the documents of the base. Each save is recorded in the audit log.
 
+**In the console** these are **versions**, on a knowledge base's **Documents** tab. Select files and choose **These are versions of one document**, or open a file's menu and choose **Add to a document**. Put the oldest first, check the labels, then **Preview** and **Save**. **Group by name** does it for many files at once. The table shows which document a file is a version of, whether a search reads it, and whether a person or the pattern grouped it. **Edit versions** and **Not a version of this document** in the same menu correct it. Files nobody has decided about are counted above the table.
+
 #### Group by a name pattern { #group-by-a-name-pattern }
 
 Someone who knows that a base's files follow a pattern can let it do the grouping. The preview and save are the same two calls, with a `pattern` in the body:

@@ -13,6 +13,7 @@ from itertools import pairwise
 from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.services.rag.editions import MAX_LABEL_LENGTH, name_key, one_line, without_ending
 
@@ -30,6 +31,11 @@ _EDITION = {
     "numbers": r"[0-9]{1,9}(?:\.[0-9]{1,9}){0,4}",
     "dates": r"[0-9]{4}(?:[-_.]?[0-9]{2}){0,2}|[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{4}",
 }
+
+
+def _refused(reason: str) -> PydanticCustomError:
+    """Said beside the field as it is, without the "Value error, " a `ValueError` gets."""
+    return PydanticCustomError("edition_pattern", "{reason}", {"reason": reason})
 
 
 @dataclass(frozen=True)
@@ -75,21 +81,21 @@ class EditionPattern(BaseModel):
         parts = self._parts
         fields = [value for is_field, value in parts if is_field]
         if any("{" in value or "}" in value for is_field, value in parts if not is_field):
-            raise ValueError("A brace is not closed, or stands alone.")
+            raise _refused("A brace is not closed, or stands alone.")
         for name in fields:
             if name not in _FIELDS:
-                raise ValueError(
+                raise _refused(
                     f"{{{name}}} is not a field. Use {{name}}, {{number}}, {{title}} and {{edition}}."
                 )
             if fields.count(name) > 1:
-                raise ValueError(f"{{{name}}} can be used only once.")
+                raise _refused(f"{{{name}}} can be used only once.")
         if "edition" not in fields:
-            raise ValueError("The pattern needs {edition}.")
+            raise _refused("The pattern needs {edition}.")
         if not {"name", "number"} & set(fields):
-            raise ValueError("The pattern needs {name} or {number}, to tell documents apart.")
+            raise _refused("The pattern needs {name} or {number}, to tell documents apart.")
         for (first_is_field, first), (second_is_field, second) in pairwise(parts):
             if first_is_field and second_is_field and self._runs_together(first, second):
-                raise ValueError(f"Put something between {{{first}}} and {{{second}}}.")
+                raise _refused(f"Put something between {{{first}}} and {{{second}}}.")
         return self
 
     def _runs_together(self, first: str, second: str) -> bool:

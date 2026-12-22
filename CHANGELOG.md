@@ -22,7 +22,8 @@ Two things are versioned separately from this file and worth knowing about:
 ### Added
 
 - Say which files of a knowledge base are editions of one document, in which
-  order, whatever they are called. A preview shows what each change does to
+  order, whatever they are called: on its Documents tab, where they are called
+  versions, or through the API. A preview shows what each change does to
   searches, and nothing is saved without one. A new copy keeps the place of the
   file it replaces. See
   [Editions of one document](docs/file-processing.md#editions-of-one-document).

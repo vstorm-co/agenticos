@@ -1,5 +1,5 @@
 ---
-source_sha: "8730923b2e33"
+source_sha: "cb609f67c06a"
 ---
 
 # Glossar { #glossary }
@@ -32,6 +32,7 @@ nicht bricht.
 | Aufholen | Einen festgesetzten Agent oder einen Fork auf die neueste Main-Version bringen; nur auf Wunsch und nach einer Prüfung | `/skills/behind-main` |
 | Kontext | Dauerhaftes Wissen, das ein Agent immer hat, etwa ein Glossar oder eine Richtlinie | `context` |
 | Wissensdatenbank | Dokumente, die ein Agent durchsucht und zitiert | `collection` |
+| Version (eines Dokuments) | Eine von mehreren Dateien, die dasselbe Dokument zu verschiedenen Zeiten sind. Eine Suche liest die aktuelle | `edition`, `document_group` |
 | Wissenslücke | Ein Thema aus Fragen, die eine Wissensdatenbank nicht beantworten konnte, nach Bedeutung gruppiert; Verbessern zählt sie als **Fehlendes Wissen in der Wissensdatenbank** | `knowledge_gap_topic` |
 | App | Eine Seite, die ein Agent veröffentlicht, etwa ein Bericht oder ein kleines Dashboard | `artifact` |
 | Architekt | Der optionale Assistent in der Ecke jeder Seite, standardmäßig aus, der mit dir Agents bauen kann | `platform-assistant` |

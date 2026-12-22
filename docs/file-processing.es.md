@@ -1,5 +1,5 @@
 ---
-source_sha: "4af04a4385b5"
+source_sha: "9940773e8881"
 ---
 
 # Procesamiento de archivos { #file-processing }
@@ -1946,6 +1946,8 @@ La edición actual se elige antes que los demás filtros: un intervalo de fechas
 **Una copia nueva conserva el lugar de la que reemplaza.** Es un archivo sincronizado de nuevo desde la misma dirección, o una subida con `replace` y el mismo nombre de archivo. Un archivo renombrado en su origen conserva su lugar cuando el origen tiene identificadores estables, como Google Drive y Dropbox. En S3 y en una carpeta local, un archivo renombrado es un archivo nuevo, sin grupo hasta que alguien lo añade. Lo mismo ocurre con una subida sin `replace`.
 
 Un paquete de solución lleva los grupos junto con los documentos de la base. Cada guardado queda en el registro de auditoría.
+
+**En la consola** se llaman **versiones** (*versions*) y están en la pestaña **Documents** de una base de conocimiento. Selecciona archivos y elige **These are versions of one document**, o abre el menú de un archivo y elige **Add to a document**. Pon primero el más antiguo, revisa las etiquetas y después usa **Preview** y **Save**. **Group by name** lo hace con muchos archivos a la vez. La tabla muestra de qué documento es versión un archivo, si una búsqueda lo lee y si lo agrupó una persona o el patrón. **Edit versions** y **Not a version of this document**, en el mismo menú, lo corrigen. Encima de la tabla está el número de archivos sobre los que nadie ha decidido.
 
 #### Agrupar por un patrón de nombres { #group-by-a-name-pattern }
 

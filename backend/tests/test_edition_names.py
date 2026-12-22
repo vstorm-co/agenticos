@@ -108,8 +108,9 @@ def test_what_does_not_fit_is_not_guessed_at(filename: str) -> None:
 def test_a_template_that_cannot_be_read_one_way_is_refused(
     template: str, order: str, says: str
 ) -> None:
-    with pytest.raises(ValidationError, match=re.escape(says)):
+    with pytest.raises(ValidationError, match=re.escape(says)) as refused:
         _pattern(template, order)
+    assert not refused.value.errors()[0]["msg"].startswith("Value error")
 
 
 def test_no_regular_expression_can_be_written_in_a_template() -> None:
